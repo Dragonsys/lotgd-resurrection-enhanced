@@ -300,3 +300,8 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   commit and the release cut workflow's full release, with its acceptance and the `1.0.0` cut (2026-11-21).
 - [PHASE6-TASK34-20261121.md](PHASE6-TASK34-20261121.md): task 34, after the `v1.0.0` tag: the cut recorded, `main` to
   `1.0.1-dev`, and Phase 6 closed (2026-11-21).
+
+### Maintenance after 1.0.0 (from 2026-11-30)
+
+- [MAINT1-20261130.md](MAINT1-20261130.md): maintenance task 1, anonymous session files: the investigation, and the
+  host guide's cleanup for the session folder; task 34's acceptance recorded (2026-11-30).

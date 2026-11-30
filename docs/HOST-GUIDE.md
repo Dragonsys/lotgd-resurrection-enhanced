@@ -50,7 +50,25 @@ tested backups and restores, monitoring, and an independent review. They are lis
   - `memory_limit` 32M or more (the game asks for 64M itself where the host allows it).
   - `expose_php` off, so PHP does not announce its version.
   - `zend.exception_ignore_args` on (the game also sets it).
-  - `session.save_path` a folder only this site uses, so other sites on the server cannot read its sessions.
+  - `session.save_path` a folder only this site uses, so other sites on the server cannot read its sessions. Make
+    sure something also cleans that folder:
+    - The game makes one small session file for each visit by a client that keeps no cookies, such as a crawler or
+      a monitor, and one for each visitor that does. The folder stays only as small as its cleanup keeps it.
+    - PHP deletes session files idle longer than `session.gc_maxlifetime` only when its own garbage collection runs:
+      when `session.gc_probability` is above 0.
+    - Some Linux packages (Debian and Ubuntu among them) set `session.gc_probability` to 0 and, on a timer, clean
+      only the folders named in each `php.ini`. A folder set in the site's PHP-FPM pool is never cleaned that way, so
+      it needs its own cleanup. Either turn garbage collection on in the same pool file, for example
+      `php_admin_value[session.save_path] = /home/you/sessions`, `php_admin_value[session.gc_probability] = 1`,
+      `php_admin_value[session.gc_divisor] = 1000` and `php_admin_value[session.gc_maxlifetime] = 1440`, with the
+      folder owned by the pool's user and mode 0700. Or run a scheduled job that deletes the folder's `sess_*` files
+      older than `session.gc_maxlifetime`, for example
+      `find /home/you/sessions -name 'sess_*' -type f -mmin +24 -delete` every 30 minutes (24 minutes is 1440
+      seconds).
+    - Keep `session.gc_maxlifetime` at or above the game's `LOGINTIMEOUT` (Game Settings, "Seconds of inactivity
+      before auto-logoff": 900 seconds unless you change it), or idle players are signed out early. `setup.php`'s
+      grant lasts 1,800 seconds and each setup step refreshes it, so a lower value matters only if setup sits idle
+      between steps; then start setup again.
   - `output_buffering` may be on or off; the game works either way.
 
 A shell is not required. Every step below has a way through the panel.
@@ -632,6 +650,13 @@ game writes nothing to the error log for this.
 
 **Pages work but look wrong, or buttons do nothing.** A third-party module may print inline script or style; see
 `csp_mode` (section 6). The browser's console names what the policy refused.
+
+**The session folder keeps growing.** Nothing cleans the folder named by `session.save_path`. The game makes one
+session file for each visit by a client that keeps no cookies, and some Linux packages turn PHP's own cleanup off and
+clean only the folders named in `php.ini`, never one set in the site's PHP-FPM pool. Turn garbage collection on in the
+pool file, or delete the folder's `sess_*` files older than `session.gc_maxlifetime` on a schedule, as
+[section 1](#1-what-you-need) shows. With `session.gc_maxlifetime` at or above the game's `LOGINTIMEOUT`, no file that
+old holds a player the game would not sign out anyway.
 
 ## Where these facts come from
 

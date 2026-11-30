@@ -463,7 +463,9 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
 - [x] For `1.0.0-rc.5`: the next commit's Modern core installs `v1.0.0-rc.5` and upgrades it. Modern core
       44723370052 on Phase 6 task 30's commit, `deee4e6`, both legs ("v1.0.0-rc.5 installed, upgraded to deee4e6, and
       the same schema and data as a fresh install (41 tables)"; recorded in task 31).
-- [ ] For `1.0.0`: the next commit's Modern core installs `v1.0.0` and upgrades it (task 34).
+- [x] For `1.0.0`: the next commit's Modern core installs `v1.0.0` and upgrades it. Modern core 44908839563 on
+      Phase 6 task 34's commit, `871415c`, both legs ("v1.0.0 installed, upgraded to 871415c, and the same schema and
+      data as a fresh install (41 tables)"; recorded in maintenance task 1).
 - [x] After `v1.0.0`, the first commit on `main` sets the next number with `-dev` (`1.1.0-dev`, or `1.0.1-dev` when only
       fixes are planned). For `1.0.0` that is `1.0.1-dev`, in task 34 (Jim's decision of 2026-11-20: after `1.0.0`,
       bug fixes only). Done in Phase 6 task 34 (2026-11-21).
