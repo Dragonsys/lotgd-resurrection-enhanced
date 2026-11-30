@@ -12,8 +12,9 @@ Words in `code font` are functions, hooks, classes, constants, settings or files
 
 **Only the 24 bundled modules install.** The module manager installs a module only if it is in
 `resurrection_bundled_modules()` (`resurrection_module_bundled()`); any other installed module may only be deactivated.
-A module you write runs on a Resurrection server only after it is admitted into a release (section 9). Resurrection is
-finished at 1.0.0 and takes bug fixes only after it, so it admits no new module (`docs/MODULE-POLICY.md`).
+A module you write runs on a Resurrection server only after it is admitted into a release (section 9). Resurrection was
+finished at 1.0.0, and `1.1.0` adds only the tasks Jim Lunsford names, so it admits no new module
+(`docs/MODULE-POLICY.md`).
 
 Module code is trusted PHP. It runs with the game's full rights over the database and the server, so these rules are
 what keeps a module from undoing the game's protections. They are not a sandbox.
@@ -218,7 +219,8 @@ changes nothing. A game action also carries a one-use action token, so a repeate
 | `resurrection_action_fields()` | the CSRF field and a one-use action token for a scope and a context |
 | `resurrection_content_form()` | the opening `<form method='POST'>` tag with both, the action allowed as a navigation target (`addnav('', $url)`) |
 | `resurrection_consume_action()` | checks both and uses the token up; 409 if it is gone or does not match: on a game page, the same framed message with a way back to the village (or the Shades), kept as the player's last page; elsewhere the plain text "Expired or repeated action." |
-| `resurrection_refuse_page()` | refuses your page's request with a status and message: on a game page, the game's frame with your title, your message and one way out (your `[label, address]`, or the village, the Shades for the dead), kept as the player's page and made the return page, writing only the navigation; elsewhere your plain text. Use it in place of a bare status and text on a page a player can come back to |
+| `resurrection_refuse_page()` | refuses your page's request with a status and message: on a game page, the game's frame with your title, your message and one way out (your `[label, address]`, or the village, the Shades for the dead), kept as the player's page and made the return page, writing only the navigation; elsewhere your plain text. Use it in place of a bare status and text on a page a player can come back to. Its last argument, optional, is what the player typed into the refused form, a list of `[label, text]`, shown under the message read-only so it is not lost (maintenance task 4) |
+| `resurrection_refuse_popup()` | the same for a page that opens in the popup, as `mail.php` and `motd.php` do (maintenance task 4): the popup's own frame with the credits, your title, your message, what the player typed and one way out, your `[label, address]`, a link inside the popup; nothing else is written. Without a signed-in player, your plain text |
 | `resurrection_checkday_on_rollover()` | on the GET of a page whose form a new day would refuse: begins the due new day first (`checkday()`, whose Continue comes back to your page), else leaves `checkday()`'s mark, so a replay of the page after the rollover (`badnav.php`, as a sign-in does) begins it first. `resurrection_day_rolled_over()` says whether the game day has rolled over since the player's new day (unfinished race or specialty choices are not a rollover); refuse a POST that arrives after it with `resurrection_refuse_page()`, before your action token is used |
 | `resurrection_player_mutation()` | runs your change in one transaction with the player's account locked and checked again; a `DomainException` rolls it back |
 
@@ -235,6 +237,15 @@ the visitor's token from `resurrection_csrf_field()`; fields added inside the si
 action token (`resurrection_action_fields()`) is kept in the session, so a form that carries one on such a page needs
 `resurrection_session_keep()` on the page that prints it, or the POST is refused with 409. No bundled module prints a
 form on such a page.
+
+**The game's limits on comments and mail** (maintenance task 4). A comment a player posts through the comment form
+(`addcommentary()`) is refused, with nothing stored, once the player has posted the number the `comment_post_limit`
+setting allows within the seconds the `comment_post_window` setting gives; a comment your module stores for the
+player with `injectcommentary()` is not checked, but it is counted among them. A message a player sends from the mail
+form is refused over the `mail_send_limit` setting within the `mail_send_window` setting's seconds; mail your module
+sends with `systemmail()` is never refused by that limit, but unless it is the game's own mail (sender 0) it is counted
+for the player whose request sent it. Either way, what your module posts or sends for a player uses up that player's
+allowance.
 
 **How a module refuses.** Never answer a player with a bare status and text (a status code set, then an exit with a
 line of text): the page has no frame and no link, so the player is stuck (Jim's rc.2 to rc.4 server tests found three

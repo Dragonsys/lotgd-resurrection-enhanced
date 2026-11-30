@@ -121,9 +121,13 @@ function resurrection_refuse_action(int $status, string $plain, ?array $way = nu
  * RESURRECTION_REFUSAL_PRESENTATION), so whatever the refused request changed in the session is never stored. Anywhere
  * else, or if the frame itself fails, the answer is $plain, as before.
  *
+ * $kept, each [label, text], is what the player typed into the refused form, shown under the message read-only so it is
+ * not lost (Maintenance task 4: a comment over the commentary limit; resurrection_refusal_kept()).
+ *
  * @param array{0: string, 1: string}|null $way
+ * @param list<array{0: string, 1: string}> $kept
  */
-function resurrection_refuse_page(int $status, string $plain, string $title, string $message, ?array $way = null): never {
+function resurrection_refuse_page(int $status, string $plain, string $title, string $message, ?array $way = null, array $kept = []): never {
     global $session, $output, $navbysection, $navsection;
     static $framing = false;
     http_response_code($status);
@@ -142,6 +146,7 @@ function resurrection_refuse_page(int $status, string $plain, string $title, str
         $session['allowednavs'] = [];
         page_header($title);
         output_notl('`$%s`0', translate_inline($message));
+        resurrection_refusal_kept($kept);
         if ($way !== null) {
             addnav($way[0], $way[1]);
             $session['user']['restorepage'] = $way[1];
@@ -154,6 +159,57 @@ function resurrection_refuse_page(int $status, string $plain, string $title, str
         // The frame could not be drawn: the plain answer, as before.
     }
     exit($plain);
+}
+
+/**
+ * Refuse a popup's request (Maintenance task 4) in the popup's own frame: a popup (mail.php, motd.php) runs outside
+ * forced navigation, so resurrection_refuse_page() and resurrection_refuse_action() answer it with plain text and no
+ * link (resurrection_refusal_framed()). Here the answer is popup_header() and popup_footer(), with the credits, $title,
+ * $message, what the player typed ($kept, as resurrection_refuse_page() shows it) and one way out, $way [label,
+ * address], a link inside the popup. The status is unchanged, with `Cache-Control: no-store`, and nothing the request
+ * asked for is done: only the navigation is written (saveuser() under RESURRECTION_REFUSAL_PRESENTATION), and
+ * popup_footer() keeps the navs the game page allowed. Without a signed-in player, or if the frame itself fails, the
+ * answer is $plain.
+ *
+ * @param array{0: string, 1: string} $way
+ * @param list<array{0: string, 1: string}> $kept
+ */
+function resurrection_refuse_popup(int $status, string $plain, string $title, string $message, array $way, array $kept = []): never {
+    global $session, $output;
+    static $framing = false;
+    http_response_code($status);
+    header('Cache-Control: no-store');
+    if ($framing || PHP_SAPI === 'cli' || headers_sent() || !function_exists('popup_header') || !function_exists('popup_footer')
+            || empty($session['loggedin']) || empty($session['user']['acctid'])) exit($plain);
+    $framing = true;
+    try {
+        if (!defined('RESURRECTION_REFUSAL_PRESENTATION')) define('RESURRECTION_REFUSAL_PRESENTATION', true);
+        $output = '';
+        popup_header($title);
+        output_notl('`$%s`0', translate_inline($message));
+        resurrection_refusal_kept($kept);
+        rawoutput('<p><a href="' . htmlspecialchars($way[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" class="' . resurrection_button_class(true) . '">'
+            . htmlspecialchars(translate_inline($way[0]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a></p>');
+        popup_footer();
+    } catch (Throwable) {
+        // The frame could not be drawn: the plain answer.
+    }
+    exit($plain);
+}
+
+/**
+ * What the player typed into a refused form, so it is not lost (Maintenance task 4): each [label, text] as a labelled
+ * read-only text box, escaped, which the player can copy from and send again once the wait is over.
+ *
+ * @param list<array{0: string, 1: string}> $kept
+ */
+function resurrection_refusal_kept(array $kept): void {
+    foreach ($kept as $index => [$label, $text]) {
+        $id = 'rz-kept-' . $index;
+        rawoutput('<p><label for="' . $id . '">' . htmlspecialchars(translate_inline($label), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</label><br>'
+            // The newline after the tag is the one HTML drops there, so a text that starts with a line break keeps it.
+            . '<textarea id="' . $id . '" readonly rows="4" cols="60">' . "\n" . htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</textarea></p>');
+    }
 }
 
 /**

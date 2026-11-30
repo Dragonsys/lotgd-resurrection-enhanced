@@ -412,7 +412,10 @@ final class PopupAdminRenderTest extends TestCase
             self::assertStringContainsString('(Does nothing in this game: its beta page pavilion.php is not part of it.)', (string)$configuration->querySelector('[name="' . $name . '"]')?->parentNode?->textContent, $name);
         }
         self::assertStringNotContainsString('Error Notification', (string)$configuration->querySelector('.rz-content')?->textContent);
-        foreach (['signin_fail_pair' => ['3', '100', '5'], 'signin_fail_address' => ['5', '1000', '20'], 'signin_fail_account' => ['20', '1000', '50']] as $name => [$min, $max, $value]) {
+        // Maintenance task 4: the limits on sign-ups, comments and player mail are number fields inside their bounds too.
+        foreach (['signin_fail_pair' => ['3', '100', '5'], 'signin_fail_address' => ['5', '1000', '20'], 'signin_fail_account' => ['20', '1000', '50'],
+                     'signup_hourly' => ['1', '100', '5'], 'comment_post_limit' => ['1', '100', '6'], 'comment_post_window' => ['10', '3600', '60'],
+                     'mail_send_limit' => ['1', '100', '10'], 'mail_send_window' => ['60', '86400', '600']] as $name => [$min, $max, $value]) {
             $field = $configuration->querySelector('input[name="' . $name . '"]');
             self::assertNotNull($field, $name);
             self::assertSame(['number', $min, $max, $value], [$field->getAttribute('type'), $field->getAttribute('min'), $field->getAttribute('max'), $field->getAttribute('value')], $name);

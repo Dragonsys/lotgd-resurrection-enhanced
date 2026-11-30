@@ -13,7 +13,7 @@ The 24 modules bundled with LoGD 1.1.2, and no others.
 
 ## No other module is admitted
 
-Resurrection is finished at 1.0.0, and after it takes bug fixes only (Jim's decision of 2026-11-13). So the 24 are final: no module is added to a release. Archive-only modules and the Cities module are never imported, and nothing comes from the separate module archive (`PROVENANCE.md`, "Module archive") to raise the module count: no advertising, mightyblogs, charrestore, TopWebGames or payment modules, remote integrations or developer utilities.
+Resurrection was finished at 1.0.0, and after it took bug fixes only (Jim's decision of 2026-11-13); `1.1.0`, for which Jim reopened it on 2026-11-30, adds only the tasks he names, and no module among them. So the 24 are final: no module is added to a release. Archive-only modules and the Cities module are never imported, and nothing comes from the separate module archive (`PROVENANCE.md`, "Module archive") to raise the module count: no advertising, mightyblogs, charrestore, TopWebGames or payment modules, remote integrations or developer utilities.
 
 A host may change their own copy under the license (`LICENSE.txt`). A module added to a copy that way has had none of the review below; whoever adds it takes that on.
 

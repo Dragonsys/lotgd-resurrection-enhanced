@@ -1,8 +1,9 @@
 # Contributing
 
-Resurrection is a finished showcase project. `1.0.0`, its first release, came out on 2026-11-21. Since then it takes
-bug reports and bug fixes, and no new gameplay, art or features (Jim Lunsford's decision of 2026-11-13). The plan and
-where it stands are in [ROADMAP.md](ROADMAP.md).
+Resurrection is a showcase project. `1.0.0`, its first release, came out on 2026-11-21. Since then it takes bug
+reports and bug fixes, and no new gameplay, art or features (Jim Lunsford's decision of 2026-11-13). On 2026-11-30 Jim
+reopened it for `1.1.0`, which adds only the tasks he names; still no new gameplay or art. The plan and where it stands
+are in [ROADMAP.md](ROADMAP.md).
 
 ## Report a bug
 

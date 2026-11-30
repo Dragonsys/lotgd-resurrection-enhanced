@@ -222,6 +222,11 @@ function resurrection_editor_bounds_note(string $key, array $descriptor): string
         'signin_fail_pair' => $range.' failures (the default is 5). Below that, a few typos lock a player out; above it, one guesser gets many tries. A stored value outside the range is used as the nearest end of it.',
         'signin_fail_address' => $range.' failures (the default is 20). Below that, players who share an address lock each other out; above it, one address can guess at many names. A stored value outside the range is used as the nearest end of it.',
         'signin_fail_account' => $range.' failures (the default is 50). Kept high on purpose: below 20, anyone could keep a player out by failing on purpose. A stored value outside the range is used as the nearest end of it.',
+        'signup_hourly' => $range.' accounts (the default is 5). Counted for the address the server sees, so behind a proxy every visitor shares one count. A stored value outside the range is used as the nearest end of it.',
+        'comment_post_limit' => $range.' comments (the default is 6), in every section together. Moderators are not limited. A stored value outside the range is used as the nearest end of it.',
+        'comment_post_window' => $range.' seconds (the default is 60). A stored value outside the range is used as the nearest end of it.',
+        'mail_send_limit' => $range.' messages (the default is 10). The game\'s own mail is never limited. A stored value outside the range is used as the nearest end of it.',
+        'mail_send_window' => $range.' seconds (the default is 600, 10 minutes). A stored value outside the range is used as the nearest end of it.',
         default => $range.'.',
     };
 }

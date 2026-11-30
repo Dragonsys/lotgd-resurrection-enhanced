@@ -16,9 +16,9 @@ setting, so the server needs a working mail program. Mail is best effort. Passwo
 verification and confirmed address changes work only while account mail is on, and account mail turns on only after
 the game has proved its mail arrives (section 11); until then an administrator resets passwords in the user editor.
 
-**Public hosting is yours to decide.** Resurrection is a showcase project, finished at `1.0.0` (after it, bug fixes
-only). The project's public hosting gates that the code does not meet belong to whoever runs a public server: abuse
-controls beyond the game's sign-in limits (section 6), production TLS, proxy and session settings, keeping internal files private, isolation and least privilege,
+**Public hosting is yours to decide.** Resurrection is a showcase project, released at `1.0.0`, with `1.1.0` to
+follow. The project's public hosting gates that the code does not meet belong to whoever runs a public server: abuse
+controls beyond the game's own limits (section 6), production TLS, proxy and session settings, keeping internal files private, isolation and least privilege,
 tested backups and restores, monitoring, and an independent review. They are listed in `ROADMAP.md`, "Public hosting".
 
 ## 1. What you need
@@ -352,8 +352,29 @@ Open Game Settings (`configuration.php`, in the Grotto) as the administrator:
   the proxy's address for every visitor, so they all share one address's limit (20 failures in 15 minutes, among
   them). Make the server set the visitor's real address from the proxy's header only for requests that come from the
   proxy (in nginx, its real IP module's set_real_ip_from and real_ip_header; in Apache, mod_remoteip's
-  RemoteIPHeader and RemoteIPTrustedProxy), or raise `signin_fail_address`. Limits on account creation and on posting are not the
-  game's: a public server needs its own (see the top of this guide).
+  RemoteIPHeader and RemoteIPTrustedProxy), or raise `signin_fail_address`.
+- **Sign-up, comment and mail limits.** The game also limits floods of new accounts, comments and player mail, each
+  with numbers Game Settings keeps inside their ranges:
+  - **Accounts that can be made from one address in one hour** (`signup_hourly`, under Account Creation): default 5,
+    1 to 100. It holds whether or not new players must confirm their address. It counts the same address as the
+    sign-in limits, so behind a proxy set the real address as above, or every visitor shares one count.
+  - **Comments one player can post in the time below** (`comment_post_limit`), within
+    **Seconds the comment limit counts back** (`comment_post_window`), under Commentary/Chat: default 6 comments in 60
+    seconds, in every place with comments together; 1 to 100 comments, 10 to 3,600 seconds. Players with the Moderate
+    Comments flag are not limited.
+  - **Messages one player can send in the time below** (`mail_send_limit`), within
+    **Seconds the mail limit counts back** (`mail_send_window`), under Mail Settings: default 10 messages in 600 seconds
+    (10 minutes); 1 to 100 messages, 60 to 86,400 seconds. The game's own mail is never limited, and neither is a
+    player's report of an abusive message.
+
+  Over a limit, the player is told what was not done, how long to wait and "Nothing was changed.", and a comment or
+  message they typed is shown again so it is not lost. As with the sign-in limits, the waits end by themselves. 1.1.2's
+  own controls stay as they were: one player may hold at most half of the comments on show
+  (**Limit posts to let one user post only up to 50% of the last posts** (`postinglimit`)), the same comment twice in
+  a row is dropped, a comment holds at most 200 characters, an inbox holds at most
+  **Limit # of messages in inbox** (`inboxlimit`) messages, and a network address or a player may file at most 5
+  petitions a day. Anything beyond these, such as a CAPTCHA or limits at the web server, is yours (see the top of this
+  guide).
 - **Require users to validate their email address** (`requirevalidemail`): shown locked off, with "Turn on account
   mail first", until account mail is on (section 11). Then you may turn it on: a new player must confirm their address
   by mail before they can sign in. If account mail goes off later, the game reads it as off again whatever is stored.
@@ -546,11 +567,12 @@ While account mail is on:
   until you delete them, and their names stay taken. In the user editor, clearing an account's email validation lets
   it sign in at once.
 - **Limits.** Each account gets at most 3 recovery or verification mails an hour and 6 a day and 3 address change
-  requests a day, each address at most 5 mails a day, and each network address at most 10 recovery requests, 30 link
-  opens and 5 sign-ups an hour. The whole game sends at most **Most account mail sent in one hour**
+  requests a day, each address at most 5 mails a day, and each network address at most 10 recovery requests and 30
+  link opens an hour. The whole game sends at most **Most account mail sent in one hour**
   (`account_mail_hourly`, 100 by default) account mails an hour; the game log (account mail) says when that limit
   was reached.
-  The limits count the connecting address only (`REMOTE_ADDR`), so behind a proxy every player shares one.
+  The limits count the connecting address only (`REMOTE_ADDR`), so behind a proxy every player shares one. The
+  sign-up limit (section 6, 5 an hour from one network address by default) holds whether account mail is on or off.
 
 If mail stops working, Game Settings, Account mail shows the mails refused in the last 24 hours, and the game log
 (account mail) has a line for each. Turn account mail off: new players can sign up without verification, and players

@@ -351,12 +351,12 @@ are not listed.
 | `home.php` | `date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"))` | 1 | server | `date()` output: digits, dashes, colons and a space only. |
 | `lib/account_mail.php` | `$log` | 2 | server | `db_identifier(db_prefix('account_mail_log'))`: the Account mail status's last test mail and 24-hour counts; the time is bound. |
 | `lib/account_mail.php` | `$tokens` | 2 | server | `db_identifier(db_prefix('account_tokens'))`: a token's lookup by its hash and its open count; the hash, the times and the cap are bound. |
-| `lib/account_mail.php` | `db_identifier(db_prefix('account_mail_log'))` | 3 | server | `db_identifier()` of a fixed table name (account mail's event log: the record, the limit count and its cleanup). |
+| `lib/account_mail.php` | `$where` | 2 | server | The WHERE clause `resurrection_account_mail_limit_rows()` joins from fixed predicates chosen by the constant `RESURRECTION_ACCOUNT_MAIL_LIMITS` row, for the limit's count and its wait; the times, purposes, keys and account ID are bound. |
+| `lib/account_mail.php` | `db_identifier(db_prefix('account_mail_log'))` | 4 | server | `db_identifier()` of a fixed table name (account mail's event log: the record, the limit count, the limit's wait and its cleanup). |
 | `lib/account_mail.php` | `db_identifier(db_prefix('account_tokens'))` | 5 | server | `db_identifier()` of a fixed table name (account mail's tokens: issue, claim, spend and cleanup). |
 | `lib/account_mail.php` | `db_identifier(db_prefix('accounts'))` | 6 | server | `db_identifier()` of a fixed table name (the token's account, its authversion and email columns). |
 | `lib/account_mail.php` | `db_identifier(db_prefix('gamelog'))` | 1 | server | `db_identifier()` of a fixed table name (the once-an-hour notice that the global mail limit was reached). |
 | `lib/account_mail.php` | `db_identifier(db_prefix('settings'))` | 3 | server | `db_identifier()` of a fixed table name (account mail's own settings, read and written without the settings cache). |
-| `lib/account_mail.php` | `implode(' AND ', $where)` | 1 | server | Fixed predicates chosen from the constant `RESURRECTION_ACCOUNT_MAIL_LIMITS` row; the times, purposes, keys and account ID are bound. |
 | `lib/account_mail.php` | `implode(',', array_fill(0, count($mail), '?'))` | 1 | server | Placeholders, one per fixed mail purpose; the purposes are bound. |
 | `lib/account_mail.php` | `implode(',', array_fill(0, count($purposes), '?'))` | 1 | server | Placeholders, one per purpose of the constant limit row; the purposes are bound. |
 | `lib/account_recovery.php` | `$accounts` | 3 | server | `db_identifier(db_prefix('accounts'))`: the recovery lookup by login or verified address, and the reset's update; the login, the address, the hash and the account ID are bound. |
@@ -554,6 +554,8 @@ are not listed.
 | `upgrades/0003-utf8-seed-text.php` | `db_identifier(db_prefix('nastywords'))` | 1 | server | `db_identifier()` of a fixed table name (the step rewrites the nasty word list only where it still holds the broken seed value; both values are bound). |
 | `upgrades/0003-utf8-seed-text.php` | `db_identifier(db_prefix('settings'))` | 1 | server | `db_identifier()` of a fixed table name (the step rewrites `serverlanguages` only where it still holds the broken seed value; both values are bound). |
 | `upgrades/0004-anonymous-form-secret.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step reads the `anon_form_secret` row and writes a new random secret only where it is missing or not 64 hex characters; the name and the value are bound). |
+| `upgrades/0005-abuse-limits.php` | `db_identifier(db_prefix('mail'))` | 2 | server | `db_identifier()` of a fixed table name (the step adds the literal `originator` (originator, sent) index, or replaces an index of that name that holds other columns). |
+| `upgrades/0005-abuse-limits.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for each limit row and adds a missing one; the names and values are bound). |
 <!-- /sql-sweep-table -->
 
 ## Acceptance, 2026-10-23
@@ -722,3 +724,25 @@ list:
 No request value reaches the SQL text: the setting name is a literal in the step and the secret is made there by
 `random_bytes()`, and both are bound. The game's own read of the secret (`lib/web_security.php`) uses `db_prefix()` of
 the literal table name, which the test accepts by rule. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-11-30 (Maintenance task 4)
+
+Maintenance task 4 (the limits on sign-ups, comments and player mail) moves the account mail limit's WHERE clause into
+its own function, `resurrection_account_mail_limit_rows()`, so that the limit's count and the new wait (how long until
+the sign-up limit lets one more through) read the same rows, and adds upgrade step `upgrades/0005-abuse-limits.php`.
+`SqlSweepTest` failed locally ("Interpolated into SQL and not reviewed": `lib/account_mail.php` `$where`, and the step's
+two table names) until they were reviewed onto the list:
+
+- `$where` in `lib/account_mail.php`, at two sites (the count and the wait): the same fixed predicates that
+  `implode(' AND ', $where)` held before, now joined in the function that returns them with their parameters. The
+  `implode(' AND ', $where)` row is removed, since that expression is no longer in SQL text.
+- `db_identifier(db_prefix('account_mail_log'))` in `lib/account_mail.php`: one more site, the wait's lookup of the
+  dates of the rows that count (4 sites, was 3).
+- Fixed table names through the configured prefix and `db_identifier()` in the step: `settings` at its two sites (the
+  lookup of each limit row and the insert of a missing one) and `mail` at its two sites (adding the index, or replacing
+  one of that name that holds other columns).
+
+No request value reaches the SQL text: the window's start, the purposes, the requester key, the address key and the
+account ID are bound as before, and the step's setting names and default values are literals in the step, bound. The
+comment and mail limits (`lib/abuse_limits.php`) bind every value and use `db_prefix()` of literal table names, which
+the test accepts by rule. The test and its matching are unchanged.

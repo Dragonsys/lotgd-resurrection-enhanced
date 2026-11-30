@@ -128,6 +128,9 @@ function resurrection_fresh_schema(): array {
     // records as applied. UpgradeTest holds the two to the same schema.
     $tables['accounts']['emailverified'] = ['name' => 'emailverified', 'type' => 'varchar(128)', 'default' => ''];
     foreach (resurrection_account_mail_schema() as $table => $descriptor) { $tables[$table] = $descriptor; }
+    // The mail limit (Maintenance task 4, J3; lib/abuse_limits.php) counts one sender's recent mail by this index, the
+    // same one upgrades/0005-abuse-limits.php adds, which a fresh install records as applied.
+    $tables['mail']['key-originator'] = ['name' => 'originator', 'type' => 'key', 'columns' => 'originator,sent'];
     // Resurrection's applied upgrade steps (lib/upgrade.php).
     $tables['upgrade_steps'] = resurrection_upgrade_ledger_descriptor();
     return $tables;

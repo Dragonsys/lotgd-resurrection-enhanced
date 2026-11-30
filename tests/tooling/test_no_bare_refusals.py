@@ -79,13 +79,14 @@ EXCEPTIONS = {
     'train.php': (2, 'before common.php: unknown parameters (no session, frame or player yet); and the load-time '
                      'fallback, plain only when the page never reached forced navigation (else framed by training)'),
     'pvp.php': (1, "the load-time fallback: plain only when the page never reached forced navigation (else framed by PvP's way out)"),
-    'lib/web_security.php': (2, "the framed helpers' own plain fallback, for a request outside a game page or a frame that fails"),
+    # Maintenance task 4 added the third: resurrection_refuse_popup(), the popup's framed refusal (the mail and MoTD limits).
+    'lib/web_security.php': (3, "the framed helpers' own plain fallback, for a request outside a game page or a frame that fails"),
 }
 
 STATUS_CALL = re.compile(r'\\?\bhttp_response_code\s*\(')
 HEADER_STATUS = re.compile(r"""\\?\bheader\s*\(\s*['"]\s*HTTP/[\d.]+\s+([45]\d\d)""", re.I)
 # Calls that frame the answer, or end the page in the frame, so that what follows is not a bare refusal.
-FRAMED = re.compile(r'\\?\b(?:resurrection_refuse_page|resurrection_refuse_action|resurrection_require_post|page_footer|popup_footer|'
+FRAMED = re.compile(r'\\?\b(?:resurrection_refuse_page|resurrection_refuse_action|resurrection_refuse_popup|resurrection_require_post|page_footer|popup_footer|'
                     r'resurrection_\w+_refuse)\s*\(')
 OUTPUT = '\x01'  # marks output in the stripped code: echo, print, inline HTML
 

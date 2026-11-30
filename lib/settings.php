@@ -86,13 +86,20 @@ function resurrection_requirevalidemail_allowed(): bool {
  * a typo locks a player out, above 100 it stops no guesser); signin_fail_address, failures from one address in 15
  * minutes (below 5 a shared address locks out its players, above 1000 it is no limit); signin_fail_account, failures
  * for one name from every address in an hour (below 20 anyone could keep a player out by failing on purpose, above
- * 1000 it is no limit).
+ * 1000 it is no limit). The limits on sign-ups, commentary and player mail (Maintenance task 4, lib/abuse_limits.php):
+ * signup_hourly, accounts made from one address in an hour (0 would stop every sign-up, which allowcreation is for;
+ * above 100 it is no limit); comment_post_limit and comment_post_window, the comments one account may post in a
+ * window of that many seconds (below 1 nobody could post; above 100 a flood passes; a window under 10 seconds holds
+ * nothing back, and over an hour makes a player who posted a burst wait an hour); mail_send_limit and
+ * mail_send_window, the same for the mail one account sends (a window from a minute to a day).
  *
  * @return array<string,array{0:int,1:int}> setting => [lowest, highest]
  */
 function resurrection_bounded_settings(): array {
 	return ['LOGINTIMEOUT' => [300, 86400], 'account_mail_hourly' => [10, 1000],
-		'signin_fail_pair' => [3, 100], 'signin_fail_address' => [5, 1000], 'signin_fail_account' => [20, 1000]];
+		'signin_fail_pair' => [3, 100], 'signin_fail_address' => [5, 1000], 'signin_fail_account' => [20, 1000],
+		'signup_hourly' => [1, 100], 'comment_post_limit' => [1, 100], 'comment_post_window' => [10, 3600],
+		'mail_send_limit' => [1, 100], 'mail_send_window' => [60, 86400]];
 }
 
 /** A bounded setting's value held inside its range (an integer); any other setting's value unchanged. */

@@ -139,6 +139,12 @@ sys.exit(1)
             raise AssertionError('Fixture database operation failed')
         return json.loads(result.stdout)
 
+    def _forget_signups(self):
+        """Maintenance task 4 (J3): every sign-up is counted in account_mail_log for an hour, and one address may make
+        signup_hourly (5) accounts an hour; every test signs up from 127.0.0.1. A test that signs up removes the count, as
+        it removes the account, so the shard's later sign-ups are not held back by it."""
+        self.query("DELETE FROM account_mail_log WHERE purpose='signup'")
+
     def wager_failure(self, module, player):
         # DDL is fixture setup, before the real request transaction. No SUPER/trigger privilege.
         self.assertIn(module,['game_stones','game_dice','game_fivesix'])
@@ -1752,6 +1758,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             self.query('DELETE FROM settings')
             for row in core_saved: self.query('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
             self.query('UPDATE accounts SET superuser=? WHERE acctid=?',[original,player])
+            self._forget_signups()
 
     def test_logintimeout_is_bounded_http(self):
         # Phase 6 task 8: Game Settings shows LOGINTIMEOUT's bounds (300 to 86400 seconds) and refuses a value outside
@@ -5944,6 +5951,40 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             self.assertIn('Hello Jim',after[-1]['payload']);self.assertNotIn('a:2:',after[-1]['payload']);self.assertTrue(any('Hello %s' in r['body'] for r in after[-1]['rows']))
             count=len(f['mails']());before=captures();self.assertFalse(helper(to=4294967295));self.assertEqual(count,len(f['mails']()));self.assertEqual(before,captures())
 
+    def test_player_mail_is_limited_over_time_http(self):
+        """Maintenance task 4 (Jim's decision J3): 1.1.2 had no limit over time on player mail. One sender may send
+        mail_send_limit messages (10) in mail_send_window seconds (600) through the mail form; the next is refused with 429
+        and Retry-After in the mail popup's own frame, with the way back to the inbox and what the player wrote kept,
+        escaped and read-only, and nothing is sent. The game's own mail sent while the player acted (msgfrom 0) is never
+        counted."""
+        said=lambda body: re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>','',body)))
+        with self._mail_fixture() as f:
+            c=f['client'];send='mail.php?op=send';actor=f['actor']
+            # Ten of the game's own messages, sent while this player acted: they are not the player's.
+            for n in range(10):
+                self.query("INSERT INTO mail(msgfrom,msgto,subject,body,sent,originator) VALUES ('0',?,?,'Notice',NOW(),?)",[f['targets'][1],f'Game notice {n}',actor])
+            for n in range(1,11):
+                form,_=f['form']();self.assertEqual(200,c(send,form|{'subject':f'Limit {n}','body':f'Message {n}'})[0],n)
+            sent=f['mails']()
+            self.assertEqual([f'Limit {n}' for n in range(1,11)],[m['subject'] for m in sent if m['msgfrom']==str(actor)])
+            # The eleventh: refused in the popup's frame, the subject and message kept (escaped, read-only), the way back.
+            form,_=f['form']()
+            status,body=c(send,form|{'subject':'Eleventh <b>one</b>','body':'Line one\nLine <i>two</i> & "three"'})
+            headers=c.headers; wait=int(headers['Retry-After'])
+            self.assertEqual(429,status,said(body)[:1500]); self.assertTrue(1<=wait<=600,wait); self.assertIn('no-store',headers['Cache-Control'])
+            self.assertIn('<title>Ye Olde Poste Office</title>',body); self.assertIn('rz-popup',body)
+            self.assertIn('Your message was not sent: you can send 10 messages in 10 minutes. Try again in '+self._limit_duration(wait)+'. Nothing was changed.',said(body))
+            for credit in self.REFUSAL_CREDITS: self.assertIn(credit,body)
+            content=re.search(r'<div class="rz-card rz-content">(.*?)</main>',body,re.S).group(1)
+            self.assertEqual([('mail.php','Return to the Inbox')],re.findall(r'<a href="([^"]*)"[^>]*>([^<]*)</a>',content))
+            self.assertIn('<label for="rz-kept-0">Subject, not sent:</label><br><textarea id="rz-kept-0" readonly rows="4" cols="60">\nEleventh &lt;b&gt;one&lt;/b&gt;</textarea>',body)
+            self.assertIn('<label for="rz-kept-1">Message, not sent:</label><br><textarea id="rz-kept-1" readonly rows="4" cols="60">\n'
+                          'Line one\nLine &lt;i&gt;two&lt;/i&gt; &amp; &quot;three&quot;</textarea>',body)
+            self.assertNotIn('<b>one</b>',body); self.assertEqual(sent,f['mails']())
+            # The way back is the inbox, which works.
+            status,inbox=c('mail.php'); self.assertEqual(200,status,inbox[:1500]); self.assertIn('<title>Ye Olde Poste Office</title>',inbox)
+            self.assertNotIn('rz-kept-0',inbox); self.assertEqual(sent,f['mails']())
+
     def test_systemmail_clan_application_null_description_reminder(self):
         # New clans store NULL clandesc: the applicant is recorded and receives no reminder.
         q=self.query;actor=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
@@ -8262,6 +8303,7 @@ function MODULE_dohook($hook,$args) {
             finally:
                 q('DELETE FROM bans');put(saved);q("DELETE FROM debuglog WHERE actor=? AND message LIKE 'entered a ban:%'",[player])
                 q("DELETE FROM settings WHERE setting='newestplayer'");[q("INSERT INTO settings (setting,value) VALUES ('newestplayer',?)",[r['value']]) for r in newest]
+                self._forget_signups()
 
     @contextmanager
     def _content_editor_fixture(self):
@@ -10375,6 +10417,7 @@ function MODULE_dohook($hook,$args) {
             try: response=client.open(req,timeout=20)
             except urllib.error.HTTPError as error: response=error
             body=response.read().decode('utf-8',errors='replace')
+            request.headers=response.headers
             self.assertNotRegex(body,r'(?i)(fatal error|warning:|deprecated:|notice:)',body[:2000])
             if response.status == 500:
                 self.server_log.seek(0)
@@ -11888,6 +11931,87 @@ function MODULE_dohook($hook,$args) {
         self.assertIn(landing,html.unescape(re.search(r'<title>([^<]*)',page).group(1)),' -> '.join(chain)+' '+page[:1500])
         return page
 
+    @staticmethod
+    def _limit_duration(seconds):
+        """A wait as the limits' refusals word it (resurrection_limit_duration(), lib/abuse_limits.php)."""
+        seconds=max(1,seconds)
+        if seconds<120: return '1 second' if seconds==1 else f'{seconds} seconds'
+        minutes=(seconds+59)//60
+        return f'{minutes} minutes' if minutes<120 else f'{(minutes+59)//60} hours'
+
+    def test_commentary_is_limited_over_time_http(self):
+        """Maintenance task 4 (Jim's decision J3): 1.1.2 had no limit over time on commentary (its posting share only hides
+        the form from a player who wrote half the comments shown). A player may post comment_post_limit comments (6) in
+        comment_post_window seconds (60), every section together; the next is refused with 429 and Retry-After, in the
+        game's frame with the way back to the page and the comment kept, escaped and read-only, and nothing is stored.
+        The MoTD popup's talk is counted with the rest and refused in the popup's own frame. A game master's /game post
+        (the game's own comment, author 0) and a moderator (SU_EDIT_COMMENTS) are not limited."""
+        said=lambda body: re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>','',body)))
+        gm=int(subprocess.check_output([shutil.which('php'),'-r',"require 'lib/constants.php';echo SU_IS_GAMEMASTER;"],cwd=ROOT,text=True))
+        window=self.query("SELECT value FROM settings WHERE setting='comment_post_window'")
+        self.assertEqual([{'value':'60'}],window,'the installed default')
+        with self._yard_fixture('CommentLimit') as f:
+            player=f['player']
+            def talk(body,page):
+                """The page's talk form, as a browser sends it."""
+                found=re.search(r'<form[^>]*action=[\'"]'+re.escape(page)+r'\?comment=1(?:#[^\'"]*)?[\'"][^>]*>(.*?)</form>',body,re.S)
+                self.assertIsNotNone(found,page+' '+body[-3000:])
+                return {name:html.unescape(value) for name,value in re.findall(r'name=[\'"]([a-z_]+)[\'"][^>]*value=[\'"]([^\'"]*)',found.group(1))}
+            def stored(): return [row['comment'] for row in self.query('SELECT comment FROM commentary WHERE author=? ORDER BY commentid',[player])]
+            def fresh_village(superuser):
+                """The player's flags changed by staff: the next page renews the session's tokens."""
+                self.query('UPDATE accounts SET superuser=? WHERE acctid=?',[superuser,player]); self._security_allow(player,'village.php')
+                return f['get']('village.php')[1]
+            try:
+                _,village,_=f['sign_in']()
+                # Six comments by the square's own form, each stored.
+                for n in range(1,7):
+                    status,village=f['post']('village.php?comment=1',talk(village,'village.php')|{'insertcommentary':f'Limit post {n}'})
+                    self.assertEqual(200,status,village[:1500])
+                self.assertEqual(6,len(stored()))
+                # The seventh: refused in the game's frame, the comment kept (escaped, read-only), the way back to the square.
+                status,body=f['post']('village.php?comment=1',talk(village,'village.php')|{'insertcommentary':'Seventh <b>post</b> & "quoted"'})
+                headers=f['request'].headers; wait=int(headers['Retry-After'])
+                self.assertTrue(1<=wait<=60,wait); self.assertIn('no-store',headers['Cache-Control'])
+                self.assertIn('<label for="rz-kept-0">Your comment, not posted:</label><br><textarea id="rz-kept-0" readonly rows="4" cols="60">\n'
+                              'Seventh &lt;b&gt;post&lt;/b&gt; &amp; &quot;quoted&quot;</textarea>',body)
+                self.assertNotIn('<b>post</b>',body)
+                self._one_way_out(f,status,body,429,'Commentary','Your comment was not posted: you can post 6 comments in 60 seconds. Try again in '
+                                  +self._limit_duration(wait)+'. Nothing was changed.','village.php','Degolburg Square')
+                self.assertEqual([f'Limit post {n}' for n in range(1,7)],stored())
+                # From here on an hour's window, so the rest does not depend on how fast the runner is.
+                self.query("UPDATE settings SET value='3600' WHERE setting='comment_post_window'")
+                # The MoTD popup's talk counts with the rest: refused in the popup's own frame, with its one link back.
+                status,_,motd=f['request']('motd.php'); self.assertEqual(200,status,motd[:1500])
+                status,_,body=f['request']('motd.php?comment=1',talk(motd,'motd.php')|{'insertcommentary':"From the MoTD's talk"})
+                headers=f['request'].headers; wait=int(headers['Retry-After'])
+                self.assertEqual(429,status,said(body)[:1500]); self.assertTrue(3000<=wait<=3600,wait)
+                self.assertIn('<title>Commentary</title>',body); self.assertIn('rz-popup',body)
+                self.assertIn('Your comment was not posted: you can post 6 comments in 60 minutes. Try again in '+self._limit_duration(wait)+'. Nothing was changed.',said(body))
+                for credit in self.REFUSAL_CREDITS: self.assertIn(credit,body)
+                content=re.search(r'<div class="rz-card rz-content">(.*?)</main>',body,re.S).group(1)
+                self.assertEqual([('motd.php','Return to the page')],re.findall(r'<a href="([^"]*)"[^>]*>([^<]*)</a>',content))
+                self.assertIn('<textarea id="rz-kept-0" readonly rows="4" cols="60">\nFrom the MoTD&#039;s talk</textarea>',body)
+                self.assertEqual(6,len(stored())); self.assertEqual([],self.query("SELECT commentid FROM commentary WHERE section='motd' AND comment LIKE '%From the MoTD%'"))
+                status,_,motd=f['request']('motd.php'); self.assertEqual(200,status,motd[:1500])
+                # A game master's /game post is the game's own comment (author 0): neither limited nor counted. Their own
+                # words are limited like anyone's.
+                village=fresh_village(gm)
+                status,village=f['post']('village.php?comment=1',talk(village,'village.php')|{'insertcommentary':'/gameThe gates close at dusk.'})
+                self.assertEqual(200,status,village[:1500])
+                self.assertEqual(1,len(self.query("SELECT commentid FROM commentary WHERE author=0 AND section='village' AND comment='/gameThe gates close at dusk.'")))
+                self.assertEqual(6,len(stored()))
+                status,body=f['post']('village.php?comment=1',talk(village,'village.php')|{'insertcommentary':'A game master speaks'})
+                self.assertEqual(429,status,said(body)[:1500]); self.assertEqual(6,len(stored()))
+                # A moderator is not limited.
+                village=fresh_village(16)
+                status,village=f['post']('village.php?comment=1',talk(village,'village.php')|{'insertcommentary':'A moderator steps in'})
+                self.assertEqual(200,status,village[:1500]); self.assertEqual(7,len(stored()))
+            finally:
+                self.query('DELETE FROM commentary WHERE author=?',[player])
+                self.query("DELETE FROM commentary WHERE author=0 AND comment='/gameThe gates close at dusk.'")
+                self.query("UPDATE settings SET value=? WHERE setting='comment_post_window'",[window[0]['value']])
+
     @contextmanager
     def _refused_write(self, login, column, value):
         """The database refuses this player's write of the column while it would leave value (a fixture for a failure
@@ -12912,6 +13036,7 @@ function MODULE_dohook($hook,$args) {
             self.assertIn('forest.php?op=search', body)
         finally:
             for row in saved: self.query('UPDATE modules SET active=? WHERE modulename=?', [row['active'], row['modulename']])
+            self._forget_signups()
 
     def _relogin_client(self):
         """A browser-like client for the re-login tests (Phase 6 task 9): (status, Location, body), redirects not followed."""
@@ -12924,6 +13049,7 @@ function MODULE_dohook($hook,$args) {
             try: response = client.open(urllib.request.Request(f'http://127.0.0.1:{self.port}/' + path, data=data), timeout=20)
             except urllib.error.HTTPError as error: response = error
             body = response.read().decode('utf-8', errors='replace')
+            request.headers = response.headers
             self.assertNotRegex(body, r'(?i)(fatal error|warning:|deprecated:|notice:)', body[:2000])
             return response.status, response.headers.get('Location', ''), body
         def login(name, password):
@@ -13046,6 +13172,7 @@ function MODULE_dohook($hook,$args) {
                 self.query('UPDATE modules SET active=? WHERE modulename=?', [row['active'], row['modulename']])
             for table, column in [('accounts_output', 'acctid'), ('module_userprefs', 'userid'), ('accounts', 'acctid')]:
                 self.query(f'DELETE FROM {table} WHERE {column} IN (SELECT acctid FROM (SELECT acctid FROM accounts WHERE login=?) AS a)', [login])
+            self._forget_signups()
 
     def test_relogin_mid_fight_keeps_forms_working_and_old_tokens_refused_http(self):
         # Phase 6 task 9: any kept page with forms, here a forest fight, is shown again after signing in with this
@@ -13170,6 +13297,9 @@ function MODULE_dohook($hook,$args) {
         self.assertEqual(200, status, headers.get('Location', 'Unexpected HTTP status'))
         self.assertIn('Your account was created', body)
         self.assertNotIn(password, body)
+        # The sign-up was counted (Maintenance task 4): the account stays for every later web test, the count does not.
+        self.assertEqual(['counted'], [row['result'] for row in self.query("SELECT result FROM account_mail_log WHERE purpose='signup'")])
+        self._forget_signups()
         stored_hash = self.query('SELECT password FROM accounts WHERE login=?', ['WebPlayer'])[0]['password']
         # The rows this test's attempts write: earlier tests in the shard may leave sign-in rows of their own names.
         last_event = int(self.query('SELECT COALESCE(MAX(eventid),0) AS last FROM faillog')[0]['last'])

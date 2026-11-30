@@ -20,6 +20,14 @@ try {
     if (in_array($op, ['address','write','send'], true)) resurrection_mail_transport($op);
     if ($op === 'write') $mailDraft = resurrection_mail_draft();
     if ($op === 'send') require 'lib/mail/case_send.php';
+} catch (ResurrectionMailLimited $error) {
+    // The mail limit (Maintenance task 4): 429 in the popup's frame, with what the player wrote and the way back to the
+    // inbox. Nothing was sent.
+    require_once 'lib/web_security.php';
+    resurrection_limit_retry_after($error->wait);
+    $message = resurrection_mail_limited_message($error->wait);
+    resurrection_refuse_popup(429, $message, 'Ye Olde Poste Office', $message, ['Return to the Inbox', 'mail.php'],
+        [['Subject, not sent:', $error->subject], ['Message, not sent:', $error->body]]);
 } catch (InvalidArgumentException $error) {
     http_response_code(400); exit('Invalid mail request.');
 } catch (DomainException $error) {

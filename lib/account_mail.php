@@ -194,10 +194,40 @@ function resurrection_account_mail_log(string $purpose, string $result, int $acc
         [date('Y-m-d H:i:s', $now ?? time()), $purpose, $acctid, resurrection_account_mail_address_key($address), resurrection_account_mail_requester(), $result]);
 }
 
-/** The most allowed for a limit: its own number, or for the global limit the bounded account_mail_hourly setting. */
+/**
+ * The most allowed for a limit: its own number; for the global limit the bounded account_mail_hourly setting, and for
+ * the sign-up limit the bounded signup_hourly setting (Maintenance task 4; its row's number, 5, is the default).
+ */
 function resurrection_account_mail_limit_max(string $name): int {
     if ($name === 'global-hour') return (int)getsetting('account_mail_hourly', 100);
+    if ($name === 'signup-requester') return (int)getsetting('signup_hourly', RESURRECTION_ACCOUNT_MAIL_LIMITS[$name][4]);
     return RESURRECTION_ACCOUNT_MAIL_LIMITS[$name][4];
+}
+
+/**
+ * Which log rows count against a limit for this account, address and requester at $now: those in its window, of its
+ * purposes, with the results it counts. [the WHERE clause, its parameters]
+ * @return array{0: string, 1: list<int|string>}
+ */
+function resurrection_account_mail_limit_rows(string $name, int $acctid, string $address, int $now): array {
+    [$what, $purposes, $mailOnly, $window, ] = RESURRECTION_ACCOUNT_MAIL_LIMITS[$name];
+    $where = ['date>?'];
+    $parameters = [date('Y-m-d H:i:s', $now - $window)];
+    if ($purposes !== null) {
+        $where[] = 'purpose IN (' . implode(',', array_fill(0, count($purposes), '?')) . ')';
+        array_push($parameters, ...$purposes);
+    } else {
+        // Every mail purpose; request rows never count against a mail limit.
+        $mail = ['mailtest', 'recover', 'verify', 'email', 'notice'];
+        $where[] = 'purpose IN (' . implode(',', array_fill(0, count($mail), '?')) . ')';
+        array_push($parameters, ...$mail);
+    }
+    if ($mailOnly) { $where[] = "result IN ('sent','refused')"; }
+    elseif ($what === 'requester' || $what === 'account') { $where[] = "result<>'limited'"; }
+    if ($what === 'requester') { $where[] = 'requesterkey=?'; $parameters[] = resurrection_account_mail_requester(); }
+    elseif ($what === 'account') { $where[] = 'acctid=?'; $parameters[] = $acctid; }
+    elseif ($what === 'address') { $where[] = 'addresskey=?'; $parameters[] = resurrection_account_mail_address_key($address); }
+    return [implode(' AND ', $where), $parameters];
 }
 
 /**
@@ -206,30 +236,29 @@ function resurrection_account_mail_limit_max(string $name): int {
 function resurrection_account_mail_limited(string $purpose, int $acctid = 0, string $address = '', ?int $now = null): ?string {
     $now ??= time();
     foreach (RESURRECTION_ACCOUNT_MAIL_PURPOSE_LIMITS[$purpose] ?? throw new InvalidArgumentException('Unknown account mail purpose.') as $name) {
-        [$what, $purposes, $mailOnly, $window, ] = RESURRECTION_ACCOUNT_MAIL_LIMITS[$name];
-        $where = ['date>?'];
-        $parameters = [date('Y-m-d H:i:s', $now - $window)];
-        if ($purposes !== null) {
-            $where[] = 'purpose IN (' . implode(',', array_fill(0, count($purposes), '?')) . ')';
-            array_push($parameters, ...$purposes);
-        } else {
-            // Every mail purpose; request rows never count against a mail limit.
-            $mail = ['mailtest', 'recover', 'verify', 'email', 'notice'];
-            $where[] = 'purpose IN (' . implode(',', array_fill(0, count($mail), '?')) . ')';
-            array_push($parameters, ...$mail);
-        }
-        if ($mailOnly) { $where[] = "result IN ('sent','refused')"; }
-        elseif ($what === 'requester' || $what === 'account') { $where[] = "result<>'limited'"; }
-        if ($what === 'requester') { $where[] = 'requesterkey=?'; $parameters[] = resurrection_account_mail_requester(); }
-        elseif ($what === 'account') { $where[] = 'acctid=?'; $parameters[] = $acctid; }
-        elseif ($what === 'address') { $where[] = 'addresskey=?'; $parameters[] = resurrection_account_mail_address_key($address); }
-        $rows = db_query('SELECT COUNT(*) AS n FROM ' . db_identifier(db_prefix('account_mail_log')) . ' WHERE ' . implode(' AND ', $where), true, $parameters);
+        [$where, $parameters] = resurrection_account_mail_limit_rows($name, $acctid, $address, $now);
+        $rows = db_query('SELECT COUNT(*) AS n FROM ' . db_identifier(db_prefix('account_mail_log')) . ' WHERE ' . $where, true, $parameters);
         if ((int)($rows[0]['n'] ?? 0) >= resurrection_account_mail_limit_max($name)) {
             if ($name === 'global-hour') resurrection_account_mail_global_notice();
             return $name;
         }
     }
     return null;
+}
+
+/**
+ * How many seconds until a limit lets one more through for this account, address and requester (Maintenance task 4):
+ * 0 while it is not reached; else until enough of the rows that count leave its window
+ * (resurrection_limit_wait(), lib/abuse_limits.php).
+ */
+function resurrection_account_mail_limit_wait(string $name, int $acctid = 0, string $address = '', ?int $now = null): int {
+    require_once __DIR__ . '/abuse_limits.php';
+    $now ??= time();
+    if (!isset(RESURRECTION_ACCOUNT_MAIL_LIMITS[$name])) throw new InvalidArgumentException('Unknown account mail limit.');
+    [$where, $parameters] = resurrection_account_mail_limit_rows($name, $acctid, $address, $now);
+    $dates = db_query('SELECT date FROM ' . db_identifier(db_prefix('account_mail_log')) . ' WHERE ' . $where . ' ORDER BY date', true, $parameters);
+    return resurrection_limit_wait(array_map(static fn (array $row): int => (int)strtotime((string)$row['date']), $dates),
+        resurrection_account_mail_limit_max($name), RESURRECTION_ACCOUNT_MAIL_LIMITS[$name][3], $now);
 }
 
 /** One game log line an hour while the global limit holds mail back (by the clock gamelog() writes its date with). */

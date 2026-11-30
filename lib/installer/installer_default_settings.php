@@ -115,6 +115,12 @@ $default_settings = array(
 	"signin_fail_pair"=>5,
 	"signin_fail_address"=>20,
 	"signin_fail_account"=>50,
+	// Maintenance task 4 (J3): the limits on sign-ups, commentary and player mail (lib/abuse_limits.php).
+	"signup_hourly"=>5,
+	"comment_post_limit"=>6,
+	"comment_post_window"=>60,
+	"mail_send_limit"=>10,
+	"mail_send_window"=>600,
 	"emailpetitions"=>0,
 	"multimaster"=>1,
 	"pvpimmunity"=>5,

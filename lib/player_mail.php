@@ -3,6 +3,18 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 /** Player mail authority. No gameplay mutation is delegated to request fields. */
 require_once __DIR__.'/player_mutation.php';
 require_once __DIR__.'/systemmail.php';
+require_once __DIR__.'/abuse_limits.php';
+
+/**
+ * The mail limit was reached (Maintenance task 4, Jim's decision J3; lib/abuse_limits.php): nothing was sent. $wait is
+ * the seconds until the sender may send one more; $subject and $body are what the player wrote, as it would have been
+ * sent, for the refusal to keep.
+ */
+final class ResurrectionMailLimited extends RuntimeException {
+    public function __construct(public readonly int $wait, public readonly string $subject, public readonly string $body) {
+        parent::__construct('The mail limit was reached.');
+    }
+}
 
 /** @return array<string,mixed> */
 function resurrection_mail_account(mixed $id, bool $lock = false): array {
@@ -119,12 +131,17 @@ function resurrection_mail_send(): int {
         if (resurrection_mail_settings(true) !== $draft['settings']) throw new DomainException('Mail settings changed.');
         if ($draft['reply'] !== null && resurrection_mail_reply($draft['reply']['messageid'], (int)$actor['acctid'], true) !== $draft['reply']) throw new DomainException('Reply source changed.');
         $sender = $draft['sender_label'] === '' ? (int)$actor['acctid'] : \Resurrection\Security\GameMasterMailSender::resolve($actor, $draft['sender_label']);
+        $subject = \Resurrection\Security\MailContent::subject($_POST['subject']);
+        $body = \Resurrection\Security\MailContent::body($_POST['body'], $draft['settings']['mailsizelimit']);
+        // The mail limit (Maintenance task 4): the messages this account sent through this form in the last
+        // mail_send_window seconds. The sender's account row is locked above, so two sends from one account are counted
+        // one after the other.
+        $wait = resurrection_mail_send_wait((int)$actor['acctid']);
+        if ($wait > 0) throw new ResurrectionMailLimited($wait, $subject, $body);
         // The shared recipient account lock serializes independent senders. Current locking
         // read avoids a repeatable-read snapshot taken before the contender committed.
         $rows = db_query('SELECT messageid FROM '.db_prefix('mail').' WHERE msgto=?'.($draft['settings']['onlyunreadmails'] ? ' AND seen=0' : '').' FOR UPDATE', true, [(int)$recipient['acctid']]);
         if (count($rows) >= $draft['settings']['inboxlimit']) throw new DomainException('Mailbox full.');
-        $subject = \Resurrection\Security\MailContent::subject($_POST['subject']);
-        $body = \Resurrection\Security\MailContent::body($_POST['body'], $draft['settings']['mailsizelimit']);
         if (!systemmail($recipient['acctid'], $subject, $body, $sender)) throw new DomainException('Recipient unavailable.');
         $connection->commit();
         $notifications = $GLOBALS['mail_notifications'];

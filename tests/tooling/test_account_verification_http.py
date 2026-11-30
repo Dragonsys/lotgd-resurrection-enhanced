@@ -33,7 +33,7 @@ from test_account_mail_http import (ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGH
 PASSWORD = 'Synthetic verification password'
 SETTINGS = ('serverurl', 'gameadminemail', 'account_mail', 'account_mail_proof', 'account_mail_pending', 'account_mail_hourly',
             'requirevalidemail', 'requireemail', 'blockdupeemail', 'allowcreation', 'expiretrashacct', 'expireoldacct', 'expirenewacct',
-            'last_char_expire')
+            'last_char_expire', 'signup_hourly')
 CSRF = re.compile(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})')
 PROMPT = 'Password recovery by email works only for a verified address, and yours is not verified.'
 OFF = ('Password recovery by email is not available on this game. Use Petition for Help to ask an administrator to reset '
@@ -190,7 +190,7 @@ class AccountVerificationHttpTests(unittest.TestCase):
                             'fp': hashlib.sha256((SERVER_URL + '\n' + SENDER.lower()).encode()).hexdigest()})
         for name, value in [('serverurl', SERVER_URL), ('gameadminemail', SENDER), ('account_mail', '1'), ('account_mail_proof', proof),
                             ('account_mail_pending', None), ('account_mail_hourly', '100'), ('requirevalidemail', '0'), ('allowcreation', '1'),
-                            ('blockdupeemail', '0'), ('requireemail', '0')]:
+                            ('blockdupeemail', '0'), ('requireemail', '0'), ('signup_hourly', '5')]:
             self.setting(name, value)
         self.query('DELETE FROM account_tokens')
         self.query('DELETE FROM account_mail_log')
@@ -316,16 +316,71 @@ class AccountVerificationHttpTests(unittest.TestCase):
         _, status, location = self.sign_in('VerifySignup', PASSWORD)
         self.assertEqual((303, 'village.php'), (status, location))
         self.assertNoSecret([first, second])
-        # T16: sign-ups are limited per requester (5 an hour): the sixth from this address gets 429 and no account.
+        # T16: sign-ups are limited per requester (5 an hour): the sixth from this address gets 429 and no account. Since
+        # maintenance task 4 the refusal says how long to wait (Retry-After too) and that nothing was changed.
         self.query('DELETE FROM account_mail_log')
         for _ in range(5):
             self.query("INSERT INTO account_mail_log (date,purpose,acctid,addresskey,requesterkey,result) VALUES (NOW(),'signup',0,'','127.0.0.1','counted')")
         _, _, form = visitor.request('create.php')
-        status, _, page = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), 'name': 'VerifySignupSix', 'pass1': PASSWORD,
-                                                                   'pass2': PASSWORD, 'email': 'verifysignupsix@example.org', 'sex': '0'})
+        status, headers, page = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), 'name': 'VerifySignupSix', 'pass1': PASSWORD,
+                                                                         'pass2': PASSWORD, 'email': 'verifysignupsix@example.org', 'sex': '0'})
         self.assertEqual(429, status)
-        self.assertIn('Too many accounts were made from here. Try again later.', said(page))
+        wait = int(headers['Retry-After'])
+        self.assertTrue(3000 <= wait <= 3600, wait)
+        self.assertIn('Your account was not created: too many accounts were made from your address in the last hour. Try again in '
+                      + str((wait + 59) // 60) + ' minutes. Nothing was changed.', said(page))
         self.assertEqual([], self.query("SELECT acctid FROM accounts WHERE login='VerifySignupSix'"))
+        self.assertEqual('', self.error_log.read_text(errors='replace').strip())
+
+    def test_signups_are_limited_in_every_mode(self):
+        # Maintenance task 4 (Jim's decision J3): sign-ups were limited per requester only while new players had to confirm
+        # their address (T16, above). Every sign-up is now counted, and the limit (signup_hourly, 5 an hour from one address)
+        # holds in every mode: with account mail off, as the game is installed, and with it on and no confirmation asked.
+        # The refusal is create.php's own page with its sign-in link, as before; no account is made and nothing is stored but
+        # the refusal's own log row.
+        def signup(visitor, login):
+            _, _, form = visitor.request('create.php')
+            return visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), 'name': login, 'pass1': PASSWORD,
+                                                            'pass2': PASSWORD, 'email': '', 'sex': '0'})
+        def logged():
+            return [(r['result'], r['requesterkey'], int(r['acctid'])) for r in self.query(
+                "SELECT result,requesterkey,acctid FROM account_mail_log WHERE purpose='signup' ORDER BY eventid")]
+        def refused(login):
+            accounts = self.query('SELECT COUNT(*) AS n FROM accounts')[0]['n']
+            status, headers, body = signup(visitor, login)
+            self.assertPage(status, headers, body, 429)
+            wait = int(headers['Retry-After'])
+            self.assertTrue(3000 <= wait <= 3600, wait)
+            self.assertIn('Your account was not created: too many accounts were made from your address in the last hour. Try again in '
+                          + str((wait + 59) // 60) + ' minutes. Nothing was changed.', said(body))
+            # create.php's own way on, its sign-in link, as before.
+            self.assertRegex(body, r'<a href="index\.php(?:\?c=[0-9a-z-]+)?"[^>]*class="rz-navitem nav"')
+            self.assertEqual([], self.query('SELECT acctid FROM accounts WHERE login=?', [login]))
+            self.assertEqual(accounts, self.query('SELECT COUNT(*) AS n FROM accounts')[0]['n'])
+            self.assertEqual(('limited', '127.0.0.1', 0), logged()[-1])
+        # Account mail off, as installed: five sign-ups from this address are made, each counted; the sixth is refused.
+        self.setting('account_mail', '0')
+        visitor = Client(self.port)
+        made = []
+        for n in range(1, 6):
+            status, headers, body = signup(visitor, f'VerifyLimit{n}')
+            self.assertPage(status, headers, body)
+            self.assertIn('Your account was created.', said(body))
+            made.append(int(self.query('SELECT acctid FROM accounts WHERE login=?', [f'VerifyLimit{n}'])[0]['acctid']))
+        self.assertEqual([('counted', '127.0.0.1', acctid) for acctid in made], logged())
+        refused('VerifyLimit6')
+        # Account mail on, with no confirmation asked: the same limit on the same count.
+        self.on()
+        self.assertEqual('0', self.query("SELECT value FROM settings WHERE setting='requirevalidemail'")[0]['value'])
+        for _ in range(5):
+            self.query("INSERT INTO account_mail_log (date,purpose,acctid,addresskey,requesterkey,result) VALUES (NOW(),'signup',0,'','127.0.0.1','counted')")
+        refused('VerifyLimit7')
+        # The limit is the bounded Game Settings value: at 6 one more is made.
+        self.setting('signup_hourly', '6')
+        status, headers, body = signup(visitor, 'VerifyLimit7')
+        self.assertPage(status, headers, body)
+        self.assertIn('Your account was created.', said(body))
+        self.assertEqual('counted', logged()[-1][0])
         self.assertEqual('', self.error_log.read_text(errors='replace').strip())
 
     def test_account_mail_off_leaves_today_behavior(self):

@@ -9,11 +9,17 @@ require_once 'lib/checkban.php';
 require_once 'lib/web_security.php';
 require_once 'lib/account_verify.php';
 require_once 'lib/account_recovery.php';
+require_once 'lib/abuse_limits.php';
 
 use Resurrection\Http\Input;
 
-/** The sign-up limit per requester was reached (Phase 6 task 13c, section 5): no account was made. */
-final class ResurrectionSignupLimited extends RuntimeException {}
+/**
+ * The sign-up limit per requester was reached (Phase 6 task 13c, section 5; in every mode since Maintenance task 4): no
+ * account was made. $wait is the seconds until the address may make one more.
+ */
+final class ResurrectionSignupLimited extends RuntimeException {
+    public function __construct(public readonly int $wait) { parent::__construct('The sign-up limit was reached.'); }
+}
 
 checkban();
 page_header('Create A Character');
@@ -49,11 +55,14 @@ try {
             $args = ['name' => $name, 'email' => $email, 'sex' => $sex];
             $checked = modulehook('check-create', $args);
             if ($checked['blockaccount'] ?? false) { throw new InvalidArgumentException('Account creation was declined.'); }
-            if ($verify && resurrection_account_mail_limited('signup') !== null) {
-                // Sign-ups that send mail, per requester (section 5): the account is not made.
+            // The sign-ups per requester (section 5), in every mode since Maintenance task 4 (Jim's decision J3; before it,
+            // only while requirevalidemail was on): at most signup_hourly accounts an hour from one address, or the
+            // account is not made (lib/abuse_limits.php).
+            $wait = resurrection_signup_wait();
+            if ($wait > 0) {
                 resurrection_account_mail_log('signup', 'limited');
                 unset($password, $_POST['pass1'], $_POST['pass2']);
-                throw new ResurrectionSignupLimited();
+                throw new ResurrectionSignupLimited($wait);
             }
             try { $id = resurrection_create_account($name, $password, $email, $sex, $verify); }
             catch (RuntimeException $error) { throw new InvalidArgumentException('Account details are unavailable.'); }
@@ -62,8 +71,8 @@ try {
             modulehook('process-create', $args);
             savesetting('newestplayer', $id);
             invalidatedatacache('newest');
+            resurrection_account_mail_log('signup', 'counted', $id);
             if ($verify) {
-                resurrection_account_mail_log('signup', 'counted', $id);
                 $days = (int)getsetting('expiretrashacct', 1);
                 rawoutput('<section class="rz-account" aria-labelledby="rz-create-title"><h2 id="rz-create-title">Check your inbox</h2>');
                 rawoutput('<p>Check your inbox for a link to confirm your address. You can sign in once it is confirmed.'
@@ -86,7 +95,8 @@ try {
     }
 } catch (ResurrectionSignupLimited $error) {
     http_response_code(429);
-    output('Too many accounts were made from here. Try again later.');
+    resurrection_limit_retry_after($error->wait);
+    output_notl('%s', resurrection_signup_limited_message($error->wait));
 } catch (InvalidArgumentException $error) {
     http_response_code(400);
     output('Invalid account details. Check the name, email, and matching passwords.');

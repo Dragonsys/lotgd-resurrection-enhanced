@@ -64,6 +64,8 @@ function resurrection_core_layout(): array {
 		// task 13c only while account mail is not on; while it is on, a plain setting (below).
 		"requirevalidemail"=>"Require users to validate their email address,locked",
 		"blockdupeemail"=>"One account per email address,bool",
+		// Maintenance task 4 (J3): sign-ups per address, in every mode (lib/abuse_limits.php); bounded (lib/settings.php).
+		"signup_hourly"=>"Accounts that can be made from one address in one hour,int,".implode(',', resurrection_bounded_settings()['signup_hourly']),
 
 		// Phase 6 task 13a (S11): account mail's limits. The switch, the test mail and the status are under Account mail.
 		"Account Mail,title",
@@ -78,6 +80,9 @@ function resurrection_core_layout(): array {
 		"soap"=>"Clean user posts (filters bad language and splits words over 45 chars long),bool",
 		"maxcolors"=>"Max # of color changes usable in one comment,range,5,40,1",
 		"postinglimit"=>"Limit posts to let one user post only up to 50% of the last posts (else turn it off),bool",
+		// Maintenance task 4 (J3): comments per account over time, in every section (lib/abuse_limits.php); bounded.
+		"comment_post_limit"=>"Comments one player can post in the time below,int,".implode(',', resurrection_bounded_settings()['comment_post_limit']),
+		"comment_post_window"=>"Seconds the comment limit counts back,int,".implode(',', resurrection_bounded_settings()['comment_post_window']),
 
 		"Place names and People names,title",
 		"villagename"=>"Name for the main village",
@@ -173,6 +178,9 @@ function resurrection_core_layout(): array {
 		"mailsizelimit"=>"Message size limit per message,int",
 		"inboxlimit"=>"Limit # of messages in inbox,int",
 		"oldmail"=>"Automatically delete old messages after (days),int",
+		// Maintenance task 4 (J3): mail per sender over time (lib/abuse_limits.php); bounded. The game's own mail is never limited.
+		"mail_send_limit"=>"Messages one player can send in the time below,int,".implode(',', resurrection_bounded_settings()['mail_send_limit']),
+		"mail_send_window"=>"Seconds the mail limit counts back,int,".implode(',', resurrection_bounded_settings()['mail_send_window']),
 		"superuseryommessage"=>"Warning to give when attempting to YoM an admin?",
 		"onlyunreadmails"=>"Only unread mail count towards the inbox limit?,bool",
 
