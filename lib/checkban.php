@@ -26,6 +26,8 @@ function checkban($login=false){
     $sql = 'SELECT * FROM ' . db_prefix('bans') . " WHERE ((substring(?,1,length(ipfilter))=ipfilter AND ipfilter<>'') OR (uniqueid=? AND uniqueid<>'')) AND (banexpire IS NULL OR banexpire>=?)";
     $result = db_query($sql, true, [$ip, $id, date('Y-m-d')]);
 	if (db_num_rows($result)>0){
+		// The ban's message is carried to the sign-in page, so this request keeps a session (Maintenance task 2).
+		if (function_exists('resurrection_session_keep')) resurrection_session_keep();
 		$session=array();
 		tlschema("ban");
 		$session['message']=translate_inline("`n`4You fall under a ban currently in place on this website:`n");

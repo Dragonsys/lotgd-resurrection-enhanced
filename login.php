@@ -21,12 +21,12 @@ try {
     if ($op === 'logout') {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             page_header('Log out');
-            rawoutput('<form action="login.php?op=logout" method="POST">' . resurrection_csrf_field() . '<input class="button" type="submit" value="Log out"></form>');
+            rawoutput('<form action="login.php?op=logout" method="POST">' . resurrection_csrf_field('sign-out') . '<input class="button" type="submit" value="Log out"></form>');
             // Not kept (Phase 6 task 9): after signing in again, badnav.php shows the page the player left, as 1.1.2
             // did (its logout had no page of its own), not this one.
             page_footer(false);
         }
-        resurrection_require_post();
+        resurrection_require_post('sign-out');
         if ($session['loggedin']) {
             modulehook('player-logout');
             db_query('UPDATE ' . db_prefix('accounts') . ' SET loggedin=0,authversion=authversion+1 WHERE acctid=?', true, [(int)$session['user']['acctid']]);
@@ -37,7 +37,7 @@ try {
         header('Location: index.php', true, 303);
         exit();
     }
-    resurrection_require_post();
+    resurrection_require_post('sign-in');
     $name = Input::string($_POST, 'name');
     $password = Input::string($_POST, 'password');
     // Sign-in throttling (Phase 6 task 18, F4; lib/signin_throttle.php): over any limit, one message, no password
@@ -48,6 +48,8 @@ try {
     if ($wait !== null) {
         unset($password, $_POST['password']);
         resurrection_signin_record(RESURRECTION_SIGNIN_THROTTLED, $name);
+        // The message is carried to the sign-in page, so this request keeps a session (Maintenance task 2).
+        resurrection_session_keep();
         $session['message'] = '`4' . resurrection_signin_throttle_message($wait) . '`0';
         $session['login_incorrect'] = true;
         header('Location: index.php', true, 303);
@@ -69,6 +71,8 @@ try {
         // Fixed event vocabulary only, never a request/session serialization: the word, the requester key and the
         // sign-in name's key, the same whether or not an account has the name (Phase 6 task 18).
         resurrection_signin_record(RESURRECTION_SIGNIN_FAILED, $name);
+        // The message is carried to the sign-in page, so this request keeps a session (Maintenance task 2).
+        resurrection_session_keep();
         $session['message'] = '`4Error, your login was incorrect`0';
         // home.php links to password recovery beside this message while account mail is on (Phase 6 task 13b).
         $session['login_incorrect'] = true;

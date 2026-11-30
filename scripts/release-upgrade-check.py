@@ -8,7 +8,12 @@ vMAJOR.MINOR.PATCH-rc.N that is an ancestor of the commit under test and not tha
 1. installs that release (its own scripts/install.php, from `git archive` of the tag) into the empty database,
 2. upgrades it with this commit's scripts/upgrade.php --backup-confirmed,
 3. snapshots the database (tests/support/database_snapshot.php --normalized), clears it and installs this commit fresh,
-4. fails unless the two snapshots are the same, and clears the database again.
+4. fails unless the two snapshots are the same, and unless each holds the install's anonymous form secret, well formed,
+   and clears the database again.
+
+The anonymous form secret (the anon_form_secret setting, Maintenance task 2) is random per install, so the two
+snapshots can never share its value: --normalized replaces it with whether it is 64 hex characters, and step 4 requires
+exactly that on both sides. Every other row and every table definition is compared as before.
 
 With no such tag it says there is no release yet and passes. `--plan` only prints what it would do. `--release-ref REF`
 treats REF as the release: Modern core runs it with HEAD, so the install, upgrade and comparison above run on every
@@ -33,6 +38,9 @@ RELEASE_TAG = re.compile(r'^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?
 NO_RELEASE = ('Release upgrade check: no release yet. No tag matches vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N '
               '(historical-source-1.1.2 is a preservation marker, not a release), so there is nothing to upgrade from. Passing.')
 ADMIN = {'RESURRECTION_ADMIN_LOGIN': 'ReleaseCheckAdmin', 'RESURRECTION_ADMIN_PASSWORD': 'Synthetic release check password'}
+# The install's anonymous form secret, and what database_snapshot.php --normalized prints for it when it is well formed.
+FORM_SECRET = 'anon_form_secret'
+WELL_FORMED = 'well-formed (64 hex characters)'
 
 
 def git(repo, *arguments):
@@ -116,6 +124,17 @@ def differences(upgraded, fresh):
     return found
 
 
+def secret_problems(snapshot, which):
+    """The anonymous form secret in a normalized snapshot: exactly one settings row, well formed (its value is never in
+    the snapshot). Each problem is a line for the failure message."""
+    values = [row.get('value') for row in map(json.loads, snapshot['rows'].get('settings', [])) if row.get('setting') == FORM_SECRET]
+    if not values:
+        return [f'the {which} database has no {FORM_SECRET} setting']
+    if values != [WELL_FORMED]:
+        return [f'the {which} database\'s {FORM_SECRET} setting is not 64 hex characters']
+    return []
+
+
 def check(release, head):
     """Install release, upgrade it to the working tree at head, and compare with a fresh install of it."""
     settings = database()
@@ -145,7 +164,7 @@ def check(release, head):
             fresh = snapshot(config)
         finally:
             clear(config)
-        found = differences(upgraded, fresh)
+        found = secret_problems(upgraded, 'upgraded') + secret_problems(fresh, 'fresh') + differences(upgraded, fresh)
         if found:
             raise SystemExit(f'Release upgrade check failed: {release} upgraded to {head} differs from a fresh install of {head}:\n- ' + '\n- '.join(found))
         print(f'Release upgrade check: {release} installed, upgraded to {head}, and the same schema and data as a fresh install '

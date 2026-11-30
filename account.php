@@ -80,7 +80,7 @@ if ($op === 'forgot') {
     page_header('Forgot your password');
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         // The same page for every request that passes CSRF, whatever it names and whatever happens to it (3.1).
-        resurrection_require_post();
+        resurrection_require_post('forgot-password');
         $who = $_POST['who'] ?? null;
         unset($_POST['who'], $_REQUEST['who']);
         rawoutput('<section class="rz-account" aria-labelledby="rz-account-title"><h2 id="rz-account-title">Check your mail</h2>');
@@ -92,7 +92,7 @@ if ($op === 'forgot') {
     } else {
         rawoutput('<section class="rz-account" aria-labelledby="rz-account-title"><h2 id="rz-account-title">Forgot your password?</h2>');
         rawoutput('<p>Type your login, or the email address of your account. If the account has an address verified here, a link to choose a new password is mailed to that address.</p>');
-        rawoutput('<form class="rz-account-form" action="account.php?op=forgot" method="POST">' . resurrection_csrf_field()
+        rawoutput('<form class="rz-account-form" action="account.php?op=forgot" method="POST">' . resurrection_csrf_field('forgot-password')
             . '<p><label for="rz-forgot-who">Login or email address</label> <input type="text" name="who" id="rz-forgot-who" maxlength="128" autocomplete="username" required></p>'
             . '<p><input type="submit" class="' . resurrection_button_class(true) . '" value="Send me a link"></p></form>');
         rawoutput('<p>No address, or no access to it? Use Petition for Help to ask an administrator to reset your password.</p></section>');
@@ -144,7 +144,7 @@ if ($op === 'reset') {
     }
     $problem = '';
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-        resurrection_require_post();
+        resurrection_require_post('reset-password');
         $pass1 = is_string($_POST['pass1'] ?? null) ? $_POST['pass1'] : '';
         $pass2 = is_string($_POST['pass2'] ?? null) ? $_POST['pass2'] : '';
         unset($_POST['pass1'], $_POST['pass2'], $_REQUEST['pass1'], $_REQUEST['pass2']);
@@ -168,7 +168,7 @@ if ($op === 'reset') {
     rawoutput('<section class="rz-account" aria-labelledby="rz-account-title"><h2 id="rz-account-title">Choose a new password</h2>');
     if ($problem !== '') rawoutput('<p class="rz-setting-refused" role="alert">' . htmlspecialchars($problem, ENT_QUOTES, 'UTF-8') . '</p>');
     rawoutput('<p>Choose a new password for the account <strong>' . htmlspecialchars((string)$rows[0]['login'], ENT_QUOTES, 'UTF-8') . '</strong>. It needs 12 to 72 bytes. Every session of the account ends when you save it, and you sign in with the new password.</p>');
-    rawoutput('<form class="rz-account-form" action="account.php?op=reset" method="POST">' . resurrection_csrf_field()
+    rawoutput('<form class="rz-account-form" action="account.php?op=reset" method="POST">' . resurrection_csrf_field('reset-password')
         . '<p><label for="rz-reset-pass1">New password (12 to 72 bytes)</label> <input type="password" name="pass1" id="rz-reset-pass1" autocomplete="new-password" required></p>'
         . '<p><label for="rz-reset-pass2">The same password again</label> <input type="password" name="pass2" id="rz-reset-pass2" autocomplete="new-password" required></p>'
         . '<p><input type="submit" class="' . resurrection_button_class(true) . '" value="Save the new password"></p></form></section>');
@@ -187,7 +187,7 @@ if ($op === 'resend') {
     }
     $said = '';
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-        resurrection_require_post();
+        resurrection_require_post('resend-link');
         $said = match (resurrection_account_verify_send((int)$rows[0]['acctid'])) {
             'sent' => 'A new link is on its way to the address you signed up with. It works for 24 hours. Check your spam folder too.',
             'limited' => 'Too many links were sent for this account. Try again later.',
@@ -198,7 +198,7 @@ if ($op === 'resend') {
     rawoutput('<section class="rz-account" aria-labelledby="rz-account-title"><h2 id="rz-account-title">Confirm your email address first</h2>');
     if ($said !== '') rawoutput('<p class="rz-setting-refused" role="status">' . htmlspecialchars($said, ENT_QUOTES, 'UTF-8') . '</p>');
     rawoutput('<p>The account <strong>' . htmlspecialchars((string)$rows[0]['login'], ENT_QUOTES, 'UTF-8') . '</strong> can sign in once its email address is confirmed. Open the link in the mail sent when the account was made, and press Confirm on the page it shows.</p>');
-    rawoutput('<form class="rz-account-form" action="account.php?op=resend" method="POST">' . resurrection_csrf_field()
+    rawoutput('<form class="rz-account-form" action="account.php?op=resend" method="POST">' . resurrection_csrf_field('resend-link')
         . '<p><input type="submit" class="' . resurrection_button_class(true) . '" value="Send the link again"></p></form></section>');
     addnav('', 'account.php?op=resend');
     resurrection_account_nav();
@@ -222,7 +222,7 @@ foreach (['verify', 'email'] as $purpose) {
     $login = htmlspecialchars($view['login'], ENT_QUOTES, 'UTF-8');
     $address = htmlspecialchars($view['address'], ENT_QUOTES, 'UTF-8');
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-        resurrection_require_post();
+        resurrection_require_post('confirm-link');
         try { $done = resurrection_account_confirm($grant); }
         catch (DomainException $error) { resurrection_account_grant_clear(); resurrection_account_expired(); }
         resurrection_account_grant_clear();
@@ -253,7 +253,7 @@ foreach (['verify', 'email'] as $purpose) {
     rawoutput($purpose === 'verify'
         ? '<p>Confirm <strong>' . $address . '</strong> as the email address of the account <strong>' . $login . '</strong>. Nothing changes until you press Confirm.</p>'
         : '<p>Make <strong>' . $address . '</strong> the email address of the account <strong>' . $login . '</strong>. The address changes only when you press Confirm.</p>');
-    rawoutput('<form class="rz-account-form" action="account.php?op=confirm" method="POST">' . resurrection_csrf_field() . '<input type="submit" class="' . resurrection_button_class(true) . '" value="Confirm"></form></section>');
+    rawoutput('<form class="rz-account-form" action="account.php?op=confirm" method="POST">' . resurrection_csrf_field('confirm-link') . '<input type="submit" class="' . resurrection_button_class(true) . '" value="Confirm"></form></section>');
     addnav('', 'account.php?op=confirm');
     resurrection_account_nav();
     page_footer();
@@ -262,7 +262,7 @@ foreach (['verify', 'email'] as $purpose) {
 $grant = resurrection_account_grant('mailtest');
 if ($grant === null) resurrection_account_expired();
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    resurrection_require_post();
+    resurrection_require_post('confirm-link');
     try { $login = resurrection_account_mail_test_confirm($grant); }
     catch (DomainException $error) { resurrection_account_grant_clear(); resurrection_account_expired(); }
     resurrection_account_grant_clear();
@@ -277,7 +277,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     rawoutput('<section class="rz-account" aria-labelledby="rz-account-title"><h2 id="rz-account-title">Confirm the test mail</h2>');
     rawoutput('<p>This link came in the test mail sent from Game Settings to the address of the account <strong>' . htmlspecialchars((string)($rows[0]['login'] ?? ''), ENT_QUOTES, 'UTF-8') . '</strong>.</p>');
     rawoutput('<p>Confirming it proves that mail from the game arrives and that its links reach the game, and verifies that account\'s email address. Nothing changes until you press Confirm.</p>');
-    rawoutput('<form action="account.php?op=confirm" method="POST">' . resurrection_csrf_field() . '<input type="submit" class="' . resurrection_button_class(true) . '" value="Confirm"></form></section>');
+    rawoutput('<form action="account.php?op=confirm" method="POST">' . resurrection_csrf_field('confirm-link') . '<input type="submit" class="' . resurrection_button_class(true) . '" value="Confirm"></form></section>');
 }
 addnav(!empty($session['loggedin']) ? 'Return to the game' : 'Login page', !empty($session['loggedin']) ? 'village.php' : 'index.php');
 page_footer();

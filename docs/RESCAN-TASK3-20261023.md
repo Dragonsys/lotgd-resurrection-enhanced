@@ -553,6 +553,7 @@ are not listed.
 | `upgrades/0003-utf8-seed-text.php` | `db_identifier(db_prefix('masters'))` | 1 | server | `db_identifier()` of a fixed table name (the step rewrites master 5's name only where it still holds the broken seed value; both values are bound). |
 | `upgrades/0003-utf8-seed-text.php` | `db_identifier(db_prefix('nastywords'))` | 1 | server | `db_identifier()` of a fixed table name (the step rewrites the nasty word list only where it still holds the broken seed value; both values are bound). |
 | `upgrades/0003-utf8-seed-text.php` | `db_identifier(db_prefix('settings'))` | 1 | server | `db_identifier()` of a fixed table name (the step rewrites `serverlanguages` only where it still holds the broken seed value; both values are bound). |
+| `upgrades/0004-anonymous-form-secret.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step reads the `anon_form_secret` row and writes a new random secret only where it is missing or not 64 hex characters; the name and the value are bound). |
 <!-- /sql-sweep-table -->
 
 ## Acceptance, 2026-10-23
@@ -708,3 +709,16 @@ and `SqlSweepTest` failed locally ("Interpolated into SQL and not reviewed") unt
 
 No request value reaches the SQL text: the old and new values are literals in the step, and they are bound. The test
 and its matching are unchanged.
+
+## Reviewed list change, 2026-11-30 (Maintenance task 2)
+
+Maintenance task 2 adds upgrade step `upgrades/0004-anonymous-form-secret.php`, which puts one fixed table name into
+SQL text, and `SqlSweepTest` failed locally ("Interpolated into SQL and not reviewed") until it was reviewed onto the
+list:
+
+- A fixed table name through the configured prefix and `db_identifier()`: `settings`, at its two sites (the lookup of
+  the `anon_form_secret` row and the insert, or replacement, of the secret).
+
+No request value reaches the SQL text: the setting name is a literal in the step and the secret is made there by
+`random_bytes()`, and both are bound. The game's own read of the secret (`lib/web_security.php`) uses `db_prefix()` of
+the literal table name, which the test accepts by rule. The test and its matching are unchanged.

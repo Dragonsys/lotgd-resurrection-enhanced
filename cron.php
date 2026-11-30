@@ -43,6 +43,8 @@ try {
     $_SERVER += ['SCRIPT_NAME' => 'cron.php', 'REQUEST_URI' => 'cron.php', 'SERVER_NAME' => 'localhost',
         'SERVER_PORT' => '80', 'REMOTE_ADDR' => '', 'REQUEST_METHOD' => ''];
     define('ALLOW_ANONYMOUS', true);
+    // No session, as for web maintenance (Maintenance task 2): until then each run wrote a session file.
+    define('RESURRECTION_CRON', true);
     require 'common.php';
     require_once 'lib/maintenance.php';
     $result = resurrection_maintenance_run('cli');

@@ -85,6 +85,9 @@ The `header-graveyard` hook fires as it did in 1.1.2 (where `page_header()` call
   (`string`, `text`, `textarea`, `bool`, `int`, a bounded `int,LOW,HIGH`, `range`, `floatrange`, `amount`, `enum`,
   `enumpretrans`); `title`, `note`, `viewonly`, `invisible`, `hidden`, `bitfield` and `locked` are shown but never
   saved. Any other type is refused, so a module that declares one cannot be configured.
+- **No session for a visitor without its cookie.** 1.1.2 started a session for every request. Since maintenance task
+  2 a request without the session cookie keeps nothing between pages unless something calls
+  `resurrection_session_keep()` (section 5).
 - **The email address is not saved from the session.** Since Phase 6 task 13c `saveuser()` never writes
   `emailaddress`, `emailverified` or `emailvalidation`: a module that sets `$session['user']['emailaddress']` changes
   nothing in the database. A player changes the address in Preferences (with the current password, and while account
@@ -202,20 +205,36 @@ sends no policy. A host may use report-only for a while to see what a module bre
 
 ## 5. State changes: POST, CSRF and action tokens
 
-A request that changes anything (gold, a preference, a table row, a setting) must be a POST with the session's CSRF
-token. A GET page shows a form and changes nothing. A game action also carries a one-use action token, so a repeated
-or replayed form is refused.
+A request that changes anything (gold, a preference, a table row, a setting) must be a POST with a valid form token:
+the session's CSRF token while a player is signed in, and for a visitor who is not signed in a token signed for that
+form and bound to the visit's form cookie, `rzform` (maintenance task 2). `resurrection_csrf_field()` and
+`resurrection_require_post()` choose the right one, so the same form works for both. A GET page shows a form and
+changes nothing. A game action also carries a one-use action token, so a repeated or replayed form is refused.
 
 | Helper | What it does |
 | --- | --- |
-| `resurrection_csrf_field()` | the hidden CSRF field for a form |
-| `resurrection_require_post()` | stops the request with 403 unless it is a POST with the session's token: on a game page, the game's frame with "That action has expired. Nothing was changed." and a link back to the player's own page, saving nothing; elsewhere the plain text "Invalid form submission." (`resurrection_refuse_action()`) |
+| `resurrection_csrf_field()` | the hidden CSRF field for a form: the session's token for a signed-in player, else a visitor's token for the form it names, as in `resurrection_csrf_field('mymodule-form')` (with no name, `AnonymousForm::DEFAULT_PURPOSE`). A name is 1 to 64 lower-case letters, digits and hyphens, starting with a letter |
+| `resurrection_require_post()` | stops the request with 403 unless it is a POST with a valid token: the session's while a player is signed in, and a visitor's token never passes for a signed-in player; else a visitor's token for the form named, the name the form gave, as in `resurrection_require_post('mymodule-form')`, whose cookie matches. Refused: on a game page, the game's frame with "That action has expired. Nothing was changed." and a link back to the player's own page, saving nothing; elsewhere the plain text "Invalid form submission." (`resurrection_refuse_action()`) |
 | `resurrection_action_fields()` | the CSRF field and a one-use action token for a scope and a context |
 | `resurrection_content_form()` | the opening `<form method='POST'>` tag with both, the action allowed as a navigation target (`addnav('', $url)`) |
 | `resurrection_consume_action()` | checks both and uses the token up; 409 if it is gone or does not match: on a game page, the same framed message with a way back to the village (or the Shades), kept as the player's last page; elsewhere the plain text "Expired or repeated action." |
 | `resurrection_refuse_page()` | refuses your page's request with a status and message: on a game page, the game's frame with your title, your message and one way out (your `[label, address]`, or the village, the Shades for the dead), kept as the player's page and made the return page, writing only the navigation; elsewhere your plain text. Use it in place of a bare status and text on a page a player can come back to |
 | `resurrection_checkday_on_rollover()` | on the GET of a page whose form a new day would refuse: begins the due new day first (`checkday()`, whose Continue comes back to your page), else leaves `checkday()`'s mark, so a replay of the page after the rollover (`badnav.php`, as a sign-in does) begins it first. `resurrection_day_rolled_over()` says whether the game day has rolled over since the player's new day (unfinished race or specialty choices are not a rollover); refuse a POST that arrives after it with `resurrection_refuse_page()`, before your action token is used |
 | `resurrection_player_mutation()` | runs your change in one transaction with the player's account locked and checked again; a `DomainException` rolls it back |
+
+**A visitor who is not signed in.** Since maintenance task 2 a request without the session cookie (every request from
+a crawler or a monitor, and a visitor's first page) runs on a session kept in memory: `$session` and `$_SESSION` work
+as usual while the page runs, but nothing in them reaches the next request, and the game sends no session cookie and
+leaves no session file. Do not count on them to carry a visitor's state from one page to the next. If a later request
+truly needs it (a message to show after a redirect, as a failed sign-in's), call `resurrection_session_keep()` first:
+it starts the real session with what the request has put in `$session`, sends the cookie, and returns whether a session
+is open (false only where the game keeps none, as in `webcron.php` and `cron.php`). A session file for every
+crawler is what this change removed, so keep one only when the visitor needs it. A signed-in player's session is real,
+as before. A form a module prints on a page a visitor sees (the `index`, `create-form` and `petitionform` hooks) gets
+the visitor's token from `resurrection_csrf_field()`; fields added inside the sign-up form share that form's token. An
+action token (`resurrection_action_fields()`) is kept in the session, so a form that carries one on such a page needs
+`resurrection_session_keep()` on the page that prints it, or the POST is refused with 409. No bundled module prints a
+form on such a page.
 
 **How a module refuses.** Never answer a player with a bare status and text (a status code set, then an exit with a
 line of text): the page has no frame and no link, so the player is stuck (Jim's rc.2 to rc.4 server tests found three

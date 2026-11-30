@@ -1,10 +1,12 @@
 """The release upgrade check (scripts/release-upgrade-check.py) picks the release to upgrade from, or says there is none.
 
 Each test builds a throwaway git repository in a temporary directory, with its own tags, and never touches the
-project's tags. No database is needed: --plan stops before the install.
+project's tags. No database is needed: --plan stops before the install. The comparison's handling of the install's
+anonymous form secret (Maintenance task 2) is checked on snapshots built here.
 """
 import importlib.util
 import io
+import json
 from contextlib import redirect_stdout
 from pathlib import Path
 import subprocess
@@ -91,6 +93,46 @@ class ReleaseUpgradeCheckTests(unittest.TestCase):
             self.assertEqual(check.NO_RELEASE + '\n', out.getvalue())
         else:
             self.assertIn(f'would install {release}, upgrade it to ', out.getvalue())
+
+    def test_the_form_secret_must_be_well_formed_on_both_sides_and_nothing_else_is_spared(self):
+        """Maintenance task 2: the anonymous form secret is random per install, so the snapshot prints only whether it
+        is well formed, and the check requires that on both sides without comparing the values. Every other row and
+        every table definition is still compared."""
+        def snapshot(settings, definition='same'):
+            return {'tables': {'settings': definition},
+                    'rows': {'settings': sorted(json.dumps({'setting': name, 'value': value}) for name, value in settings)}}
+
+        def found(upgraded, fresh):
+            return (check.secret_problems(upgraded, 'upgraded') + check.secret_problems(fresh, 'fresh')
+                    + check.differences(upgraded, fresh))
+
+        good = [(check.FORM_SECRET, check.WELL_FORMED), ('gamename', 'Resurrection')]
+        self.assertEqual([], found(snapshot(good), snapshot(good)))
+        # No secret, or one that is not 64 hex characters, on either side fails, even when the sides agree.
+        missing = [('gamename', 'Resurrection')]
+        malformed = [(check.FORM_SECRET, 'malformed'), ('gamename', 'Resurrection')]
+        self.assertEqual(['the upgraded database has no anon_form_secret setting',
+                          'the fresh database has no anon_form_secret setting'], found(snapshot(missing), snapshot(missing)))
+        self.assertEqual(["the upgraded database's anon_form_secret setting is not 64 hex characters",
+                          "the fresh database's anon_form_secret setting is not 64 hex characters"],
+                         found(snapshot(malformed), snapshot(malformed)))
+        self.assertEqual(['the fresh database has no anon_form_secret setting'], check.secret_problems(snapshot(missing), 'fresh'))
+        self.assertIn('the upgraded database has no anon_form_secret setting', found(snapshot(missing), snapshot(good)))
+        self.assertIn("the fresh database's anon_form_secret setting is not 64 hex characters",
+                      found(snapshot(good), snapshot(malformed)))
+        # A raw value, as an unnormalized snapshot would hold it, is not accepted in place of the normalized one.
+        self.assertEqual(["the upgraded database's anon_form_secret setting is not 64 hex characters"],
+                         check.secret_problems(snapshot([(check.FORM_SECRET, 'ab' * 32)]), 'upgraded'))
+        # Every other difference is still found: another setting's value, an extra row, a table's definition.
+        self.assertTrue(found(snapshot(good), snapshot([(check.FORM_SECRET, check.WELL_FORMED), ('gamename', 'Other')])))
+        self.assertTrue(found(snapshot(good), snapshot(good + [('extra', '1')])))
+        self.assertTrue(found(snapshot(good), snapshot(good, 'other')))
+        # The names agree with the snapshot that prints the placeholder and the game that reads the setting.
+        snapshot_php = (ROOT / 'tests' / 'support' / 'database_snapshot.php').read_text(encoding='utf-8')
+        self.assertIn(f"const RESURRECTION_SNAPSHOT_FORM_SECRET = '{check.FORM_SECRET}';", snapshot_php)
+        self.assertIn(f"const RESURRECTION_SNAPSHOT_WELL_FORMED = '{check.WELL_FORMED}';", snapshot_php)
+        self.assertIn(f"const RESURRECTION_FORM_SECRET_SETTING = '{check.FORM_SECRET}';",
+                      (ROOT / 'lib' / 'web_security.php').read_text(encoding='utf-8'))
 
     def test_modern_core_runs_the_check_before_the_php_tests(self):
         workflow = (ROOT / '.github' / 'workflows' / 'modern-core-leg.yml').read_text()

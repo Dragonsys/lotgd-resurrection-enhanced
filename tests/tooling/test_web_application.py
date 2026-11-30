@@ -8254,7 +8254,10 @@ function MODULE_dohook($hook,$args) {
                                 (dict(uniqueid=legacy,banreason='Create ID reason',banner='Moderator'),legacy)]:
                     place(ban,*decoys);call,csrf=visitor(lgi);status,location,_=call('create.php');self.assertEqual((302,'index.php'),(status,location))
                     call,csrf=visitor(lgi);status,location,_=call('create.php?op=create',fields(csrf));shown(call,status,location,[ban],decoys);self.assertEqual([],created())
-                q('DELETE FROM bans');call,csrf=visitor(legacy);status,_,body=call('create.php?op=create',fields(csrf))
+                # Each visitor form's token works only for that form, so the sign-up takes create.php's own (above, under a ban,
+                # checkban() answers before the form's check).
+                q('DELETE FROM bans');call,_=visitor(legacy);status,_,form=call('create.php');self.assertEqual(200,status,form[:2000])
+                csrf=re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})',form).group(1);status,_,body=call('create.php?op=create',fields(csrf))
                 f['targets'].extend(r['acctid'] for r in created());self.assertEqual(200,status,body[:2000]);self.assertIn('Your account was created.',body);self.assertEqual(1,len(created()))
             finally:
                 q('DELETE FROM bans');put(saved);q("DELETE FROM debuglog WHERE actor=? AND message LIKE 'entered a ban:%'",[player])
@@ -12882,7 +12885,9 @@ function MODULE_dohook($hook,$args) {
             body = page('create.php?op=create', {'csrf_token': csrf, 'name': login, 'pass1': password, 'pass2': password,
                                                  'email': 'fresh@example.invalid', 'sex': '0'})
             self.assertIn('Your account was created', body)
-            status, _ = request('login.php', {'csrf_token': csrf, 'name': login, 'password': password})
+            # The sign-in form's own token (Maintenance task 2: a visitor's token works only for its own form).
+            signin = re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})', page('home.php')).group(1)
+            status, _ = request('login.php', {'csrf_token': signin, 'name': login, 'password': password})
             self.assertEqual(303, status)
             # First login: New Day, where every active race and specialty is offered, as for any new character.
             status, body = request('village.php')
@@ -13149,6 +13154,9 @@ function MODULE_dohook($hook,$args) {
 
         status, headers, body = request('home.php', extra_headers={'Cookie': 'PHPSESSID=attackerchosenid1234567890123456'})
         self.assertEqual(200, status, headers.get('Location', 'Unexpected HTTP status'))
+        # The sign-in form's token: since Maintenance task 2 a visitor's token works only for its own form, so the sign-in
+        # POSTs below carry this one, not the sign-up form's.
+        signin = token(body)
         initial_id = session_id()
         self.assertNotEqual('attackerchosenid1234567890123456', initial_id)
         self.assertIn('HttpOnly', headers.get('Set-Cookie', ''))
@@ -13166,11 +13174,11 @@ function MODULE_dohook($hook,$args) {
         # The rows this test's attempts write: earlier tests in the shard may leave sign-in rows of their own names.
         last_event = int(self.query('SELECT COALESCE(MAX(eventid),0) AS last FROM faillog')[0]['last'])
         for rejected in ['wrong password', stored_hash]:
-            status, headers, _ = request('login.php', {'csrf_token': csrf, 'name': 'WebPlayer', 'password': rejected})
+            status, headers, _ = request('login.php', {'csrf_token': signin, 'name': 'WebPlayer', 'password': rejected})
             self.assertEqual(303, status)
             self.assertEqual('index.php', headers['Location'])
             self.assertEqual(initial_id, session_id())
-        status, _, _ = request('login.php', {'csrf_token': csrf, 'name': 'WebPlayer', 'password[]': password})
+        status, _, _ = request('login.php', {'csrf_token': signin, 'name': 'WebPlayer', 'password[]': password})
         self.assertEqual(400, status)
         logs = self.query('SELECT post,id FROM faillog')
         self.assertTrue(logs)
@@ -13180,9 +13188,9 @@ function MODULE_dohook($hook,$args) {
         name_key = hashlib.sha256(b'signin:webplayer').hexdigest()[:32]
         mine = self.query('SELECT post,id FROM faillog WHERE eventid>? ORDER BY eventid', [last_event])
         self.assertEqual([{'post': 'invalid_credentials', 'id': name_key}] * 2, mine)
-        for secret in [password, stored_hash, initial_id, csrf]:
+        for secret in [password, stored_hash, initial_id, csrf, signin]:
             self.assertNotIn(secret, json.dumps(logs))
-        status, headers, _ = request('login.php', {'csrf_token': csrf, 'name': 'WebPlayer', 'password': password})
+        status, headers, _ = request('login.php', {'csrf_token': signin, 'name': 'WebPlayer', 'password': password})
         self.assertEqual(303, status)
         self.assertEqual('village.php', headers['Location'])
         self.assertNotEqual(initial_id, session_id())

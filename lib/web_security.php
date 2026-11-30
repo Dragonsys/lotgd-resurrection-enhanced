@@ -2,10 +2,29 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/../src/Http/Input.php';
 require_once __DIR__ . '/../src/Security/Csrf.php';
+require_once __DIR__ . '/../src/Security/AnonymousForm.php';
 
-function resurrection_require_post(): void {
+/** The settings row that holds the install's secret for anonymous form tokens (Maintenance task 2). */
+const RESURRECTION_FORM_SECRET_SETTING = 'anon_form_secret';
+
+/**
+ * Refuse the request with 403 unless it is a POST with a valid form token (Maintenance task 2): a signed-in player's
+ * session token, or, for a visitor who is not signed in, a valid anonymous token for $purpose whose cookie matches
+ * (resurrection_csrf_anonymous()). An anonymous token never passes for a signed-in session, and a session token never
+ * passes for a visitor who is not signed in. The refusal is resurrection_refuse_action()'s, as before.
+ */
+function resurrection_require_post(string $purpose = \Resurrection\Security\AnonymousForm::DEFAULT_PURPOSE): void {
+    $method = $_SERVER['REQUEST_METHOD'] ?? '';
+    $submitted = $_POST['csrf_token'] ?? null;
+    if (resurrection_csrf_anonymous()) {
+        if ($method !== 'POST' || !\Resurrection\Security\AnonymousForm::valid(resurrection_anonymous_form_secret(), $purpose, $submitted,
+                $_COOKIE[\Resurrection\Security\AnonymousForm::COOKIE] ?? null, time())) {
+            resurrection_refuse_action(403, 'Invalid form submission.');
+        }
+        return;
+    }
     try {
-        \Resurrection\Security\Csrf::requirePost($_SESSION, $_SERVER['REQUEST_METHOD'] ?? '', $_POST['csrf_token'] ?? null);
+        \Resurrection\Security\Csrf::requirePost($_SESSION, $method, $submitted);
     } catch (DomainException $error) {
         resurrection_refuse_action(403, 'Invalid form submission.');
     }
@@ -137,9 +156,79 @@ function resurrection_refuse_page(int $status, string $plain, string $title, str
     exit($plain);
 }
 
-function resurrection_csrf_field(): string { return \Resurrection\Security\Csrf::field($_SESSION); }
+/**
+ * The hidden form token field (Maintenance task 2): the session's token for a signed-in player, as before, and for a
+ * visitor who is not signed in the anonymous token for $purpose (resurrection_anonymous_form_field()). A form an
+ * anonymous visitor can get names its purpose, and its POST checks the same one (resurrection_require_post($purpose)).
+ */
+function resurrection_csrf_field(string $purpose = \Resurrection\Security\AnonymousForm::DEFAULT_PURPOSE): string {
+    if (resurrection_csrf_anonymous()) return resurrection_anonymous_form_field($purpose);
+    return \Resurrection\Security\Csrf::field($_SESSION);
+}
 
+/**
+ * Whether this request's forms use the anonymous token: a game page (common.php started the game's session handling,
+ * resurrection_start_session()) for a visitor who is not signed in. setup.php's own session, and code that never
+ * started the game's session, keep the session token.
+ */
+function resurrection_csrf_anonymous(): bool {
+    global $session;
+    return !empty($GLOBALS['resurrection_game_session']) && empty($session['loggedin']);
+}
+
+/**
+ * The install's secret for anonymous form tokens: 64 hex characters (32 random bytes), from the settings table, read
+ * once per request. The install makes it, and upgrades/0004-anonymous-form-secret.php makes it for an install from
+ * before. A missing or damaged one stops the request: no form can be signed or checked without it. It is never shown,
+ * logged or kept.
+ */
+function resurrection_anonymous_form_secret(): string {
+    static $secret = null;
+    if ($secret === null) {
+        $rows = db_query('SELECT value FROM ' . db_prefix('settings') . ' WHERE setting=?', true, [RESURRECTION_FORM_SECRET_SETTING]);
+        $value = is_array($rows) ? ($rows[0]['value'] ?? null) : null;
+        if (!\Resurrection\Security\AnonymousForm::validSecret($value)) throw new RuntimeException('The anonymous form secret is missing or damaged.');
+        $secret = $value;
+    }
+    return $secret;
+}
+
+/**
+ * This request's anonymous form nonce: the visitor's cookie when it has a nonce's shape, so that every open form of
+ * the visit stays valid (two tabs), else a new one. The cookie is sent with it on the first form of the request, with a
+ * fresh two-hour life, HttpOnly, SameSite=Lax, on `/`, and Secure as the session cookie is.
+ */
+function resurrection_anonymous_form_nonce(): string {
+    $name = \Resurrection\Security\AnonymousForm::COOKIE;
+    if (!empty($GLOBALS['resurrection_anonymous_form_sent']) && \Resurrection\Security\AnonymousForm::validNonce($_COOKIE[$name] ?? null)) return $_COOKIE[$name];
+    $nonce = \Resurrection\Security\AnonymousForm::validNonce($_COOKIE[$name] ?? null) ? $_COOKIE[$name] : \Resurrection\Security\AnonymousForm::nonce();
+    if (!headers_sent()) {
+        $cookie = session_get_cookie_params();
+        setcookie($name, $nonce, ['expires' => time() + \Resurrection\Security\AnonymousForm::LIFETIME, 'path' => '/', 'domain' => $cookie['domain'],
+            'secure' => $cookie['secure'], 'httponly' => true, 'samesite' => 'Lax']);
+    }
+    $_COOKIE[$name] = $nonce;
+    $GLOBALS['resurrection_anonymous_form_sent'] = true;
+    return $nonce;
+}
+
+/** The anonymous token's hidden field for a form of this purpose. */
+function resurrection_anonymous_form_field(string $purpose): string {
+    $token = \Resurrection\Security\AnonymousForm::token(resurrection_anonymous_form_secret(), $purpose, resurrection_anonymous_form_nonce(), time());
+    return '<input type="hidden" name="csrf_token" value="' . $token . '">';
+}
+
+/**
+ * Start the game's session handling (common.php; Maintenance task 2). The settings are as before: strict mode, cookies
+ * only, a browser-session cookie on `/`, HttpOnly, SameSite=Lax, Secure when the request is HTTPS.
+ *
+ * A request that carries the session cookie resumes its session exactly as before. A request without it runs on an
+ * in-memory `$_SESSION`: no session is started, no session cookie is sent and no file is made. PHP's cache headers
+ * for a session are sent all the same (resurrection_session_cache_headers()), so a page caches as it always did. The
+ * real session starts only when the request creates state a later request needs (resurrection_session_keep()).
+ */
 function resurrection_start_session(): void {
+    $GLOBALS['resurrection_game_session'] = true;
     if (session_status() === PHP_SESSION_ACTIVE) { return; }
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
@@ -148,11 +237,86 @@ function resurrection_start_session(): void {
         'secure' => ($_SERVER['HTTPS'] ?? '') === 'on',
         'httponly' => true, 'samesite' => 'Lax',
     ]);
-    session_start();
+    if (resurrection_session_cookie_sent()) {
+        session_start();
+        return;
+    }
+    $GLOBALS['resurrection_session_deferred'] = true;
+    resurrection_session_cache_headers();
+    $_SESSION = [];
 }
 
+/** Whether the request carries the session cookie (a string, as PHP reads it). */
+function resurrection_session_cookie_sent(): bool {
+    return is_string($_COOKIE[session_name()] ?? null);
+}
+
+/** Whether this request runs on the in-memory session: the game put the real one off and has not started it. */
+function resurrection_session_deferred(): bool {
+    return !empty($GLOBALS['resurrection_session_deferred']) && session_status() !== PHP_SESSION_ACTIVE;
+}
+
+/**
+ * The request has made state a later request needs (a sign-in and its rotation, an account grant, a carried message
+ * from a sign-in POST, a ban's message): start the real session now if it was put off. It gets a new ID (strict mode,
+ * and the request carried no session cookie), the in-memory state is carried into it, and `$_SESSION['session']` stays
+ * the same reference, so common.php's `$session` is intact. The cache headers were sent when the request began
+ * (resurrection_start_session()) and a page may have replaced them since (account.php's `Cache-Control: no-store`), so
+ * this start sends none. A request that already has its session, or one that never starts one (webcron.php, cron.php),
+ * is left as it is.
+ * @return bool whether a session is open now (false only where the game keeps none, as in webcron.php and cron.php)
+ */
+function resurrection_session_keep(): bool {
+    if (resurrection_session_deferred()) {
+        if (headers_sent()) throw new RuntimeException('Unable to start session.');
+        $state = $_SESSION;
+        if (!session_start(['cache_limiter' => ''])) throw new RuntimeException('Unable to start session.');
+        $_SESSION = $state;
+        $GLOBALS['resurrection_session_deferred'] = false;
+    }
+    return session_status() === PHP_SESSION_ACTIVE;
+}
+
+/**
+ * The cache headers PHP's session module sends when a session starts (session.cache_limiter, session.cache_expire),
+ * for a request whose session is put off, so that a page with or without a session file caches alike. nocache (PHP's
+ * default): Expires in the past, Cache-Control: no-store, no-cache, must-revalidate, and Pragma: no-cache.
+ */
+function resurrection_session_cache_headers(): void {
+    if (headers_sent()) return;
+    $limiter = strtolower((string)session_cache_limiter());
+    $age = (int)session_cache_expire() * 60;
+    $modified = static function (): void {
+        $file = $_SERVER['SCRIPT_FILENAME'] ?? '';
+        $time = is_string($file) && $file !== '' ? @filemtime($file) : false;
+        if ($time !== false) header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $time) . ' GMT');
+    };
+    if ($limiter === 'nocache') {
+        header('Expires: Thu, 19 Nov 1981 08:52:00 GMT');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('Pragma: no-cache');
+    } elseif ($limiter === 'private' || $limiter === 'private_no_expire') {
+        if ($limiter === 'private') header('Expires: Thu, 19 Nov 1981 08:52:00 GMT');
+        header('Cache-Control: private, max-age=' . $age);
+        $modified();
+    } elseif ($limiter === 'public') {
+        header('Expires: ' . gmdate('D, d M Y H:i:s', time() + $age) . ' GMT');
+        header('Cache-Control: public, max-age=' . $age);
+        $modified();
+    }
+}
+
+/**
+ * A new session ID and a new CSRF token (sign-in, a privilege or password change, an account grant). A session that
+ * was put off starts now (resurrection_session_keep()), which gives it a new ID; an open one is regenerated and its
+ * old file deleted.
+ */
 function resurrection_rotate_session(): void {
-    if (!session_regenerate_id(true)) { throw new RuntimeException('Unable to renew session.'); }
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        if (!session_regenerate_id(true)) { throw new RuntimeException('Unable to renew session.'); }
+    } elseif (!resurrection_session_keep()) {
+        throw new RuntimeException('Unable to renew session.');
+    }
     unset($_SESSION['csrf']);
     \Resurrection\Security\Csrf::token($_SESSION);
 }
@@ -169,12 +333,20 @@ function resurrection_player_id(mixed $cookie, mixed $stored): array {
     return [$valid($stored) ? $stored : bin2hex(random_bytes(16)), true];
 }
 
+/**
+ * End the session (sign-out, the time-out, a stale or missing account, a deleted character, a paid inn room): its
+ * state is emptied, its cookie expired and its file deleted. Without an open session (one put off, Maintenance task 2)
+ * there is no file to delete: the state is emptied, and the cookie is expired only if the request carried one.
+ */
 function resurrection_end_session(): void {
     $_SESSION = [];
-    $cookie = session_get_cookie_params();
-    setcookie(session_name(), '', [
-        'expires' => time() - 3600, 'path' => $cookie['path'], 'domain' => $cookie['domain'],
-        'secure' => $cookie['secure'], 'httponly' => true, 'samesite' => 'Lax',
-    ]);
-    session_destroy();
+    $open = session_status() === PHP_SESSION_ACTIVE;
+    if ($open || resurrection_session_cookie_sent()) {
+        $cookie = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires' => time() - 3600, 'path' => $cookie['path'], 'domain' => $cookie['domain'],
+            'secure' => $cookie['secure'], 'httponly' => true, 'samesite' => 'Lax',
+        ]);
+    }
+    if ($open) session_destroy();
 }

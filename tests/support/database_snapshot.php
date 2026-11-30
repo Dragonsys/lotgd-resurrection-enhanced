@@ -9,8 +9,15 @@
  *
  * --normalized blanks the values two installs can never share: each date and time value (an install records its own
  * time, also as text in the lastdboptimize setting), the administrator's password hash (salted) and the bundled
- * modules' file times. Whether such a value is set is kept. The caller has loaded lib/dbwrapper_pdo.php and connected.
+ * modules' file times. Whether such a value is set is kept. The anonymous form secret (the anon_form_secret
+ * setting, Maintenance task 2) is random per install: --normalized replaces it with whether it is well formed (64 hex
+ * characters) or not, and never prints it; scripts/release-upgrade-check.py requires it well formed on both sides.
+ * The caller has loaded lib/dbwrapper_pdo.php and connected.
  */
+
+/** The setting --normalized never prints, and what it prints in its place when the value is well formed. */
+const RESURRECTION_SNAPSHOT_FORM_SECRET = 'anon_form_secret';
+const RESURRECTION_SNAPSHOT_WELL_FORMED = 'well-formed (64 hex characters)';
 
 /** @return array{tables: array<string, array<string, mixed>>, rows: array<string, list<string>>} */
 function resurrection_database_snapshot(bool $normalized = false): array {
@@ -39,6 +46,9 @@ function resurrection_database_snapshot(bool $normalized = false): array {
         foreach (db_query('SELECT * FROM ' . db_identifier($name)) as $row) {
             foreach ($blank as $column) { $row[$column] = $row[$column] === null ? null : 'set'; }
             if ($normalized && $name === 'settings' && in_array($row['setting'], ['lastdboptimize'], true)) { $row['value'] = 'set'; }
+            if ($normalized && $name === 'settings' && $row['setting'] === RESURRECTION_SNAPSHOT_FORM_SECRET) {
+                $row['value'] = preg_match('/\A[a-f0-9]{64}\z/', (string)$row['value']) === 1 ? RESURRECTION_SNAPSHOT_WELL_FORMED : 'malformed';
+            }
             $list[] = json_encode($row, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
         }
         sort($list, SORT_STRING);

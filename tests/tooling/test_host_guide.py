@@ -9,7 +9,8 @@ the refusals as server rules. These checks keep them true:
   top-level folder or file without a decision fails here;
 - every file, command, option, setting, environment variable and header the guide names exists in the code;
 - the upload list and the deny list do not contradict each other;
-- the session folder the guide asks for has its cleanup beside it, with the game's own numbers (maintenance task 1).
+- the session folder the guide asks for has its cleanup beside it, with the game's own numbers (maintenance task 1),
+  and the guide says which visits leave a session file (maintenance task 2).
 """
 import fnmatch
 import json
@@ -375,7 +376,9 @@ class HostGuideTests(unittest.TestCase):
     def test_the_session_folder_has_a_cleanup(self):
         """Maintenance task 1: section 1 asks for a session folder only this site uses, and on some Linux packages nothing
         cleans a folder set in the site's PHP-FPM pool (a production server grew past 1.5 million session files that
-        way). The bullet says what cleans it and how, with the game's own numbers, and section 13 has the entry."""
+        way). The bullet says what cleans it and how, with the game's own numbers, and section 13 has the entry.
+        Maintenance task 2: the game no longer makes a session file for a client that keeps no cookies, so the bullet
+        and the entry say which visits leave one, and keep the cleanup for the players who leave without signing out."""
         lines = section(self.text, '## 1. What you need').splitlines()
         start = next(i for i, line in enumerate(lines) if line.lstrip().startswith('- `session.save_path`'))
         indent = len(lines[start]) - len(lines[start].lstrip())
@@ -394,13 +397,27 @@ class HostGuideTests(unittest.TestCase):
         grant = int(re.search(r'const RESURRECTION_SETUP_GRANT = (\d+);',
                               (ROOT / 'lib' / 'setup' / 'run.php').read_text(encoding='utf-8')).group(1))
         self.assertIn(f'grant lasts {grant:,} seconds', bullet)
-        self.assertIn('one small session file for each visit by a client that keeps no cookies', bullet)
+        # Which visits leave a file (maintenance task 2): a client that keeps no cookies gets none, as the HTTP tests in
+        # test_anonymous_sessions_http.py show, and the claim of one per cookieless visit is gone.
+        flat = ' '.join(bullet.split())
+        for claim in ['The game keeps a small session file only for a visit that needs one: a signed-in player (the file '
+                      'is deleted at sign-out or time-out), a failed or unconfirmed sign-in, a link from an account mail, '
+                      "a ban's message, or a request that brings a session cookie.",
+                      'A client that keeps no cookies, such as a crawler or a monitor, gets none;',
+                      'Players who leave without signing out leave their files behind, so the folder stays only as small '
+                      'as its cleanup keeps it.']:
+            self.assertIn(claim, flat)
+        self.assertNotIn('file for each visit by a client that keeps no cookies', flat)
         troubleshooting = section(self.text, '## 13. Troubleshooting')
         entry = next((block for block in troubleshooting.split('\n\n')
                       if block.startswith('**The session folder keeps growing.**')), '')
         for name in ['`session.save_path`', '`session.gc_maxlifetime`', '`LOGINTIMEOUT`', '`sess_*`',
                      '[section 1](#1-what-you-need)']:
             self.assertIn(name, entry)
+        entry = ' '.join(entry.split())
+        self.assertIn('The game leaves a session file for each signed-in player who goes without signing out and for the '
+                      'other visits [section 1](#1-what-you-need) lists', entry)
+        self.assertNotIn('file for each visit by a client that keeps no cookies', entry)
 
     def test_the_samples_are_not_active(self):
         for path in [NGINX, APACHE, HTACCESS]:

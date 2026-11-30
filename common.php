@@ -99,8 +99,10 @@ require_once("lib/php_generic_environment.php");
 php_generic_environment();
 //session_register("session");
 require_once 'lib/web_security.php';
-// Web maintenance (webcron.php, Phase 6 task 5a) runs without a session: it sends no cookie.
-if (!defined('RESURRECTION_WEBCRON')) resurrection_start_session();
+// Web maintenance (webcron.php, Phase 6 task 5a) and the maintenance command (cron.php, Maintenance task 2) run without
+// a session: no cookie, no file. Every other page starts the game's session handling, which resumes a session only for
+// a request that carries its cookie and otherwise runs on an in-memory one until state must be kept (lib/web_security.php).
+if (!defined('RESURRECTION_WEBCRON') && !defined('RESURRECTION_CRON')) resurrection_start_session();
 $_SESSION['session'] ??= [];
 $session =& $_SESSION['session'];
 $session += ['loggedin' => false, 'lasthit' => 0, 'message' => '', 'debug' => '', 'allowednavs' => [], 'bufflist' => [], 'templatename' => '', 'templatemtime' => 0];

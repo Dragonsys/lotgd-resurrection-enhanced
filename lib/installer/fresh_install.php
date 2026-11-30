@@ -182,6 +182,11 @@ function resurrection_fresh_install(string $login, #[\SensitiveParameter] string
         savesetting('charset', 'UTF-8');
         savesetting('newdaycron', 1);
         savesetting('serverlanguages', 'en,English,fr,Français,dk,Danish,de,Deutsch,es,Español,it,Italian');
+        // The install's secret for the signed form tokens of visitors who are not signed in (Maintenance task 2): 32
+        // random bytes, hex, made for this install alone. upgrades/0004-anonymous-form-secret.php makes it for an install
+        // from before. It is never shown, logged or kept in a page (lib/web_security.php reads it).
+        $GLOBALS['fresh_install_phase'] = 'form secret';
+        db_query('INSERT INTO ' . db_prefix('settings') . ' (setting,value) VALUES (?,?)', true, ['anon_form_secret', bin2hex(random_bytes(32))]);
         // Install only the fixed 24 shipped modules, all inactive until the final transaction activates the plan.
         resurrection_install_bundled_modules();
         // No external mail or payments are required by a fresh installation.

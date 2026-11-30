@@ -114,7 +114,7 @@ final class FreshInstallTest extends TestCase
             file_put_contents($step, "<?php\nreturn ['description' => 'Fixture', 'apply' => static function (): void { throw new LogicException('A fresh install never runs a step.'); }];\n", LOCK_EX);
             try { [$code, $out, $err] = $run('--write-config', $written); } finally { unlink($step); }
             self::assertSame(0, $code, $err . $out);
-            self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '9998-fixture-recorded-by-a-fresh-install'], array_column(db_query('SELECT step FROM upgrade_steps ORDER BY step'), 'step'));
+            self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '9998-fixture-recorded-by-a-fresh-install'], array_column(db_query('SELECT step FROM upgrade_steps ORDER BY step'), 'step'));
             self::assertSame([], db_query("SELECT value FROM settings WHERE setting='installer_version'"));
             foreach ($secrets as $secret) self::assertStringNotContainsString($secret, $out . $err);
             self::assertSame(['tables' => count(resurrection_fresh_schema()) + 2, 'modules_installed' => 24, 'modules_active' => 23,
@@ -222,7 +222,13 @@ final class FreshInstallTest extends TestCase
             self::assertSame('installed', resurrection_install_state());
             // The install records every real step as applied (it already has their changes), so the database is current.
             self::assertSame(\Resurrection\Upgrade\StepCatalog::ids(dirname(__DIR__, 2) . '/upgrades'), array_column(db_query('SELECT step FROM upgrade_steps ORDER BY step'), 'step'));
-            self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text'], array_column(db_query('SELECT step FROM upgrade_steps ORDER BY step'), 'step'));
+            self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret'], array_column(db_query('SELECT step FROM upgrade_steps ORDER BY step'), 'step'));
+            // The anonymous form secret (Maintenance task 2): a fresh install has it from the start, 32 random bytes as
+            // 64 hex characters, and the install printed nothing of it.
+            $formSecret = db_query("SELECT value FROM settings WHERE setting='anon_form_secret'");
+            self::assertCount(1, $formSecret);
+            self::assertMatchesRegularExpression('/\A[a-f0-9]{64}\z/', (string)$formSecret[0]['value']);
+            self::assertStringNotContainsString((string)$formSecret[0]['value'], $out . $err);
             require_once 'lib/modules.php';
             $GLOBALS['settings'] = null;
             self::assertSame('current', resurrection_database_state());

@@ -17,6 +17,8 @@ in the living documents resolve.
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
 - [RELEASE-NOTES-1.0.0.md](RELEASE-NOTES-1.0.0.md): the first release, `1.0.0`, released on 2026-11-21: what
   Resurrection is, what changed from 1.1.2 and since rc.5, how to install and upgrade, and the known issues.
+- [RELEASE-NOTES-1.0.1.md](RELEASE-NOTES-1.0.1.md): the notes for `1.0.1`, a draft until its version commit: what
+  changed since `1.0.0` so far, how to upgrade, and the known issues.
 - [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md): every deliberate change from LoGD 1.1.2 that a player, administrator
   or host can notice: the old behavior, the new behavior and why.
 
@@ -305,3 +307,6 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
 
 - [MAINT1-20261130.md](MAINT1-20261130.md): maintenance task 1, anonymous session files: the investigation, and the
   host guide's cleanup for the session folder; task 34's acceptance recorded (2026-11-30).
+- [MAINT2-20261130.md](MAINT2-20261130.md): maintenance task 2, no session file for a visitor who keeps no cookies: the
+  session put off until a request needs one, the signed form token for visitors, upgrade step 0004, the release
+  upgrade check, the tests and the measurements; maintenance task 1's acceptance recorded (2026-11-30).

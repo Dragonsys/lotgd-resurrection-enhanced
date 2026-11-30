@@ -238,10 +238,14 @@ class SignInThrottleHttpTests(unittest.TestCase):
         wrong = statistics.median(result[4] for result in answers['wrong'])
         unknown = statistics.median(result[4] for result in answers['unknown'])
         self.assertGreaterEqual(min(wrong, unknown) / max(wrong, unknown), 0.67, f'wrong {wrong:.3f} s, unknown {unknown:.3f} s')
-        # The headers of the 303 are the same, less the date.
+        # The headers of the 303 are the same, less the date. Both are answered within one visit's session: since
+        # Maintenance task 2 the sign-in page makes none, and a visit's first failed sign-in starts it for its message
+        # (with the session cookie), so one failed sign-in of a third name comes first, as home.php's session did before.
         client = Client(self.port)
         _, _, home = client.request('home.php')
         token = CSRF.search(home).group(1)
+        _, first, _ = client.request('login.php', {'csrf_token': token, 'name': 'NoSuchFirstPlayer', 'password': 'Not the password at all'})
+        self.assertIn('PHPSESSID=', first.get('Set-Cookie', ''))
         heads = []
         for login in ('TimingPlayer', 'NoSuchTimingPlayer'):
             _, headers, _ = client.request('login.php', {'csrf_token': token, 'name': login, 'password': 'Not the password at all'})

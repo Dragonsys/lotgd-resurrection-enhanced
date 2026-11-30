@@ -4,7 +4,7 @@ tlschema("petition");
 popup_header("Petition for Help");
 $post = httpallpost();
 if ($op === 'submit' || count($post)>0){
-    resurrection_require_post();
+    resurrection_require_post('petition');
     try {
         $submitted = [];
         foreach (['charname'=>64, 'email'=>254, 'description'=>4096, 'abuse'=>4096] as $key=>$limit) {
@@ -78,7 +78,7 @@ if ($op === 'submit' || count($post)>0){
 	output("`c`b`\$Before sending a petition, please make sure you have read the motd.`n");
 	output("Petitions about problems we already know about just take up time we could be using to fix those problems.`b`c`n");
 	rawoutput("<form action='petition.php?op=submit' method='POST'>");
-    rawoutput(resurrection_csrf_field());
+    rawoutput(resurrection_csrf_field('petition'));
 	if ($session['user']['loggedin']) {
 		output("Your Character's Name: ");
 		output_notl("%s", $session['user']['name']);

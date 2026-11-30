@@ -35,9 +35,9 @@ tested backups and restores, monitoring, and an independent review. They are lis
 - **An empty database** with its own user, allowed only on that database. Create it with the `utf8mb4` character set
   (most panels do by default). Note the database server, database name, user and password.
 - **HTTPS** for the site, with a real certificate (most panels give a free one). `setup.php` refuses plain HTTP, and
-  the game marks its session cookie Secure only when PHP sees `HTTPS` set to `on`. Apache's mod_ssl and the sample
-  nginx rules set it. Behind a proxy that ends TLS, set it in the site's server configuration; never set it from a
-  header a visitor can send.
+  the game marks its session cookie and its form cookie Secure only when PHP sees `HTTPS` set to `on`. Apache's
+  mod_ssl and the sample nginx rules set it. Behind a proxy that ends TLS, set it in the site's server configuration;
+  never set it from a header a visitor can send.
 - **A way to run maintenance**: a scheduler that runs a PHP command (best), or one that can fetch an address
   ("Daily maintenance", below).
 - **PHP settings** (in `php.ini`, or your panel's PHP settings page):
@@ -52,8 +52,11 @@ tested backups and restores, monitoring, and an independent review. They are lis
   - `zend.exception_ignore_args` on (the game also sets it).
   - `session.save_path` a folder only this site uses, so other sites on the server cannot read its sessions. Make
     sure something also cleans that folder:
-    - The game makes one small session file for each visit by a client that keeps no cookies, such as a crawler or
-      a monitor, and one for each visitor that does. The folder stays only as small as its cleanup keeps it.
+    - The game keeps a small session file only for a visit that needs one: a signed-in player (the file is deleted at
+      sign-out or time-out), a failed or unconfirmed sign-in, a link from an account mail, a ban's message, or a
+      request that brings a session cookie. A client that keeps no cookies, such as a crawler or a monitor, gets
+      none; `1.0.0` made one for each of its requests. Players who leave without signing out leave their files
+      behind, so the folder stays only as small as its cleanup keeps it.
     - PHP deletes session files idle longer than `session.gc_maxlifetime` only when its own garbage collection runs:
       when `session.gc_probability` is above 0.
     - Some Linux packages (Debian and Ubuntu among them) set `session.gc_probability` to 0 and, on a timer, clean
@@ -624,8 +627,8 @@ sent back to the game when it is done.
 
 **"This page needs HTTPS" (`setup.php`, 403).** Open it with `https://`. If HTTPS already ends at a proxy in front of
 the site and PHP sees plain HTTP, add the third line `https-terminated-upstream` to the token file (section 5.2). For
-the game itself, make the server tell PHP `HTTPS=on` (the sample rules do), so the session cookie is marked Secure;
-never decide it from a header the visitor can send.
+the game itself, make the server tell PHP `HTTPS=on` (the sample rules do), so the session and form cookies are marked
+Secure; never decide it from a header the visitor can send.
 
 **`setup.php` answers an empty page (404).** That is on purpose whenever the game is installed and current, or the
 configuration file or database cannot be used. Open the home page to see which.
@@ -651,12 +654,13 @@ game writes nothing to the error log for this.
 **Pages work but look wrong, or buttons do nothing.** A third-party module may print inline script or style; see
 `csp_mode` (section 6). The browser's console names what the policy refused.
 
-**The session folder keeps growing.** Nothing cleans the folder named by `session.save_path`. The game makes one
-session file for each visit by a client that keeps no cookies, and some Linux packages turn PHP's own cleanup off and
-clean only the folders named in `php.ini`, never one set in the site's PHP-FPM pool. Turn garbage collection on in the
-pool file, or delete the folder's `sess_*` files older than `session.gc_maxlifetime` on a schedule, as
-[section 1](#1-what-you-need) shows. With `session.gc_maxlifetime` at or above the game's `LOGINTIMEOUT`, no file that
-old holds a player the game would not sign out anyway.
+**The session folder keeps growing.** Nothing cleans the folder named by `session.save_path`. The game leaves a
+session file for each signed-in player who goes without signing out and for the other visits
+[section 1](#1-what-you-need) lists (`1.0.0` also made one for each request from a client that keeps no cookies), and
+some Linux packages turn PHP's own cleanup off and clean only the folders named in `php.ini`, never one set in the
+site's PHP-FPM pool. Turn garbage collection on in the pool file, or delete the folder's `sess_*` files older than
+`session.gc_maxlifetime` on a schedule, as section 1 shows. With `session.gc_maxlifetime` at or above the game's
+`LOGINTIMEOUT`, no file that old holds a player the game would not sign out anyway.
 
 ## Where these facts come from
 
@@ -668,5 +672,6 @@ and its decisions), `docs/PHASE6-TASK5A-SERVICES-WEBCRON-20261106.md` (maintenan
 `docs/PHASE6-TASK5B-SETUP-PAGE-20261106.md` (`setup.php`) and `docs/PHASE6-TASK6-HOST-GUIDE-20261107.md` (this guide,
 the sample rules and their checks). Section 11's account mail follows `docs/PHASE6-TASK12-ACCOUNT-MAIL-DESIGN-20261112.md`
 (section 11) and the tasks that built it: `docs/PHASE6-TASK13A-20261112.md`, `docs/PHASE6-TASK13B-20261112.md` and
-`docs/PHASE6-TASK13C-20261113.md`. The later changes are in the Phase 6 task records that made them, from task 16 on
-(`docs/README.md` lists every record). Local play and development are in `docs/MODERN-INSTALLATION.md`.
+`docs/PHASE6-TASK13C-20261113.md`. The later changes are in the Phase 6 task records that made them, from task 16 on,
+and in the maintenance task records after `1.0.0` (`docs/README.md` lists every record). Local play and
+development are in `docs/MODERN-INSTALLATION.md`.

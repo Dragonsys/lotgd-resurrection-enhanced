@@ -112,7 +112,7 @@ final class UpgradeTest extends TestCase
 
     public function testCatalogOrdersStepsByNumberAndChecksTheirFiles(): void
     {
-        self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text'], StepCatalog::ids(dirname(__DIR__, 2) . '/upgrades'), 'The real steps, in number order (Phase 6 task 13a added the first, task 18\'s fix the second, task 20 the third).');
+        self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret'], StepCatalog::ids(dirname(__DIR__, 2) . '/upgrades'), 'The real steps, in number order (Phase 6 task 13a added the first, task 18\'s fix the second, task 20 the third, Maintenance task 2 the fourth).');
         self::assertSame(['0001-first', '0002-second', '0010-tenth'], StepCatalog::ids(self::directory('order')));
         $directory = sys_get_temp_dir() . '/resurrection-steps-' . bin2hex(random_bytes(6));
         mkdir($directory, 0700);
@@ -181,7 +181,7 @@ final class UpgradeTest extends TestCase
         $before = resurrection_database_snapshot();
         $refusal = 'Upgrade refused. Take a fresh backup of the database first, then run again with --backup-confirmed. Some upgrade changes cannot be rolled back: MySQL and MariaDB commit a table change the moment it runs, so if an upgrade stops partway, the backup is the way back. To see what would change without changing anything, use --dry-run. The host guide says how to take and restore a backup ("Backups and restore": ' . self::guide() . '#10-backups-and-restore). Nothing was changed.' . "\n";
         self::assertSame([1, '', $refusal], $this->command());
-        $current = "The database is current: 3 of 3 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.\n";
+        $current = "The database is current: 4 of 4 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.\n";
         self::assertSame([0, $current, ''], $this->command('--dry-run'));
         self::assertSame([0, $current, ''], $this->command('--backup-confirmed'));
         self::assertSame([1, '', "Upgrade refused. Give --dry-run or --backup-confirmed, not both. Nothing was changed.\n"], $this->command('--dry-run', '--backup-confirmed'));
@@ -250,6 +250,48 @@ final class UpgradeTest extends TestCase
         self::forget(['0002-signin-limits']);
         // And from before 0003 (Phase 6 task 20): the three seed values as an rc.1 install wrote them.
         self::undoSeedText();
+        // And from before 0004 (Maintenance task 2): no anonymous form secret.
+        self::undoFormSecret();
+        $GLOBALS['settings'] = null;
+    }
+
+    /** The fresh install's anonymous form secret, kept while a test undoes step 0004 (Maintenance task 2). */
+    private static ?string $formSecret = null;
+
+    /**
+     * Undo what upgrade step 0004 adds (Maintenance task 2), as a database from before it, such as one installed from
+     * v1.0.0: the anon_form_secret settings row, and 0004's ledger row. The fresh install's value is kept, for
+     * keepFormSecret() to put back. Valid only while the install's secret is well formed.
+     */
+    private static function undoFormSecret(): void
+    {
+        $rows = db_query("SELECT value FROM settings WHERE setting='anon_form_secret'");
+        self::assertCount(1, $rows, 'Fixture invalid: the install has no anonymous form secret.');
+        self::assertMatchesRegularExpression('/\A[a-f0-9]{64}\z/', (string)$rows[0]['value'], 'Fixture invalid: the install\'s anonymous form secret is not 64 hex characters.');
+        self::$formSecret = (string)$rows[0]['value'];
+        db_query("DELETE FROM settings WHERE setting='anon_form_secret'");
+        self::forget(['0004-anonymous-form-secret']);
+    }
+
+    /**
+     * After an upgrade that ran step 0004: the secret it made is 32 new random bytes, so it cannot be the fresh
+     * install's. It must be there, well formed and new. The fresh install's value is then put back, so that every other
+     * value of the upgraded database is compared with the fresh install's exactly.
+     */
+    private static function keepFormSecret(): void
+    {
+        $rows = db_query("SELECT value FROM settings WHERE setting='anon_form_secret'");
+        self::assertCount(1, $rows, 'step 0004 made the anonymous form secret');
+        self::assertMatchesRegularExpression('/\A[a-f0-9]{64}\z/', (string)$rows[0]['value'], 'step 0004 made a well-formed secret');
+        self::assertNotSame(self::$formSecret, $rows[0]['value'], 'step 0004 made a new random secret');
+        self::restoreFormSecret();
+    }
+
+    /** The fresh install's anonymous form secret back in its row, whatever a failure left (each test's finally). */
+    private static function restoreFormSecret(): void
+    {
+        if (self::$formSecret === null) return;
+        db_query("INSERT INTO settings (setting,value) VALUES ('anon_form_secret',?) ON DUPLICATE KEY UPDATE value=?", true, [self::$formSecret, self::$formSecret]);
         $GLOBALS['settings'] = null;
     }
 
@@ -302,16 +344,19 @@ final class UpgradeTest extends TestCase
             self::assertNotContains('emailverified', array_column($old['tables']['accounts']['columns'], 'name'));
             self::assertSame('behind', resurrection_database_state());
             self::assertSame(['Pending:', '- step 0001-account-mail: Add account mail: the account_tokens and account_mail_log tables and the accounts.emailverified column',
-                '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account', '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)', 'Dry run: nothing was changed.'],
+                '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account', '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)',
+                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', 'Dry run: nothing was changed.'],
                 $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
             self::assertSame(['Pending:', '- step 0001-account-mail: Add account mail: the account_tokens and account_mail_log tables and the accounts.emailverified column',
-                '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account', '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)', 'Applying:', '- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
-                'Upgrade complete: applied 3 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account', '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)',
+                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', 'Applying:', '- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
+                '- applied and recorded step 0004-anonymous-form-secret', 'Upgrade complete: applied 4 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::keepFormSecret();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: the database is current and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 3 of 3 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 4 of 4 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0001-account-mail')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
         } finally {
@@ -320,9 +365,10 @@ final class UpgradeTest extends TestCase
                 db_query('INSERT INTO upgrade_steps (step,applied) VALUES (?,?)', true, [$row['step'], $row['applied']]);
             }
             // The sign-in limits undoAccountMail() removed, if a failure left them out (0002 adds only missing rows), and
-            // the seed text it set back (0003 changes only the broken values).
+            // the seed text it set back (0003 changes only the broken values), and the install's own form secret.
             (StepCatalog::load($real, '0002-signin-limits')['apply'])();
             (StepCatalog::load($real, '0003-utf8-seed-text')['apply'])();
+            self::restoreFormSecret();
         }
         self::assertSame($original, resurrection_database_snapshot());
         // The step writes its definitions out and reads none from shared code.
@@ -348,24 +394,28 @@ final class UpgradeTest extends TestCase
             // The test database is installed fresh: its limits are the defaults, so it is the fresh install to match.
             self::assertSame(['signin_fail_account' => '50', 'signin_fail_address' => '20', 'signin_fail_pair' => '5'], $saved, 'Fixture invalid: the limits are not the defaults.');
             $fresh = self::withoutLedgerTimes();
-            // A database from before the step: no rows, and 0002 not recorded; so from before 0003 too (Phase 6 task 20).
+            // A database from before the step: no rows, and 0002 not recorded; so from before 0003 too (Phase 6 task 20),
+            // and from before 0004 (Maintenance task 2).
             $remove($names);
             self::forget(['0002-signin-limits']);
             self::undoSeedText();
+            self::undoFormSecret();
             $GLOBALS['settings'] = null;
             $old = resurrection_database_snapshot();
             self::assertSame([], $limits());
             self::assertSame('behind', resurrection_database_state());
             $pending = '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account';
             $seed = '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)';
-            self::assertSame(['Pending:', $pending, $seed, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            $secret = '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in';
+            self::assertSame(['Pending:', $pending, $seed, $secret, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $seed, 'Applying:', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
-                'Upgrade complete: applied 2 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $seed, $secret, 'Applying:', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
+                '- applied and recorded step 0004-anonymous-form-secret', 'Upgrade complete: applied 3 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::keepFormSecret();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 3 of 3 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 4 of 4 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0002-signin-limits')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator already set the pair limit to 8 and the address limit to its lowest, 5, and one row is
@@ -392,6 +442,7 @@ final class UpgradeTest extends TestCase
                 db_query('INSERT INTO upgrade_steps (step,applied) VALUES (?,?)', true, [$row['step'], $row['applied']]);
             }
             (StepCatalog::load($real, '0003-utf8-seed-text')['apply'])();
+            self::restoreFormSecret();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -415,20 +466,24 @@ final class UpgradeTest extends TestCase
         $fresh = self::withoutLedgerTimes();
         $seed = self::seedText();
         try {
+            // A database from before 0003 is from before 0004 too (Maintenance task 2).
             self::undoSeedText();
+            self::undoFormSecret();
             $old = resurrection_database_snapshot();
             self::assertSame('behind', resurrection_database_state());
             $pending = '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)';
-            self::assertSame(['Pending:', $pending, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            $secret = '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in';
+            self::assertSame(['Pending:', $pending, $secret, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, 'Applying:', '- applied and recorded step 0003-utf8-seed-text',
-                'Upgrade complete: applied 1 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $secret, 'Applying:', '- applied and recorded step 0003-utf8-seed-text', '- applied and recorded step 0004-anonymous-form-secret',
+                'Upgrade complete: applied 2 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::keepFormSecret();
             self::assertSame($fresh, self::withoutLedgerTimes());
             foreach ($seed as [, $fixed, , $read]) self::assertSame($fixed, $read());
             self::assertSame('Unélith', $seed[0][3]());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 3 of 3 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 4 of 4 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0003-utf8-seed-text')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator renamed master 5 (to a name that still carries the replacement character) and edited the
@@ -455,6 +510,7 @@ final class UpgradeTest extends TestCase
                 db_query('DELETE FROM upgrade_steps WHERE step=?', true, [$row['step']]);
                 db_query('INSERT INTO upgrade_steps (step,applied) VALUES (?,?)', true, [$row['step'], $row['applied']]);
             }
+            self::restoreFormSecret();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -464,6 +520,73 @@ final class UpgradeTest extends TestCase
         $installer = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/installer/installer_sqlstatements.php');
         self::assertStringNotContainsString("\u{FFFD}", $installer);
         foreach (["(5,'Unélith'", 'fr,Français', 'es,Español', ' kyrpä* '] as $text) self::assertStringContainsString($text, $installer);
+    }
+
+    public function testFormSecretStepAddsTheSecretAndKeepsAWellFormedOne(): void
+    {
+        // Maintenance task 2: the fresh install stores the anonymous form secret (32 random bytes as 64 hex characters,
+        // the anon_form_secret setting); a database installed from v1.0.0 has no row. Step 0004 adds one, with its own
+        // random value, so the upgraded database holds what a fresh install does. It keeps a well-formed secret, replaces
+        // one that is not 64 hex characters (the game would refuse to sign with it), changes no other row, and a rerun
+        // changes nothing.
+        $this->connect();
+        $real = dirname(__DIR__, 2) . '/upgrades';
+        $times = db_query('SELECT step,applied FROM upgrade_steps ORDER BY step');
+        $original = resurrection_database_snapshot();
+        $fresh = self::withoutLedgerTimes();
+        $read = static fn (): array => array_column(db_query("SELECT value FROM settings WHERE setting='anon_form_secret'"), 'value');
+        $pending = '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in';
+        try {
+            self::undoFormSecret();
+            $old = resurrection_database_snapshot();
+            self::assertSame([], $read());
+            self::assertSame('behind', resurrection_database_state());
+            self::assertSame(['Pending:', $pending, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame($old, resurrection_database_snapshot());
+            self::assertSame(['Pending:', $pending, 'Applying:', '- applied and recorded step 0004-anonymous-form-secret',
+                'Upgrade complete: applied 1 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::keepFormSecret();
+            self::assertSame($fresh, self::withoutLedgerTimes());
+            // Run again: current, and nothing changes. The step itself, run again, keeps the well-formed secret.
+            $upgraded = resurrection_database_snapshot();
+            self::assertSame(['The database is current: 4 of 4 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            (StepCatalog::load($real, '0004-anonymous-form-secret')['apply'])();
+            self::assertSame($upgraded, resurrection_database_snapshot());
+            self::assertSame([self::$formSecret], $read());
+            // A value that is not 64 lower-case hex characters is replaced by a new secret; only that row changes, and a
+            // rerun keeps the new one.
+            foreach (['', str_repeat('g', 64), str_repeat('AB', 32), substr((string)self::$formSecret, 1), self::$formSecret . '0', self::$formSecret . "\n"] as $bad) {
+                db_query("UPDATE settings SET value=? WHERE setting='anon_form_secret'", true, [$bad]);
+                $before = resurrection_database_snapshot();
+                (StepCatalog::load($real, '0004-anonymous-form-secret')['apply'])();
+                $after = resurrection_database_snapshot();
+                [$made] = $read();
+                self::assertMatchesRegularExpression('/\A[a-f0-9]{64}\z/', $made, var_export($bad, true));
+                self::assertNotSame(self::$formSecret, $made);
+                $changed = array_keys(array_filter($after['rows'], static fn (array $rows, string $table): bool => $rows !== $before['rows'][$table], ARRAY_FILTER_USE_BOTH));
+                self::assertSame(['settings'], $changed, 'only the settings table changed');
+                self::assertSame([json_encode(['setting' => 'anon_form_secret', 'value' => $made])], array_values(array_diff($after['rows']['settings'], $before['rows']['settings'])));
+                self::assertSame([json_encode(['setting' => 'anon_form_secret', 'value' => $bad])], array_values(array_diff($before['rows']['settings'], $after['rows']['settings'])));
+                unset($before['rows'], $after['rows']);
+                self::assertSame($before, $after, 'no table definition changed');
+                (StepCatalog::load($real, '0004-anonymous-form-secret')['apply'])();
+                self::assertSame([$made], $read(), 'a rerun keeps it');
+            }
+        } finally {
+            foreach ($times as $row) {
+                db_query('DELETE FROM upgrade_steps WHERE step=?', true, [$row['step']]);
+                db_query('INSERT INTO upgrade_steps (step,applied) VALUES (?,?)', true, [$row['step'], $row['applied']]);
+            }
+            self::restoreFormSecret();
+        }
+        self::assertSame($original, resurrection_database_snapshot());
+        // The step makes its value itself and reads nothing from shared code; the fresh install makes the same row.
+        $source = (string)file_get_contents($real . '/0004-anonymous-form-secret.php');
+        foreach (['resurrection_', 'require', 'include', 'getsetting', 'savesetting', 'DELETE', 'REPLACE', 'echo', 'print', 'error_log'] as $shared) self::assertStringNotContainsString($shared, $source);
+        self::assertSame(2, substr_count($source, "db_prefix('settings')"));
+        self::assertStringContainsString('bin2hex(random_bytes(32))', $source);
+        $install = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/installer/fresh_install.php');
+        self::assertStringContainsString("['anon_form_secret', bin2hex(random_bytes(32))]", $install);
     }
 
     public function testAccountMailStepStoppedMidwayFinishesOnRerun(): void
@@ -488,7 +611,9 @@ final class UpgradeTest extends TestCase
                 self::undoAccountMail($missing);
                 self::assertSame('behind', resurrection_database_state(), $state);
                 $lines = $this->upgrade($real, true);
-                self::assertSame(['- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text'], array_slice($lines, 5, 3), $state);
+                self::assertSame(['- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
+                    '- applied and recorded step 0004-anonymous-form-secret'], array_slice($lines, 6, 4), $state);
+                self::keepFormSecret();
                 self::assertSame($fresh, self::withoutLedgerTimes(), $state);
             }
         } finally {
@@ -497,9 +622,10 @@ final class UpgradeTest extends TestCase
                 db_query('INSERT INTO upgrade_steps (step,applied) VALUES (?,?)', true, [$row['step'], $row['applied']]);
             }
             // The sign-in limits undoAccountMail() removed, if a failure left them out (0002 adds only missing rows), and
-            // the seed text it set back (0003 changes only the broken values).
+            // the seed text it set back (0003 changes only the broken values), and the install's own form secret.
             (StepCatalog::load($real, '0002-signin-limits')['apply'])();
             (StepCatalog::load($real, '0003-utf8-seed-text')['apply'])();
+            self::restoreFormSecret();
         }
         self::assertSame($original, resurrection_database_snapshot());
     }
