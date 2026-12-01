@@ -34,6 +34,19 @@ final class CommentSnapshot
         return self::snapshot(ScalarState::read($encoded));
     }
 
+    /**
+     * The snapshot with its author's name and login, where it has them, replaced by $placeholder (Maintenance task 5,
+     * J6: the author's character was deleted). The comment, its IDs and its clan tag are kept, so it stays restorable.
+     */
+    public static function withoutAuthor(mixed $encoded, string $placeholder): string
+    {
+        $comment = self::read($encoded);
+        foreach (['name', 'login'] as $key) {
+            if (array_key_exists($key, $comment)) $comment[$key] = $placeholder;
+        }
+        return self::encode($comment);
+    }
+
     /** @return array<string, mixed> */
     public static function snapshot(mixed $value): array
     {

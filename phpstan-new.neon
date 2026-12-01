@@ -65,6 +65,7 @@ parameters:
         - lib/prefs_email.php
         - lib/signin_throttle.php
         - lib/abuse_limits.php
+        - lib/retention.php
         - scripts/install.php
         - scripts/upgrade.php
     bootstrapFiles:

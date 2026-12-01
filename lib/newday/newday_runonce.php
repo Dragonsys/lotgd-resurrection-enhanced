@@ -44,6 +44,11 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 	
 	// clean up old bans
 	db_query("DELETE FROM " . db_prefix("bans") . " WHERE banexpire < \"".date("Y-m-d")."\" AND banexpire IS NOT NULL");
+
+	// Old referers, old news and petitions closed for 7 days (Maintenance task 5, C6): until 1.1.0 these went only when
+	// someone opened referers.php, news.php or the petition list. Open petitions and permanent bans are kept.
+	require_once("lib/retention.php");
+	resurrection_page_retention_cleanup();
 	
 	if (getsetting("expirecontent",180)>0){
 		// Clean up old prefs

@@ -312,4 +312,9 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   upgrade check, the tests and the measurements; maintenance task 1's acceptance recorded (2026-11-30).
 - [MAINT4-20261130.md](MAINT4-20261130.md): maintenance task 4, `main` to `1.1.0-dev` and the game's own limits on
   sign-ups, comments and player mail: the design, upgrade step 0005, the refusals, the tests and what was found but not
-  changed; maintenance task 2's acceptance, maintenance task 3 and Jim's decisions of 2026-11-30 recorded (2026-11-30).
+  changed; maintenance task 2's acceptance, maintenance task 3 and Jim's decisions of 2026-11-30 recorded (2026-11-30);
+  with its acceptance and Jim's answers to its questions, recorded in maintenance task 5 (2026-12-01).
+- [MAINT5-20261201.md](MAINT5-20261201.md): maintenance task 5, data and text fixes: what deleting a character now
+  deletes, anonymizes and keeps, table by table; the page-only cleanups run by daily maintenance; the Hunter's Lodge
+  text; ban reasons shown as text; the plain login banner and upgrade step 0006; the tests and what was found but not
+  changed (2026-12-01).

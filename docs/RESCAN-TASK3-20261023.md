@@ -378,6 +378,15 @@ are not listed.
 | `lib/admin_authority.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/ban_admin.php` | `$ban['type'] === 'ip' ? 'ipfilter' : 'uniqueid'` | 1 | server | One of two fixed column names. |
 | `lib/char_expiration.php` | `$rules` | 3 | server | Fixed predicates from `resurrection_expire_rules()`; the dates are bound. |
+| `lib/charcleanup.php` | `$column` | 2 | server | A fixed column name: `motdauthor` or `descauthor` from the function's own list for `clans`, or `createdby`, `editor`, `author` or `installedby` from the constant `RESURRECTION_DELETED_AUTHORSHIP` (Maintenance task 5, a deleted account's authorship set to 0 or to the placeholder); the account ID, the login or name and the placeholder are bound. |
+| `lib/charcleanup.php` | `$in` | 2 | server | The fixed condition `purpose IN (...) AND acctid=?`, with one placeholder per purpose of the constant `RESURRECTION_ACCOUNT_MAIL_PURPOSE_LIMITS` (a deleted account's account mail log rows); the purposes, the account ID and the date are bound. |
+| `lib/charcleanup.php` | `$statement` | 1 | server | `resurrection_char_cleanup_by_key()`'s fixed UPDATE or DELETE head from its callers in the same file (a fixed table through `db_prefix()` and a fixed SET clause); the values it sets are bound. |
+| `lib/charcleanup.php` | `$where` | 2 | server | A fixed condition from the callers in the same file (`target=?`, `author=?`, `closeuserid=?`, `moderator=?`, `who=?`, `motdauthor=?`, a fixed authorship column `=?`); the account ID, login or name is bound. |
+| `lib/charcleanup.php` | `db_identifier($key)` | 2 | server | `db_identifier()` of a fixed primary key column name from the callers in the same file and `RESURRECTION_DELETED_AUTHORSHIP` (`id`, `resultid`, `petitionid`, `modid`, `clanid`, `motditem`, `logid`, `creatureid`, `tauntid`, `tid`, `modulename`). |
+| `lib/charcleanup.php` | `db_identifier(db_prefix('account_mail_log'))` | 2 | server | `db_identifier()` of a fixed table name (a deleted account's account mail log rows: the old ones deleted, the recent ones unlinked); the purposes, the account ID and the date are bound. |
+| `lib/charcleanup.php` | `db_prefix($table)` | 2 | server | `db_prefix()` of a fixed table name from the callers in the same file and `RESURRECTION_DELETED_AUTHORSHIP` (`debuglog`, `petitions`, `moderatedcomments`, `clans`, `motd`, `gamelog`, `creatures`, `taunts`, `translations`, `modules`). |
+| `lib/charcleanup.php` | `implode(',', array_fill(0, count($chunk), '?'))` | 1 | server | Placeholders, one per primary key of a chunk of at most 500 that a read found; the keys are bound. |
+| `lib/charcleanup.php` | `implode(',', array_fill(0, count($purposes), '?'))` | 1 | server | Placeholders, one per purpose of the constant `RESURRECTION_ACCOUNT_MAIL_PURPOSE_LIMITS`; the purposes are bound. |
 | `lib/clan_authority.php` | `$lock ? ' FOR UPDATE' : ''` | 2 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/commentary.php` | `$cid` | 2 | server | `(int)` of the session's last comment ID. |
 | `lib/commentary.php` | `$limit` | 1 | server | `max(1, min(100, (int)$limit))` of the caller's fixed page size. |
@@ -556,6 +565,7 @@ are not listed.
 | `upgrades/0004-anonymous-form-secret.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step reads the `anon_form_secret` row and writes a new random secret only where it is missing or not 64 hex characters; the name and the value are bound). |
 | `upgrades/0005-abuse-limits.php` | `db_identifier(db_prefix('mail'))` | 2 | server | `db_identifier()` of a fixed table name (the step adds the literal `originator` (originator, sent) index, or replaces an index of that name that holds other columns). |
 | `upgrades/0005-abuse-limits.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for each limit row and adds a missing one; the names and values are bound). |
+| `upgrades/0006-plain-login-banner.php` | `$settings` | 3 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (the step looks for the `loginbanner` row, adds it when missing, or replaces 1.1.2's default banner byte for byte; both banners are bound). |
 <!-- /sql-sweep-table -->
 
 ## Acceptance, 2026-10-23
@@ -746,3 +756,26 @@ No request value reaches the SQL text: the window's start, the purposes, the req
 account ID are bound as before, and the step's setting names and default values are literals in the step, bound. The
 comment and mail limits (`lib/abuse_limits.php`) bind every value and use `db_prefix()` of literal table names, which
 the test accepts by rule. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-01 (Maintenance task 5)
+
+Maintenance task 5 (Jim's decision J6) makes deleting a character remove or anonymize the rows about the account that
+1.1.2's cleanup left behind (`lib/charcleanup.php`), and adds upgrade step `upgrades/0006-plain-login-banner.php` (J7).
+`SqlSweepTest` failed locally ("Interpolated into SQL and not reviewed": nine values in `lib/charcleanup.php` and the
+step's table name) until they were reviewed onto the list:
+
+- `lib/charcleanup.php`: two helpers, `resurrection_char_cleanup_keys()` (a non-locking read of the primary keys that
+  match a condition) and `resurrection_char_cleanup_by_key()` (the change by those keys, at most 500 at a time, with the
+  condition repeated). Their table, key column, statement head and condition are fixed strings from their callers in the
+  same file and from the constant `RESURRECTION_DELETED_AUTHORSHIP` (`$statement`, `$where`, `db_prefix($table)`,
+  `db_identifier($key)`, the chunk's placeholders), and the authorship loops put a fixed column name into the SET clause
+  (`$column`). The account mail log's two statements put a fixed table name and a fixed condition with one placeholder
+  per purpose of a constant into SQL text (`db_identifier(db_prefix('account_mail_log'))`, `$in`, the purposes'
+  placeholders).
+- The step: `$settings`, the fixed table name through the configured prefix and `db_identifier()`, at its three sites
+  (the lookup of the `loginbanner` row, the insert of a missing one, the byte-for-byte replacement of 1.1.2's default).
+
+No request value reaches the SQL text: the account ID, login and name come from the account row the deletion locked,
+the placeholder and the banners are literals in the code, and every one of them is bound. The new daily cleanups
+(`lib/retention.php`) bind their dates and use `db_prefix()` of literal table names, which the test accepts by rule. The
+test and its matching are unchanged.

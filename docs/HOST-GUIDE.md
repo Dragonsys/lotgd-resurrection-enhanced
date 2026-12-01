@@ -385,6 +385,11 @@ Once per game day (every 6 hours with the default 4 game days a day) the game ru
 character expiration and the modules' daily events. Something must start it. Ask every 15 minutes; it runs at most
 once per game day, and the other requests do nothing.
 
+Among the cleanups: referers not seen for a month (or for `expirecontent` days, when that is shorter), news older than
+`expirecontent` days (180 by default) and petitions closed for 7 days, each with a line in the Game Log when it deleted
+something. Until 1.1.0 these three went only when someone opened their pages. Open petitions and permanent bans are
+kept.
+
 ### With a scheduler that runs PHP (best)
 
 Run `cron.php` with the panel's PHP 8.4 or 8.5, every 15 minutes. Leave web maintenance off.
@@ -442,6 +447,28 @@ the lock, or failed: see the PHP error log). Check it the day after you set main
 
 The game still plays: each player's own new day is separate. But the daily cleanups, character expiration and the
 modules' daily events never run, and old data piles up.
+
+### What deleting a character removes
+
+A character is deleted by its player (Preferences, while **Allow player to delete their character** (`selfdelete`) is
+on), by an administrator in the user editor, or by character expiration. All three take the same path, in one database
+transaction:
+
+- **Deleted:** the account and what exists only about the player: its saved page, comments, mail sent and received,
+  news lines, module preferences, account mail links, debug log lines, poll votes, its petitions with the staff's
+  discussion of them, and its account mail log rows older than a day. The rows from the last day lose the account but
+  still count toward the sign-up and account mail limits, and daily maintenance deletes them at 30 days.
+- **Kept without the player:** what other players and staff rely on. A deleted comment kept for the moderation history
+  shows "Deleted character" as its author, and so do the creatures, taunts, translations and modules a deleted staff
+  member wrote or installed. Debug log lines about another account, petitions the player closed, clan and MoTD texts
+  the player wrote and Game Log lines stay, with the account taken out.
+- **Kept as they are:** bans, so a ban outlives the account it was made for; and the lines that record the deletion
+  and name the player: the Daily News line for a player's own or an administrator's deletion, the administrator's
+  debug log line, and the Game Log line that names the logins character expiration deleted. They go when the news and
+  the logs expire.
+
+Copies outside the database are yours to handle: backups, the web server's logs, PHP's error log and the session
+folder.
 
 ## 8. Checks after the install
 

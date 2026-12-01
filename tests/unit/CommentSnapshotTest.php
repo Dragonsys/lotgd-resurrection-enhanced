@@ -46,4 +46,24 @@ final class CommentSnapshotTest extends TestCase
             catch (\DomainException) { self::assertTrue(true); }
         }
     }
+
+    public function testWithoutAuthorReplacesOnlyTheNameAndLogin(): void
+    {
+        // Maintenance task 5 (J6): when the author's character is deleted, the moderation history keeps the removed comment
+        // with the author's name and login replaced. Both shapes 1.1.2 wrote; the comment, its IDs, its clan tag and every
+        // other key are kept exactly, so the comment can still be restored; a snapshot without either key is unchanged.
+        $moderate = $this->row() + ['name'=>'`2Joe', 'login'=>'Joe', 'clanrank'=>'0', 'clanshort'=>null];
+        $del = $this->row() + ['name'=>'`2Joe', 'acctid'=>'5', 'clanrank'=>'31', 'clanshort'=>'ABC'];
+        self::assertSame(serialize(array_replace($moderate, ['name'=>'Deleted character', 'login'=>'Deleted character'])),
+            CommentSnapshot::withoutAuthor(serialize($moderate), 'Deleted character'));
+        self::assertSame(serialize(array_replace($del, ['name'=>'Deleted character'])), CommentSnapshot::withoutAuthor(serialize($del), 'Deleted character'));
+        self::assertSame(serialize($this->row()), CommentSnapshot::withoutAuthor(serialize($this->row()), 'Deleted character'));
+        foreach (['broken', serialize(['x']), serialize(['extra'=>'x'] + $moderate), null] as $encoded) {
+            try { CommentSnapshot::withoutAuthor($encoded, 'Deleted character'); self::fail('Malformed snapshot rewritten.'); }
+            catch (\DomainException) { self::assertTrue(true); }
+        }
+        // The placeholder must fit the author fields like any other value.
+        $this->expectException(\DomainException::class);
+        CommentSnapshot::withoutAuthor(serialize($moderate), str_repeat('x', 256));
+    }
 }

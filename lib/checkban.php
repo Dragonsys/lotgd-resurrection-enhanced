@@ -32,7 +32,10 @@ function checkban($login=false){
 		tlschema("ban");
 		$session['message']=translate_inline("`n`4You fall under a ban currently in place on this website:`n");
 		while ($row = db_fetch_assoc($result)) {
-			$session['message'].=$row['banreason']."`n";
+			// Maintenance task 5 (Jim's decision J5): the message is shown as HTML on the sign-in page (home.php), and
+			// 1.1.2 put the staff-written reason into it raw. It is escaped now, so markup in a reason shows as text;
+			// its color codes still work.
+			$session['message'].=htmlspecialchars((string)$row['banreason'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."`n";
 			if ($row['banexpire'] === null)
 				$session['message'].=translate_inline("  `\$This ban is permanent!`0");
 				else

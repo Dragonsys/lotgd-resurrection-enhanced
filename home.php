@@ -116,7 +116,9 @@ if ($onlinecount<getsetting("maxonline",0) || getsetting("maxonline",0)==0){
 	output_notl("`c");
 }
 
-$msg = getsetting("loginbanner","*BETA* This is a BETA of this website, things are likely to change now and again, as it is under active development *BETA*");
+// The login banner (Game Settings). Its default is the fresh install's plain welcome (Maintenance task 5, J7), not 1.1.2's
+// "*BETA*" line.
+$msg = getsetting("loginbanner","Welcome to the realm. Sign in to continue your adventure, or create a character to begin one.");
 output_notl("`n`c`b`&%s`0`b`c`n", $msg);
 $session['message']="";
 // 1.1.2 showed $logd_version; the server now runs Resurrection, which credits that base (src/Version.php).

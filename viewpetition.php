@@ -221,7 +221,9 @@ if ($op==""){
 		rawoutput("</tr>");
 	}
 	rawoutput("</table>");
-	output("`i(Closed petitions will automatically delete themselves when they have been closed for 7 days)`i");
+	// Maintenance task 5 (D9): 1.1.2 said closed petitions "will automatically delete themselves", but only this list
+	// deleted them; daily maintenance deletes them now (lib/retention.php), and this list still does.
+	output("`i(Daily maintenance deletes closed petitions once they have been closed for 7 days)`i");
 	if ($expired === null) {
 		output("`n`\$Expired closed petitions could not be removed this time; nothing was deleted.`0");
 	} elseif ($expired > 0) {
@@ -244,7 +246,7 @@ if ($op==""){
 	rawoutput("</li><li>");
 	output("`!I = Informational`0 petitions are just around for others to view, either nothing needed to be done with them, or their issue has been dealt with, but you feel other admins could benefit from reading it.");
 	rawoutput("</li><li>");
-	output("`iClosed`i petitions are for you have dealt with an issue, these will auto delete when they have been closed for 7 days.");
+	output("`iClosed`i petitions are for you have dealt with an issue, these are deleted by daily maintenance once they have been closed for 7 days.");
 	modulehook("petitions-descriptions", array());
 	rawoutput("</li></ul>");
 }elseif($op=="view"){

@@ -9,6 +9,29 @@ and the release itself. Each change is recorded in full in `docs/CHANGES-FROM-1.
 
 ## What changed since 1.0.0
 
+### Deleting a character, daily cleanups, the Lodge, ban reasons and the login banner (maintenance task 5)
+
+- **Deleting a character takes its records with it.** Whether the player deletes it, an administrator deletes it or it
+  expires, the game now also deletes what was only about that player: their debug log lines, poll votes, petitions
+  (with the staff's discussion of them) and account mail log rows older than a day. What others rely on stays,
+  without the player: a deleted comment kept for the moderation history shows "Deleted character" as its author, and
+  so do the creatures, taunts, translations and modules a deleted staff member wrote or installed; other records keep
+  their place with the account taken out. Bans are kept, so a ban outlives the account it was made for.
+- **Old referers, old news and closed petitions are cleaned up every day.** Until now they went only when someone
+  opened the referers page, the news or the staff's petition list. Daily maintenance now deletes referers not seen
+  for a month, news older than Game Settings' "Days to keep comments and news" (180 by default; that number too for
+  referers, when it is shorter than a month) and petitions closed for 7 days, with a line in the game log. Open
+  petitions and permanent bans are kept, as before. The petition list now says "Daily maintenance deletes closed
+  petitions once they have been closed for 7 days".
+- **The Hunter's Lodge no longer asks for money.** Its points page said each dollar donated gave 100 points and named
+  PayPal, though the game takes no payment. It now says "Contributor points are granted by this server's staff.".
+  Earning points by referrals, entering the Lodge and spending points there are unchanged.
+- **A ban's reason is shown as text.** Markup a staff member types into a ban's reason now shows as typed on the
+  banned visitor's sign-in page, as it already did on the staff ban list. Color codes still work.
+- **A new install's login banner is a plain welcome:** "Welcome to the realm. Sign in to continue your adventure, or
+  create a character to begin one." in place of 1.1.2's "\*BETA\* This is a BETA of this website ..." line. An
+  install from before gets it only if it still shows that exact line; a banner the administrator wrote is kept.
+
 ### Limits on sign-ups, comments and player mail (maintenance task 4)
 
 - **Sign-ups are limited in every mode.** At most 5 accounts an hour can be made from one network address. In `1.0.0`
@@ -48,11 +71,16 @@ and the release itself. Each change is recorded in full in `docs/CHANGES-FROM-1.
 
 ### For hosts
 
-- **The upgrade from `1.0.0` runs two steps,** `0004-anonymous-form-secret` and `0005-abuse-limits`. The first makes
-  the install's secret for the visitors' form tokens: 32 random bytes, in the setting `anon_form_secret`. It is not in
-  Game Settings, and the game never shows or logs it. The second adds the five limit settings with their defaults
-  (`signup_hourly`, `comment_post_limit`, `comment_post_window`, `mail_send_limit`, `mail_send_window`) and an index
-  on the mail table by sender; a value already stored is kept. A fresh install makes its own.
+- **The upgrade from `1.0.0` runs three steps,** `0004-anonymous-form-secret`, `0005-abuse-limits` and
+  `0006-plain-login-banner`. The first makes the install's secret for the visitors' form tokens: 32 random bytes, in
+  the setting `anon_form_secret`. It is not in Game Settings, and the game never shows or logs it. The second adds the
+  five limit settings with their defaults (`signup_hourly`, `comment_post_limit`, `comment_post_window`,
+  `mail_send_limit`, `mail_send_window`) and an index on the mail table by sender; a value already stored is kept. The
+  third stores the new login banner only where the stored one is still 1.1.2's default, exactly; a banner you wrote
+  is kept. A fresh install makes its own.
+- **What deleting a character removes** is in the host guide, section 7: what is deleted, what is kept without the
+  player, and what is kept as it is. Copies outside the database (backups, the web server's logs, the session folder)
+  are yours to handle.
 - **The sign-up limit counts the connecting address.** Behind a proxy or a CDN, set the visitor's real address (the
   host guide, section 6), or every visitor shares one count of 5 an hour.
 - **Keep the session folder's cleanup.** A signed-in player who leaves without signing out still leaves a file, as
@@ -65,19 +93,24 @@ into a new folder beside the old one, then run `php scripts/upgrade.php --dry-ru
 `php scripts/upgrade.php --backup-confirmed`, or the upgrade on `setup.php` with a new token file. Until the steps are
 done, the game shows "Upgrade Needed".
 
-- **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** two steps run, in order: `0004-anonymous-form-secret` and
-  `0005-abuse-limits`.
-- **From `1.0.0-rc.1`:** four steps run, in order: `0002-signin-limits`, `0003-utf8-seed-text`,
-  `0004-anonymous-form-secret` and `0005-abuse-limits`.
+- **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** three steps run, in order: `0004-anonymous-form-secret`,
+  `0005-abuse-limits` and `0006-plain-login-banner`.
+- **From `1.0.0-rc.1`:** five steps run, in order: `0002-signin-limits`, `0003-utf8-seed-text`,
+  `0004-anonymous-form-secret`, `0005-abuse-limits` and `0006-plain-login-banner`.
 
 ## Known issues
 
-Carried from `1.0.0` (its notes, "Known issues"), all still true except two, which maintenance task 4 changed:
+Carried from `1.0.0` (its notes, "Known issues"), all still true except three, which maintenance tasks 4 and 5
+changed:
 
 - **Abuse controls:** the game now limits sign-ups in every mode, and comments and player mail over time, besides
   sign-in throttling. Anything beyond those, such as a CAPTCHA or limits at the web server, is still the operator's.
 - **Plain refusals:** the new limit refusals in the mail window and for a comment on the MoTD are framed in the window,
   with the way back. The other refusals on those pages stay plain, a line of text, as before.
+- **1.1.2 behaviors kept as they were:** a ban's reason is now shown as text (maintenance task 5). The others are
+  unchanged: clearing the `lgi` cookie evades an ID ban; weapon, armor and title text allows color codes; the
+  clan-delete hook is not called on disband; the healer resets hitpoints above the maximum on view; the Graveyard views
+  sober a dead player; the MoTD archive skips its first month.
 
 New in this release:
 

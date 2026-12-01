@@ -55,11 +55,14 @@ if ($op==""){
 	}
 }else if ($op=="points"){
 	output("`b`3Points:`b`n`n");
+	// Maintenance task 5 (Jim's decision J4): 1.1.2 offered 100 contributor points for each dollar donated, asked for
+	// donations and named PayPal, though this game takes no payment. Points are granted by the server's staff
+	// (donators.php) and earned by referrals; the text says so, with no amount and no payment service.
 	$points_messages = modulehook(
 		"donator_point_messages",
 		array(
 			'messages'=>array(
-				'default'=>tl("`7For each $1 donated, the account which makes the donation will receive 100 contributor points in the game.")
+				'default'=>tl("`7Contributor points are granted by this server's staff.")
 			)
 		)
 	);
@@ -70,17 +73,14 @@ if ($op==""){
 	output("Points can be redeemed for various advantages in the game.");
 	output("You'll find access to these advantages in the Hunter's Lodge.");
 	output("As time goes on, more advantages will likely be added, which can be purchased when they are made available.`n`n");
-	output("Donating even one dollar will gain you a membership card to the Hunter's Lodge, an area reserved exclusively for contributors.");
-	output("Donations are accepted in whole dollar increments only.`n`n");
-	output("\"`&But I don't have access to a PayPal account, or I otherwise can't donate to your very wonderful project!`7\"`n");
+	output("Even one contributor point will gain you a membership card to the Hunter's Lodge, an area reserved exclusively for contributors.`n`n");
            // yes, "referer" is misspelt here, but the game setting was also misspelt
 	if (getsetting("refereraward", 25)) {
-		output("Well, there is another way that you can obtain points: by referring other people to our site!");
+		output("There is another way that you can obtain points: by referring other people to our site!");
 		output("You'll get %s points for each person whom you've referred who makes it to level %s.", getsetting("refereraward", 25), getsetting("referminlevel", 4));
 		output("Even one person making it to level %s will gain you access to the Hunter's Lodge.`n`n", getsetting("referminlevel", 4));
 	}
-	output("You can also gain contributor points for contributing in other ways that the administration may specify.");
-	output("So, don't despair if you cannot send cash, there will always be non-cash ways of gaining contributor points.`n`n");
+	output("You can also gain contributor points for contributing in other ways that the administration may specify.`n`n");
 	output("`b`3Purchases that are currently available:`0`b`n");
 	$args = modulehook("pointsdesc", array("format"=>"`#&#149;`7 %s`n", "count"=>0));
 	if ($args['count'] == 0) {

@@ -10047,6 +10047,449 @@ function MODULE_dohook($hook,$args) {
             q('DELETE FROM settings WHERE setting IN (?,?,?,?) OR setting=? OR setting LIKE ?',[*keys,'maintenance_day','mh:%'])
             for row in saved: setting(row['setting'],row['value'])
 
+    # Maintenance task 5 (Jim's decision J6, the gap list's C5). The flags a staff member's authorship needs
+    # (SU_EDIT_CREATURES, SU_MANAGE_MODULES, SU_IS_TRANSLATOR), none of which keeps an account from expiring, and the
+    # placeholder that takes a deleted character's name or login where a record is kept (lib/charcleanup.php).
+    AUTHOR_FLAGS = 4 | 65536 | 262144
+    DELETED_CHARACTER = 'Deleted character'
+
+    def _browser(self):
+        """A browser-like client (Maintenance task 5): it signs in through the form, follows every redirect by its
+        Location, and reaches each page by the links and forms of the page before. get(), follow() and post() return
+        (status, the path shown, body)."""
+        request=self._relogin_client()
+        def links(body): return [html.unescape(link) for link in re.findall(r'href=[\'"]([^\'"#]+)',body)]
+        def get(path):
+            chain=[path]
+            for _ in range(10):
+                status,location,body=request(path)
+                if status not in (301,302,303): break
+                path=location; chain.append(path)
+            request.chain=chain
+            return status,path,body
+        def follow(body,prefix,exact=False):
+            """The page's first link to prefix (exact: to that address alone, with or without the nav's c= mark)."""
+            found=[link for link in links(body) if (re.fullmatch(re.escape(prefix)+r'(?:[?&]c=[0-9a-z-]+)?',link) if exact else link.startswith(prefix))]
+            self.assertTrue(found,prefix+' '+body[-3000:])
+            return get(found[0])
+        def post(action,fields):
+            status,location,body=request(action,fields)
+            if status in (301,302,303): return get(location)
+            request.chain=[action]
+            return status,action,body
+        request.links,request.get,request.follow,request.post=links,get,follow,post
+        return request
+
+    @staticmethod
+    def _shown(body):
+        """A page's text as the player reads it: tags removed, entities decoded, white space collapsed."""
+        return re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>','',body))).strip()
+
+    def _player_ready(self, who, superuser=0):
+        """An account _security_target() made, ready to play from the village on the current game day."""
+        self.query("UPDATE accounts SET superuser=?,alive=1,hitpoints=20,clanid=0,clanrank=0,clanjoindate=NULL,race='Human',specialty='DA',dragonkills=0,"
+                   "dragonpoints='a:0:{}',lastnewday=?,restorepage='',badguy='',specialinc='',allowednavs='a:1:{s:11:\"village.php\";b:1;}' WHERE acctid=?",
+                   [superuser,self._current_game_day(),who])
+
+    @contextmanager
+    def _deleted_records_fixture(self, login, short):
+        """Maintenance task 5 (J6, C5): a character with a row in every table that holds one about it, and another account
+        those rows name beside it. The character holds the flags its staff authorship needs and is ready to play. Yields
+        who, other, login, password, records() (each fixture row's state, by table), whole (that state before the
+        deletion) and treated (that state as the deletion's rule leaves it; docs/MAINT5-20261201.md). Bans are kept
+        whole. Removes every row it made."""
+        q=self.query; marker=f'M5 {login}'; module='resurrectionm5'+login.lower(); password='Synthetic administrator password'
+        who=int(self._security_target(login)); other=int(self._security_target(login+'Other'))
+        name=f'`2{login} <b>x</b>'
+        try:
+            self._player_ready(who,self.AUTHOR_FLAGS); q('UPDATE accounts SET name=? WHERE acctid=?',[name,who])
+            # The debug log: two lines only about the character; one it wrote about the other account, one the other
+            # account wrote about it.
+            for actor,target,what in [(who,0,'own'),(who,who,'self'),(who,other,'to other'),(other,who,'about')]:
+                q("INSERT INTO debuglog(date,actor,target,message,field,value) VALUES (NOW(),?,?,?,'',0)",[actor,target,f'{marker} {what}'])
+            # The account mail log: a sign-up counted two days ago, outside every limit's window, and one an hour ago.
+            for hours,key in [(48,'old'),(1,'new')]:
+                q("INSERT INTO account_mail_log(date,purpose,acctid,addresskey,requesterkey,result) VALUES (DATE_SUB(NOW(),INTERVAL ? HOUR),'signup',?,'',?,'counted')",
+                  [hours,who,f'{marker} {key}'])
+            # A MoTD item the character wrote, and its vote in it.
+            q("INSERT INTO motd(motdtitle,motdbody,motddate,motdtype,motdauthor) VALUES (?,'Fixture item.',NOW(),0,?)",[marker,who])
+            item=int(q('SELECT motditem FROM motd WHERE motdtitle=?',[marker])[0]['motditem'])
+            q('INSERT INTO pollresults(choice,account,motditem) VALUES (1,?,?)',[who,item])
+            # The character's own petition with the staff's discussion of it, and the other account's, which it closed.
+            q("INSERT INTO petitions(author,date,status,body,pageinfo,closedate,closeuserid,ip,id) VALUES (?,NOW(),0,?,'',NULL,0,'','')",[who,f'{marker} own'])
+            q("INSERT INTO petitions(author,date,status,body,pageinfo,closedate,closeuserid,ip,id) VALUES (?,NOW(),2,?,'',NOW(),?,'','')",[other,f'{marker} closed',who])
+            own=int(q('SELECT petitionid FROM petitions WHERE body=?',[f'{marker} own'])[0]['petitionid'])
+            q('INSERT INTO commentary(section,author,comment,postdate) VALUES (?,?,?,NOW())',[f'pet-{own}',other,f'{marker} discussion'])
+            # Deleted comments kept for the moderation history: one the character wrote (moderate.php's shape, with its name
+            # and login), and one by the other account that the character removed as a moderator (the Del link's shape).
+            mine={'commentid':'900001','section':'village','author':str(who),'comment':f'{marker} removed','postdate':'2026-12-01 00:00:00',
+                  'name':name,'login':login,'clanrank':'0','clanshort':None}
+            theirs={'commentid':'900002','section':'village','author':str(other),'comment':f'{marker} moderated','postdate':'2026-12-01 00:00:00',
+                    'name':'`2Other','acctid':str(other),'clanrank':'0','clanshort':None}
+            for snapshot,moderator in [(mine,other),(theirs,who)]:
+                q('INSERT INTO moderatedcomments(comment,moderator,moddate) VALUES (?,?,NOW())',[self._php_serialize(snapshot),moderator])
+            # A clan's message of the day and description the character wrote; it is not a member.
+            q("INSERT INTO clans(clanname,clanshort,clanmotd,clandesc,motdauthor,descauthor,customsay) VALUES (?,?,'Motd','Desc',?,?,'')",[marker,short,who,who])
+            # The staff's content: a creature (in no forest or graveyard), a taunt, a translation and a module's install.
+            q("INSERT INTO creatures(creaturename,creaturelevel,creatureweapon,creaturelose,creaturewin,creaturegold,creatureexp,creaturehealth,"
+              "creatureattack,creaturedefense,createdby,forest,graveyard) VALUES (?,1,'Stick','','',0,0,1,1,1,?,0,0)",[marker,login])
+            q('INSERT INTO taunts(taunt,editor) VALUES (?,?)',[marker,login])
+            q("INSERT INTO translations(language,uri,intext,outtext,author,version) VALUES ('fr',?,'x','y',?,'1.0')",[marker,login])
+            q("INSERT INTO modules(modulename,active,installedby,version,infokeys) VALUES (?,0,?,'1.0','|name|')",[module,name])
+            # A notice the character's request sent the other account (the game's own mail, sender 0), and the game log
+            # line its request wrote.
+            q("INSERT INTO mail(msgfrom,msgto,subject,body,sent,originator) VALUES ('0',?,?,'Notice',NOW(),?)",[other,f'{marker} notice',who])
+            q("INSERT INTO gamelog(message,category,filed,date,who) VALUES (?,'fixture',0,NOW(),?)",[marker,who])
+            # Bans placed for the character: on an ID it used, for good, and on an address prefix, for 30 days.
+            q("INSERT INTO bans(ipfilter,uniqueid,banexpire,banreason,banner) VALUES ('',?,NULL,?,'Staff'),(?,'',DATE_ADD(NOW(),INTERVAL 30 DAY),?,'Staff')",
+              [('m5'+login)[:32],f'{marker} ID ban','10.254.'+short[-1:]+'.',f'{marker} IP ban'])
+            # And what 1.1.2's cleanup removed: mail to and from it, a comment, a news line, a module preference; and an
+            # account mail token (Phase 6).
+            q("INSERT INTO mail(msgfrom,msgto,subject,body,sent) VALUES (?,?,?,'x',NOW()),('0',?,?,'x',NOW())",[str(who),other,f'{marker} sent',who,f'{marker} received'])
+            q("INSERT INTO commentary(section,author,comment,postdate) VALUES ('m5-fixture',?,?,NOW())",[who,f'{marker} comment'])
+            q("INSERT INTO news(newstext,newsdate,accountid,arguments,tlschema) VALUES (?,CURDATE(),?,'','')",[f'{marker} news',who])
+            q("INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,'x',?,'1')",[module,who])
+            q("INSERT INTO account_tokens(acctid,purpose,tokenhash,address,authversion,created,expires) VALUES (?,'recover',?,'',0,NOW(),DATE_ADD(NOW(),INTERVAL 1 HOUR))",
+              [who,os.urandom(32).hex()])
+            def records():
+                rows=lambda sql,*a:q(sql,list(a))
+                like=marker+' %'
+                return {
+                    'accounts':len(rows('SELECT acctid FROM accounts WHERE acctid=?',who)),
+                    'accounts_output':len(rows('SELECT acctid FROM accounts_output WHERE acctid=?',who)),
+                    'commentary':len(rows('SELECT commentid FROM commentary WHERE author=?',who)),
+                    'mail':sorted(r['subject'] for r in rows('SELECT subject FROM mail WHERE msgto=? OR msgfrom=?',who,str(who))),
+                    'news':len(rows('SELECT newsid FROM news WHERE accountid=? AND newstext=?',who,f'{marker} news')),
+                    'module_userprefs':len(rows('SELECT userid FROM module_userprefs WHERE userid=?',who)),
+                    'account_tokens':len(rows('SELECT tokenid FROM account_tokens WHERE acctid=?',who)),
+                    'debuglog':sorted((r['message'],r['actor'],r['target']) for r in rows('SELECT message,actor,target FROM debuglog WHERE message LIKE ?',like)),
+                    'account_mail_log':sorted((r['requesterkey'],r['acctid']) for r in rows('SELECT requesterkey,acctid FROM account_mail_log WHERE requesterkey LIKE ?',like)),
+                    'pollresults':len(rows('SELECT resultid FROM pollresults WHERE account=?',who)),
+                    'petitions':sorted((r['body'],r['author'],r['closeuserid']) for r in rows('SELECT body,author,closeuserid FROM petitions WHERE body LIKE ?',like)),
+                    'petition discussion':len(rows('SELECT commentid FROM commentary WHERE section=?',f'pet-{own}')),
+                    'moderatedcomments':sorted((r['comment'],r['moderator']) for r in rows('SELECT comment,moderator FROM moderatedcomments WHERE comment LIKE ?','%'+like)),
+                    'clans':rows('SELECT motdauthor,descauthor FROM clans WHERE clanname=?',marker),
+                    'motd':rows('SELECT motdauthor FROM motd WHERE motditem=?',item),
+                    'creatures':rows('SELECT createdby FROM creatures WHERE creaturename=?',marker),
+                    'taunts':rows('SELECT editor FROM taunts WHERE taunt=?',marker),
+                    'translations':rows('SELECT author FROM translations WHERE uri=?',marker),
+                    'modules':rows('SELECT installedby FROM modules WHERE modulename=?',module),
+                    'mail.originator':rows('SELECT originator FROM mail WHERE subject=?',f'{marker} notice'),
+                    'gamelog':rows('SELECT who FROM gamelog WHERE message=?',marker),
+                    'bans':rows('SELECT * FROM bans WHERE banreason LIKE ? ORDER BY banreason',like),
+                }
+            whole=records()
+            self.assertEqual({'accounts':1,'accounts_output':1,'commentary':1,'mail':[f'{marker} received',f'{marker} sent'],'news':1,'module_userprefs':1,'account_tokens':1,
+                              'debuglog':sorted([(f'{marker} own',str(who),'0'),(f'{marker} self',str(who),str(who)),(f'{marker} to other',str(who),str(other)),(f'{marker} about',str(other),str(who))]),
+                              'account_mail_log':[(f'{marker} new',str(who)),(f'{marker} old',str(who))],'pollresults':1,
+                              'petitions':[(f'{marker} closed',str(other),str(who)),(f'{marker} own',str(who),'0')],'petition discussion':1,
+                              'moderatedcomments':sorted([(self._php_serialize(mine),str(other)),(self._php_serialize(theirs),str(who))]),
+                              'clans':[{'motdauthor':str(who),'descauthor':str(who)}],'motd':[{'motdauthor':str(who)}],'creatures':[{'createdby':login}],
+                              'taunts':[{'editor':login}],'translations':[{'author':login}],'modules':[{'installedby':name}],
+                              'mail.originator':[{'originator':str(who)}],'gamelog':[{'who':str(who)}]},{k:v for k,v in whole.items() if k!='bans'},'Fixture invalid')
+            self.assertEqual(2,len(whole['bans']))
+            # The rule: what exists only about the player goes; what other players or staff rely on stays, with the
+            # account's ID set to 0 and its name or login replaced by the placeholder; bans stay whole.
+            gone=self.DELETED_CHARACTER
+            treated={**whole,'accounts':0,'accounts_output':0,'commentary':0,'mail':[],'news':0,'module_userprefs':0,'account_tokens':0,
+                     'debuglog':sorted([(f'{marker} to other','0',str(other)),(f'{marker} about',str(other),'0')]),
+                     'account_mail_log':[(f'{marker} new','0')],'pollresults':0,'petitions':[(f'{marker} closed',str(other),'0')],'petition discussion':0,
+                     'moderatedcomments':sorted([(self._php_serialize({**mine,'name':gone,'login':gone}),str(other)),(self._php_serialize(theirs),'0')]),
+                     'clans':[{'motdauthor':'0','descauthor':'0'}],'motd':[{'motdauthor':'0'}],'creatures':[{'createdby':gone}],'taunts':[{'editor':gone}],
+                     'translations':[{'author':gone}],'modules':[{'installedby':gone}],'mail.originator':[{'originator':'0'}],'gamelog':[{'who':'0'}]}
+            yield dict(who=who,other=other,login=login,password=password,records=records,whole=whole,treated=treated)
+        finally:
+            like=marker+' %'
+            for sql,args in [('DELETE FROM debuglog WHERE message LIKE ? OR message LIKE ?',[like,'deleted user%'+login+'%']),
+                             ('DELETE FROM account_mail_log WHERE requesterkey LIKE ?',[like]),
+                             ('DELETE FROM pollresults WHERE account IN (?,?)',[who,other]),('DELETE FROM motd WHERE motdtitle=?',[marker]),
+                             ('DELETE FROM commentary WHERE comment LIKE ? OR author IN (?,?)',[like,who,other]),('DELETE FROM petitions WHERE body LIKE ?',[like]),
+                             ('DELETE FROM moderatedcomments WHERE comment LIKE ?',['%'+like]),('DELETE FROM clans WHERE clanname=?',[marker]),
+                             ('DELETE FROM creatures WHERE creaturename=?',[marker]),('DELETE FROM taunts WHERE taunt=?',[marker]),
+                             ('DELETE FROM translations WHERE uri=?',[marker]),('DELETE FROM modules WHERE modulename=?',[module]),
+                             ('DELETE FROM module_userprefs WHERE modulename=? OR userid IN (?,?)',[module,who,other]),
+                             ('DELETE FROM mail WHERE subject LIKE ? OR msgto IN (?,?) OR msgfrom IN (?,?)',[like,who,other,str(who),str(other)]),
+                             ('DELETE FROM news WHERE newstext LIKE ? OR accountid IN (?,?) OR arguments LIKE ?',[like,who,other,'%'+login+'%']),
+                             ('DELETE FROM account_tokens WHERE acctid IN (?,?)',[who,other]),('DELETE FROM gamelog WHERE message=?',[marker]),
+                             ('DELETE FROM bans WHERE banreason LIKE ?',[like]),('DELETE FROM accounts_output WHERE acctid IN (?,?)',[who,other]),
+                             ('DELETE FROM accounts WHERE acctid IN (?,?)',[who,other])]:
+                q(sql,args)
+
+    def test_self_deletion_removes_or_keeps_each_record_by_one_rule_http(self):
+        """Maintenance task 5 (Jim's decision J6, the gap list's C5): 1.1.2's cleanup left a deleted character's debug log,
+        account mail log, votes, petitions, kept comments' names, authorship and staff log lines behind. The player
+        deletes the character from Preferences (selfdelete on): every table matches the rule's treatment in the same
+        transaction, and the bans placed for it stay whole."""
+        saved=self.query("SELECT value FROM settings WHERE setting='selfdelete'")
+        with self._deleted_records_fixture('M5SelfDelete','M5a') as d:
+            try:
+                self.query("INSERT INTO settings(setting,value) VALUES ('selfdelete','1') ON DUPLICATE KEY UPDATE value='1'")
+                b=self._browser(); b.login(d['login'],d['password'])
+                status,path,village=b.get('village.php'); self.assertEqual((200,'village.php'),(status,path),village[:1500])
+                status,path,prefs=b.follow(village,'prefs.php'); self.assertEqual(200,status,prefs[:1500])
+                action=f"prefs.php?op=suicide&userid={d['who']}"
+                self.assertEqual(d['whole'],d['records']())
+                status,path,body=b.post(action,self._security_fields(prefs,action))
+                self.assertEqual(['index.php','home.php?'],b.chain[:2],body[:1500]); self.assertEqual(200,status,body[:1500])
+                self.assertEqual(d['treated'],d['records']())
+            finally:
+                self.query("DELETE FROM settings WHERE setting='selfdelete'")
+                for row in saved: self.query("INSERT INTO settings(setting,value) VALUES ('selfdelete',?)",[row['value']])
+
+    def test_user_editor_deletion_removes_or_keeps_each_record_by_one_rule_http(self):
+        """Maintenance task 5 (J6, C5): staff with user rights delete the character with the user editor's Del form, found
+        by its search: every table matches the rule's treatment, and the bans stay whole. A player whose login is the
+        name a shipped creature credits (Appleshiner) and who holds no editor's flag is deleted the same way, and the
+        shipped creatures keep their credit: only an account that could have written a creature can be its author."""
+        q=self.query; password='Synthetic administrator password'
+        with self._deleted_records_fixture('M5EditorDelete','M5b') as d:
+            staff=int(self._security_target('M5EditorStaff')); namesake=int(self._security_target('Appleshiner'))
+            try:
+                self._player_ready(staff,64)
+                credited=lambda:int(q("SELECT COUNT(*) n FROM creatures WHERE createdby='Appleshiner'")[0]['n'])
+                shipped=credited(); self.assertGreater(shipped,100)
+                b=self._browser(); b.login('M5EditorStaff',password)
+                status,path,village=b.get('village.php'); self.assertEqual((200,'village.php'),(status,path),village[:1500])
+                status,path,grotto=b.follow(village,'superuser.php'); self.assertEqual(200,status,grotto[:1500])
+                status,path,editor=b.follow(grotto,'user.php'); self.assertEqual(200,status,editor[:1500])
+                def delete(page,login,who):
+                    """The editor's search for the login, then the Del form on its row."""
+                    status,path,found=b.post('user.php?op=search',{**dict(self._user_editor_form(page,'user.php?op=search')),'q':login})
+                    self.assertEqual(200,status,found[:1500])
+                    action=f'user.php?op=del&userid={who}'
+                    status,path,body=b.post(action,self._security_fields(found,action))
+                    self.assertEqual(200,status,body[:1500]); self.assertIn('1 user deleted.',body)
+                    return body
+                self.assertEqual(d['whole'],d['records']())
+                page=delete(editor,d['login'],d['who'])
+                self.assertEqual(d['treated'],d['records']())
+                delete(page,'Appleshiner',namesake)
+                self.assertEqual([],q('SELECT acctid FROM accounts WHERE acctid=?',[namesake])); self.assertEqual(shipped,credited())
+            finally:
+                q("DELETE FROM debuglog WHERE actor=? AND message LIKE 'deleted user%'",[staff])
+                for who in [staff,namesake]:
+                    q("DELETE FROM news WHERE accountid=? OR (newstext='`#%s was unmade by the gods.' AND arguments LIKE '%Appleshiner%')",[who])
+                    q('DELETE FROM accounts_output WHERE acctid=?',[who]); q('DELETE FROM accounts WHERE acctid=?',[who])
+
+    def test_expired_character_deletion_removes_or_keeps_each_record_by_one_rule_cli(self):
+        """Maintenance task 5 (J6, C5): daily maintenance expires the character (not on for 46 days, expireoldacct 45):
+        every table matches the rule's treatment, as for the player's own deletion and the user editor's, and the bans
+        stay whole. The game log's expiry record, which names the logins it removed, is kept."""
+        q=self.query; keys=['last_char_expire','expireoldacct','expirenewacct','expiretrashacct']
+        saved=q('SELECT setting,value FROM settings WHERE setting IN (?,?,?,?)',keys); protected=q('SELECT acctid,superuser FROM accounts')
+        setting=lambda k,v:q('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[k,str(v)])
+        try:
+            with self._deleted_records_fixture('M5ExpiredDelete','M5c') as d:
+                # Only the character can expire: every other account is exempt (SU_NEVER_EXPIRE) for the run.
+                q('UPDATE accounts SET superuser=superuser|2097152 WHERE acctid<>?',[d['who']])
+                for key,value in zip(keys,['2000-01-01 00:00:00',45,10,1]): setting(key,value)
+                q("UPDATE accounts SET level=5,dragonkills=2,emailaddress='',sentnotice=0,regdate=DATE_SUB(NOW(),INTERVAL 400 DAY),laston=DATE_SUB(NOW(),INTERVAL 46 DAY) WHERE acctid=?",[d['who']])
+                self.assertEqual(d['whole'],d['records']())
+                expiry=lambda:[r['message'] for r in q("SELECT message FROM gamelog WHERE category='char expiration' AND message LIKE ? ORDER BY logid",['Deleted 1 accounts:%Accounts: '+d['login']+':%'])]
+                before=len(expiry())
+                q('DELETE FROM settings WHERE setting=? OR setting LIKE ?',['maintenance_day','mh:%'])
+                result=subprocess.run([shutil.which('php'),'-d','sendmail_path=/bin/false','cron.php'],cwd=ROOT,capture_output=True,text=True,timeout=120)
+                self.assertEqual(0,result.returncode,result.stderr); self.assertEqual('complete',json.loads(result.stdout)['maintenance'])
+                self.assertEqual(d['treated'],d['records']())
+                self.assertEqual(before+1,len(expiry()),expiry())
+        finally:
+            for row in protected: q('UPDATE accounts SET superuser=? WHERE acctid=?',[row['superuser'],row['acctid']])
+            q('DELETE FROM settings WHERE setting IN (?,?,?,?) OR setting=? OR setting LIKE ?',[*keys,'maintenance_day','mh:%'])
+            for row in saved: setting(row['setting'],row['value'])
+
+    def test_daily_maintenance_removes_old_referers_news_and_closed_petitions_cli(self):
+        """Maintenance task 5 (the gap list's C6 and D9): 1.1.2 removed old referers, old news and petitions closed for 7
+        days only when someone opened referers.php, news.php or the petition list, and the petition list said closed
+        petitions "will automatically delete themselves". Daily maintenance (cron.php) now removes them with nobody
+        opening a page: referers not seen for a month, news older than expirecontent days (180), and petitions closed more
+        than 7 days ago with their discussion. Open petitions and permanent bans stay, however old. Then the staff's
+        petition list says what is true."""
+        q=self.query; marker='M5 retention'; password='Synthetic administrator password'
+        saved=q("SELECT setting,value FROM settings WHERE setting='last_char_expire'")
+        staff=None
+        try:
+            # Character expiry is another test's: it ran within the day.
+            q("INSERT INTO settings(setting,value) VALUES ('last_char_expire',NOW()) ON DUPLICATE KEY UPDATE value=VALUES(value)")
+            for days,key in [(40,'old'),(1,'new')]:
+                q("INSERT INTO referers(uri,count,last,site,dest,ip) VALUES (?,1,DATE_SUB(NOW(),INTERVAL ? DAY),'m5.example','index.php','')",[f'{marker} {key}',days])
+            for days,key in [(181,'old'),(1,'new')]:
+                q("INSERT INTO news(newstext,newsdate,accountid,arguments,tlschema) VALUES (?,DATE_SUB(CURDATE(),INTERVAL ? DAY),0,'','')",[f'{marker} {key}',days])
+            for status,opened,closed,key in [(2,9,8,'closed 8 days'),(2,7,6,'closed 6 days'),(0,400,None,'open for 400 days'),(1,400,None,'in progress for 400 days')]:
+                q("INSERT INTO petitions(author,date,status,body,pageinfo,closedate,closeuserid,ip,id) VALUES (0,DATE_SUB(NOW(),INTERVAL ? DAY),?,?,'',"
+                  +("NULL" if closed is None else f"DATE_SUB(NOW(),INTERVAL {int(closed)} DAY)")+",0,'','')",[opened,status,f'{marker} {key}'])
+                petition=q('SELECT petitionid FROM petitions WHERE body=?',[f'{marker} {key}'])[0]['petitionid']
+                q("INSERT INTO commentary(section,author,comment,postdate) VALUES (?,0,?,NOW())",[f'pet-{petition}',f'{marker} on {key}'])
+            q("INSERT INTO bans(ipfilter,uniqueid,banexpire,banreason,banner) VALUES ('','m5retentionforever',NULL,?,'Staff'),('','m5retentionexpired',DATE_SUB(NOW(),INTERVAL 1 DAY),?,'Staff')",
+              [f'{marker} permanent',f'{marker} expired'])
+            logs=lambda:[r['message'] for r in q("SELECT message FROM gamelog WHERE category='maintenance' ORDER BY logid")]
+            before=len(logs())
+            q('DELETE FROM settings WHERE setting=? OR setting LIKE ?',['maintenance_day','mh:%'])
+            result=subprocess.run([shutil.which('php'),'-d','sendmail_path=/bin/false','cron.php'],cwd=ROOT,capture_output=True,text=True,timeout=120)
+            self.assertEqual(0,result.returncode,result.stderr); self.assertEqual('complete',json.loads(result.stdout)['maintenance'])
+            like=marker+' %'
+            self.assertEqual([f'{marker} new'],[r['uri'] for r in q('SELECT uri FROM referers WHERE uri LIKE ?',[like])])
+            self.assertEqual([f'{marker} new'],[r['newstext'] for r in q('SELECT newstext FROM news WHERE newstext LIKE ?',[like])])
+            kept=['closed 6 days','in progress for 400 days','open for 400 days']
+            self.assertEqual([f'{marker} {k}' for k in kept],[r['body'] for r in q('SELECT body FROM petitions WHERE body LIKE ? ORDER BY body',[like])])
+            self.assertEqual([f'{marker} on {k}' for k in kept],[r['comment'] for r in q('SELECT comment FROM commentary WHERE comment LIKE ? ORDER BY comment',[marker+' on %'])])
+            self.assertEqual([f'{marker} permanent'],[r['banreason'] for r in q('SELECT banreason FROM bans WHERE banreason LIKE ?',[like])])
+            done=logs()[before:]
+            for line in [r'Deleted [1-9][0-9]* old referers\.',r'Deleted [1-9][0-9]* old news lines\.',r'Deleted [1-9][0-9]* petitions closed for 7 days\.']:
+                self.assertTrue(any(re.fullmatch(line,m) for m in done),(line,done))
+            # The petition list a staff member opens from the Grotto says what is true.
+            staff=int(self._security_target('M5PetitionStaff')); self._player_ready(staff,8)
+            b=self._browser(); b.login('M5PetitionStaff',password)
+            status,path,village=b.get('village.php'); self.assertEqual((200,'village.php'),(status,path),village[:1500])
+            status,path,grotto=b.follow(village,'superuser.php'); self.assertEqual(200,status,grotto[:1500])
+            status,path,petitions=b.follow(grotto,'viewpetition.php'); self.assertEqual(200,status,petitions[:1500])
+            shown=self._shown(petitions)
+            self.assertIn('(Daily maintenance deletes closed petitions once they have been closed for 7 days)',shown)
+            self.assertIn('Closed petitions are for you have dealt with an issue, these are deleted by daily maintenance once they have been closed for 7 days.',shown)
+            self.assertNotIn('automatically delete themselves',shown); self.assertNotIn('auto delete',shown)
+        finally:
+            like=marker+' %'
+            q('DELETE FROM referers WHERE uri LIKE ?',[like]); q('DELETE FROM news WHERE newstext LIKE ?',[like])
+            q('DELETE FROM commentary WHERE comment LIKE ?',[like]); q('DELETE FROM petitions WHERE body LIKE ?',[like]); q('DELETE FROM bans WHERE banreason LIKE ?',[like])
+            q('DELETE FROM settings WHERE setting IN (?,?) OR setting LIKE ?',['last_char_expire','maintenance_day','mh:%'])
+            for row in saved: q('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
+            if staff is not None:
+                q('DELETE FROM accounts_output WHERE acctid=?',[staff]); q('DELETE FROM accounts WHERE acctid=?',[staff])
+
+    def test_hunters_lodge_names_no_payment_and_spends_points_http(self):
+        """Maintenance task 5 (Jim's decision J4): 1.1.2's points page offered 100 contributor points for each dollar
+        donated, asked for donations in whole dollars and named PayPal, though this game takes no payment. It says now
+        that the server's staff grant the points, with no amount and no payment service. Everything else about the Lodge
+        is unchanged: a module's purchase (a fixture module, as no bundled module sells in the Lodge) is listed and still
+        spends the player's points."""
+        q=self.query; module='resurrectionlodgefixture'; source=ROOT/'modules'/f'{module}.php'; password='Synthetic administrator password'
+        source.write_text("""<?php
+function MODULE_getmoduleinfo() { return ['name'=>'Lodge fixture','version'=>'1.0','author'=>'Tests','category'=>'Lodge']; }
+function MODULE_dohook($hook,$args) {
+    if ($hook==='lodge') addnav('A lantern (25 points)','runmodule.php?module=MODULE&op=lantern');
+    if ($hook==='pointsdesc') { $args['count']++; output($args['format'],'A lantern costs 25 points.',true); }
+    return $args;
+}
+function MODULE_run() {
+    global $session;
+    require_once 'lib/content_editor.php';
+    $url='runmodule.php?module=MODULE&op=lantern';
+    $context=(string)$session['user']['acctid'].':lantern';
+    page_header("Hunter's Lodge");
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        output('A lantern costs 25 points.`n');
+        rawoutput(resurrection_content_form($url,'MODULE',$context).'<button class="'.resurrection_button_class(true).'">Buy a lantern</button></form>');
+        addnav('L?Back to the Lodge','lodge.php');
+        page_footer();
+    }
+    resurrection_consume_action('MODULE',$context);
+    try {
+        resurrection_player_mutation(function () {
+            global $session;
+            if ($session['user']['donation']-$session['user']['donationspent'] < 25) throw new DomainException('Not enough points.');
+            $session['user']['donationspent'] += 25;
+            output('You spend 25 points on a lantern.`n');
+        });
+    } catch (DomainException $error) {
+        resurrection_refuse_page(409,'You did not buy a lantern. Nothing was changed.',"Hunter's Lodge",'You did not buy a lantern. Nothing was changed.',['Back to the Lodge','lodge.php']);
+    }
+    addnav('L?Back to the Lodge','lodge.php');
+    page_footer();
+}
+""".replace('MODULE',module))
+        player=None
+        try:
+            q("INSERT INTO modules(modulename,active,version,infokeys) VALUES (?,1,'1.0','|name|version|author|category|')",[module])
+            for location in ['lodge','pointsdesc']:
+                q("INSERT INTO module_hooks(modulename,location,`function`,whenactive,priority) VALUES (?,?,?,'',50)",[module,location,module+'_dohook'])
+            player=int(self._security_target('M5LodgePlayer')); self._player_ready(player)
+            q('UPDATE accounts SET donation=100,donationspent=0 WHERE acctid=?',[player])
+            spent=lambda:q('SELECT donationspent FROM accounts WHERE acctid=?',[player])[0]['donationspent']
+            b=self._browser(); b.login('M5LodgePlayer',password)
+            status,path,village=b.get('village.php'); self.assertEqual((200,'village.php'),(status,path),village[:1500])
+            status,path,lodge=b.follow(village,'lodge.php'); self.assertEqual(200,status,lodge[:1500])
+            self.assertIn('You have earned 100 points and have 100 points available to spend',self._shown(lodge))
+            status,path,points=b.follow(lodge,'lodge.php?op=points'); self.assertEqual(200,status,points[:1500])
+            shown=self._shown(points)
+            for text in ["Contributor points are granted by this server's staff.",'But what are points," you ask?',
+                         "Even one contributor point will gain you a membership card to the Hunter's Lodge, an area reserved exclusively for contributors.",
+                         'There is another way that you can obtain points: by referring other people to our site!',
+                         'You can also gain contributor points for contributing in other ways that the administration may specify.',
+                         'Purchases that are currently available:','A lantern costs 25 points.']:
+                self.assertIn(text,shown)
+            content=self._shown(re.search(r'<div class="rz-card rz-content">(.*?)</main>',points,re.S).group(1))
+            self.assertNotIn('$',content)
+            for page in [lodge,points]:
+                for word in ['donat','paypal','dollar','cash']: self.assertNotIn(word,self._shown(page).lower())
+            # Spending: the module's page from the Lodge's link, its form, and the points it spent.
+            status,path,lodge=b.follow(points,'lodge.php',exact=True); self.assertEqual(200,status,lodge[:1500])
+            status,path,shop=b.follow(lodge,f'runmodule.php?module={module}&op=lantern'); self.assertEqual(200,status,shop[:1500]); self.assertEqual('0',spent())
+            url=f'runmodule.php?module={module}&op=lantern'
+            status,path,body=b.post(url,self._security_fields(shop,url)); self.assertEqual(200,status,body[:1500])
+            self.assertIn('You spend 25 points on a lantern.',self._shown(body)); self.assertEqual('25',spent())
+            status,path,lodge=b.follow(body,'lodge.php',exact=True); self.assertEqual(200,status,lodge[:1500])
+            self.assertIn('You have earned 100 points and have 75 points available to spend',self._shown(lodge))
+        finally:
+            source.unlink(missing_ok=True)
+            q('DELETE FROM module_hooks WHERE modulename=?',[module]); q('DELETE FROM modules WHERE modulename=?',[module])
+            if player is not None:
+                q('DELETE FROM module_userprefs WHERE userid=?',[player]); q('DELETE FROM accounts_output WHERE acctid=?',[player]); q('DELETE FROM accounts WHERE acctid=?',[player])
+
+    def test_a_ban_reason_with_markup_shows_as_text_http(self):
+        """Maintenance task 5 (Jim's decision J5): 1.1.2 put the staff-written ban reason into the banned visitor's message
+        raw, and the sign-in page shows that message as HTML, so markup in a reason ran there. A staff member bans a player
+        from the user editor (its search, the player's Ban link, the ban form) with a reason that holds markup and a
+        color code. The player's sign-in is refused, and the sign-in page shows the reason as text, its color code still
+        working; the staff's ban list shows it as text too."""
+        q=self.query; password='Synthetic administrator password'
+        reason='Spam in the `$square`0: <b>bold</b> <img src=x> & "quoted"'
+        text='Spam in the square: <b>bold</b> <img src=x> & "quoted"'
+        player=staff=None
+        try:
+            player=int(self._security_target('M5BannedPlayer')); staff=int(self._security_target('M5BanStaff'))
+            self._player_ready(player); self._player_ready(staff,64)
+            q("UPDATE accounts SET uniqueid='m5bannedplayer0000000000000000aa' WHERE acctid=?",[player])
+            b=self._browser(); b.login('M5BanStaff',password)
+            status,path,village=b.get('village.php'); self.assertEqual((200,'village.php'),(status,path),village[:1500])
+            status,path,grotto=b.follow(village,'superuser.php'); self.assertEqual(200,status,grotto[:1500])
+            status,path,editor=b.follow(grotto,'user.php'); self.assertEqual(200,status,editor[:1500])
+            status,path,found=b.post('user.php?op=search',{**dict(self._user_editor_form(editor,'user.php?op=search')),'q':'M5BannedPlayer'})
+            self.assertEqual(200,status,found[:1500])
+            status,path,setup=b.follow(found,f'user.php?op=setupban&userid={player}'); self.assertEqual(200,status,setup[:1500])
+            fields={**dict(self._user_editor_form(setup,'user.php?op=saveban')),'type':'id','id':'m5bannedplayer0000000000000000aa','duration':'14','reason':reason}
+            status,path,saved=b.post('user.php?op=saveban',fields); self.assertEqual(200,status,saved[:1500]); self.assertIn('1 ban rows entered.',saved)
+            self.assertEqual([reason],[r['banreason'] for r in q("SELECT banreason FROM bans WHERE uniqueid='m5bannedplayer0000000000000000aa'")])
+            # The banned player's sign-in: refused, and sent to the sign-in page with the ban's message.
+            visitor=self._browser()
+            _,_,home=visitor('home.php')
+            csrf=re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})',home).group(1)
+            status,path,page=visitor.post('login.php',{'csrf_token':csrf,'name':'M5BannedPlayer','password':password})
+            self.assertEqual((200,['index.php','home.php?']),(status,visitor.chain),page[:1500])
+            shown=self._shown(page)
+            self.assertIn('You fall under a ban currently in place on this website:',shown); self.assertIn(text,shown)
+            self.assertIn("<span class='colLtRed'>square</span>",page); self.assertIn(': &lt;b&gt;bold&lt;/b&gt; &lt;img src=x&gt; &amp; &quot;quoted&quot;',page)
+            self.assertNotIn('<b>bold</b>',page); self.assertNotIn('<img src=x>',page)
+            # The staff's ban list, from the user editor's nav: the reason as text.
+            status,path,bans=b.follow(saved,'user.php?op=removeban',exact=True); self.assertEqual(200,status,bans[:1500])
+            self.assertIn(text,self._shown(bans)); self.assertNotIn('<b>bold</b>',bans); self.assertNotIn('<img src=x>',bans)
+        finally:
+            q("DELETE FROM bans WHERE uniqueid='m5bannedplayer0000000000000000aa'")
+            for who in [player,staff]:
+                if who is None: continue
+                q("DELETE FROM debuglog WHERE actor=? OR target=?",[who,who]); q('DELETE FROM accounts_output WHERE acctid=?',[who]); q('DELETE FROM accounts WHERE acctid=?',[who])
+
+    def test_the_login_banner_is_a_plain_welcome_http(self):
+        """Maintenance task 5 (Jim's decision J7): every install up to 1.0.0 stored 1.1.2's default login banner, "*BETA*
+        This is a BETA of this website, things are likely to change now and again, as it is under active development
+        *BETA*", and the sign-in page showed it under the form. A fresh install stores a plain welcome, and the sign-in
+        page a visitor opens shows it. (An install upgraded from one with 1.1.2's default gets the welcome, and one with
+        its own banner keeps it: upgrade step 0006, UpgradeTest and the release upgrade check.)"""
+        welcome='Welcome to the realm. Sign in to continue your adventure, or create a character to begin one.'
+        self.assertEqual([{'value':welcome}],self.query("SELECT value FROM settings WHERE setting='loginbanner'"),'the fresh install stores it')
+        status,path,page=self._browser().get('index.php')
+        self.assertEqual(200,status,page[:1500]); self.assertTrue(path.startswith('home.php'),path)
+        shown=self._shown(page)
+        self.assertIn(welcome,shown); self.assertNotIn('BETA',shown)
+
     def test_table_optimization_reporting_cli(self):
         # OPTIMIZE TABLE answers a failure with result rows, not an exception: a view fails on both servers, and a table
         # name db_identifier() refuses fails before any SQL. The run continues, reports each table, and is recorded in

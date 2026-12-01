@@ -53,7 +53,9 @@ $default_settings = array(
 	"OnlineCountLast"=>0,
 	"OnlineCount"=>0,
 	"maxonline"=>0,
-	"loginbanner"=>"*BETA* This is a BETA of this website, things are likely to change now and again, as it is under active development *BETA*",
+	// Maintenance task 5 (J7): a plain welcome, not 1.1.2's "*BETA*" banner; upgrades/0006-plain-login-banner.php
+	// replaces that one where an install still has it.
+	"loginbanner"=>"Welcome to the realm. Sign in to continue your adventure, or create a character to begin one.",
 	"innname"=>LOCATION_INN,
 	"barkeep"=>"`tCedrik",
 	"impressum"=>"",
