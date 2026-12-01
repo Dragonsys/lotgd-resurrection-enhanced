@@ -722,6 +722,10 @@ class SetupPageTests(unittest.TestCase):
             secret = re.search(r'id="rz-webcron-key" class="rz-webcron-value" value="([A-Za-z0-9_-]{43})"', shown).group(1)
             self.assertIn('webcron.php?key=' + secret, shown)
             self.assertEqual(hashlib.sha256(secret.encode()).hexdigest(), self.query("SELECT value FROM settings WHERE setting='webcron_secret_hash'")[0]['value'])
+            # A fresh install has the update check on (maintenance task 7), and no test may ask GitHub: it is turned off
+            # before the address runs daily maintenance (test_update_check_http.py runs it against a local server).
+            self.assertEqual([{'value': '1'}], self.query("SELECT value FROM settings WHERE setting='update_check'"))
+            self.query("UPDATE settings SET value='0' WHERE setting='update_check'")
             # The address works.
             status, _, ok = Client(served.port).request('webcron.php', headers={'X-Resurrection-Maintenance-Key': secret})
             self.assertEqual((200, 'OK\n'), (status, ok))

@@ -567,6 +567,7 @@ are not listed.
 | `upgrades/0005-abuse-limits.php` | `db_identifier(db_prefix('mail'))` | 2 | server | `db_identifier()` of a fixed table name (the step adds the literal `originator` (originator, sent) index, or replaces an index of that name that holds other columns). |
 | `upgrades/0005-abuse-limits.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for each limit row and adds a missing one; the names and values are bound). |
 | `upgrades/0006-plain-login-banner.php` | `$settings` | 3 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (the step looks for the `loginbanner` row, adds it when missing, or replaces 1.1.2's default banner byte for byte; both banners are bound). |
+| `upgrades/0007-update-check.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the `update_check` row and adds it, on, when it is missing; the name and the value are bound). |
 <!-- /sql-sweep-table -->
 
 ## Acceptance, 2026-10-23
@@ -790,3 +791,13 @@ and nothing in `src/Mail/` runs a query. It is reviewed onto the list with the c
 header's `charset=` and the escaped `id` attribute are, rather than written another way to pass the scan. The
 `RCPT TO:<...>` command is not flagged (`TO` is not one of the scan's clause words). The test and its matching are
 unchanged.
+
+## Reviewed list change, 2026-12-01 (Maintenance task 7)
+
+Maintenance task 7 (the update check) adds upgrade step `upgrades/0007-update-check.php`, and `SqlSweepTest` failed in
+the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed": `upgrades/0007-update-check.php`,
+`db_identifier(db_prefix('settings'))`) until it was reviewed onto the list: the fixed table name through the configured
+prefix and `db_identifier()`, at the step's two sites (the lookup of the `update_check` row and the insert of a missing
+one). No request value reaches the SQL text: the setting name and its value are literals in the step, bound. The check
+itself (`lib/update_check.php`, `src/Update/`) runs no query of its own; it stores its record with `savesetting()`. The
+test and its matching are unchanged.

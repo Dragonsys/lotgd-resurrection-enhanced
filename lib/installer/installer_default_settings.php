@@ -123,6 +123,8 @@ $default_settings = array(
 	"comment_post_window"=>60,
 	"mail_send_limit"=>10,
 	"mail_send_window"=>600,
+	// Maintenance task 7: the daily update check is on (lib/update_check.php; Jim's decision of 2026-12-01).
+	"update_check"=>1,
 	"emailpetitions"=>0,
 	"multimaster"=>1,
 	"pvpimmunity"=>5,

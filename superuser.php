@@ -46,6 +46,10 @@ if ($op=="keepalive"){
 }
 
 page_header("Superuser Grotto");
+// Maintenance task 7: the update notice, at the top, for staff who can edit the game's settings (lib/update_check.php).
+// The page only reads what daily maintenance stored: it connects nowhere.
+require_once("lib/update_check.php");
+resurrection_update_notice_output();
 
 output("`^You duck into a secret cave that few know about. ");
 if ($session['user']['sex']){

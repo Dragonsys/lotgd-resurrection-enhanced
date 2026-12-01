@@ -112,7 +112,7 @@ final class UpgradeTest extends TestCase
 
     public function testCatalogOrdersStepsByNumberAndChecksTheirFiles(): void
     {
-        self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '0005-abuse-limits', '0006-plain-login-banner'], StepCatalog::ids(dirname(__DIR__, 2) . '/upgrades'), 'The real steps, in number order (Phase 6 task 13a added the first, task 18\'s fix the second, task 20 the third, Maintenance task 2 the fourth, Maintenance task 4 the fifth, Maintenance task 5 the sixth).');
+        self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '0005-abuse-limits', '0006-plain-login-banner', '0007-update-check'], StepCatalog::ids(dirname(__DIR__, 2) . '/upgrades'), 'The real steps, in number order (Phase 6 task 13a added the first, task 18\'s fix the second, task 20 the third, Maintenance task 2 the fourth, Maintenance task 4 the fifth, Maintenance task 5 the sixth, Maintenance task 7 the seventh).');
         self::assertSame(['0001-first', '0002-second', '0010-tenth'], StepCatalog::ids(self::directory('order')));
         $directory = sys_get_temp_dir() . '/resurrection-steps-' . bin2hex(random_bytes(6));
         mkdir($directory, 0700);
@@ -181,7 +181,7 @@ final class UpgradeTest extends TestCase
         $before = resurrection_database_snapshot();
         $refusal = 'Upgrade refused. Take a fresh backup of the database first, then run again with --backup-confirmed. Some upgrade changes cannot be rolled back: MySQL and MariaDB commit a table change the moment it runs, so if an upgrade stops partway, the backup is the way back. To see what would change without changing anything, use --dry-run. The host guide says how to take and restore a backup ("Backups and restore": ' . self::guide() . '#10-backups-and-restore). Nothing was changed.' . "\n";
         self::assertSame([1, '', $refusal], $this->command());
-        $current = "The database is current: 6 of 6 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.\n";
+        $current = "The database is current: 7 of 7 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.\n";
         self::assertSame([0, $current, ''], $this->command('--dry-run'));
         self::assertSame([0, $current, ''], $this->command('--backup-confirmed'));
         self::assertSame([1, '', "Upgrade refused. Give --dry-run or --backup-confirmed, not both. Nothing was changed.\n"], $this->command('--dry-run', '--backup-confirmed'));
@@ -256,6 +256,8 @@ final class UpgradeTest extends TestCase
         self::undoAbuseLimits();
         // And from before 0006 (Maintenance task 5): 1.1.2's login banner.
         self::undoLoginBanner();
+        // And from before 0007 (Maintenance task 7): no update check setting.
+        self::undoUpdateCheck();
         $GLOBALS['settings'] = null;
     }
 
@@ -353,6 +355,46 @@ final class UpgradeTest extends TestCase
         $GLOBALS['settings'] = null;
     }
 
+    /** The installed test database's update check setting, kept while a test undoes step 0007 (Maintenance task 7). */
+    private static ?string $updateCheck = null;
+
+    /**
+     * Undo what upgrade step 0007 adds (Maintenance task 7), as a database from before it, such as one installed from
+     * v1.0.0: the update_check settings row, and 0007's ledger row. The fresh install stores it on ('1'); FreshInstallTest
+     * turns it off ('0') for the rest of the suite, so that no test's daily maintenance asks GitHub, and that value is
+     * kept for keepUpdateCheck() to put back. Valid only while the setting is the suite's and no check is on record (a
+     * check, never an install or a step, writes update_check_last).
+     */
+    private static function undoUpdateCheck(): void
+    {
+        self::assertSame([['value' => '0']], db_query("SELECT value FROM settings WHERE setting='update_check'"), 'Fixture invalid: the update check is not the suite\'s (off).');
+        self::assertSame([], db_query("SELECT value FROM settings WHERE setting='update_check_last'"), 'Fixture invalid: an update check is on record.');
+        self::$updateCheck = '0';
+        db_query("DELETE FROM settings WHERE setting='update_check'");
+        self::forget(['0007-update-check']);
+        $GLOBALS['settings'] = null;
+    }
+
+    /**
+     * After an upgrade that ran step 0007: the row it added is on ('1'), as a fresh install stores it, and no check is on
+     * record. The suite's value (off) is then put back, so that every other value of the upgraded database is compared
+     * with the installed one exactly, and no later test's daily maintenance asks GitHub.
+     */
+    private static function keepUpdateCheck(): void
+    {
+        self::assertSame([['value' => '1']], db_query("SELECT value FROM settings WHERE setting='update_check'"), 'step 0007 added the update check, on');
+        self::assertSame([], db_query("SELECT value FROM settings WHERE setting='update_check_last'"), 'step 0007 wrote no check record');
+        self::restoreUpdateCheck();
+    }
+
+    /** The suite's update check setting back in its row, whatever a failure left (each test's finally). */
+    private static function restoreUpdateCheck(): void
+    {
+        if (self::$updateCheck === null) return;
+        db_query("INSERT INTO settings (setting,value) VALUES ('update_check',?) ON DUPLICATE KEY UPDATE value=?", true, [self::$updateCheck, self::$updateCheck]);
+        $GLOBALS['settings'] = null;
+    }
+
     /**
      * The three seed values step 0003 rewrites, back to the broken bytes a v1.0.0-rc.1 install wrote (its own
      * installer's lines: master 5, serverlanguages, the nasty word list), and 0003's ledger row removed. Valid only
@@ -403,18 +445,19 @@ final class UpgradeTest extends TestCase
             self::assertSame('behind', resurrection_database_state());
             self::assertSame(['Pending:', '- step 0001-account-mail: Add account mail: the account_tokens and account_mail_log tables and the accounts.emailverified column',
                 '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account', '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)',
-                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', 'Dry run: nothing was changed.'],
+                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', '- step 0007-update-check: Add the update check setting (update_check), on by default', 'Dry run: nothing was changed.'],
                 $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
             self::assertSame(['Pending:', '- step 0001-account-mail: Add account mail: the account_tokens and account_mail_log tables and the accounts.emailverified column',
                 '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account', '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)',
-                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', 'Applying:', '- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
-                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', 'Upgrade complete: applied 6 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', '- step 0007-update-check: Add the update check setting (update_check), on by default', 'Applying:', '- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
+                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', 'Upgrade complete: applied 7 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
+            self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: the database is current and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 6 of 6 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 7 of 7 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0001-account-mail')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
         } finally {
@@ -424,13 +467,14 @@ final class UpgradeTest extends TestCase
             }
             // The sign-in limits undoAccountMail() removed, if a failure left them out (0002 adds only missing rows), and
             // the seed text it set back (0003 changes only the broken values), and the install's own form secret, and the
-            // limit rows and mail index it removed (0005 adds only what is missing), and the banner it set back (0006
-            // changes only 1.1.2's default).
+            // limit rows and mail index it removed (0005 adds only what is missing), the banner it set back (0006
+            // changes only 1.1.2's default), and the suite's update check setting it removed.
             (StepCatalog::load($real, '0002-signin-limits')['apply'])();
             (StepCatalog::load($real, '0003-utf8-seed-text')['apply'])();
             self::restoreFormSecret();
             (StepCatalog::load($real, '0005-abuse-limits')['apply'])();
             (StepCatalog::load($real, '0006-plain-login-banner')['apply'])();
+            self::restoreUpdateCheck();
         }
         self::assertSame($original, resurrection_database_snapshot());
         // The step writes its definitions out and reads none from shared code.
@@ -457,13 +501,15 @@ final class UpgradeTest extends TestCase
             self::assertSame(['signin_fail_account' => '50', 'signin_fail_address' => '20', 'signin_fail_pair' => '5'], $saved, 'Fixture invalid: the limits are not the defaults.');
             $fresh = self::withoutLedgerTimes();
             // A database from before the step: no rows, and 0002 not recorded; so from before 0003 too (Phase 6 task 20),
-            // and from before 0004 (Maintenance task 2), 0005 (Maintenance task 4) and 0006 (Maintenance task 5).
+            // and from before 0004 (Maintenance task 2), 0005 (Maintenance task 4), 0006 (Maintenance task 5) and 0007
+            // (Maintenance task 7).
             $remove($names);
             self::forget(['0002-signin-limits']);
             self::undoSeedText();
             self::undoFormSecret();
             self::undoAbuseLimits();
             self::undoLoginBanner();
+            self::undoUpdateCheck();
             $GLOBALS['settings'] = null;
             $old = resurrection_database_snapshot();
             self::assertSame([], $limits());
@@ -472,16 +518,18 @@ final class UpgradeTest extends TestCase
             $seed = '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)';
             $secret = '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in';
             $abuse = '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender';
+            $check = '- step 0007-update-check: Add the update check setting (update_check), on by default';
             $banner = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
-            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, $check, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, 'Applying:', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
-                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', 'Upgrade complete: applied 5 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, $check, 'Applying:', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
+                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', 'Upgrade complete: applied 6 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
+            self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 6 of 6 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 7 of 7 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0002-signin-limits')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator already set the pair limit to 8 and the address limit to its lowest, 5, and one row is
@@ -511,6 +559,7 @@ final class UpgradeTest extends TestCase
             self::restoreFormSecret();
             (StepCatalog::load($real, '0005-abuse-limits')['apply'])();
             (StepCatalog::load($real, '0006-plain-login-banner')['apply'])();
+            self::restoreUpdateCheck();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -534,29 +583,32 @@ final class UpgradeTest extends TestCase
         $fresh = self::withoutLedgerTimes();
         $seed = self::seedText();
         try {
-            // A database from before 0003 is from before 0004 (Maintenance task 2), 0005 (Maintenance task 4) and 0006
-            // (Maintenance task 5) too.
+            // A database from before 0003 is from before 0004 (Maintenance task 2), 0005 (Maintenance task 4), 0006
+            // (Maintenance task 5) and 0007 (Maintenance task 7) too.
             self::undoSeedText();
             self::undoFormSecret();
             self::undoAbuseLimits();
             self::undoLoginBanner();
+            self::undoUpdateCheck();
             $old = resurrection_database_snapshot();
             self::assertSame('behind', resurrection_database_state());
             $pending = '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)';
             $secret = '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in';
             $abuse = '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender';
+            $check = '- step 0007-update-check: Add the update check setting (update_check), on by default';
             $banner = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
-            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, $check, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, 'Applying:', '- applied and recorded step 0003-utf8-seed-text', '- applied and recorded step 0004-anonymous-form-secret',
-                '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', 'Upgrade complete: applied 4 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, $check, 'Applying:', '- applied and recorded step 0003-utf8-seed-text', '- applied and recorded step 0004-anonymous-form-secret',
+                '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', 'Upgrade complete: applied 5 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
+            self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             foreach ($seed as [, $fixed, , $read]) self::assertSame($fixed, $read());
             self::assertSame('Unélith', $seed[0][3]());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 6 of 6 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 7 of 7 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0003-utf8-seed-text')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator renamed master 5 (to a name that still carries the replacement character) and edited the
@@ -586,6 +638,7 @@ final class UpgradeTest extends TestCase
             self::restoreFormSecret();
             (StepCatalog::load($real, '0005-abuse-limits')['apply'])();
             (StepCatalog::load($real, '0006-plain-login-banner')['apply'])();
+            self::restoreUpdateCheck();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -612,24 +665,28 @@ final class UpgradeTest extends TestCase
         $read = static fn (): array => array_column(db_query("SELECT value FROM settings WHERE setting='anon_form_secret'"), 'value');
         $pending = '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in';
         $abuse = '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender';
+        $check = '- step 0007-update-check: Add the update check setting (update_check), on by default';
         $banner = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
         try {
-            // A database from before 0004 is from before 0005 (Maintenance task 4) and 0006 (Maintenance task 5) too.
+            // A database from before 0004 is from before 0005 (Maintenance task 4), 0006 (Maintenance task 5) and 0007
+            // (Maintenance task 7) too.
             self::undoFormSecret();
             self::undoAbuseLimits();
             self::undoLoginBanner();
+            self::undoUpdateCheck();
             $old = resurrection_database_snapshot();
             self::assertSame([], $read());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, $abuse, $banner, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $abuse, $banner, $check, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $abuse, $banner, 'Applying:', '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits',
-                '- applied and recorded step 0006-plain-login-banner', 'Upgrade complete: applied 3 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $abuse, $banner, $check, 'Applying:', '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits',
+                '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', 'Upgrade complete: applied 4 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
+            self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, keeps the well-formed secret.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 6 of 6 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 7 of 7 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0004-anonymous-form-secret')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             self::assertSame([self::$formSecret], $read());
@@ -660,6 +717,7 @@ final class UpgradeTest extends TestCase
             self::restoreFormSecret();
             (StepCatalog::load($real, '0005-abuse-limits')['apply'])();
             (StepCatalog::load($real, '0006-plain-login-banner')['apply'])();
+            self::restoreUpdateCheck();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -685,25 +743,28 @@ final class UpgradeTest extends TestCase
         $original = resurrection_database_snapshot();
         $fresh = self::withoutLedgerTimes();
         $pending = '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender';
+        $check = '- step 0007-update-check: Add the update check setting (update_check), on by default';
         $banner = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
         try {
-            // A database from before 0005 is from before 0006 (Maintenance task 5) too.
+            // A database from before 0005 is from before 0006 (Maintenance task 5) and 0007 (Maintenance task 7) too.
             self::undoAbuseLimits();
             self::undoLoginBanner();
+            self::undoUpdateCheck();
             $old = resurrection_database_snapshot();
             self::assertSame([], self::abuseLimits());
             self::assertSame([], self::mailIndex());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, $banner, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $banner, $check, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $banner, 'Applying:', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner',
-                'Upgrade complete: applied 2 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $banner, $check, 'Applying:', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner',
+                '- applied and recorded step 0007-update-check', 'Upgrade complete: applied 3 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             self::assertSame(self::ABUSE_LIMITS, self::abuseLimits());
             self::assertSame(['originator', 'sent'], self::mailIndex());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 6 of 6 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 7 of 7 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0005-abuse-limits')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator already set the comment limit to 3 and the mail window to its longest, a day, and two rows
@@ -748,6 +809,7 @@ final class UpgradeTest extends TestCase
             }
             (StepCatalog::load($real, '0005-abuse-limits')['apply'])();
             (StepCatalog::load($real, '0006-plain-login-banner')['apply'])();
+            self::restoreUpdateCheck();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -777,23 +839,27 @@ final class UpgradeTest extends TestCase
         $original = resurrection_database_snapshot();
         $fresh = self::withoutLedgerTimes();
         $pending = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
+        $check = '- step 0007-update-check: Add the update check setting (update_check), on by default';
         $bannerRow = static fn (string $value): string => (string)json_encode(['setting' => 'loginbanner', 'value' => $value]);
         $banner = self::loginBanner();
         try {
             self::assertSame([self::NEW_BANNER], $banner, 'the fresh install stores the plain welcome');
+            // A database from before 0006 is from before 0007 (Maintenance task 7) too.
             self::undoLoginBanner();
+            self::undoUpdateCheck();
             $old = resurrection_database_snapshot();
             self::assertSame([self::OLD_BANNER], self::loginBanner());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $check, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, 'Applying:', '- applied and recorded step 0006-plain-login-banner',
-                'Upgrade complete: applied 1 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $check, 'Applying:', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check',
+                'Upgrade complete: applied 2 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             self::assertSame([self::NEW_BANNER], self::loginBanner());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 6 of 6 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 7 of 7 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0006-plain-login-banner')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An operator's own banner is kept, whatever it is: their own words, 1.1.2's default with a color code, a
@@ -833,6 +899,7 @@ final class UpgradeTest extends TestCase
                 db_query('DELETE FROM upgrade_steps WHERE step=?', true, [$row['step']]);
                 db_query('INSERT INTO upgrade_steps (step,applied) VALUES (?,?)', true, [$row['step'], $row['applied']]);
             }
+            self::restoreUpdateCheck();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -848,6 +915,74 @@ final class UpgradeTest extends TestCase
         $home = (string)file_get_contents(dirname(__DIR__, 2) . '/home.php');
         self::assertStringContainsString('getsetting("loginbanner","' . self::NEW_BANNER . '")', $home);
         foreach ([$defaults, $home] as $file) self::assertStringNotContainsString('This is a BETA of this website', $file);
+    }
+
+    public function testUpdateCheckStepAddsTheSettingOnAndKeepsAnExistingOne(): void
+    {
+        // Maintenance task 7 (Jim's decision of 2026-12-01: the update check is on by default, and a host can turn it off
+        // in Game Settings): the fresh install stores update_check '1'; a database installed from v1.0.0 has no row, which
+        // the game reads as on. Step 0007 adds the row, on, so the upgraded database holds what a fresh install does. It
+        // keeps a row that exists, an administrator's off among them, changes no other row or table, never writes the
+        // check's own record (update_check_last), and a rerun changes nothing.
+        $this->connect();
+        $real = dirname(__DIR__, 2) . '/upgrades';
+        $times = db_query('SELECT step,applied FROM upgrade_steps ORDER BY step');
+        $original = resurrection_database_snapshot();
+        $fresh = self::withoutLedgerTimes();
+        $pending = '- step 0007-update-check: Add the update check setting (update_check), on by default';
+        $read = static fn (): array => array_column(db_query("SELECT value FROM settings WHERE setting='update_check'"), 'value');
+        $settingRow = static fn (string $value): string => (string)json_encode(['setting' => 'update_check', 'value' => $value]);
+        try {
+            self::undoUpdateCheck();
+            $old = resurrection_database_snapshot();
+            self::assertSame([], $read());
+            self::assertSame('behind', resurrection_database_state());
+            self::assertSame(['Pending:', $pending, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame($old, resurrection_database_snapshot());
+            self::assertSame(['Pending:', $pending, 'Applying:', '- applied and recorded step 0007-update-check',
+                'Upgrade complete: applied 1 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            // The one row a fresh install has, on, and nothing else: no other settings row, and no other table but the
+            // ledger's new row.
+            $after = resurrection_database_snapshot();
+            self::assertSame([$settingRow('1')], array_values(array_diff($after['rows']['settings'], $old['rows']['settings'])));
+            self::assertSame([], array_diff($old['rows']['settings'], $after['rows']['settings']), 'no settings row changed or removed');
+            unset($old['rows']['settings'], $after['rows']['settings'], $old['rows']['upgrade_steps'], $after['rows']['upgrade_steps']);
+            self::assertSame($old, $after, 'no other table changed');
+            self::keepUpdateCheck();
+            self::assertSame($fresh, self::withoutLedgerTimes());
+            // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
+            $upgraded = resurrection_database_snapshot();
+            self::assertSame(['The database is current: 7 of 7 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            (StepCatalog::load($real, '0007-update-check')['apply'])();
+            self::assertSame($upgraded, resurrection_database_snapshot());
+            // A row that exists is kept, whatever it holds: off (an administrator's choice, and the suite's), on, or a
+            // value the game reads as on. Nothing changes, and a rerun keeps it.
+            foreach (['0', '1', ''] as $value) {
+                db_query("UPDATE settings SET value=? WHERE setting='update_check'", true, [$value]);
+                $before = resurrection_database_snapshot();
+                (StepCatalog::load($real, '0007-update-check')['apply'])();
+                self::assertSame($before, resurrection_database_snapshot(), var_export($value, true));
+                (StepCatalog::load($real, '0007-update-check')['apply'])();
+                self::assertSame([$value], $read(), 'a rerun keeps it');
+            }
+            self::assertSame([], db_query("SELECT value FROM settings WHERE setting='update_check_last'"), 'no check record');
+        } finally {
+            foreach ($times as $row) {
+                db_query('DELETE FROM upgrade_steps WHERE step=?', true, [$row['step']]);
+                db_query('INSERT INTO upgrade_steps (step,applied) VALUES (?,?)', true, [$row['step'], $row['applied']]);
+            }
+            self::restoreUpdateCheck();
+            $GLOBALS['settings'] = null;
+        }
+        self::assertSame($original, resurrection_database_snapshot());
+        // The step writes its value out, reads none from shared code, and touches only the settings table; the fresh
+        // install writes the same value.
+        $source = (string)file_get_contents($real . '/0007-update-check.php');
+        foreach (['resurrection_', 'require', 'include', 'getsetting', 'savesetting', 'UPDATE', 'DELETE', 'REPLACE', 'ALTER', 'DROP'] as $shared) self::assertStringNotContainsString($shared, $source);
+        self::assertSame(2, substr_count($source, "db_prefix('settings')"));
+        self::assertStringContainsString("['update_check', '1']", $source);
+        $defaults = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/installer/installer_default_settings.php');
+        self::assertStringContainsString('"update_check"=>1,', $defaults);
     }
 
     public function testAccountMailStepStoppedMidwayFinishesOnRerun(): void
@@ -873,8 +1008,9 @@ final class UpgradeTest extends TestCase
                 self::assertSame('behind', resurrection_database_state(), $state);
                 $lines = $this->upgrade($real, true);
                 self::assertSame(['- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
-                    '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner'], array_slice($lines, 8, 6), $state);
+                    '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check'], array_slice($lines, 9, 7), $state);
                 self::keepFormSecret();
+                self::keepUpdateCheck();
                 self::assertSame($fresh, self::withoutLedgerTimes(), $state);
             }
         } finally {
@@ -884,13 +1020,14 @@ final class UpgradeTest extends TestCase
             }
             // The sign-in limits undoAccountMail() removed, if a failure left them out (0002 adds only missing rows), and
             // the seed text it set back (0003 changes only the broken values), and the install's own form secret, and the
-            // limit rows and mail index it removed (0005 adds only what is missing), and the banner it set back (0006
-            // changes only 1.1.2's default).
+            // limit rows and mail index it removed (0005 adds only what is missing), the banner it set back (0006
+            // changes only 1.1.2's default), and the suite's update check setting it removed.
             (StepCatalog::load($real, '0002-signin-limits')['apply'])();
             (StepCatalog::load($real, '0003-utf8-seed-text')['apply'])();
             self::restoreFormSecret();
             (StepCatalog::load($real, '0005-abuse-limits')['apply'])();
             (StepCatalog::load($real, '0006-plain-login-banner')['apply'])();
+            self::restoreUpdateCheck();
         }
         self::assertSame($original, resurrection_database_snapshot());
     }

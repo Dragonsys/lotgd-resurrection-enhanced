@@ -44,7 +44,7 @@ The pages that send an operator to a document (the host guide's install, upgrade
 
 ### Ordering
 
-By SemVer precedence `1.0.0-dev` < `1.0.0-rc.1` < … < `1.0.0-rc.5` < `1.0.0` < `1.1.0-dev` < `1.1.0-rc.1` < `1.1.0`, so a development build after a release never looks older than the release. The project compares versions in one place, the release upgrade check's choice of release tag (`precedence()` in `scripts/release-upgrade-check.py`), where a release sorts after its own test builds and `-dev` is never a tag. Nothing else compares the version: the upgrade decides by applied steps.
+By SemVer precedence `1.0.0-dev` < `1.0.0-rc.1` < … < `1.0.0-rc.5` < `1.0.0` < `1.1.0-dev` < `1.1.0-rc.1` < `1.1.0`, so a development build after a release never looks older than the release. The project compares versions in two places. The release upgrade check chooses its release tag with `precedence()` in `scripts/release-upgrade-check.py`, where a release sorts after its own test builds and `-dev` is never a tag. Since maintenance task 7, the update check compares the newest release it has seen with the running version with `Version::compare()` (`src/Version.php`): MAJOR, MINOR and PATCH as numbers (`1.10.0` is newer than `1.9.0`), then, with the same three, a `-dev` version before its test builds, the test builds in their order, and the release last, as above. The upgrade itself still decides by applied steps, never by comparing versions.
 
 ## Upgrades
 

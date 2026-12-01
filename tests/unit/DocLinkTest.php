@@ -88,7 +88,9 @@ final class DocLinkTest extends TestCase
         $links = [];
         foreach (self::shipped() as $file) {
             $source = (string)file_get_contents($file);
-            preg_match_all("#resurrection_doc_url\\(\\s*'(docs/[^']+)'\\s*(?:,\\s*'([a-z0-9-]*)'\\s*)?\\)#", $source, $urls, PREG_SET_ORDER);
+            // A call may name a release and a repository after the section (the update notice links the host guide at the
+            // newer release's tag, maintenance task 7): its document and heading are checked all the same.
+            preg_match_all("#resurrection_doc_url\\(\\s*'(docs/[^']+)'\\s*(?:,\\s*'([a-z0-9-]*)'\\s*)?(?:,\\s*\\$[A-Za-z_][A-Za-z0-9_]*(?:\\['[a-z]+'\\])?\\s*)*\\)#", $source, $urls, PREG_SET_ORDER);
             preg_match_all("#resurrection_doc_link\\(\\s*'(docs/[^']+)'\\s*,\\s*'(?:[^'\\\\]|\\\\.)*'\\s*(?:,\\s*'([a-z0-9-]*)'\\s*)?\\)#", $source, $html, PREG_SET_ORDER);
             preg_match_all("#\\[\\s*'(docs/[^']+)'\\s*,\\s*'(?:[^'\\\\]|\\\\.)*'\\s*,\\s*'([a-z0-9-]*)'\\s*\\]#", $source, $arrays, PREG_SET_ORDER);
             foreach ([...$urls, ...$html, ...$arrays] as $match) $links[] = [$file, $match[1], $match[2] ?? ''];

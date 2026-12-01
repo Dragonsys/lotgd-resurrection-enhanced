@@ -69,6 +69,12 @@ function resurrection_maintenance_run(string $path): array {
             $status = 'complete';
         }
         resurrection_maintenance_record($path, $status);
+        // The update check (maintenance task 7; lib/update_check.php): at most once a day, after the day's work and under
+        // the same lock, never during a page. Off, it connects nowhere. Its own failures are its result, recorded for Game
+        // Settings; anything else it throws is logged once and never fails the maintenance, which is already recorded.
+        require_once __DIR__ . '/update_check.php';
+        try { resurrection_update_check_maintenance(); }
+        catch (Throwable $checkError) { error_log('Resurrection: the update check stopped at ' . basename($checkError->getFile()) . ':' . $checkError->getLine() . '.'); }
     } catch (Throwable $error) {
         try { resurrection_maintenance_record($path, 'failed'); } catch (Throwable) {}
         throw $error;

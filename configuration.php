@@ -78,6 +78,9 @@ try {
     $url = $namespace === 'core' ? 'configuration.php?op=save' : 'configuration.php?op=modulesettings&module='.rawurlencode($namespace).'&save=1';
     addnav('', $url);
     if ($refused !== null) rawoutput('<p class="rz-setting-refused" role="alert">'.htmlspecialchars($refused, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</p>');
+    // Maintenance task 7: the update notice and the update check's status, above the game's own settings (lib/update_check.php).
+    // The page only reads what daily maintenance stored: it connects nowhere.
+    if ($namespace === 'core') { require_once 'lib/update_check.php'; resurrection_update_status_render(); }
     resurrection_editor_form($url, 'settings-'.$namespace, resurrection_editor_context($schema, $values), $schema, $values, $layout);
     page_footer();
 } catch (InvalidArgumentException|DomainException $error) {

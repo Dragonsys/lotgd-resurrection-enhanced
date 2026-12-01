@@ -927,6 +927,18 @@ a.hotmotd { color: var(--accent); }
 @media (max-width: 480px) { .rz-webcron-status { grid-template-columns: minmax(0, 1fr); } .rz-webcron-status dd { margin-bottom: 8px; } }
 
 /*
+  The update notice (maintenance task 7, lib/update_check.php): an --accent outlined box at the top of the Grotto and of
+  Game Settings, as the verify prompt; Game Settings' Updates status as label and value rows, as web maintenance's.
+*/
+.rz-update-notice { margin: 0 0 16px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--radius-control); font-family: var(--font-ui); overflow-wrap: anywhere; }
+.rz-update-notice p { margin: 0; }
+.rz-update-notice p + p { margin-top: 4px; }
+.rz-update-status { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 16px 0; }
+.rz-update-status dt { color: var(--muted); font-family: var(--font-ui); font-weight: var(--weight-ui-medium); }
+.rz-update-status dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .rz-update-status { grid-template-columns: minmax(0, 1fr); } .rz-update-status dd { margin-bottom: 8px; } }
+
+/*
   The web setup page, setup.php (Phase 6 task 5b). Notices are outlined boxes: a refusal in --foe, a warning in
   --accent, a note in --border. The checks are label and value rows with a one-word state; the token file sits in a
   monospace box with the copy button beside it (under it on a phone); fields stack, each label above its input at the

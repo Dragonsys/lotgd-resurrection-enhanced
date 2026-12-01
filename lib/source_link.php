@@ -50,13 +50,21 @@ function resurrection_source_link(): string {
  * document's path in the repository (`docs/HOST-GUIDE.md`) and $section an optional heading anchor (`9-upgrade`).
  * tests/unit/DocLinkTest.php checks that every document linked this way exists and has that heading, and that no
  * shipped text names a document any other way.
+ *
+ * The update notice (maintenance task 7, lib/update_check.php) links the document at a newer release's tag instead:
+ * $version is that release (MAJOR.MINOR.PATCH, linked at `v` and it), and $repository the repository on GitHub that
+ * the update check asks (https://github.com/OWNER/REPO; this project's own unless the configuration file names a fork).
  */
-function resurrection_doc_url(string $path, string $section = ''): string {
+function resurrection_doc_url(string $path, string $section = '', ?string $version = null, string $repository = RESURRECTION_SOURCE_URL): string {
     if (preg_match('#\Adocs/[A-Za-z0-9][A-Za-z0-9._-]*\.md\z#', $path) !== 1 || preg_match('#\A[a-z0-9-]*\z#', $section) !== 1) {
         throw new InvalidArgumentException('Not a project document.');
     }
     require_once __DIR__ . '/../src/Version.php';
-    return RESURRECTION_SOURCE_URL . '/blob/' . \Resurrection\Version::docRef() . '/' . $path . ($section !== '' ? '#' . $section : '');
+    if ($version !== null && !\Resurrection\Version::isRelease($version)) throw new InvalidArgumentException('Not a release.');
+    if (preg_match('#\Ahttps://github\.com/[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}\z#', $repository) !== 1 || str_ends_with($repository, '/.') || str_ends_with($repository, '/..')) {
+        throw new InvalidArgumentException('Not a repository on GitHub.');
+    }
+    return $repository . '/blob/' . \Resurrection\Version::docRef($version ?? \Resurrection\Version::CURRENT) . '/' . $path . ($section !== '' ? '#' . $section : '');
 }
 
 /** The same as a link that opens in place, the label and the URL escaped. */

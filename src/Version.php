@@ -31,4 +31,42 @@ final class Version
     {
         return 'Resurrection ' . self::CURRENT . ', based on LoGD ' . self::BASE;
     }
+
+    /**
+     * A version's parts (maintenance task 7): MAJOR, MINOR and PATCH, then its kind (2 for a release, 1 for a test build
+     * -rc.N, 0 for a -dev version) and N (0 but for a test build). Null for anything that is not one of the three shapes
+     * docs/VERSIONING.md allows; no part has a leading zero or more than nine digits.
+     * @return array{0: int, 1: int, 2: int, 3: int, 4: int}|null
+     */
+    public static function parse(string $version): ?array
+    {
+        if (preg_match('/\A(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:-(dev|rc\.([1-9][0-9]{0,8})))?\z/', $version, $match) !== 1) {
+            return null;
+        }
+        $kind = ($match[4] ?? '') === '' ? 2 : ($match[4] === 'dev' ? 0 : 1);
+        return [(int)$match[1], (int)$match[2], (int)$match[3], $kind, $kind === 1 ? (int)$match[5] : 0];
+    }
+
+    /**
+     * Whether $version is a release: MAJOR.MINOR.PATCH with no -dev or -rc.N.
+     */
+    public static function isRelease(string $version): bool
+    {
+        return (self::parse($version)[3] ?? null) === 2;
+    }
+
+    /**
+     * Compare two versions (maintenance task 7): below 0 when $a is older, 0 when they are the same, above 0 when $a is
+     * newer. MAJOR, MINOR and PATCH are compared as numbers (1.10.0 is newer than 1.9.0); with the same three, a -dev
+     * version is older than a test build of them, a test build older than a later one (-rc.1 before -rc.2), and both
+     * older than the release: 1.0.0 < 1.1.0-dev < 1.1.0-rc.1 < 1.1.0. Throws \InvalidArgumentException for a string
+     * parse() refuses.
+     */
+    public static function compare(string $a, string $b): int
+    {
+        $left = self::parse($a);
+        $right = self::parse($b);
+        if ($left === null || $right === null) throw new \InvalidArgumentException('Not a Resurrection version.');
+        return $left <=> $right;
+    }
 }

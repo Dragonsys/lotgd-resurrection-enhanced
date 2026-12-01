@@ -231,6 +231,10 @@ exist is not this page: the game shows "The game has not yet been installed".
 password sits beside the database's, protected by the same owner and mode. The game reads them on every page; nothing
 about them is stored in the database.
 
+**Update check settings.** The file may also name where the daily update check asks for the latest release
+(`UPDATE_CHECK_URL`, and a CA file in `UPDATE_CHECK_CAFILE`), for a fork that publishes its own releases. Most hosts
+leave both out: the game then asks the project's own GitHub releases (section 9, "The update check").
+
 ## 5. Install
 
 Choose one: with a shell (5.1) or without one (5.2). Both run the same install.
@@ -380,6 +384,9 @@ Open Game Settings (`configuration.php`, in the Grotto) as the administrator:
   **Limit # of messages in inbox** (`inboxlimit`) messages, and a network address or a player may file at most 5
   petitions a day. Anything beyond these, such as a CAPTCHA or limits at the web server, is yours (see the top of this
   guide).
+- **Check for updates** (`update_check`, under Updates): on by default. Once a day, daily maintenance asks the
+  project's GitHub releases whether a newer release is out, and the Grotto and Game Settings tell you (section 9, "The
+  update check"). Set it to No and the game makes no connection for it.
 - **Require users to validate their email address** (`requirevalidemail`): shown locked off, with "Turn on account
   mail first", until account mail is on (section 11). Then you may turn it on: a new player must confirm their address
   by mail before they can sign in. If account mail goes off later, the game reads it as off again whatever is stored.
@@ -394,6 +401,9 @@ Among the cleanups: referers not seen for a month (or for `expirecontent` days, 
 `expirecontent` days (180 by default) and petitions closed for 7 days, each with a line in the Game Log when it deleted
 something. Until 1.1.0 these three went only when someone opened their pages. Open petitions and permanent bans are
 kept.
+
+Daily maintenance also runs the update check, at most once a day, while **Check for updates** is on (section 9, "The
+update check"). It is the only thing that runs it: no page a player or a staff member opens ever does.
 
 ### With a scheduler that runs PHP (best)
 
@@ -516,6 +526,44 @@ New versions can change the database. Upgrades go one release at a time. Read th
    cache `assets/ui/` and `assets/fonts/` for a long time. Images carry no version: let browsers check them again
    (the server's default), or keep their cache short.
 5. When all is well, delete the old folder.
+
+### The update check
+
+The game tells its administrators when a newer release is out. It never downloads or installs anything: upgrading
+stays the steps above, done by hand.
+
+- **What it asks.** Once a day, daily maintenance (section 7: `cron.php`, or the web address) makes one HTTPS request
+  to GitHub's API (`api.github.com`) for the project's latest release: GET
+  /repos/jimlunsford/legend-of-the-green-dragon-resurrection/releases/latest. GitHub answers with the newest full
+  release; its test builds (pre-releases) are never that answer. No page ever connects: the pages show what the last
+  check stored. Without daily maintenance, no check runs.
+- **What it sends.** That request line, the `Host` header, `User-Agent: Resurrection/` with the game's version after the
+  slash (GitHub requires a User-Agent), `Accept: application/vnd.github+json`, `Accept-Encoding: identity` and
+  `Connection: close`. Nothing else about your server: not the game's address, its settings, a cookie or a login.
+  GitHub sees the request come from your server's network address, as it would for any request.
+- **How the answer is checked.** TLS, with the certificate and the host name always verified; there is no setting that
+  turns that off, and no plain HTTP. The whole check takes at most 10 seconds (the system's name lookup for the host
+  comes before and is not bounded by them, as for SMTP), and an answer of more than 64 KB is refused. The answer must
+  name a release whose tag is `vMAJOR.MINOR.PATCH` and whose page is on the project's GitHub releases. Anything else is
+  a failed check, never a notice, and nothing else in the answer is kept or shown. TLS needs PHP's `openssl`
+  extension, as SMTP does; without it every check fails at the configuration stage.
+- **What you see.** Signed in with the Edit Game Configurations flag, or as a megauser, at the top of the Grotto and of
+  Game Settings: "Resurrection X.Y.Z is available. This server runs A.B.C.", with a link to that release's notes and
+  one to this section of the host guide as it reads in that release. Players and other staff never see it. Game
+  Settings' Updates section also says whether the check is on, what it asks, and the last check's time and outcome:
+  the latest release, or the stage a failed check stopped at (configuration, connect, TLS, response or version) with
+  its reason. A failed check writes one line to the PHP error log (section 12), and the next check is a day later.
+- **Versions compare by their numbers.** A `-dev` build or a test build (`-rc.N`) counts as older than the release with
+  the same three numbers: a server on `1.1.0-dev` is told about `1.1.0`, not about `1.0.0`.
+- **Turning it off.** Game Settings, Updates, **Check for updates** (`update_check`): Yes, the default, or No. With No,
+  the game makes no connection for it at all, and the Grotto and Game Settings say the check is off. On a server that
+  allows no outgoing connections, every check fails at the connect stage: turn it off there.
+- **A fork's releases.** A fork that publishes its own releases on GitHub names its repository with `UPDATE_CHECK_URL`
+  in the configuration file (section 4), in GitHub's form: https://HOST/repos/OWNER/REPO/releases/latest, always
+  HTTPS, with no user, query or fragment. A server whose certificate comes from a private CA needs that CA in
+  `UPDATE_CHECK_CAFILE`: the absolute path of a CA certificate file (PEM) that PHP can read, then the only CA trusted.
+  The notice then links that repository's release pages and host guide. Values that cannot be used make every check
+  fail at the configuration stage, before anything connects, and Game Settings says which rule.
 
 ## 10. Backups and restore
 
@@ -714,6 +762,8 @@ and statistics behind the panel login, as for the setup token.
   | `Resurrection: <page> failed: <class> at <file>:<line>` | A page caught a failure and told the player that nothing was changed (a 5xx): report it with the file and line |
   | `Mail notification failed after game mail commit.` | The mail transport refused a new-mail notice (section 11); the game mail itself was delivered |
   | `Resurrection: SMTP mail was not sent: the <stage> stage failed (reply <code>): <reason>.` | An SMTP send failed and nothing was sent (section 11). The stage is `config` (the configuration file's mail lines cannot be used: the reason says which rule), `connect`, `TLS` (the certificate is not trusted, does not name the host, or the handshake failed), `auth` (the login was refused) or `send` (the server refused the sender, the recipient or the message). The code is the server's three-digit reply, or `none`. The line never holds the password, the message or a link |
+  | `Resurrection: the update check failed at the <stage> stage: <reason>.` | Daily maintenance's update check failed (section 9, "The update check"); the next one is a day later. The stage is `config` (the configuration file's `UPDATE_CHECK_URL` or `UPDATE_CHECK_CAFILE` cannot be used: the reason says which rule), `connect`, `TLS` (the certificate is not trusted, does not name the host, or the handshake failed or ran out of time), `response` (not HTTP 200, not JSON, more than 64 KB, cut short or out of time) or `version` (the tag is not `vMAJOR.MINOR.PATCH`, the page is elsewhere, or it is a draft or a pre-release). The line holds nothing the server sent but its HTTP status code |
+  | `Resurrection: the update check stopped at <file>:<line>.` | Something other than a failed check stopped the update check, such as the database refusing to store its result. Daily maintenance itself had finished and is recorded. Report it with the file and line |
   | `Character expiration failed for one account; it was left unchanged.` | Maintenance could not delete one expired character; it tries again next time |
   | `Runtime error in <file>:<line>` (inside a PHP "Uncaught" line) | A fault in the game or a module: report it with the file and line |
 

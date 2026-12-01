@@ -171,6 +171,11 @@ Account mail (S11; Phase 6 task 13a, `docs/PHASE6-TASK12-ACCOUNT-MAIL-DESIGN-202
 - Never weaken a correct production guard to make a test pass. When a test hits a real 409 or rejection, check the fixture first. Past failures came from fixtures in invalid states, not from bad guards.
 - PHPUnit runs the files in name order on an empty database, and `FreshInstallTest` installs it. A PHPUnit test that
   needs the installed database must sort after `FreshInstallTest` (the account mail tests are `Mail*Test` for that).
+- Tests and CI never ask GitHub or any other outside host (maintenance task 7's update check). `FreshInstallTest`
+  checks that the fresh install has the check on and turns it off for the rest of the suite; a test that installs a
+  fresh game and then runs daily maintenance turns it off first (`test_web_ops_http.py`); a test that runs a check
+  names its own local HTTPS server and CA in the configuration file (`UPDATE_CHECK_URL`, `UPDATE_CHECK_CAFILE`), as
+  `UpdateCheckTest` and `test_update_check_http.py` do.
 - The LoGD game day rolls over every 24/`daysperday` hours: with the default 4 and the installer's midnight epoch, at 00:00, 06:00, 12:00 and 18:00 UTC. The web test harness pins the clock (`game_epoch`) when each shard starts, so a shard has a full game day of headroom. Tests that exercise New Day or rollover move the clock explicitly and restore it. Long-running tests must read the authoritative day from the application, not cache it.
 - Keep failed CI runs on record. Never present a superseded run as acceptance.
 - No test may skip in CI. A check that needs a tool CI lacks is a local script check, recorded in the evidence doc

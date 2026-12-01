@@ -321,4 +321,10 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   (2026-12-01).
 - [MAINT6-20261201.md](MAINT6-20261201.md): maintenance task 6, SMTP mail: the client and its rules, the configuration
   file's keys, the one send function and the log line; the petition FAQ text and the staff's Contributor Points page;
-  the tests and what was found but not changed; maintenance task 5's acceptance recorded (2026-12-01).
+  the tests and what was found but not changed; maintenance task 5's acceptance recorded (2026-12-01); with its
+  acceptance (attempt 2, after the one-time rerun of the failed jobs Jim approved) and Jim's decision on the update
+  check, recorded in maintenance task 7 (2026-12-01).
+- [MAINT7-20261201.md](MAINT7-20261201.md): maintenance task 7, the update check: what daily maintenance asks and
+  sends, how the answer is checked, the notice in the Grotto and Game Settings, the setting and upgrade step 0007, the
+  tests with their local HTTPS server, the refreshed shard times and what was found but not changed; maintenance task
+  6's acceptance recorded (2026-12-01).

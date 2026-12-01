@@ -179,6 +179,11 @@ if (file_exists($resurrection_config)){
 		'SMTP_PORT' => $SMTP_PORT ?? null, 'SMTP_SECURITY' => $SMTP_SECURITY ?? null, 'SMTP_USER' => $SMTP_USER ?? null,
 		'SMTP_PASS' => $SMTP_PASS ?? null, 'SMTP_CAFILE' => $SMTP_CAFILE ?? null]);
 	unset($MAIL_TRANSPORT, $SMTP_HOST, $SMTP_PORT, $SMTP_SECURITY, $SMTP_USER, $SMTP_PASS, $SMTP_CAFILE);
+	// The update check (maintenance task 7): the file may name another endpoint and a CA file, for a fork or the tests.
+	// Only daily maintenance connects (lib/update_check.php); a page only reads what the last check stored.
+	require_once __DIR__ . '/src/Update/ReleaseSource.php';
+	\Resurrection\Update\ReleaseSource::configure(['UPDATE_CHECK_URL' => $UPDATE_CHECK_URL ?? null, 'UPDATE_CHECK_CAFILE' => $UPDATE_CHECK_CAFILE ?? null]);
+	unset($UPDATE_CHECK_URL, $UPDATE_CHECK_CAFILE);
 }else{
 	if (!defined("IS_INSTALLER")){
 	 	if (!defined("DB_NODB")) define("DB_NODB",true);

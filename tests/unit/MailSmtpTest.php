@@ -273,10 +273,11 @@ final class MailSmtpTest extends TestCase
     }
 
     /**
-     * The SMTP client is the game's one outgoing connection, and it stays the only one: every call in shipped PHP of a
-     * function that opens a network connection (or a listener), wherever it is.
+     * The SMTP client and the update check (maintenance task 7, src/Update/ReleaseClient.php) are the game's two outgoing
+     * connections, and they stay the only ones: every call in shipped PHP of a function that opens a network connection
+     * (or a listener), wherever it is.
      */
-    public function testTheSmtpClientIsTheGamesOnlyNetworkConnection(): void
+    public function testTheSmtpClientAndTheUpdateCheckAreTheGamesOnlyNetworkConnections(): void
     {
         $network = ['fsockopen', 'pfsockopen', 'stream_socket_client', 'stream_socket_server', 'socket_create', 'socket_create_listen', 'socket_connect',
             'curl_init', 'curl_exec', 'curl_multi_exec', 'ftp_connect', 'ftp_ssl_connect', 'imap_open', 'ldap_connect', 'get_headers', 'dns_get_record',
@@ -298,8 +299,10 @@ final class MailSmtpTest extends TestCase
         }
         self::assertGreaterThan(300, $files);
         ksort($calls);
-        // The game's one mail() call (MailMessageTest) and the SMTP client's one connection; nothing else.
-        self::assertSame(['lib/systemmail.php: mail' => 1, 'src/Mail/SmtpClient.php: stream_socket_client' => 1], $calls);
+        // The game's one mail() call (MailMessageTest), the SMTP client's one connection and the update check's one
+        // connection (only daily maintenance makes it: UpdateCheckTest); nothing else.
+        self::assertSame(['lib/systemmail.php: mail' => 1, 'src/Mail/SmtpClient.php: stream_socket_client' => 1,
+            'src/Update/ReleaseClient.php: stream_socket_client' => 1], $calls);
     }
 
     public function testWithoutSmtpMailIsCalledExactlyAsBefore(): void

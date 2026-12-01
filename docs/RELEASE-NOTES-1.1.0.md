@@ -9,6 +9,25 @@ and the release itself. Each change is recorded in full in `docs/CHANGES-FROM-1.
 
 ## What changed since 1.0.0
 
+### The update check (maintenance task 7)
+
+- **The game tells its administrators when a newer release is out.** Once a day, daily maintenance asks the project's
+  GitHub releases for the latest full release. When it is newer than the running version, staff who can edit the
+  game's settings see "Resurrection X.Y.Z is available. This server runs A.B.C." at the top of the Grotto and of Game
+  Settings, with links to that release's notes and to the host guide's upgrade steps as they read in that release.
+  Players never see it. Test builds (pre-releases) are never announced, and a `-dev` or test build counts as older
+  than its release: a server on `1.1.0-dev` is told about `1.1.0`.
+- **It is a notice only.** The game never downloads or installs anything; upgrading stays the host guide's section 9,
+  done by hand.
+- **On by default, and a host can turn it off:** Game Settings, Updates, "Check for updates". Off, the game makes no
+  connection for it at all, and the Grotto and Game Settings say the check is off.
+- **What it sends:** one HTTPS request a day, to GitHub's API, with a User-Agent naming Resurrection and its version,
+  and nothing else about the server. The certificate and the host name are always checked, the whole check takes at
+  most 10 seconds, and no page a player or a staff member opens ever connects: only daily maintenance does.
+- **Game Settings shows the last check:** its time and outcome, and when it failed, the stage it stopped at
+  (configuration, connect, TLS, response or version) and why. A failed check also writes one line to the PHP error log,
+  and the next check is a day later.
+
 ### SMTP mail, the petition FAQ and the staff's points page (maintenance task 6)
 
 - **The game can send its mail through an SMTP server.** Until now it sent every mail with PHP's `mail()`, which on
@@ -93,17 +112,23 @@ and the release itself. Each change is recorded in full in `docs/CHANGES-FROM-1.
 
 ### For hosts
 
+- **The update check is on after the upgrade** (the host guide, section 9, "The update check"). It needs daily
+  maintenance (section 7) and PHP's `openssl` extension, and it makes one HTTPS request a day to `api.github.com`. On a
+  server that allows no outgoing connections every check fails at the connect stage: turn it off in Game Settings,
+  Updates. A fork that publishes its own releases can name its repository in the configuration file
+  (`UPDATE_CHECK_URL`, and `UPDATE_CHECK_CAFILE` for a private CA).
 - **SMTP mail is a choice in the configuration file** (the host guide, section 11): `MAIL_TRANSPORT`, `SMTP_HOST`,
   `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS` and the optional `SMTP_CAFILE`. Nothing in the database
   changes, and no upgrade step is needed. TLS needs PHP's `openssl` extension. After any change, send a new test mail
   from Game Settings and confirm it: account mail stays on when the transport changes.
-- **The upgrade from `1.0.0` runs three steps,** `0004-anonymous-form-secret`, `0005-abuse-limits` and
-  `0006-plain-login-banner`. The first makes the install's secret for the visitors' form tokens: 32 random bytes, in
-  the setting `anon_form_secret`. It is not in Game Settings, and the game never shows or logs it. The second adds the
-  five limit settings with their defaults (`signup_hourly`, `comment_post_limit`, `comment_post_window`,
-  `mail_send_limit`, `mail_send_window`) and an index on the mail table by sender; a value already stored is kept. The
-  third stores the new login banner only where the stored one is still 1.1.2's default, exactly; a banner you wrote
-  is kept. A fresh install makes its own.
+- **The upgrade from `1.0.0` runs four steps,** `0004-anonymous-form-secret`, `0005-abuse-limits`,
+  `0006-plain-login-banner` and `0007-update-check`. The first makes the install's secret for the visitors' form
+  tokens: 32 random bytes, in the setting `anon_form_secret`. It is not in Game Settings, and the game never shows or
+  logs it. The second adds the five limit settings with their defaults (`signup_hourly`, `comment_post_limit`,
+  `comment_post_window`, `mail_send_limit`, `mail_send_window`) and an index on the mail table by sender; a value
+  already stored is kept. The third stores the new login banner only where the stored one is still 1.1.2's default,
+  exactly; a banner you wrote is kept. The fourth adds the setting `update_check`, on; a value already stored is kept.
+  A fresh install makes its own.
 - **What deleting a character removes** is in the host guide, section 7: what is deleted, what is kept without the
   player, and what is kept as it is. Copies outside the database (backups, the web server's logs, the session folder)
   are yours to handle.
@@ -119,10 +144,10 @@ into a new folder beside the old one, then run `php scripts/upgrade.php --dry-ru
 `php scripts/upgrade.php --backup-confirmed`, or the upgrade on `setup.php` with a new token file. Until the steps are
 done, the game shows "Upgrade Needed".
 
-- **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** three steps run, in order: `0004-anonymous-form-secret`,
-  `0005-abuse-limits` and `0006-plain-login-banner`.
-- **From `1.0.0-rc.1`:** five steps run, in order: `0002-signin-limits`, `0003-utf8-seed-text`,
-  `0004-anonymous-form-secret`, `0005-abuse-limits` and `0006-plain-login-banner`.
+- **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** four steps run, in order: `0004-anonymous-form-secret`,
+  `0005-abuse-limits`, `0006-plain-login-banner` and `0007-update-check`.
+- **From `1.0.0-rc.1`:** six steps run, in order: `0002-signin-limits`, `0003-utf8-seed-text`,
+  `0004-anonymous-form-secret`, `0005-abuse-limits`, `0006-plain-login-banner` and `0007-update-check`.
 
 ## Known issues
 
@@ -147,8 +172,8 @@ New in this release:
   LiteSpeed, such as Apache's mod_php), the forgot-password page sends its mail before it answers and holds every
   answer to 1.5 seconds. An SMTP send slower than that makes the answer slower when an account matched. With PHP-FPM or
   LiteSpeed the page answers first, as before.
-- **The SMTP server's name lookup is not bounded by the time limits;** the connection, the TLS handshake and the
-  conversation are.
+- **The name lookups for the SMTP server and for the update check's host are not bounded by their time limits;** the
+  connection, the TLS handshake and the conversation are.
 - **A visitor's form token is bound to the visit's cookie, not to a session.** A site that can set cookies for the
   game's domain, such as another site on a sibling subdomain, could plant a form cookie it holds a token for, as it
   could plant a session cookie before. Host the game on a domain no other site shares.
