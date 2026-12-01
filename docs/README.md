@@ -317,4 +317,8 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
 - [MAINT5-20261201.md](MAINT5-20261201.md): maintenance task 5, data and text fixes: what deleting a character now
   deletes, anonymizes and keeps, table by table; the page-only cleanups run by daily maintenance; the Hunter's Lodge
   text; ban reasons shown as text; the plain login banner and upgrade step 0006; the tests and what was found but not
-  changed (2026-12-01).
+  changed (2026-12-01); with its acceptance and Jim's decisions of 2026-12-01, recorded in maintenance task 6
+  (2026-12-01).
+- [MAINT6-20261201.md](MAINT6-20261201.md): maintenance task 6, SMTP mail: the client and its rules, the configuration
+  file's keys, the one send function and the log line; the petition FAQ text and the staff's Contributor Points page;
+  the tests and what was found but not changed; maintenance task 5's acceptance recorded (2026-12-01).

@@ -8,6 +8,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  */
 require_once __DIR__ . '/account_mail.php';
 require_once __DIR__ . '/player_mutation.php';
+require_once __DIR__ . '/../src/Mail/MailTransport.php';
 
 /** The action tokens' context: the account acting and the state the page showed (the switch and the staff switch). */
 function resurrection_account_mail_admin_context(int $acctid, bool $switch, bool $staff): string {
@@ -69,7 +70,8 @@ function resurrection_account_mail_admin_render(int $acctid, string $notice = ''
     $own = (string)($rows[0]['emailaddress'] ?? '');
     rawoutput('<dl class="rz-webcron-status">');
     rawoutput('<dt>Account mail</dt><dd>' . $h($state) . '</dd>');
-    rawoutput('<dt>Mail transport</dt><dd>PHP mail() (the server\'s own mail program)</dd>');
+    // Maintenance task 6: the transport the configuration file names, read-only here (changed only in that file).
+    rawoutput('<dt>Mail transport</dt><dd>' . $h(\Resurrection\Mail\MailTransport::describe()) . '</dd>');
     rawoutput('<dt>Server URL</dt><dd>' . $h($status['serverurl'] === '' ? 'not set' : $status['serverurl']) . ' (' . ($status['base'] !== null ? 'usable for account mail' : 'not usable: it must be a valid https:// address') . ')</dd>');
     rawoutput('<dt>Sender (Admin Email)</dt><dd>' . $h($status['sender'] === '' ? 'not set' : $status['sender']) . ' (' . (in_array('sender', $status['blockers'], true) ? 'not usable' : 'usable') . ')</dd>');
     rawoutput('<dt>Your address</dt><dd>' . $h(resurrection_mail_address_valid($own) ? $own : 'none: add one in Preferences') . '</dd>');
@@ -99,6 +101,6 @@ function resurrection_account_mail_admin_render(int $acctid, string $notice = ''
     elseif ($status['blockers'] === []) $form('accountmail_on', 'Turn account mail on');
     $form($staff ? 'accountmail_staff_off' : 'accountmail_staff_on', $staff ? 'Exclude staff accounts from recovery' : 'Allow staff accounts to recover');
     rawoutput('</div>');
-    rawoutput('<p>A confirmed test mail proves that the server\'s mail program accepted a message from this sender, that it reached one real inbox, and that its link reached this game over HTTPS. It does not prove that mail reaches every provider or keeps working: the counts above show refusals, and the game log has a line for each.</p>');
+    rawoutput('<p>A confirmed test mail proves that the mail transport accepted a message from this sender, that it reached one real inbox, and that its link reached this game over HTTPS. It does not prove that mail reaches every provider or keeps working: the counts above show refusals, and the game log has a line for each.</p>');
     rawoutput('</section>');
 }

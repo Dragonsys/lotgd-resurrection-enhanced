@@ -10434,6 +10434,70 @@ function MODULE_run() {
             if player is not None:
                 q('DELETE FROM module_userprefs WHERE userid=?',[player]); q('DELETE FROM accounts_output WHERE acctid=?',[player]); q('DELETE FROM accounts WHERE acctid=?',[player])
 
+    def test_petition_faq_and_staff_points_page_name_no_money_http(self):
+        """Maintenance task 6: 1.1.2's petition FAQ answered "How do I increase my level?" with "Send us money" and "see
+        PayPal link", and two more answers with "Send money", though this game takes no payment; they are plain jokes now.
+        The staff's points page, 1.1.2's "Donator's Page" with its "Add Donation Points" form, is "Contributor Points", as
+        the Hunter's Lodge names the points (maintenance task 5). How points work is unchanged: a staff member with the
+        donations flag reaches the page from the Grotto, finds a player and adds points, and the player has them."""
+        q=self.query; password='Synthetic administrator password'; player=staff=None
+        def plain(page):
+            for word in ['money','paypal','donat','wallet']: self.assertNotIn(word,self._shown(page).lower())
+        try:
+            player=int(self._security_target('M6PointsPlayer')); staff=int(self._security_target('M6PointsStaff'))
+            self._player_ready(player); self._player_ready(staff,32)
+            q('UPDATE accounts SET donation=10,donationspent=0 WHERE acctid=?',[player])
+            b=self._browser(); b.login('M6PointsStaff',password)
+            # The FAQ, from the petition page's link, and each of its three pages.
+            status,path,petition=b.get('petition.php'); self.assertEqual(200,status,petition[:1500])
+            status,path,faq=b.follow(petition,'petition.php?op=faq',exact=True); self.assertEqual(200,status,faq[:1500]); plain(faq)
+            def quoting(path):
+                """faq3's own question text quotes two PHP warnings of 1.1.2's day ("Warning: mysql_pconnect(): ..."), which
+                the client's check for PHP's diagnostics would take for one; PHP's own diagnostics on the page still fail."""
+                class NoRedirect(urllib.request.HTTPRedirectHandler):
+                    def redirect_request(self, *args): return None
+                opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(b.cookiejar),NoRedirect)
+                try: response=opener.open(f'http://127.0.0.1:{self.port}/'+path,timeout=20)
+                except urllib.error.HTTPError as error: response=error
+                body=response.read().decode('utf-8',errors='replace')
+                quoted=['Warning: mysql_pconnect(): Lost connection to MySQL server during query','Warning: mysql_error(): supplied argument is not a valid MySQL-Link resource']
+                for text in quoted: self.assertEqual(1,body.count(text),body[:2000])
+                rest=body
+                for text in quoted: rest=rest.replace(text,'')
+                self.assertNotRegex(rest,r'(?i)(fatal error|warning:|deprecated:|notice:)',body[:2000])
+                return response.status,path,body
+            for n in (1,2,3):
+                link=[link for link in b.links(faq) if re.fullmatch(re.escape(f'petition.php?op=faq{n}')+r'(?:[?&]c=[0-9a-z-]+)?',link)]
+                self.assertTrue(link,faq[-3000:])
+                status,path,page=b.get(link[0]) if n<3 else quoting(link[0]); self.assertEqual(200,status,page[:1500]); plain(page)
+                if n==1:
+                    shown=self._shown(page)
+                    for line in ['3. How do I increase my level? Ask nicely.',"No, asking won't do it - you increase your experience by fighting creatures in the forest.",
+                                 'There is no shortcut: every level is earned in the forest.','5. I used up all my turns. How do I get more? Wish really hard.',
+                                 "No, that won't work either.","8. Something's gone wrong!!! How do I let you know? Shout really loudly. Better yet, send a petition."]:
+                        self.assertIn(line,shown)
+            # The staff page, from the Grotto.
+            status,path,village=b.get('village.php'); self.assertEqual((200,'village.php'),(status,path),village[:1500])
+            status,path,grotto=b.follow(village,'superuser.php'); self.assertEqual(200,status,grotto[:1500])
+            self.assertIn('Contributor Points',self._shown(grotto)); plain(grotto)
+            status,path,points=b.follow(grotto,'donators.php',exact=True); self.assertEqual(200,status,points[:1500]); plain(points)
+            self.assertIn('<title>Contributor Points',points)
+            self.assertIn('Add Contributor Points:',self._shown(points))
+            # Adding points: the search form, then the match's button.
+            search='donators.php?op=add1&ret='
+            fields={**dict(self._user_editor_form(points,search)),'name':'M6PointsPlayer','amt':'25','reason':'Helped test the game'}
+            status,path,found=b.post(search,fields); self.assertEqual(200,status,found[:1500]); plain(found)
+            self.assertIn('Confirm the addition of 25 points to:',self._shown(found))
+            add=f'donators.php?op=add2&id={player}'
+            status,path,done=b.post(add,dict(self._user_editor_form(found,add))); self.assertEqual(200,status,done[:1500]); plain(done)
+            self.assertIn('25 contributor points added to',self._shown(done)); self.assertIn('reason: Helped test the game',self._shown(done))
+            self.assertEqual(('35','0'),tuple(str(v) for v in q('SELECT donation,donationspent FROM accounts WHERE acctid=?',[player])[0].values()))
+        finally:
+            for who in [player,staff]:
+                if who is None: continue
+                q('DELETE FROM mail WHERE msgto=?',[who]); q("DELETE FROM debuglog WHERE actor=? OR target=?",[who,who])
+                q('DELETE FROM accounts_output WHERE acctid=?',[who]); q('DELETE FROM accounts WHERE acctid=?',[who])
+
     def test_a_ban_reason_with_markup_shows_as_text_http(self):
         """Maintenance task 5 (Jim's decision J5): 1.1.2 put the staff-written ban reason into the banned visitor's message
         raw, and the sign-in page shows that message as HTML, so markup in a reason ran there. A staff member bans a player

@@ -247,6 +247,16 @@ sends with `systemmail()` is never refused by that limit, but unless it is the g
 for the player whose request sent it. Either way, what your module posts or sends for a player uses up that player's
 allowance.
 
+**Email** (maintenance task 6). A module that sends an email sends it through `resurrection_send_email()`
+(`lib/systemmail.php`), the game's one send function, which `systemmail()` uses for a player's new-mail notice. It
+checks both addresses and the subject, sets the fixed headers and sends through the transport the host chose in the
+configuration file: PHP's `mail()` or SMTP. Never call `mail()` yourself or open a connection of your own: such mail
+would skip the host's transport and the address checks, and `tests/unit/MailMessageTest.php::testNoPlayerValueInHeaders`
+and `tests/unit/MailSmtpTest.php::testTheSmtpClientIsTheGamesOnlyNetworkConnection` fail on it. The function returns
+true only when the transport accepted the message; mail is best effort, so treat false as "not sent" and go on, and the
+PHP error log says why. Build a link in a mail only from `resurrection_server_url()`, never from the request, and never
+put a secret in a mail.
+
 **How a module refuses.** Never answer a player with a bare status and text (a status code set, then an exit with a
 line of text): the page has no frame and no link, so the player is stuck (Jim's rc.2 to rc.4 server tests found three
 such dead ends). Refuse with `resurrection_refuse_page()`, or, for an expired or repeated form, let

@@ -172,6 +172,13 @@ if (file_exists($resurrection_config)){
 		require_once("lib/config_failure.php");
 		resurrection_config_failure($resurrection_config, 'broken');
 	}
+	// The mail transport (maintenance task 6): the file's MAIL_TRANSPORT and SMTP_* values go to the transport, which
+	// keeps them for this request, and the variables are dropped here, so the SMTP password is never a global.
+	require_once __DIR__ . '/src/Mail/MailTransport.php';
+	\Resurrection\Mail\MailTransport::configure(['MAIL_TRANSPORT' => $MAIL_TRANSPORT ?? null, 'SMTP_HOST' => $SMTP_HOST ?? null,
+		'SMTP_PORT' => $SMTP_PORT ?? null, 'SMTP_SECURITY' => $SMTP_SECURITY ?? null, 'SMTP_USER' => $SMTP_USER ?? null,
+		'SMTP_PASS' => $SMTP_PASS ?? null, 'SMTP_CAFILE' => $SMTP_CAFILE ?? null]);
+	unset($MAIL_TRANSPORT, $SMTP_HOST, $SMTP_PORT, $SMTP_SECURITY, $SMTP_USER, $SMTP_PASS, $SMTP_CAFILE);
 }else{
 	if (!defined("IS_INSTALLER")){
 	 	if (!defined("DB_NODB")) define("DB_NODB",true);

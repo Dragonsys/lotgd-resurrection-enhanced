@@ -31,7 +31,7 @@ EVERY_HOOK = '### Every hook that fires'
 NOT_GAME = {'vendor', 'tests', 'lab', '.git', '.phpstan-cache', '.phpunit.cache', '.local-play', 'var'}
 # PHP's own constants and functions the guide names.
 PHP_CONSTANTS = {'PHP_SAPI'}
-PHP_FUNCTIONS = {'htmlspecialchars'}
+PHP_FUNCTIONS = {'htmlspecialchars', 'mail'}
 # Language constructs a call pattern also matches in the examples.
 CONSTRUCTS = {'array', 'isset', 'empty', 'exit', 'die', 'list', 'echo', 'print', 'if', 'elseif', 'while', 'for',
               'foreach', 'switch', 'match', 'function', 'fn', 'use', 'return', 'unset', 'catch', 'require_once', 'include'}

@@ -11,10 +11,11 @@ This guide is for a web server. To play on your own computer, or to work on the 
 `docs/MODERN-INSTALLATION.md` in the repository instead: it runs the game locally with Docker and describes the
 install and upgrade commands in more depth.
 
-**Known limitations of a hosted game.** The game sends mail only through PHP's `mail()`: there is no SMTP
-setting, so the server needs a working mail program. Mail is best effort. Password recovery by email, email
-verification and confirmed address changes work only while account mail is on, and account mail turns on only after
-the game has proved its mail arrives (section 11); until then an administrator resets passwords in the user editor.
+**Known limitations of a hosted game.** The game sends mail through PHP's `mail()`, which needs a working mail
+program on the server, or through one SMTP server that you name in the configuration file (section 11). Mail is best
+effort. Password recovery by email, email verification and confirmed address changes work only while account mail is
+on, and account mail turns on only after the game has proved its mail arrives (section 11); until then an
+administrator resets passwords in the user editor.
 
 **Public hosting is yours to decide.** Resurrection is a showcase project, released at `1.0.0`, with `1.1.0` to
 follow. The project's public hosting gates that the code does not meet belong to whoever runs a public server: abuse
@@ -225,6 +226,10 @@ its configuration" (status 503) and says which file and why:
 
 The same reason goes to the PHP error log once. Nothing from the file is ever shown or logged. A file that does not
 exist is not this page: the game shows "The game has not yet been installed".
+
+**Mail settings.** The same file holds the mail transport's settings when you send through SMTP (section 11): its
+password sits beside the database's, protected by the same owner and mode. The game reads them on every page; nothing
+about them is stored in the database.
 
 ## 5. Install
 
@@ -538,11 +543,18 @@ newer version shows "Game Unavailable" in an older one.
 
 ## 11. Mail
 
-The game sends mail through PHP's `mail()`: new in-game mail for players who asked for it, petition notices to the
-admin address (when `emailpetitions` is on), warnings before an inactive character expires, and account mail (below).
-`mail()` needs a mail transport on the server (most hosts have one; `sendmail_path` in PHP's settings points to it) and
-a real `gameadminemail` as the sender. Mail from a server address that does not match the site's domain often lands in
-spam. There is no SMTP setting.
+The game sends mail: new in-game mail for players who asked for it, petition notices to the admin address (when
+`emailpetitions` is on), warnings before an inactive character expires, and account mail (below). It sends through one
+of two transports, which the configuration file chooses (section 4):
+
+- **PHP's `mail()`,** the default, as in every version before. It needs a mail transport on the server (most hosts have
+  one; `sendmail_path` in PHP's settings points to it). On many hosts that mail lands in spam or never leaves the server.
+- **SMTP:** one mail server you name, such as your mail provider's or your domain's own, over TLS, usually with a
+  login. Mail that arrives is what sign-up confirmation and password recovery need, so a public game should use it.
+
+Either way the sender is Game Settings' **Admin Email** (`gameadminemail`): a real address on the site's own domain,
+and with SMTP an address that the SMTP login may send from. Mail from an address that does not match the site's domain
+often lands in spam.
 
 Mail is best effort. When a message cannot be handed to the transport, the game goes on:
 
@@ -550,6 +562,77 @@ Mail is best effort. When a message cannot be handed to the transport, the game 
 - A petition is still filed; the game log (Grotto, Game Log, petition) says its email notice could not be sent.
 - An expiration warning that could not be sent is tried again at the next maintenance; the game log (char expiration)
   counts them.
+- With SMTP, each message that was not sent also writes one line to the PHP error log, saying which stage failed
+  (section 12).
+
+### SMTP
+
+Add these lines to the configuration file, beside the database settings (section 4: the file `LOGD_DBCONNECT` names,
+or `dbconnect.php`). This example sends through a provider's server with STARTTLS on port 587:
+
+```php
+$MAIL_TRANSPORT = 'smtp';
+$SMTP_HOST = 'smtp.example.org';
+$SMTP_PORT = 587;
+$SMTP_SECURITY = 'starttls';
+$SMTP_USER = 'game@example.org';
+$SMTP_PASS = 'the password your mail provider gave you';
+```
+
+| Key | Value |
+|---|---|
+| `MAIL_TRANSPORT` | `smtp` to send through SMTP. `mail`, empty or left out: PHP's `mail()`, as before |
+| `SMTP_HOST` | The mail server's host name, or its IP address |
+| `SMTP_PORT` | Its port. Empty or left out: 587 for `starttls`, 465 for `tls`, 25 for `none` |
+| `SMTP_SECURITY` | `starttls`: the connection starts plain and turns to TLS before anything else is sent (usually port 587). `tls`: TLS from the start (usually port 465). `none`: only to a relay on this machine (below) |
+| `SMTP_USER`, `SMTP_PASS` | The login, both set or both left out, at most 255 bytes each. Sent with AUTH PLAIN, or AUTH LOGIN when the server offers only that, and only over TLS |
+| `SMTP_CAFILE` | Optional: the absolute path of a CA certificate file (PEM) that PHP can read. When set, it is the only CA trusted. Left out, the system's CAs are trusted |
+
+**Certificates are always checked.** With TLS, the game checks the server's certificate and that it was issued for
+`SMTP_HOST`, on every connection; there is no setting that turns this off. A server whose certificate comes from a
+private CA needs that CA in `SMTP_CAFILE`. Name the server as its certificate does: a certificate for a host name does
+not cover the server's IP address. TLS needs PHP's `openssl` extension, which most builds have; without it every
+message fails at the config stage.
+
+**A relay on this machine.** If the server runs its own mail relay (for example Postfix, sending on for you), the game
+can hand it mail without TLS:
+
+```php
+$MAIL_TRANSPORT = 'smtp';
+$SMTP_HOST = '127.0.0.1';
+$SMTP_SECURITY = 'none';
+```
+
+A connection without TLS goes only to `127.0.0.1`, `::1` or `localhost`, and never with a login. Another host, or a
+login, is refused before anything connects, with a line in the error log.
+
+**The password.** `SMTP_PASS` is kept only in the configuration file, which its owner and mode protect (section 4). The
+game never shows it in Game Settings, `setup.php` or any other page, never writes it to a log or to the debug output,
+and drops it from the page's variables as soon as the file is read.
+
+**Changing the transport** is an edit to the configuration file: change or remove the lines, and the next page uses
+them. There is nothing to change in Game Settings and nothing to run. Settings that cannot be used (a value the table
+above does not allow, a login without its password, a plain connection to another host) do not fall back to `mail()`:
+every message fails, each with a line in the PHP error log, until the file is fixed, and Game Settings says why.
+
+**Confirm that it works.** In Game Settings, Account mail, the **Mail transport** line says where mail goes and how:
+the server, the port, the security and whether a login is used, never the login itself. Press "Send a test mail to my
+address" (step 2 below). "The test mail was handed to the mail transport." means the SMTP server accepted it: open it,
+and press Confirm on the page its link shows. "The mail transport refused the test mail." means it did not: the PHP
+error log's line says which stage failed (section 12). Changing the transport does not turn account mail off, so send
+a new test mail after every change to these lines.
+
+**Time limits.** A message waits at most 10 seconds for the server to connect, finish the TLS handshake when it starts
+with one, and greet, and at most 30 seconds in all. All the messages one page sends share those 30 seconds, and a
+failure to connect, to finish TLS or to log in, or a server that runs out of time, stops the rest of that page's mail,
+so a dead server costs a page one wait, not one per message. (The system's name lookup for `SMTP_HOST` is not bounded
+by these limits.) A page that sends mail waits for it, so a slow server makes it slow; the sign-up page and the notices
+after a password reset send their mail after the page. Web maintenance (`webcron.php`) is a page too: the expiration
+warnings it could not send in its 30 seconds are tried again at the next maintenance, while `cron.php` gives each
+message its own 30 seconds. The forgot-password page answers before its mail where the server can finish a response
+early (PHP-FPM, LiteSpeed). Elsewhere (Apache's mod_php, for one) it sends first and holds every answer to 1.5 seconds,
+so a send that takes longer than that makes the answer slower when an account matched: there, use a server that
+answers quickly, or a relay on this machine.
 
 ### Account mail
 
@@ -565,10 +648,10 @@ To turn it on:
    site's own domain (not the default `postmaster@localhost.com`). Every link in a mail is built from the Server URL,
    never from the request, so a wrong Server URL means dead links. Add an email address to your own administrator
    account in Preferences.
-2. In Game Settings, Account mail, press "Send a test mail to my address". The page says whether the server's mail
-   program accepted it. Open the mail and press Confirm on the page its link shows. If it does not arrive within a few
-   minutes, check the spam folder, then the panel's mail log; on a VPS, point PHP's `sendmail_path` at a working relay
-   client.
+2. In Game Settings, Account mail, press "Send a test mail to my address". The page says whether the mail transport
+   (PHP's `mail()` or the SMTP server) accepted it. Open the mail and press Confirm on the page its link shows. If it
+   does not arrive within a few minutes, check the spam folder, then the panel's mail log; on a VPS, point PHP's
+   `sendmail_path` at a working relay client, or send through SMTP (above).
 3. Press "Turn account mail on". The section lists anything still missing. Changing the Server URL or Admin Email
    later takes account mail out of effect until a new test mail is confirmed for them; turning it off is always
    allowed.
@@ -629,7 +712,8 @@ and statistics behind the panel login, as for the setup token.
   | `Resurrection: web upgrade failed (...) at ...` | A `setup.php` upgrade part failed; the page said what was applied |
   | `Resurrection: web maintenance failed at ...` | A web maintenance run failed; Game Settings' status line says failed |
   | `Resurrection: <page> failed: <class> at <file>:<line>` | A page caught a failure and told the player that nothing was changed (a 5xx): report it with the file and line |
-  | `Mail notification failed after game mail commit.` | `mail()` refused a message (section 11) |
+  | `Mail notification failed after game mail commit.` | The mail transport refused a new-mail notice (section 11); the game mail itself was delivered |
+  | `Resurrection: SMTP mail was not sent: the <stage> stage failed (reply <code>): <reason>.` | An SMTP send failed and nothing was sent (section 11). The stage is `config` (the configuration file's mail lines cannot be used: the reason says which rule), `connect`, `TLS` (the certificate is not trusted, does not name the host, or the handshake failed), `auth` (the login was refused) or `send` (the server refused the sender, the recipient or the message). The code is the server's three-digit reply, or `none`. The line never holds the password, the message or a link |
   | `Character expiration failed for one account; it was left unchanged.` | Maintenance could not delete one expired character; it tries again next time |
   | `Runtime error in <file>:<line>` (inside a PHP "Uncaught" line) | A fault in the game or a module: report it with the file and line |
 

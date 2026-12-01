@@ -9,6 +9,28 @@ and the release itself. Each change is recorded in full in `docs/CHANGES-FROM-1.
 
 ## What changed since 1.0.0
 
+### SMTP mail, the petition FAQ and the staff's points page (maintenance task 6)
+
+- **The game can send its mail through an SMTP server.** Until now it sent every mail with PHP's `mail()`, which on
+  many hosts lands in spam or never leaves the server, and sign-up confirmation and password recovery need mail that
+  arrives. A host can now name one SMTP server in the configuration file, beside the database settings: STARTTLS
+  (usually port 587) or TLS from the start (usually port 465), with a login, or a relay on the same machine without
+  TLS. The server's certificate and host name are always checked, a login is sent only over TLS, and a slow or silent
+  server costs a page at most 30 seconds. The host guide's section 11 shows how, with the test mail in Game Settings to
+  confirm it. `mail()` stays the default: with no SMTP lines in the file, mail goes out exactly as before.
+- **Game Settings shows the mail transport.** The Account mail section's "Mail transport" line says which transport is
+  in use and where it sends, read-only; it never shows the login or the password. Changing it is an edit to the
+  configuration file.
+- **A failed SMTP send is logged.** Mail stays best effort: the game goes on, as before. The PHP error log gets one
+  line for each message that was not sent, naming the stage that failed (config, connect, TLS, auth or send) and the
+  server's reply code, never the password, the message or a link.
+- **The petition FAQ no longer jokes about money.** Its answers "Send us money", "see PayPal link", "Send money" and
+  "put your wallet away" are other jokes now ("Ask nicely.", "Wish really hard.", "Shout really loudly."), and "There is
+  no shortcut: every level is earned in the forest.".
+- **The staff's points page is "Contributor Points".** 1.1.2's "Donator's Page" and its "Add Donation Points" form, and
+  the links to them in the Grotto, the user editor and the petition viewer, now name contributor points, as the Hunter's
+  Lodge does. Adding and spending points works as before.
+
 ### Deleting a character, daily cleanups, the Lodge, ban reasons and the login banner (maintenance task 5)
 
 - **Deleting a character takes its records with it.** Whether the player deletes it, an administrator deletes it or it
@@ -71,6 +93,10 @@ and the release itself. Each change is recorded in full in `docs/CHANGES-FROM-1.
 
 ### For hosts
 
+- **SMTP mail is a choice in the configuration file** (the host guide, section 11): `MAIL_TRANSPORT`, `SMTP_HOST`,
+  `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS` and the optional `SMTP_CAFILE`. Nothing in the database
+  changes, and no upgrade step is needed. TLS needs PHP's `openssl` extension. After any change, send a new test mail
+  from Game Settings and confirm it: account mail stays on when the transport changes.
 - **The upgrade from `1.0.0` runs three steps,** `0004-anonymous-form-secret`, `0005-abuse-limits` and
   `0006-plain-login-banner`. The first makes the install's secret for the visitors' form tokens: 32 random bytes, in
   the setting `anon_form_secret`. It is not in Game Settings, and the game never shows or logs it. The second adds the
@@ -100,9 +126,12 @@ done, the game shows "Upgrade Needed".
 
 ## Known issues
 
-Carried from `1.0.0` (its notes, "Known issues"), all still true except three, which maintenance tasks 4 and 5
+Carried from `1.0.0` (its notes, "Known issues"), all still true except four, which maintenance tasks 4 to 6
 changed:
 
+- **Mail is best effort,** but no longer through PHP's `mail()` only: a host can name an SMTP server in the
+  configuration file (maintenance task 6). A message that cannot be handed over is still logged and the game goes on,
+  and until the host turns account mail on there is still no recovery by email.
 - **Abuse controls:** the game now limits sign-ups in every mode, and comments and player mail over time, besides
   sign-in throttling. Anything beyond those, such as a CAPTCHA or limits at the web server, is still the operator's.
 - **Plain refusals:** the new limit refusals in the mail window and for a comment on the MoTD are framed in the window,
@@ -114,6 +143,12 @@ changed:
 
 New in this release:
 
+- **SMTP and the forgot-password page.** Where the server cannot finish a response early (anything but PHP-FPM or
+  LiteSpeed, such as Apache's mod_php), the forgot-password page sends its mail before it answers and holds every
+  answer to 1.5 seconds. An SMTP send slower than that makes the answer slower when an account matched. With PHP-FPM or
+  LiteSpeed the page answers first, as before.
+- **The SMTP server's name lookup is not bounded by the time limits;** the connection, the TLS handshake and the
+  conversation are.
 - **A visitor's form token is bound to the visit's cookie, not to a session.** A site that can set cookies for the
   game's domain, such as another site on a sibling subdomain, could plant a form cookie it holds a token for, as it
   could plant a session cookie before. Host the game on a domain no other site shares.

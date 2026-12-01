@@ -12,7 +12,9 @@ check_su_access(SU_EDIT_DONATIONS);
 
 tlschema("donation");
 
-page_header("Donator's Page");
+// Maintenance task 6: the staff's points page names contributor points, as the Hunter's Lodge does (maintenance task 5);
+// 1.1.2 called it "Donator's Page" and its form "Add Donation Points". How points work is unchanged.
+page_header("Contributor Points");
 require_once("lib/superusernav.php");
 superusernav();
 
@@ -31,23 +33,23 @@ try {
 		if (!mb_check_encoding($value, 'UTF-8')) throw new InvalidArgumentException('Invalid text.');
 		$values[$key] = $value;
 	}
-} catch (InvalidArgumentException $error) { http_response_code(400); exit('Invalid donation request.'); }
+} catch (InvalidArgumentException $error) { http_response_code(400); exit('Invalid contributor points request.'); }
 $return = resurrection_donation_return($ret);
 tlschema("nav");
 addnav("Return whence you came",$return);
 tlschema();
 
-$add = translate_inline("Add Donation");
+$add = translate_inline("Add Points");
 rawoutput("<form action='donators.php?op=add1&ret=".rawurlencode($ret)."' method='POST'>");
 addnav("","donators.php?op=add1&ret=".rawurlencode($ret)."");
 $name = $values['name'];
 $amt = $values['amt'];
 $reason = $values['reason'];
 $txnid = $values['txnid'];
-if ($reason == "") $reason = translate_inline("manual donation entry");
+if ($reason == "") $reason = translate_inline("manual entry");
 
 
-output("`bAdd Donation Points:`b`n");
+output("`bAdd Contributor Points:`b`n");
 resurrection_label_open('donation-name');
 output("Character: ");
 resurrection_label_close();
@@ -66,11 +68,11 @@ if ($txnid>"") output("For transaction: %s`n",$txnid);
 rawoutput("<input type='submit' class='button' value='$add'>");
 rawoutput("</form>");
 
-addnav("Donations");
+addnav("Contributor Points");
 if ($op=="add2"){
 	// 1.1.2 credited on this GET link, with the account ID, points and transaction pasted into SQL.
 	// Only the protected POST form from the search below credits, once.
-	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); exit('Use the donation form.'); }
+	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); exit('Use the contributor points form.'); }
 	$amt = $values['amt'];
 	$reason = $values['reason'];
 	$txnid = $values['txnid'];
@@ -89,12 +91,12 @@ if ($op=="add2"){
 		}
 		// Removing more points than the account holds, or adding past the column's limit, writes nothing.
 		if ($txnid == "" && !resurrection_donation_balance_fits($row, $points)) throw new InvalidArgumentException('Points out of range.');
-	} catch (Throwable $error) { resurrection_admin_failure($error, 'the donator page'); }
+	} catch (Throwable $error) { resurrection_admin_failure($error, 'the contributor points page'); }
 	resurrection_consume_action('donation-add-' . $id, resurrection_donation_context($row, $points, $reason, $txnid, $payment));
 	try {
 		$credit = resurrection_donation_credit($row, $points, $reason, $txnid, $payment);
-	} catch (Throwable $error) { resurrection_admin_failure($error, 'the donator page'); }
-	output("%s donation points added to %s`0, reason: `^%s`0",$amt,$credit['name'],$reason);
+	} catch (Throwable $error) { resurrection_admin_failure($error, 'the contributor points page'); }
+	output("%s contributor points added to %s`0, reason: `^%s`0",$amt,$credit['name'],$reason);
 	// 1.1.2 returned a transaction credit to the payment log, which is removed (payments are disabled).
 	if ($txnid>""){
 		redirect("donators.php");
@@ -130,7 +132,7 @@ if ($op==""){
 }else if ($op=="add1"){
 	try {
 		$rows = resurrection_donation_search($name);
-	} catch (InvalidArgumentException $error) { http_response_code(400); exit('Invalid donation request.'); }
+	} catch (InvalidArgumentException $error) { http_response_code(400); exit('Invalid contributor points request.'); }
 	$points = resurrection_donation_amount($amt);
 	// With a return page, 1.1.2's confirmation links left the transaction out.
 	if ($ret != "") $txnid = "";

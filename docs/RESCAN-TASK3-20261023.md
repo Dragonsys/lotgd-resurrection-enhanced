@@ -549,6 +549,7 @@ are not listed.
 | `referers.php` | `$order` | 1 | server | From the fixed seven-entry sort table, chosen by the checked `sort`. |
 | `referers.php` | `$siteorder` | 1 | server | From the fixed seven-entry sort table, chosen by the checked `sort`. |
 | `referral.php` | `$session['user']['acctid']` | 1 | server | Integer `acctid` of the signed-in account row. |
+| `src/Mail/SmtpClient.php` | `$from` | 1 | not SQL | The SMTP envelope command `MAIL FROM:<...>` written to the mail server (maintenance task 6), not a query: the scan reads its upper-case `FROM` as a clause. The address has passed `resurrection_mail_address_valid()` and the client's own check (no space, control character, `<` or `>`). |
 | `stats.php` | `$row['acctid']` | 1 | server | Integer `acctid` read from the accounts table. |
 | `translatortool.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `untranslated.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
@@ -779,3 +780,13 @@ No request value reaches the SQL text: the account ID, login and name come from 
 the placeholder and the banners are literals in the code, and every one of them is bound. The new daily cleanups
 (`lib/retention.php`) bind their dates and use `db_prefix()` of literal table names, which the test accepts by rule. The
 test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-01 (Maintenance task 6)
+
+Maintenance task 6's SMTP client (`src/Mail/SmtpClient.php`) writes the envelope command `MAIL FROM:<...>` to the mail
+server, and `SqlSweepTest` failed in the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed":
+`src/Mail/SmtpClient.php`, `$from`): the scanner reads the command's upper-case `FROM` as an SQL clause. It is not SQL,
+and nothing in `src/Mail/` runs a query. It is reviewed onto the list with the class "not SQL", as the `Content-Type`
+header's `charset=` and the escaped `id` attribute are, rather than written another way to pass the scan. The
+`RCPT TO:<...>` command is not flagged (`TO` is not one of the scan's clause words). The test and its matching are
+unchanged.

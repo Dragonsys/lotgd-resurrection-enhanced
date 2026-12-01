@@ -287,7 +287,7 @@ if ($op==""){
 	}
 	if ($row['acctid']>0 && $session['user']['superuser'] & SU_EDIT_DONATIONS){
 		addnav("User Ops");
-		addnav("Edit User Donations","donators.php?op=add1&name=".rawurlencode($row['login'])."&ret=".urlencode($_SERVER['REQUEST_URI']));
+		addnav("Edit contributor points","donators.php?op=add1&name=".rawurlencode($row['login'])."&ret=".urlencode($_SERVER['REQUEST_URI']));
 	}
 	$write = translate_inline("Write Mail");
 	// We assume that petitions are handled in default language
