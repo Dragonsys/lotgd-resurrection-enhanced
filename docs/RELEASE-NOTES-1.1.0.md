@@ -7,6 +7,9 @@ gameplay or art. Its version commits are later tasks, which finish this page: th
 and the release itself. Each change is recorded in full in `docs/CHANGES-FROM-1.1.2.md`. Read with the 1.0.0 notes,
 `docs/RELEASE-NOTES-1.0.0.md`: everything there still holds unless this page says otherwise.
 
+The first test build, `1.1.0-rc.1`, was made from this page in maintenance task 9 (2026-12-01), with maintenance tasks
+2 to 7 and before the admin area overhaul: its notes are `docs/RELEASE-NOTES-1.1.0-rc.1.md`.
+
 ## What changed since 1.0.0
 
 ### The update check (maintenance task 7)
@@ -182,3 +185,15 @@ New in this release:
 - **A comment or message deleted since no longer counts** toward its limit.
 - **People who share one network address share its sign-up count:** a school, an office or a carrier's network can
   make 5 accounts an hour among all of them. An administrator can raise the number.
+
+In the staff pages, found by the admin area survey (maintenance task 8a, `docs/MAINT8A-20261201.md`), each placed in a
+step of the admin area overhaul:
+
+- **The moderation page's Ban link carries the comment into the ban form's reason escaped twice** (`&amp;lt;EMB&amp;gt;`
+  for a clan tag `<EMB>`), and a ban saved from that form stores it so; the banned visitor's sign-in page shows it as
+  text. `1.0.0` builds the link and the form the same way (maintenance task 9). The petitions and moderation step.
+- **The bans list opens on bans ending within 2 weeks,** hiding permanent and longer bans. The accounts and bans step.
+- **The companion and mount editors offer villages that only the excluded Cities module provides.** The content
+  editors step.
+- **Some one-way staff actions ask for no confirmation:** deleting a drink, lifting a ban, closing a petition and
+  deactivating a module. Each in its own step.

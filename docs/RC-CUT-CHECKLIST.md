@@ -47,6 +47,13 @@ instead. Sections 2 to 4 follow on Jim's go; task 34 is the first commit after t
 are done: Jim cut `1.0.0` on 2026-11-21 (release cut run 44904200787), recorded in Phase 6 task 34
 (`docs/PHASE6-TASK34-20261121.md`), which also sets `main` to `1.0.1-dev`.
 
+For `1.1.0-rc.1` (Jim's decision of 2026-12-01, in his brief for maintenance task 9: cut `1.1.0-rc.1` now, before the
+admin area overhaul, so that maintenance tasks 2 to 7 get a test on a real server): section 0 is done, section 1 is
+made in maintenance task 9 (`docs/MAINT9-20261201.md`), which also writes `1.1.0-rc.1`'s tag message in section 3 and
+runs the release cut workflow against a stand-in `origin` and a stand-in `gh`. It is a test build, so the workflow
+publishes it as a pre-release, not marked Latest, and the latest release stays `1.0.0`. Sections 2 to 4 follow on
+Jim's go; 1.0.0's records stay as history.
+
 A cut happens only on the maintainer's explicit go (Jim). Every step that tags, publishes or attaches anything waits for
 that go, and a session never does them on its own. The steps are in order; a step that fails stops the cut.
 
@@ -145,12 +152,33 @@ For `1.0.0`:
       still true and carried. They say an rc.5, rc.4, rc.3 or rc.2 database runs no upgrade step and an rc.1 database
       runs 0002 and 0003.
 
+For `1.1.0-rc.1`:
+
+- [x] Jim has said go, naming the version: on 2026-12-01, in his brief for maintenance task 9, "Cut 1.1.0-rc.1 now,
+      before the admin work, so tasks 2 to 7 get a real-server test": the version commit first, then, after CI accepts
+      it, the tag and the GitHub pre-release from the release cut workflow, which the command chat runs on Jim's word
+      (recorded in `ROADMAP.md`, Jim's decisions of 2026-12-01).
+- [x] Every task before the cut is accepted: maintenance task 2 at `5632ba0` (Modern core 46497760172, all 14 jobs;
+      Baseline integrity 46497760379), task 4 at `4cce385` (Modern core 46535991876, all 14 jobs; Baseline integrity
+      46535991949), task 5 at `b32c7e0` (Modern core 46559909918, all 14 jobs; Baseline integrity 46559909802), task 6
+      at `5c3ffc2` (Modern core 46633810392, attempt 2, all 14 jobs; Baseline integrity 46633810368) and task 7 at
+      `73283a4` (Modern core 46684620469, all 14 jobs; Baseline integrity 46684620429), the last recorded in
+      maintenance task 9. Tasks 3 and 8a were read-only, with no commit.
+- [x] The release notes (`docs/RELEASE-NOTES-1.1.0-rc.1.md`, built from the living draft
+      `docs/RELEASE-NOTES-1.1.0.md`) list every open item a host or player can hit, checked in maintenance task 9
+      against `ROADMAP.md` at `73283a4` and Jim's decisions of 2026-12-01: the draft's known issues, and the four staff
+      page problems the admin area survey found and Jim placed in the overhaul (the moderation Ban link's reason escaped
+      twice, the bans list's two-week view, the companion and mount editors' Cities villages, the one-way actions with
+      no confirmation). They say a `1.0.0` database, or an rc.2 to rc.5 one, runs steps 0004 to 0007, and an rc.1
+      database runs 0002 to 0007.
+
 ## 1. The version commit
 
 One commit on `main`, made from the expected starting SHA, that changes the version and nothing else of substance:
 
 - `src/Version.php`: `CURRENT` to the new version (`'1.0.0-rc.1'`; `'1.0.0-rc.2'` in task 21; `'1.0.0-rc.3'` in
-  task 23; `'1.0.0-rc.4'` in task 25; `'1.0.0-rc.5'` in task 29; `'1.0.0'` in task 33).
+  task 23; `'1.0.0-rc.4'` in task 25; `'1.0.0-rc.5'` in task 29; `'1.0.0'` in task 33; `'1.1.0-rc.1'` in maintenance
+  task 9).
 - `project.json`: `version` to the same, and `phase` to what the version is: `release-candidate` for a test build,
   `released` for a release (`scripts/validate-project.py` defines both since task 33).
 - `docs/VERSIONING.md`: the "Current version:" line to the same, and "No such tag exists yet" to what will be true
@@ -158,6 +186,9 @@ One commit on `main`, made from the expected starting SHA, that changes the vers
 - `tests/tooling/test_version.py`: the pinned value in `test_code_project_and_docs_agree_on_a_valid_version` to the
   new version. That assertion exists so the version changes only on purpose; updating it here is that purpose.
 - `docs/RELEASE-NOTES-<version>.md`: drop the "Draft. This test build has not been cut." paragraph and give the date.
+  Since `1.0.0`, a release's notes are drafted in `docs/RELEASE-NOTES-<MAJOR.MINOR.PATCH>.md`, and each test build's
+  notes are made from that draft (for `1.1.0-rc.1`, from `docs/RELEASE-NOTES-1.1.0.md`), which stays the draft until
+  the release's own version commit.
 - `README.md` and `SECURITY.md`: their "`main` is `1.0.0-dev`" lines to the new version, still saying it is a test
   build (or, for a release, the release) and not certified for public hosting.
 - `ROADMAP.md` and `docs/CHANGES-FROM-1.1.2.md`: record the version commit.
@@ -174,12 +205,17 @@ Checks before pushing it (each must pass; record the output in the cut's evidenc
 - [ ] `python3 scripts/build-release-package.py --out <absolute folder outside the tree>` twice, into two folders:
       the two `.zip.sha256` files must be the same, and the zip's name must carry the new version.
 - [ ] `git diff --check` is clean.
+- [ ] `docs/RELEASE-NOTES-<version>.md` is under 50 KB (51,200 bytes). The release cut workflow posts it as the GitHub
+      release's notes, and GitHub's answer for a release carries them; the update check (maintenance task 7) reads
+      that answer and refuses one larger than 64 KB, which notes of about 58 KB would reach, so every server's check
+      would then fail at the response stage (maintenance task 7, "Found, not changed", item 4). Added in maintenance
+      task 9; `1.1.0-rc.1`'s notes are 22,909 bytes.
 
 Push with a normal, non-force `git push`. No tag yet.
 
 For `1.0.0-rc.2` these checks ran in Phase 6 task 21, for `1.0.0-rc.3` in Phase 6 task 23, for `1.0.0-rc.4` in
-Phase 6 task 25, for `1.0.0-rc.5` in Phase 6 task 29, and for `1.0.0` in Phase 6 task 33; their output is in each
-task's evidence doc.
+Phase 6 task 25, for `1.0.0-rc.5` in Phase 6 task 29, for `1.0.0` in Phase 6 task 33, and for `1.1.0-rc.1` in
+maintenance task 9; their output is in each task's evidence doc.
 
 ## 2. CI acceptance of the version commit
 
@@ -210,6 +246,7 @@ The version commit is accepted only when, on that exact commit:
       12:47, 10:59, 11:18; on both legs the release upgrade check installed `v1.0.0-rc.5` and upgraded it to
       `5e97a55`, 41 tables, and `--release-ref HEAD` matched too); Baseline integrity 44896133380 (recorded in task
       34).
+- [ ] For `1.1.0-rc.1`: both of the above on maintenance task 9's version commit, with the actual totals.
 
 A run that a later push cancelled is not acceptance, and no earlier commit's run stands in for it. A failed run stays on
 record. If anything fails, fix it in a new commit and start this section again on that commit; the tag goes on the
@@ -217,13 +254,38 @@ commit CI accepted.
 
 ## 3. The tag (only on Jim's go)
 
-An annotated tag on the accepted version commit, named `v<version>` (`v1.0.0` for this cut). It matches the release
+An annotated tag on the accepted version commit, named `v<version>` (`v1.1.0-rc.1` for this cut). It matches the release
 tag pattern the release upgrade check reads (`scripts/release-upgrade-check.py`, `vMAJOR.MINOR.PATCH` or
 `vMAJOR.MINOR.PATCH-rc.N`), so from the next commit on every Modern core run installs it and upgrades it to the commit
 under test.
 
-The tag message for `1.0.0`, exactly. The release cut workflow takes the first fenced block after this section's
+The tag message for `1.1.0-rc.1`, exactly. The release cut workflow takes the first fenced block after this section's
 heading, so this block stays first:
+
+```
+Legend of the Green Dragon - Resurrection 1.1.0-rc.1
+
+The first test build of Resurrection 1.1.0: a candidate for hosts and players to try. It is not the release, it has
+had no independent security review, and it is not certified for public game hosting.
+
+Based on Legend of the Green Dragon 1.1.2 DragonPrime Edition by Eric Stevens and JT Traub and the DragonPrime
+Development Team. Licensed under CC BY-NC-SA 2.0 (LICENSE.txt). Resurrection's changes: Phoenix 2:33 LLC (NOTICE).
+
+Fresh installs, or an upgrade from 1.0.0 or 1.0.0-rc.2 to 1.0.0-rc.5 (steps 0004 to 0007) or 1.0.0-rc.1 (steps 0002 to
+0007); no 1.1.2 database is upgraded. New since 1.0.0: no session file for visitors who keep no cookies, limits on
+sign-ups, comments and player mail, a deleted character's records removed, optional SMTP mail, and a daily update
+check, on by default. Known issues, among them mail best effort, abuse controls beyond the game's own limits left to
+the operator, and staff pages unchanged until the admin overhaul: docs/RELEASE-NOTES-1.1.0-rc.1.md. Hosting:
+docs/HOST-GUIDE.md.
+```
+
+(Written in maintenance task 9, 2026-12-01, in 1.0.0's and rc.5's shape. Each line checked against the code and the
+documents at the version commit in its evidence doc.)
+
+- [ ] For `1.1.0-rc.1`: the tag, made by the release cut workflow on Jim's go, on maintenance task 9's version commit
+      once CI accepts it, with the message above byte for byte.
+
+History: the tag message for `1.0.0`, exactly as tagged:
 
 ```
 Legend of the Green Dragon - Resurrection 1.0.0
@@ -241,7 +303,7 @@ behaviors kept as recorded: docs/RELEASE-NOTES-1.0.0.md. Hosting: docs/HOST-GUID
 ```
 
 (Written in Phase 6 task 33, 2026-11-21, in rc.5's shape. Each line checked against the code and the documents at the
-version commit in its evidence doc.)
+version commit in its evidence doc. Moved here byte for byte in maintenance task 9.)
 
 - [x] For `1.0.0`: the tag, made by the release cut workflow on Jim's go, on task 33's version commit once CI accepts
       it, with the message above byte for byte. Made on 2026-11-21 by release cut run 44904200787 on Jim's "start
@@ -439,6 +501,10 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
       `legend-of-the-green-dragon-resurrection-1.0.0.zip`, 3,913,079 bytes, is `sha256:bf51607d…3c6f`, the same as
       task 33's builds; the zip downloaded back through the REST API has that SHA-256, as its `.sha256` says. The rc
       releases stay pre-releases (recorded in task 34).
+- [ ] For `1.1.0-rc.1`: the same, by the release cut workflow from the tag, published as a pre-release, not a draft and
+      not marked Latest (the workflow checks all three; `/releases/latest` stays `v1.0.0`). Maintenance task 9 built
+      the version commit's package twice (its SHA-256 is the workflow's `package_sha256` input); its `INSTALL.txt`
+      carries the test build's "not certified for public game hosting" line.
 
 ## 5. After the tag
 
@@ -472,3 +538,11 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
 - [x] Record the tag, the accepted runs and the package's SHA-256 in `ROADMAP.md` and the cut's evidence doc. For
       `1.0.0`: in `ROADMAP.md`, `docs/PHASE6-TASK33-1.0.0-VERSION-20261121.md` ("Acceptance and the 1.0.0 cut") and
       `docs/PHASE6-TASK34-20261121.md` (task 34).
+- [ ] For `1.1.0-rc.1`: the next commit's Modern core installs `v1.1.0-rc.1` and upgrades it, instead of `v1.0.0`: the
+      release upgrade check takes the highest release tag that is an ancestor of the commit under test, and
+      `v1.1.0-rc.1` sorts after `v1.0.0` (`scripts/release-upgrade-check.py`, `precedence()`; shown with `--plan` on the
+      stand-in origin in maintenance task 9). Its steps are then already applied, so the upgrade applies none.
+- [ ] After `v1.1.0-rc.1`, `main`'s version: `docs/VERSIONING.md`, "`main`'s version after a tag", says `main` keeps
+      `1.1.0-rc.1` until the next cut's version commit and never goes back to `1.1.0-dev`. Jim's brief for maintenance
+      task 9 says the first commit after the cut sets `main`'s version; that commit follows whichever Jim confirms.
+- [ ] Record the tag, the accepted runs and the package's SHA-256 in `ROADMAP.md` and `docs/MAINT9-20261201.md`.

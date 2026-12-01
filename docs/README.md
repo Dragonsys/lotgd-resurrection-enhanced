@@ -327,4 +327,13 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
 - [MAINT7-20261201.md](MAINT7-20261201.md): maintenance task 7, the update check: what daily maintenance asks and
   sends, how the answer is checked, the notice in the Grotto and Game Settings, the setting and upgrade step 0007, the
   tests with their local HTTPS server, the refreshed shard times and what was found but not changed; maintenance task
-  6's acceptance recorded (2026-12-01).
+  6's acceptance recorded (2026-12-01); with its acceptance, recorded in maintenance task 9 (2026-12-01).
+- [MAINT8A-20261201.md](MAINT8A-20261201.md): maintenance task 8a, the admin area survey (read-only, no commit): every
+  staff page and operation, the ten worst problems, all 129 Game Settings, and three design directions (2026-12-01;
+  added unchanged in maintenance task 9).
+- [MAINT9-20261201.md](MAINT9-20261201.md): maintenance task 9, the `1.1.0-rc.1` version commit: the moderation Ban
+  link checked at `v1.0.0` and `73283a4`, the version, the notes and the tag message, the release cut workflow against
+  stand-ins, the package built twice and the upgrade checks; maintenance task 7's acceptance, maintenance task 8a and
+  Jim's decisions of 2026-12-01 recorded (2026-12-01).
+- [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
+  `1.1.0` (2026-12-01).

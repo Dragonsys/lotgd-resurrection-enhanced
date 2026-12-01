@@ -17,7 +17,9 @@ only on a game you run yourself: [local play](docs/MODERN-INSTALLATION.md#play-l
 computer. Never include a real password, real player data or anyone else's information.
 
 `1.0.0` was released on 2026-11-21. Since then the project takes bug fixes, and `1.1.0`, which adds only the tasks
-Jim Lunsford names (his decision of 2026-11-30: there is no `1.0.1`). Fixes come in the next release.
+Jim Lunsford names (his decision of 2026-11-30: there is no `1.0.1`). Fixes come in the next release. `main` is
+`1.1.0-rc.1`, the first test build of `1.1.0`: not the release, with no independent security review, and not certified
+for public game hosting.
 
 ## Scope
 
