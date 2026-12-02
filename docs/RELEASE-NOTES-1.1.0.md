@@ -14,6 +14,41 @@ and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Be
 
 ## What changed since 1.0.0
 
+### Game Settings, regrouped, explained and guarded (maintenance task 11)
+
+- **Ten groups instead of 28 tabs,** named for what you want to do: Server and mail, Sign-in and security, Sign-ups
+  and accounts, Chat and player mail, Home page and names, Game day, Gameplay, Economy, Housekeeping (deletes data), and
+  Languages and translation (advanced). The groups are listed at the top and each folds away. Every setting is in one
+  of them with a plain label, a line of help that says what it does, its unit, range and default, when a change takes
+  effect and what else it affects, and its key in small type. The notes the page always declared are shown at last.
+- **A find box and a save bar.** Typing in the find box narrows the page to the settings whose label, help or key
+  match. The save bar counts unsaved changes and offers Save and Discard, and leaving the page with unsaved changes
+  asks first. Without JavaScript every group and setting shows, with a Save button at the end of each group and of the
+  page. On a phone the controls sit under their text and nothing is wider than the screen.
+- **A setup checklist at the top:** whether the game address is https, the sender address is your own, daily
+  maintenance ran in the last day, the Content Security Policy is enforced, the source code address is set, account
+  mail is off or proven by a confirmed test mail, and the update check is on, with its last result. Each line says
+  "Passing" or "Needs attention", why, and links to its setting or page. It reads only what the game stores. The
+  update notice and the update check's status sit beside it, and links to Account mail, Web maintenance and every
+  module's settings are at the top.
+- **Ten settings ask first.** A save that changes the Content Security Policy, the village's name, the game days per
+  real day, the start of the game day, one of the five that delete data (old mail, old comments and news, and the
+  three account expiries) or the setting that always collects untranslated texts saves nothing yet. The next page
+  shows each change from old to new and what it will do, with counts: for example how many accounts the next account
+  expiry would delete at the new setting, or how many accounts, companions and mounts a village rename moves. Confirm
+  saves; Cancel saves nothing and shows your values again.
+- **Renaming the village also moves the mounts** sold only there, as it already moved accounts and companions.
+- **Two settings the game always read are on the form:** Graveyard fights per day (1 to 100, default 10) and Seconds a
+  player is safe after being attacked (60 to 86,400, default 600).
+- **Three settings left the form:** the two beta switches, whose page is not in the game, and the character set,
+  which is always UTF-8. Their rows stay, because code still reads them.
+- **Sign-ups confirm their address by mail** says why it is locked while account mail is off, with a link to the
+  Account mail page.
+- **The settings' names changed,** and the host guide uses the new ones: for example Server URL is now Game address,
+  Admin Email is Sender address for game mail, and "Check for updates" is "Check for new releases once a day". Each
+  key and stored value is the same. `docs/MAINT11-20261202.md` maps every setting from its old tab and label to its new
+  group, label and help.
+
 ### MariaDB 10.11, tested on every change (maintenance task 10)
 
 - **MariaDB 10.11 is a supported database,** beside MariaDB 11.4 and MySQL 8.4. It is the version Debian 12 and Ubuntu
@@ -33,8 +68,8 @@ and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Be
   than its release: a server on `1.1.0-dev` is told about `1.1.0`.
 - **It is a notice only.** The game never downloads or installs anything; upgrading stays the host guide's section 9,
   done by hand.
-- **On by default, and a host can turn it off:** Game Settings, Updates, "Check for updates". Off, the game makes no
-  connection for it at all, and the Grotto and Game Settings say the check is off.
+- **On by default, and a host can turn it off:** Game Settings, Server and mail, "Check for new releases once a day".
+  Off, the game makes no connection for it at all, and the Grotto and Game Settings say the check is off.
 - **What it sends:** one HTTPS request a day, to GitHub's API, with a User-Agent naming Resurrection and its version,
   and nothing else about the server. The certificate and the host name are always checked, the whole check takes at
   most 10 seconds, and no page a player or a staff member opens ever connects: only daily maintenance does.
@@ -100,10 +135,10 @@ and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Be
 - **Player mail is limited over time.** A player can send at most 10 messages in 10 minutes. Over it, the mail window
   says so in the same way, with the way back to the inbox and the subject and message they wrote. The game's own mail
   and a player's report of an abusive message are never limited.
-- **Each number is a Game Settings value** with a range the game keeps it in: **Accounts that can be made from one
-  address in one hour** (Account Creation; 1 to 100), the comment count and its seconds (Commentary/Chat; 1 to 100
-  comments, 10 to 3,600 seconds), and the message count and its seconds (Mail Settings; 1 to 100 messages, 60 to
-  86,400 seconds). 1.1.2's own controls (the posting share, the double-post check, the comment length, the inbox and
+- **Each number is a Game Settings value** with a range the game keeps it in: **Sign-ups one address can make per
+  hour** (Sign-ups and accounts; 1 to 100), the comment count and its seconds (Chat and player mail; 1 to 100
+  comments, 10 to 3,600 seconds), and the message count and its seconds (Chat and player mail; 1 to 100 messages, 60
+  to 86,400 seconds). 1.1.2's own controls (the posting share, the double-post check, the comment length, the inbox and
   message size limits, 5 petitions a day) are unchanged.
 
 ### No session file for a visitor who keeps no cookies (maintenance task 2)
@@ -129,20 +164,23 @@ and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Be
 - **The update check is on after the upgrade** (the host guide, section 9, "The update check"). It needs daily
   maintenance (section 7) and PHP's `openssl` extension, and it makes one HTTPS request a day to `api.github.com`. On a
   server that allows no outgoing connections every check fails at the connect stage: turn it off in Game Settings,
-  Updates. A fork that publishes its own releases can name its repository in the configuration file
+  Server and mail. A fork that publishes its own releases can name its repository in the configuration file
   (`UPDATE_CHECK_URL`, and `UPDATE_CHECK_CAFILE` for a private CA).
 - **SMTP mail is a choice in the configuration file** (the host guide, section 11): `MAIL_TRANSPORT`, `SMTP_HOST`,
   `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS` and the optional `SMTP_CAFILE`. Nothing in the database
   changes, and no upgrade step is needed. TLS needs PHP's `openssl` extension. After any change, send a new test mail
   from Game Settings and confirm it: account mail stays on when the transport changes.
-- **The upgrade from `1.0.0` runs four steps,** `0004-anonymous-form-secret`, `0005-abuse-limits`,
-  `0006-plain-login-banner` and `0007-update-check`. The first makes the install's secret for the visitors' form
-  tokens: 32 random bytes, in the setting `anon_form_secret`. It is not in Game Settings, and the game never shows or
-  logs it. The second adds the five limit settings with their defaults (`signup_hourly`, `comment_post_limit`,
-  `comment_post_window`, `mail_send_limit`, `mail_send_window`) and an index on the mail table by sender; a value
-  already stored is kept. The third stores the new login banner only where the stored one is still 1.1.2's default,
-  exactly; a banner you wrote is kept. The fourth adds the setting `update_check`, on; a value already stored is kept.
-  A fresh install makes its own.
+- **The upgrade from `1.0.0` runs five steps,** `0004-anonymous-form-secret`, `0005-abuse-limits`,
+  `0006-plain-login-banner`, `0007-update-check` and `0008-game-settings-cleanup`. The first makes the install's
+  secret for the visitors' form tokens: 32 random bytes, in the setting `anon_form_secret`. It is not in Game Settings,
+  and the game never shows or logs it. The second adds the five limit settings with their defaults (`signup_hourly`,
+  `comment_post_limit`, `comment_post_window`, `mail_send_limit`, `mail_send_window`) and an index on the mail table by
+  sender; a value already stored is kept. The third stores the new login banner only where the stored one is still
+  1.1.2's default, exactly; a banner you wrote is kept. The fourth adds the setting `update_check`, on; a value already
+  stored is kept. The fifth deletes eight settings rows nothing reads (`show_notices`, `notify_on_warn`,
+  `notify_on_error`, `notify_address`, `notify_every`, `newdaycron`, `dictionary` and `defaultsuperuser`), stores
+  `charset` as `UTF-8`, and sets the languages players can choose to English alone only where the list is still 1.1.2's
+  six-language default, exactly; a list you wrote is kept. A fresh install makes its own.
 - **What deleting a character removes** is in the host guide, section 7: what is deleted, what is kept without the
   player, and what is kept as it is. Copies outside the database (backups, the web server's logs, the session folder)
   are yours to handle.
@@ -158,10 +196,12 @@ into a new folder beside the old one, then run `php scripts/upgrade.php --dry-ru
 `php scripts/upgrade.php --backup-confirmed`, or the upgrade on `setup.php` with a new token file. Until the steps are
 done, the game shows "Upgrade Needed".
 
-- **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** four steps run, in order: `0004-anonymous-form-secret`,
-  `0005-abuse-limits`, `0006-plain-login-banner` and `0007-update-check`.
-- **From `1.0.0-rc.1`:** six steps run, in order: `0002-signin-limits`, `0003-utf8-seed-text`,
-  `0004-anonymous-form-secret`, `0005-abuse-limits`, `0006-plain-login-banner` and `0007-update-check`.
+- **From `1.1.0-rc.1`:** one step runs: `0008-game-settings-cleanup`.
+- **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** five steps run, in order: `0004-anonymous-form-secret`,
+  `0005-abuse-limits`, `0006-plain-login-banner`, `0007-update-check` and `0008-game-settings-cleanup`.
+- **From `1.0.0-rc.1`:** seven steps run, in order: `0002-signin-limits`, `0003-utf8-seed-text`,
+  `0004-anonymous-form-secret`, `0005-abuse-limits`, `0006-plain-login-banner`, `0007-update-check` and
+  `0008-game-settings-cleanup`.
 
 ## Known issues
 
@@ -196,6 +236,15 @@ New in this release:
 - **A comment or message deleted since no longer counts** toward its limit.
 - **People who share one network address share its sign-up count:** a school, an office or a carrier's network can
   make 5 accounts an hour among all of them. An administrator can raise the number.
+- **Two translation settings have no effect:** "Always collect untranslated texts" and the player count below it
+  (`permacollect`, `tl_maxallowed`) are saved but never applied, since the sign-in and sign-out stopped calling their
+  check before `1.0.0` (`899cf0b`, 2026-09-13). Game Settings now says so. Found in maintenance task 11, not changed.
+- **Renaming the village moves what the game stores at the old name** (accounts, companions, mounts) and tells modules
+  through the `changesetting` hook. A third-party module that keeps the name in its own settings and does not answer
+  the hook keeps the old one, and news and log lines already written keep the old name in their text.
+- **Mail sent while the game address is not set** says "(Server URL not set or not valid)" where its link would be;
+  the setting is now called Game address (Game Settings, Server and mail). The setup checklist says when it is not
+  set. Found in maintenance task 11, not changed: the text of the game's mail is outside that task.
 
 In the staff pages, found by the admin area survey (maintenance task 8a, `docs/MAINT8A-20261201.md`), each placed in a
 step of the admin area overhaul:

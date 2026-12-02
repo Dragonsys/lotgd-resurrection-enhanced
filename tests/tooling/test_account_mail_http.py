@@ -220,7 +220,7 @@ class AccountMailHttpTests(unittest.TestCase):
         self.assertPage(status, headers, body)
         self.assertEqual(['no-store'], headers.get_all('Cache-Control'))
         page = text(body)
-        for line in ['Account mail Off', 'Server URL https://game.example.org/ (usable for account mail)', 'Sender (Admin Email) game@example.org (usable)',
+        for line in ['Account mail Off', 'Game address https://game.example.org/ (usable for account mail)', 'Sender address game@example.org (usable)',
                      'Your address ' + ADDRESS, 'Last test mail none', 'Confirmed test mail none', 'No test mail has been confirmed yet.']:
             self.assertIn(line, page)
         self.assertNotIn('Turn account mail on', page)
@@ -282,7 +282,7 @@ class AccountMailHttpTests(unittest.TestCase):
         self.setting('serverurl', 'https://other.example.org/')
         _, _, body = self.section(admin)
         self.assertIn('Switched on, but not in effect (see below)', text(body))
-        self.assertIn('The Server URL or Admin Email changed since the last confirmed test mail.', text(body))
+        self.assertIn('The game address or the sender address changed since the last confirmed test mail.', text(body))
         status, headers, off = self.post(admin, 'accountmail_off', body)
         self.assertIn('Account mail is off.', text(off))
         self.assertEqual([{'value': '0'}], self.query("SELECT value FROM settings WHERE setting='account_mail'"))
@@ -330,7 +330,7 @@ class AccountMailHttpTests(unittest.TestCase):
         before = len(self.mail.raw())
         status, headers, page = self.post(admin, 'accountmail_test', body, forged)
         self.assertPage(status, headers, page)
-        self.assertIn('No test mail was sent: the Server URL must be a valid https:// address', text(page))
+        self.assertIn('No test mail was sent: the game address must be a valid https:// address', text(page))
         self.assertEqual(before, len(self.mail.raw()))
 
     def test_every_unusable_link_gets_the_same_page(self):

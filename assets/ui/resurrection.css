@@ -939,6 +939,90 @@ a.hotmotd { color: var(--accent); }
 @media (max-width: 480px) { .rz-update-status { grid-template-columns: minmax(0, 1fr); } .rz-update-status dd { margin-bottom: 8px; } }
 
 /*
+  Game Settings (Maintenance task 11, lib/game_settings.php): the links to the other settings pages, the setup checklist
+  beside the update check's status, the find box and the group list, then the ten groups. Each group is a details
+  element: its heading and what it is for, its notes, and each setting's label, help and key beside its control. A
+  state is a word (Passing, Needs attention, Asks first, Locked, Unsaved), never a color alone. The save bar stays at
+  the bottom of the screen while the form is in view. On a phone each row stacks and the group list is two short
+  columns; nothing is wider than the screen.
+*/
+.rz-settings { font-family: var(--font-ui); font-size: var(--size-ui); line-height: var(--leading-ui); }
+.rz-settings [hidden] { display: none !important; }
+.rz-settings-lead { margin: 0 0 12px; color: var(--muted); }
+.rz-settings-notice { padding: 8px 12px; border: 1px solid var(--health); border-radius: var(--radius-control); }
+.rz-settings-pages ul { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 20px; margin: 0 0 12px; padding: 0; list-style: none; }
+.rz-settings-pages a, .rz-settings-modules > summary { display: inline-flex; align-items: center; min-height: var(--touch-target); }
+.rz-settings-modules > summary { cursor: pointer; color: var(--accent); }
+.rz-settings-modules ul { display: block; margin: 0 0 8px; padding-left: 1.2em; list-style: disc; }
+.rz-settings-modules li { margin: 4px 0; }
+.rz-settings-module-meta { color: var(--muted); font-size: var(--size-small); }
+.rz-settings-top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; margin: 0 0 16px; }
+.rz-settings-setup, .rz-settings-top .rz-update { min-width: 0; padding: 0 16px 8px; background: var(--header); border: 1px solid var(--border); border-radius: var(--radius-panel); }
+.rz-content .rz-settings-setup h2, .rz-content .rz-settings-top .rz-update h2 { margin: 12px 0 4px; }
+.rz-settings-top .rz-update-notice { margin: 8px 0; }
+.rz-settings-top .rz-update-status { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 8px 0; }
+.rz-settings-top .rz-update-status dd { margin: 0 0 8px; }
+.rz-settings-checks { margin: 0; padding: 0; list-style: none; }
+.rz-settings-check { display: flex; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.rz-settings-check:first-child { border-top: 0; }
+.rz-settings-check-word { flex: none; width: 8.5em; padding-top: 2px; font-size: var(--size-label); font-weight: var(--weight-ui-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.rz-settings-check-ok .rz-settings-check-word { color: var(--health); }
+.rz-settings-check-attention .rz-settings-check-word { color: var(--damage); }
+.rz-settings-find { margin: 0 0 8px; }
+.rz-settings-find label { display: block; margin: 0 0 4px; font-weight: var(--weight-ui-medium); }
+.rz-content .rz-settings-find input { width: min(100%, 480px); }
+.rz-settings-find-help { margin: 4px 0 0; color: var(--muted); font-size: var(--size-small); }
+.rz-settings-nomatch { margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.rz-settings-toc ol { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+.rz-settings-toc a { display: inline-flex; align-items: center; min-height: var(--touch-target); padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.rz-settings-group { margin: 0 0 12px; background: var(--header); border: 1px solid var(--border); border-radius: var(--radius-panel); }
+.rz-settings-group > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; min-height: var(--touch-target); padding: 12px 16px; cursor: pointer; list-style: none; }
+.rz-settings-group > summary::-webkit-details-marker { display: none; }
+.rz-settings-group > summary::before { content: "\25B8"; color: var(--accent); }
+.rz-settings-group[open] > summary::before { content: "\25BE"; }
+.rz-content .rz-settings-group-title { margin: 0; }
+.rz-settings-group-summary { flex: 1 1 20em; color: var(--muted); font-size: var(--size-small); }
+.rz-settings-group-body { padding: 0 16px 12px; }
+.rz-content .rz-settings-subtitle { margin: 20px 0 0; color: var(--accent); font-family: var(--font-ui); font-size: var(--size-label); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.rz-settings-note { max-width: 72ch; margin: 12px 0; padding: 8px 12px; background: var(--panel); border-left: 3px solid var(--magic); border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.rz-set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 8px 24px; padding: 12px 0; border-top: 1px solid var(--border); }
+.rz-settings-group-body > .rz-set:first-child, .rz-settings-sub > .rz-settings-subtitle + .rz-set { border-top: 0; }
+.rz-set-text { min-width: 0; overflow-wrap: anywhere; }
+.rz-content .rz-set-label { font-weight: var(--weight-ui-bold); }
+.rz-set-help { max-width: 72ch; margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.rz-set-key { margin: 4px 0 0; color: var(--muted); font-size: var(--size-small); }
+.rz-set-key code { font-family: ui-monospace, monospace; font-size: var(--size-small); }
+.rz-set-asks, .rz-set-attention, .rz-set-unsaved { display: inline-block; margin-left: 8px; padding: 0 6px; border: 1px solid var(--accent); border-radius: var(--radius-badge); color: var(--accent); font-size: var(--size-small); white-space: nowrap; vertical-align: 1px; }
+.rz-set-attention { border-color: var(--damage); color: var(--damage); }
+.rz-set-unsaved { border-color: var(--magic); color: var(--magic); }
+.rz-set-changed { box-shadow: inset 3px 0 0 var(--magic); padding-left: 12px; }
+.rz-set-control { min-width: 0; }
+.rz-content .rz-set-control input, .rz-content .rz-set-control select, .rz-content .rz-set-control textarea { width: 100%; }
+.rz-set-control select:disabled { opacity: 0.6; cursor: not-allowed; }
+.rz-set-state { display: block; margin-top: 4px; color: var(--muted); font-size: var(--size-label); font-weight: var(--weight-ui-bold); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.rz-set-value { display: block; padding: 10px 0; overflow-wrap: anywhere; }
+.rz-settings-group-save { margin: 12px 0 0; }
+.rz-settings-group-save .button, .rz-settings-save .button { margin: 0; }
+.rz-settings-save { margin: 16px 0 0; }
+.rz-savebar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin: 16px 0 0; padding: 10px 16px; background: var(--header); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.rz-savebar-count { flex: 1 1 12em; margin: 0; }
+.rz-content .rz-savebar .button { margin: 0; }
+.rz-savebar button:disabled { opacity: 0.6; cursor: default; }
+/* The confirmation (Maintenance task 11): each change old to new in an --accent box, with what it will do. */
+.rz-confirm-list { margin: 0; padding: 0; list-style: none; }
+.rz-confirm-item { margin: 0 0 12px; padding: 4px 16px 8px; background: var(--header); border: 1px solid var(--accent); border-radius: var(--radius-control); overflow-wrap: anywhere; }
+.rz-content .rz-confirm-item h3 { margin: 8px 0 4px; }
+.rz-confirm-item h3 code { font-family: ui-monospace, monospace; font-size: var(--size-small); font-weight: var(--weight-ui); color: var(--muted); }
+.rz-confirm-item p { margin: 4px 0; }
+.rz-confirm-change { font-size: var(--size-heading); }
+.rz-confirm-total { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.rz-confirm-others li { margin: 4px 0; overflow-wrap: anywhere; }
+.rz-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 16px 0 8px; }
+.rz-content .rz-confirm-actions .button { margin: 0; }
+.rz-settings-confirm-note { color: var(--muted); font-size: var(--size-small); }
+/* Game Settings below 900px and on a phone: in the 900px and the phone blocks below. */
+
+/*
   The web setup page, setup.php (Phase 6 task 5b). Notices are outlined boxes: a refusal in --foe, a warning in
   --accent, a note in --border. The checks are label and value rows with a one-word state; the token file sits in a
   monospace box with the copy button beside it (under it on a phone); fields stack, each label above its input at the
@@ -1000,6 +1084,8 @@ a.hotmotd { color: var(--accent); }
   .rz-main { order: 1; }
   .rz-nav { order: 2; }
   .rz-character { order: 3; }
+  /* Game Settings (Maintenance task 11): the setup checklist above the update check's status. */
+  .rz-settings-top { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Below --breakpoint-phone (600px): phone spacing and type, and the phone chrome (task 8). */
@@ -1246,6 +1332,22 @@ a.hotmotd { color: var(--accent); }
   .rz-tab:hover, .rz-tab-current { color: var(--accent); }
   .rz-page:has(.rz-tabbar) { padding-bottom: calc(var(--tab-height) + 1px + env(safe-area-inset-bottom)); }
   #rz-nav, #rz-character, #rz-more, #rz-talk { scroll-margin-top: 12px; }
+  /*
+    Game Settings (Maintenance task 11): each setting's control under its text, the group list in two short columns
+    (its long names shortened), each checklist line's word above its reason, each group's mark beside its title (a long
+    title wraps beside it) and the group's summary under the title, and tighter padding.
+  */
+  .rz-set { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .rz-settings-toc ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .rz-settings-toc a { width: 100%; padding: 0 10px; }
+  .rz-settings-toc-extra { display: none; }
+  .rz-settings-check { flex-direction: column; }
+  .rz-settings-check-word { width: auto; }
+  .rz-settings-setup, .rz-settings-top .rz-update { padding: 0 12px 8px; }
+  .rz-settings-group > summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 10px 12px; }
+  .rz-settings-group-summary { grid-column: 2; }
+  .rz-settings-group-body { padding: 0 12px 12px; }
+  .rz-savebar { padding: 8px 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

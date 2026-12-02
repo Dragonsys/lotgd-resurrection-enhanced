@@ -183,8 +183,9 @@ function resurrection_fresh_install(string $login, #[\SensitiveParameter] string
         }
         $GLOBALS['settings'] = null;
         savesetting('charset', 'UTF-8');
-        savesetting('newdaycron', 1);
-        savesetting('serverlanguages', 'en,English,fr,Français,dk,Danish,de,Deutsch,es,Español,it,Italian');
+        // Maintenance task 11: the game ships in English only, so it offers English only (1.1.2 listed six languages it
+        // has no translations for). upgrades/0008-game-settings-cleanup.php does the same for an install from before.
+        savesetting('serverlanguages', 'en,English');
         // The install's secret for the signed form tokens of visitors who are not signed in (Maintenance task 2): 32
         // random bytes, hex, made for this install alone. upgrades/0004-anonymous-form-secret.php makes it for an install
         // from before. It is never shown, logged or kept in a page (lib/web_security.php reads it).

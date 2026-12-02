@@ -1723,11 +1723,16 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         try:
             base,save='configuration.php','configuration.php?op=save'
             status,body=request(base); self.assertEqual(200,status,body[:2000])
-            locked=re.search(r'<p class="rz-setting-locked"><label>Require users to validate their email address <select disabled[^>]*>'
-                             r'<option selected>No</option></select></label><span class="rz-setting-locked-note" id="([^"]+)">(.+?)</span></p>',body)
+            # Maintenance task 11: a row of its group; the reason and a link to the Account mail page in its help, which
+            # describes the disabled control; the state in words.
+            locked=re.search(r'<div class="rz-set rz-set-locked" id="rz-row-requirevalidemail"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-requirevalidemail">'
+                             r'Sign-ups confirm their address by mail</label><p class="rz-set-help" id="([^"]+)">(.+?)</p><p class="rz-set-key"><code>requirevalidemail</code></p></div>'
+                             r'<div class="rz-set-control"><select id="rz-set-requirevalidemail" disabled aria-describedby="([^"]+)"><option selected>No</option></select>'
+                             r'<span class="rz-set-state">Locked</span></div></div>',body)
             self.assertIsNotNone(locked,'requirevalidemail is not shown locked')
-            self.assertIn('aria-describedby="'+locked.group(1)+'"',body)
+            self.assertEqual(locked.group(1),locked.group(3))
             self.assertIn('Locked off.',locked.group(2)); self.assertIn('Turn on account mail first',locked.group(2))
+            self.assertIn(' <a href="configuration.php?op=accountmail">Open the Account mail page</a>.',locked.group(2))
             # Phase 6 task 16 (R2): "Mail" in the host guide, linked online at this version's tag (main for -dev), opening in place.
             guide=host_guide_url()
             self.assertIn(' See <a href="'+guide+'#11-mail">&quot;Mail&quot; in the host guide</a>.',locked.group(2)); self.assertNotIn('docs/HOST-GUIDE.md)',locked.group(2))
@@ -1751,7 +1756,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             self.assertEqual(1,len(self.query('SELECT acctid FROM accounts WHERE login=?',[login])))
             # Game Settings still shows it locked off with the row at 1.
             status,body=request(base); self.assertEqual(200,status,body[:2000])
-            self.assertRegex(body,r'Require users to validate their email address <select disabled[^>]*><option selected>No</option>')
+            self.assertRegex(body,r'(?s)Sign-ups confirm their address by mail</label>.*?<select id="rz-set-requirevalidemail" disabled[^>]*><option selected>No</option>')
         finally:
             for row in self.query('SELECT acctid FROM accounts WHERE login=?',[login]):
                 self.query('DELETE FROM accounts_output WHERE acctid=?',[row['acctid']]); self.query('DELETE FROM accounts WHERE acctid=?',[row['acctid']])
@@ -1775,19 +1780,21 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             base,save='configuration.php','configuration.php?op=save'
             status,body=request(base); self.assertEqual(200,status,body[:2000])
             with self.subTest(check='the page shows the bounds'):
-                field=re.search(r'<p class="rz-setting-bounded"><label>Seconds of inactivity before auto-logoff <input name="LOGINTIMEOUT" value="900"'
-                                r' type="number" inputmode="numeric" step="1" min="300" max="86400" aria-describedby="([^"]+)"></label>'
-                                r'<span class="rz-setting-bounds" id="([^"]+)">([^<]+)</span></p>',body)
+                # Maintenance task 11: its label says what it does; the bounds lead its help, which describes the field.
+                field=re.search(r'<div class="rz-set" id="rz-row-LOGINTIMEOUT"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-LOGINTIMEOUT">'
+                                r'Sign players out after this many idle seconds</label><p class="rz-set-help" id="([^"]+)">([^<]+)</p><p class="rz-set-key"><code>LOGINTIMEOUT</code></p></div>'
+                                r'<div class="rz-set-control"><input name="LOGINTIMEOUT" value="900" id="rz-set-LOGINTIMEOUT" aria-describedby="([^"]+)"'
+                                r' type="number" inputmode="numeric" step="1" min="300" max="86400"></div></div>',body)
                 self.assertIsNotNone(field,'LOGINTIMEOUT does not show its bounds')
-                self.assertEqual(field.group(1),field.group(2))
-                self.assertTrue(field.group(3).startswith('From 300 to 86400 seconds (5 minutes to 1 day).'),field.group(3))
+                self.assertEqual(field.group(1),field.group(3))
+                self.assertTrue(field.group(2).startswith('From 300 to 86400 seconds (5 minutes to 1 day).'),field.group(2))
             # A value outside the range is refused on the page, with one line saying why, and no setting changes.
             for value in ['0','299','86401','-5']:
                 with self.subTest(sent=value):
                     _,body=request(base); before=settings()
                     status,result=request(save,{**dict(self._user_editor_form(body,save)),'LOGINTIMEOUT':value})
                     self.assertEqual(400,status,result[:1500]); self.assertEqual(before,settings())
-                    self.assertEqual(['Not saved: &quot;Seconds of inactivity before auto-logoff&quot; must be a whole number from 300 to 86400.'],
+                    self.assertEqual(['Not saved: &quot;Sign players out after this many idle seconds&quot; must be a whole number from 300 to 86400.'],
                                      re.findall(r'<p class="rz-setting-refused" role="alert">([^<]*)</p>',result))
                     self.assertIn('name="LOGINTIMEOUT" value="900"',result)
             # The ends of the range save.
@@ -7507,7 +7514,9 @@ function MODULE_dohook($hook,$args) { if ($hook==='donation_adjustments') { $arg
             def handle_endtag(self,tag):
                 if tag=='select' and self.select is not None and self.current is not None:
                     self.current[1].append((self.select[0],self.select[2] if self.select[2] is not None else self.select[1]));self.select=None
-                elif tag=='textarea' and self.textarea is not None and self.current is not None: self.current[1].append(tuple(self.textarea));self.textarea=None
+                elif tag=='textarea' and self.textarea is not None and self.current is not None:
+                    # As a browser reads it: a new line just after the start tag is not part of the value.
+                    name,value=self.textarea;self.current[1].append((name,value[1:] if value.startswith('\n') else value));self.textarea=None
                 elif tag=='form' and self.current is not None: self.forms.append(self.current);self.current=None
         forms=Forms();forms.feed(body)
         matches=[fields for url,fields in forms.forms if url==action]

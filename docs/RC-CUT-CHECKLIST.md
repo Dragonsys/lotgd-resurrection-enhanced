@@ -569,7 +569,7 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
 - [x] Record the tag, the accepted runs and the package's SHA-256 in `ROADMAP.md` and the cut's evidence doc. For
       `1.0.0`: in `ROADMAP.md`, `docs/PHASE6-TASK33-1.0.0-VERSION-20261121.md` ("Acceptance and the 1.0.0 cut") and
       `docs/PHASE6-TASK34-20261121.md` (task 34).
-- [ ] For `1.1.0-rc.1`: the next commit's Modern core installs `v1.1.0-rc.1` and upgrades it: the release upgrade check
+- [x] For `1.1.0-rc.1`: the next commit's Modern core installs `v1.1.0-rc.1` and upgrades it: the release upgrade check
       takes the highest release tag that is an ancestor of the commit under test, and `v1.1.0-rc.1` sorts after
       `v1.0.0` (`scripts/release-upgrade-check.py`, `precedence()`; shown with `--plan` on the stand-in origin in
       maintenance task 9). Its steps are then already applied, so the upgrade applies none. Since maintenance task 10
@@ -577,8 +577,9 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
       release, `v1.0.0`, and upgrades it, so every leg's `checks` job prints two lines, in this order: "Release upgrade
       check: v1.1.0-rc.1 installed, upgraded to <commit>, and the same schema and data as a fresh install (41 tables)"
       and "Release upgrade check: v1.0.0 installed, upgraded to <commit>, …" (steps 0004 to 0007), then the `--release-ref
-      HEAD` line. Maintenance task 10's commit is that next commit; this box stays open until its CI shows the lines on
-      all three legs.
+      HEAD` line. Maintenance task 10's commit is that next commit. Done: Modern core 46797129588 on `f79d853`, all three
+      legs, "v1.1.0-rc.1 installed, upgraded to f79d853, and the same schema and data as a fresh install (41 tables)",
+      then "v1.0.0 installed, upgraded to f79d853, …" (recorded in maintenance task 11).
 - [x] After `v1.1.0-rc.1`, `main`'s version: `main` keeps `1.1.0-rc.1` until the next version commit (`1.1.0-rc.2` or
       `1.1.0`) and never goes back to `1.1.0-dev`, as `docs/VERSIONING.md`, "`main`'s version after a tag", says. Jim's
       brief for maintenance task 9 said the first commit after the cut sets `main`'s version; his brief for maintenance

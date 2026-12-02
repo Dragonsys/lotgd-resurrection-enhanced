@@ -8,8 +8,8 @@
   to the same section. Click a tab, or use Left, Right, Home and End on the focused tab.
   Without the script the list stays hidden and every section stays shown, so the form still works.
 
-  The settings editors (lib/typed_editor.php, Phase 5 task 11) use the same tabs, without the index field: their forms
-  take only the settings they declare.
+  The module settings editor (lib/typed_editor.php, Phase 5 task 11) uses the same tabs, without the index field: its
+  form takes only the settings it declares. Game Settings has no tabs since Maintenance task 11 (below).
 
   Resize: a resizeable textarea's + and - buttons (data-rz-resize, data-rz-step) change its rows, between 4 and 49
   as 1.1.2's increase() did.
@@ -19,6 +19,15 @@
 
   Check all (Phase 5 task 11, the mail inbox): a button with data-rz-checkall ticks every checkbox of that name in its
   form, as 1.1.2's inline Check All did.
+
+  Game Settings (Maintenance task 11, lib/game_settings.php, data-rz-settings). The find box filters the settings as
+  you type, by each one's label, help and key: a group or heading with nothing left is hidden, a group with a match is
+  opened, and a line says when no setting matches. The save bar counts the settings changed since the page loaded
+  (against the stored value, data-rz-stored, where the page shows values that were not saved), marks each changed
+  setting with the word Unsaved, and has Save and Discard. Leaving the page with unsaved changes asks first (the
+  browser's own question). On a phone every group starts closed, and a link to a group or a setting opens it. Without
+  the script the find box and the save bar stay hidden, every group stays open, and each group's own Save button and the
+  one at the end save the form.
 */
 (function () {
   'use strict';
@@ -85,4 +94,136 @@
       });
     });
   });
+
+  function setUpSettings(page) {
+    var form = page.querySelector('form');
+    if (!form) { return; }
+    var groups = Array.prototype.slice.call(page.querySelectorAll('details.rz-settings-group'));
+    var rows = Array.prototype.slice.call(page.querySelectorAll('.rz-set, .rz-settings-note'));
+    var subs = Array.prototype.slice.call(page.querySelectorAll('.rz-settings-sub'));
+    var words = rows.map(function (row) {
+      var parts = row.querySelectorAll('.rz-set-label, .rz-set-help, .rz-set-key');
+      var text = parts.length ? Array.prototype.map.call(parts, function (part) { return part.textContent; }).join(' ') : row.textContent;
+      return text.toLowerCase().replace(/\s+/g, ' ');
+    });
+
+    // The find box.
+    var find = page.querySelector('[data-rz-settings-find]');
+    var box = find ? find.querySelector('input') : null;
+    var nomatch = page.querySelector('[data-rz-settings-nomatch]');
+    var opened = null;
+    function filter() {
+      var query = box.value.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (query !== '' && opened === null) { opened = groups.map(function (group) { return group.open; }); }
+      var shown = 0;
+      rows.forEach(function (row, n) {
+        var match = query === '' || words[n].indexOf(query) !== -1;
+        row.hidden = !match;
+        if (match && row.classList.contains('rz-set')) { shown += 1; }
+      });
+      subs.forEach(function (sub) { sub.hidden = query !== '' && !sub.querySelector('.rz-set:not([hidden]), .rz-settings-note:not([hidden])'); });
+      groups.forEach(function (group, n) {
+        var any = !!group.querySelector('.rz-set:not([hidden]), .rz-settings-note:not([hidden])');
+        group.hidden = query !== '' && !any;
+        if (query !== '' && any) { group.open = true; }
+        if (query === '' && opened !== null) { group.open = opened[n]; }
+      });
+      if (query === '') { opened = null; }
+      if (nomatch) { nomatch.hidden = query === '' || shown > 0; }
+    }
+    if (find && box) {
+      find.hidden = false;
+      box.addEventListener('input', filter);
+      box.addEventListener('search', filter);
+    }
+
+    // The save bar: the controls that differ from their stored value.
+    var controls = Array.prototype.filter.call(form.elements, function (control) {
+      return control.name && !control.disabled && control.type !== 'hidden' && control.type !== 'submit' && control.type !== 'button';
+    });
+    function stored(control) {
+      if (control.hasAttribute('data-rz-stored')) { return control.getAttribute('data-rz-stored'); }
+      if (control.tagName === 'SELECT') {
+        var chosen = Array.prototype.filter.call(control.options, function (option) { return option.defaultSelected; });
+        return chosen.length ? chosen[0].value : (control.options.length ? control.options[0].value : '');
+      }
+      return control.defaultValue;
+    }
+    function changed(control) { return control.value !== stored(control); }
+    var bar = page.querySelector('[data-rz-savebar]');
+    var count = bar ? bar.querySelector('[data-rz-savebar-count]') : null;
+    var discard = bar ? bar.querySelector('[data-rz-savebar-discard]') : null;
+    var saving = false;
+    var dirty = 0;
+    function mark(control, on) {
+      var row = control.closest('.rz-set');
+      if (!row) { return; }
+      var word = row.querySelector('.rz-set-unsaved');
+      if (on && !word) {
+        word = document.createElement('span');
+        word.className = 'rz-set-unsaved';
+        word.textContent = 'Unsaved';
+        var label = row.querySelector('.rz-set-label');
+        if (label) { label.insertAdjacentElement('afterend', word); }
+      }
+      if (word) { word.hidden = !on; }
+      row.classList.toggle('rz-set-changed', on);
+    }
+    function recount() {
+      dirty = 0;
+      controls.forEach(function (control) {
+        var on = changed(control);
+        if (on) { dirty += 1; }
+        mark(control, on);
+      });
+      if (count) { count.textContent = dirty === 0 ? 'No unsaved changes' : (dirty === 1 ? '1 unsaved change' : dirty + ' unsaved changes'); }
+      if (bar) {
+        Array.prototype.forEach.call(bar.querySelectorAll('button'), function (button) { button.disabled = dirty === 0; });
+      }
+    }
+    if (bar) {
+      bar.hidden = false;
+      form.addEventListener('input', recount);
+      form.addEventListener('change', recount);
+      if (discard) {
+        discard.addEventListener('click', function () {
+          controls.forEach(function (control) { control.value = stored(control); });
+          recount();
+        });
+      }
+      window.addEventListener('pageshow', recount);
+      recount();
+    }
+
+    // Leaving with unsaved changes asks first; saving does not.
+    form.addEventListener('submit', function () { saving = true; });
+    window.addEventListener('beforeunload', function (event) {
+      if (saving || dirty === 0) { return; }
+      event.preventDefault();
+      event.returnValue = '';
+    });
+
+    // A phone starts with every group closed. A link to a group or to a setting inside one opens it first.
+    if (window.matchMedia && window.matchMedia('(max-width: 600px)').matches && !window.location.hash) {
+      groups.forEach(function (group) { group.open = false; });
+    }
+    function reveal(id) {
+      var target = id ? document.getElementById(id) : null;
+      if (!target || !page.contains(target)) { return; }
+      var group = target.closest('details.rz-settings-group');
+      if (group) { group.open = true; }
+      if (target !== group) {
+        var details = target.closest('details');
+        if (details) { details.open = true; }
+      }
+    }
+    page.addEventListener('click', function (event) {
+      var link = event.target.closest('a[href^="#"]');
+      if (link) { reveal(decodeURIComponent(link.getAttribute('href').slice(1))); }
+    });
+    window.addEventListener('hashchange', function () { reveal(decodeURIComponent(window.location.hash.slice(1))); });
+    if (window.location.hash) { reveal(decodeURIComponent(window.location.hash.slice(1))); }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rz-settings]'), setUpSettings);
 }());

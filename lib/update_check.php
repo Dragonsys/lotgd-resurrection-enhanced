@@ -147,7 +147,7 @@ function resurrection_update_notice_html(): string {
     require_once __DIR__ . '/source_link.php';
     $h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     if (!resurrection_update_check_enabled()) {
-        return '<div class="rz-update-notice" role="status"><p>The update check is off: this server does not ask for new releases. Game Settings can turn it on (Check for updates, under Updates).</p></div>';
+        return '<div class="rz-update-notice" role="status"><p>The update check is off: this server does not ask for new releases. Game Settings can turn it on (Check for new releases once a day, under Server and mail).</p></div>';
     }
     $newer = resurrection_update_check_newer();
     if ($newer === null) return '';
@@ -166,8 +166,9 @@ function resurrection_update_notice_output(): void {
 }
 
 /**
- * Game Settings' Updates section (configuration.php, above the settings): the notice, whether the check is on, what it
- * asks, and the last check's time and outcome; on a failure its stage and fixed reason, never anything else.
+ * Game Settings' Updates section (lib/game_settings.php, beside the setup checklist since Maintenance task 11): the
+ * notice, whether the check is on, what it asks, and the last check's time and outcome; on a failure its stage and fixed
+ * reason, never anything else.
  */
 function resurrection_update_status_render(): void {
     $h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -197,5 +198,5 @@ function resurrection_update_status_render(): void {
         rawoutput('<dt>Newest release seen</dt><dd>' . $h((string)$last['latest']) . '</dd>');
     }
     rawoutput('<dt>This server runs</dt><dd>' . $h(Version::CURRENT) . '</dd>');
-    rawoutput('</dl><p>Turn the check on or off with Check for updates, under Updates in the settings below. Upgrading is always done by hand, as the host guide\'s section 9 describes.</p></section>');
+    rawoutput('</dl><p>Turn the check on or off with Check for new releases once a day, under Server and mail in the settings below. Upgrading is always done by hand, as the host guide\'s section 9 describes.</p></section>');
 }

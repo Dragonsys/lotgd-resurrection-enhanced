@@ -601,10 +601,22 @@ keep Write current. They need no script: each tab is a page.
 - Every admin and editor table scrolls sideways in its own box (task 9's `overflow-x: auto`); the box also holds
   anything positioned inside it (`position: relative`), so a screen-reader-only label never widens the page. No admin
   page scrolls sideways on a 390px phone.
-- `showform()` forms (the creature, user, mount and other editors) use task 9's tabs. The settings editors drawn by
-  `lib/typed_editor.php` (Game Settings, `configuration.php`) use the same tabs, one panel a section, each panel headed by
-  its section's name, each setting's label above its control; their tab list carries `data-rz-tabs-noindex`, so the
-  script adds no `showFormTabIndex` field (those forms take only the settings they declare). Save stays secondary.
+- `showform()` forms (the creature, user, mount and other editors) use task 9's tabs. The module settings editor drawn
+  by `lib/typed_editor.php` (`configuration.php?op=modulesettings`) uses the same tabs, one panel a section, each panel
+  headed by its section's name, each setting's label above its control; its tab list carries `data-rz-tabs-noindex`, so
+  the script adds no `showFormTabIndex` field (that form takes only the settings it declares). Save stays secondary.
+- Game Settings (`configuration.php`; maintenance task 11, `lib/game_settings.php`) has no tabs. At the top, the links
+  to Account mail, Web maintenance and the module settings; then the setup checklist beside the Updates section (one
+  column below 900px), the find box, the list of the ten groups, and the groups: each a `<details open>` whose
+  `<summary>` holds the group's `<h2>`, with `<h3>` headings inside, the notes the layout declares, and one row a
+  setting: its label (`<label for>`), its help line (tied to the control by `aria-describedby`) and its key in small
+  type, the control to the right, under the text on a phone. Every state is a word, never a color alone: Passing,
+  Needs attention, Asks first, Locked, Unsaved. A Save button ends each group and the form. `assets/ui/showform.js`
+  shows the find box (it filters by label, help and key, with a "No settings match." line), the save bar (the number of
+  unsaved changes, Discard and Save) and the browser's warning before leaving with unsaved changes; with no script
+  those stay hidden and every group is open. A save that changes a setting marked Asks first answers with the
+  confirmation page, each change old to new with what it will do, and Confirm and save and Cancel. Its buttons and
+  Save stay secondary.
 - Every admin and editor control has a label: visible where the page prints label text, for screen readers only where
   it prints none (a row's checkbox, the second box of a pair). The helpers in `lib/output.php`
   (`resurrection_control_id()`, `resurrection_label_open()`, `resurrection_label_close()`, `resurrection_label_for()`)

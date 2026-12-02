@@ -114,7 +114,7 @@ final class FreshInstallTest extends TestCase
             file_put_contents($step, "<?php\nreturn ['description' => 'Fixture', 'apply' => static function (): void { throw new LogicException('A fresh install never runs a step.'); }];\n", LOCK_EX);
             try { [$code, $out, $err] = $run('--write-config', $written); } finally { unlink($step); }
             self::assertSame(0, $code, $err . $out);
-            self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '0005-abuse-limits', '0006-plain-login-banner', '0007-update-check', '9998-fixture-recorded-by-a-fresh-install'], array_column(db_query('SELECT step FROM upgrade_steps ORDER BY step'), 'step'));
+            self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '0005-abuse-limits', '0006-plain-login-banner', '0007-update-check', '0008-game-settings-cleanup', '9998-fixture-recorded-by-a-fresh-install'], array_column(db_query('SELECT step FROM upgrade_steps ORDER BY step'), 'step'));
             self::assertSame([], db_query("SELECT value FROM settings WHERE setting='installer_version'"));
             foreach ($secrets as $secret) self::assertStringNotContainsString($secret, $out . $err);
             self::assertSame(['tables' => count(resurrection_fresh_schema()) + 2, 'modules_installed' => 24, 'modules_active' => 23,
@@ -222,7 +222,7 @@ final class FreshInstallTest extends TestCase
             self::assertSame('installed', resurrection_install_state());
             // The install records every real step as applied (it already has their changes), so the database is current.
             self::assertSame(\Resurrection\Upgrade\StepCatalog::ids(dirname(__DIR__, 2) . '/upgrades'), array_column(db_query('SELECT step FROM upgrade_steps ORDER BY step'), 'step'));
-            self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '0005-abuse-limits', '0006-plain-login-banner', '0007-update-check'], array_column(db_query('SELECT step FROM upgrade_steps ORDER BY step'), 'step'));
+            self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '0005-abuse-limits', '0006-plain-login-banner', '0007-update-check', '0008-game-settings-cleanup'], array_column(db_query('SELECT step FROM upgrade_steps ORDER BY step'), 'step'));
             // The anonymous form secret (Maintenance task 2): a fresh install has it from the start, 32 random bytes as
             // 64 hex characters, and the install printed nothing of it.
             $formSecret = db_query("SELECT value FROM settings WHERE setting='anon_form_secret'");
@@ -242,6 +242,12 @@ final class FreshInstallTest extends TestCase
             $result = db_query('SELECT COUNT(*) AS n FROM creatures');
             self::assertGreaterThan(100, (int)db_fetch_assoc($result)['n']);
             self::assertSame('UTF-8', getsetting('charset', ''));
+            // Maintenance task 11: the eight rows 1.1.2's installer wrote that nothing reads are not stored, charset is
+            // UTF-8 (above), and the game offers English only (upgrades/0008-game-settings-cleanup.php does the same for
+            // an install from before).
+            self::assertSame([], db_query("SELECT setting FROM settings WHERE setting IN ('show_notices','notify_on_warn','notify_on_error','notify_address','notify_every','newdaycron','dictionary','defaultsuperuser')"));
+            self::assertSame([['value' => 'en,English']], db_query("SELECT value FROM settings WHERE setting='serverlanguages'"));
+            self::assertSame([['value' => 'en']], db_query("SELECT value FROM settings WHERE setting='defaultlanguage'"));
             $tables = db_query('SELECT ENGINE,TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()');
             self::assertCount(count(resurrection_fresh_schema()) + 2, $tables);
             $moduleRows = db_query("SELECT modulename,active FROM modules ORDER BY modulename");

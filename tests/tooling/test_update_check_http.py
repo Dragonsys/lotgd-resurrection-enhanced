@@ -54,8 +54,8 @@ SETTINGS = ('update_check', 'update_check_last', 'maintenance_day', 'maintenance
 STAFF = 16  # SU_EDIT_COMMENTS: the Grotto, but not Game Settings
 # The kept navigation of a player who last pressed the village's link: the sign-in's own redirect to the village is one.
 VILLAGE_NAV = 'a:1:{s:11:"village.php";b:1;}'
-OFF_NOTICE = ('The update check is off: this server does not ask for new releases. Game Settings can turn it on (Check for updates, '
-              'under Updates).')
+OFF_NOTICE = ('The update check is off: this server does not ask for new releases. Game Settings can turn it on (Check for new releases '
+              'once a day, under Server and mail).')
 
 
 def said(body):
@@ -333,7 +333,7 @@ class UpdateCheckHttpTests(unittest.TestCase):
         section = STATUS.search(body)
         self.assertIsNotNone(section, 'no Updates section on Game Settings')
         terms = dict((said(term), said(value)) for term, value in re.findall(r'<dt>(.*?)</dt><dd>(.*?)</dd>', section.group(0), re.S))
-        # Above the game's own settings, and the setting itself below, under Updates.
+        # Above the game's own settings, and the setting itself below, under Server and mail.
         self.assertLess(section.start(), body.index('<form method="POST" action="configuration.php?op=save">'))
         return terms, self.notice(section.group(0))
 
@@ -344,8 +344,9 @@ class UpdateCheckHttpTests(unittest.TestCase):
         for name, value in re.findall(r'<input name="([^"]+)" value="([^"]*)"', form):
             data[name] = html.unescape(value)
         for name, value in re.findall(r'<textarea name="([^"]+)"[^>]*>(.*?)</textarea>', form, re.S):
-            data[name] = html.unescape(value)
-        for select in re.finditer(r'<select name="([^"]+)">(.*?)</select>', form, re.S):
+            # As a browser reads it: a new line just after the start tag is not part of the value.
+            data[name] = html.unescape(value[1:] if value.startswith('\n') else value)
+        for select in re.finditer(r'<select name="([^"]+)"[^>]*>(.*?)</select>', form, re.S):
             chosen = re.search(r'<option value="([^"]*)" selected>', select.group(2)) or re.search(r'<option value="([^"]*)"', select.group(2))
             data[select.group(1)] = html.unescape(chosen.group(1))
         self.assertIn('update_check', data)
@@ -425,7 +426,7 @@ class UpdateCheckHttpTests(unittest.TestCase):
         self.assertEqual(f'https://localhost:{server.port}{PATH} (named in the configuration file)', terms['Asks'])
         self.assertRegex(terms['Last check'], r'\A\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC: the latest release is 9\.9\.9, newer than this server\.\Z')
         self.assertEqual(VERSION, terms['This server runs'])
-        self.assertRegex(settings, r'<select name="update_check">\s*<option value="0">No</option>\s*<option value="1" selected>Yes</option>\s*</select>')
+        self.assertRegex(settings, r'<select name="update_check"[^>]*>\s*<option value="0">No</option>\s*<option value="1" selected>Yes</option>\s*</select>')
         # Players never see it, nor staff who cannot edit the game's settings; nothing else of the answer reached a page.
         self.assertNoNoticeForOthers()
         self.assertNoMarkup()
@@ -571,7 +572,7 @@ class UpdateCheckHttpTests(unittest.TestCase):
         with self.release_server() as server:
             server.release = release('v9.9.9')
             self.point_at(server)
-            # The administrator turns the check off in Game Settings (Check for updates, under Updates).
+            # The administrator turns the check off in Game Settings (Check for new releases once a day, under Server and mail).
             admin, grotto, settings = self.grotto_and_settings()
             before = {row['setting']: row['value'] for row in self.query('SELECT setting,value FROM settings')}
             page = self.save_settings(admin, settings, update_check='0')
@@ -594,7 +595,7 @@ class UpdateCheckHttpTests(unittest.TestCase):
             self.assertEqual((OFF_NOTICE, []), notice)
             self.assertEqual({'Check for updates': 'Off. The game makes no connection to check for updates.', 'Last check': 'none yet',
                               'This server runs': VERSION}, terms)
-            self.assertRegex(settings, r'<select name="update_check">\s*<option value="0" selected>No</option>\s*<option value="1">Yes</option>\s*</select>')
+            self.assertRegex(settings, r'<select name="update_check"[^>]*>\s*<option value="0" selected>No</option>\s*<option value="1">Yes</option>\s*</select>')
             self.assertNoNoticeForOthers()
             # Turned on again from the same form, the next daily maintenance asks.
             admin, _, settings = self.grotto_and_settings()

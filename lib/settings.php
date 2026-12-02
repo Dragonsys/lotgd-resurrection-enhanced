@@ -91,7 +91,12 @@ function resurrection_requirevalidemail_allowed(): bool {
  * above 100 it is no limit); comment_post_limit and comment_post_window, the comments one account may post in a
  * window of that many seconds (below 1 nobody could post; above 100 a flood passes; a window under 10 seconds holds
  * nothing back, and over an hour makes a player who posted a burst wait an hour); mail_send_limit and
- * mail_send_window, the same for the mail one account sends (a window from a minute to a day).
+ * mail_send_window, the same for the mail one account sends (a window from a minute to a day). Two settings the code read
+ * but Game Settings never offered (Maintenance task 11): gravefightsperday, the graveyard fights a dead player gets at
+ * each new day (below 1 the dead could never torment a soul for Ramius's favor; above 100 the graveyard has no limit
+ * worth the name; the default is 10), and pvptimeout, the seconds after an attack during which nobody else can attack
+ * that player (below a minute a second attacker can reach a player whose fight is still under way; above a day one
+ * attack shields a player through several game days; the default is 600).
  *
  * @return array<string,array{0:int,1:int}> setting => [lowest, highest]
  */
@@ -99,7 +104,8 @@ function resurrection_bounded_settings(): array {
 	return ['LOGINTIMEOUT' => [300, 86400], 'account_mail_hourly' => [10, 1000],
 		'signin_fail_pair' => [3, 100], 'signin_fail_address' => [5, 1000], 'signin_fail_account' => [20, 1000],
 		'signup_hourly' => [1, 100], 'comment_post_limit' => [1, 100], 'comment_post_window' => [10, 3600],
-		'mail_send_limit' => [1, 100], 'mail_send_window' => [60, 86400]];
+		'mail_send_limit' => [1, 100], 'mail_send_window' => [60, 86400],
+		'gravefightsperday' => [1, 100], 'pvptimeout' => [60, 86400]];
 }
 
 /** A bounded setting's value held inside its range (an integer); any other setting's value unchanged. */

@@ -850,7 +850,7 @@ $sql_upgrade_statements = array(
 "1.0.6"=>array(),
 "1.1.0 Dragonprime Edition"=>array(
 "UPDATE " . db_prefix("accounts") . " SET clanrank = clanrank * 10",
-"INSERT INTO " . db_prefix("settings") . " VALUES ('newdaycron', '0')",
+// Maintenance task 11: 1.1.2 seeded the newdaycron row here, with 0; nothing reads it, so it is no longer seeded (upgrades/0008).
 "INSERT INTO " . db_prefix("settings") . " VALUES ('charset', 'ISO-8859-1')",
 "INSERT INTO " . db_prefix("settings") . " VALUES ('allowspecialswitch', '1')",
 ),

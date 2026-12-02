@@ -425,10 +425,15 @@ final class UpdateCheckTest extends TestCase
         $maintenance = (string)file_get_contents('lib/maintenance.php');
         self::assertStringContainsString('function resurrection_maintenance_run(', $maintenance);
         self::assertStringContainsString("require_once __DIR__ . '/update_check.php';\n        try { resurrection_update_check_maintenance(); }", $maintenance);
-        foreach (['superuser.php', 'configuration.php'] as $page) {
+        // Maintenance task 11: Game Settings' body, with the update status beside the setup checklist, is
+        // lib/game_settings.php, which configuration.php calls; neither includes the maintenance service.
+        foreach (['superuser.php', 'lib/game_settings.php'] as $page) {
             $source = (string)file_get_contents($page);
             self::assertStringContainsString('update_check.php', $source, $page);
             self::assertStringNotContainsString('maintenance.php', $source, $page);
         }
+        $source = (string)file_get_contents('configuration.php');
+        self::assertStringContainsString("require_once 'lib/game_settings.php';", $source);
+        self::assertStringNotContainsString('maintenance.php', $source);
     }
 }

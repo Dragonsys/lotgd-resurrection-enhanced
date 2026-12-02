@@ -32,7 +32,7 @@ function resurrection_account_mail_admin_handle(string $op, int $acctid): string
             'sent' => 'The test mail was handed to the mail transport. Open it and press Confirm on the page its link shows.',
             'refused' => 'The mail transport refused the test mail. Nothing was sent. See the host guide, section Mail.',
             'no-address' => 'Your account has no valid email address. Add one in Preferences first.',
-            'not-ready' => 'No test mail was sent: the Server URL must be a valid https:// address and Admin Email a real address that is not the default.',
+            'not-ready' => 'No test mail was sent: the game address must be a valid https:// address and the sender address a real address that is not the default.',
             'limited' => 'No test mail was sent: at most 5 test mails an hour, and 5 account mails a day to one address. Try again later.',
             default => 'No test mail was sent.',
         };
@@ -50,10 +50,10 @@ function resurrection_account_mail_admin_handle(string $op, int $acctid): string
 /** Why a condition fails, in one line each. */
 function resurrection_account_mail_admin_reason(string $blocker): string {
     return match ($blocker) {
-        'serverurl' => 'The Server URL is not a valid https:// address. Links in account mail are built from it only.',
-        'sender' => 'Admin Email is not a usable sender: it must be a plain address on a real domain, not the default postmaster@localhost.com.',
+        'serverurl' => 'The game address is not a valid https:// address. Links in account mail are built from it only.',
+        'sender' => 'The sender address is not usable: it must be a plain address on a real domain, not the default postmaster@localhost.com.',
         'no-proof' => 'No test mail has been confirmed yet. Send one and open its link.',
-        'stale-proof' => 'The Server URL or Admin Email changed since the last confirmed test mail. Send a new one and open its link.',
+        'stale-proof' => 'The game address or the sender address changed since the last confirmed test mail. Send a new one and open its link.',
         default => 'A condition is not met.',
     };
 }
@@ -68,19 +68,20 @@ function resurrection_account_mail_admin_render(int $acctid, string $notice = ''
     $state = $status['on'] ? 'On' : ($status['switch'] ? 'Switched on, but not in effect (see below)' : 'Off');
     $rows = db_query('SELECT emailaddress FROM ' . db_prefix('accounts') . ' WHERE acctid=?', true, [$acctid]);
     $own = (string)($rows[0]['emailaddress'] ?? '');
+    // Maintenance task 11: the settings by their Game Settings labels (Game address, Sender address for game mail) and group.
     rawoutput('<dl class="rz-webcron-status">');
     rawoutput('<dt>Account mail</dt><dd>' . $h($state) . '</dd>');
     // Maintenance task 6: the transport the configuration file names, read-only here (changed only in that file).
     rawoutput('<dt>Mail transport</dt><dd>' . $h(\Resurrection\Mail\MailTransport::describe()) . '</dd>');
-    rawoutput('<dt>Server URL</dt><dd>' . $h($status['serverurl'] === '' ? 'not set' : $status['serverurl']) . ' (' . ($status['base'] !== null ? 'usable for account mail' : 'not usable: it must be a valid https:// address') . ')</dd>');
-    rawoutput('<dt>Sender (Admin Email)</dt><dd>' . $h($status['sender'] === '' ? 'not set' : $status['sender']) . ' (' . (in_array('sender', $status['blockers'], true) ? 'not usable' : 'usable') . ')</dd>');
+    rawoutput('<dt>Game address</dt><dd>' . $h($status['serverurl'] === '' ? 'not set' : $status['serverurl']) . ' (' . ($status['base'] !== null ? 'usable for account mail' : 'not usable: it must be a valid https:// address') . ')</dd>');
+    rawoutput('<dt>Sender address</dt><dd>' . $h($status['sender'] === '' ? 'not set' : $status['sender']) . ' (' . (in_array('sender', $status['blockers'], true) ? 'not usable' : 'usable') . ')</dd>');
     rawoutput('<dt>Your address</dt><dd>' . $h(resurrection_mail_address_valid($own) ? $own : 'none: add one in Preferences') . '</dd>');
     $last = $status['last_test'];
     rawoutput('<dt>Last test mail</dt><dd>' . $h($last === null ? 'none' : $last['date'] . ', ' . ($last['result'] === 'sent' ? 'handed to the mail transport' : 'refused by the mail transport')) . '</dd>');
     rawoutput('<dt>Confirmed test mail</dt><dd>' . $h($status['proof'] === null ? 'none' : $status['proof']['time'] . ' UTC, by ' . ($status['proof_login'] === '' ? 'a removed account' : $status['proof_login'])
-        . (in_array('stale-proof', $status['blockers'], true) ? ' (for an earlier Server URL or Admin Email)' : '')) . '</dd>');
+        . (in_array('stale-proof', $status['blockers'], true) ? ' (for an earlier game address or sender address)' : '')) . '</dd>');
     rawoutput('<dt>Last 24 hours</dt><dd>' . $h($status['sent'] . ' account mail(s) handed to the mail transport, ' . $status['refused'] . ' refused') . '</dd>');
-    rawoutput('<dt>Hourly limit</dt><dd>' . $h($status['hourly'] . ' account mails an hour (Standard settings, Account Mail)') . '</dd>');
+    rawoutput('<dt>Hourly limit</dt><dd>' . $h($status['hourly'] . ' account mails an hour (Game Settings, Server and mail)') . '</dd>');
     $staff = resurrection_account_mail_staff_allowed();
     rawoutput('<dt>Staff accounts</dt><dd>' . $h($staff ? 'May recover their password by mail; every other megauser gets a game mail after each staff reset' : 'Excluded from password recovery by mail; an administrator resets their passwords in the user editor') . '</dd>');
     rawoutput('</dl>');

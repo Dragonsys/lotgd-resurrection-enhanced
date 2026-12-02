@@ -37,11 +37,11 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 
 | Status | Entries |
 |---|---|
-| CLOSED | 102 |
+| CLOSED | 103 |
 | DISABLED | 3 |
 | READ-ONLY | 72 |
 | OPEN | 0 |
-| Total | 177 |
+| Total | 178 |
 
 ## Top-level pages
 
@@ -79,7 +79,8 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `configuration.php?op=accountmail` | admin SU_EDIT_CONFIG | no | READ-ONLY | Account mail's status: the switch and whether it is in effect, the transport, serverurl and the sender with whether each is usable, the administrator's own address, the last and the confirmed test mail, the last 24 hours' counts and the hourly limit; the conditions that are not met (`PHASE6-TASK13A-20261112.md`); `test_test_mail_round_trip_turns_account_mail_on`. |
 | `configuration.php?op=accountmail_test\|accountmail_on\|accountmail_off` | admin SU_EDIT_CONFIG | a test mail to the signed-in administrator's own address (a token, `account_mail_pending`, `account_mail_log`), the `account_mail` switch | CLOSED | POST with CSRF and a one-use action token bound to the account and the switch's state; the test mail at most 5 an hour; on only while every condition holds, off always; each change in the game log (`PHASE6-TASK13A-20261112.md`); `test_test_mail_round_trip_turns_account_mail_on`, `test_forged_host_never_reaches_a_mail`. |
 | `configuration.php?op=accountmail_staff_on\|accountmail_staff_off` | admin SU_EDIT_CONFIG | the `account_mail_staff` setting | CLOSED | Task 13b, decision 3 (`PHASE6-TASK13B-20261112.md`). POST with CSRF and a one-use action token bound to the account, the switch and the staff switch's state; whether staff accounts may recover their password by mail; each change in the game log; `test_staff_recovery_sends_notices_and_the_switch_excludes_staff`. |
-| `configuration.php?op=save\|modulesettings` | admin SU_EDIT_CONFIG | settings | CLOSED | `CRS`; `test_shared_typed_settings_http`. |
+| `configuration.php?op=confirm` | admin SU_EDIT_CONFIG | settings | CLOSED | Maintenance task 11 (`MAINT11-20261202.md`): the answer to Game Settings' confirmation page, shown when a save changes a setting marked Asks first. POST with CSRF and a one-use action token (`settings-core-confirm`) bound to the stored settings and exactly the values the page carries; Cancel saves nothing and shows the form with those values, Confirm saves them all and logs each change as a save does; a changed or replayed confirmation is refused with 409 and changes nothing; `test_game_settings_http.py::test_each_dangerous_setting_asks_first`. |
+| `configuration.php?op=save\|modulesettings` | admin SU_EDIT_CONFIG | settings | CLOSED | `CRS`; `test_shared_typed_settings_http`. Since maintenance task 11 a save of Game Settings that changes a setting marked Asks first saves nothing and answers with the confirmation page (`op=confirm`); `test_game_settings_http.py::test_an_ordinary_change_saves_and_logs_as_before`, `test_game_settings_http.py::test_each_dangerous_setting_asks_first`. |
 | `configuration.php?op=webcron` | admin SU_EDIT_CONFIG | no | READ-ONLY | Web maintenance's status: whether it is on, when the address was made and last used, and the last maintenance result; never the address (`PHASE6-TASK5A-SERVICES-WEBCRON-20261106.md`); `test_webcron_rotation_stops_the_old_address`. |
 | `configuration.php?op=webcron_on\|webcron_off\|webcron_new` | admin SU_EDIT_CONFIG | web maintenance settings (a new secret's hash, or none) | CLOSED | POST with CSRF; the new address is shown once, on the page that made it; a new address or off stops the old one at once; each change in the game log (`PHASE6-TASK5A-SERVICES-WEBCRON-20261106.md`); `test_webcron_rotation_stops_the_old_address`. |
 | `create.php` | anonymous | no | READ-ONLY | The account form. |
@@ -535,3 +536,12 @@ Phase 6 task 13c (`PHASE6-TASK13C-20261113.md`). `account.php` gains `op=resend`
 rules; no page is added.
 
 Counts: CLOSED 101, DISABLED 3, READ-ONLY 72, OPEN 0, total 176.
+
+## Game Settings confirmation, 2026-12-02
+
+Maintenance task 11 (`MAINT11-20261202.md`). Game Settings gains its confirmation page: a save that changes one of the
+ten settings marked Asks first saves nothing and shows each change and what it will do, and the page's Confirm and
+Cancel post to `configuration.php?op=confirm` (CLOSED, POST with CSRF and a one-use action token bound to the stored
+settings and the values sent). No page is added.
+
+Counts: CLOSED 103, DISABLED 3, READ-ONLY 72, OPEN 0, total 178.

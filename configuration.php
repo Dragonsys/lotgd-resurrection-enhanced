@@ -6,7 +6,7 @@ require_once 'lib/typed_editor.php';
 require_once 'lib/configuration_descriptors.php';
 check_su_access(SU_EDIT_CONFIG);
 try {
-    $op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'save', 'modulesettings', 'webcron', 'webcron_on', 'webcron_off', 'webcron_new', 'accountmail', 'accountmail_test', 'accountmail_on', 'accountmail_off', 'accountmail_staff_on', 'accountmail_staff_off'], '');
+    $op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'save', 'confirm', 'modulesettings', 'webcron', 'webcron_on', 'webcron_off', 'webcron_new', 'accountmail', 'accountmail_test', 'accountmail_on', 'accountmail_off', 'accountmail_staff_on', 'accountmail_staff_off'], '');
     if (str_starts_with($op, 'webcron')) {
         // Web maintenance (Phase 6 task 5a): every change is a POST with the CSRF token. Turning it on and making a new
         // address both make a new secret, which this page shows once.
@@ -48,11 +48,17 @@ try {
         resurrection_account_mail_admin_render($acctid, $notice);
         page_footer();
     }
-    $namespace = $op === 'modulesettings' ? \Resurrection\Http\Input::string($_GET, 'module') : 'core';
-    if ($op==='modulesettings' && $namespace==='core') throw new InvalidArgumentException();
-    $layout = $namespace === 'core' ? resurrection_core_layout() : resurrection_editor_module($namespace)['settings'] ?? [];
+    if ($op !== 'modulesettings') {
+        // Maintenance task 11: the game's own settings, in ten groups, with the setup checklist and a confirmation page
+        // for the settings that delete data (lib/game_settings.php). It ends the page, or throws to the refusals below.
+        require_once 'lib/game_settings.php';
+        resurrection_game_settings_page($op);
+    }
+    $namespace = \Resurrection\Http\Input::string($_GET, 'module');
+    if ($namespace==='core') throw new InvalidArgumentException();
+    $layout = resurrection_editor_module($namespace)['settings'] ?? [];
     $schema = \Resurrection\Http\SettingDescriptor::declare($layout);
-    $save = $op === 'save' || ($op === 'modulesettings' && isset($_GET['save']));
+    $save = isset($_GET['save']);
     // A bounded setting outside its range (Phase 6 task 8) is refused on the page itself: nothing is saved, the status
     // is 400, and one line above the form says why. Every other refusal stays the plain 400 below.
     $refused = null;
@@ -65,7 +71,6 @@ try {
             if ($refused === null) throw $error;
         }
     }
-    if ($save && $namespace==='core') $schema=\Resurrection\Http\SettingDescriptor::declare(resurrection_core_layout());
     $values = resurrection_settings_values($namespace);
     if ($refused !== null) http_response_code(400);
     page_header('Game Settings');
@@ -75,12 +80,9 @@ try {
     addnav('Web maintenance', 'configuration.php?op=webcron');
     addnav('Account mail', 'configuration.php?op=accountmail');
     module_editor_navs('settings', 'configuration.php?op=modulesettings&module=');
-    $url = $namespace === 'core' ? 'configuration.php?op=save' : 'configuration.php?op=modulesettings&module='.rawurlencode($namespace).'&save=1';
+    $url = 'configuration.php?op=modulesettings&module='.rawurlencode($namespace).'&save=1';
     addnav('', $url);
     if ($refused !== null) rawoutput('<p class="rz-setting-refused" role="alert">'.htmlspecialchars($refused, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</p>');
-    // Maintenance task 7: the update notice and the update check's status, above the game's own settings (lib/update_check.php).
-    // The page only reads what daily maintenance stored: it connects nowhere.
-    if ($namespace === 'core') { require_once 'lib/update_check.php'; resurrection_update_status_render(); }
     resurrection_editor_form($url, 'settings-'.$namespace, resurrection_editor_context($schema, $values), $schema, $values, $layout);
     page_footer();
 } catch (InvalidArgumentException|DomainException $error) {

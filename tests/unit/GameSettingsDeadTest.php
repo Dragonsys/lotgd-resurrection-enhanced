@@ -5,14 +5,17 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The Game Settings entries that did nothing (Phase 6 task 18, N11; docs/PHASE6-TASK18-20261114.md): task 7's settings
- * sweep found eight. Each one nothing reads is no longer declared in Game Settings (lib/configuration_descriptors.php),
- * and a stored row is left alone (no upgrade step). The two that code still reads are kept, with their readers named
- * here, and a note in Game Settings says they do nothing in this game. PopupAdminRenderTest checks the rendered page.
+ * sweep found eight. Each one nothing reads is no longer declared in Game Settings (lib/configuration_descriptors.php).
+ * Maintenance task 11 (docs/MAINT11-20261202.md) goes further, by Jim's brief: the eight rows a fresh install wrote that
+ * nothing reads (task 18's six, dictionary and defaultsuperuser) are no longer written, and upgrade step 0008 deletes them
+ * from an existing database; beta, betaperplayer and charset leave the form, and their rows stay, because code still
+ * reads them (their readers are named here). PopupAdminRenderTest checks the rendered page.
  */
 final class GameSettingsDeadTest extends TestCase
 {
     /** Removed: no core file or bundled module reads them. */
-    private const array REMOVED = ['newdaycron', 'show_notices', 'notify_on_warn', 'notify_on_error', 'notify_address', 'notify_every'];
+    private const array REMOVED = ['newdaycron', 'show_notices', 'notify_on_warn', 'notify_on_error', 'notify_address', 'notify_every',
+        'dictionary', 'defaultsuperuser'];
 
     /** Kept: each reader, file => the read it holds. */
     private const array KEPT = [
@@ -23,10 +26,21 @@ final class GameSettingsDeadTest extends TestCase
             'moderate.php' => 'getsetting("betaperplayer", 1) == 1 && @file_exists("pavilion.php")',
             'lib/commentary.php' => 'getsetting("betaperplayer", 1) == 1 && @file_exists("pavilion.php")',
         ],
+        // Maintenance task 11: off the form, because the game is UTF-8 throughout; a missing row would read as 1.1.2's
+        // ISO-8859-1, so the fresh install stores UTF-8 and upgrade step 0008 makes it so.
+        'charset' => [
+            'common.php' => 'header("Content-Type: text/html; charset=".getsetting(\'charset\',\'ISO-8859-1\'));',
+            'lib/output.php' => 'getsetting("charset", "ISO-8859-1")',
+            'lib/pageparts.php' => '$charset = getsetting("charset", "ISO-8859-1");',
+        ],
     ];
 
-    /** Files that only store a default, never read one: the fresh install's defaults and 1.1.2's installer rows. */
-    private const array WRITERS = ['lib/installer/installer_default_settings.php', 'lib/installer/installer_sqlstatements.php', 'lib/installer/fresh_install.php'];
+    /**
+     * Files that only store a default or delete a row, never read one: the fresh install's defaults, 1.1.2's installer
+     * rows, and the upgrade step that deletes the eight (Maintenance task 11).
+     */
+    private const array WRITERS = ['lib/installer/installer_default_settings.php', 'lib/installer/installer_sqlstatements.php', 'lib/installer/fresh_install.php',
+        'upgrades/0008-game-settings-cleanup.php'];
 
     private static function root(): string
     {
@@ -73,24 +87,34 @@ final class GameSettingsDeadTest extends TestCase
         $source = (string)file_get_contents(self::root() . '/lib/configuration_descriptors.php');
         self::assertStringNotContainsString('wiki.dragonprime.net', $source, "newdaycron's notes are gone with it");
         self::assertStringNotContainsString('"Error Notification,title"', $source, 'the section is gone with its five settings');
-        // The fresh install's defaults are unchanged: a row a database stores is left alone.
+        // Maintenance task 11: the fresh install no longer writes them (neither its defaults nor 1.1.2's installer rows),
+        // and upgrade step 0008 deletes each from an existing database (UpgradeTest runs it).
         $defaults = (string)file_get_contents(self::root() . '/lib/installer/installer_default_settings.php');
-        foreach (self::REMOVED as $name) self::assertMatchesRegularExpression('/^\t"' . $name . '"=>/m', $defaults, $name);
+        $rows = (string)file_get_contents(self::root() . '/lib/installer/installer_sqlstatements.php');
+        $step = (string)file_get_contents(self::root() . '/upgrades/0008-game-settings-cleanup.php');
+        foreach (self::REMOVED as $name) {
+            self::assertDoesNotMatchRegularExpression('/^\t"' . $name . '"=>/m', $defaults, $name . ' is still a fresh install default');
+            self::assertDoesNotMatchRegularExpression("/\\('" . $name . "',/", $rows, $name . ' is still an installer row');
+            self::assertStringContainsString("'" . $name . "'", $step, $name . ' is not deleted by upgrade step 0008');
+        }
     }
 
-    public function testEachKeptSettingHasItsReaderAndItsNote(): void
+    public function testEachRetiredSettingTheCodeReadsKeepsItsReaderAndItsRow(): void
     {
         $declared = self::declared();
+        self::assertContains('LOGINTIMEOUT', $declared, 'the scan reads the declarations');
+        $defaults = (string)file_get_contents(self::root() . '/lib/installer/installer_default_settings.php');
         foreach (self::KEPT as $name => $readers) {
-            self::assertContains($name, $declared, $name);
+            // Maintenance task 11: off the form; the row stays, because the code reads it.
+            self::assertNotContains($name, $declared, $name . ' is still in Game Settings');
+            self::assertMatchesRegularExpression('/^\t"' . $name . '"=>/m', $defaults, $name . ' is no longer a fresh install default');
             foreach ($readers as $file => $read) {
                 self::assertStringContainsString($read, (string)file_get_contents(self::root() . '/' . $file), $name . ' in ' . $file);
             }
         }
-        // What they gate is not in the game, and each label says so (Game Settings shows no notes).
+        // What beta and betaperplayer gate is not in the game; charset is stored as UTF-8 by a fresh install.
         self::assertFileDoesNotExist(self::root() . '/pavilion.php');
-        $source = (string)file_get_contents(self::root() . '/lib/configuration_descriptors.php');
-        self::assertStringContainsString('"beta"=>"Enable beta features for all players? (Does nothing in this game: its beta page pavilion.php is not part of it.),bool",', $source);
-        self::assertStringContainsString('"betaperplayer"=>"Enable beta features per player? (Does nothing in this game: its beta page pavilion.php is not part of it.),bool",', $source);
+        self::assertMatchesRegularExpression('/^\t"charset"=>"UTF-8",$/m', $defaults);
+        self::assertStringContainsString("savesetting('charset', 'UTF-8');", (string)file_get_contents(self::root() . '/lib/installer/fresh_install.php'));
     }
 }

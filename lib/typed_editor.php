@@ -75,6 +75,8 @@ function resurrection_settings_rules(string $namespace,array $schema,array $valu
 }
 
 /**
+ * A module's settings form: checks the one-use action token, then saves the submission (resurrection_settings_apply()).
+ * Game Settings' core settings save through lib/game_settings.php, which asks first about the settings that delete data.
  * @param array<string,array<string,mixed>> $schema */
 function resurrection_settings_save(string $namespace,array $schema): void {
     check_su_access(SU_EDIT_CONFIG);
@@ -82,6 +84,18 @@ function resurrection_settings_save(string $namespace,array $schema): void {
     $context=resurrection_editor_context($schema,$before);
     resurrection_consume_action('settings-'.$namespace,$context);
     $patch=\Resurrection\Http\SettingDescriptor::patch($schema,$_POST);
+    resurrection_settings_apply($namespace,$schema,$context,$patch);
+    output('Settings saved.');
+}
+
+/**
+ * Saves a checked submission in one transaction, against the state it was made from ($context): every value of it, the
+ * resulting state validated whole, each change logged and the changesetting hook told. A new name for the main village or
+ * the inn moves everything stored at the old one: accounts, and for the village companions and (Maintenance task 11)
+ * mounts.
+ * @param array<string,array<string,mixed>> $schema
+ * @param array<string,string> $patch */
+function resurrection_settings_apply(string $namespace,array $schema,string $context,array $patch): void {
     try {
         resurrection_player_mutation(function () use ($namespace,$schema,$context,$patch) {
             global $session;
@@ -102,7 +116,11 @@ function resurrection_settings_save(string $namespace,array $schema): void {
                     if (in_array($key,['villagename','innname'],true) && isset($old[$key]) && $old[$key]!==$value) {
                         db_query('UPDATE '.db_prefix('accounts').' SET location=? WHERE location=?',true,[$value,$old[$key]]);
                         if ($session['user']['location']===$old[$key]) $session['user']['location']=$value;
-                        if ($key==='villagename') db_query('UPDATE '.db_prefix('companions').' SET companionlocation=? WHERE companionlocation=?',true,[$value,$old[$key]]);
+                        if ($key==='villagename') {
+                            db_query('UPDATE '.db_prefix('companions').' SET companionlocation=? WHERE companionlocation=?',true,[$value,$old[$key]]);
+                            // Maintenance task 11: a mount sold only in the main village stays sold there.
+                            db_query('UPDATE '.db_prefix('mounts').' SET mountlocation=? WHERE mountlocation=?',true,[$value,$old[$key]]);
+                        }
                     }
                     savesetting($key,$value);
                 } else set_module_setting($key,$value,$namespace);
@@ -118,7 +136,6 @@ function resurrection_settings_save(string $namespace,array $schema): void {
         invalidatedatacache('game-settings'); invalidatedatacache('modulesettings-'.$namespace);
         throw $error;
     }
-    output('Settings saved.');
 }
 
 /**
@@ -195,7 +212,7 @@ function resurrection_editor_locked(array $layout): array {
 /** Why a locked setting is locked, in one line for Game Settings. */
 function resurrection_editor_locked_reason(string $key): string {
     return match ($key) {
-        'requirevalidemail' => 'Locked off. Turn on account mail first (Game Settings, Account mail): a sign-up can confirm its address only while the game can send mail.',
+        'requirevalidemail' => 'Locked off. Turn on account mail first: a sign-up confirms its address by a link the game mails, and the game sends account mail only while it is on.',
         default => 'Locked.',
     };
 }
@@ -218,7 +235,10 @@ function resurrection_editor_bounds_note(string $key, array $descriptor): string
     $range='From '.(int)$descriptor['min'].' to '.(int)$descriptor['max'];
     return match ($key) {
         'LOGINTIMEOUT' => $range.' seconds (5 minutes to 1 day). Below that, players are signed out almost at once; above it, a closed browser stays signed in for days. A stored value outside the range is used as the nearest end of it.',
-        'account_mail_hourly' => $range.' mails an hour. Many hosts cap mail at 100 to 500 an hour; past this limit account mail waits for the next hour. A stored value outside the range is used as the nearest end of it.',
+        'account_mail_hourly' => $range.' mails an hour (the default is 100). Many hosts cap mail at 100 to 500 an hour; past this limit account mail waits for the next hour. A stored value outside the range is used as the nearest end of it.',
+        // Maintenance task 11: two settings the code read but the form never offered.
+        'gravefightsperday' => $range.' (the default is 10). Below 1 the dead could never torment a soul for favor; above 100 it is no limit. A stored value outside the range is used as the nearest end of it.',
+        'pvptimeout' => $range.' seconds (the default is 600, 10 minutes). Below a minute a second attacker can reach a player whose fight is still under way; above a day one attack shields a player for days. A stored value outside the range is used as the nearest end of it.',
         'signin_fail_pair' => $range.' failures (the default is 5). Below that, a few typos lock a player out; above it, one guesser gets many tries. A stored value outside the range is used as the nearest end of it.',
         'signin_fail_address' => $range.' failures (the default is 20). Below that, players who share an address lock each other out; above it, one address can guess at many names. A stored value outside the range is used as the nearest end of it.',
         'signin_fail_account' => $range.' failures (the default is 50). Kept high on purpose: below 20, anyone could keep a player out by failing on purpose. A stored value outside the range is used as the nearest end of it.',

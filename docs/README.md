@@ -340,6 +340,11 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   release (the latest full release while the newest tag is a test build), the third Modern core leg (PHP 8.4 with
   MariaDB 10.11) and the documents that name the legs, with the full suite run locally on all three legs; maintenance
   task 9's acceptance, the `1.1.0-rc.1` cut, Jim's server test of it and his decisions of 2026-12-01 recorded
+  (2026-12-02); with its acceptance, recorded in maintenance task 11 (2026-12-02).
+- [MAINT11-20261202.md](MAINT11-20261202.md): maintenance task 11, Game Settings regrouped, explained and guarded: the
+  full mapping of every setting from its old tab and label to its new group, label and help, the ten groups, the setup
+  checklist, the confirmation page for the ten settings that ask first, the village rename's mounts, upgrade step
+  `0008-game-settings-cleanup`, the tests and the items found and not changed; maintenance task 10's acceptance recorded
   (2026-12-02).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).

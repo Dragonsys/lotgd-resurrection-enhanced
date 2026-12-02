@@ -266,7 +266,8 @@ final class MailVerificationTest extends TestCase
             self::assertSame('1', (string)getsetting('requirevalidemail', 0), $label . ', restored');
         }
         // Phase 6 task 16 (R2): the note links "Mail" in the host guide online at this version's tag, not a docs/ path.
-        self::assertSame('Locked off. Turn on account mail first (Game Settings, Account mail): a sign-up can confirm its address only while the game can send mail.',
+        // Maintenance task 11: the reason says why it is locked; Game Settings adds a link to the Account mail page.
+        self::assertSame('Locked off. Turn on account mail first: a sign-up confirms its address by a link the game mails, and the game sends account mail only while it is on.',
             resurrection_editor_locked_reason('requirevalidemail'));
         self::assertSame(['docs/HOST-GUIDE.md', '"Mail" in the host guide', '11-mail'], resurrection_editor_locked_doc('requirevalidemail'));
     }

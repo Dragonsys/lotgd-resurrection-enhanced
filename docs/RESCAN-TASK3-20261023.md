@@ -412,6 +412,7 @@ are not listed.
 | `lib/forest_encounter.php` | `$multi` | 1 | server | Integer from `e_rand()` and typed integer settings, at least 1. |
 | `lib/forest_encounter.php` | `$targetlevel` | 3 | server | Integer arithmetic on the account's level, clamped to 1-17. |
 | `lib/forest_encounter.php` | `e_rand()` | 3 | server | Integer from the game's random number generator. |
+| `lib/game_settings.php` | `$rules` | 1 | server | Fixed predicates from `resurrection_expire_rules()`, counted for Game Settings' confirmation page (how many accounts the next account expiry would delete); the dates are bound. |
 | `lib/graveyard_combat.php` | `e_rand()` | 1 | server | Integer from the game's random number generator. |
 | `lib/installer/fresh_install.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | `db_identifier()` of a fixed table name. |
 | `lib/installer/fresh_install.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name. |
@@ -568,6 +569,7 @@ are not listed.
 | `upgrades/0005-abuse-limits.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for each limit row and adds a missing one; the names and values are bound). |
 | `upgrades/0006-plain-login-banner.php` | `$settings` | 3 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (the step looks for the `loginbanner` row, adds it when missing, or replaces 1.1.2's default banner byte for byte; both banners are bound). |
 | `upgrades/0007-update-check.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the `update_check` row and adds it, on, when it is missing; the name and the value are bound). |
+| `upgrades/0008-game-settings-cleanup.php` | `$settings` | 7 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (the step deletes eight literal setting names where present, stores `charset` as `UTF-8`, and replaces `serverlanguages` only where it still holds the old default list, byte for byte; the names and values are literals or bound). |
 <!-- /sql-sweep-table -->
 
 ## Acceptance, 2026-10-23
@@ -800,4 +802,18 @@ the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed
 prefix and `db_identifier()`, at the step's two sites (the lookup of the `update_check` row and the insert of a missing
 one). No request value reaches the SQL text: the setting name and its value are literals in the step, bound. The check
 itself (`lib/update_check.php`, `src/Update/`) runs no query of its own; it stores its record with `savesetting()`. The
+test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-02 (Maintenance task 11)
+
+Maintenance task 11 (Game Settings) adds `lib/game_settings.php` and upgrade step `upgrades/0008-game-settings-cleanup.php`,
+and `SqlSweepTest` failed in the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed":
+`lib/game_settings.php` `$rules` and `$where`, and `upgrades/0008-game-settings-cleanup.php` `$settings`). `$where`, one
+of three fixed predicates chosen by the setting's key, was written out instead: each of the three counts is now one
+literal query with its values bound. `$rules` is reviewed onto the list as `lib/char_expiration.php`'s is: the fixed
+predicates of `resurrection_expire_rules()`, with every date bound, for the confirmation page's count of the accounts the
+next account expiry would delete (read only). `$settings` in step 0008 is the fixed table name through the configured
+prefix and `db_identifier()`, at the step's seven sites; the setting names are literals or bound, and the old
+`serverlanguages` list is bound. No request value reaches the SQL text of either file: the confirmation page's counts
+take their numbers from the submitted values only after `SettingDescriptor::patch()` has checked them, and bind them. The
 test and its matching are unchanged.

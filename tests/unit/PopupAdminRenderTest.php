@@ -388,29 +388,30 @@ final class PopupAdminRenderTest extends TestCase
         self::assertNotNull($grotto->querySelector('.rz-petitioncount a.rz-staff-link[href="viewpetition.php"]'));
 
         $configuration = $this->document($this->page('configuration.php'));
-        $list = $configuration->querySelector('.rz-content [data-rz-tabs][role="tablist"]');
+        // Maintenance task 11: ten groups by task in place of 1.1.2's tabs. The group list links each group, and each
+        // group is open (every setting shows without a script) with a heading that matches its link.
+        $list = $configuration->querySelector('.rz-content nav.rz-settings-toc');
         self::assertNotNull($list);
-        self::assertTrue($list->hasAttribute('data-rz-tabs-noindex'));
-        $tabs = $list->querySelectorAll('[role="tab"]');
-        self::assertGreaterThan(3, $tabs->length);
-        foreach ($tabs as $n => $tab) {
-            self::assertSame($n === 0 ? 'true' : 'false', $tab->getAttribute('aria-selected'));
-            $panel = $configuration->getElementById((string)$tab->getAttribute('aria-controls'));
-            self::assertNotNull($panel, (string)$tab->textContent);
-            self::assertSame('tabpanel', $panel->getAttribute('role'));
-            self::assertSame(trim((string)$tab->textContent), trim((string)$panel->querySelector('.rz-form-section-title')?->textContent));
+        $links = $list->querySelectorAll('a[href^="#rz-group-"]');
+        self::assertSame(10, $links->length);
+        foreach ($links as $link) {
+            $group = $configuration->getElementById(substr((string)$link->getAttribute('href'), 1));
+            self::assertNotNull($group, (string)$link->textContent);
+            self::assertSame('details', strtolower($group->tagName));
+            self::assertTrue($group->hasAttribute('open'), (string)$link->textContent);
+            self::assertSame(str_replace("\u{A0}", ' ', trim((string)$link->textContent)), trim((string)$group->querySelector('summary h2')?->textContent));
         }
-        self::assertSame('Game Setup', trim((string)$tabs->item(0)?->textContent));
+        self::assertSame('Server and mail', trim((string)$links->item(0)?->textContent));
+        self::assertNull($configuration->querySelector('[role="tablist"]'));
         self::assertNull($configuration->querySelector('input[name="showFormTabIndex"]'));
-        // Phase 6 task 18: the settings nothing reads are gone (N11); the beta pair stays, with its note; the three
-        // sign-in limits are number fields inside their bounds (F4).
-        foreach (['newdaycron', 'show_notices', 'notify_on_warn', 'notify_on_error', 'notify_address', 'notify_every'] as $name) {
+        // Phase 6 task 18: the settings nothing reads are gone (N11), and so, since Maintenance task 11, are dictionary
+        // and defaultsuperuser; beta, betaperplayer and charset leave the form (their rows stay, as code reads them). The
+        // three sign-in limits are number fields inside their bounds (F4).
+        foreach (['newdaycron', 'show_notices', 'notify_on_warn', 'notify_on_error', 'notify_address', 'notify_every', 'dictionary', 'defaultsuperuser'] as $name) {
             self::assertNull($configuration->querySelector('[name="' . $name . '"]'), $name);
         }
-        foreach (['beta', 'betaperplayer'] as $name) self::assertNotNull($configuration->querySelector('[name="' . $name . '"]'), $name);
-        foreach (['beta', 'betaperplayer'] as $name) {
-            self::assertStringContainsString('(Does nothing in this game: its beta page pavilion.php is not part of it.)', (string)$configuration->querySelector('[name="' . $name . '"]')?->parentNode?->textContent, $name);
-        }
+        foreach (['beta', 'betaperplayer', 'charset'] as $name) self::assertNull($configuration->querySelector('[name="' . $name . '"]'), $name);
+        self::assertStringNotContainsString('pavilion.php', (string)$configuration->querySelector('.rz-content')?->textContent);
         self::assertStringNotContainsString('Error Notification', (string)$configuration->querySelector('.rz-content')?->textContent);
         // Maintenance task 4: the limits on sign-ups, comments and player mail are number fields inside their bounds too.
         foreach (['signin_fail_pair' => ['3', '100', '5'], 'signin_fail_address' => ['5', '1000', '20'], 'signin_fail_account' => ['20', '1000', '50'],

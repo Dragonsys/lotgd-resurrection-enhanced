@@ -580,10 +580,14 @@ class AccountVerificationHttpTests(unittest.TestCase):
         self.assertEqual(303, status)
         status, headers, body = self.page(admin, self.admin, 'configuration.php')
         self.assertPage(status, headers, body)
-        locked = re.search(r'<p class="rz-setting-locked"><label>Require users to validate their email address <select disabled[^>]*><option selected>No</option></select></label>'
-                           r'<span class="rz-setting-locked-note" id="[^"]+">(.+?)</span></p>', body)
+        # Maintenance task 11: a row of its group, with the reason and a link to the Account mail page in its help.
+        locked = re.search(r'<div class="rz-set rz-set-locked" id="rz-row-requirevalidemail"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-requirevalidemail">'
+                           r'Sign-ups confirm their address by mail</label><p class="rz-set-help" id="[^"]+">(.+?)</p><p class="rz-set-key"><code>requirevalidemail</code></p></div>'
+                           r'<div class="rz-set-control"><select id="rz-set-requirevalidemail" disabled[^>]*><option selected>No</option></select>'
+                           r'<span class="rz-set-state">Locked</span></div></div>', body)
         self.assertIsNotNone(locked, 'requirevalidemail is not shown locked while account mail is off')
         self.assertIn('Turn on account mail first', locked.group(1))
+        self.assertIn(' <a href="configuration.php?op=accountmail">Open the Account mail page</a>.', locked.group(1))
         # Phase 6 task 16 (R2): the note links "Mail" in the host guide, online at this version's tag (main for a -dev
         # version, Phase 6 task 34).
         self.assertIn('See <a href="' + host_guide_url() + '#11-mail">', locked.group(1))
@@ -593,15 +597,20 @@ class AccountVerificationHttpTests(unittest.TestCase):
         self.setting('account_mail', '1')
         status, headers, body = self.page(admin, self.admin, 'configuration.php')
         self.assertPage(status, headers, body)
-        self.assertRegex(body, r'<select name="requirevalidemail">')
+        self.assertRegex(body, r'<select name="requirevalidemail"[^>]*>')
         self.assertNotIn('rz-locked-requirevalidemail', body)
+        self.assertNotIn('rz-set rz-set-locked" id="rz-row-requirevalidemail"', body)
         form = re.search(r'<form method="POST" action="configuration\.php\?op=save">(.*?)</form>', body, re.S).group(1)
         data = dict(re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', form))
         for name, value in re.findall(r'<input name="([^"]+)" value="([^"]*)"', form):
             data[name] = html.unescape(value)
-        for select in re.finditer(r'<select name="([^"]+)">(.*?)</select>', form, re.S):
+        for select in re.finditer(r'<select name="([^"]+)"[^>]*>(.*?)</select>', form, re.S):
             chosen = re.search(r'<option value="([^"]*)" selected>', select.group(2)) or re.search(r'<option value="([^"]*)"', select.group(2))
             data[select.group(1)] = html.unescape(chosen.group(1))
+        # As a browser reads a text box: a new line just after its start tag is not part of the value.
+        for name, value in re.findall(r'<textarea name="([^"]+)"[^>]*>(.*?)</textarea>', form, re.S):
+            value = html.unescape(value)
+            data[name] = value[1:] if value.startswith('\n') else value
         data['requirevalidemail'] = '1'
         self.allow(self.admin, 'configuration.php?op=save')
         status, headers, page = admin.request('configuration.php?op=save', data)
@@ -614,7 +623,7 @@ class AccountVerificationHttpTests(unittest.TestCase):
         _, _, form = Client(self.port).request('create.php')
         self.assertNotIn('A link to confirm your address is mailed to it.', said(form))
         status, headers, body = self.page(admin, self.admin, 'configuration.php')
-        self.assertRegex(body, r'Require users to validate their email address <select disabled[^>]*><option selected>No</option>')
+        self.assertRegex(body, r'(?s)Sign-ups confirm their address by mail</label>.*?<select id="rz-set-requirevalidemail" disabled[^>]*><option selected>No</option>')
         self.assertEqual('', self.error_log.read_text(errors='replace').strip())
 
     def test_unconfirmed_signup_is_removed_by_maintenance(self):

@@ -69,10 +69,10 @@ tested backups and restores, monitoring, and an independent review. They are lis
       older than `session.gc_maxlifetime`, for example
       `find /home/you/sessions -name 'sess_*' -type f -mmin +24 -delete` every 30 minutes (24 minutes is 1440
       seconds).
-    - Keep `session.gc_maxlifetime` at or above the game's `LOGINTIMEOUT` (Game Settings, "Seconds of inactivity
-      before auto-logoff": 900 seconds unless you change it), or idle players are signed out early. `setup.php`'s
-      grant lasts 1,800 seconds and each setup step refreshes it, so a lower value matters only if setup sits idle
-      between steps; then start setup again.
+    - Keep `session.gc_maxlifetime` at or above the game's `LOGINTIMEOUT` (Game Settings, Sign-in and security, "Sign
+      players out after this many idle seconds": 900 seconds unless you change it), or idle players are signed out
+      early. `setup.php`'s grant lasts 1,800 seconds and each setup step refreshes it, so a lower value matters only if
+      setup sits idle between steps; then start setup again.
   - `output_buffering` may be on or off; the game works either way.
 
 A shell is not required. Every step below has a way through the panel.
@@ -319,21 +319,30 @@ The PHP error log has one line for a web install that failed: `Resurrection: web
 
 ## 6. Settings to check after the install
 
-Open Game Settings (`configuration.php`, in the Grotto) as the administrator:
+Open Game Settings (`configuration.php`, in the Grotto) as the administrator. Its settings are in ten groups, listed
+at the top of the page; each setting shows what it does, its default and its key, and the find box narrows the page to
+the settings whose name, help or key match. Above the groups, the setup checklist says, line by line, whether the
+game address, the sender address, daily maintenance, the Content Security Policy, the source code address, account
+mail and the update check look right, each with its reason and a link to the setting or page. Ten settings are
+marked "Asks first": the five that delete data, the game day's length and clock, the main village's name, the Content
+Security Policy, and always collecting untranslated texts. A save that changes one of them saves nothing until you
+confirm it on the page that follows, which shows each change from the old value to the new one and what it will do.
+Check these:
 
-- **Server URL** (`serverurl`): the game's own address with `https://` and a trailing slash, for example
-  `https://game.example.org/`. The install stores the address of the request it ran in (`setup.php` over HTTPS:
-  the right one, as PHP saw it; `scripts/install.php`: `http://localhost/`), so check it. The game puts it in its
-  mail and in the web maintenance address, so it must be `https://`.
-- **Admin Email** (`gameadminemail`): a real address you read. It is the sender of the game's mail and receives
-  petition notices when `emailpetitions` is on.
-- **Public source code URL** (`sourceurl`): the "View PHP Source" link in every footer. The default points at the
-  project's public repository, which holds this project's unchanged source. `LICENSE.txt` says, in its own words,
-  that "if you put this game on a web server and allow people 'outside of a normal circle of family and its social
-  acquaintances' to play there, then you are publically performing this work and MUST either a) make any and ALL
-  changes which you make to the game available on request (...), b) make arrangements privately with the authors
-  wherein they grant you a special license, or c) remove the code entirely from the machine." Read it in full. If you
-  change the code and publish your changed source, point this setting at it.
+- **Game address** (`serverurl`, under Server and mail): the game's own address with `https://` and a trailing
+  slash, for example `https://game.example.org/`. The install stores the address of the request it ran in
+  (`setup.php` over HTTPS: the right one, as PHP saw it; `scripts/install.php`: `http://localhost/`), so check it. The
+  game puts it in its mail and in the web maintenance address, so it must be `https://`.
+- **Sender address for game mail** (`gameadminemail`, under Server and mail): a real address you read. It is the
+  sender of the game's mail and receives petition notices when **Mail each new petition to the sender address**
+  (`emailpetitions`) is on.
+- **Source code address** (`sourceurl`, under Server and mail): the "View PHP Source" link in every footer. The
+  default points at the project's public repository, which holds this project's unchanged source. `LICENSE.txt` says,
+  in its own words, that "if you put this game on a web server and allow people 'outside of a normal circle of family
+  and its social acquaintances' to play there, then you are publically performing this work and MUST either a) make
+  any and ALL changes which you make to the game available on request (...), b) make arrangements privately with the
+  authors wherein they grant you a special license, or c) remove the code entirely from the machine." Read it in full.
+  If you change the code and publish your changed source, point this setting at it.
 - **The credits.** Every page's footer shows the 1.1.2 copyright line and license block and, on its own line under
   them, "A Phoenix 2:33 LLC Project by Jim Lunsford" with its two links. Section 4(d) of CC BY-NC-SA 2.0 (quoted in
   full in `NOTICE`) covers keeping the work's copyright notices intact and giving credit, with the URI the licensor
@@ -342,17 +351,17 @@ Open Game Settings (`configuration.php`, in the Grotto) as the administrator:
   authorship credit". How the game behaves, not a license term: if the page template is changed so that it lacks
   these lines, the game draws its built-in frame with them instead. You may change your copy of the code under the
   license.
-- **Content Security Policy** (`csp_mode`, under Security Headers): leave it at `enforce`. Every page the game ships
-  works under it. Choose `report-only` only for a third-party module that still prints inline script or inline style:
-  its pages break under `enforce`. `report-only` blocks nothing and makes the browser report what it would block in
-  its console; `off` sends no policy. The other protections (frame, content type, referrer) are sent whatever it
-  says.
-- **Sign-in Limits.** The game refuses sign-ins for a while after too many failures, counted in the database's
-  `faillog` table. Three limits, each a number Game Settings keeps inside its range:
-  - **Failed sign-ins allowed for one name from one address in 15 minutes** (`signin_fail_pair`): default 5, 3 to 100.
-  - **Failed sign-ins allowed from one address in 15 minutes** (`signin_fail_address`): default 20, 5 to 1000.
-  - **Failed sign-ins allowed for one name from all addresses in one hour** (`signin_fail_account`): default 50, 20 to
-    1000. It is high on purpose: lower, anyone could keep a player out by failing on purpose.
+- **Content Security Policy** (`csp_mode`, under Sign-in and security): leave it at Enforce (`enforce`). Every page
+  the game ships works under it. Choose Report only (`report-only`) only for a third-party module that still prints
+  inline script or inline style: its pages break under Enforce. Report only blocks nothing and makes the browser
+  report what it would block in its console; Off (`off`) sends no policy. The other protections (frame, content type,
+  referrer) are sent whatever it says. It asks first: a change is saved only once you confirm it.
+- **Sign-in limits** (under Sign-in and security). The game refuses sign-ins for a while after too many failures,
+  counted in the database's `faillog` table. Three limits, each a number Game Settings keeps inside its range:
+  - **Failed sign-ins for one name from one address per 15 minutes** (`signin_fail_pair`): default 5, 3 to 100.
+  - **Failed sign-ins from one address per 15 minutes** (`signin_fail_address`): default 20, 5 to 1000.
+  - **Failed sign-ins for one name from all addresses per hour** (`signin_fail_account`): default 50, 20 to 1000. It
+    is high on purpose: lower, anyone could keep a player out by failing on purpose.
 
   Over a limit, every attempt gets the same "Too many attempts. Try again in N minutes." and no password is checked.
   The waits end by themselves; there is nothing to reset. A wrong password and a name no account has get the same
@@ -364,32 +373,34 @@ Open Game Settings (`configuration.php`, in the Grotto) as the administrator:
   RemoteIPHeader and RemoteIPTrustedProxy), or raise `signin_fail_address`.
 - **Sign-up, comment and mail limits.** The game also limits floods of new accounts, comments and player mail, each
   with numbers Game Settings keeps inside their ranges:
-  - **Accounts that can be made from one address in one hour** (`signup_hourly`, under Account Creation): default 5,
-    1 to 100. It holds whether or not new players must confirm their address. It counts the same address as the
+  - **Sign-ups one address can make per hour** (`signup_hourly`, under Sign-ups and accounts): default 5, 1 to
+    100. It holds whether or not new players must confirm their address. It counts the same address as the
     sign-in limits, so behind a proxy set the real address as above, or every visitor shares one count.
   - **Comments one player can post in the time below** (`comment_post_limit`), within
-    **Seconds the comment limit counts back** (`comment_post_window`), under Commentary/Chat: default 6 comments in 60
-    seconds, in every place with comments together; 1 to 100 comments, 10 to 3,600 seconds. Players with the Moderate
-    Comments flag are not limited.
+    **Seconds the comment limit counts back** (`comment_post_window`), under Chat and player mail: default 6 comments
+    in 60 seconds, in every place with comments together; 1 to 100 comments, 10 to 3,600 seconds. Players with the
+    Moderate Comments flag are not limited.
   - **Messages one player can send in the time below** (`mail_send_limit`), within
-    **Seconds the mail limit counts back** (`mail_send_window`), under Mail Settings: default 10 messages in 600 seconds
-    (10 minutes); 1 to 100 messages, 60 to 86,400 seconds. The game's own mail is never limited, and neither is a
-    player's report of an abusive message.
+    **Seconds the mail limit counts back** (`mail_send_window`), under Chat and player mail: default 10 messages in
+    600 seconds (10 minutes); 1 to 100 messages, 60 to 86,400 seconds. The game's own mail is never limited, and
+    neither is a player's report of an abusive message.
 
   Over a limit, the player is told what was not done, how long to wait and "Nothing was changed.", and a comment or
   message they typed is shown again so it is not lost. As with the sign-in limits, the waits end by themselves. 1.1.2's
-  own controls stay as they were: one player may hold at most half of the comments on show
-  (**Limit posts to let one user post only up to 50% of the last posts** (`postinglimit`)), the same comment twice in
-  a row is dropped, a comment holds at most 200 characters, an inbox holds at most
-  **Limit # of messages in inbox** (`inboxlimit`) messages, and a network address or a player may file at most 5
+  own controls stay as they were: in each comment section except clan halls, a player who wrote half of the comments
+  the section shows from today waits until others post
+  (**Limit a player to half of a section's comments today** (`postinglimit`); staff are not limited), the same comment
+  twice in a row is dropped, a comment holds at most 200 characters, an inbox holds at most
+  **Most messages in an inbox** (`inboxlimit`) messages, and a network address or a player may file at most 5
   petitions a day. Anything beyond these, such as a CAPTCHA or limits at the web server, is yours (see the top of this
   guide).
-- **Check for updates** (`update_check`, under Updates): on by default. Once a day, daily maintenance asks the
-  project's GitHub releases whether a newer release is out, and the Grotto and Game Settings tell you (section 9, "The
-  update check"). Set it to No and the game makes no connection for it.
-- **Require users to validate their email address** (`requirevalidemail`): shown locked off, with "Turn on account
-  mail first", until account mail is on (section 11). Then you may turn it on: a new player must confirm their address
-  by mail before they can sign in. If account mail goes off later, the game reads it as off again whatever is stored.
+- **Check for new releases once a day** (`update_check`, under Server and mail): on by default. Once a day, daily
+  maintenance asks the project's GitHub releases whether a newer release is out, and the Grotto and Game Settings tell
+  you (section 9, "The update check"). Set it to No and the game makes no connection for it.
+- **Sign-ups confirm their address by mail** (`requirevalidemail`, under Sign-ups and accounts): shown locked off,
+  with "Turn on account mail first" and a link to the Account mail page, until account mail is on (section 11). Then
+  you may turn it on: a new player must confirm their address by mail before they can sign in. If account mail goes off
+  later, the game reads it as off again whatever is stored.
 
 ## 7. Daily maintenance
 
@@ -465,7 +476,7 @@ modules' daily events never run, and old data piles up.
 
 ### What deleting a character removes
 
-A character is deleted by its player (Preferences, while **Allow player to delete their character** (`selfdelete`) is
+A character is deleted by its player (Preferences, while **Players may delete their own character** (`selfdelete`) is
 on), by an administrator in the user editor, or by character expiration. All three take the same path, in one database
 transaction:
 
@@ -496,7 +507,8 @@ Make these checks once the game is installed, and after every upgrade:
 3. Look at the headers of the home page (your browser's developer tools, Network): `Content-Security-Policy`,
    `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` are there. With `csp_mode` at `report-only` the
    first is `Content-Security-Policy-Report-Only`.
-4. The day after: Game Settings' status line shows a maintenance run (section 7).
+4. The day after: Game Settings, Web maintenance, shows a maintenance run in its status line (section 7), and the
+   setup checklist at the top of Game Settings says "Passing" for "Daily maintenance ran recently".
 5. Sign in as the administrator, and create a player account in a private window, to see the game play.
 
 ## 9. Upgrade
@@ -555,7 +567,8 @@ stays the steps above, done by hand.
   its reason. A failed check writes one line to the PHP error log (section 12), and the next check is a day later.
 - **Versions compare by their numbers.** A `-dev` build or a test build (`-rc.N`) counts as older than the release with
   the same three numbers: a server on `1.1.0-dev` is told about `1.1.0`, not about `1.0.0`.
-- **Turning it off.** Game Settings, Updates, **Check for updates** (`update_check`): Yes, the default, or No. With No,
+- **Turning it off.** Game Settings, Server and mail, **Check for new releases once a day** (`update_check`): Yes,
+  the default, or No. With No,
   the game makes no connection for it at all, and the Grotto and Game Settings say the check is off. On a server that
   allows no outgoing connections, every check fails at the connect stage: turn it off there.
 - **A fork's releases.** A fork that publishes its own releases on GitHub names its repository with `UPDATE_CHECK_URL`
@@ -591,7 +604,7 @@ newer version shows "Game Unavailable" in an older one.
 
 ## 11. Mail
 
-The game sends mail: new in-game mail for players who asked for it, petition notices to the admin address (when
+The game sends mail: new in-game mail for players who asked for it, petition notices to the sender address (when
 `emailpetitions` is on), warnings before an inactive character expires, and account mail (below). It sends through one
 of two transports, which the configuration file chooses (section 4):
 
@@ -600,9 +613,9 @@ of two transports, which the configuration file chooses (section 4):
 - **SMTP:** one mail server you name, such as your mail provider's or your domain's own, over TLS, usually with a
   login. Mail that arrives is what sign-up confirmation and password recovery need, so a public game should use it.
 
-Either way the sender is Game Settings' **Admin Email** (`gameadminemail`): a real address on the site's own domain,
-and with SMTP an address that the SMTP login may send from. Mail from an address that does not match the site's domain
-often lands in spam.
+Either way the sender is Game Settings' **Sender address for game mail** (`gameadminemail`): a real address on the
+site's own domain, and with SMTP an address that the SMTP login may send from. Mail from an address that does not
+match the site's domain often lands in spam.
 
 Mail is best effort. When a message cannot be handed to the transport, the game goes on:
 
@@ -692,17 +705,19 @@ editor.
 
 To turn it on:
 
-1. In Game Settings set **Server URL** to the game's `https://` address and **Admin Email** to a real address on the
-   site's own domain (not the default `postmaster@localhost.com`). Every link in a mail is built from the Server URL,
-   never from the request, so a wrong Server URL means dead links. Add an email address to your own administrator
+1. In Game Settings, Server and mail, set **Game address** (`serverurl`) to the game's `https://` address and
+   **Sender address for game mail** (`gameadminemail`) to a real address on the site's own domain (not the default
+   `postmaster@localhost.com`). Every link in a mail is built from the game address, never from the request, so a
+   wrong game address means dead links. The setup checklist at the top of Game Settings says whether each of the two
+   is usable. Add an email address to your own administrator
    account in Preferences.
 2. In Game Settings, Account mail, press "Send a test mail to my address". The page says whether the mail transport
    (PHP's `mail()` or the SMTP server) accepted it. Open the mail and press Confirm on the page its link shows. If it
    does not arrive within a few minutes, check the spam folder, then the panel's mail log; on a VPS, point PHP's
    `sendmail_path` at a working relay client, or send through SMTP (above).
-3. Press "Turn account mail on". The section lists anything still missing. Changing the Server URL or Admin Email
-   later takes account mail out of effect until a new test mail is confirmed for them; turning it off is always
-   allowed.
+3. Press "Turn account mail on". The section lists anything still missing. Changing the game address or the sender
+   address later takes account mail out of effect until a new test mail is confirmed for them; turning it off is
+   always allowed.
 
 While account mail is on:
 
@@ -718,15 +733,15 @@ While account mail is on:
   and of the change, without the new address or a link. While account mail is off, a change takes effect at once
   (still with the current password) and leaves the address unverified.
 - **Notification mail** (new in-game mail and expiration warnings) goes only to verified addresses.
-- **Require users to validate their email address** (`requirevalidemail`) can be turned on. A new player must then give
+- **Sign-ups confirm their address by mail** (`requirevalidemail`) can be turned on. A new player must then give
   an address and confirm it by mail before they can sign in; after the right password, the sign-in page offers to send
   the link again. Unconfirmed sign-ups are removed by daily maintenance after
-  **Days to keep never logged-in accounts? (0 = infinite)** (`expiretrashacct`) days, 1 by default; at 0 they stay
+  **Delete accounts never signed in to after this many days** (`expiretrashacct`) days, 1 by default; at 0 they stay
   until you delete them, and their names stay taken. In the user editor, clearing an account's email validation lets
   it sign in at once.
 - **Limits.** Each account gets at most 3 recovery or verification mails an hour and 6 a day and 3 address change
   requests a day, each address at most 5 mails a day, and each network address at most 10 recovery requests and 30
-  link opens an hour. The whole game sends at most **Most account mail sent in one hour**
+  link opens an hour. The whole game sends at most **Most account mail sent per hour**
   (`account_mail_hourly`, 100 by default) account mails an hour; the game log (account mail) says when that limit
   was reached.
   The limits count the connecting address only (`REMOTE_ADDR`), so behind a proxy every player shares one. The
