@@ -15,6 +15,13 @@ The find box and the save bar are script (assets/ui/showform.js), and CI runs no
 checks only). So the page is checked here as a browser without script gets it: every group open, the find box and the
 save bar hidden until the script shows them, a Save at the end of each group and of the form, and the save working. The
 script's own check in a browser is recorded in the task's evidence doc.
+
+Maintenance task 12 (docs/MAINT12-20261202.md) adds the tests from test_a_setting_with_no_row_shows_the_games_value on:
+the form shows the value the game uses and a save stores and logs only what the operator changed; a stored value the
+form cannot take is shown marked and kept; the village's and the inn's names hold no more than a stored location; player
+mail's limits and its age are bounded; the two translation settings that do nothing are off the form; a reversed pair, a
+name too long and a game address mail links cannot use are refused with one line. Each fails at 4ab2360 and passes with
+the task.
 """
 import hashlib
 import html
@@ -48,14 +55,15 @@ GROUPS = [('server', 'Server and mail'), ('security', 'Sign-in and security'), (
           ('chat', 'Chat and player mail'), ('names', 'Home page and names'), ('day', 'Game day'), ('play', 'Gameplay'),
           ('economy', 'Economy'), ('housekeeping', 'Housekeeping (deletes data)'),
           ('languages', 'Languages and translation (advanced)')]
+# Nine since Maintenance task 12, which took permacollect off the form (test_retired_translation_settings_are_off_the_form).
 DANGEROUS = ['csp_mode', 'villagename', 'daysperday', 'gameoffsetseconds', 'oldmail', 'expirecontent', 'expiretrashacct',
-             'expirenewacct', 'expireoldacct', 'permacollect']
+             'expirenewacct', 'expireoldacct']
 # The stored value each dangerous setting starts from in test_each_dangerous_setting_asks_first (the install's), the
 # value a change sends, another value a changed confirmation sends in its place, and words its confirmation must say.
 # villagename, daysperday and gameoffsetseconds are left as the shard has them (moving them by hand would move the
 # stored locations and the shard's game day); their changes are checked against them.
 START = {'csp_mode': 'enforce', 'oldmail': '14', 'expirecontent': '180', 'expiretrashacct': '1', 'expirenewacct': '10',
-         'expireoldacct': '45', 'permacollect': '0'}
+         'expireoldacct': '45'}
 CHANGES = {
     'csp_mode': ('report-only', 'off', 'Every page will send the policy as Content-Security-Policy-Report-Only'),
     'villagename': ('Mossgrove', 'Fernhollow', ' moves to the new name: '),
@@ -66,7 +74,6 @@ CHANGES = {
     'expiretrashacct': ('2', '3', 'Account expiry will delete accounts made more than 2 days ago that have never signed in: '),
     'expirenewacct': ('5', '1', 'Account expiry will delete level 1 accounts with no dragon kills that have not signed in for 5 days: '),
     'expireoldacct': ('15', '1', 'Account expiry will delete accounts that have not signed in for 15 days: '),
-    'permacollect': ('1', '0', 'it has no effect in this version'),
 }
 CSP_CHOICES = {'enforce': 'Enforce (the default)', 'report-only': 'Report only', 'off': 'Off'}
 # A setting's row: its label, its badges, its help, its key, its control.
@@ -146,9 +153,9 @@ class GameSettingsHttpTests(unittest.TestCase):
         cls.labels = {key: label for key, label, _ in cls.declared}
         cls.kinds = {key: kind for key, _, kind in cls.declared}
         cls.exempt = int(cls.php_eval("require getenv('ROOT') . '/lib/constants.php'; echo NO_ACCOUNT_EXPIRATION;"))
-        flags = int(cls.query('SELECT superuser FROM accounts WHERE login=?', [ADMIN])[0]['superuser'])
+        cls.flags = int(cls.query('SELECT superuser FROM accounts WHERE login=?', [ADMIN])[0]['superuser'])
         cls.hash = cls.php_eval("echo password_hash(" + json.dumps(PASSWORD) + ", PASSWORD_BCRYPT, ['cost' => 4]);")
-        cls.staff = cls.make_account(STAFF, superuser=flags)
+        cls.staff = cls.make_account(STAFF, superuser=cls.flags)
 
     @classmethod
     def tearDownClass(cls):
@@ -266,10 +273,6 @@ class GameSettingsHttpTests(unittest.TestCase):
         rows = self.query('SELECT setting,value FROM settings WHERE setting IN (' + ','.join('?' * len(self.keys)) + ')', self.keys)
         return {row['setting']: row['value'] for row in rows}
 
-    def effective(self, rows):
-        """Stored rows as the game reads them: a yes or no setting stored empty (a fresh install stores instantexp so) is No."""
-        return {key: '0' if value == '' and self.kinds.get(key) == 'bool' else value for key, value in rows.items()}
-
     def log_marker(self):
         return int(self.query('SELECT COALESCE(MAX(logid),0) AS n FROM gamelog')[0]['n'])
 
@@ -353,12 +356,12 @@ class GameSettingsHttpTests(unittest.TestCase):
         self.assertIn('<h2 id="rz-settings-setup-title">Setup checklist</h2>', hops[-1][3])
         return hops[-1][3]
 
-    def open_settings(self):
-        """Signs the staff member in through the home page's form and opens Game Settings by the links: (browser, body)."""
+    def open_settings(self, login=STAFF):
+        """Signs a staff member in through the home page's form and opens Game Settings by the links: (browser, body)."""
         browser = Browser(self.port)
         status, _, home = browser.request('home.php')
         self.assertEqual(200, status)
-        hops = self.follow(browser, 'login.php', {**self.form(home, 'login.php'), 'name': STAFF, 'password': PASSWORD})
+        hops = self.follow(browser, 'login.php', {**self.form(home, 'login.php'), 'name': login, 'password': PASSWORD})
         self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
         return browser, self.to_settings(browser, hops[-1][3])
 
@@ -428,8 +431,6 @@ class GameSettingsHttpTests(unittest.TestCase):
         """A value as the confirmation shows it: a choice's words."""
         if key == 'csp_mode':
             return CSP_CHOICES[value]
-        if key == 'permacollect':
-            return 'Yes' if value == '1' else 'No'
         return value
 
     # Tests ----------------------------------------------------------------------------------------------------------
@@ -464,7 +465,7 @@ class GameSettingsHttpTests(unittest.TestCase):
                     self.assertIn('<span class="rz-set-state">Locked</span>', control)
                 else:
                     self.assertEqual(1, len(re.findall(r'\sname="' + key + '"', body)))
-                self.assertEqual(key in DANGEROUS, 'Asks first' in match.group(4), 'only the ten ask first')
+                self.assertEqual(key in DANGEROUS, 'Asks first' in match.group(4), 'only the nine ask first')
         # Retired from the form: their rows stay, because code still reads them.
         for key in ('beta', 'betaperplayer', 'charset'):
             for needle in (f'name="{key}"', f'id="rz-row-{key}"', f'<code>{key}</code>'):
@@ -520,7 +521,7 @@ class GameSettingsHttpTests(unittest.TestCase):
         self.assertEqual({**shown, 'turns': new}, self.values(page), 'nothing else the form shows changed')
 
     def test_each_dangerous_setting_asks_first(self):
-        """TESTS 3 and DO 9: each of the ten. A change saves nothing and shows it old to new with what it will do; Cancel
+        """TESTS 3 and DO 9: each of the ten (nine since Maintenance task 12). A change saves nothing and shows it old to new with what it will do; Cancel
         saves nothing and shows the values sent; Confirm saves and logs; replaying that confirmation is refused, and so is
         one with a changed value; neither changes anything."""
         self.settings(START)
@@ -578,9 +579,9 @@ class GameSettingsHttpTests(unittest.TestCase):
                 self.assertIn('<p class="rz-settings-notice" role="status">Settings saved.</p>', hops[-1][3])
                 saved = self.stored()
                 self.assertEqual(new, saved[key])
-                # Every other setting the game reads as before (the whole form is saved, as 1.1.2 saved it).
-                self.assertEqual({k: v for k, v in self.effective(before).items() if k != key},
-                                 {k: v for k, v in self.effective(saved).items() if k in before and k != key})
+                # Every other setting row exactly as it was: a save stores only what changed (Maintenance task 12; until
+                # then the whole form was saved, as 1.1.2 saved it, and this compared the values the game reads).
+                self.assertEqual({k: v for k, v in before.items() if k != key}, {k: v for k, v in saved.items() if k != key})
                 self.assertEqual([LOG.format(key=key, old=stored_old, new=new)], [line for line in self.logged(marker) if f'`^{key}`@' in line])
                 marker = self.log_marker()
                 # The same confirmation again: refused, nothing changed.
@@ -859,6 +860,297 @@ class GameSettingsHttpTests(unittest.TestCase):
         self.assertEqual(value, self.stored()['motditems'])
         self.assertTrue(any('`^motditems`@' in line for line in self.logged(marker)))
         self.assertEqual({**shown, 'motditems': value}, self.values(hops[-1][3]))
+
+
+    # Maintenance task 12 -------------------------------------------------------------------------------------------
+
+    def row(self, body, key):
+        """A setting's row on the page: (badges, help, control), as text where they are text."""
+        _, match = self.rows(body)[key]
+        return text(match.group(4)).strip(), html.unescape(match.group(5)), match.group(6)
+
+    def unchanged(self, body, before, marker):
+        """Nothing changed: no setting row, no game log line, and the form shows the settings as they are stored (a yes or
+        no setting stored empty as No)."""
+        self.assertEqual((before, []), (self.stored(), self.logged(marker)))
+        form = self.values(body)
+        self.assertEqual({key: form[key] for key in before if key in form},
+                         {key: '0' if value == '' and self.kinds.get(key) == 'bool' else value for key, value in before.items() if key in form})
+
+    def test_a_setting_with_no_row_shows_the_games_value_and_a_save_leaves_it_unstored(self):
+        """TESTS 1: a setting with no stored row shows the default the game reads it with, not the smallest value its
+        declaration allows, and a save of another setting neither stores nor logs it. At 4ab2360 the form showed 0 for
+        both mail limits and No for the specialty bonus, and saving anything stored them (player mail then stopped).
+        LOGINTIMEOUT shows 900. Its row cannot stay missing over HTTP: common.php reads it on every request with
+        getsetting('LOGINTIMEOUT', 900), which stores 900 before any page runs, so here it is stored as 900 by the game
+        and never by the save, which logs nothing for it (GameSettingsDefaultsTest checks the save leaves it unstored)."""
+        unstored = {'mailsizelimit': '1024', 'inboxlimit': '50', 'specialtybonus': '1'}
+        self.settings({key: None for key in [*unstored, 'LOGINTIMEOUT']})
+        browser, body = self.open_settings()
+        shown = self.values(body)
+        self.assertEqual({**unstored, 'LOGINTIMEOUT': '900'}, {key: shown[key] for key in [*unstored, 'LOGINTIMEOUT']})
+        for key in unstored:
+            self.assertNotIn(key, self.stored(), key + ' was stored by opening the page')
+        self.assertEqual('900', self.stored().get('LOGINTIMEOUT'), 'common.php stores the default it reads')
+        before, marker = self.stored(), self.log_marker()
+        value = str(int(shown['motditems']) + 1)
+        hops = self.press(browser, body, SAVE, {'motditems': value})
+        self.assertEqual((200, SAVE), (hops[-1][1], hops[-1][0]))
+        self.assertIn('<p class="rz-settings-notice" role="status">Settings saved.</p>', hops[-1][3])
+        self.assertEqual({**before, 'motditems': value}, self.stored(), 'only the change is stored')
+        self.assertEqual([LOG.format(key='motditems', old=before['motditems'], new=value)], self.logged(marker))
+        self.assertEqual({**shown, 'motditems': value}, self.values(hops[-1][3]))
+
+    def test_a_stored_value_the_form_cannot_take_is_shown_marked_and_kept(self):
+        """TESTS 2: a stored choice that is not one of the options, and a number outside its range, are shown as they are
+        stored, marked beside the label and in the help, and kept by a save of another setting; picking an option saves
+        it. At 4ab2360 a choice not offered showed as the first option, which the next save stored."""
+        self.settings({'defaultlanguage': 'xx', 'autofightfull': '9', 'comment_post_limit': '500'})
+        browser, body = self.open_settings()
+        for key, mark, line in [('defaultlanguage', 'Not a valid choice', 'The stored value is not one of the choices. It is kept until you pick one.'),
+                                ('autofightfull', 'Not a valid choice', 'The stored value is not one of the choices. It is kept until you pick one.'),
+                                ('comment_post_limit', 'Outside the range', 'The stored value is outside the range. It is kept until you save another.')]:
+            with self.subTest(setting=key):
+                badges, help_line, control = self.row(body, key)
+                self.assertEqual(mark, badges)
+                self.assertTrue(help_line.endswith(' ' + line), help_line)
+                self.assertEqual(1, html.unescape(control).count('aria-describedby="rz-help-' + key + '"'))
+        self.assertEqual('<select name="defaultlanguage" id="rz-set-defaultlanguage" aria-describedby="rz-help-defaultlanguage">'
+                         '<option value="xx" selected>xx (not a valid choice)</option><option value="en">English</option></select>', self.row(body, 'defaultlanguage')[2])
+        self.assertTrue(self.row(body, 'autofightfull')[2].startswith('<select name="autofightfull" id="rz-set-autofightfull" aria-describedby="rz-help-autofightfull">'
+                                                                       '<option value="9" selected>9 (not a valid choice)</option><option value="0">'))
+        # A number outside its range goes in a plain field, which a browser sends back whatever it holds.
+        self.assertEqual('<input name="comment_post_limit" value="500" id="rz-set-comment_post_limit" aria-describedby="rz-help-comment_post_limit">',
+                         self.row(body, 'comment_post_limit')[2])
+        shown = self.values(body)
+        self.assertEqual(['xx', '9', '500'], [shown['defaultlanguage'], shown['autofightfull'], shown['comment_post_limit']])
+        before, marker = self.stored(), self.log_marker()
+        value = str(int(shown['motditems']) + 1)
+        hops = self.press(browser, body, SAVE, {'motditems': value})
+        self.assertEqual(200, hops[-1][1])
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual({**before, 'motditems': value}, self.stored(), 'the three are kept as stored')
+        self.assertEqual([LOG.format(key='motditems', old=before['motditems'], new=value)], self.logged(marker))
+        body = hops[-1][3]
+        self.assertEqual('Not a valid choice', self.row(body, 'autofightfull')[0])
+        # Picking one of the options saves it, and the mark goes.
+        marker = self.log_marker()
+        hops = self.press(browser, body, SAVE, {'autofightfull': '1'})
+        self.assertEqual(200, hops[-1][1])
+        self.assertEqual('1', self.stored()['autofightfull'])
+        self.assertEqual([LOG.format(key='autofightfull', old='9', new='1')], self.logged(marker))
+        self.assertEqual('', self.row(hops[-1][3], 'autofightfull')[0])
+
+    def test_a_save_stores_and_logs_only_what_changed(self):
+        """TESTS 3: a save with nothing changed stores and logs nothing; a text box stored with bare line feeds, which a
+        browser sends back with CR LF, is not rewritten; a yes or no setting stored empty (as instantexp was before upgrade
+        step 0009) is not rewritten; and a setting another staff member changed after the page was drawn keeps that
+        change when this page saves another one. At 4ab2360 each save stored the whole form, and a save after another
+        staff member's change was refused as expired."""
+        impressum = 'Run by the realm keeper.\nWrite to the keeper for help.'
+        self.settings({'impressum': impressum, 'instantexp': ''})
+        browser, body = self.open_settings()
+        sent = self.form(body, SAVE)
+        self.assertEqual(impressum, sent['impressum'])
+        self.assertEqual('0', sent['instantexp'], 'stored empty, shown as No')
+        # As a browser submits a text box: its lines end with CR LF.
+        before, marker = self.stored(), self.log_marker()
+        hops = self.follow(browser, SAVE, {**sent, 'impressum': impressum.replace('\n', '\r\n')})
+        self.assertEqual((200, SAVE), (hops[-1][1], hops[-1][0]))
+        self.assertIn('<p class="rz-settings-notice" role="status">No setting was changed, so nothing was saved.</p>', hops[-1][3])
+        self.assertEqual((before, []), (self.stored(), self.logged(marker)))
+        body = hops[-1][3]
+        # Another staff member changes turns after this page was drawn; this page then saves motditems only.
+        self.account('GsOtherStaff', superuser=self.flags)
+        second, other = self.open_settings('GsOtherStaff')
+        shown = self.values(body)
+        turns = str(int(shown['turns']) + 1)
+        hops = self.press(second, other, SAVE, {'turns': turns})
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual(turns, self.stored()['turns'])
+        before, marker = self.stored(), self.log_marker()
+        value = str(int(shown['motditems']) + 1)
+        fields = {**self.form(body, SAVE), 'motditems': value}
+        fields['impressum'] = fields['impressum'].replace('\n', '\r\n')
+        hops = self.follow(browser, SAVE, fields)
+        self.assertEqual((200, SAVE), (hops[-1][1], hops[-1][0]))
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual({**before, 'motditems': value}, self.stored(), "the other staff member's turns, the text box and instantexp are kept")
+        self.assertEqual((turns, impressum, ''), (self.stored()['turns'], self.stored()['impressum'], self.stored()['instantexp']))
+        self.assertEqual([LOG.format(key='motditems', old=before['motditems'], new=value)], self.logged(marker))
+        self.assertEqual({**shown, 'turns': turns, 'motditems': value}, self.values(hops[-1][3]))
+
+    def test_the_confirmation_lists_and_saves_only_the_changes(self):
+        """TESTS 3 and DO 1: a save that changes a setting marked Asks first lists only what changed, says that Confirm
+        saves only those, sends back only those, and Confirm stores and logs only those. At 4ab2360 Confirm saved the
+        whole form again."""
+        impressum = 'Run by the realm keeper.\nWrite to the keeper for help.'
+        self.settings({'oldmail': '14', 'impressum': impressum, 'instantexp': ''})
+        browser, body = self.open_settings()
+        shown = self.values(body)
+        turns = str(int(shown['turns']) + 1)
+        before, marker = self.stored(), self.log_marker()
+        fields = {**self.form(body, SAVE), 'oldmail': '13', 'turns': turns}
+        fields['impressum'] = fields['impressum'].replace('\n', '\r\n')
+        hops = self.follow(browser, SAVE, fields)
+        asked = hops[-1][3]
+        items, _ = self.confirmation(asked)
+        self.assertEqual([('Delete player mail older than this many days', 'oldmail', '14', '13')], [item[:4] for item in items])
+        self.assertEqual(['<li>' + php_escape(self.labels['turns']) + f' <code>turns</code>: from {shown["turns"]} to {turns}.</li>'],
+                         re.findall(r'<li>[^<]*<code>[a-z]+</code>:[^<]*</li>', asked))
+        self.assertIn('Confirm saves only the changes listed here and logs each one; every other setting stays as it is. Cancel saves nothing and shows the settings again with the values you sent.', text(asked))
+        self.assertEqual({'oldmail': '13', 'turns': turns}, {name: value for name, value in self.form(asked, CONFIRM).items() if name in self.labels})
+        self.assertEqual((before, []), (self.stored(), self.logged(marker)))
+        hops = self.press(browser, asked, CONFIRM, button=('decision', 'confirm'))
+        self.assertEqual((200, CONFIRM), (hops[-1][1], hops[-1][0]))
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual({**before, 'oldmail': '13', 'turns': turns}, self.stored())
+        self.assertEqual(sorted([LOG.format(key='oldmail', old='14', new='13'), LOG.format(key='turns', old=before['turns'], new=turns)]), sorted(self.logged(marker)))
+
+    def test_village_and_inn_names_hold_no_more_than_a_stored_location(self):
+        """TESTS 4: a name one character longer than a stored location holds (25) is refused with one line, and nothing
+        changes; a name of 25 characters saves and moves accounts, companions and mounts (the inn's, accounts). At
+        4ab2360 a longer name saved, and each stored location was cut to 25 characters."""
+        browser, body = self.open_settings()
+        shown = self.values(body)
+        for key in ('villagename', 'innname'):
+            self.assertIn('maxlength="25"', self.row(body, key)[2], key)
+        long = 'Thornwick-under-the-Mountain'[:26]
+        self.assertEqual(26, len(long))
+        for key, label in [('villagename', 'Name of the main village'), ('innname', 'Name of the inn')]:
+            with self.subTest(setting=key, length=26):
+                before, marker, locations = self.stored(), self.log_marker(), self.snapshot()
+                hops = self.press(browser, body, SAVE, {key: long})
+                self.assertEqual((400, SAVE), (hops[-1][1], hops[-1][0]))
+                self.assertEqual([php_escape(f'Not saved: "{label}" can be at most 25 characters long, all a stored location holds, and "{long}" has 26. Nothing was changed.')],
+                                 REFUSED.findall(hops[-1][3]))
+                self.unchanged(hops[-1][3], before, marker)
+                self.assertEqual(locations, self.snapshot())
+                body = hops[-1][3]
+        village, inn = shown['villagename'], shown['innname']
+        new_village, new_inn = long[:25], 'The Boar and Lantern Inn.'
+        self.assertEqual(25, len(new_inn))
+        villager, guest = self.account('GsVillager25', location=village), self.account('GsGuest25', location=inn)
+        companion = self.query('SELECT MIN(companionid) AS n FROM companions')[0]['n']
+        if companion is not None:
+            self.query('UPDATE companions SET companionlocation=? WHERE companionid=?', [village, companion])
+        mount = int(self.query('SELECT MIN(mountid) AS n FROM mounts')[0]['n'])
+        self.query('UPDATE mounts SET mountlocation=? WHERE mountid=?', [village, mount])
+        marker = self.log_marker()
+        hops = self.press(browser, body, SAVE, {'villagename': new_village})
+        self.assertEqual([('Name of the main village', 'villagename', village, new_village)], [item[:4] for item in self.confirmation(hops[-1][3])[0]])
+        hops = self.press(browser, hops[-1][3], CONFIRM, button=('decision', 'confirm'))
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        hops = self.press(browser, hops[-1][3], SAVE, {'innname': new_inn})
+        self.assertEqual(200, hops[-1][1])
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual((new_village, new_inn), (self.stored()['villagename'], self.stored()['innname']))
+        self.assertEqual([new_village, new_inn], [self.query('SELECT location FROM accounts WHERE acctid=?', [acctid])[0]['location'] for acctid in (villager, guest)])
+        self.assertEqual(new_village, self.query('SELECT mountlocation FROM mounts WHERE mountid=?', [mount])[0]['mountlocation'])
+        if companion is not None:
+            self.assertEqual(new_village, self.query('SELECT companionlocation FROM companions WHERE companionid=?', [companion])[0]['companionlocation'])
+        self.assertEqual([], self.query('SELECT acctid FROM accounts WHERE location IN (?,?)', [village, inn]))
+        self.assertEqual([LOG.format(key='villagename', old=village, new=new_village), LOG.format(key='innname', old=inn, new=new_inn)], self.logged(marker))
+
+    def test_player_mail_limits_and_its_age_are_bounded(self):
+        """TESTS 5: the longest message 1 to 65535 bytes, the inbox 1 to 10000 messages, and mail kept 1 to 3650 days; a
+        value outside is refused with one line and nothing changes, and the ends save. An install that stored oldmail 0
+        shows it marked, and the game reads it as 1 day: the inbox says so. At 4ab2360 any whole number saved, and 0 days
+        deleted every message at the next daily run."""
+        self.settings({'mailsizelimit': '1024', 'inboxlimit': '50', 'oldmail': '14'})
+        browser, body = self.open_settings()
+        for key, label, low, high in [('mailsizelimit', 'Longest player mail in bytes', 1, 65535), ('inboxlimit', 'Most messages in an inbox', 1, 10000),
+                                      ('oldmail', 'Delete player mail older than this many days', 1, 3650)]:
+            with self.subTest(setting=key):
+                self.assertRegex(self.row(body, key)[2], rf' type="number" inputmode="numeric" step="1" min="{low}" max="{high}">\Z')
+                self.assertTrue(self.row(body, key)[1].startswith(f'From {low} to {high} '), self.row(body, key)[1])
+                for value in ('0', str(high + 1), '-1'):
+                    before, marker = self.stored(), self.log_marker()
+                    hops = self.press(browser, body, SAVE, {key: value})
+                    self.assertEqual(400, hops[-1][1], value)
+                    self.assertEqual([php_escape(f'Not saved: "{label}" must be a whole number from {low} to {high}.')], REFUSED.findall(hops[-1][3]))
+                    self.unchanged(hops[-1][3], before, marker)
+                    body = hops[-1][3]
+                for value in (str(low), str(high)):
+                    marker = self.log_marker()
+                    hops = self.press(browser, body, SAVE, {key: value})
+                    if key == 'oldmail':
+                        hops = self.press(browser, hops[-1][3], CONFIRM, button=('decision', 'confirm'))
+                    self.assertIn('Settings saved.', text(hops[-1][3]), value)
+                    self.assertEqual(value, self.stored()[key])
+                    self.assertEqual(1, len(self.logged(marker)))
+                    body = hops[-1][3]
+        # A stored 0, from an install before this task: marked, kept, and read as 1 day.
+        self.settings({'oldmail': '0'})
+        body = self.reload(browser, body)
+        badges, help_line, control = self.row(body, 'oldmail')
+        self.assertTrue(badges.startswith('Asks first') and badges.endswith(' Outside the range'), badges)
+        self.assertTrue(help_line.endswith(' The stored value is outside the range. It is kept until you save another.'), help_line)
+        self.assertEqual('<input name="oldmail" value="0" id="rz-set-oldmail" aria-describedby="rz-help-oldmail rz-asks-oldmail">', control)
+        hops = self.follow(browser, self.link(body, 'mail.php'))
+        self.assertEqual(200, hops[-1][1])
+        self.assertIn('Messages are automatically deleted (read or unread) after 1 days.', text(hops[-1][3]))
+        self.assertEqual('0', self.stored()['oldmail'], 'reading it changed nothing')
+
+    def test_retired_translation_settings_are_off_the_form(self):
+        """TESTS 6: permacollect and tl_maxallowed, which nothing applies in this version, and the line that showed
+        collecttexts are off the form; their rows stay, and a save keeps them."""
+        self.settings({'permacollect': '1', 'tl_maxallowed': '7', 'collecttexts': ''})
+        browser, body = self.open_settings()
+        for key in ('permacollect', 'tl_maxallowed', 'collecttexts'):
+            for needle in (f'name="{key}"', f'id="rz-row-{key}"', f'<code>{key}</code>'):
+                self.assertNotIn(needle, body)
+        for words in ('Collecting untranslated texts now', 'Always collect untranslated texts', 'Collect untranslated texts while'):
+            self.assertNotIn(words, text(body))
+        value = str(int(self.values(body)['motditems']) + 1)
+        hops = self.press(browser, body, SAVE, {'motditems': value})
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        rows = {row['setting']: row['value'] for row in self.query("SELECT setting,value FROM settings WHERE setting IN ('permacollect','tl_maxallowed','collecttexts')")}
+        self.assertEqual({'permacollect': '1', 'tl_maxallowed': '7', 'collecttexts': ''}, rows)
+
+    def test_a_reversed_pair_is_refused_naming_it_with_the_values_sent(self):
+        """TESTS 7: a smallest value above its largest is refused with one line that names the pair and both values; the
+        form shows the values sent again, as Cancel does, and nothing is saved; a save that puts the pair right saves
+        them. At 4ab2360 the refusal was the plain 400 page."""
+        self.settings({'multibasemin': '2', 'multibasemax': '3'})
+        browser, body = self.open_settings()
+        shown = self.values(body)
+        turns = str(int(shown['turns']) + 1)
+        before, marker = self.stored(), self.log_marker()
+        hops = self.press(browser, body, SAVE, {'multibasemin': '5', 'turns': turns})
+        self.assertEqual((400, SAVE), (hops[-1][1], hops[-1][0]))
+        refused = hops[-1][3]
+        self.assertEqual([php_escape('Not saved: "Smallest group" (5) must not be above "Largest group" (3). Nothing was changed.')], REFUSED.findall(refused))
+        self.assertEqual({**shown, 'multibasemin': '5', 'turns': turns}, self.values(refused))
+        self.assertRegex(self.row(refused, 'multibasemin')[2], r'<input name="multibasemin" value="5" id="rz-set-multibasemin" aria-describedby="rz-help-multibasemin" data-rz-stored="2" ')
+        self.assertEqual((before, []), (self.stored(), self.logged(marker)))
+        hops = self.press(browser, refused, SAVE, {'multibasemax': '6'})
+        self.assertEqual(200, hops[-1][1])
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual({**before, 'multibasemin': '5', 'multibasemax': '6', 'turns': turns}, self.stored())
+        self.assertEqual(3, len(self.logged(marker)))
+
+    def test_a_game_address_mail_links_cannot_use_is_refused(self):
+        """TESTS 8: a game address the game cannot build the links in its mail from (lib/server_url.php decides) is refused
+        with one line, and nothing changes; a usable one saves. At 4ab2360 any text saved."""
+        self.settings({'serverurl': SERVER_URL})
+        browser, body = self.open_settings()
+        line = php_escape('Not saved: "Game address" must be an address the game can build the links in its mail from: the full address players use,'
+                          ' starting with https:// or http://, such as https://game.example.org/. Nothing was changed.')
+        for value in ('game.example.org', 'ftp://game.example.org/', 'https://game example.org/', 'https://game.example.org/?page=1', ''):
+            with self.subTest(sent=value):
+                before, marker = self.stored(), self.log_marker()
+                hops = self.press(browser, body, SAVE, {'serverurl': value})
+                self.assertEqual((400, SAVE), (hops[-1][1], hops[-1][0]))
+                self.assertEqual([line], REFUSED.findall(hops[-1][3]))
+                self.unchanged(hops[-1][3], before, marker)
+                body = hops[-1][3]
+        marker = self.log_marker()
+        hops = self.press(browser, body, SAVE, {'serverurl': 'https://play.example.org/game/'})
+        self.assertEqual(200, hops[-1][1])
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual('https://play.example.org/game/', self.stored()['serverurl'])
+        self.assertEqual([LOG.format(key='serverurl', old=SERVER_URL, new='https://play.example.org/game/')], self.logged(marker))
 
 
 if __name__ == '__main__':

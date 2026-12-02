@@ -323,16 +323,22 @@ Open Game Settings (`configuration.php`, in the Grotto) as the administrator. It
 at the top of the page; each setting shows what it does, its default and its key, and the find box narrows the page to
 the settings whose name, help or key match. Above the groups, the setup checklist says, line by line, whether the
 game address, the sender address, daily maintenance, the Content Security Policy, the source code address, account
-mail and the update check look right, each with its reason and a link to the setting or page. Ten settings are
-marked "Asks first": the five that delete data, the game day's length and clock, the main village's name, the Content
-Security Policy, and always collecting untranslated texts. A save that changes one of them saves nothing until you
-confirm it on the page that follows, which shows each change from the old value to the new one and what it will do.
-Check these:
+mail and the update check look right, each with its reason and a link to the setting or page. Nine settings are
+marked "Asks first": the five that delete data, the game day's length and clock, the main village's name and the
+Content Security Policy. A save that changes one of them saves nothing until you confirm it on the page that follows,
+which shows each change from the old value to the new one and what it will do. A save stores only the settings you
+changed: one you did not touch keeps its stored value, even one another staff member changed while you had the page
+open. A stored value the page could not save, such as a choice that is not one of the options, is shown as it is and
+marked, and is kept until you change it. A change the game cannot take (a number outside its range, a smallest value
+above its largest, a village or inn name longer than 25 characters, a game address it cannot build links from) is
+refused with one line that says why, and nothing is saved. Check these:
 
 - **Game address** (`serverurl`, under Server and mail): the game's own address with `https://` and a trailing
   slash, for example `https://game.example.org/`. The install stores the address of the request it ran in
   (`setup.php` over HTTPS: the right one, as PHP saw it; `scripts/install.php`: `http://localhost/`), so check it. The
-  game puts it in its mail and in the web maintenance address, so it must be `https://`.
+  game puts it in its mail and in the web maintenance address, so it must be `https://`. A save refuses an address the
+  game cannot build links from: it must be the whole address, starting with `https://` or `http://`, with a host name
+  or address and no query.
 - **Sender address for game mail** (`gameadminemail`, under Server and mail): a real address you read. It is the
   sender of the game's mail and receives petition notices when **Mail each new petition to the sender address**
   (`emailpetitions`) is on.
@@ -391,8 +397,9 @@ Check these:
   the section shows from today waits until others post
   (**Limit a player to half of a section's comments today** (`postinglimit`); staff are not limited), the same comment
   twice in a row is dropped, a comment holds at most 200 characters, an inbox holds at most
-  **Most messages in an inbox** (`inboxlimit`) messages, and a network address or a player may file at most 5
-  petitions a day. Anything beyond these, such as a CAPTCHA or limits at the web server, is yours (see the top of this
+  **Most messages in an inbox** (`inboxlimit`, 50 by default, 1 to 10,000) messages, a message holds at most
+  **Longest player mail in bytes** (`mailsizelimit`, 1,024 by default, 1 to 65,535), and a network address or a player
+  may file at most 5 petitions a day. Anything beyond these, such as a CAPTCHA or limits at the web server, is yours (see the top of this
   guide).
 - **Check for new releases once a day** (`update_check`, under Server and mail): on by default. Once a day, daily
   maintenance asks the project's GitHub releases whether a newer release is out, and the Grotto and Game Settings tell

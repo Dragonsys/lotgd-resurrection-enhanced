@@ -37,11 +37,28 @@ function resurrection_editor_context(array $schema, array $values): string {
 }
 
 /**
+ * The pairs of settings whose first must not be above its second: [lowest, highest].
+ * @return list<array{0:string,1:string}> */
+function resurrection_settings_pairs(string $namespace): array {
+    return match($namespace) {
+        'cedrikspotions'=>[['minrand','maxrand']], 'findgold'=>[['mingold','maxgold']],
+        'sethsong'=>[['mingold','maxgold'],['mingems','maxgems']], 'dag'=>[['bountymin','bountymax']],
+        'core'=>[['mininterest','maxinterest'],['multibasemin','multibasemax'],['multislummin','multislummax'],['multithrillmin','multithrillmax'],['multisuimin','multisuimax']], default=>[]
+    };
+}
+
+/**
+ * Checks the state a save results in. A module's settings form validates the whole state, unchanged fields and
+ * defaults too. Game Settings (Maintenance task 12) passes the settings the operator changed: only those are validated,
+ * and a rule between settings only when it involves one of them, so a stored value nobody touched never stops a save.
  * @param array<string,array<string,mixed>> $schema
- * @param array<string,string> $values */
-function resurrection_settings_rules(string $namespace,array $schema,array $values): void {
+ * @param array<string,string> $values
+ * @param list<string>|null $changed */
+function resurrection_settings_rules(string $namespace,array $schema,array $values,?array $changed=null): void {
+    $checks = static fn (string ...$keys): bool => $changed===null || array_intersect($keys,$changed)!==[];
     // Validate the resulting declared state, including unchanged fields and defaults.
     foreach ($schema as $key=>$descriptor) {
+        if (!$checks($key)) continue;
         try {
             $value=$values[$key] ?? $descriptor['default'];
             // Historical core false defaults were stored as empty strings. POST remains strict 0/1.
@@ -50,20 +67,16 @@ function resurrection_settings_rules(string $namespace,array $schema,array $valu
         }
         catch (InvalidArgumentException $error) { throw new InvalidArgumentException('Invalid declared field: '.$key, $error->getCode(), $error); }
     }
-    $pairs = match($namespace) {
-        'cedrikspotions'=>[['minrand','maxrand']], 'findgold'=>[['mingold','maxgold']],
-        'sethsong'=>[['mingold','maxgold'],['mingems','maxgems']], 'dag'=>[['bountymin','bountymax']],
-        'core'=>[['mininterest','maxinterest'],['multibasemin','multibasemax'],['multislummin','multislummax'],['multithrillmin','multithrillmax'],['multisuimin','multisuimax']], default=>[]
-    };
-    foreach ($pairs as [$low,$high]) {
+    foreach (resurrection_settings_pairs($namespace) as [$low,$high]) {
+        if (!$checks($low,$high)) continue;
         if ((float)($values[$low] ?? $schema[$low]['default'])>(float)($values[$high] ?? $schema[$high]['default'])) throw new DomainException('Reversed range.');
     }
     if ($namespace==='core') {
         $days=(int)($values['daysperday'] ?? $schema['daysperday']['default']);
-        if ((int)($values['gameoffsetseconds'] ?? $schema['gameoffsetseconds']['default'])>86400/$days) throw new DomainException('Invalid day offset.');
+        if ($checks('daysperday','gameoffsetseconds') && (int)($values['gameoffsetseconds'] ?? $schema['gameoffsetseconds']['default'])>86400/$days) throw new DomainException('Invalid day offset.');
         // The View PHP Source link accepts only an http or https URL (lib/source_link.php).
         require_once 'lib/source_link.php';
-        if (resurrection_valid_source_url((string)($values['sourceurl'] ?? $schema['sourceurl']['default']))===null) throw new InvalidArgumentException('Invalid source URL.');
+        if ($checks('sourceurl') && resurrection_valid_source_url((string)($values['sourceurl'] ?? $schema['sourceurl']['default']))===null) throw new InvalidArgumentException('Invalid source URL.');
     }
     if ($namespace==='cedrikspotions') {
         foreach (['charmgain','vitalgain','tempgain'] as $key) if ((int)($values[$key] ?? $schema[$key]['default'])<0) throw new DomainException('Negative effect.');
@@ -89,16 +102,14 @@ function resurrection_settings_save(string $namespace,array $schema): void {
 }
 
 /**
- * Saves a checked submission in one transaction, against the state it was made from ($context): every value of it, the
- * resulting state validated whole, each change logged and the changesetting hook told. A new name for the main village or
- * the inn moves everything stored at the old one: accounts, and for the village companions and (Maintenance task 11)
- * mounts.
+ * Saves a module's checked submission in one transaction, against the state it was made from ($context): every value of
+ * it, the resulting state validated whole, each change logged and the changesetting hook told. Game Settings saves the
+ * core settings through lib/game_settings.php, which saves only what the operator changed (Maintenance task 12).
  * @param array<string,array<string,mixed>> $schema
  * @param array<string,string> $patch */
 function resurrection_settings_apply(string $namespace,array $schema,string $context,array $patch): void {
     try {
         resurrection_player_mutation(function () use ($namespace,$schema,$context,$patch) {
-            global $session;
             check_su_access(SU_EDIT_CONFIG);
             if ($namespace!=='core') {
                 if (!db_query('SELECT modulename FROM '.db_prefix('modules').' WHERE modulename=? FOR UPDATE',true,[$namespace])) throw new DomainException('Module removed.');
@@ -107,34 +118,45 @@ function resurrection_settings_apply(string $namespace,array $schema,string $con
             if (resurrection_editor_context($schema,$old)!==$context) throw new DomainException('Settings changed.');
             $values=array_replace($old,$patch);
             resurrection_settings_rules($namespace,$schema,$values);
-            require_once 'lib/gamelog.php';
-            foreach ($patch as $key=>$value) {
-                // As 1.1.2's configuration.php: a setting is logged, with its old and new value, and the changesetting
-                // hook told, only when the submitted value differs from the stored one (or none is stored yet).
-                $changed=!array_key_exists($key,$old) || (string)$old[$key]!=(string)$value;
-                if ($namespace==='core') {
-                    if (in_array($key,['villagename','innname'],true) && isset($old[$key]) && $old[$key]!==$value) {
-                        db_query('UPDATE '.db_prefix('accounts').' SET location=? WHERE location=?',true,[$value,$old[$key]]);
-                        if ($session['user']['location']===$old[$key]) $session['user']['location']=$value;
-                        if ($key==='villagename') {
-                            db_query('UPDATE '.db_prefix('companions').' SET companionlocation=? WHERE companionlocation=?',true,[$value,$old[$key]]);
-                            // Maintenance task 11: a mount sold only in the main village stays sold there.
-                            db_query('UPDATE '.db_prefix('mounts').' SET mountlocation=? WHERE mountlocation=?',true,[$value,$old[$key]]);
-                        }
-                    }
-                    savesetting($key,$value);
-                } else set_module_setting($key,$value,$namespace);
-                if (!$changed) continue;
-                $label=$namespace==='core' ? 'core' : 'module(`5'.$namespace.'`@)';
-                gamelog('`@Changed '.$label.' setting `^'.$key.'`@ from `#'.(string)($old[$key] ?? '').'`@ to `&'.(string)$value.'`0','settings');
-                // Shipped callbacks perform DML only. No network or DDL callback is certified here.
-                modulehook('changesetting',['module'=>$namespace,'setting'=>$key,'old'=>$old[$key] ?? '', 'new'=>$value],true);
-            }
+            resurrection_settings_write($namespace,$old,$patch);
         });
     } catch (Throwable $error) {
         $GLOBALS['settings']=null; $GLOBALS['module_settings']=[];
         invalidatedatacache('game-settings'); invalidatedatacache('modulesettings-'.$namespace);
         throw $error;
+    }
+}
+
+/**
+ * Writes checked values inside the caller's transaction, against the rows read for it ($old): each value stored, each
+ * change logged and the changesetting hook told. A new name for the main village or the inn moves everything stored at
+ * the old one: accounts, and for the village companions and (Maintenance task 11) mounts.
+ * @param array<string,string> $old
+ * @param array<string,string> $patch */
+function resurrection_settings_write(string $namespace,array $old,array $patch): void {
+    global $session;
+    require_once 'lib/gamelog.php';
+    foreach ($patch as $key=>$value) {
+        // As 1.1.2's configuration.php: a setting is logged, with its old and new value, and the changesetting
+        // hook told, only when the submitted value differs from the stored one (or none is stored yet).
+        $changed=!array_key_exists($key,$old) || (string)$old[$key]!=(string)$value;
+        if ($namespace==='core') {
+            if (in_array($key,['villagename','innname'],true) && isset($old[$key]) && $old[$key]!==$value) {
+                db_query('UPDATE '.db_prefix('accounts').' SET location=? WHERE location=?',true,[$value,$old[$key]]);
+                if ($session['user']['location']===$old[$key]) $session['user']['location']=$value;
+                if ($key==='villagename') {
+                    db_query('UPDATE '.db_prefix('companions').' SET companionlocation=? WHERE companionlocation=?',true,[$value,$old[$key]]);
+                    // Maintenance task 11: a mount sold only in the main village stays sold there.
+                    db_query('UPDATE '.db_prefix('mounts').' SET mountlocation=? WHERE mountlocation=?',true,[$value,$old[$key]]);
+                }
+            }
+            savesetting($key,$value);
+        } else set_module_setting($key,$value,$namespace);
+        if (!$changed) continue;
+        $label=$namespace==='core' ? 'core' : 'module(`5'.$namespace.'`@)';
+        gamelog('`@Changed '.$label.' setting `^'.$key.'`@ from `#'.(string)($old[$key] ?? '').'`@ to `&'.(string)$value.'`0','settings');
+        // Shipped callbacks perform DML only. No network or DDL callback is certified here.
+        modulehook('changesetting',['module'=>$namespace,'setting'=>$key,'old'=>$old[$key] ?? '', 'new'=>$value],true);
     }
 }
 
@@ -247,6 +269,10 @@ function resurrection_editor_bounds_note(string $key, array $descriptor): string
         'comment_post_window' => $range.' seconds (the default is 60). A stored value outside the range is used as the nearest end of it.',
         'mail_send_limit' => $range.' messages (the default is 10). The game\'s own mail is never limited. A stored value outside the range is used as the nearest end of it.',
         'mail_send_window' => $range.' seconds (the default is 600, 10 minutes). A stored value outside the range is used as the nearest end of it.',
+        // Maintenance task 12: the ranges player mail always worked with, and mail kept at least a day.
+        'mailsizelimit' => $range.' bytes (the default is 1024). 65535 bytes is the most a message holds. Player mail stops working while a value outside the range is stored.',
+        'inboxlimit' => $range.' messages (the default is 50). Player mail stops working while a value outside the range is stored.',
+        'oldmail' => $range.' days (the default is 14). Mail is always deleted after this many days: no value keeps it for good, and 0, which deleted all mail at the next run, is refused. 3650 days is ten years. A stored value outside the range is used as the nearest end of it.',
         default => $range.'.',
     };
 }

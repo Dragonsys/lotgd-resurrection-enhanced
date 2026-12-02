@@ -9,7 +9,10 @@ use PHPUnit\Framework\TestCase;
  * Maintenance task 11 (docs/MAINT11-20261202.md) goes further, by Jim's brief: the eight rows a fresh install wrote that
  * nothing reads (task 18's six, dictionary and defaultsuperuser) are no longer written, and upgrade step 0008 deletes them
  * from an existing database; beta, betaperplayer and charset leave the form, and their rows stay, because code still
- * reads them (their readers are named here). PopupAdminRenderTest checks the rendered page.
+ * reads them (their readers are named here). Maintenance task 12 (docs/MAINT12-20261202.md) takes permacollect and
+ * tl_maxallowed off the form with the line that showed collecttexts: only translator_check_collect_texts() applies them,
+ * which 1.1.2's login.php called at each sign-in and sign-out and nothing calls in this version. Their rows stay too.
+ * PopupAdminRenderTest checks the rendered page.
  */
 final class GameSettingsDeadTest extends TestCase
 {
@@ -33,6 +36,10 @@ final class GameSettingsDeadTest extends TestCase
             'lib/output.php' => 'getsetting("charset", "ISO-8859-1")',
             'lib/pageparts.php' => '$charset = getsetting("charset", "ISO-8859-1");',
         ],
+        // Maintenance task 12: nothing applies them (below), so they are off the form; translation still reads them.
+        'permacollect' => ['lib/translator.php' => 'if (getsetting("permacollect", 0)) {'],
+        'tl_maxallowed' => ['lib/translator.php' => '$tlmax = getsetting("tl_maxallowed",0);'],
+        'collecttexts' => ['lib/translator.php' => '} elseif (getsetting("collecttexts", false)) {'],
     ];
 
     /**
@@ -114,6 +121,19 @@ final class GameSettingsDeadTest extends TestCase
         }
         // What beta and betaperplayer gate is not in the game; charset is stored as UTF-8 by a fresh install.
         self::assertFileDoesNotExist(self::root() . '/pavilion.php');
+        // permacollect and tl_maxallowed take effect only in translator_check_collect_texts(), which nothing calls (the
+        // code is read without its comments).
+        $callers = [];
+        foreach (self::shipped() as $file) {
+            $code = '';
+            foreach (token_get_all((string)file_get_contents(self::root() . '/' . $file)) as $token) {
+                if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) continue;
+                $code .= is_array($token) ? $token[1] : $token;
+            }
+            if (preg_match('/(?<!function )translator_check_collect_texts\s*\(/', $code)) $callers[] = $file;
+        }
+        self::assertSame([], $callers);
+        self::assertStringContainsString('function translator_check_collect_texts()', (string)file_get_contents(self::root() . '/lib/translator.php'));
         self::assertMatchesRegularExpression('/^\t"charset"=>"UTF-8",$/m', $defaults);
         self::assertStringContainsString("savesetting('charset', 'UTF-8');", (string)file_get_contents(self::root() . '/lib/installer/fresh_install.php'));
     }

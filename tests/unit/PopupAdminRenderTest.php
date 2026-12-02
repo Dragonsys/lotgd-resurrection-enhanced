@@ -411,16 +411,23 @@ final class PopupAdminRenderTest extends TestCase
             self::assertNull($configuration->querySelector('[name="' . $name . '"]'), $name);
         }
         foreach (['beta', 'betaperplayer', 'charset'] as $name) self::assertNull($configuration->querySelector('[name="' . $name . '"]'), $name);
+        // Maintenance task 12: permacollect and tl_maxallowed leave the form with the line that showed collecttexts.
+        foreach (['permacollect', 'tl_maxallowed', 'collecttexts'] as $name) self::assertNull($configuration->querySelector('[name="' . $name . '"]'), $name);
+        self::assertStringNotContainsString('Collecting untranslated texts now', (string)$configuration->querySelector('.rz-content')?->textContent);
         self::assertStringNotContainsString('pavilion.php', (string)$configuration->querySelector('.rz-content')?->textContent);
         self::assertStringNotContainsString('Error Notification', (string)$configuration->querySelector('.rz-content')?->textContent);
-        // Maintenance task 4: the limits on sign-ups, comments and player mail are number fields inside their bounds too.
+        // Maintenance task 4: the limits on sign-ups, comments and player mail are number fields inside their bounds too;
+        // Maintenance task 12: player mail's size and inbox limits and its age.
         foreach (['signin_fail_pair' => ['3', '100', '5'], 'signin_fail_address' => ['5', '1000', '20'], 'signin_fail_account' => ['20', '1000', '50'],
                      'signup_hourly' => ['1', '100', '5'], 'comment_post_limit' => ['1', '100', '6'], 'comment_post_window' => ['10', '3600', '60'],
-                     'mail_send_limit' => ['1', '100', '10'], 'mail_send_window' => ['60', '86400', '600']] as $name => [$min, $max, $value]) {
+                     'mail_send_limit' => ['1', '100', '10'], 'mail_send_window' => ['60', '86400', '600'],
+                     'mailsizelimit' => ['1', '65535', '1024'], 'inboxlimit' => ['1', '10000', '50'], 'oldmail' => ['1', '3650', '14']] as $name => [$min, $max, $value]) {
             $field = $configuration->querySelector('input[name="' . $name . '"]');
             self::assertNotNull($field, $name);
             self::assertSame(['number', $min, $max, $value], [$field->getAttribute('type'), $field->getAttribute('min'), $field->getAttribute('max'), $field->getAttribute('value')], $name);
         }
+        // Maintenance task 12: the village's and the inn's names hold no more than a stored location's 25 characters.
+        foreach (['villagename', 'innname'] as $name) self::assertSame('25', $configuration->querySelector('input[name="' . $name . '"]')?->getAttribute('maxlength'), $name);
         self::assertNull($configuration->querySelector('.rz-content .rz-button-primary'), 'Save stays secondary');
         self::assertNotNull($configuration->querySelector('script[src^="assets/ui/showform.js?v="]'));
 

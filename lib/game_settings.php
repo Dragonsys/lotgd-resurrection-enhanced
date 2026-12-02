@@ -6,19 +6,38 @@ require_once __DIR__ . '/configuration_descriptors.php';
 /*
  * Game Settings (Maintenance task 11, docs/MAINT11-20261202.md): the core settings in ten groups, each with a plain label,
  * a help line from what the code does and its key; every note the layout declares; the setup checklist; a confirmation
- * page for the ten settings that delete data, move the game day or change what every page sends. The page's body
+ * page for the settings that delete data, move the game day or change what every page sends. The page's body
  * (resurrection_game_settings_render() and resurrection_game_settings_confirm_render()) prints only its own markup and
  * allows its own links, so it can move into the staff shell unchanged. assets/ui/showform.js adds the find box, the save
  * bar and the warning before leaving with unsaved changes; with JavaScript off every group and setting shows, and a Save
  * button ends each group and the form.
+ *
+ * Maintenance task 12 (docs/MAINT12-20261202.md): the form shows the value the game uses (the stored value, or the
+ * default the game's code reads when no row is stored), and a save stores and logs only the settings the operator
+ * changed from what the form showed. What the form showed is kept in the session with the form's one-use token, as the
+ * user editor keeps its snapshot (lib/user_editor.php), so a value nobody touched is never written: not one another staff
+ * member changed since the page was drawn, and not a text box a browser sends back with other line ends. A stored value
+ * the form could not save (a choice that is not offered, a number outside its range) is shown as it is, marked, and kept
+ * unless the operator changes it. A refused save says why in one line on the form and changes nothing; a smallest value
+ * above its largest also shows the values sent again, as Cancel does.
  */
 
 /** The settings a save asks about first: each change is shown as old to new, with what it will do. */
 const RESURRECTION_CONFIRM_SETTINGS = ['csp_mode', 'villagename', 'daysperday', 'gameoffsetseconds', 'oldmail', 'expirecontent',
-    'expiretrashacct', 'expirenewacct', 'expireoldacct', 'permacollect'];
+    'expiretrashacct', 'expirenewacct', 'expireoldacct'];
 
 /** A day of maintenance counts as recent for the checklist while its last run is younger than this. */
 const RESURRECTION_GAME_SETTINGS_MAINTENANCE_RECENT = 86400;
+
+/**
+ * The most characters a stored location holds (Maintenance task 12): accounts.location, companions.companionlocation and
+ * mounts.mountlocation, every column that stores where something is, are varchar(25) (lib/all_tables.php). A new name for
+ * the main village or the inn is stored in them, so neither may be longer.
+ */
+const RESURRECTION_LOCATION_LENGTH = 25;
+
+/** The code of a save's refusal that Game Settings shows on the form (a smallest value above its largest). */
+const RESURRECTION_GAME_SETTINGS_REFUSED = 4002;
 
 /**
  * The ten groups, by the title the layout declares: the anchor and one line on what the group is for.
@@ -47,7 +66,7 @@ function resurrection_game_settings_groups(): array {
 function resurrection_game_settings_help(): array {
     return [
         // Server and mail
-        'serverurl' => 'The address players use to reach the game, such as https://game.example.org/. It is the only source of the links in the mail the game sends (account mail, new-mail notices, petition mail and the expiry warning): the address a browser sends is never used for them. Referral links use it too. Account mail needs it to start with https://. A fresh install stores the address it was installed from.',
+        'serverurl' => 'The address players use to reach the game, such as https://game.example.org/. It is the only source of the links in the mail the game sends (account mail, new-mail notices, petition mail and the expiry warning): the address a browser sends is never used for them. Referral links use it too. Account mail needs it to start with https://. A save refuses an address the game cannot build links from. A fresh install stores the address it was installed from.',
         'gameadminemail' => 'The From address of every mail the game sends: account mail, new-mail notices, the expiry warning and petition mail, which also goes to this address. Use an address on your own domain that your mail service may send from. Account mail refuses the shipped default, postmaster@localhost.com.',
         'emailpetitions' => 'Yes: each new petition is also mailed to the sender address above. Staff see every petition under Petitions either way. Default: No.',
         'sourceurl' => 'The View PHP Source link at the foot of every page opens this address. Only http:// and https:// addresses are accepted. Point this at your own complete modified source if you change the game; LICENSE.txt has the terms for a changed game\'s source. Default: the project\'s own repository.',
@@ -79,8 +98,8 @@ function resurrection_game_settings_help(): array {
         'comment_post_limit' => 'Past this many, a comment is refused until the time below has passed.',
         'comment_post_window' => '',
         'officermoderate' => 'Yes: a staff member who may moderate comments, and is an officer of a clan, may moderate that clan\'s hall even without the right to moderate every clan hall. Default: No.',
-        'mailsizelimit' => 'A longer message is cut to this many bytes (an accented letter takes two). Player mail works only with a value from 1 to 65535. Default: 1024.',
-        'inboxlimit' => 'A player stops receiving mail from other players while their inbox holds this many messages. Player mail works only with a value from 1 to 10000. Default: 50.',
+        'mailsizelimit' => 'A longer message is cut to this many bytes (an accented letter takes two).',
+        'inboxlimit' => 'A player stops receiving mail from other players while their inbox holds this many messages.',
         'onlyunreadmails' => 'Yes: read messages do not count toward that limit. Default: Yes.',
         'mail_send_limit' => 'Past this many, a message is refused until the time below has passed.',
         'mail_send_window' => '',
@@ -92,8 +111,8 @@ function resurrection_game_settings_help(): array {
         'homenewestplayer' => 'Yes: the home page names the newest player. Default: Yes.',
         'motditems' => 'How many items the Message of the Day window lists. Default: 5.',
         'maxlistsize' => 'A Warrior List search that matches more names shows only this many. Default: 100.',
-        'villagename' => 'Shown wherever the game names its village. Saving a new name moves every account, companion and mount at the old name to it, and tells modules (the changesetting hook) so that they can move theirs. A stored location holds at most 25 characters. Default: Degolburg.',
-        'innname' => 'Shown wherever the game names its inn. Saving a new name moves every account at the old name (players who left the game from the inn) to it. A stored location holds at most 25 characters. Default: The Boar\'s Head Inn.',
+        'villagename' => 'Shown wherever the game names its village. Saving a new name moves every account, companion and mount at the old name to it, and tells modules (the changesetting hook) so that they can move theirs. At most 25 characters, all a stored location holds: a save refuses a longer name. Default: Degolburg.',
+        'innname' => 'Shown wherever the game names its inn. Saving a new name moves every account at the old name (players who left the game from the inn) to it. At most 25 characters, all a stored location holds: a save refuses a longer name. Default: The Boar\'s Head Inn.',
         'barkeep' => 'Color codes work. Default: Cedrik.',
         'barmaid' => 'Color codes work. Default: Violet.',
         'bard' => 'Color codes work. Default: Seth.',
@@ -173,7 +192,7 @@ function resurrection_game_settings_help(): array {
         'referminlevel' => 'Default: 4.',
         // Housekeeping (deletes data)
         'expirecontent' => 'Daily maintenance deletes comments, moderated comments and news older than this. While it is above 0 it also deletes debug log lines older than a tenth of it, game log lines older than a month, and stored module settings and preferences that their modules no longer declare. 0 keeps all of these. Referrer records go when not seen for this long or for a month, whichever is shorter, whatever this says. Default: 180.',
-        'oldmail' => 'Daily maintenance deletes player mail, read or unread, older than this. 0 deletes all mail at the next run. Players see this number in their inbox. Default: 14.',
+        'oldmail' => 'Daily maintenance deletes player mail, read or unread, older than this. Players see this number in their inbox.',
         'expiretrashacct' => 'Account expiry deletes an account made this many days ago that has never signed in. The sign-up page tells new players this number. 0 keeps them. Default: 1.',
         'expirenewacct' => 'Account expiry deletes an account still at level 1 with no dragon kills that has not signed in for this many days. 0 keeps them. Default: 10.',
         'expireoldacct' => 'Account expiry deletes any account that has not signed in for this many days. Five days before, it is warned by mail if it has an address. 0 keeps them. Default: 45.',
@@ -182,10 +201,7 @@ function resurrection_game_settings_help(): array {
         'defaultlanguage' => 'Its choices are the list above as saved: save a new list first to choose from it. Default: English.',
         'enabletranslation' => 'No: every text is shown as written, and the translator tool and the settings below do nothing. Default: Yes.',
         'cachetranslations' => 'Yes: translations are kept in the data cache, which must be on in the configuration file. Default: No.',
-        // Maintenance task 11 (found, not changed): nothing calls translator_check_collect_texts() since the sign-in and
-        // sign-out stopped calling it, so these two never turn collection on; the help says so.
-        'permacollect' => 'Has no effect in this version: no untranslated text is collected, whatever this says. Default: No.',
-        'tl_maxallowed' => 'Has no effect in this version, as the setting above. Default: 0.',
+        // Maintenance task 12: permacollect and tl_maxallowed are off the form (lib/configuration_descriptors.php).
     ];
 }
 
@@ -236,7 +252,7 @@ function resurrection_game_settings_day(int $days, int $offset, int $now): array
         'next' => $now + (int)ceil(($start + 86400 - $game) / $days), 'length' => intdiv(86400, $days)];
 }
 
-/** A read-only line the layout declares ("viewonly"): the game day's times, and whether texts are being collected. */
+/** A read-only line the layout declares ("viewonly"): the game day's times. */
 function resurrection_game_settings_viewonly(string $key): string {
     $stored = resurrection_game_settings_stored();
     $now = time();
@@ -248,7 +264,6 @@ function resurrection_game_settings_viewonly(string $key): string {
         'curservertime' => gmdate('Y-m-d H:i:s', $now) . ' UTC',
         'lastnewday' => gmdate('Y-m-d H:i', $day['began']) . ' UTC, ' . resurrection_game_settings_duration($now - $day['began']) . ' ago',
         'nextnewday' => gmdate('Y-m-d H:i', $day['next']) . ' UTC, in ' . resurrection_game_settings_duration($day['next'] - $now),
-        'collecttexts' => !empty($stored['collecttexts']) ? 'Yes' : 'No',
         default => '',
     };
 }
@@ -359,34 +374,74 @@ function resurrection_game_settings_display(array $descriptor, string $value): s
     return $value === '' ? '(empty)' : $value;
 }
 
+/** Whether a setting's control is a text box of several lines (a text longer than a line takes). */
+function resurrection_game_settings_textbox(array $descriptor): bool {
+    return $descriptor['type'] === 'string' && ($descriptor['length'] ?? 255) > 255;
+}
+
 /**
- * The form control for a setting, its value escaped, labelled by the row and described by its help. $stored is the stored
- * value when the page shows another one (a cancelled confirmation's): the save bar counts it as a change.
+ * Why the value the form shows for a setting is not one a save could store (Maintenance task 12), or null: a choice
+ * that is not one of the options, a number outside its range or not a number, a name longer than a stored location
+ * holds, or text longer than the setting takes. The form shows such a value as it is, marked beside the label with a line
+ * after the help, and a save keeps it unless the operator changes it.
+ * @return array{0: string, 1: string}|null [the mark, the line]
  */
-function resurrection_game_settings_control(string $key, array $descriptor, string $value, string $described, ?string $stored = null): string {
+function resurrection_game_settings_problem(array $descriptor, string $value): ?array {
+    if (isset($descriptor['chars']) && mb_strlen($value, 'UTF-8') > $descriptor['chars']) {
+        return ['Too long', 'The stored name is longer than the ' . $descriptor['chars'] . ' characters a stored location holds. It is kept until you save another.'];
+    }
+    try {
+        \Resurrection\Http\SettingDescriptor::value($descriptor, $value);
+        return null;
+    } catch (InvalidArgumentException) {
+    }
+    return match (true) {
+        $descriptor['type'] === 'enum' => ['Not a valid choice', 'The stored value is not one of the choices. It is kept until you pick one.'],
+        in_array($descriptor['type'], ['int', 'range', 'floatrange'], true) && preg_match('/\A-?[0-9]+(?:\.[0-9]+)?\z/', $value) === 1
+            => ['Outside the range', 'The stored value is outside the range. It is kept until you save another.'],
+        $descriptor['type'] === 'string' && strlen($value) > $descriptor['length'] => ['Too long', 'The stored text is longer than this setting takes. It is kept until you save another.'],
+        default => ['Not a valid value', 'The stored value is not one this setting takes. It is kept until you save another.'],
+    };
+}
+
+/**
+ * The form control for a setting, its value escaped, labelled by the row and described by its help. $shown is the value
+ * the game uses when the page shows another one (a refused or cancelled save's): the save bar counts it as a change.
+ * A shown value that is not one the setting takes ($problem) is kept as it is: a choice that is not offered is an option
+ * of its own, and a number goes in a plain field, which a browser sends back whatever it holds (a number field would
+ * refuse to send the form).
+ */
+function resurrection_game_settings_control(string $key, array $descriptor, string $value, string $described, ?string $shown = null, bool $problem = false): string {
     $h = static fn ($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $id = 'rz-set-' . $key;
     $common = ' id="' . $h($id) . '" aria-describedby="' . $h($described) . '"'
-        . ($stored !== null && $stored !== $value ? ' data-rz-stored="' . str_replace(["\r", "\n"], ['&#13;', '&#10;'], $h($stored)) . '"' : '');
+        . ($shown !== null && $shown !== $value ? ' data-rz-stored="' . str_replace(["\r", "\n"], ['&#13;', '&#10;'], $h($shown)) . '"' : '');
     if (in_array($descriptor['type'], ['bool', 'enum'], true)) {
         $options = $descriptor['type'] === 'bool' ? ['0' => 'No', '1' => 'Yes'] : $descriptor['options'];
         $html = '<select name="' . $h($key) . '"' . $common . '>';
+        $stored = $shown ?? $value;
+        if (!array_key_exists($stored, $options)) {
+            $html .= '<option value="' . $h($stored) . '"' . ($stored === $value ? ' selected' : '') . '>' . $h($stored === '' ? '(empty)' : $stored) . ' (not a valid choice)</option>';
+        }
         foreach ($options as $option => $label) {
             $html .= '<option value="' . $h($option) . '"' . ((string)$option === $value ? ' selected' : '') . '>' . $h($label) . '</option>';
         }
         return $html . '</select>';
     }
-    if ($descriptor['type'] === 'string' && ($descriptor['length'] ?? 255) > 255) {
+    if (resurrection_game_settings_textbox($descriptor)) {
         // A long text keeps its new lines; the first one after the tag would be dropped by the parser, so one is added.
         return '<textarea name="' . $h($key) . '"' . $common . ' rows="4">' . "\n" . $h($value) . '</textarea>';
     }
     $number = '';
-    if (in_array($descriptor['type'], ['int', 'range'], true)) {
+    if ($problem) {
+        // Shown as stored, in a plain field.
+    } elseif (in_array($descriptor['type'], ['int', 'range'], true)) {
         $number = ' type="number" inputmode="numeric" step="1"';
         if ($descriptor['type'] === 'range' || !empty($descriptor['bounded'])) $number .= ' min="' . $h((string)(int)$descriptor['min']) . '" max="' . $h((string)(int)$descriptor['max']) . '"';
     } elseif ($descriptor['type'] === 'floatrange') {
         $number = ' type="number" inputmode="decimal" step="any" min="' . $h((string)$descriptor['min']) . '" max="' . $h((string)$descriptor['max']) . '"';
     }
+    if (isset($descriptor['chars'])) $number .= ' maxlength="' . (int)$descriptor['chars'] . '"';
     return '<input name="' . $h($key) . '" value="' . $h($value) . '"' . $common . $number . '>';
 }
 
@@ -398,10 +453,11 @@ function resurrection_game_settings_control(string $key, array $descriptor, stri
  *
  * @param array<int|string, mixed> $layout
  * @param array<string, array<string, mixed>> $schema
- * @param array<string, string> $values the values to show (the stored ones, or a cancelled submission's)
- * @param array<string, string>|null $stored the stored values, when $values are a cancelled submission's
+ * @param array<string, string> $shown the values the game uses (resurrection_game_settings_shown())
+ * @param string $context the form's intent (resurrection_game_settings_remember())
+ * @param array<string, string> $pending a refused or cancelled save's changes, shown in place of those values
  */
-function resurrection_game_settings_render(string $url, array $layout, array $schema, array $values, string $context, string $notice = '', ?string $refused = null, ?array $stored = null): void {
+function resurrection_game_settings_render(string $url, array $layout, array $schema, array $shown, string $context, string $notice = '', ?string $refused = null, array $pending = []): void {
     $h = static fn ($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $groups = resurrection_game_settings_groups();
     $locked = resurrection_editor_locked($layout);
@@ -515,18 +571,20 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
                 . '<span class="rz-set-state">Locked</span></div></div>');
             continue;
         }
-        if (!isset($schema[$key])) continue;
+        if (!isset($schema[$key], $shown[$key])) continue;
         $descriptor = $schema[$key];
-        $value = resurrection_game_settings_effective($descriptor, isset($values[$key]) ? (string)$values[$key] : null);
+        $value = $pending[$key] ?? $shown[$key];
+        // Maintenance task 12: a stored value the setting cannot take is shown as it is, and marked.
+        $problem = resurrection_game_settings_problem($descriptor, $shown[$key]);
         $asks = in_array($key, RESURRECTION_CONFIRM_SETTINGS, true);
         $described = 'rz-help-' . $key . ($asks ? ' rz-asks-' . $key : '');
         rawoutput('<div class="rz-set" id="rz-row-' . $h($key) . '"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-' . $h($key) . '">' . $h($descriptor['label']) . '</label>'
             . ($asks ? ' <span class="rz-set-asks" id="rz-asks-' . $h($key) . '">Asks first<span class="rz-sr">: a change shows what it will do before it is saved</span></span>' : '')
             . (isset($attention[$key]) ? ' <span class="rz-set-attention">Needs attention</span>' : '')
-            . '<p class="rz-set-help" id="rz-help-' . $h($key) . '">' . $h(resurrection_game_settings_help_line($key, $descriptor)) . '</p>'
+            . ($problem !== null ? ' <span class="rz-set-attention">' . $h($problem[0]) . '</span>' : '')
+            . '<p class="rz-set-help" id="rz-help-' . $h($key) . '">' . $h(trim(resurrection_game_settings_help_line($key, $descriptor) . ($problem !== null ? ' ' . $problem[1] : ''))) . '</p>'
             . '<p class="rz-set-key"><code>' . $h($key) . '</code></p></div>'
-            . '<div class="rz-set-control">' . resurrection_game_settings_control($key, $descriptor, $value, $described,
-                $stored === null ? null : resurrection_game_settings_effective($descriptor, isset($stored[$key]) ? (string)$stored[$key] : null)) . '</div></div>');
+            . '<div class="rz-set-control">' . resurrection_game_settings_control($key, $descriptor, $value, $described, $shown[$key], $problem !== null) . '</div></div>');
     }
     rawoutput($close());
     rawoutput('<p class="rz-settings-save"><button class="button">Save</button></p>'
@@ -536,8 +594,26 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
 }
 
 /**
- * A setting's value as the form shows it and the game acts on it: the stored value, or the declared default when none is
- * stored; a yes or no setting is Yes for any value the game reads as true ("1"), and No for the rest ("0").
+ * Game Settings' settings as the layout declares them (Maintenance task 12), each with the default the game's own code
+ * reads it with (resurrection_core_defaults()), so that a setting with no stored row shows the value the game uses; the
+ * village's and the inn's names hold at most RESURRECTION_LOCATION_LENGTH characters.
+ * @param array<int|string, mixed> $layout
+ * @return array<string, array<string, mixed>>
+ */
+function resurrection_game_settings_schema(array $layout): array {
+    $schema = \Resurrection\Http\SettingDescriptor::declare($layout);
+    foreach (resurrection_core_defaults() as $key => $default) {
+        if (isset($schema[$key])) $schema[$key]['default'] = $default;
+    }
+    foreach (['villagename', 'innname'] as $key) {
+        if (isset($schema[$key])) $schema[$key]['chars'] = RESURRECTION_LOCATION_LENGTH;
+    }
+    return $schema;
+}
+
+/**
+ * A setting's value as the form shows it and the game acts on it: the stored value, or the default the game reads when
+ * none is stored; a yes or no setting is Yes for any value the game reads as true ("1"), and No for the rest ("0").
  */
 function resurrection_game_settings_effective(array $descriptor, ?string $stored): string {
     $value = $stored ?? (string)$descriptor['default'];
@@ -546,34 +622,149 @@ function resurrection_game_settings_effective(array $descriptor, ?string $stored
 }
 
 /**
- * The changes a submission makes that the game will act on: key => [old, new], in the form's order, for each value that
- * differs from the one the game uses now. A value saved where no row was stored yet, but equal to the one the form
- * showed, is no change here (the save still stores and logs it, as 1.1.2 did), so saving the form as shown never asks.
+ * The value the form shows for each setting, from the stored rows (resurrection_settings_values()).
  * @param array<string, array<string, mixed>> $schema
- * @param array<string, string> $before
- * @param array<string, string> $patch
- * @return array<string, array{0: string, 1: string}>
+ * @param array<string, string> $stored
+ * @return array<string, string>
  */
-function resurrection_game_settings_changes(array $schema, array $before, array $patch): array {
+function resurrection_game_settings_shown(array $schema, array $stored): array {
+    $shown = [];
+    foreach ($schema as $key => $descriptor) {
+        $shown[$key] = resurrection_game_settings_effective($descriptor, isset($stored[$key]) ? (string)$stored[$key] : null);
+    }
+    return $shown;
+}
+
+/** The form's intent: the settings it declares and the values it shows. */
+function resurrection_game_settings_context(array $schema, array $shown): string {
+    $contract = [];
+    foreach ($schema as $key => $descriptor) {
+        unset($descriptor['label']);
+        if (isset($descriptor['options'])) $descriptor['options'] = array_keys($descriptor['options']);
+        $contract[$key] = $descriptor;
+    }
+    ksort($contract);
+    ksort($shown);
+    return hash('sha256', json_encode(['game-settings', $contract, $shown], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+}
+
+/**
+ * Keeps what the form about to be drawn shows, for its save (Maintenance task 12): the values go in the session, and the
+ * form's one-use token is bound to them. Drawing the form again replaces both, so only the newest form can be saved.
+ */
+function resurrection_game_settings_remember(array $schema, array $shown): string {
+    $_SESSION['game_settings_snapshot'] = $shown;
+    return resurrection_game_settings_context($schema, $shown);
+}
+
+/** What the form last drawn in this session showed, or [] when none was. */
+function resurrection_game_settings_snapshot(): array {
+    $shown = $_SESSION['game_settings_snapshot'] ?? null;
+    return is_array($shown) ? $shown : [];
+}
+
+/**
+ * Whether a value sent is the one the form showed (Maintenance task 12): exactly, or as a browser sends that value
+ * back: a text box sends its lines with CR LF whatever they were, and a one-line field drops line breaks.
+ */
+function resurrection_game_settings_same(array $descriptor, string $sent, string $shown): bool {
+    if ($sent === $shown) return true;
+    if (resurrection_game_settings_textbox($descriptor)) {
+        $lines = static fn (string $text): string => str_replace(["\r\n", "\r"], "\n", $text);
+        return $lines($sent) === $lines($shown);
+    }
+    if (in_array($descriptor['type'], ['bool', 'enum'], true)) return false;
+    return $sent === str_replace(["\r", "\n"], '', $shown);
+}
+
+/**
+ * The settings a submission changes from what the form showed: key => the value sent, in the form's order. A value sent
+ * as the form showed it is no change, whatever is stored now, so a save never writes a value nobody touched.
+ * @param array<string, array<string, mixed>> $schema
+ * @param array<string, string> $shown
+ * @param array<array-key, mixed> $input
+ * @return array<string, string>
+ * @throws InvalidArgumentException a field that is not one of the form's settings, or none at all (as 1.1.2's form)
+ */
+function resurrection_game_settings_submitted(array $schema, array $shown, array $input): array {
+    unset($input['csrf_token'], $input['action_token']);
+    if ($input === []) throw new InvalidArgumentException('Empty mutation.');
+    $sent = [];
+    foreach ($input as $key => $value) {
+        if (!is_string($key) || !isset($schema[$key]) || !array_key_exists($key, $shown)) throw new InvalidArgumentException('Undeclared setting.');
+        if (!is_string($value)) throw new InvalidArgumentException('Invalid setting value.');
+        $sent[$key] = $value;
+    }
     $changes = [];
-    foreach ($patch as $key => $value) {
-        if (!isset($schema[$key])) continue;
-        $old = resurrection_game_settings_effective($schema[$key], isset($before[$key]) ? (string)$before[$key] : null);
-        if ($old !== (string)$value) $changes[$key] = [$old, (string)$value];
+    foreach ($schema as $key => $descriptor) {
+        if (isset($sent[$key]) && !resurrection_game_settings_same($descriptor, $sent[$key], (string)$shown[$key])) $changes[$key] = $sent[$key];
     }
     return $changes;
 }
 
-/** The dangerous settings a submission changes (in RESURRECTION_CONFIRM_SETTINGS' order). */
-function resurrection_game_settings_asks(array $schema, array $before, array $patch): array {
-    $changes = resurrection_game_settings_changes($schema, $before, $patch);
-    return array_values(array_filter(RESURRECTION_CONFIRM_SETTINGS, static fn (string $key): bool => isset($changes[$key])));
+/**
+ * Why a change cannot be saved, in one line for the top of the form, or null (Maintenance task 12). In the form's order:
+ * a bounded number outside its range (Phase 6 task 8), a village or inn name longer than a stored location holds, or a
+ * game address the game cannot build mail links from. The form then shows the settings as they are stored, as it did for
+ * a number outside its range. Any other value the declaration refuses (a choice not offered, a word where a number goes)
+ * is refused as a malformed save is, with the plain 400 configuration.php gives.
+ * @param array<string, array<string, mixed>> $schema
+ * @param array<string, string> $changes
+ */
+function resurrection_game_settings_refusal(array $schema, array $changes): ?string {
+    require_once __DIR__ . '/server_url.php';
+    foreach ($changes as $key => $value) {
+        $descriptor = $schema[$key];
+        try {
+            \Resurrection\Http\SettingDescriptor::value($descriptor, $value);
+        } catch (InvalidArgumentException $error) {
+            if ($error->getCode() === \Resurrection\Http\SettingDescriptor::OUT_OF_BOUNDS) return $error->getMessage();
+            throw new InvalidArgumentException('Invalid declared field: ' . $key, $error->getCode(), $error);
+        }
+        if (isset($descriptor['chars']) && mb_strlen($value, 'UTF-8') > $descriptor['chars']) {
+            return 'Not saved: "' . $descriptor['label'] . '" can be at most ' . $descriptor['chars'] . ' characters long, all a stored location holds, and "'
+                . $value . '" has ' . mb_strlen($value, 'UTF-8') . '. Nothing was changed.';
+        }
+        if ($key === 'serverurl' && resurrection_valid_server_url($value) === null) {
+            return 'Not saved: "' . $descriptor['label'] . '" must be an address the game can build the links in its mail from: the full address players use, starting with https:// or http://, such as https://game.example.org/. Nothing was changed.';
+        }
+    }
+    return null;
 }
 
-/** The intent a confirmation is bound to: the stored state the save was made against, and exactly the submitted values. */
-function resurrection_game_settings_confirm_context(string $context, array $patch): string {
-    ksort($patch, SORT_STRING);
-    return hash('sha256', json_encode(['game-settings-confirm', $context, $patch], JSON_THROW_ON_ERROR));
+/**
+ * A smallest value that a save would put above its largest, named in one line with both values, or null (Maintenance
+ * task 12; until then the plain 400 page). Only a pair one of whose settings changes is checked, so a reversed pair nobody
+ * touched never stops a save. The form then shows the values sent, as Cancel does.
+ * @param array<string, array<string, mixed>> $schema
+ * @param array<string, string> $values what the changes are made against: what the form showed, or what is stored now
+ * @param array<string, string> $changes
+ */
+function resurrection_game_settings_reversed(array $schema, array $values, array $changes): ?string {
+    $state = array_replace($values, $changes);
+    foreach (resurrection_settings_pairs('core') as [$low, $high]) {
+        if (!isset($schema[$low], $schema[$high], $state[$low], $state[$high])) continue;
+        if (!array_key_exists($low, $changes) && !array_key_exists($high, $changes)) continue;
+        if ((float)$state[$low] > (float)$state[$high]) {
+            return 'Not saved: "' . $schema[$low]['label'] . '" (' . $state[$low] . ') must not be above "' . $schema[$high]['label'] . '" (' . $state[$high] . '). Nothing was changed.';
+        }
+    }
+    return null;
+}
+
+/**
+ * The settings marked Asks first that a save changes, in RESURRECTION_CONFIRM_SETTINGS' order.
+ * @param array<string, string> $changes
+ * @return list<string>
+ */
+function resurrection_game_settings_asks(array $changes): array {
+    return array_values(array_filter(RESURRECTION_CONFIRM_SETTINGS, static fn (string $key): bool => array_key_exists($key, $changes)));
+}
+
+/** The intent a confirmation is bound to: the form the save was made from, and exactly the changes it makes. */
+function resurrection_game_settings_confirm_context(string $context, array $changes): string {
+    ksort($changes, SORT_STRING);
+    return hash('sha256', json_encode(['game-settings-confirm', $context, $changes], JSON_THROW_ON_ERROR));
 }
 
 /** A count from the database (read only). */
@@ -584,8 +775,8 @@ function resurrection_game_settings_count(string $sql, array $parameters = []): 
 
 /**
  * What each dangerous change will do, in plain words, with counts where they are cheap and read only.
- * @param array<string, string> $before the stored settings
- * @param array<string, string> $after the stored settings with the submission applied
+ * @param array<string, string> $before the values the form showed
+ * @param array<string, string> $after those values with the save's changes
  * @param list<string> $asks the dangerous settings that change
  * @return array<string, list<string>> key => its lines
  */
@@ -614,7 +805,6 @@ function resurrection_game_settings_effects(array $schema, array $before, array 
                 $lines[] = 'Everything stored at ' . $old . ' moves to the new name: ' . $plural($accounts, 'account', 'accounts') . ', '
                     . $plural($companions, 'companion', 'companions') . ' and ' . $plural($mounts, 'mount', 'mounts') . '.';
                 $lines[] = 'Modules are told through the changesetting hook, so that they can move what they store. The bundled modules store no name of the main village.';
-                if (mb_strlen($new, 'UTF-8') > 25) $lines[] = 'Warning: ' . $new . ' is longer than the 25 characters a stored location holds. While anything is at the old name the save fails and changes nothing, and new characters could not be made in a village with this name.';
                 break;
             case 'daysperday':
             case 'gameoffsetseconds':
@@ -634,13 +824,14 @@ function resurrection_game_settings_effects(array $schema, array $before, array 
                     . ' (now ' . gmdate('Y-m-d H:i', $was['next']) . ' UTC, in ' . resurrection_game_settings_duration($was['next'] - $now) . ').';
                 break;
             case 'oldmail':
-                $cutoff = static fn (string $days): string => date('Y-m-d H:i:s', (int)strtotime('-' . (int)$days . ' days', $now));
+                // Maintenance task 12: from 1 to 3650 days; a stored value outside the range is used as its nearest end, as
+                // daily maintenance reads it (getsetting()).
+                $days = static fn (string $value): int => (int)resurrection_bounded_setting('oldmail', $value);
+                $cutoff = static fn (string $value): string => date('Y-m-d H:i:s', (int)strtotime('-' . $days($value) . ' days', $now));
                 $total = resurrection_game_settings_count('SELECT COUNT(*) AS n FROM ' . db_prefix('mail'));
                 $count = resurrection_game_settings_count('SELECT COUNT(*) AS n FROM ' . db_prefix('mail') . ' WHERE sent<?', [$cutoff($new)]);
                 $current = resurrection_game_settings_count('SELECT COUNT(*) AS n FROM ' . db_prefix('mail') . ' WHERE sent<?', [$cutoff($old)]);
-                $lines[] = (int)$new === 0
-                    ? 'Daily maintenance will delete all player mail, read or unread, at its next run.'
-                    : 'Daily maintenance will delete player mail, read or unread, older than ' . (int)$new . ' days.';
+                $lines[] = 'Daily maintenance will delete player mail, read or unread, older than ' . $days($new) . ' days.';
                 $lines[] = 'At its next run that is ' . $plural($count, 'message', 'messages') . ' of the ' . number_format($total) . ' players have now (' . number_format($current) . ' at the current setting).';
                 break;
             case 'expirecontent':
@@ -694,11 +885,6 @@ function resurrection_game_settings_effects(array $schema, array $before, array 
                     $lines[] = 'The warning mail goes out five days before this rule, so an account already past it at the next run is deleted then, warned or not.';
                 }
                 break;
-            case 'permacollect':
-                // Maintenance task 11 (found, not changed): nothing applies this setting in this version.
-                $rows = resurrection_game_settings_count('SELECT COUNT(*) AS n FROM ' . db_prefix('untranslated'));
-                $lines[] = 'The setting is saved, but it has no effect in this version: no untranslated text is collected, whatever it says. The untranslated list holds ' . $plural($rows, 'text', 'texts') . ' now.';
-                break;
         }
         $effects[$key] = $lines;
     }
@@ -715,30 +901,29 @@ function resurrection_game_settings_effects(array $schema, array $before, array 
 }
 
 /**
- * The confirmation page (Maintenance task 11, DO 9): nothing is saved yet. Each dangerous change old to new, what it will
- * do and its counts; the other changes in the same save; then Confirm, which saves the whole submission, or Cancel, which
- * saves nothing and shows the form again with the submitted values. Both are one POST with the CSRF token and a one-use
- * intent bound to the stored state and exactly these values.
+ * The confirmation page (Maintenance task 11, DO 9): nothing is saved yet. Each change marked Asks first, old to new,
+ * what it will do and its counts; the other changes in the same save; then Confirm, which saves them, or Cancel, which
+ * saves nothing and shows the form again with them. Maintenance task 12: the page lists, and sends back, only the save's
+ * changes (the values that differ from what the form showed), so Confirm saves nothing else. Both buttons are one POST
+ * with the CSRF token and a one-use intent bound to the form the save was made from and exactly these changes.
  *
  * @param array<string, array<string, mixed>> $schema
- * @param array<string, string> $before
- * @param array<string, string> $patch
+ * @param array<string, string> $shown the values the form showed
+ * @param array<string, string> $changes
  */
-function resurrection_game_settings_confirm_render(string $url, array $schema, array $before, array $patch, string $context): void {
+function resurrection_game_settings_confirm_render(string $url, array $schema, array $shown, array $changes, string $context): void {
     $h = static fn ($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $changes = resurrection_game_settings_changes($schema, $before, $patch);
-    $asks = resurrection_game_settings_asks($schema, $before, $patch);
-    $effects = resurrection_game_settings_effects($schema, $before, array_replace($before, $patch), $asks);
+    $asks = resurrection_game_settings_asks($changes);
+    $effects = resurrection_game_settings_effects($schema, $shown, array_replace($shown, $changes), $asks);
     addnav('', $url);
     rawoutput('<div class="rz-settings rz-settings-confirm"><section aria-labelledby="rz-settings-confirm-title">'
         . '<h2 id="rz-settings-confirm-title">Confirm these changes</h2>'
         . '<p class="rz-settings-notice" role="status">Nothing has been saved yet. ' . (count($asks) === 1 ? 'One change in this save is marked Asks first: check what it will do below, then confirm or cancel.'
             : count($asks) . ' changes in this save are marked Asks first: check what each will do below, then confirm or cancel.') . '</p><ol class="rz-confirm-list">');
     foreach ($asks as $key) {
-        [$old, $new] = $changes[$key];
         rawoutput('<li class="rz-confirm-item"><h3>' . $h($schema[$key]['label']) . ' <code>' . $h($key) . '</code></h3>'
-            . '<p class="rz-confirm-change">From <span class="rz-confirm-old">' . $h(resurrection_game_settings_display($schema[$key], $old)) . '</span> to <strong class="rz-confirm-new">'
-            . $h(resurrection_game_settings_display($schema[$key], $new)) . '</strong>.</p>');
+            . '<p class="rz-confirm-change">From <span class="rz-confirm-old">' . $h(resurrection_game_settings_display($schema[$key], $shown[$key])) . '</span> to <strong class="rz-confirm-new">'
+            . $h(resurrection_game_settings_display($schema[$key], $changes[$key])) . '</strong>.</p>');
         foreach ($effects[$key] ?? [] as $line) rawoutput('<p>' . $h($line) . '</p>');
         rawoutput('</li>');
     }
@@ -747,79 +932,118 @@ function resurrection_game_settings_confirm_render(string $url, array $schema, a
     $others = array_diff_key($changes, array_flip($asks));
     if ($others !== []) {
         rawoutput('<h3>Also in this save</h3><ul class="rz-confirm-others">');
-        foreach ($others as $key => [$old, $new]) {
-            rawoutput('<li>' . $h($schema[$key]['label']) . ' <code>' . $h($key) . '</code>: from ' . $h(resurrection_game_settings_display($schema[$key], $old))
+        foreach ($others as $key => $new) {
+            rawoutput('<li>' . $h($schema[$key]['label']) . ' <code>' . $h($key) . '</code>: from ' . $h(resurrection_game_settings_display($schema[$key], $shown[$key]))
                 . ' to ' . $h(resurrection_game_settings_display($schema[$key], $new)) . '.</li>');
         }
         rawoutput('</ul>');
     }
-    rawoutput('<form method="POST" action="' . $h($url) . '">' . resurrection_action_fields('settings-core-confirm', resurrection_game_settings_confirm_context($context, $patch)));
-    foreach ($patch as $key => $value) {
-        // Every value of the submission goes back as it came, its line breaks kept as character references.
+    rawoutput('<form method="POST" action="' . $h($url) . '">' . resurrection_action_fields('settings-core-confirm', resurrection_game_settings_confirm_context($context, $changes)));
+    foreach ($changes as $key => $value) {
+        // Each change goes back as it came, its line breaks kept as character references.
         rawoutput('<input type="hidden" name="' . $h($key) . '" value="' . str_replace(["\r", "\n"], ['&#13;', '&#10;'], $h($value)) . '">');
     }
     rawoutput('<p class="rz-confirm-actions"><button class="button" name="decision" value="confirm">Confirm and save</button>'
         . '<button class="button" name="decision" value="cancel">Cancel</button></p></form>'
-        . '<p class="rz-settings-confirm-note">Confirm saves every value of this save and logs each change. Cancel saves nothing and shows the settings again with the values you sent.</p></section></div>');
+        . '<p class="rz-settings-confirm-note">Confirm saves only the changes listed here and logs each one; every other setting stays as it is. Cancel saves nothing and shows the settings again with the values you sent.</p></section></div>');
+}
+
+/**
+ * Saves a save's changes in one transaction (Maintenance task 12), against the stored rows, locked. The changes are
+ * checked again against the other settings as they are now, as someone else may have changed one of them since the form
+ * was drawn. Only the changed settings are stored, logged and told to modules (resurrection_settings_write()), each
+ * logged from the value stored now; every other row stays as it is, whoever changed it. A smallest value now above its
+ * largest throws a DomainException with RESURRECTION_GAME_SETTINGS_REFUSED and the line to show, and nothing is saved.
+ *
+ * @param array<string, array<string, mixed>> $schema
+ * @param array<string, string> $changes
+ */
+function resurrection_game_settings_save(array $schema, array $changes): void {
+    try {
+        resurrection_player_mutation(function () use ($schema, $changes): void {
+            check_su_access(SU_EDIT_CONFIG);
+            $stored = resurrection_settings_values('core', true);
+            $current = resurrection_game_settings_shown($schema, $stored);
+            $line = resurrection_game_settings_reversed($schema, $current, $changes);
+            if ($line !== null) throw new DomainException($line, RESURRECTION_GAME_SETTINGS_REFUSED);
+            resurrection_settings_rules('core', $schema, array_replace($current, $changes), array_keys($changes));
+            resurrection_settings_write('core', $stored, $changes);
+        });
+    } catch (Throwable $error) {
+        $GLOBALS['settings'] = null;
+        invalidatedatacache('game-settings');
+        throw $error;
+    }
 }
 
 /**
  * Game Settings for the core settings: shows the page, saves it (op=save), and answers a confirmation (op=confirm).
- * A save that changes a dangerous setting saves nothing and answers with the confirmation page. A bounded setting
- * outside its range is refused on the page itself (Phase 6 task 8): nothing is saved, the status is 400, and one line
- * says why. Every other refusal is the plain 400 or 409 configuration.php and resurrection_consume_action() give.
+ * Maintenance task 12: a save compares what was sent with what the form showed (kept in the session with the form's
+ * token) and goes on only with what changed. Nothing changed saves nothing; a change marked Asks first answers with the
+ * confirmation page; any other change is saved. A change the game cannot take is refused on the form itself, with one
+ * line saying why and the status 400, and the form shows the settings as stored: a bounded number outside its range
+ * (Phase 6 task 8), a village or inn name longer than a stored location holds, a game address mail links cannot be built
+ * from. A smallest value above its largest is refused the same way, and the form shows the values sent, as Cancel does.
+ * Every other refusal is the plain 400 or 409 configuration.php and resurrection_consume_action() give.
  */
 function resurrection_game_settings_page(string $op): void {
     $layout = resurrection_core_layout();
-    $schema = \Resurrection\Http\SettingDescriptor::declare($layout);
-    $notice = ''; $refused = null; $shown = null;
-    if ($op === 'save') {
-        $before = resurrection_settings_values('core');
-        $context = resurrection_editor_context($schema, $before);
-        resurrection_consume_action('settings-core', $context);
-        try {
-            $patch = \Resurrection\Http\SettingDescriptor::patch($schema, $_POST);
-        } catch (InvalidArgumentException $error) {
-            for ($cause = $error; $cause !== null && $refused === null; $cause = $cause->getPrevious()) {
-                if ($cause->getCode() === \Resurrection\Http\SettingDescriptor::OUT_OF_BOUNDS) $refused = $cause->getMessage();
-            }
-            if ($refused === null) throw $error;
-            $patch = null;
+    $schema = resurrection_game_settings_schema($layout);
+    $notice = ''; $refused = null; $pending = []; $status = 200;
+    if ($op === 'save' || $op === 'confirm') {
+        $shown = resurrection_game_settings_snapshot();
+        // Without the form it was made from, a save cannot tell what changed: it is refused as an expired action.
+        if ($shown === []) resurrection_refuse_action(409, 'Expired or repeated action.');
+        $context = resurrection_game_settings_context($schema, $shown);
+        $decision = 'confirm';
+        if ($op === 'save') {
+            resurrection_consume_action('settings-core', $context);
+            $changes = resurrection_game_settings_submitted($schema, $shown, $_POST);
+        } else {
+            $decision = \Resurrection\Http\Input::choice($_POST, 'decision', ['confirm', 'cancel'], '');
+            $submitted = $_POST;
+            unset($submitted['decision']);
+            $changes = resurrection_game_settings_submitted($schema, $shown, $submitted);
+            resurrection_consume_action('settings-core-confirm', resurrection_game_settings_confirm_context($context, $changes));
         }
-        if ($patch !== null) {
-            resurrection_settings_rules('core', $schema, array_replace($before, $patch));
-            if (resurrection_game_settings_asks($schema, $before, $patch) !== []) {
+        if ($decision === 'cancel') {
+            $pending = $changes;
+            $notice = 'Nothing was saved. The settings show the values you sent: change them, or press Save to be asked again.';
+        } elseif ($changes === []) {
+            $notice = 'No setting was changed, so nothing was saved.';
+        } elseif (($refused = resurrection_game_settings_refusal($schema, $changes)) !== null) {
+            $status = 400;
+        } elseif (($refused = resurrection_game_settings_reversed($schema, $shown, $changes)) !== null) {
+            $pending = $changes;
+            $status = 400;
+        } else {
+            resurrection_settings_rules('core', $schema, array_replace($shown, $changes), array_keys($changes));
+            if ($op === 'save' && resurrection_game_settings_asks($changes) !== []) {
                 header('Cache-Control: no-store');
                 resurrection_game_settings_frame();
-                resurrection_game_settings_confirm_render('configuration.php?op=confirm', $schema, $before, $patch, $context);
+                resurrection_game_settings_confirm_render('configuration.php?op=confirm', $schema, $shown, $changes, $context);
                 page_footer();
             }
-            resurrection_settings_apply('core', $schema, $context, $patch);
-            $notice = 'Settings saved.';
-        }
-    } elseif ($op === 'confirm') {
-        $decision = \Resurrection\Http\Input::choice($_POST, 'decision', ['confirm', 'cancel'], '');
-        $submitted = $_POST;
-        unset($submitted['decision']);
-        $before = resurrection_settings_values('core');
-        $context = resurrection_editor_context($schema, $before);
-        $patch = \Resurrection\Http\SettingDescriptor::patch($schema, $submitted);
-        resurrection_consume_action('settings-core-confirm', resurrection_game_settings_confirm_context($context, $patch));
-        if ($decision === 'cancel') {
-            $shown = array_replace($before, $patch);
-            $notice = 'Nothing was saved. The settings show the values you sent: change them, or press Save to be asked again.';
-        } else {
-            resurrection_settings_apply('core', $schema, $context, $patch);
-            $notice = 'Settings saved.';
+            try {
+                resurrection_game_settings_save($schema, $changes);
+                $notice = 'Settings saved.';
+                // A saved change can change the form: the game day's length bounds its offset, and the language list is
+                // the default language's choices.
+                $schema = resurrection_game_settings_schema($layout = resurrection_core_layout());
+            } catch (DomainException $error) {
+                if ($error->getCode() !== RESURRECTION_GAME_SETTINGS_REFUSED) throw $error;
+                $refused = $error->getMessage();
+                $pending = $changes;
+                $status = 400;
+            }
         }
     }
-    if ($notice === 'Settings saved.') $schema = \Resurrection\Http\SettingDescriptor::declare($layout = resurrection_core_layout());
-    $values = resurrection_settings_values('core');
-    if ($refused !== null) http_response_code(400);
+    $shown = resurrection_game_settings_shown($schema, resurrection_settings_values('core'));
+    $context = resurrection_game_settings_remember($schema, $shown);
+    if ($status !== 200) http_response_code($status);
     if ($op !== '') header('Cache-Control: no-store');
     resurrection_game_settings_frame();
-    resurrection_game_settings_render('configuration.php?op=save', $layout, $schema, $shown ?? $values, resurrection_editor_context($schema, $values), $notice, $refused,
-        $shown === null ? null : $values);
+    resurrection_game_settings_render('configuration.php?op=save', $layout, $schema, $shown, $context, $notice, $refused, $pending);
     page_footer();
 }
 

@@ -345,6 +345,12 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   full mapping of every setting from its old tab and label to its new group, label and help, the ten groups, the setup
   checklist, the confirmation page for the ten settings that ask first, the village rename's mounts, upgrade step
   `0008-game-settings-cleanup`, the tests and the items found and not changed; maintenance task 10's acceptance recorded
-  (2026-12-02).
+  (2026-12-02); with its acceptance and Jim's decisions of 2026-12-02, recorded in maintenance task 12 (2026-12-02).
+- [MAINT12-20261202.md](MAINT12-20261202.md): maintenance task 12, Game Settings follow-ups: a save stores only what the
+  operator changed, the value the game uses shown for a setting with no row, a stored value the form cannot take shown
+  and kept, the village's and the inn's names bounded by a stored location, player mail's limits and its age bounded,
+  the two translation settings off the form, the refusals of a reversed pair and of an unusable game address, upgrade
+  step `0009-instantexp-stored-as-shown`, the tests and the items found and not changed; maintenance task 11's
+  acceptance, Jim's server's first daily update check and his decisions of 2026-12-02 recorded (2026-12-02).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).

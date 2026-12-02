@@ -26,6 +26,8 @@ final class UpgradeTest extends TestCase
         'newdaycron' => '1', 'dictionary' => '/usr/share/dict/words', 'defaultsuperuser' => '0'];
     /** Step 0008's line in a list of pending steps. */
     private const string CLEANUP = '- step 0008-game-settings-cleanup: Remove eight settings nothing reads (show_notices, notify_on_warn, notify_on_error, notify_address, notify_every, newdaycron, dictionary, defaultsuperuser), store charset as UTF-8, and offer English only where serverlanguages is still the old default list';
+    /** Step 0009's line in a list of pending steps (Maintenance task 12). */
+    private const string INSTANTEXP = '- step 0009-instantexp-stored-as-shown: Store instantexp as 0 where it is stored empty, as the fresh install now stores it';
     private static ?string $config = null;
 
     public static function setUpBeforeClass(): void
@@ -120,7 +122,7 @@ final class UpgradeTest extends TestCase
 
     public function testCatalogOrdersStepsByNumberAndChecksTheirFiles(): void
     {
-        self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '0005-abuse-limits', '0006-plain-login-banner', '0007-update-check', '0008-game-settings-cleanup'], StepCatalog::ids(dirname(__DIR__, 2) . '/upgrades'), 'The real steps, in number order (Phase 6 task 13a added the first, task 18\'s fix the second, task 20 the third, Maintenance task 2 the fourth, Maintenance task 4 the fifth, Maintenance task 5 the sixth, Maintenance task 7 the seventh, Maintenance task 11 the eighth).');
+        self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '0005-abuse-limits', '0006-plain-login-banner', '0007-update-check', '0008-game-settings-cleanup', '0009-instantexp-stored-as-shown'], StepCatalog::ids(dirname(__DIR__, 2) . '/upgrades'), 'The real steps, in number order (Phase 6 task 13a added the first, task 18\'s fix the second, task 20 the third, Maintenance task 2 the fourth, Maintenance task 4 the fifth, Maintenance task 5 the sixth, Maintenance task 7 the seventh, Maintenance task 11 the eighth, Maintenance task 12 the ninth).');
         self::assertSame(['0001-first', '0002-second', '0010-tenth'], StepCatalog::ids(self::directory('order')));
         $directory = sys_get_temp_dir() . '/resurrection-steps-' . bin2hex(random_bytes(6));
         mkdir($directory, 0700);
@@ -189,7 +191,7 @@ final class UpgradeTest extends TestCase
         $before = resurrection_database_snapshot();
         $refusal = 'Upgrade refused. Take a fresh backup of the database first, then run again with --backup-confirmed. Some upgrade changes cannot be rolled back: MySQL and MariaDB commit a table change the moment it runs, so if an upgrade stops partway, the backup is the way back. To see what would change without changing anything, use --dry-run. The host guide says how to take and restore a backup ("Backups and restore": ' . self::guide() . '#10-backups-and-restore). Nothing was changed.' . "\n";
         self::assertSame([1, '', $refusal], $this->command());
-        $current = "The database is current: 8 of 8 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.\n";
+        $current = "The database is current: 9 of 9 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.\n";
         self::assertSame([0, $current, ''], $this->command('--dry-run'));
         self::assertSame([0, $current, ''], $this->command('--backup-confirmed'));
         self::assertSame([1, '', "Upgrade refused. Give --dry-run or --backup-confirmed, not both. Nothing was changed.\n"], $this->command('--dry-run', '--backup-confirmed'));
@@ -256,6 +258,8 @@ final class UpgradeTest extends TestCase
             'Fixture invalid: a sign-in limit is not its default.');
         db_query("DELETE FROM settings WHERE setting IN ('signin_fail_pair','signin_fail_address','signin_fail_account')");
         self::forget(['0002-signin-limits']);
+        // And from before 0009 (Maintenance task 12): instantexp stored empty.
+        self::undoInstantexp();
         // And from before 0008 (Maintenance task 11): the eight rows nothing reads and the six-language list. First,
         // because 0008 replaces the list that 0003 writes.
         self::undoGameSettingsCleanup();
@@ -427,6 +431,20 @@ final class UpgradeTest extends TestCase
     }
 
     /**
+     * Undo what upgrade step 0009 changes (Maintenance task 12), as a database from before it, such as one installed from
+     * v1.1.0-rc.1 or v1.0.0: instantexp stored empty, as their installers stored false, and 0009's ledger row. Valid only
+     * while the database holds the fresh install's 0. Each test that calls it runs the step again in its finally, which
+     * puts the 0 back.
+     */
+    private static function undoInstantexp(): void
+    {
+        self::assertSame([['value' => '0']], db_query("SELECT value FROM settings WHERE setting='instantexp'"), 'Fixture invalid: instantexp is not the fresh install\'s 0.');
+        db_query("UPDATE settings SET value='' WHERE setting='instantexp'");
+        self::forget(['0009-instantexp-stored-as-shown']);
+        $GLOBALS['settings'] = null;
+    }
+
+    /**
      * The three seed values step 0003 rewrites, back to the broken bytes a v1.0.0-rc.1 install wrote (its own
      * installer's lines: master 5, serverlanguages, the nasty word list), and 0003's ledger row removed. Valid only
      * while they hold the fresh install's values.
@@ -476,19 +494,19 @@ final class UpgradeTest extends TestCase
             self::assertSame('behind', resurrection_database_state());
             self::assertSame(['Pending:', '- step 0001-account-mail: Add account mail: the account_tokens and account_mail_log tables and the accounts.emailverified column',
                 '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account', '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)',
-                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', '- step 0007-update-check: Add the update check setting (update_check), on by default', self::CLEANUP, 'Dry run: nothing was changed.'],
+                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', '- step 0007-update-check: Add the update check setting (update_check), on by default', self::CLEANUP, self::INSTANTEXP, 'Dry run: nothing was changed.'],
                 $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
             self::assertSame(['Pending:', '- step 0001-account-mail: Add account mail: the account_tokens and account_mail_log tables and the accounts.emailverified column',
                 '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account', '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)',
-                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', '- step 0007-update-check: Add the update check setting (update_check), on by default', self::CLEANUP, 'Applying:', '- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
-                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', 'Upgrade complete: applied 8 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', '- step 0007-update-check: Add the update check setting (update_check), on by default', self::CLEANUP, self::INSTANTEXP, 'Applying:', '- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
+                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', 'Upgrade complete: applied 9 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: the database is current and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 8 of 8 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 9 of 9 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0001-account-mail')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
         } finally {
@@ -509,6 +527,8 @@ final class UpgradeTest extends TestCase
             // The eight rows and the old list undoGameSettingsCleanup() put back, if a failure left them: 0008 changes
             // only those.
             (StepCatalog::load($real, '0008-game-settings-cleanup')['apply'])();
+            // And instantexp, if a failure left it empty: 0009 changes only an empty value.
+            (StepCatalog::load($real, '0009-instantexp-stored-as-shown')['apply'])();
         }
         self::assertSame($original, resurrection_database_snapshot());
         // The step writes its definitions out and reads none from shared code.
@@ -536,10 +556,11 @@ final class UpgradeTest extends TestCase
             $fresh = self::withoutLedgerTimes();
             // A database from before the step: no rows, and 0002 not recorded; so from before 0003 too (Phase 6 task 20),
             // and from before 0004 (Maintenance task 2), 0005 (Maintenance task 4), 0006 (Maintenance task 5), 0007
-            // (Maintenance task 7) and 0008 (Maintenance task 11).
+            // (Maintenance task 7), 0008 (Maintenance task 11) and 0009 (Maintenance task 12).
             $remove($names);
             self::forget(['0002-signin-limits']);
-            // And from before 0008 (Maintenance task 11), undone first: 0008 replaces the list 0003 writes.
+            // And from before 0009 and 0008, undone first: 0008 replaces the list 0003 writes.
+            self::undoInstantexp();
             self::undoGameSettingsCleanup();
             self::undoSeedText();
             self::undoFormSecret();
@@ -556,16 +577,16 @@ final class UpgradeTest extends TestCase
             $abuse = '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender';
             $check = '- step 0007-update-check: Add the update check setting (update_check), on by default';
             $banner = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
-            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, $check, self::CLEANUP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, $check, self::CLEANUP, 'Applying:', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
-                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', 'Upgrade complete: applied 7 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, 'Applying:', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
+                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', 'Upgrade complete: applied 8 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 8 of 8 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 9 of 9 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0002-signin-limits')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator already set the pair limit to 8 and the address limit to its lowest, 5, and one row is
@@ -599,6 +620,8 @@ final class UpgradeTest extends TestCase
             // The eight rows and the old list undoGameSettingsCleanup() put back, if a failure left them: 0008 changes
             // only those.
             (StepCatalog::load($real, '0008-game-settings-cleanup')['apply'])();
+            // And instantexp, if a failure left it empty: 0009 changes only an empty value.
+            (StepCatalog::load($real, '0009-instantexp-stored-as-shown')['apply'])();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -623,8 +646,9 @@ final class UpgradeTest extends TestCase
         $seed = self::seedText();
         try {
             // A database from before 0003 is from before 0004 (Maintenance task 2), 0005 (Maintenance task 4), 0006
-            // (Maintenance task 5), 0007 (Maintenance task 7) and 0008 (Maintenance task 11) too; 0008 is undone first,
-            // because it replaces the list 0003 writes.
+            // (Maintenance task 5), 0007 (Maintenance task 7), 0008 (Maintenance task 11) and 0009 (Maintenance task 12)
+            // too; 0009 and 0008 are undone first, because 0008 replaces the list 0003 writes.
+            self::undoInstantexp();
             self::undoGameSettingsCleanup();
             self::undoSeedText();
             self::undoFormSecret();
@@ -638,10 +662,10 @@ final class UpgradeTest extends TestCase
             $abuse = '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender';
             $check = '- step 0007-update-check: Add the update check setting (update_check), on by default';
             $banner = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
-            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, $check, self::CLEANUP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, $check, self::CLEANUP, 'Applying:', '- applied and recorded step 0003-utf8-seed-text', '- applied and recorded step 0004-anonymous-form-secret',
-                '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', 'Upgrade complete: applied 6 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, 'Applying:', '- applied and recorded step 0003-utf8-seed-text', '- applied and recorded step 0004-anonymous-form-secret',
+                '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', 'Upgrade complete: applied 7 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
@@ -650,7 +674,7 @@ final class UpgradeTest extends TestCase
             self::assertSame('Unélith', $seed[0][3]());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 8 of 8 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 9 of 9 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0003-utf8-seed-text')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator renamed master 5 (to a name that still carries the replacement character) and edited the
@@ -684,6 +708,8 @@ final class UpgradeTest extends TestCase
             // The eight rows and the old list undoGameSettingsCleanup() put back, if a failure left them: 0008 changes
             // only those.
             (StepCatalog::load($real, '0008-game-settings-cleanup')['apply'])();
+            // And instantexp, if a failure left it empty: 0009 changes only an empty value.
+            (StepCatalog::load($real, '0009-instantexp-stored-as-shown')['apply'])();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -714,25 +740,26 @@ final class UpgradeTest extends TestCase
         $banner = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
         try {
             // A database from before 0004 is from before 0005 (Maintenance task 4), 0006 (Maintenance task 5), 0007
-            // (Maintenance task 7) and 0008 (Maintenance task 11) too.
+            // (Maintenance task 7), 0008 (Maintenance task 11) and 0009 (Maintenance task 12) too.
             self::undoFormSecret();
             self::undoAbuseLimits();
             self::undoLoginBanner();
             self::undoUpdateCheck();
+            self::undoInstantexp();
             self::undoGameSettingsCleanup();
             $old = resurrection_database_snapshot();
             self::assertSame([], $read());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, $abuse, $banner, $check, self::CLEANUP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $abuse, $banner, $check, self::CLEANUP, 'Applying:', '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits',
-                '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', 'Upgrade complete: applied 5 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, 'Applying:', '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits',
+                '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', 'Upgrade complete: applied 6 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, keeps the well-formed secret.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 8 of 8 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 9 of 9 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0004-anonymous-form-secret')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             self::assertSame([self::$formSecret], $read());
@@ -767,6 +794,8 @@ final class UpgradeTest extends TestCase
             // The eight rows and the old list undoGameSettingsCleanup() put back, if a failure left them: 0008 changes
             // only those.
             (StepCatalog::load($real, '0008-game-settings-cleanup')['apply'])();
+            // And instantexp, if a failure left it empty: 0009 changes only an empty value.
+            (StepCatalog::load($real, '0009-instantexp-stored-as-shown')['apply'])();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -795,27 +824,28 @@ final class UpgradeTest extends TestCase
         $check = '- step 0007-update-check: Add the update check setting (update_check), on by default';
         $banner = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
         try {
-            // A database from before 0005 is from before 0006 (Maintenance task 5), 0007 (Maintenance task 7) and 0008
-            // (Maintenance task 11) too.
+            // A database from before 0005 is from before 0006 (Maintenance task 5), 0007 (Maintenance task 7), 0008
+            // (Maintenance task 11) and 0009 (Maintenance task 12) too.
             self::undoAbuseLimits();
             self::undoLoginBanner();
             self::undoUpdateCheck();
+            self::undoInstantexp();
             self::undoGameSettingsCleanup();
             $old = resurrection_database_snapshot();
             self::assertSame([], self::abuseLimits());
             self::assertSame([], self::mailIndex());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, $banner, $check, self::CLEANUP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $banner, $check, self::CLEANUP, self::INSTANTEXP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $banner, $check, self::CLEANUP, 'Applying:', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner',
-                '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', 'Upgrade complete: applied 4 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $banner, $check, self::CLEANUP, self::INSTANTEXP, 'Applying:', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner',
+                '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', 'Upgrade complete: applied 5 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             self::assertSame(self::ABUSE_LIMITS, self::abuseLimits());
             self::assertSame(['originator', 'sent'], self::mailIndex());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 8 of 8 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 9 of 9 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0005-abuse-limits')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator already set the comment limit to 3 and the mail window to its longest, a day, and two rows
@@ -864,6 +894,8 @@ final class UpgradeTest extends TestCase
             // The eight rows and the old list undoGameSettingsCleanup() put back, if a failure left them: 0008 changes
             // only those.
             (StepCatalog::load($real, '0008-game-settings-cleanup')['apply'])();
+            // And instantexp, if a failure left it empty: 0009 changes only an empty value.
+            (StepCatalog::load($real, '0009-instantexp-stored-as-shown')['apply'])();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -898,23 +930,25 @@ final class UpgradeTest extends TestCase
         $banner = self::loginBanner();
         try {
             self::assertSame([self::NEW_BANNER], $banner, 'the fresh install stores the plain welcome');
-            // A database from before 0006 is from before 0007 (Maintenance task 7) and 0008 (Maintenance task 11) too.
+            // A database from before 0006 is from before 0007 (Maintenance task 7), 0008 (Maintenance task 11) and 0009
+            // (Maintenance task 12) too.
             self::undoLoginBanner();
             self::undoUpdateCheck();
+            self::undoInstantexp();
             self::undoGameSettingsCleanup();
             $old = resurrection_database_snapshot();
             self::assertSame([self::OLD_BANNER], self::loginBanner());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, $check, self::CLEANUP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $check, self::CLEANUP, self::INSTANTEXP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $check, self::CLEANUP, 'Applying:', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup',
-                'Upgrade complete: applied 3 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $check, self::CLEANUP, self::INSTANTEXP, 'Applying:', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown',
+                'Upgrade complete: applied 4 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             self::assertSame([self::NEW_BANNER], self::loginBanner());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 8 of 8 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 9 of 9 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0006-plain-login-banner')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An operator's own banner is kept, whatever it is: their own words, 1.1.2's default with a color code, a
@@ -958,6 +992,8 @@ final class UpgradeTest extends TestCase
             // The eight rows and the old list undoGameSettingsCleanup() put back, if a failure left them: 0008 changes
             // only those.
             (StepCatalog::load($real, '0008-game-settings-cleanup')['apply'])();
+            // And instantexp, if a failure left it empty: 0009 changes only an empty value.
+            (StepCatalog::load($real, '0009-instantexp-stored-as-shown')['apply'])();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -991,26 +1027,27 @@ final class UpgradeTest extends TestCase
         $read = static fn (): array => array_column(db_query("SELECT value FROM settings WHERE setting='update_check'"), 'value');
         $settingRow = static fn (string $value): string => (string)json_encode(['setting' => 'update_check', 'value' => $value]);
         try {
-            // A database from before 0007 is from before 0008 (Maintenance task 11) too.
+            // A database from before 0007 is from before 0008 (Maintenance task 11) and 0009 (Maintenance task 12) too.
             self::undoUpdateCheck();
+            self::undoInstantexp();
             self::undoGameSettingsCleanup();
             $old = resurrection_database_snapshot();
             self::assertSame([], $read());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, self::CLEANUP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, self::CLEANUP, self::INSTANTEXP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, self::CLEANUP, 'Applying:', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup',
-                'Upgrade complete: applied 2 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, self::CLEANUP, self::INSTANTEXP, 'Applying:', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown',
+                'Upgrade complete: applied 3 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             // The one row a fresh install has, on, and nothing else: no other settings row, and no other table but the
             // ledger's new row.
             // And what step 0008 changes (Maintenance task 11): English only in place of the old list, and the eight rows
-            // nothing reads gone.
+            // nothing reads gone; and step 0009 (Maintenance task 12): instantexp 0 in place of empty.
             $after = resurrection_database_snapshot();
             $row = static fn (string $setting, string $value): string => (string)json_encode(['setting' => $setting, 'value' => $value]);
-            $removed = [$row('serverlanguages', self::OLD_LANGUAGES)];
+            $removed = [$row('instantexp', ''), $row('serverlanguages', self::OLD_LANGUAGES)];
             foreach (self::UNREAD as $setting => $value) $removed[] = $row($setting, $value);
             sort($removed, SORT_STRING);
-            self::assertSame([$row('serverlanguages', self::LANGUAGES), $settingRow('1')], array_values(array_diff($after['rows']['settings'], $old['rows']['settings'])));
+            self::assertSame([$row('instantexp', '0'), $row('serverlanguages', self::LANGUAGES), $settingRow('1')], array_values(array_diff($after['rows']['settings'], $old['rows']['settings'])));
             self::assertSame($removed, array_values(array_diff($old['rows']['settings'], $after['rows']['settings'])), 'no other settings row changed or removed');
             unset($old['rows']['settings'], $after['rows']['settings'], $old['rows']['upgrade_steps'], $after['rows']['upgrade_steps']);
             self::assertSame($old, $after, 'no other table changed');
@@ -1018,7 +1055,7 @@ final class UpgradeTest extends TestCase
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 8 of 8 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 9 of 9 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0007-update-check')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // A row that exists is kept, whatever it holds: off (an administrator's choice, and the suite's), on, or a
@@ -1041,6 +1078,8 @@ final class UpgradeTest extends TestCase
             // The eight rows and the old list undoGameSettingsCleanup() put back, if a failure left them: 0008 changes
             // only those.
             (StepCatalog::load($real, '0008-game-settings-cleanup')['apply'])();
+            // And instantexp, if a failure left it empty: 0009 changes only an empty value.
+            (StepCatalog::load($real, '0009-instantexp-stored-as-shown')['apply'])();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -1088,23 +1127,25 @@ final class UpgradeTest extends TestCase
             self::assertStringContainsString($line, $rc1Install);
         }
         try {
+            // A database from before 0008 is from before 0009 (Maintenance task 12) too.
+            self::undoInstantexp();
             self::undoGameSettingsCleanup();
             $old = resurrection_database_snapshot();
             $stored = $settingsOf($old);
             foreach (self::UNREAD as $setting => $value) self::assertSame($value, $stored[$setting] ?? null, $setting);
             self::assertSame(self::OLD_LANGUAGES, $stored['serverlanguages']);
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::CLEANUP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::CLEANUP, self::INSTANTEXP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::CLEANUP, 'Applying:', '- applied and recorded step 0008-game-settings-cleanup',
-                'Upgrade complete: applied 1 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', self::CLEANUP, self::INSTANTEXP, 'Applying:', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown',
+                'Upgrade complete: applied 2 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame($fresh, self::withoutLedgerTimes());
             $stored = $settingsOf(resurrection_database_snapshot());
             foreach (array_keys(self::UNREAD) as $setting) self::assertArrayNotHasKey($setting, $stored);
             self::assertSame([self::LANGUAGES, 'UTF-8', 'en'], [$stored['serverlanguages'], $stored['charset'], $stored['defaultlanguage']]);
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 8 of 8 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 9 of 9 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step = StepCatalog::load($real, '0008-game-settings-cleanup')['apply'];
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
@@ -1146,6 +1187,8 @@ final class UpgradeTest extends TestCase
                 db_query('INSERT INTO upgrade_steps (step,applied) VALUES (?,?)', true, [$row['step'], $row['applied']]);
             }
             foreach ($touched as $setting) $set($setting, $kept[$setting] ?? null);
+            // And instantexp, if a failure left it empty: 0009 changes only an empty value.
+            (StepCatalog::load($real, '0009-instantexp-stored-as-shown')['apply'])();
             $GLOBALS['settings'] = null;
         }
         self::assertSame($original, resurrection_database_snapshot());
@@ -1159,6 +1202,89 @@ final class UpgradeTest extends TestCase
         $install = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/installer/fresh_install.php');
         self::assertStringContainsString("savesetting('serverlanguages', '" . self::LANGUAGES . "');", $install);
         self::assertStringContainsString("savesetting('charset', 'UTF-8');", $install);
+    }
+
+    public function testInstantexpStepStoresZeroOnlyWhereTheValueIsEmpty(): void
+    {
+        // Maintenance task 12: every install up to v1.1.0-rc.1 stored instantexp empty (1.1.2's installer default was
+        // false), which the game reads as No and Game Settings shows as No, so the first save of the form stored 0 and
+        // logged a change nobody made. The fresh install now stores 0. Step 0009 stores 0 where the value is empty
+        // exactly, so the upgraded database matches the fresh install, and the game reads it as it read the empty one.
+        // Any other value is kept (a single space too, which some collations compare as equal to nothing), a missing row
+        // stays missing, no other row or table changes, and a rerun changes nothing.
+        $this->connect();
+        $real = dirname(__DIR__, 2) . '/upgrades';
+        $times = db_query('SELECT step,applied FROM upgrade_steps ORDER BY step');
+        $original = resurrection_database_snapshot();
+        $fresh = self::withoutLedgerTimes();
+        $read = static fn (): array => array_column(db_query("SELECT value FROM settings WHERE setting='instantexp'"), 'value');
+        $settingRow = static fn (string $value): string => (string)json_encode(['setting' => 'instantexp', 'value' => $value]);
+        // The empty value undoInstantexp() puts back is the one v1.1.0-rc.1 and v1.0.0 stored, and the game reads it as No.
+        foreach (['v1.1.0-rc.1', 'v1.0.0'] as $tag) {
+            $defaults = (string)shell_exec('git -C ' . escapeshellarg(dirname(__DIR__, 2)) . ' show ' . $tag . ':lib/installer/installer_default_settings.php');
+            self::assertSame(2, substr_count($defaults, "\t\"instantexp\"=>false,\n"), $tag);
+        }
+        $step = StepCatalog::load($real, '0009-instantexp-stored-as-shown')['apply'];
+        try {
+            self::undoInstantexp();
+            $old = resurrection_database_snapshot();
+            self::assertSame([''], $read());
+            self::assertSame('behind', resurrection_database_state());
+            self::assertSame(['Pending:', self::INSTANTEXP, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame($old, resurrection_database_snapshot());
+            self::assertSame(['Pending:', self::INSTANTEXP, 'Applying:', '- applied and recorded step 0009-instantexp-stored-as-shown',
+                'Upgrade complete: applied 1 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            // The one row changed, from empty to 0, and nothing else but the ledger's new row.
+            $after = resurrection_database_snapshot();
+            self::assertSame([$settingRow('0')], array_values(array_diff($after['rows']['settings'], $old['rows']['settings'])));
+            self::assertSame([$settingRow('')], array_values(array_diff($old['rows']['settings'], $after['rows']['settings'])), 'no other settings row changed or removed');
+            unset($old['rows']['settings'], $after['rows']['settings'], $old['rows']['upgrade_steps'], $after['rows']['upgrade_steps']);
+            self::assertSame($old, $after, 'no other table changed');
+            self::assertSame($fresh, self::withoutLedgerTimes());
+            // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
+            $upgraded = resurrection_database_snapshot();
+            self::assertSame(['The database is current: 9 of 9 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            $step();
+            self::assertSame($upgraded, resurrection_database_snapshot());
+            // Each stored value alone, on the upgraded database: only the empty one becomes 0; null is no row.
+            foreach (['' => '0', ' ' => ' ', '0' => '0', '1' => '1', 'x' => 'x', '00' => '00'] as $stored => $expected) {
+                $stored = (string)$stored;
+                db_query("UPDATE settings SET value=? WHERE setting='instantexp'", true, [$stored]);
+                $before = resurrection_database_snapshot();
+                $step();
+                $after = resurrection_database_snapshot();
+                self::assertSame([(string)$expected], $read(), var_export($stored, true));
+                $changed = $stored === (string)$expected ? [] : [$settingRow((string)$expected)];
+                self::assertSame($changed, array_values(array_diff($after['rows']['settings'], $before['rows']['settings'])), var_export($stored, true) . ': no other settings row changed');
+                unset($before['rows']['settings'], $after['rows']['settings']);
+                self::assertSame($before, $after, var_export($stored, true) . ': no other table changed');
+                $again = resurrection_database_snapshot();
+                $step();
+                self::assertSame($again, resurrection_database_snapshot(), var_export($stored, true) . ': a rerun changes nothing');
+            }
+            db_query("DELETE FROM settings WHERE setting='instantexp'");
+            $before = resurrection_database_snapshot();
+            $step();
+            self::assertSame($before, resurrection_database_snapshot(), 'a missing row stays missing');
+            self::assertSame([], $read());
+        } finally {
+            foreach ($times as $row) {
+                db_query('DELETE FROM upgrade_steps WHERE step=?', true, [$row['step']]);
+                db_query('INSERT INTO upgrade_steps (step,applied) VALUES (?,?)', true, [$row['step'], $row['applied']]);
+            }
+            db_query("INSERT INTO settings (setting,value) VALUES ('instantexp','0') ON DUPLICATE KEY UPDATE value='0'");
+            $GLOBALS['settings'] = null;
+        }
+        self::assertSame($original, resurrection_database_snapshot());
+        // The step writes its values out, reads none from shared code, and touches only the settings table's one row;
+        // the fresh install stores 0 (the defaults list it twice, as 1.1.2's did).
+        $source = (string)file_get_contents($real . '/0009-instantexp-stored-as-shown.php');
+        foreach (['resurrection_', 'require', 'include', 'getsetting', 'savesetting', 'INSERT', 'DELETE', 'REPLACE', 'ALTER', 'DROP'] as $shared) self::assertStringNotContainsString($shared, $source);
+        self::assertSame(1, substr_count($source, "db_prefix('settings')"));
+        self::assertStringContainsString(" SET value='0' WHERE setting='instantexp' AND LENGTH(value)=0\"", $source);
+        $defaults = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/installer/installer_default_settings.php');
+        self::assertSame(2, substr_count($defaults, "\t\"instantexp\"=>0,\n"));
+        self::assertStringNotContainsString('"instantexp"=>false', $defaults);
     }
 
     public function testAccountMailStepStoppedMidwayFinishesOnRerun(): void
@@ -1185,7 +1311,7 @@ final class UpgradeTest extends TestCase
                 $lines = $this->upgrade($real, true);
                 self::assertSame(['- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
                     '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check',
-                    '- applied and recorded step 0008-game-settings-cleanup'], array_slice($lines, 10, 8), $state);
+                    '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown'], array_slice($lines, 11, 9), $state);
                 self::keepFormSecret();
                 self::keepUpdateCheck();
                 self::assertSame($fresh, self::withoutLedgerTimes(), $state);
@@ -1208,6 +1334,8 @@ final class UpgradeTest extends TestCase
             // The eight rows and the old list undoGameSettingsCleanup() put back, if a failure left them: 0008 changes
             // only those.
             (StepCatalog::load($real, '0008-game-settings-cleanup')['apply'])();
+            // And instantexp, if a failure left it empty: 0009 changes only an empty value.
+            (StepCatalog::load($real, '0009-instantexp-stored-as-shown')['apply'])();
         }
         self::assertSame($original, resurrection_database_snapshot());
     }

@@ -11,8 +11,39 @@ The first test build, `1.1.0-rc.1`, was made from this page in maintenance task 
 2 to 7 and before the admin area overhaul: its notes are `docs/RELEASE-NOTES-1.1.0-rc.1.md`. Jim cut it on 2026-12-01,
 and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Before `1.1.0` (Jim's decision of
 2026-12-01), SMTP mail is tested against a real mail service, and the update check's daily result is seen on a server.
+The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12); SMTP remains.
 
 ## What changed since 1.0.0
+
+### Game Settings saves only what you change (maintenance task 12)
+
+- **A save stores only the settings you changed.** Game Settings compares what you send with what the page showed
+  you, and saves and logs only the settings that differ. A setting you did not touch is never written: not one that
+  another staff member changed while you had the page open, and not a text box whose line ends your browser changed
+  when it sent the form. A save with nothing changed says so and saves nothing. The confirmation page lists only the
+  real changes, and Confirm saves only those.
+- **The page shows the value the game uses.** A setting with no stored row shows the default the game reads it with:
+  the sign-in timeout shows 900 seconds, where it showed 300.
+- **A stored value the page could not save is shown as it is, and marked:** a choice that is not one of the options
+  ("Not a valid choice"), or a number outside its range ("Outside the range"), with a line that says so. It is kept
+  until you change it.
+- **The village's and the inn's names hold at most 25 characters,** all that a stored location holds. A longer name is
+  refused with a line that says why, and nothing changes.
+- **Player mail's settings have ranges:** the longest message 1 to 65,535 bytes and an inbox 1 to 10,000 messages, the
+  values player mail always worked with (it stopped working with any other), and mail kept 1 to 3,650 days. Mail is
+  always deleted after that many days: 0, which deleted all player mail at the next run, is refused, and a stored 0 is
+  used as 1 day.
+- **Two more settings left the page:** "Always collect untranslated texts" and the player count below it
+  (`permacollect`, `tl_maxallowed`), with the line "Collecting untranslated texts now". Nothing applies them in this
+  version (Known issues). Their rows stay. So nine settings ask first.
+- **A smallest value above its largest** (for example a smallest foe group above the largest) is refused with a line
+  that names both settings and both values, and the page shows the values you sent, as Cancel does. Before, the save
+  got the plain error page.
+- **A game address the game cannot build the links in its mail from** is refused, with a line that says why: it must
+  be the full address players use, starting with `https://` or `http://`. Before, any text saved.
+- **"Give each foe's experience as it falls"** (`instantexp`) is stored as `0` by a fresh install and by upgrade step
+  `0009-instantexp-stored-as-shown`, where it was stored empty; the page showed it as No, and the first save of the
+  page stored `0`. It works as before.
 
 ### Game Settings, regrouped, explained and guarded (maintenance task 11)
 
@@ -31,12 +62,13 @@ and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Be
   "Passing" or "Needs attention", why, and links to its setting or page. It reads only what the game stores. The
   update notice and the update check's status sit beside it, and links to Account mail, Web maintenance and every
   module's settings are at the top.
-- **Ten settings ask first.** A save that changes the Content Security Policy, the village's name, the game days per
-  real day, the start of the game day, one of the five that delete data (old mail, old comments and news, and the
-  three account expiries) or the setting that always collects untranslated texts saves nothing yet. The next page
-  shows each change from old to new and what it will do, with counts: for example how many accounts the next account
-  expiry would delete at the new setting, or how many accounts, companions and mounts a village rename moves. Confirm
-  saves; Cancel saves nothing and shows your values again.
+- **Nine settings ask first** (ten in maintenance task 11, until maintenance task 12 took the setting that always
+  collects untranslated texts off the page). A save that changes the Content Security Policy, the village's name, the
+  game days per real day, the start of the game day or one of the five that delete data (old mail, old comments and
+  news, and the three account expiries) saves nothing yet. The next page shows each change from old to new and what it
+  will do, with counts: for example how many accounts the next account expiry would delete at the new setting, or how
+  many accounts, companions and mounts a village rename moves. Confirm saves; Cancel saves nothing and shows your
+  values again.
 - **Renaming the village also moves the mounts** sold only there, as it already moved accounts and companions.
 - **Two settings the game always read are on the form:** Graveyard fights per day (1 to 100, default 10) and Seconds a
   player is safe after being attacked (60 to 86,400, default 600).
@@ -170,8 +202,9 @@ and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Be
   `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS` and the optional `SMTP_CAFILE`. Nothing in the database
   changes, and no upgrade step is needed. TLS needs PHP's `openssl` extension. After any change, send a new test mail
   from Game Settings and confirm it: account mail stays on when the transport changes.
-- **The upgrade from `1.0.0` runs five steps,** `0004-anonymous-form-secret`, `0005-abuse-limits`,
-  `0006-plain-login-banner`, `0007-update-check` and `0008-game-settings-cleanup`. The first makes the install's
+- **The upgrade from `1.0.0` runs six steps,** `0004-anonymous-form-secret`, `0005-abuse-limits`,
+  `0006-plain-login-banner`, `0007-update-check`, `0008-game-settings-cleanup` and `0009-instantexp-stored-as-shown`.
+  The first makes the install's
   secret for the visitors' form tokens: 32 random bytes, in the setting `anon_form_secret`. It is not in Game Settings,
   and the game never shows or logs it. The second adds the five limit settings with their defaults (`signup_hourly`,
   `comment_post_limit`, `comment_post_window`, `mail_send_limit`, `mail_send_window`) and an index on the mail table by
@@ -180,7 +213,8 @@ and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Be
   stored is kept. The fifth deletes eight settings rows nothing reads (`show_notices`, `notify_on_warn`,
   `notify_on_error`, `notify_address`, `notify_every`, `newdaycron`, `dictionary` and `defaultsuperuser`), stores
   `charset` as `UTF-8`, and sets the languages players can choose to English alone only where the list is still 1.1.2's
-  six-language default, exactly; a list you wrote is kept. A fresh install makes its own.
+  six-language default, exactly; a list you wrote is kept. The sixth stores `instantexp` as `0` where it is stored
+  empty, and changes no other value. A fresh install makes its own.
 - **What deleting a character removes** is in the host guide, section 7: what is deleted, what is kept without the
   player, and what is kept as it is. Copies outside the database (backups, the web server's logs, the session folder)
   are yours to handle.
@@ -196,12 +230,13 @@ into a new folder beside the old one, then run `php scripts/upgrade.php --dry-ru
 `php scripts/upgrade.php --backup-confirmed`, or the upgrade on `setup.php` with a new token file. Until the steps are
 done, the game shows "Upgrade Needed".
 
-- **From `1.1.0-rc.1`:** one step runs: `0008-game-settings-cleanup`.
-- **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** five steps run, in order: `0004-anonymous-form-secret`,
-  `0005-abuse-limits`, `0006-plain-login-banner`, `0007-update-check` and `0008-game-settings-cleanup`.
-- **From `1.0.0-rc.1`:** seven steps run, in order: `0002-signin-limits`, `0003-utf8-seed-text`,
-  `0004-anonymous-form-secret`, `0005-abuse-limits`, `0006-plain-login-banner`, `0007-update-check` and
-  `0008-game-settings-cleanup`.
+- **From `1.1.0-rc.1`:** two steps run, in order: `0008-game-settings-cleanup` and `0009-instantexp-stored-as-shown`.
+- **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** six steps run, in order: `0004-anonymous-form-secret`,
+  `0005-abuse-limits`, `0006-plain-login-banner`, `0007-update-check`, `0008-game-settings-cleanup` and
+  `0009-instantexp-stored-as-shown`.
+- **From `1.0.0-rc.1`:** eight steps run, in order: `0002-signin-limits`, `0003-utf8-seed-text`,
+  `0004-anonymous-form-secret`, `0005-abuse-limits`, `0006-plain-login-banner`, `0007-update-check`,
+  `0008-game-settings-cleanup` and `0009-instantexp-stored-as-shown`.
 
 ## Known issues
 
@@ -236,9 +271,10 @@ New in this release:
 - **A comment or message deleted since no longer counts** toward its limit.
 - **People who share one network address share its sign-up count:** a school, an office or a carrier's network can
   make 5 accounts an hour among all of them. An administrator can raise the number.
-- **Two translation settings have no effect:** "Always collect untranslated texts" and the player count below it
-  (`permacollect`, `tl_maxallowed`) are saved but never applied, since the sign-in and sign-out stopped calling their
-  check before `1.0.0` (`899cf0b`, 2026-09-13). Game Settings now says so. Found in maintenance task 11, not changed.
+- **Untranslated texts are not collected:** nothing has turned collection on since the sign-in and sign-out stopped
+  calling its check before `1.0.0` (`899cf0b`, 2026-09-13), so the two settings for it, "Always collect untranslated
+  texts" and the player count below it (`permacollect`, `tl_maxallowed`), had no effect. Found in maintenance task 11;
+  maintenance task 12 took them off Game Settings, and their rows stay.
 - **Renaming the village moves what the game stores at the old name** (accounts, companions, mounts) and tells modules
   through the `changesetting` hook. A third-party module that keeps the name in its own settings and does not answer
   the hook keeps the old one, and news and log lines already written keep the old name in their text.

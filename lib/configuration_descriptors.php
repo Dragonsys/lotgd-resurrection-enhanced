@@ -8,7 +8,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * resurrection_game_settings_help()). A "note" is shown where it stands; its text is everything before ",note", so it may
  * hold commas. "viewonly" lines show a value the game works out (lib/game_settings.php). Retired from the form in task
  * 11: beta, betaperplayer and charset (their rows stay, because code still reads them). Added: gravefightsperday and
- * pvptimeout, which code read but the form never offered.
+ * pvptimeout, which code read but the form never offered. Maintenance task 12 (docs/MAINT12-20261202.md): permacollect and
+ * tl_maxallowed leave the form with the "Collecting untranslated texts now" line, because nothing applies them in this
+ * version (their rows stay); mailsizelimit, inboxlimit and oldmail are bounded. What the form shows for a setting with no
+ * stored row is resurrection_core_defaults(), below.
  */
 function resurrection_core_layout(): array {
     $days=filter_var(getsetting('daysperday',4),FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>6]]);
@@ -75,8 +78,9 @@ function resurrection_core_layout(): array {
 		"comment_post_window"=>"Seconds the comment limit counts back,".$bounded('comment_post_window'),
 		"officermoderate"=>"Clan officers who moderate may moderate their own clan's hall,bool",
 		"Player mail,subtitle",
-		"mailsizelimit"=>"Longest player mail in bytes,int",
-		"inboxlimit"=>"Most messages in an inbox,int",
+		// Maintenance task 12: bounded (lib/settings.php) to the values player mail works with.
+		"mailsizelimit"=>"Longest player mail in bytes,".$bounded('mailsizelimit'),
+		"inboxlimit"=>"Most messages in an inbox,".$bounded('inboxlimit'),
 		"onlyunreadmails"=>"Only unread messages count toward the inbox limit,bool",
 		// Maintenance task 4 (J3): mail per sender over time (lib/abuse_limits.php); bounded. The game's own mail is never limited.
 		"mail_send_limit"=>"Messages one player can send in the time below,".$bounded('mail_send_limit'),
@@ -199,7 +203,8 @@ function resurrection_core_layout(): array {
 		"Housekeeping (deletes data),title",
 		"Daily maintenance deletes what these allow, at its next run after a change. A lower number deletes more. A save that changes one of them asks first and says how much it would delete.,note",
 		"expirecontent"=>"Delete comments and news older than this many days,int",
-		"oldmail"=>"Delete player mail older than this many days,int",
+		// Maintenance task 12: bounded (lib/settings.php), so mail is always kept at least a day; 0 deleted all of it.
+		"oldmail"=>"Delete player mail older than this many days,".$bounded('oldmail'),
 		"expiretrashacct"=>"Delete accounts never signed in to after this many days,int",
 		"expirenewacct"=>"Delete level 1 accounts idle for this many days,int",
 		"expireoldacct"=>"Delete any account idle for this many days,int",
@@ -211,12 +216,73 @@ function resurrection_core_layout(): array {
 		"enabletranslation"=>"Use the translation engine,bool",
 		"It is strongly recommended to leave this feature turned on.,note",
 		"cachetranslations"=>"Keep translations in the data cache,bool",
-		"permacollect"=>"Always collect untranslated texts,bool",
-		"collecttexts"=>"Collecting untranslated texts now,viewonly",
-		"tl_maxallowed"=>"Collect untranslated texts while fewer players than this are online,int",
+		// Maintenance task 12: permacollect and tl_maxallowed, and the "Collecting untranslated texts now" line
+		// (collecttexts), are off the form: nothing calls translator_check_collect_texts() in this version, so they have
+		// no effect. Their rows stay (lib/translator.php still reads them).
 	);
  // requirevalidemail is held off only while account mail is not on (Phase 6 task 13c, S11 decision 5); while it is on,
  // it saves as any other yes/no setting, in the same place.
  if (!array_key_exists('requirevalidemail', resurrection_locked_settings())) $setup['requirevalidemail']="Sign-ups confirm their address by mail,bool";
  return $setup;
+}
+
+/**
+ * What Game Settings shows for each of its settings when no row is stored (Maintenance task 12): the default the game's
+ * own code reads it with, so the form shows the value the game uses. SettingDescriptor::declare() would give a declared
+ * default, the first choice, or the smallest allowed number (LOGINTIMEOUT showed 300 where the game reads 900). Where
+ * the readers disagree, the fresh install's value (lib/installer/installer_default_settings.php), which the help calls
+ * the default: gameadminemail (lib/systemmail.php reads postmaster@localhost), allowclans (bio.php reads false),
+ * daysperday (the petition primer and FAQ read 2) and barkeep (the drinks module's settings label reads `)Cedrik).
+ * serverlanguages keeps the fresh install's English only, though prefs.php reads 1.1.2's six-language list (a fresh
+ * install and step 0008 store the row). pvpattlose and allowgoldtransfer are read as 15 and yes, while a fresh install
+ * stores 10 and no, and superuseryommessage as lib/player_mail.php reads it, without the quotes a fresh install stores
+ * around 'Petition for Help'. GameSettingsDefaultsTest checks each against the code that reads it.
+ *
+ * @return array<string, string> setting => the value shown when no row is stored
+ */
+function resurrection_core_defaults(): array {
+	return [
+		// Server and mail. No row for serverurl reads as no address (lib/server_url.php); none for update_check as on.
+		'serverurl' => '', 'gameadminemail' => 'postmaster@localhost.com', 'emailpetitions' => '0',
+		'sourceurl' => 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', 'impressum' => '', 'update_check' => '1',
+		'account_mail_hourly' => '100', 'account_mail_staff' => '1',
+		// Sign-in and security
+		'csp_mode' => 'enforce', 'signin_fail_pair' => '5', 'signin_fail_address' => '20', 'signin_fail_account' => '50',
+		'LOGINTIMEOUT' => '900', 'maxonline' => '0',
+		// Sign-ups and accounts
+		'allowcreation' => '1', 'signup_hourly' => '5', 'requireemail' => '0', 'requirevalidemail' => '0', 'blockdupeemail' => '0',
+		'selfdelete' => '0', 'edittitles' => '1', 'spaceinname' => '0', 'allowoddadminrenames' => '0',
+		// Chat and player mail
+		'soap' => '1', 'maxcolors' => '10', 'postinglimit' => '1', 'comment_post_limit' => '6', 'comment_post_window' => '60',
+		'officermoderate' => '0', 'mailsizelimit' => '1024', 'inboxlimit' => '50', 'onlyunreadmails' => '1', 'mail_send_limit' => '10',
+		'mail_send_window' => '600',
+		'superuseryommessage' => 'Asking an admin for gems, gold, weapons, armor, or anything else which you have not earned will not be honored.  If you are experiencing problems with the game, please use the Petition for Help link instead of contacting an admin directly.',
+		// Home page and names
+		'loginbanner' => 'Welcome to the realm. Sign in to continue your adventure, or create a character to begin one.',
+		'homecurtime' => '1', 'homenewdaytime' => '1', 'homenewestplayer' => '1', 'motditems' => '5', 'maxlistsize' => '100',
+		'villagename' => LOCATION_FIELDS, 'innname' => LOCATION_INN, 'barkeep' => '`tCedrik', 'barmaid' => '`%Violet', 'bard' => '`^Seth',
+		'clanregistrar' => '`%Karissa', 'deathoverlord' => '`$Ramius',
+		// Game day
+		'daysperday' => '4', 'gameoffsetseconds' => '0',
+		// Gameplay
+		'turns' => '10', 'dropmingold' => '0', 'suicide' => '0', 'suicidedk' => '10', 'forestgemchance' => '25', 'disablebonuses' => '1',
+		'forestexploss' => '10', 'autofight' => '0', 'autofightfull' => '0', 'multifightdk' => '10', 'multichance' => '25', 'addexp' => '5',
+		'instantexp' => '0', 'maxattacks' => '4', 'allowpackofmonsters' => '1', 'multibasemin' => '2', 'multibasemax' => '3',
+		'multislummin' => '0', 'multislummax' => '1', 'multithrillmin' => '1', 'multithrillmax' => '2', 'multisuimin' => '2',
+		'multisuimax' => '4', 'automaster' => '1', 'multimaster' => '1', 'displaymasternews' => '1', 'specialtybonus' => '1',
+		'resurrectionturns' => '-6', 'gravefightsperday' => '10', 'forestchance' => '15', 'villagechance' => '0', 'gravechance' => '0',
+		'gardenchance' => '0', 'innchance' => '0', 'innfee' => '5%', 'allowspecialswitch' => '1', 'pvp' => '1', 'pvpday' => '3',
+		'pvpimmunity' => '5', 'pvpminexp' => '1500', 'pvpattgain' => '10', 'pvpattlose' => '15', 'pvpdefgain' => '10', 'pvpdeflose' => '5',
+		'pvptimeout' => '600', 'enablecompanions' => '1', 'companionsallowed' => '1', 'companionslevelup' => '1', 'allowfeed' => '0',
+		'allowclans' => '1',
+		// Economy
+		'newplayerstartgold' => '50', 'maxrestartgold' => '300', 'maxrestartgems' => '10', 'fightsforinterest' => '4', 'maxinterest' => '10',
+		'mininterest' => '1', 'maxgoldforinterest' => '100000', 'borrowperlevel' => '20', 'allowgoldtransfer' => '1', 'transferperlevel' => '25',
+		'mintransferlev' => '3', 'transferreceive' => '3', 'maxtransferout' => '25', 'goldtostartclan' => '10000', 'gemstostartclan' => '15',
+		'refereraward' => '25', 'referminlevel' => '4',
+		// Housekeeping (deletes data)
+		'expirecontent' => '180', 'oldmail' => '14', 'expiretrashacct' => '1', 'expirenewacct' => '10', 'expireoldacct' => '45',
+		// Languages and translation (advanced)
+		'serverlanguages' => 'en,English', 'defaultlanguage' => 'en', 'enabletranslation' => '1', 'cachetranslations' => '0',
+	];
 }

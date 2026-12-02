@@ -96,7 +96,13 @@ function resurrection_requirevalidemail_allowed(): bool {
  * each new day (below 1 the dead could never torment a soul for Ramius's favor; above 100 the graveyard has no limit
  * worth the name; the default is 10), and pvptimeout, the seconds after an attack during which nobody else can attack
  * that player (below a minute a second attacker can reach a player whose fight is still under way; above a day one
- * attack shields a player through several game days; the default is 600).
+ * attack shields a player through several game days; the default is 600). Player mail and its cleanup (Maintenance task
+ * 12): mailsizelimit, the longest message in bytes, and inboxlimit, the messages an inbox holds before it stops taking
+ * mail from other players, held to the values player mail always worked with (lib/player_mail.php refused to send or
+ * read mail with any other; 65535 bytes is what the mail table's body holds); and oldmail, the days daily maintenance
+ * keeps player mail: at least 1, because 0 deleted every message at the next run while 0 means "keep" for every other
+ * housekeeping setting, and at most 3650 (ten years), which keeps mail as long as any game runs and keeps the cutoff
+ * date daily maintenance works out well inside the dates the database stores.
  *
  * @return array<string,array{0:int,1:int}> setting => [lowest, highest]
  */
@@ -105,7 +111,8 @@ function resurrection_bounded_settings(): array {
 		'signin_fail_pair' => [3, 100], 'signin_fail_address' => [5, 1000], 'signin_fail_account' => [20, 1000],
 		'signup_hourly' => [1, 100], 'comment_post_limit' => [1, 100], 'comment_post_window' => [10, 3600],
 		'mail_send_limit' => [1, 100], 'mail_send_window' => [60, 86400],
-		'gravefightsperday' => [1, 100], 'pvptimeout' => [60, 86400]];
+		'gravefightsperday' => [1, 100], 'pvptimeout' => [60, 86400],
+		'mailsizelimit' => [1, 65535], 'inboxlimit' => [1, 10000], 'oldmail' => [1, 3650]];
 }
 
 /** A bounded setting's value held inside its range (an integer); any other setting's value unchanged. */

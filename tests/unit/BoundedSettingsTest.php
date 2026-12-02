@@ -35,12 +35,14 @@ final class BoundedSettingsTest extends TestCase
         // Phase 6 task 13a adds account_mail_hourly (10 to 1000 mails an hour); task 18 the three sign-in limits
         // (lib/signin_throttle.php); maintenance task 4 the limits on sign-ups, comments and player mail
         // (lib/abuse_limits.php); maintenance task 11 gravefightsperday and pvptimeout, which code read but the form never
-        // offered. LOGINTIMEOUT's and account_mail_hourly's ranges are unchanged.
+        // offered; maintenance task 12 player mail's size and inbox limits and its age (below). LOGINTIMEOUT's and
+        // account_mail_hourly's ranges are unchanged.
         self::assertSame(['LOGINTIMEOUT' => [300, 86400], 'account_mail_hourly' => [10, 1000],
             'signin_fail_pair' => [3, 100], 'signin_fail_address' => [5, 1000], 'signin_fail_account' => [20, 1000],
             'signup_hourly' => [1, 100], 'comment_post_limit' => [1, 100], 'comment_post_window' => [10, 3600],
             'mail_send_limit' => [1, 100], 'mail_send_window' => [60, 86400],
-            'gravefightsperday' => [1, 100], 'pvptimeout' => [60, 86400]], resurrection_bounded_settings());
+            'gravefightsperday' => [1, 100], 'pvptimeout' => [60, 86400],
+            'mailsizelimit' => [1, 65535], 'inboxlimit' => [1, 10000], 'oldmail' => [1, 3650]], resurrection_bounded_settings());
         self::assertSame('abc', resurrection_bounded_setting('maxonline', 'abc'));
     }
 
@@ -131,5 +133,57 @@ final class BoundedSettingsTest extends TestCase
         self::assertStringContainsString('getsetting("gravefightsperday",10)', (string)file_get_contents($root . 'lib/newday_daily_outcomes.php'));
         self::assertStringContainsString('getsetting("gravefightsperday",10)', (string)file_get_contents($root . 'lib/ramius_outcomes.php'));
         self::assertStringContainsString('getsetting("pvptimeout",600)', (string)file_get_contents($root . 'lib/pvplist.php'));
+    }
+
+    /**
+     * Maintenance task 12: player mail's limits are bounded to the values player mail always worked with
+     * (lib/player_mail.php refuses to send or read mail with any other, so a 0 saved from the form stopped player mail),
+     * and oldmail is at least 1 day and at most 3650: 0 deleted all player mail at the next daily run. Each is declared
+     * once with the game's bounds; a stored value outside them reads as the nearest end where the game reads it through
+     * getsetting(), so an install that stored oldmail 0 now keeps mail a day.
+     */
+    public function testPlayerMailLimitsAndOldMailAreDeclaredAndReadInsideTheirBounds(): void
+    {
+        global $settings;
+        $source = (string)file_get_contents(__DIR__ . '/../../lib/configuration_descriptors.php');
+        foreach (['"mailsizelimit"=>"Longest player mail in bytes,".$bounded(\'mailsizelimit\'),',
+            '"inboxlimit"=>"Most messages in an inbox,".$bounded(\'inboxlimit\'),',
+            '"oldmail"=>"Delete player mail older than this many days,".$bounded(\'oldmail\'),'] as $declaration) {
+            self::assertStringContainsString($declaration, $source);
+        }
+        foreach (['mailsizelimit', 'inboxlimit', 'oldmail'] as $key) self::assertSame(1, substr_count($source, '"' . $key . '"=>'), $key);
+        $schema = SettingDescriptor::declare(['mailsizelimit' => 'Longest player mail in bytes,int,1,65535',
+            'inboxlimit' => 'Most messages in an inbox,int,1,10000', 'oldmail' => 'Delete player mail older than this many days,int,1,3650']);
+        foreach (['mailsizelimit' => ['0', '65536', '-1'], 'inboxlimit' => ['0', '10001'], 'oldmail' => ['0', '3651', '-14']] as $key => $outside) {
+            foreach ($outside as $value) {
+                try {
+                    SettingDescriptor::patch($schema, [$key => $value]);
+                    self::fail('Accepted ' . $key . ' ' . $value);
+                } catch (\InvalidArgumentException $error) {
+                    self::assertSame(SettingDescriptor::OUT_OF_BOUNDS, $error->getCode(), $key . ' ' . $value);
+                }
+            }
+        }
+        self::assertSame(['mailsizelimit' => '65535', 'inboxlimit' => '1', 'oldmail' => '3650'],
+            SettingDescriptor::patch($schema, ['mailsizelimit' => '65535', 'inboxlimit' => '1', 'oldmail' => '3650']));
+        $saved = $settings ?? null;
+        try {
+            $cases = ['oldmail' => ['0' => 1, '1' => 1, '14' => 14, '3650' => 3650, '99999' => 3650, '-3' => 1],
+                'inboxlimit' => ['0' => 1, '50' => 50, '20000' => 10000], 'mailsizelimit' => ['0' => 1, '1024' => 1024, '70000' => 65535]];
+            foreach ($cases as $key => $reads) {
+                foreach ($reads as $stored => $read) {
+                    $settings = [$key => (string)$stored];
+                    self::assertSame($read, getsetting($key, 14), $key . ' stored ' . var_export((string)$stored, true));
+                }
+            }
+        } finally {
+            $settings = $saved;
+        }
+        // The readers are unchanged: daily maintenance and the inbox read oldmail through getsetting(), and player mail
+        // reads its two limits from the table and refuses to work outside the same ranges, as before.
+        $root = __DIR__ . '/../../';
+        self::assertStringContainsString('strtotime("-".getsetting("oldmail",14)."days")', (string)file_get_contents($root . 'lib/newday/newday_runonce.php'));
+        self::assertStringContainsString("getsetting('inboxlimit',50),getsetting(\"oldmail\",14)", (string)file_get_contents($root . 'lib/mail/case_default.php'));
+        self::assertStringContainsString("foreach (['mailsizelimit'=>65535,'inboxlimit'=>10000,'onlyunreadmails'=>1] as \$key=>\$max) {", (string)file_get_contents($root . 'lib/player_mail.php'));
     }
 }

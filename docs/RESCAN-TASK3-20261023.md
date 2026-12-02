@@ -392,6 +392,7 @@ are not listed.
 | `lib/commentary.php` | `$limit` | 1 | server | `max(1, min(100, (int)$limit))` of the caller's fixed page size. |
 | `lib/commentary.php` | `$sectionWhere` | 4 | server | `1=1` (moderation view) or the fixed `section=?`; the section is bound. |
 | `lib/commentary.php` | `max(1, min(100, (int)$limit))` | 1 | server | Integer 1 to 100 from the caller's fixed page size. |
+| `lib/configuration_descriptors.php` | `$bounded('oldmail')` | 1 | not SQL | Game Settings' declaration of `oldmail` (Maintenance task 12): its label, "Delete player mail older than this many days", then its bounds from `resurrection_bounded_settings()` (`int,1,3650`), not a query: the scan reads the label's first word as an SQL statement. The file holds no SQL text. |
 | `lib/content_editor.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/content_editor.php` | `$shop['id']` | 1 | server | Fixed column (`weaponid` or `armorid`) from `resurrection_equipment_shop()`. |
 | `lib/content_editor.php` | `$shop['name']` | 2 | server | Fixed column (`weaponname` or `armorname`) from `resurrection_equipment_shop()`. |
@@ -570,6 +571,7 @@ are not listed.
 | `upgrades/0006-plain-login-banner.php` | `$settings` | 3 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (the step looks for the `loginbanner` row, adds it when missing, or replaces 1.1.2's default banner byte for byte; both banners are bound). |
 | `upgrades/0007-update-check.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the `update_check` row and adds it, on, when it is missing; the name and the value are bound). |
 | `upgrades/0008-game-settings-cleanup.php` | `$settings` | 7 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (the step deletes eight literal setting names where present, stores `charset` as `UTF-8`, and replaces `serverlanguages` only where it still holds the old default list, byte for byte; the names and values are literals or bound). |
+| `upgrades/0009-instantexp-stored-as-shown.php` | `db_identifier(db_prefix('settings'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 12: the step stores `0` in the `instantexp` row only where its value is empty; the setting name and both values are literals). |
 <!-- /sql-sweep-table -->
 
 ## Acceptance, 2026-10-23
@@ -817,3 +819,16 @@ prefix and `db_identifier()`, at the step's seven sites; the setting names are l
 `serverlanguages` list is bound. No request value reaches the SQL text of either file: the confirmation page's counts
 take their numbers from the submitted values only after `SettingDescriptor::patch()` has checked them, and bind them. The
 test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-02 (Maintenance task 12)
+
+Maintenance task 12 (Game Settings follow-ups) bounds `oldmail` and adds upgrade step
+`upgrades/0009-instantexp-stored-as-shown.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit
+("Interpolated into SQL and not reviewed": `lib/configuration_descriptors.php` `$bounded('oldmail')`, and
+`upgrades/0009-instantexp-stored-as-shown.php` `db_identifier(db_prefix('settings'))`). The first is not SQL: `oldmail`'s
+declaration in Game Settings' layout now ends with its bounds, `$bounded('oldmail')` (`int,1,3650` from
+`resurrection_bounded_settings()`), after the label task 11 gave it, "Delete player mail older than this many days", whose
+first word the scan reads as an SQL statement. It is reviewed onto the list with the class "not SQL", as
+`src/Mail/SmtpClient.php`'s `$from` is; the label is unchanged. The second is the fixed table name through the configured
+prefix and `db_identifier()`, at the step's one site, an UPDATE whose setting name and values are literals. No request
+value reaches the SQL text of either file. The test and its matching are unchanged.
