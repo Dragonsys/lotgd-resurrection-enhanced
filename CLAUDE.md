@@ -8,7 +8,7 @@ Legend of the Green Dragon - Resurrection. A modern continuation of LoGD 1.1.2 D
 
 Phase 3 is complete, merged into `main` at `0d078dff49e790339e0ab0aefdf5b35478bf6419` (PR #1, normal merge commit, 2026-10-23). Phase 4, Release foundation, is complete: its last item, the output buffering fix, was accepted at `8b33edfc8b9cf2f04661d5023011e704a21b485f` (Modern core 40958421349, all 12 jobs; Baseline integrity 40958422672).
 
-Current phase: Released (1.0.0, 2026-11-21); bug fixes only (Jim, 2026-11-13) until Jim reopened the project for `1.1.0` on 2026-11-30. Phase 6, Release readiness (2026-11-06 to 2026-11-21; Jim chose it on 2026-11-05), is complete: five test builds (`v1.0.0-rc.1` to `v1.0.0-rc.5`, pre-releases), then `1.0.0`, which Jim cut on 2026-11-21 with the release cut workflow as a full GitHub release marked Latest (tag `v1.0.0` on `5e97a55`; record in `docs/PHASE6-TASK33-1.0.0-VERSION-20261121.md` and `docs/PHASE6-TASK34-20261121.md`). `main` was `1.1.0-dev` (maintenance task 4) until maintenance task 9 set `1.1.0-rc.1`, the first test build of `1.1.0`, before the admin area overhaul (Jim's decision of 2026-12-01; its tag and pre-release come from the release cut workflow after CI accepts the version commit, on Jim's go; `docs/VERSIONING.md`, `docs/RC-CUT-CHECKLIST.md`). There is no `1.0.1`: the fixes made since `1.0.0` (maintenance task 2 onward) ship in `1.1.0`, which adds only the tasks Jim names (his plan of 2026-11-30 in `ROADMAP.md`, "1.1.0": the limits on sign-ups, commentary and player mail, the fixes of his decisions J4 to J7, SMTP mail, an "update available" notice for administrators with no self-updater, and an admin area overhaul). No new gameplay or art. Each task is one Jim names; its number comes from his brief. Work after `1.0.0` is numbered "Maintenance task N", and its evidence doc is `docs/MAINT<N>-<YYYYMMDD>.md` (Jim, 2026-11-30; the first is `docs/MAINT1-20261130.md`). Numbering from 8 on (Jim, 2026-12-01): 8a is the read-only admin area survey (`docs/MAINT8A-20261201.md`), 9 is the `1.1.0-rc.1` version commit, the admin area overhaul's build tasks take numbers from 10 in the survey's order, and the docs task (J1) and the `1.1.0` version commit follow them. A release after `1.0.0` is cut the same way, only on Jim's go: the version commit, CI's acceptance, then Jim runs the release cut workflow. The release itself (tag, GitHub release, hosting, deploy) stays excluded until Jim says go. Work only on what a task prompt names.
+Current phase: Released (1.0.0, 2026-11-21); bug fixes only (Jim, 2026-11-13) until Jim reopened the project for `1.1.0` on 2026-11-30. Phase 6, Release readiness (2026-11-06 to 2026-11-21; Jim chose it on 2026-11-05), is complete: five test builds (`v1.0.0-rc.1` to `v1.0.0-rc.5`, pre-releases), then `1.0.0`, which Jim cut on 2026-11-21 with the release cut workflow as a full GitHub release marked Latest (tag `v1.0.0` on `5e97a55`; record in `docs/PHASE6-TASK33-1.0.0-VERSION-20261121.md` and `docs/PHASE6-TASK34-20261121.md`). `main` was `1.1.0-dev` (maintenance task 4) until maintenance task 9 set `1.1.0-rc.1`, the first test build of `1.1.0`, before the admin area overhaul (Jim's decision of 2026-12-01). CI accepted it at `380b0de`, and on Jim's "start it" (2026-12-01) the release cut workflow made the tag `v1.1.0-rc.1` and its pre-release (run 46782206307, 2026-12-02T00:50Z; `/releases/latest` stays `v1.0.0`); Jim's server test of it passed on 2026-12-01, on PHP 8.4 with MariaDB 10.11.14 (record in `docs/MAINT9-20261201.md`, "Acceptance and the 1.1.0-rc.1 cut", and `docs/MAINT10-20261202.md`). `main` stays `1.1.0-rc.1` until the next version commit (`1.1.0-rc.2` or `1.1.0`; `docs/VERSIONING.md`, `docs/RC-CUT-CHECKLIST.md`). Before `1.1.0` (Jim, 2026-12-01): SMTP is tested against a real mail service, and the update check's daily result is seen on a server. There is no `1.0.1`: the fixes made since `1.0.0` (maintenance task 2 onward) ship in `1.1.0`, which adds only the tasks Jim names (his plan of 2026-11-30 in `ROADMAP.md`, "1.1.0": the limits on sign-ups, commentary and player mail, the fixes of his decisions J4 to J7, SMTP mail, an "update available" notice for administrators with no self-updater, and an admin area overhaul). No new gameplay or art. Each task is one Jim names; its number comes from his brief. Work after `1.0.0` is numbered "Maintenance task N", and its evidence doc is `docs/MAINT<N>-<YYYYMMDD>.md` (Jim, 2026-11-30; the first is `docs/MAINT1-20261130.md`). Numbering from 8 on (Jim, 2026-12-01): 8a is the read-only admin area survey (`docs/MAINT8A-20261201.md`), 9 is the `1.1.0-rc.1` version commit, 10 is CI coverage (the upgrade from the latest full release and the MariaDB 10.11 leg), 11 is Game Settings, the admin area overhaul's other build tasks take numbers from 12 in the survey's order, and the docs task (J1) and the `1.1.0` version commit follow them. A release after `1.0.0` is cut the same way, only on Jim's go: the version commit, CI's acceptance, then Jim runs the release cut workflow. The release itself (tag, GitHub release, hosting, deploy) stays excluded until Jim says go. Work only on what a task prompt names.
 
 The admin area overhaul (Jim's decisions of 2026-12-01; `ROADMAP.md`, "1.1.0"): the survey's direction B, one staff shell with side navigation and no character panel, a home dashboard, and Settings grouped by task with search, with direction C's setup checklist on the Settings page. Build order: Game Settings; the shell and navigation; the dashboard; accounts and bans; petitions and moderation; the content editors' lists and row actions; modules, game log, stats and referrers; admin docs. Keep these rules in that work:
 
@@ -206,27 +206,28 @@ Local verification, proportionate to the change:
 - Historical verifier and project validator
 - Repository hygiene and whitespace
 
-Local shard runs: run locally only the shards that contain new or changed tests, through `scripts/tooling-shards.py`. Run all five only when a shared helper changes (intent, CSRF, player mutation, systemmail, combat, the shard runner itself). CI runs the full suite on both legs, and CI is the acceptance.
+Local shard runs: run locally only the shards that contain new or changed tests, through `scripts/tooling-shards.py`. Run all five only when a shared helper changes (intent, CSRF, player mutation, systemmail, combat, the shard runner itself). CI runs the full suite on every leg, and CI is the acceptance.
 
 ## CI
 
-Supported matrix:
+Supported matrix (the third leg since maintenance task 10, Jim's decision of 2026-12-01: production runs MariaDB 10.11, and Debian 12 and Ubuntu 24.04 ship it):
 
 - PHP 8.4 / MariaDB 11.4
 - PHP 8.5 / MySQL 8.4
+- PHP 8.4 / MariaDB 10.11
 
 Workflows: Modern core, Baseline integrity.
 
-Modern core runs per leg: one `checks` job, five `http` shard jobs, and one `result` job, 14 jobs in all (Phase 6 task 9; 12 before). Acceptance is all 14 jobs. `checks` runs the full PHPUnit suite; an `http` job runs only `FreshInstallTest`, the install its shard needs, then its shard. `scripts/tooling-shards.py` assigns every Python test to exactly one shard, and `tests/tooling/test_tooling_shards.py` fails if a test is dropped or doubled.
+Modern core runs per leg: one `checks` job, five `http` shard jobs, and one `result` job, the same jobs and the same suite on every leg: 21 jobs in all, three legs of 7 (maintenance task 10; 14 before, from Phase 6 task 9; 12 before that). Acceptance is all 21 Modern core jobs plus Baseline integrity. `checks` runs the full PHPUnit suite; an `http` job runs only `FreshInstallTest`, the install its shard needs, then its shard. `scripts/tooling-shards.py` assigns every Python test to exactly one shard, and `tests/tooling/test_tooling_shards.py` fails if a test is dropped or doubled.
 
-- Do not change the 60-minute timeout unless the task prompt says to. Never raise it to fit more tests. Keep every job under 21 minutes where you can: it is a guideline, not part of acceptance, and there is no sixth shard (Jim's decisions of 2026-11-20). When the slowest nears it, refresh `tests/tooling/shard-durations.json` with `scripts/tooling-shards.py --refresh-durations` from every `http` job log of at least two runs, both legs.
+- Do not change the 60-minute timeout unless the task prompt says to. Never raise it to fit more tests. Keep every job under 21 minutes where you can: it is a guideline, not part of acceptance, and there is no sixth shard (Jim's decisions of 2026-11-20). When the slowest nears it, refresh `tests/tooling/shard-durations.json` with `scripts/tooling-shards.py --refresh-durations` from every `http` job log of at least two runs, every leg.
 - New tests are assigned automatically. Do not hand-edit shard lists.
 - Plain `unittest discover` runs tests in name order, so a web test that needs WebPlayer must not rely on running after `test_create_login_rotate_render_logout` unless the shard runner orders it. Run local serial checks through `scripts/tooling-shards.py`.
 - Do not rerun old workflows. Do not dispatch duplicates.
 - After publishing, inspect each workflow once. Optionally once more later.
 - Pushing while the previous Modern core run is still going cancels that run (`cancel-in-progress`). When that happens, the previous candidate is accepted through the first accepted descendant, recorded as such.
 - If Modern core is still running, STOP and report CI PENDING. Do not wait for the full suite.
-- Acceptance requires both matrix legs and Baseline at SUCCESS, with actual totals. Never substitute predecessor totals.
+- Acceptance requires all three matrix legs (all 21 Modern core jobs) and Baseline at SUCCESS, with actual totals. Never substitute predecessor totals.
 - If a job fails, record the failing test, assertion, expected vs actual, and duration from the logs.
 - If the log hosts are blocked, say so and ask Jim to paste the failing step's output. Do not guess.
 
@@ -253,16 +254,18 @@ Recompute only if serialized-state source changes. Never change counts by assump
 
 - The ondrej PHP PPA is blocked. Use the GitHub-hosted PHP builds that setup-php uses.
 - Composer dist downloads may need GitHub auth. Fall back to source installs.
-- Local MariaDB 10.11 works as a disposable test database. Supporting evidence only.
+- Local MariaDB 10.11 works as a disposable test database, and since maintenance task 10 it is a CI leg (the official `mariadb:10.11` image). Supporting evidence only.
 - PHPUnit expects an empty database, as in CI. Recreate the disposable DB before a full PHPUnit run.
 - Whenever a task adds or changes tests, PHPUnit must pass locally on both supported PHP versions, 8.4 and 8.5, before publishing (install the 8.4 build beside 8.5 and run `php8.4 vendor/bin/phpunit`). Task 10's tests passed on 8.5 and failed on 8.4 in CI: they used `Dom\ParentNode::$children`, which exists only from PHP 8.5.
-- Every new or changed tooling (shard) test also runs locally on both CI legs before a push, not only PHPUnit: PHP 8.4
-  with MariaDB 11.4, and PHP 8.5 with MySQL 8.4 (Phase 6 task 13a's fix: a test that passed on 8.5 failed on 8.4 in
-  CI, where PHP 8.4's `mail()` prints no warning). For each leg, put a folder first on `PATH` whose `php` is that
+- Every new or changed tooling (shard) test also runs locally on every CI leg before a push, not only PHPUnit: PHP 8.4
+  with MariaDB 11.4, PHP 8.5 with MySQL 8.4, and PHP 8.4 with MariaDB 10.11 (Phase 6 task 13a's fix: a test that
+  passed on 8.5 failed on 8.4 in CI, where PHP 8.4's `mail()` prints no warning; the third leg since maintenance task
+  10). For each leg, put a folder first on `PATH` whose `php` is that
   version (the tests start `php` from `PATH`), start a fresh database of that leg's server, install it with
   `vendor/bin/phpunit tests/unit/FreshInstallTest.php`, then run the shard that holds the test:
   `PATH=<folder whose php is 8.4>:$PATH RESURRECTION_TEST_DB_HOST=<MariaDB 11.4 host:port> RESURRECTION_REQUIRE_PHP=1 python3 scripts/tooling-shards.py --shards 5 --shard N`,
-  and the same with PHP 8.5 and MySQL 8.4. Run all five shards on both legs when the change touches a shared helper.
+  and the same with PHP 8.5 and MySQL 8.4, and with PHP 8.4 and MariaDB 10.11. Run all five shards on every leg when the
+  change touches a shared helper.
 - PHPUnit needs `sendmail_path=/bin/false` locally too, and it can only be set at startup: put it in an ini file in a
   folder named by `PHP_INI_SCAN_DIR` (for example `PHP_INI_SCAN_DIR=":/path/to/ini"`). `-d` does not reach the child
   processes the tests start.

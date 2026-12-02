@@ -61,9 +61,10 @@ PHPUnit (`composer test`) and the web tests need an empty disposable database, n
 `sendmail_path` set to `/bin/false`: tests never send mail. Run the web test shard that holds your test with
 `python3 scripts/tooling-shards.py --shards 5 --shard N` (`--shards 5` alone lists the shards).
 
-CI runs on every pull request: Modern core on PHP 8.4 with MariaDB 11.4 and on PHP 8.5 with MySQL 8.4 (Composer's
-checks, lint, both PHPStan gates, the release upgrade check, PHPUnit and the web tests in five shards), and Baseline
-integrity. A fix is accepted on CI, with every job green; a local run is supporting evidence.
+CI runs on every pull request: Modern core on three legs, PHP 8.4 with MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP
+8.4 with MariaDB 10.11 (on each: Composer's checks, lint, both PHPStan gates, the release upgrade check, PHPUnit and the
+web tests in five shards; 21 jobs in all), and Baseline integrity. A fix is accepted on CI, with every job green; a
+local run is supporting evidence.
 
 ## How the project is run
 

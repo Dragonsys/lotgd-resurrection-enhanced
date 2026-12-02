@@ -2,8 +2,12 @@
 """The release upgrade check: install the latest release, upgrade it to the commit under test, compare with a fresh install.
 
 Every release must upgrade cleanly from the one before (docs/VERSIONING.md). Modern core runs this on its empty test
-database before the PHP tests. It picks the release to upgrade from as the highest tag matching vMAJOR.MINOR.PATCH or
-vMAJOR.MINOR.PATCH-rc.N that is an ancestor of the commit under test and not that commit itself. Then it:
+database before the PHP tests. The release tags are the tags matching vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N
+that are ancestors of the commit under test and not that commit itself. It upgrades from the newest of them (the
+highest by semantic version, a release after its own test builds). While that newest tag is a test build
+(vMAJOR.MINOR.PATCH-rc.N), it also upgrades from the latest full release among them, the newest vMAJOR.MINOR.PATCH, when
+there is one, so the path every host of that release will take is tested on every change too (maintenance task 10,
+Jim's decision of 2026-12-01). For each of those releases, newest first, it:
 
 1. installs that release (its own scripts/install.php, from `git archive` of the tag) into the empty database,
 2. upgrades it with this commit's scripts/upgrade.php --backup-confirmed,
@@ -15,9 +19,17 @@ The anonymous form secret (the anon_form_secret setting, Maintenance task 2) is 
 snapshots can never share its value: --normalized replaces it with whether it is 64 hex characters, and step 4 requires
 exactly that on both sides. Every other row and every table definition is compared as before.
 
-With no such tag it says there is no release yet and passes. `--plan` only prints what it would do. `--release-ref REF`
-treats REF as the release: Modern core runs it with HEAD, so the install, upgrade and comparison above run on every
-commit even before a release exists.
+Each release that passes prints one line, followed by the upgrade's own report:
+
+    Release upgrade check: <release> installed, upgraded to <commit>, and the same schema and data as a fresh install (<N> tables). Upgrade report:
+
+So while the newest tag is a test build, a run prints two such lines: the test build's first, then the latest full
+release's (after the v1.1.0-rc.1 tag: "v1.1.0-rc.1 installed, ..." and then "v1.0.0 installed, ..."). When the newest
+tag is a full release, or no full release precedes the test builds, it prints one. The first failure stops the run.
+
+With no release tag it says there is no release yet and passes. `--plan` only prints what it would do, one line per
+release. `--release-ref REF` treats REF as the one release, with no tag involved: Modern core runs it with HEAD, so the
+install, upgrade and comparison above run on every commit even before a release exists ("HEAD installed, ...").
 
     python3 scripts/release-upgrade-check.py [--plan] [--release-ref REF]
 """
@@ -53,8 +65,13 @@ def precedence(tag):
     return (int(major), int(minor), int(patch), 1 if rc is None else 0, int(rc or 0))
 
 
-def choose_release(repo, head='HEAD'):
-    """The release to upgrade from, or None: the highest release tag that is an ancestor of head, not head itself."""
+def is_test_build(tag):
+    """Whether a release tag is a test build (vMAJOR.MINOR.PATCH-rc.N), not a full release (vMAJOR.MINOR.PATCH)."""
+    return RELEASE_TAG.match(tag).group(4) is not None
+
+
+def release_tags(repo, head='HEAD'):
+    """The release tags that are ancestors of head, not head itself."""
     head_commit = git(repo, 'rev-parse', head + '^{commit}')
     candidates = []
     for tag in git(repo, 'tag', '--list').splitlines():
@@ -64,7 +81,27 @@ def choose_release(repo, head='HEAD'):
         ancestor = subprocess.run(['git', '-C', str(repo), 'merge-base', '--is-ancestor', commit, head_commit]).returncode == 0
         if ancestor and commit != head_commit:
             candidates.append(tag)
+    return candidates
+
+
+def choose_release(repo, head='HEAD'):
+    """The newest release to upgrade from, or None: the highest release tag that is an ancestor of head, not head itself."""
+    candidates = release_tags(repo, head)
     return max(candidates, key=precedence) if candidates else None
+
+
+def choose_releases(repo, head='HEAD'):
+    """Every release to upgrade from, newest first: none without a release tag; the newest release tag; and, while that
+    is a test build, also the latest full release among the same tags, when there is one (maintenance task 10)."""
+    candidates = release_tags(repo, head)
+    if not candidates:
+        return []
+    newest = max(candidates, key=precedence)
+    releases = [newest]
+    full = [tag for tag in candidates if not is_test_build(tag)]
+    if is_test_build(newest) and full:
+        releases.append(max(full, key=precedence))
+    return releases
 
 
 def php():
@@ -178,14 +215,16 @@ def main(argv=None):
     parser.add_argument('--repo', default=str(ROOT), help=argparse.SUPPRESS)
     options = parser.parse_args(argv)
     head = git(options.repo, 'rev-parse', '--short', 'HEAD')
-    release = options.release_ref or choose_release(options.repo)
-    if release is None:
+    releases = [options.release_ref] if options.release_ref else choose_releases(options.repo)
+    if not releases:
         print(NO_RELEASE)
         return 0
     if options.plan:
-        print(f'Release upgrade check: would install {release}, upgrade it to {head} with scripts/upgrade.php, and compare it with a fresh install of {head}.')
+        for release in releases:
+            print(f'Release upgrade check: would install {release}, upgrade it to {head} with scripts/upgrade.php, and compare it with a fresh install of {head}.')
         return 0
-    check(release, head)
+    for release in releases:
+        check(release, head)
     return 0
 
 

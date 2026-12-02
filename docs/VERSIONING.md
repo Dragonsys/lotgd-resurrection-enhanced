@@ -53,7 +53,7 @@ By SemVer precedence `1.0.0-dev` < `1.0.0-rc.1` < … < `1.0.0-rc.5` < `1.0.0` <
 - A database newer than the code (a downgrade) is refused, by the game and by the upgrade command. The way back is the backup taken before the upgrade.
 - No 1.1.2 database is ever upgraded or migrated. Every Resurrection install starts fresh.
 
-The upgrade steps, how they are written and how the upgrade path is tested are in `upgrades/README.md` and `docs/PHASE4-TASK2-UPGRADE-SYSTEM-20261029.md`. The release upgrade check (`scripts/release-upgrade-check.py`, in Modern core) installs the latest release tag (today `v1.0.0`) and upgrades it to the commit under test; with no release tag it would report that there is no release yet.
+The upgrade steps, how they are written and how the upgrade path is tested are in `upgrades/README.md` and `docs/PHASE4-TASK2-UPGRADE-SYSTEM-20261029.md`. The release upgrade check (`scripts/release-upgrade-check.py`, in Modern core) installs the latest release tag (today `v1.1.0-rc.1`) and upgrades it to the commit under test. While that tag is a test build, it also installs the latest full release (today `v1.0.0`) and upgrades it, so the path every host of that release will take is tested on every change (maintenance task 10, Jim's decision of 2026-12-01). With no release tag it would report that there is no release yet.
 
 ## The historical tag
 

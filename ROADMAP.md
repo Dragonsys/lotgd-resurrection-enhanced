@@ -17,7 +17,7 @@ Resurrection takes Legend of the Green Dragon 1.1.2 DragonPrime Edition, a brows
 | Phase 5 | 2026-10-30 to 2026-11-05 | One dark fantasy interface in place of 1.1.2's 18 skins, with a phone layout and original SVG art: scenes, portraits and icons. |
 | Phase 6 | 2026-11-06 to 2026-11-21 | Release readiness: security headers and a Content Security Policy, web install and maintenance for hosts without a shell, the host guide, account mail with password recovery and email verification, sign-in throttling, and the fixes from Jim's server tests of the five test builds; then `1.0.0`, the first release, cut on 2026-11-21. |
 
-Where it stands (2026-11-30): **`1.0.0` is released.** Jim cut it on 2026-11-21 with the release cut workflow, as a full GitHub release marked Latest (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases/tag/v1.0.0), after five test builds; the fifth, rc.5, passed his server test. Phase 6 is complete. After it the project took bug fixes only (Jim, 2026-11-13), each a numbered maintenance task since 2026-11-30 ([Maintenance after 1.0.0](#maintenance-after-100), below). On 2026-11-30 Jim reopened it for `1.1.0`: there is no `1.0.1`, the fixes made since `1.0.0` ship in `1.1.0`, and `1.1.0` adds only the tasks he names ([1.1.0](#110), below), still with no new gameplay or art. `main` was `1.1.0-dev` (maintenance task 4); on 2026-12-01 maintenance task 9 set `1.1.0-rc.1`, the first test build of `1.1.0`, cut before the admin area overhaul so that maintenance tasks 2 to 7 get a test on a real server (Jim's decisions of 2026-12-01, [1.1.0](#110)); its tag and pre-release follow CI's acceptance, on Jim's go. The game is not certified for public game hosting: the gates under "Public hosting" (below) that the code does not meet belong to whoever hosts it.
+Where it stands (2026-12-02): **`1.0.0` is released.** Jim cut it on 2026-11-21 with the release cut workflow, as a full GitHub release marked Latest (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases/tag/v1.0.0), after five test builds; the fifth, rc.5, passed his server test. Phase 6 is complete. After it the project took bug fixes only (Jim, 2026-11-13), each a numbered maintenance task since 2026-11-30 ([Maintenance after 1.0.0](#maintenance-after-100), below). On 2026-11-30 Jim reopened it for `1.1.0`: there is no `1.0.1`, the fixes made since `1.0.0` ship in `1.1.0`, and `1.1.0` adds only the tasks he names ([1.1.0](#110), below), still with no new gameplay or art. `main` was `1.1.0-dev` (maintenance task 4); on 2026-12-01 maintenance task 9 set `1.1.0-rc.1`, the first test build of `1.1.0`, cut before the admin area overhaul so that maintenance tasks 2 to 7 get a test on a real server (Jim's decisions of 2026-12-01, [1.1.0](#110)). CI accepted it, Jim cut it the same day with the release cut workflow (the tag `v1.1.0-rc.1` and a pre-release; `1.0.0` stays the latest release), and his server test of it passed, on PHP 8.4 with MariaDB 10.11; `main` stays `1.1.0-rc.1` until the next version commit. Since maintenance task 10, CI tests three legs, PHP 8.4 with MariaDB 10.11 the third, and the upgrade from `1.0.0` on every change. The game is not certified for public game hosting: the gates under "Public hosting" (below) that the code does not meet belong to whoever hosts it.
 
 The plan and its record follow, as written at each step.
 
@@ -42,7 +42,7 @@ Phase 5 is complete. On 2026-11-05 Jim chose Phase 6, Release readiness: find an
 | Phase 4 | Release foundation: make the game ready for its first release. | DONE at `8b33edf` on 2026-10-30 | [Phase 4 below](#phase-4-release-foundation) |
 | Phase 5 | Resurrection UI: one new dark fantasy UI with original art replaces all 1.1.2 skins. | COMPLETE, accepted at `4f66f61` (2026-11-05; recorded 2026-11-06) | [Phase 5 below](#phase-5-resurrection-ui), [`docs/PHASE5-SUMMARY-20261105.md`](docs/PHASE5-SUMMARY-20261105.md) |
 | Phase 6 | Release readiness: find and fix what stands between `main` and the first release candidate, `1.0.0-rc.1`. | COMPLETE: `1.0.0` released on 2026-11-21 (tag `v1.0.0` on `5e97a55`); `main` at `1.0.1-dev` (opened 2026-11-06; Jim chose it on 2026-11-05) | [Phase 6 below](#phase-6-release-readiness), [`docs/PHASE6-RC-READINESS-20261106.md`](docs/PHASE6-RC-READINESS-20261106.md) |
-| Maintenance | Bug fixes after `1.0.0`, then `1.1.0` (reopened 2026-11-30), each a numbered maintenance task Jim names (Jim, 2026-11-30). | OPEN, from 2026-11-30; `main` at `1.1.0-rc.1` (maintenance task 9; `1.1.0-dev` from maintenance task 4) | [Maintenance below](#maintenance-after-100), [1.1.0 below](#110) |
+| Maintenance | Bug fixes after `1.0.0`, then `1.1.0` (reopened 2026-11-30), each a numbered maintenance task Jim names (Jim, 2026-11-30). | OPEN, from 2026-11-30; `main` at `1.1.0-rc.1` (maintenance task 9, tagged `v1.1.0-rc.1` and released as a pre-release on 2026-12-01; `1.1.0-dev` from maintenance task 4) | [Maintenance below](#maintenance-after-100), [1.1.0 below](#110) |
 
 ## Phase 3 checklist
 
@@ -511,7 +511,7 @@ Jim's decisions (2026-11-30, after maintenance task 3; recorded in maintenance t
 
 ## 1.1.0
 
-Jim's plan (2026-11-30): `1.1.0` follows `1.0.0` with the fixes made since it and only the tasks he names, each a numbered maintenance task with its evidence doc, as above. No new gameplay or art. `main` was `1.1.0-dev` until the version commit of its first test build, `1.1.0-rc.1` (maintenance task 9); like `1.0.0`, it goes out only on Jim's go (`docs/VERSIONING.md`, `docs/RC-CUT-CHECKLIST.md`). Already in it: maintenance task 2 (no session file for a visitor who keeps no cookies), maintenance task 4 (the game's own limits on sign-ups, comments and player mail), maintenance task 5 (deleting a character, daily cleanups, the Lodge, ban reasons and the login banner), maintenance task 6 (SMTP mail) and maintenance task 7 (the update check). The notes are drafted in `docs/RELEASE-NOTES-1.1.0.md`.
+Jim's plan (2026-11-30): `1.1.0` follows `1.0.0` with the fixes made since it and only the tasks he names, each a numbered maintenance task with its evidence doc, as above. No new gameplay or art. `main` was `1.1.0-dev` until the version commit of its first test build, `1.1.0-rc.1` (maintenance task 9), cut on Jim's go of 2026-12-01 and passed by his server test the same day; like `1.0.0`, `1.1.0` goes out only on Jim's go (`docs/VERSIONING.md`, `docs/RC-CUT-CHECKLIST.md`). Already in it: maintenance task 2 (no session file for a visitor who keeps no cookies), maintenance task 4 (the game's own limits on sign-ups, comments and player mail), maintenance task 5 (deleting a character, daily cleanups, the Lodge, ban reasons and the login banner), maintenance task 6 (SMTP mail) and maintenance task 7 (the update check); and since maintenance task 10, MariaDB 10.11 is a supported, tested database. The notes are drafted in `docs/RELEASE-NOTES-1.1.0.md`.
 
 ### Checklist
 
@@ -531,24 +531,36 @@ Jim's decisions (2026-12-01, after maintenance task 8a; recorded in maintenance 
 6. Cut `1.1.0-rc.1` now, before the admin work, so that tasks 2 to 7 get a test on a real server.
 7. Numbering, replacing maintenance task 4's numbering from 8 on: 8a is the survey; the `1.1.0-rc.1` version commit is 9; the admin build tasks take numbers from 10, in the order above; the docs task (the J1 gate split and the gap list's docs items) and the `1.1.0` version commit follow them.
 
-- [ ] Maintenance task 9: the `1.1.0-rc.1` version commit. `1.1.0-rc.1` in `src/Version.php`, `project.json` (`phase` `release-candidate`), `docs/VERSIONING.md` and the version test; its notes, `docs/RELEASE-NOTES-1.1.0-rc.1.md`, made from the `1.1.0` draft; its tag message in `docs/RC-CUT-CHECKLIST.md`, section 3, which also gains the step that a release's notes stay under 50 KB; the release cut workflow run against a stand-in origin and a stand-in `gh`; the package built twice. The moderation Ban link was checked at `v1.0.0` and `73283a4`: the same at both, so not changed here. Recorded first: maintenance task 7's acceptance, maintenance task 8a and the decisions above (`docs/MAINT9-20261201.md`). Published; CI acceptance pending. Then, on Jim's go, the release cut workflow makes the tag `v1.1.0-rc.1` and the pre-release.
-- [ ] Maintenance task 10: the admin area overhaul, Game Settings.
-- [ ] Maintenance task 11: the admin area overhaul, the staff shell and navigation.
-- [ ] Maintenance task 12: the admin area overhaul, the dashboard.
-- [ ] Maintenance task 13: the admin area overhaul, accounts and bans.
-- [ ] Maintenance task 14: the admin area overhaul, petitions and moderation.
-- [ ] Maintenance task 15: the admin area overhaul, the content editors' lists and row actions.
-- [ ] Maintenance task 16: the admin area overhaul, modules, game log, stats and referrers.
-- [ ] Maintenance task 17: the admin area overhaul, admin docs.
+- [x] Maintenance task 9: the `1.1.0-rc.1` version commit. `1.1.0-rc.1` in `src/Version.php`, `project.json` (`phase` `release-candidate`), `docs/VERSIONING.md` and the version test; its notes, `docs/RELEASE-NOTES-1.1.0-rc.1.md`, made from the `1.1.0` draft; its tag message in `docs/RC-CUT-CHECKLIST.md`, section 3, which also gains the step that a release's notes stay under 50 KB; the release cut workflow run against a stand-in origin and a stand-in `gh`; the package built twice. The moderation Ban link was checked at `v1.0.0` and `73283a4`: the same at both, so not changed here. Recorded first: maintenance task 7's acceptance, maintenance task 8a and the decisions above (`docs/MAINT9-20261201.md`). Accepted at `380b0de`, Modern core 46755053728 (all 14 jobs; slowest 19:39, PHP 8.5 `http (3)`; the release upgrade check installed `v1.0.0` and upgraded it on both legs), Baseline integrity 46755053656. On Jim's "start it" (2026-12-01) the release cut workflow (run 46782206307, 2026-12-02T00:50Z) made the tag `v1.1.0-rc.1` (tag object `341cc6f`, on `380b0de`) and the pre-release, not Latest (`/releases/latest` stays `v1.0.0`), with `legend-of-the-green-dragon-resurrection-1.1.0-rc.1.zip`, 4,092,853 bytes, SHA-256 `a7de1325…8ace`. Jim's server test of `1.1.0-rc.1` passed on 2026-12-01, on PHP 8.4 with MariaDB 10.11.14 (recorded in maintenance task 10, `docs/MAINT9-20261201.md`, "Acceptance and the 1.1.0-rc.1 cut", and `docs/MAINT10-20261202.md`).
+
+Jim's decisions (2026-12-01, in his brief for maintenance task 10; recorded in maintenance task 10, `docs/MAINT10-20261202.md`):
+
+1. CI adds a third leg, PHP 8.4 with MariaDB 10.11. Production runs MariaDB 10.11, and Debian 12 and Ubuntu 24.04 ship it. 10.11 becomes a supported, tested database.
+2. While the newest `v*` tag is a test build, the release upgrade check also upgrades from the latest full release.
+3. Numbering, replacing the decisions above from 10 on: this task (CI coverage) is 10; Game Settings is 11; the other admin build tasks follow from 12, in the survey's order; then the docs task and the `1.1.0` version commit.
+4. Before `1.1.0`: SMTP is tested against a real mail service, and the update check's daily result is seen on a server.
+5. After the `v1.1.0-rc.1` tag, `main` stays `1.1.0-rc.1` until the next version commit (`1.1.0-rc.2` or `1.1.0`), as `docs/VERSIONING.md` says; maintenance task 9's brief said otherwise and was wrong.
+
+- [ ] Maintenance task 10: CI coverage. The release upgrade check, while the newest release tag is a test build (`vX.Y.Z-rc.N`), also installs the latest full release (the newest `vX.Y.Z`) and upgrades it to the commit, compared with a fresh install as before, with its own line in the same form; with a full release newest, or no tag, nothing changes, and `--release-ref HEAD` is unchanged. Modern core gains a third leg, PHP 8.4 with MariaDB 10.11 (the official `mariadb:10.11` image), with the same jobs and the same suite: 21 jobs, all of them the acceptance with Baseline integrity. The host guide, supported platforms, README, CONTRIBUTING, `CLAUDE.md`, the security record's note and the `1.1.0` notes name MariaDB 10.11 or 11.4, or MySQL 8.4, all three tested on every change. Recorded first: maintenance task 9's acceptance, the `1.1.0-rc.1` cut, Jim's server test and the decisions above (`docs/MAINT10-20261202.md`). Published; CI acceptance pending.
+- [ ] Maintenance task 11: the admin area overhaul, Game Settings.
+- [ ] Maintenance task 12: the admin area overhaul, the staff shell and navigation.
+- [ ] Maintenance task 13: the admin area overhaul, the dashboard.
+- [ ] Maintenance task 14: the admin area overhaul, accounts and bans.
+- [ ] Maintenance task 15: the admin area overhaul, petitions and moderation.
+- [ ] Maintenance task 16: the admin area overhaul, the content editors' lists and row actions.
+- [ ] Maintenance task 17: the admin area overhaul, modules, game log, stats and referrers.
+- [ ] Maintenance task 18: the admin area overhaul, admin docs.
+- [ ] Before `1.1.0` (Jim's decision of 2026-12-01): SMTP tested against a real mail service, and the update check's daily result seen on a server.
 - [ ] The docs task (J1): the public hosting gates split into the project's gates and a host checklist in the host guide, with the wording, and the gap list's docs items.
 - [ ] The `1.1.0` version commit, on Jim's go.
 
-Jim confirmed the numbers of tasks 6 to 9 on 2026-11-30 (maintenance task 5's brief). His decision of 2026-12-01 replaced them from 8 on (above): the admin build tasks are numbered from 10 as he names them, and the numbers above follow the survey's order until his briefs say otherwise.
+Jim confirmed the numbers of tasks 6 to 9 on 2026-11-30 (maintenance task 5's brief). His decision of 2026-12-01 replaced them from 8 on (above): the admin build tasks are numbered from 10 as he names them, and the numbers above follow the survey's order until his briefs say otherwise. His decision of 2026-12-01 in maintenance task 10's brief moved them on by one: CI coverage is 10, Game Settings 11, and the other admin build tasks follow from 12.
 
 ## Supported targets
 
 - PHP 8.4 / MariaDB 11.4
 - PHP 8.5 / MySQL 8.4
+- PHP 8.4 / MariaDB 10.11 (since maintenance task 10)
 
 ## Updating this file
 

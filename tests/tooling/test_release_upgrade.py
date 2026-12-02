@@ -83,6 +83,66 @@ class ReleaseUpgradeCheckTests(unittest.TestCase):
         self.git('checkout', '-q', '-')
         self.assertEqual('v1.0.0', check.choose_release(self.repo))
 
+    def test_a_test_build_brings_the_latest_full_release_with_it(self):
+        """Maintenance task 10 (Jim's decision of 2026-12-01): while the newest release tag is a test build, the check
+        also installs the latest full release and upgrades it to the commit, so the path every host of that release
+        takes is tested on every change. When the newest tag is a full release, it alone; with no release tag, none."""
+        first = self.commit('first')
+        self.git('tag', '-a', 'historical-source-1.1.2', '-m', 'Preserved 1.1.2 source', first)
+        self.commit('second')
+        # No release tag: no release, as before.
+        self.assertEqual([], check.choose_releases(self.repo))
+        self.assertEqual(check.NO_RELEASE + '\n', self.plan())
+        # Test builds and no full release before them: the newest test build alone.
+        self.git('tag', 'v1.0.0-rc.1', first)
+        self.git('tag', 'v1.0.0-rc.2', 'HEAD')
+        self.commit('third')
+        self.assertEqual(['v1.0.0-rc.2'], check.choose_releases(self.repo))
+        # The newest tag a full release: it alone, not its test builds.
+        self.git('tag', '-a', 'v1.0.0', '-m', 'Release', 'HEAD')
+        self.commit('fourth')
+        self.assertEqual(['v1.0.0'], check.choose_releases(self.repo))
+        head = self.git('rev-parse', '--short', 'HEAD')
+        self.assertEqual(f'Release upgrade check: would install v1.0.0, upgrade it to {head} with scripts/upgrade.php, '
+                         f'and compare it with a fresh install of {head}.\n', self.plan())
+        # The newest tag a test build: it first, then the latest full release.
+        self.git('tag', 'v1.1.0-rc.1', 'HEAD')
+        self.commit('fifth')
+        self.assertEqual(['v1.1.0-rc.1', 'v1.0.0'], check.choose_releases(self.repo))
+        self.assertEqual('v1.1.0-rc.1', check.choose_release(self.repo))
+        head = self.git('rev-parse', '--short', 'HEAD')
+        self.assertEqual(f'Release upgrade check: would install v1.1.0-rc.1, upgrade it to {head} with scripts/upgrade.php, '
+                         f'and compare it with a fresh install of {head}.\n'
+                         f'Release upgrade check: would install v1.0.0, upgrade it to {head} with scripts/upgrade.php, '
+                         f'and compare it with a fresh install of {head}.\n', self.plan())
+        # A run checks both, newest first, each on its own, and --release-ref still checks that ref alone.
+        calls = []
+        real_check = check.check
+        check.check = lambda release, at: calls.append((release, at))
+        try:
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(0, check.main(['--repo', str(self.repo)]))
+                self.assertEqual(0, check.main(['--repo', str(self.repo), '--release-ref', 'HEAD']))
+        finally:
+            check.check = real_check
+        self.assertEqual([('v1.1.0-rc.1', head), ('v1.0.0', head), ('HEAD', head)], calls)
+        # A later test build replaces the earlier one; the latest full release is still the one before them, by
+        # semantic version (v1.0.10 after v1.0.9), among the ancestors only and never the commit under test.
+        self.git('tag', 'v1.0.9', first)
+        self.git('tag', 'v1.0.10', first)
+        self.git('tag', 'v1.1.0-rc.2', 'HEAD')
+        self.commit('sixth')
+        self.git('tag', 'v1.1.0', 'HEAD')
+        self.assertEqual(['v1.1.0-rc.2', 'v1.0.10'], check.choose_releases(self.repo))
+        self.git('checkout', '-q', '-b', 'other', first)
+        self.commit('elsewhere')
+        self.git('tag', 'v1.0.11', 'HEAD')
+        self.git('checkout', '-q', '-')
+        self.assertEqual(['v1.1.0-rc.2', 'v1.0.10'], check.choose_releases(self.repo))
+        # Once the release is cut, the next commit checks it alone.
+        self.commit('seventh')
+        self.assertEqual(['v1.1.0'], check.choose_releases(self.repo))
+
     def test_the_project_check_matches_its_tags(self):
         # The project itself: no release tag yet means "no release yet"; once one exists the plan names it.
         release = check.choose_release(ROOT)
@@ -93,6 +153,13 @@ class ReleaseUpgradeCheckTests(unittest.TestCase):
             self.assertEqual(check.NO_RELEASE + '\n', out.getvalue())
         else:
             self.assertIn(f'would install {release}, upgrade it to ', out.getvalue())
+        # Every release the check picks is in the plan, in its order (maintenance task 10: with v1.1.0-rc.1 the newest
+        # tag, v1.0.0 follows it).
+        releases = check.choose_releases(ROOT)
+        self.assertEqual(release, releases[0] if releases else None)
+        planned = [line.split('would install ')[1].split(', upgrade it to ')[0]
+                   for line in out.getvalue().splitlines() if 'would install ' in line]
+        self.assertEqual(releases, planned)
 
     def test_the_form_secret_must_be_well_formed_on_both_sides_and_nothing_else_is_spared(self):
         """Maintenance task 2: the anonymous form secret is random per install, so the snapshot prints only whether it

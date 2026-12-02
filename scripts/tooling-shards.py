@@ -12,9 +12,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 TOOLING = ROOT / 'tests' / 'tooling'
 # Per-test seconds: the largest each test took in the http job logs given to --refresh-durations, rounded to 0.1s (a
-# test under 0.05s is 0.0). Phase 6 task 9: give it every http job of at least two Modern core runs, both legs. One run
-# is not enough: a job's speed depends on its runner, and the same tests took from 0.78 to 1.22 times as long from one
-# run to the next. With the largest of four samples, no job of either run took longer than its table sum.
+# test under 0.05s is 0.0). Phase 6 task 9: give it every http job of at least two Modern core runs, every leg (three
+# since maintenance task 10). One run is not enough: a job's speed depends on its runner, and the same tests took from
+# 0.78 to 1.22 times as long from one run to the next. With the largest of four samples, no job of either run took
+# longer than its table sum.
 DURATIONS = TOOLING / 'shard-durations.json'
 # A line of unittest's "Slowest test durations" (--durations 0), with or without the Actions log's timestamp.
 DURATION_LINE = re.compile(r'(?m)^(?:\S+Z )?(\d+\.\d+)s +\S+ \(([\w.]+)\)\s*$')

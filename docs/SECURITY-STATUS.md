@@ -29,7 +29,8 @@ creation and posting floods were the operator's) and "Output escaping" (ban reas
 (2026-12-01, `MAINT5-20261201.md`); the row "Mail and recovery" was updated, and the row "Outgoing connections" and the
 independent review gate's scope note were added, at maintenance task 6 (2026-12-01, `MAINT6-20261201.md`); the row
 "Outgoing connections" and the independent review gate's scope note were updated at maintenance task 7 (2026-12-01,
-`MAINT7-20261201.md`).
+`MAINT7-20261201.md`); the note on where CI runs the tests below the status words was updated at maintenance task 10
+(2026-12-02, `MAINT10-20261202.md`: a third matrix leg, PHP 8.4 with MariaDB 10.11), with no control changed.
 Status words:
 
 - **IN PLACE**: the control is in the code and CI tests it.
@@ -40,7 +41,8 @@ Status words:
 - **OPEN**: no control yet.
 
 Evidence names a test as `file::test`. PHP tests are in `tests/unit/`, Python tests in `tests/tooling/`; CI runs both on
-both matrix legs.
+every matrix leg: PHP 8.4 with MariaDB 11.4, PHP 8.5 with MySQL 8.4 and, since maintenance task 10, PHP 8.4 with
+MariaDB 10.11.
 
 | Area | Status | Control | Evidence | Left over |
 |---|---|---|---|---|

@@ -8,9 +8,20 @@ and the release itself. Each change is recorded in full in `docs/CHANGES-FROM-1.
 `docs/RELEASE-NOTES-1.0.0.md`: everything there still holds unless this page says otherwise.
 
 The first test build, `1.1.0-rc.1`, was made from this page in maintenance task 9 (2026-12-01), with maintenance tasks
-2 to 7 and before the admin area overhaul: its notes are `docs/RELEASE-NOTES-1.1.0-rc.1.md`.
+2 to 7 and before the admin area overhaul: its notes are `docs/RELEASE-NOTES-1.1.0-rc.1.md`. Jim cut it on 2026-12-01,
+and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Before `1.1.0` (Jim's decision of
+2026-12-01), SMTP mail is tested against a real mail service, and the update check's daily result is seen on a server.
 
 ## What changed since 1.0.0
+
+### MariaDB 10.11, tested on every change (maintenance task 10)
+
+- **MariaDB 10.11 is a supported database,** beside MariaDB 11.4 and MySQL 8.4. It is the version Debian 12 and Ubuntu
+  24.04 ship. Every change is now tested on three pairs, with the same tests on each: PHP 8.4 with MariaDB 11.4, PHP
+  8.5 with MySQL 8.4, and PHP 8.4 with MariaDB 10.11 (`docs/SUPPORTED-PLATFORMS.md`).
+- **The upgrade from `1.0.0` is tested on every change,** after the `1.1.0` test builds too: while the newest tag is a
+  test build, CI installs the latest full release as well as that test build, upgrades each to the change, and
+  compares each with a fresh install.
 
 ### The update check (maintenance task 7)
 

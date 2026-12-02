@@ -696,3 +696,17 @@ is in `docs/RC-CUT-CHECKLIST.md`, section 3. The moderation page's Ban link, rep
 carrying the comment into the ban reason escaped twice, does the same at `v1.0.0`, so it is not changed here; it is a
 known issue for the petitions and moderation step of the admin area overhaul. No game behavior changes; no stored row
 changes, so no upgrade step (`docs/MAINT9-20261201.md`).
+
+### Maintenance task 10: the databases tested, and the upgrade from the latest full release
+
+Maintenance task 9 is accepted at `380b0de` (Modern core 46755053728, all 14 jobs; Baseline integrity 46755053656), and
+Jim cut `1.1.0-rc.1` on his go of 2026-12-01 (release cut run 46782206307): the tag `v1.1.0-rc.1` on `380b0de` and a
+pre-release, not Latest; his server test of it passed on PHP 8.4 with MariaDB 10.11.14. On Jim's decisions of
+2026-12-01 (`docs/MAINT10-20261202.md`), MariaDB 10.11 becomes a supported, tested database, and CI tests the upgrade
+from the latest full release while the newest tag is a test build. No game behavior changes; no stored row changes, so
+no upgrade step.
+
+| What | 1.1.2 | Resurrection | Why | Record |
+|---|---|---|---|---|
+| The databases a host can use | "A MySQL database" (1.1.2's `README.txt`), no version named | MariaDB 10.11 or 11.4, or MySQL 8.4, all three tested on every change (`1.0.0`: MariaDB 11.4 or MySQL 8.4) | Jim's decision of 2026-12-01: production runs MariaDB 10.11, and Debian 12 and Ubuntu 24.04 ship it, so a query that works only on 11.4 must not reach a host unseen | `MAINT10-20261202.md`, `SUPPORTED-PLATFORMS.md` |
+| CI (not part of the game) | n/a | Modern core runs three legs, PHP 8.4 with MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11, each with the same seven jobs and the same suite: 21 jobs. The release upgrade check, while the newest release tag is a test build, also installs the latest full release and upgrades it to the commit, so after the `v1.1.0-rc.1` tag the upgrade from `1.0.0` is still tested on every change | After the tag the check upgraded only from `v1.1.0-rc.1`, and CI never ran MariaDB 10.11 | `.github/workflows/modern-core.yml`, `scripts/release-upgrade-check.py`, `MAINT10-20261202.md` |

@@ -26,9 +26,9 @@ old `mysql` extension, which PHP 7 removed.
 Every change that a player, an administrator or a host can notice is in
 [docs/CHANGES-FROM-1.1.2.md](docs/CHANGES-FROM-1.1.2.md), with 1.1.2's behavior, the new behavior and why.
 
-**Runtime and security.** The game runs on PHP 8.4 and 8.5 with MariaDB 11.4 or MySQL 8.4, through PDO with every
-value bound. Passwords use `password_hash()`. Every change of state is a POST with a CSRF token and is decided on the
-server, every route is inventoried, every `eval()` is gone, pages send an enforced Content Security Policy, and the
+**Runtime and security.** The game runs on PHP 8.4 and 8.5 with MariaDB 10.11 or 11.4, or MySQL 8.4, through PDO with
+every value bound. Passwords use `password_hash()`. Every change of state is a POST with a CSRF token and is decided on
+the server, every route is inventoried, every `eval()` is gone, pages send an enforced Content Security Policy, and the
 internal files are refused. 1.1.2's riskiest surfaces are removed: the SQL and PHP console, LoGDnet, the payments, the
 source viewer and the old password recovery. Account mail brings password recovery and email verification, and
 sign-in is throttled. Evidence: the [security status](docs/SECURITY-STATUS.md), the
@@ -60,18 +60,19 @@ and when a build was good enough. Claude (Anthropic) wrote the code, the documen
 planning chat, where Jim worked out each task with Claude, and a separate coding session, where Claude made the change,
 ran the checks and published it, following the project's standing rules in [CLAUDE.md](CLAUDE.md).
 
-Nothing counted as done on a local run. Every push runs the full test suite in CI on two legs, PHP 8.4 with MariaDB
-11.4 and PHP 8.5 with MySQL 8.4, with a check that the historical source is unchanged; a task was accepted only when
-every job passed. Each test build then went to Jim's own test on a real server, and what he found became the next
-tasks, until the fifth build passed. The plan, phase by phase and task by task with each acceptance, is in
-[ROADMAP.md](ROADMAP.md); each task's evidence is in [docs/](docs/README.md).
+Nothing counted as done on a local run. Every push runs the full test suite in CI on three legs, PHP 8.4 with MariaDB
+11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11 (the third since maintenance task 10), with a check that the
+historical source is unchanged; a task was accepted only when every job passed. Each test build then went to Jim's own
+test on a real server, and what he found became the next tasks, until the fifth build passed. The plan, phase by phase
+and task by task with each acceptance, is in [ROADMAP.md](ROADMAP.md); each task's evidence is in
+[docs/](docs/README.md).
 
 ## Run it
 
 You need:
 
 - PHP 8.4 or 8.5, with `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and `session`
-- MariaDB 11.4 or MySQL 8.4: an empty database, and a user allowed only on it
+- MariaDB 10.11 or 11.4, or MySQL 8.4: an empty database, and a user allowed only on it
 - to host it: HTTPS, and a scheduler for daily maintenance
 - to play on your own computer instead: Docker with Compose v2.24 or newer, and Python 3
 

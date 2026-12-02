@@ -334,6 +334,12 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
 - [MAINT9-20261201.md](MAINT9-20261201.md): maintenance task 9, the `1.1.0-rc.1` version commit: the moderation Ban
   link checked at `v1.0.0` and `73283a4`, the version, the notes and the tag message, the release cut workflow against
   stand-ins, the package built twice and the upgrade checks; maintenance task 7's acceptance, maintenance task 8a and
-  Jim's decisions of 2026-12-01 recorded (2026-12-01).
+  Jim's decisions of 2026-12-01 recorded (2026-12-01); with its acceptance and the `1.1.0-rc.1` cut, recorded in
+  maintenance task 10 (2026-12-02).
+- [MAINT10-20261202.md](MAINT10-20261202.md): maintenance task 10, CI coverage: the release upgrade check's second
+  release (the latest full release while the newest tag is a test build), the third Modern core leg (PHP 8.4 with
+  MariaDB 10.11) and the documents that name the legs, with the full suite run locally on all three legs; maintenance
+  task 9's acceptance, the `1.1.0-rc.1` cut, Jim's server test of it and his decisions of 2026-12-01 recorded
+  (2026-12-02).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
