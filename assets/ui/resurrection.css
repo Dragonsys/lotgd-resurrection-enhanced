@@ -383,6 +383,27 @@ pre { max-width: 100%; overflow-x: auto; }
   border-radius: 999px; color: var(--text); text-decoration: none; font-size: var(--size-small);
 }
 .rz-filter-chip[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--ground); font-weight: var(--weight-ui-bold); }
+/*
+  Maintenance task 16 (the World editors): the Actions column keeps two short buttons side by side on a desktop; a row
+  that cannot be deleted yet says why in a muted note, and a stored place the game lacks shows as a note under the name.
+*/
+.rz-admin-table td.rz-row-actions { min-width: 16ch; }
+.rz-admin-table .rz-actions > .rz-action-note, .rz-cell-note { color: var(--muted); font-size: var(--size-small); }
+.rz-cell-note { display: block; margin-top: 2px; }
+/* The substitution codes of the Masters and Taunts forms: each code beside what it gives. */
+.rz-codes { margin: 0 0 16px; }
+.rz-codes > dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 8px 0 0; }
+.rz-codes > dl > dt, .rz-codes > dl > dd { margin: 0; }
+.rz-codes > dl > dd { color: var(--muted); }
+/* A long editor form's groups (mounts, companions), and a form's notes. */
+.rz-form-group { margin: 20px 0 8px; }
+.rz-form-note { color: var(--muted); font-size: var(--size-small); margin: 4px 0 12px; }
+/* Nasty words: each list behind a disclosure that names its count (44px tall), open with a find. */
+.rz-badword-setting { margin: 0 0 12px; }
+.rz-badword-heading { margin: 20px 0 4px; }
+.rz-word-list { margin: 0 0 16px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.rz-word-list > summary { cursor: pointer; padding: 12px; line-height: 20px; }
+.rz-word-list-body { padding: 0 12px 12px; overflow-wrap: anywhere; }
 /* The user editor's three buttons, each with its line. */
 .rz-user-special-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
 .rz-user-special-list li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
@@ -1411,7 +1432,9 @@ a.hotmotd { color: var(--accent); }
     lib/translator.php), are tap targets on a phone. The about pages' own markup is unchanged; their T links are the
     translator's, not theirs. Its fix: the Title and Creature Editors' Delete and Del buttons beside the Edit links
     carry the same class (button.rz-tap-phone), so this rule, not only the general button rule below, makes them
-    whole tap targets.
+    whole tap targets. Since maintenance task 16 the Title and Creature Editors' lists are staff lists, whose Edit
+    links and Delete buttons are tap targets by the staff list's rule (.rz-admin-table .rz-actions); user.php's links
+    keep this class.
   */
   .rz-content tr.trhead a, .rz-content a.rz-tap-phone, .rz-content button.rz-tap-phone, a.t, a.thot {
     display: inline-flex; align-items: center; justify-content: center;
@@ -1488,6 +1511,8 @@ a.hotmotd { color: var(--accent); }
   .rz-admin-back > a, .rz-fields dd > a { min-height: var(--touch-target); }
   .rz-admin-table .rz-actions > form > select { min-height: var(--touch-target); }
   .rz-admin-search-row { flex-basis: 100%; max-width: none; }
+  .rz-admin-table td.rz-row-actions { min-width: 0; }
+  .rz-badword-setting > a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
   .rz-fields { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .rz-fields dd { margin-bottom: 8px; }
 

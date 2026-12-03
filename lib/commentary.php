@@ -335,6 +335,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 		$session['lastcommentid'] = $commentbuffer[0]['commentid'];
 
 	$counttoday=0;
+	$sectionkeys = array();
 	for ($i=0; $i < $rowcount; $i++){
 		$row = $commentbuffer[$i];
 		$row['comment'] = comment_sanitize($row['comment']);
@@ -414,8 +415,15 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 			$s=reltime(strtotime($row['postdate']));
 			$op[$i] = "`7($s)`0 ".$op[$i];
 		}
-		if ($message=="X")
-			$op[$i]="`0({$row['section']}) ".$op[$i];
+		if ($message=="X") {
+			// Maintenance task 16: the comment's section by its name (commentarylocs(): the game's own sections, and each
+			// active module's through its moderate hook, such as the Dark Horse tavern's name), or its key where nothing
+			// names it (a clan hall, a module that is off); 1.1.2 printed every key ("(darkhorse)"). The key itself, kept
+			// beside the line, groups the comments below (1.1.2 read it back out of the line).
+			$sectionnames = commentarylocs();
+			$sectionkeys[$i] = (string)$row['section'];
+			$op[$i]="`0(".htmlspecialchars((string)($sectionnames[$row['section']] ?? $row['section']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."`0) ".$op[$i];
+		}
 		if ($row['postdate']>=$session['user']['recentcomments'])
 			$op[$i]="<img src='images/new.gif' alt='&gt;' width='3' height='5' align='absmiddle'> ".$op[$i];
 		addnav("",$link);
@@ -453,9 +461,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 			}else{
 				$out.="`0<span class='rz-comment-mod'><input type='checkbox' name='comment[{$commentids[$i]}]'".resurrection_control_id("comment-{$commentids[$i]}")."> ".resurrection_label_for("comment-{$commentids[$i]}", "Select this comment")."</span> ";
 			}
-			$matches=array();
-			preg_match("/[(]([^)]*)[)]/",$op[$i],$matches);
-			$sect=trim($matches[1]);
+			$sect=$sectionkeys[$i] ?? "x";
 			if (substr($sect,0,5)!="clan-" || $sect==$section){
 				if (substr($sect,0,4)!="pet-"){
 					$out.=$op[$i];
@@ -482,7 +488,8 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 	if ($moderating){
 		$scriptname=substr($_SERVER['SCRIPT_NAME'],strrpos($_SERVER['SCRIPT_NAME'],"/")+1);
 		addnav("","$scriptname?op=commentdelete&return=".URLEncode($_SERVER['REQUEST_URI']));
-		$mod_Del1 = htmlentities(translate_inline("Delete Checked Comments"), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
+		// Maintenance task 16: in sentence case, as the button beside it (1.1.2: "Delete Checked Comments").
+		$mod_Del1 = htmlentities(translate_inline("Delete checked comments"), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
 		$mod_Del2 = htmlentities(translate_inline("Delete checked and ban (3 days)"), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
 		// The confirmation as data for assets/ui/behaviors.js (Phase 6 task 3); 1.1.2 escaped it for an inline confirm().
 		// Maintenance task 15: a plain question naming what happens, and Jim's default reason (2026-12-03), the same as

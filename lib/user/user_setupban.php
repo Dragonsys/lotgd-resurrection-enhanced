@@ -75,12 +75,18 @@ if ($row['name']!=""){
 		}
 		rawoutput(resurrection_admin_table_close());
 	};
-	$sql = "SELECT name, lastip, uniqueid, laston FROM " . db_prefix("accounts") . " WHERE uniqueid=? ORDER BY lastip";
-	$similar(sprintf_translate("Accounts with the same browser ID (%s)", $id), db_query($sql, true, [$id]));
+	// Maintenance task 16: an account with no browser ID says so; 1.1.2's query listed every account without one.
+	if ($id === "") {
+		rawoutput("<p class='rz-admin-summary'>" . resurrection_admin_text(translate_inline("This account has no browser ID, so no other account can share it.")) . "</p>");
+	} else {
+		$sql = "SELECT name, lastip, uniqueid, laston FROM " . db_prefix("accounts") . " WHERE uniqueid=? ORDER BY lastip";
+		$similar(sprintf_translate("Accounts with the same browser ID (%s)", $id), db_query($sql, true, [$id]));
+	}
 	output_notl("`n");
 	$oip = "";
 	$dots = 0;
-	output("`bSimilar IP's`b`n");
+	// Maintenance task 16: plain words (1.1.2: "Similar IP's").
+	output("`bAccounts with a similar IP address`b`n");
 	for ($x=strlen($ip); $x>0; $x--){
 		if ($dots>1) break;
 		$thisip = substr($ip,0,$x);

@@ -119,6 +119,29 @@ function resurrection_content_delete_form(string $url, string $scope, string $co
 }
 
 /**
+ * The codes a taunt or a master's speech may hold, each named by what lib/substitute.php gives (maintenance task 16):
+ * %s gives "him" or "her" (the objective pronoun), %o "he" or "she" (the subjective) and %p "his" or "her" (the
+ * possessive). 1.1.2's help named %s and %o the wrong way round; the codes, and every stored taunt and speech, stay as
+ * they are. $other names who %W and %X are: the monster, or the master.
+ */
+function resurrection_substitution_help(string $intro, string $other): void {
+    $codes = [
+        '%w' => translate_inline("the player's name (also written {goodguy})"),
+        '%x' => translate_inline("the player's weapon (also written {weapon})"),
+        '%a' => translate_inline("the player's armor (also written {armor})"),
+        '%s' => translate_inline('him or her: the player as the object of a sentence (the objective pronoun)'),
+        '%o' => translate_inline('he or she: the player as the subject of a sentence (the subjective pronoun)'),
+        '%p' => translate_inline('his or her: what belongs to the player (the possessive pronoun)'),
+        '%W' => sprintf_translate("the %s's name (also written {badguy})", $other),
+        '%X' => sprintf_translate("the %s's weapon (also written {creatureweapon})", $other),
+    ];
+    $text = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $out = "<div class='rz-codes'><p>" . $text($intro) . "</p><dl>";
+    foreach ($codes as $code => $meaning) $out .= "<dt><code>" . $text($code) . "</code></dt><dd>" . $text($meaning) . "</dd>";
+    rawoutput($out . "</dl></div>");
+}
+
+/**
  * Delete one row through its protected form: the row (its ID in the URL's $key) must still be the one the form showed.
  */
 function resurrection_content_delete(string $table, string $column, string $key, string $scope, string $page): void {

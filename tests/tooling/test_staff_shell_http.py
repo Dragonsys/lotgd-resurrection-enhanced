@@ -119,6 +119,11 @@ DATA = re.compile(r'\A(?:gamelog\.php\?(?:cat|start)=|creatures\.php\?level=|mod
 FILTERED = re.compile(r'\Auser\.php\?op=removeban&duration=')
 FILTER_ALL = {'user.php?op=removeban&duration=forever': ('user.php?op=removeban', 'All')}
 CHIP = re.compile(r"<a class='rz-filter-chip' href=\"([^\"]*)\"[^>]*>([^<]*)</a>")
+# Links maintenance task 16 moved from This page into the page as its filter (Jim's brief: the weapon and armor editors'
+# "Weapons for N DKs" and "Armor for N DKs" links): each is a chip of the filter at the same address, named by its number
+# of dragon kills and how many the list holds there. (The creature levels' links, under DATA, became their filter the
+# same way.) The editors' Home links at the same address stay in This page.
+DK_FILTERED = re.compile(r'\A(?:Weapons|Armor) for ([0-9]+) DKs?\Z')
 # Links maintenance task 15 renamed in place, at the same address and with the same key (Jim's brief: the staff's own
 # section in moderation is named Staff chat, the page it is on since task 14).
 RENAMED = {('moderate.php?area=superuser', 'Grotto'): 'Staff chat'}
@@ -670,9 +675,10 @@ class StaffShellHttpTests(unittest.TestCase):
     def test_every_link_a_staff_page_offered_at_b2780d0_stays_on_it(self):
         """TESTS 5: on every page of the record, for an administrator and a moderator, every link b2780d0 offered is there at
         the same address: the page's own in its This page section (the bans list's spans in its filter since maintenance task
-        15, and moderation's Grotto as Staff chat), Return to the Grotto and Return to the Mundane as Staff home and Back to
-        the game, the Grotto's as the shell's entries. Each keeps its hotkey wherever the page's links are those of the record
-        (the same rows behind them); Return to the Grotto's G goes to Staff home where no entry uses it."""
+        15, the weapon and armor editors' dragon kill links in theirs since task 16, and moderation's Grotto as Staff chat),
+        Return to the Grotto and Return to the Mundane as Staff home and Back to the game, the Grotto's as the shell's
+        entries. Each keeps its hotkey wherever the page's links are those of the record (the same rows behind them, less
+        the links moved into its filter); Return to the Grotto's G goes to Staff home where no entry uses it."""
         for login, role in ((ADMIN, 'admin'), (MODERATOR, 'moderator')):
             browser, village, home = self.staff_home(login)
             pages = self.fixture(role)
@@ -685,7 +691,9 @@ class StaffShellHttpTests(unittest.TestCase):
                 # Grotto's key in capitals where its new name lacks the letter.
                 entries = {entry[3]: entry[4].lower() for entry in staff_nav(body, self.ids)}
                 own = page_links(body, self.ids)
-                mine = [[n[0], n[1].lower(), RENAMED.get((n[0], n[2]), n[2])] for n in page['navs'] if (n[0], n[2]) not in FOLDED and address != 'superuser.php']
+                # Links moved into the page's filter (below) are compared as its chips, not as This page's.
+                mine = [[n[0], n[1].lower(), RENAMED.get((n[0], n[2]), n[2])] for n in page['navs']
+                        if (n[0], n[2]) not in FOLDED and not FILTERED.match(n[0]) and not DK_FILTERED.match(n[2]) and address != 'superuser.php']
                 same = [[n['address'], n['key'].lower(), n['label']] for n in own] == mine
                 compared += same
                 with self.subTest(role=role, page=address):
@@ -703,6 +711,10 @@ class StaffShellHttpTests(unittest.TestCase):
                         if FILTERED.match(link):
                             chips = [(html.unescape(href), html.unescape(name)) for href, name in CHIP.findall(body)]
                             self.assertIn(FILTER_ALL.get(link, (link, label)), chips, f'{label} ({link}) is not in the page\'s filter')
+                            continue
+                        if DK_FILTERED.match(label):
+                            chips = [(html.unescape(href), html.unescape(name).split(' ')[0]) for href, name in CHIP.findall(body)]
+                            self.assertIn((link, DK_FILTERED.match(label).group(1)), chips, f'{label} ({link}) is not in the page\'s filter')
                             continue
                         # Two links can share an address (Weapon Editor Home and Weapons for 0 DKs): the one with the label.
                         label = RENAMED.get((link, label), label)

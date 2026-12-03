@@ -18,12 +18,16 @@ $op = httpget('op');
 $id = httpget('id');
 
 addcommentary();
-popup_header("LoGD Message of the Day (MoTD)");
+// Maintenance task 16: a plain title, the staff navigation's name for this window (1.1.2: "LoGD Message of the Day
+// (MoTD)").
+popup_header("Message of the day");
 
 if ($session['user']['superuser'] & SU_POST_MOTD) {
-	$addm = translate_inline("Add MoTD");
-	$addp = translate_inline("Add Poll");
-	rawoutput(" [ <a href='motd.php?op=add'>$addm</a> | <a href='motd.php?op=addpoll'>$addp</a> ]<br/><br/>");
+	// The two links as named buttons, at the same addresses (1.1.2: " [ Add MoTD | Add Poll ]").
+	$addm = translate_inline("Add a message");
+	$addp = translate_inline("Add a poll");
+	rawoutput("<div class='rz-motd-admin rz-motd-add'><a href='motd.php?op=add' class='button'>" . htmlspecialchars($addm, ENT_QUOTES, 'UTF-8')
+		. "</a><a href='motd.php?op=addpoll' class='button'>" . htmlspecialchars($addp, ENT_QUOTES, 'UTF-8') . "</a></div>");
 }
 
 if ($op=="vote"){

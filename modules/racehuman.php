@@ -251,9 +251,13 @@ function racehuman_dohook($hookname,$args){
 		$args['schemas']['offer'] = "module-racehuman";
 		break;
 	case "stablelocs":
-		tlschema("mounts");
-		$args[$city]=sprintf_translate("The Village of %s", $city);
-		tlschema();
+		// Maintenance task 16: the human village is a place only while the Cities module makes it one, as for this
+		// module's other village hooks (validlocation, moderate); 1.1.2 offered it to the mount editor always.
+		if (is_module_active("cities")) {
+			tlschema("mounts");
+			$args[$city]=sprintf_translate("The Village of %s", $city);
+			tlschema();
+		}
 		break;
 	}
 	return $args;

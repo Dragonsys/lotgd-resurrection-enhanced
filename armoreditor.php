@@ -28,7 +28,7 @@ addnav("Armor Editor Home","armoreditor.php?level=$armorlevel");
 
 addnav("Add armor","armoreditor.php?op=add&level=$armorlevel");
 $values = array(1=>48,225,585,990,1575,2250,2790,3420,4230,5040,5850,6840,8010,9000,10350);
-output("`&<h3>Armor for %s Dragon Kills</h3>`0",$armorlevel,true);
+// Maintenance task 16: the list's caption and the form say which dragon kills; 1.1.2 printed a heading here.
 
 $armorarray=array(
 	"Armor,title",
@@ -36,6 +36,8 @@ $armorarray=array(
 	"armorname"=>"Armor Name",
 	"defense"=>"Defense,range,1,15,1");
 if($op=="edit" || $op=="add"){
+	require_once("lib/admin_table.php");
+	rawoutput(resurrection_admin_summary($armorlevel == 1 ? translate_inline("Armor for 1 dragon kill.") : sprintf_translate("Armor for %s dragon kills.", $armorlevel)));
 	if ($op=="edit"){
 		$row = resurrection_content_row("armor", "armorid", $id);
 		if ($row === null) resurrection_content_failure(new OutOfBoundsException('Armor not found.'), 'the armor editor');
@@ -60,48 +62,50 @@ if($op=="edit" || $op=="add"){
 	httpset("op", $op);
 }
 if ($op==""){
+	// Maintenance task 16: 1.1.2's "Armor for N DKs" links are one filter on the page, each with its count;
+	// level=N still works. A staff list (lib/admin_table.php), its actions named in one column; Delete asks first.
+	require_once("lib/admin_table.php");
 	$sql = "SELECT max(level+1) AS level FROM " . db_prefix("armor");
 	$res = db_query($sql);
 	$row = db_fetch_assoc($res);
-	$max = $row['level'];
+	$max = (int)$row['level'];
+	$counts = [];
+	foreach (db_query("SELECT level, count(*) AS n FROM " . db_prefix("armor") . " GROUP BY level") as $row) $counts[(int)$row['level']] = (int)$row['n'];
+	$chips = [];
 	for ($i=0;$i<=$max;$i++){
-		if ($i == 1)
-			addnav(array("Armor for %s DK",$i),"armoreditor.php?level=$i");
-		else
-			addnav(array("Armor for %s DKs",$i),"armoreditor.php?level=$i");
+		$chips[] = [sprintf_translate("%s (%s)", $i, $counts[$i] ?? 0), "armoreditor.php?level=$i", $i === $armorlevel];
 	}
+	rawoutput(resurrection_admin_filter(translate_inline("Armor by dragon kills"), translate_inline("Dragon kills (pieces of armor):"), $chips));
 	$result = db_query("SELECT * FROM " . db_prefix("armor") . " WHERE level=? ORDER BY defense", true, [$armorlevel]);
-	$ops = translate_inline("Ops");
 	$name = translate_inline("Name");
 	$cost = translate_inline("Cost");
 	$defense = translate_inline("Defense");
-	$level = translate_inline("Level");
+	$level = translate_inline("Dragon kills");
+	$actions = translate_inline("Actions");
 	$edit = translate_inline("Edit");
-	$del = translate_inline("Del");
+	$del = translate_inline("Delete");
 	$delconfirm = translate_inline("Are you sure you wish to delete this armor?");
-
-	rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid").">");
-	rawoutput("<tr class='trhead'><td>$ops</td><td>$name</td><td>$cost</td><td>$defense</td><td>$level</td></tr>");
 	$number=db_num_rows($result);
+	rawoutput(resurrection_admin_summary($armorlevel == 1 ? sprintf_translate("%s pieces of armor for 1 dragon kill.", $number) : sprintf_translate("%s pieces of armor for %s dragon kills.", $number, $armorlevel)));
+	rawoutput(resurrection_admin_table_open($armorlevel == 1 ? translate_inline("Armor for 1 dragon kill, by defense") : sprintf_translate("Armor for %s dragon kills, by defense", $armorlevel),
+		[$name, $cost, $defense, $level, $actions]));
+	if ($number == 0) rawoutput(resurrection_admin_empty(translate_inline("None for these dragon kills."), 5));
 	for ($i=0;$i<$number;$i++){
 		$row = db_fetch_assoc($result);
-		rawoutput("<tr class='".($i%2?"trdark":"trlight")."'>");
 		$rowid = (int)$row['armorid'];
-		rawoutput("<td>[<a href='armoreditor.php?op=edit&id=$rowid&level=$armorlevel'>$edit</a>|" .
-			resurrection_content_delete_form("armoreditor.php?op=del&id=$rowid&level=$armorlevel", "armor-del-$rowid", resurrection_content_context('del', $row), $del, $delconfirm) . "]</td>");
-		addnav("","armoreditor.php?op=edit&id=$rowid&level=$armorlevel");
-		rawoutput("<td>");
-		output_notl($row['armorname']);
-		rawoutput("</td><td>");
-		output_notl($row['value']);
-		rawoutput("</td><td>");
-		output_notl($row['defense']);
-		rawoutput("</td><td>");
-		output_notl($row['level']);
-		rawoutput("</td>");
-		rawoutput("</tr>");
+		rawoutput(resurrection_admin_row($i) . resurrection_admin_cell($name, 'rz-cell-wrap'));
+		output_notl("%s", $row['armorname']);
+		rawoutput("</td>" . resurrection_admin_cell($cost));
+		output_notl("%s", $row['value']);
+		rawoutput("</td>" . resurrection_admin_cell($defense));
+		output_notl("%s", $row['defense']);
+		rawoutput("</td>" . resurrection_admin_cell($level));
+		output_notl("%s", $row['level']);
+		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "armoreditor.php?op=edit&id=$rowid&level=$armorlevel")
+			. resurrection_admin_post($del, "armoreditor.php?op=del&id=$rowid&level=$armorlevel", resurrection_action_fields("armor-del-$rowid", resurrection_content_context('del', $row)), $delconfirm)
+			. resurrection_admin_actions_close() . "</tr>");
 	}
-	rawoutput("</table>");
+	rawoutput(resurrection_admin_table_close());
 }
 page_footer();
 ?>

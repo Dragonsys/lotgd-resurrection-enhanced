@@ -105,11 +105,83 @@ function resurrection_object_flag(array $posted, string $key): int {
     return 1;
 }
 
-/** @param array<string, mixed> $posted */
-function resurrection_object_location(array $posted, string $key, string $hook): string {
+/**
+ * A posted place: one the form offers, or the place the row already stores (maintenance task 16: a stored place the
+ * game lacks, such as a race module's village, which only the excluded Cities module makes a place, shows as available
+ * nowhere and may be kept until staff choose a real one).
+ * @param array<string, mixed> $posted
+ */
+function resurrection_object_location(array $posted, string $key, string $hook, ?string $stored = null): string {
     $value = resurrection_object_text($posted, $key, 25);
-    if (!in_array($value, array_map('strval', array_keys(resurrection_object_locations($hook))), true)) throw new InvalidArgumentException('Unknown location.');
+    if (!in_array($value, array_map('strval', array_keys(resurrection_object_locations($hook))), true) && $value !== $stored) throw new InvalidArgumentException('Unknown location.');
     return $value;
+}
+
+/**
+ * The place a mount or companion row stores, or null for a new one (the place a save may keep).
+ * @param 'mounts'|'companions' $table
+ */
+function resurrection_object_stored_location(string $table, int $id): ?string {
+    if ($id < 1) return null;
+    $rows = $table === 'mounts'
+        ? db_query('SELECT mountlocation AS place FROM ' . db_prefix('mounts') . ' WHERE mountid=?', true, [$id])
+        : db_query('SELECT companionlocation AS place FROM ' . db_prefix('companions') . ' WHERE companionid=?', true, [$id]);
+    return count($rows) === 1 ? (string)$rows[0]['place'] : null;
+}
+
+/**
+ * "Available nowhere: <place> is not a place in this game" for a stored place the game lacks, or "" for one it has
+ * (maintenance task 16): the form's first choice and the line under the name in the mount and companion lists.
+ * @param array<int|string, string> $locs the places, from resurrection_object_locations()
+ */
+function resurrection_object_location_nowhere(array $locs, string $stored): string {
+    if (in_array($stored, array_map('strval', array_keys($locs)), true)) return '';
+    return sprintf_translate("Available nowhere: %s is not a place in this game", $stored === '' ? translate_inline("(no place)") : $stored);
+}
+
+/**
+ * The Availability choice of the mount or companion form (maintenance task 16): the places the game has, and a stored
+ * place it lacks shown first and chosen, as available nowhere, with the place named; nothing is stored by showing it.
+ * @param array<int|string, string> $locs the places, from resurrection_object_locations()
+ */
+function resurrection_object_location_select(string $name, string $id, array $locs, string $stored): string {
+    $h = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $nowhere = resurrection_object_location_nowhere($locs, $stored);
+    $known = $nowhere === '';
+    $out = "<select name='" . $h($name) . "'" . resurrection_control_id($id) . ">";
+    if (!$known) {
+        $out .= "<option value='" . $h($stored) . "' selected>" . $h($nowhere) . "</option>";
+    }
+    foreach ($locs as $loc => $label) {
+        $out .= "<option value='" . $h((string)$loc) . "'" . ($known && $stored === (string)$loc ? " selected" : "") . ">" . $h((string)$label) . "</option>";
+    }
+    return $out . "</select>" . (!$known ? "<p class='rz-form-note' id='" . $h($id) . "-nowhere'>" . $h(sprintf_translate("Stored as %s, which no player can reach here: choose a place this game has. Saving keeps it until you do.", $stored === '' ? translate_inline("(no place)") : $stored)) . "</p>" : "");
+}
+
+/**
+ * A mount buff's yes-or-no field (Player is invulnerable) as a Yes or No choice (maintenance task 16; 1.1.2 asked for a
+ * typed "1 = yes, 0 = no"). Yes posts "1"; No posts what the buff stores for no ("" when the field is empty, or "0"); a
+ * stored value that is neither (a dynamic buff's expression) is a third choice, chosen, that posts it as stored. So a
+ * save that changes nothing posts, and stores, exactly what was stored.
+ */
+function resurrection_mount_yes_no(string $name, string $id, string $stored): string {
+    $h = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $no = $stored === '0' ? '0' : '';
+    $out = "<select name='" . $h($name) . "'" . resurrection_control_id($id) . ">";
+    if (!in_array($stored, ['', '0', '1'], true)) {
+        $out .= "<option value=\"" . $h($stored) . "\" selected>" . $h(sprintf_translate("As stored: %s", $stored)) . "</option>";
+    }
+    $out .= "<option value='1'" . ($stored === '1' ? " selected" : "") . ">" . $h(translate_inline("Yes")) . "</option>";
+    $out .= "<option value='" . $no . "'" . ($stored === '' || $stored === '0' ? " selected" : "") . ">" . $h(translate_inline("No")) . "</option>";
+    return $out . "</select>";
+}
+
+/**
+ * A mount's owners as its list names them: the first five by login, each with its account ID.
+ * @return list<array{acctid: mixed, name: mixed}>
+ */
+function resurrection_mount_owner_names(int $id): array {
+    return array_values(db_query('SELECT acctid,name FROM ' . db_prefix('accounts') . ' WHERE hashorse=? ORDER BY login LIMIT 5', true, [$id]));
 }
 
 /**
@@ -162,11 +234,11 @@ function resurrection_companion_abilities(array $posted): string {
  * The mount form's values, each checked; the buff serialized.
  * @return array<string, string|int>
  */
-function resurrection_mount_values(): array {
+function resurrection_mount_values(int $id = 0): array {
     $posted = resurrection_object_post('mount', [...array_keys(RESURRECTION_MOUNT_TEXT), ...array_keys(RESURRECTION_MOUNT_INT), 'mountlocation', 'mountbuff']);
     $values = [];
     foreach (RESURRECTION_MOUNT_TEXT as $key => [$limit, $bytes]) $values[$key] = resurrection_object_text($posted, $key, $limit, $bytes);
-    $values['mountlocation'] = resurrection_object_location($posted, 'mountlocation', 'stablelocs');
+    $values['mountlocation'] = resurrection_object_location($posted, 'mountlocation', 'stablelocs', resurrection_object_stored_location('mounts', $id));
     foreach (RESURRECTION_MOUNT_INT as $key => [$min, $max]) $values[$key] = resurrection_object_integer($posted, $key, $min, $max);
     $values['mountbuff'] = resurrection_mount_buff($posted);
     return $values;
@@ -176,14 +248,14 @@ function resurrection_mount_values(): array {
  * The companion form's values, each checked; the abilities serialized.
  * @return array<string, string|int>
  */
-function resurrection_companion_values(): array {
+function resurrection_companion_values(int $id = 0): array {
     $posted = resurrection_object_post('companion', [...array_keys(RESURRECTION_COMPANION_TEXT), ...array_keys(RESURRECTION_COMPANION_INT), 'companionlocation', 'abilities'],
         RESURRECTION_COMPANION_FLAGS);
     $values = [];
     foreach (RESURRECTION_COMPANION_TEXT as $key => $limit) $values[$key] = resurrection_object_text($posted, $key, $limit, in_array($key, ['description', 'jointext'], true));
     // A companion is stored in its owner's list under its name, which combat requires to be 1-255 bytes.
     if ($values['name'] === '' || strlen($values['name']) > 255) throw new InvalidArgumentException('A companion needs a name.');
-    $values['companionlocation'] = resurrection_object_location($posted, 'companionlocation', 'camplocs');
+    $values['companionlocation'] = resurrection_object_location($posted, 'companionlocation', 'camplocs', resurrection_object_stored_location('companions', $id));
     foreach (RESURRECTION_COMPANION_INT as $key => [$min, $max]) $values[$key] = resurrection_object_integer($posted, $key, $min, $max);
     foreach (RESURRECTION_COMPANION_FLAGS as $key) $values[$key] = resurrection_object_flag($posted, $key);
     $values['abilities'] = resurrection_companion_abilities($posted);
@@ -225,7 +297,7 @@ function resurrection_mount_save(int $id): array {
     $page = 'the mount editor';
     resurrection_content_require_form($page);
     try {
-        $values = resurrection_mount_values();
+        $values = resurrection_mount_values($id);
     } catch (Throwable $error) { resurrection_content_failure($error, $page); }
     return resurrection_object_save('mounts', 'mountid', 'mount', $id, $values, $page);
 }
@@ -235,7 +307,7 @@ function resurrection_companion_save(int $id): array {
     $page = 'the companion editor';
     resurrection_content_require_form($page);
     try {
-        $values = resurrection_companion_values();
+        $values = resurrection_companion_values($id);
     } catch (Throwable $error) { resurrection_content_failure($error, $page); }
     return resurrection_object_save('companions', 'companionid', 'companion', $id, $values, $page);
 }

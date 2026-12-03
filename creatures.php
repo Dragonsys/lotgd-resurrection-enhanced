@@ -76,72 +76,76 @@ if ($op=="" || $op=="search"){
 	} else {
 		$rows = db_query("SELECT * FROM " . db_prefix("creatures") . " WHERE creaturelevel=? ORDER BY creaturelevel,creaturename", true, [$level]);
 	}
-	// Search form
-	$search = translate_inline("Search");
-	rawoutput("<form action='creatures.php?op=search' method='POST'>");
-	resurrection_label_open('q');
-	output("Search by field: ");
-	resurrection_label_close();
-	rawoutput("<input name='q' id='q'>");
-	rawoutput("<input type='submit' class='button' value='$search'>");
-	rawoutput("</form>");
-	rawoutput(resurrection_focus_marker('q'),true);
+	// Maintenance task 16: the search above the list, as Accounts' (lib/account_list.php); the same form, field and address.
+	require_once("lib/admin_table.php");
 	addnav("","creatures.php?op=search");
+	rawoutput("<form action='creatures.php?op=search' method='POST' class='rz-admin-search' role='search'><label for='q'>"
+		. resurrection_admin_text(translate_inline("Find creatures by name, weapon, death message or author")) . "</label>"
+		. "<span class='rz-admin-search-row'><input name='q' id='q' type='search' value=\"" . resurrection_admin_text($q) . "\">"
+		. "<button type='submit' class='button'>" . resurrection_admin_text(translate_inline("Search")) . "</button></span></form>");
+	rawoutput(resurrection_focus_marker('q'),true);
 
-	addnav("Levels");
+	// 1.1.2's "Level N: (M creatures)" links are one filter on the page, each level with its count; level=N still works.
+	$levels = [];
 	$sql1 = "SELECT count(creatureid) AS n,creaturelevel FROM " . db_prefix("creatures") . " group by creaturelevel order by creaturelevel";
 	$result1 = db_query($sql1);
 	while ($row = db_fetch_assoc($result1)) {
-		addnav(array("Level %s: (%s creatures)", $row['creaturelevel'], $row['n']),
-				"creatures.php?level={$row['creaturelevel']}");
+		$levels[] = [sprintf_translate("%s (%s)", $row['creaturelevel'], $row['n']), "creatures.php?level={$row['creaturelevel']}", $q === '' && (int)$row['creaturelevel'] === $level];
 	}
+	rawoutput(resurrection_admin_filter(translate_inline("Creatures by level"), translate_inline("Level (creatures):"), $levels));
 	// There is no reason to allow players to add creatures to level 17 and 18.
 	// Players aren't supposed to stay at level 15 at all.
 	if ($level <= 16) {
 		addnav("Edit");
 		addnav("Add a creature","creatures.php?op=add&level=$level");
 	}
-	$opshead = translate_inline("Ops");
 	$idhead = translate_inline("ID");
 	$name = translate_inline("Name");
 	$lev = translate_inline("Level");
 	$weapon = translate_inline("Weapon");
-	$winmsg = translate_inline("Win");
-	$diemsg = translate_inline("Die");
+	$winmsg = translate_inline("Win message");
+	$diemsg = translate_inline("Death message");
 	$author = translate_inline("Author");
+	$actions = translate_inline("Actions");
 	$edit = translate_inline("Edit");
 	$confirm = translate_inline("Are you sure you wish to delete this creature?");
-	$del = translate_inline("Del");
+	$del = translate_inline("Delete");
 
-	rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid").">");
-	rawoutput("<tr class='trhead'>");
-	rawoutput("<td>$opshead</td><td>$idhead</td><td>$name</td><td>$lev</td><td>$weapon</td><td>$winmsg</td><td>$diemsg</td><td>$author</td></tr>");
+	$count = count($rows);
+	if ($q !== '') {
+		$caption = sprintf_translate("Creatures matching %s, by level and name", $q);
+		rawoutput(resurrection_admin_summary($count == 1 ? translate_inline("1 creature matches.") : sprintf_translate("%s creatures match.", $count)));
+	} else {
+		$caption = sprintf_translate("Creatures of level %s, by name", $level);
+		rawoutput(resurrection_admin_summary($count == 1 ? sprintf_translate("1 creature at level %s.", $level) : sprintf_translate("%s creatures at level %s.", $count, $level)));
+	}
+	rawoutput(resurrection_admin_table_open($caption, [$idhead, $name, $lev, $weapon, $winmsg, $diemsg, $author, $actions]));
 	addnav("","creatures.php");
+	if ($count === 0) rawoutput(resurrection_admin_empty($q !== '' ? translate_inline("No creature matches.") : translate_inline("No creature at this level."), 8));
 	foreach ($rows as $i=>$row){
 		$cid = (int)$row['creatureid'];
 		$clevel = (int)$row['creaturelevel'];
-		rawoutput("<tr class='".($i%2==0?"trdark":"trlight")."'>", true);
-		// The Edit link and the Del button are tap targets on a phone (rz-tap-phone, Phase 6 task 18 and its fix, N3).
-		rawoutput("<td>[ <a class='rz-tap-phone' href='creatures.php?op=edit&creatureid=$cid'>");
-		output_notl("%s", $edit);
-		rawoutput("</a> | " . resurrection_content_delete_form("creatures.php?op=del&creatureid=$cid&level=$clevel", "creature-del-$cid", resurrection_content_context('del', $row), $del, $confirm, true) . " ]</td><td>");
-		addnav("","creatures.php?op=edit&creatureid=$cid");
+		rawoutput(resurrection_admin_row($i) . resurrection_admin_cell($idhead));
 		output_notl("%s", $row['creatureid']);
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($name, 'rz-cell-wrap'));
 		output_notl("%s", $row['creaturename']);
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($lev));
 		output_notl("%s", $row['creaturelevel']);
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($weapon, 'rz-cell-wrap'));
 		output_notl("%s", $row['creatureweapon']);
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($winmsg));
 		output_notl("%s", $row['creaturewin']);
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($diemsg));
 		output_notl("%s", $row['creaturelose']);
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($author, 'rz-cell-wrap'));
 		output_notl("%s", $row['createdby']);
-		rawoutput("</td></tr>");
+		rawoutput("</td>");
+		// Edit, and Delete: the same protected POST, bound to the creature as listed; it asks first.
+		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "creatures.php?op=edit&creatureid=$cid")
+			. resurrection_admin_post($del, "creatures.php?op=del&creatureid=$cid&level=$clevel", resurrection_action_fields("creature-del-$cid", resurrection_content_context('del', $row)), $confirm)
+			. resurrection_admin_actions_close() . "</tr>");
 	}
-	rawoutput("</table>");
+	rawoutput(resurrection_admin_table_close());
 }else{
 	require_once("lib/showform.php");
 	if ($op=="edit" && $id){

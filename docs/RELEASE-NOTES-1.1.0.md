@@ -15,6 +15,42 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 
 ## What changed since 1.0.0
 
+### The World pages: creatures, equipment, mounts and the other editors (maintenance task 16)
+
+- **Every World list is a table you can read on a phone,** as the players' pages became in task 15: Creatures,
+  Masters, Weapons, Armor, Mounts, Companions, Titles, Taunts, Dag's bounty lists and the Drink Editor. Each has a
+  caption saying what it holds and in what order, named columns, and one Actions column of named buttons (Edit,
+  Delete, Activate, Deactivate, Give, Take, Close) in place of bracketed links. Every Delete asks first. Each page's
+  title is its name in the staff navigation.
+- **Creatures' levels and the weapon and armor dragon kills are one filter on the page,** each choice naming how many
+  rows it holds, in place of a column of links in the navigation. Their old addresses still work. The creature search
+  says what it searches.
+- **The Masters and Taunts help names the pronoun codes the right way round:** `%s` gives him or her, `%o` gives he or
+  she, as the game has always substituted them; 1.1.2's help had the two names swapped. The codes, and every taunt and
+  speech already written, are unchanged.
+- **The mount and companion editors offer only places this game has** for Availability: the village and everywhere. The
+  Human and Dwarf race modules offered their villages, Romar and Qexelcrag, which only the Cities module (not part of
+  this game) makes places, so a mount or companion placed there could be found nowhere. One already stored at such a
+  place says "Available nowhere", naming the place, in the editor and the list, and keeps it until you choose another.
+- **The mount form is grouped under headings,** and "Player is invulnerable" is a Yes or No choice in place of a 1 or 0
+  to type; saving without a change stores exactly what was stored. The companion form is grouped the same way.
+- **The mount list names each mount's owners,** the first five, each a link to the account, and how many more.
+- **A mount or companion in use says "Deactivate first to delete"** where its Delete would be.
+- **The Drink Editor says "Hard alcohol"** (it said "Hard Alchohol?"), and deleting a drink asks first again.
+- **Nasty words** keeps both lists closed until you open one, each naming how many words it holds, and has a Find that
+  shows only the words holding what you type; both work without JavaScript. Its note names the setting that turns the
+  filter on, as Settings names it, with a link to it.
+- **Moderation:** Delete checked and ban is refused when its reason box is emptied (nothing is deleted and nobody is
+  banned). A place's own page shows 25 comments a page, as the overview. Each comment names its place as the game
+  does ("Dark Horse Tavern"), not by its internal key ("darkhorse"). The buttons are "Delete checked comments" and, in
+  the audit, "Restore".
+- **Plainer names:** an account's third button is "Allow sign-in without confirmation" (it was "Mark Email As Valid":
+  it lets the player sign in without confirming the address, and does not mark it confirmed); Add a ban says when an
+  account has no browser ID, and heads the IP list "Accounts with a similar IP address"; the Message of the day window
+  is titled so, with "Add a message" and "Add a poll" buttons; Staff home says "Marked In progress."
+- **What stays the same:** every address, action, form field and token, and who may open each page. Nothing in the
+  database changes.
+
 ### Accounts, bans, petitions and moderation (maintenance task 15)
 
 - **Every list is a table you can read on a phone.** Accounts, Bans, Petitions and the moderation audit each have a
@@ -24,8 +60,8 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 - **Accounts opens on every account, most recently on first,** 50 to a page, in place of the first 100 by account ID.
   A search pages through every match, in place of "Too many results found". The search box is on the list only; an
   account's other pages link back to it. A sort keeps the search and the page.
-- **An account's page explains its buttons:** Grant New Day, Fix Broken Navs and Mark Email As Valid each have a line
-  saying what they do, and Mark Email As Valid asks first. Last Page Viewed shows only when there is a page.
+- **An account's page explains its buttons:** Grant New Day, Fix Broken Navs and Mark Email As Valid (since maintenance
+  task 16, Allow sign-in without confirmation) each have a line saying what they do, and the third asks first. Last Page Viewed shows only when there is a page.
 - **The flags are named by what they open,** in the staff navigation's groups. Two flags that open nothing leave the
   tab, Edit Riddles and See PHP Notices, as Manage Payment Log and View source code did before 1.0.0 (Edit Items, which
   opens only a loot editor that does not ship, was never on it). A save never changes a flag the page does not offer, and who may grant a flag is unchanged: a flag you hold,
@@ -322,6 +358,11 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 - **The staff flags have new names** on an account's Superuser Flags tab (Accounts), each saying what it opens, and two
   more flags that open nothing are no longer offered; every account keeps the flags it holds. Nothing in the database changes
   for the players' pages (maintenance task 15), and no upgrade step runs for them.
+- **The Human and Dwarf race modules no longer offer their villages** to the mount and companion editors unless the
+  Cities module is active (it is not part of this game), as their other village hooks already did. A mount or companion
+  already stored at one of those places keeps it; the editors say it is available nowhere. Nothing in the database
+  changes for the World pages (maintenance task 16), and no upgrade step runs for them. A third-party module that adds
+  places through the `stablelocs` or `camplocs` hooks is offered as before (the module author guide, section 2).
 - **Staff home's Daily maintenance tile** says "Late" when the last maintenance run is more than a game day and an hour
   old (seven hours with the default four game days a day). A schedule every 15 minutes, as the host guide asks, or
   even every hour, never gets there. Nothing in the database changes for Staff home, and no upgrade step runs for it.
@@ -390,7 +431,8 @@ New in this release:
 In the staff pages, found by the admin area survey (maintenance task 8a, `docs/MAINT8A-20261201.md`), each placed in a
 step of the admin area overhaul:
 
-- **The companion and mount editors offer villages that only the excluded Cities module provides.** The content
-  editors step.
-- **Some one-way staff actions ask for no confirmation:** deleting a drink and deactivating a module. Each in its own
-  step (maintenance task 15 made lifting a ban and closing a petition ask first).
+- **Deactivating a module asks for no confirmation.** Its own step (maintenance task 15 made lifting a ban and
+  closing a petition ask first, and task 16 deleting a drink).
+- **The Dwarf race module's companion, the Grizzly Bear, is stored at the module's village, Qexelcrag,** as 1.1.2's
+  module stored it, and without the Cities module that is no place, so no camp offers it. Since maintenance task 16 the
+  companion editor says it is available nowhere; choose a place there to offer it. No row is changed for you.

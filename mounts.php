@@ -119,39 +119,41 @@ if ($op==""){
 	while ($row = db_fetch_assoc($result)){
 		$mounts[$row['hashorse']] = $row['c'];
 	}
-	// The owner count's link loads the owners' names into its cell (assets/ui/behaviors.js, Phase 6 task 3). 1.1.2's
-	// inline getUserInfo() used XMLDocument.load(), which no current browser has, so the click opened the raw XML in
-	// a new window instead; it now does what the ban list's lookup does.
-
+	// Maintenance task 16: a staff list (lib/admin_table.php), one group a category, its actions named in one column.
+	// The Owners column names the owners (the first five by login, then how many more), each linked to its account for
+	// staff who may open Accounts, as the bans' Affects does. 1.1.2's count link, which loaded the names from the xml
+	// address, is gone; that address still answers (each row registers it, as the link did).
+	require_once("lib/admin_table.php");
 	$sql = "SELECT * FROM " . db_prefix("mounts") . " ORDER BY mountcategory, mountcostgems, mountcostgold";
-	$ops = translate_inline("Ops");
 	$name = translate_inline("Name");
 	$cost = translate_inline("Cost");
 	$feat = translate_inline("Features");
 	$owners = translate_inline("Owners");
+	$actions = translate_inline("Actions");
 
 	$edit = translate_inline("Edit");
 	$give = translate_inline("Give");
-	$del = translate_inline("Del");
+	$del = translate_inline("Delete");
 	$deac = translate_inline("Deactivate");
 	$act = translate_inline("Activate");
+	$first = translate_inline("Deactivate first to delete");
 
 	$conf = translate_inline("There are %s user(s) who own this mount, are you sure you wish to delete it?");
+	$linked = ($session['user']['superuser'] & SU_EDIT_USERS) == SU_EDIT_USERS;
 
-	rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid").">");
-	rawoutput("<tr class='trhead'><td nowrap>$ops</td><td>$name</td><td>$cost</td><td>$feat</td><td nowrap>$owners</td></tr>");
+	rawoutput(resurrection_admin_table_open(translate_inline("Mounts by category, cheapest first"), [$name, $cost, $feat, $owners, $actions]));
 	$result = db_query($sql);
-	$cat = "";
+	$cat = null;
 	$count=0;
 
 	$number=db_num_rows($result);
+	if ($number == 0) rawoutput(resurrection_admin_empty(translate_inline("No mount."), 5));
+	$locs = resurrection_object_locations("stablelocs");
 	for ($i=0;$i<$number;$i++){
 		$row = db_fetch_assoc($result);
 		$mid = (int)$row['mountid'];
-		if ($cat!=$row['mountcategory']){
-			rawoutput("<tr class='trlight'><td colspan='5'>");
-			output("Category: %s", $row['mountcategory']);
-			rawoutput("</td></tr>");
+		if ($cat!==$row['mountcategory']){
+			rawoutput(resurrection_admin_group(sprintf_translate("Category: %s", full_sanitize((string)$row['mountcategory'])), 5));
 			$cat = $row['mountcategory'];
 			$count=0;
 		}
@@ -160,27 +162,14 @@ if ($op==""){
 		} else {
 			$mounts[$row['mountid']] = 0;
 		}
-		// The 1.1.2 links, as protected forms bound to the mount as listed (and, for Del, its owner count).
-		rawoutput("<tr class='".($count%2?"trlight":"trdark")."'>");
-		rawoutput("<td nowrap>[ <a href='mounts.php?op=edit&id=$mid'>$edit</a> |");
-		addnav("","mounts.php?op=edit&id=$mid");
-		rawoutput(resurrection_content_button_form("mounts.php?op=give&id=$mid", "mount-give-$mid", resurrection_object_action_context('give', $row, resurrection_mount_give_state()), $give) . " |");
-		if ($row['mountactive']){
-			rawoutput("$del |");
-		}else{
-			$mconf = sprintf($conf, $mounts[$row['mountid']]);
-			rawoutput(resurrection_content_delete_form("mounts.php?op=del&id=$mid", "mount-del-$mid", resurrection_object_action_context('del', $row, ['owners'=>$mounts[$row['mountid']]]), $del, $mconf) . " |");
-		}
-		if ($row['mountactive']) {
-			rawoutput(resurrection_content_button_form("mounts.php?op=deactivate&id=$mid", "mount-deactivate-$mid", resurrection_object_action_context('deactivate', $row), $deac) . " ]</td>");
-		}else{
-			rawoutput(resurrection_content_button_form("mounts.php?op=activate&id=$mid", "mount-activate-$mid", resurrection_object_action_context('activate', $row), $act) . " ]</td>");
-		}
-		rawoutput("<td>");
+		rawoutput(resurrection_admin_row($count) . resurrection_admin_cell($name, 'rz-cell-wrap'));
 		output_notl("`&%s`0", $row['mountname']);
-		rawoutput("</td><td>");
+		// Maintenance task 16: a stored place the game lacks is named under the name, as the form shows it.
+		$nowhere = resurrection_object_location_nowhere($locs, (string)$row['mountlocation']);
+		if ($nowhere !== '') rawoutput("<span class='rz-cell-note'>" . resurrection_admin_text($nowhere) . "</span>");
+		rawoutput("</td>" . resurrection_admin_cell($cost));
 		output("`%%s gems`0, `^%s gold`0",$row['mountcostgems'], $row['mountcostgold']);
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($feat));
 		$features = array("FF"=>$row['mountforestfights']);
 		$args = array("id"=>$row['mountid'],"features"=>&$features);
 		$args = modulehook("mountfeatures", $args);
@@ -192,16 +181,46 @@ if ($op==""){
 			output_notl("%s: %s%s", $fname,  $fval, ($mcount==$max?"":", "));
 			$mcount++;
 		}
-		rawoutput("</td><td nowrap>");
-		$file = "mounts.php?op=xml&id=".$mid;
-		rawoutput("<div id='mountusers$i'><a href='$file' target='_blank' data-rz-userinfo='mountusers$i'>");
- 		output_notl("`#%s`0", $mounts[$row['mountid']]);
-		addnav("", $file);
-		rawoutput("</a></div>");
-		rawoutput("</td></tr>");
+		rawoutput("</td>" . resurrection_admin_cell($owners));
+		addnav("", "mounts.php?op=xml&id=".$mid);
+		$named = resurrection_mount_owner_names($mid);
+		if ($mounts[$row['mountid']] === 0) {
+			output("No owner");
+		} else {
+			rawoutput("<ul class='rz-affects'>");
+			foreach ($named as $owner) {
+				$link = "user.php?op=edit&userid=" . (int)$owner['acctid'];
+				rawoutput("<li>");
+				if ($linked) {
+					addnav("", $link);
+					rawoutput("<a href='$link'>");
+				}
+				output_notl("`&%s`0", $owner['name']);
+				if ($linked) rawoutput("</a>");
+				rawoutput("</li>");
+			}
+			rawoutput("</ul>");
+			if ($mounts[$row['mountid']] > count($named)) {
+				output("and %s more", $mounts[$row['mountid']] - count($named));
+			}
+		}
+		rawoutput("</td>");
+		// The 1.1.2 links, as protected forms bound to the mount as listed (and, for Delete, its owner count). Delete asks
+		// first; an active mount says in its row that it must be deactivated first.
+		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "mounts.php?op=edit&id=$mid")
+			. resurrection_admin_post($give, "mounts.php?op=give&id=$mid", resurrection_action_fields("mount-give-$mid", resurrection_object_action_context('give', $row, resurrection_mount_give_state()))));
+		if ($row['mountactive']) {
+			rawoutput(resurrection_admin_post($deac, "mounts.php?op=deactivate&id=$mid", resurrection_action_fields("mount-deactivate-$mid", resurrection_object_action_context('deactivate', $row)))
+				. resurrection_admin_note($first));
+		} else {
+			rawoutput(resurrection_admin_post($act, "mounts.php?op=activate&id=$mid", resurrection_action_fields("mount-activate-$mid", resurrection_object_action_context('activate', $row)))
+				. resurrection_admin_post($del, "mounts.php?op=del&id=$mid", resurrection_action_fields("mount-del-$mid", resurrection_object_action_context('del', $row, ['owners'=>$mounts[$row['mountid']]])),
+					sprintf($conf, $mounts[$row['mountid']])));
+		}
+		rawoutput(resurrection_admin_actions_close() . "</tr>");
 		$count++;
 	}
-	rawoutput("</table>");
+	rawoutput(resurrection_admin_table_close());
 	output("`nIf you wish to delete a mount, you have to deactivate it first.");
 	output("If there are any owners of the mount when it is deleted, they will no longer have a mount, but they will get a FULL refund of the price of the mount at the time of deletion.");
 }elseif ($op=="add"){
@@ -294,179 +313,99 @@ function mountform($mount, $context){
 
 	rawoutput(resurrection_content_form("mounts.php?op=save&id={$mount['mountid']}", "mount-edit-".(int)$mount['mountid'], $context));
 	rawoutput("<input type='hidden' name='mount[mountactive]' value=\"".(int)$mount['mountactive']."\">");
-	// A label-and-field table: on a phone each label sits above its field (Phase 6 task 9).
-	rawoutput("<table class='rz-stack'>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-mountname');
-	output("Mount Name:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[mountname]'".resurrection_control_id('mount-mountname')." value=\"".htmlentities($mount['mountname'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-mountdesc');
-	output("Mount Description:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[mountdesc]'".resurrection_control_id('mount-mountdesc')." value=\"".htmlentities($mount['mountdesc'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-mountcategory');
-	output("Mount Category:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[mountcategory]'".resurrection_control_id('mount-mountcategory')." value=\"".htmlentities($mount['mountcategory'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-mountlocation');
-	output("Mount Availability:");
-	resurrection_label_close();
-	rawoutput("</td><td nowrap>");
-	// Run a modulehook to find out where stables are located.  By default
-	// they are located in 'Degolburg' (ie, getgamesetting('villagename'));
-	// Some later module can remove them however.
+	// Maintenance task 16: the long form in groups under headings (the mount; costs; the day; the buff and its
+	// messages; the buff's effects), each a label-and-field table (on a phone each label sits above its field, Phase 6
+	// task 9). The same fields, names and save; "Player is invulnerable" is a Yes or No choice in place of a number to type.
+	$charset = getsetting("charset", "ISO-8859-1");
+	$group = static function (string $heading, string $id): void {
+		rawoutput("<h3 class='rz-form-group' id='" . $id . "'>");
+		output_notl("%s", translate_inline($heading));
+		rawoutput("</h3><table class='rz-stack'>");
+	};
+	$field = static function (string $label, string $id, string $control, string $after = '') : void {
+		rawoutput("<tr><td nowrap>");
+		resurrection_label_open($id);
+		output($label);
+		resurrection_label_close();
+		rawoutput("</td><td>" . $control);
+		if ($after !== '') output($after);
+		rawoutput("</td></tr>");
+	};
+	// A text field's row: its label and its box under one id ("mount-<key>", "mount-mountbuff-<key>").
+	$text = static function (string $label, string $key, $value, string $size = '', string $after = '') use ($charset): void {
+		rawoutput("<tr><td nowrap>");
+		resurrection_label_open("mount-$key");
+		output($label);
+		resurrection_label_close();
+		rawoutput("</td><td><input name='mount[$key]'".resurrection_control_id("mount-$key")." value=\"".htmlentities((string)$value, ENT_COMPAT, $charset)."\"" . ($size !== '' ? sprintf(" size='%s'", $size) : '') . ">");
+		if ($after !== '') output($after);
+		rawoutput("</td></tr>");
+	};
+	$buff = static function (string $label, string $key, $value, string $after = '') use ($charset): void {
+		rawoutput("<tr><td nowrap>");
+		resurrection_label_open("mount-mountbuff-$key");
+		output($label);
+		resurrection_label_close();
+		rawoutput("</td><td><input name='mount[mountbuff][$key]'".resurrection_control_id("mount-mountbuff-$key")." value=\"".htmlentities((string)$value, ENT_COMPAT, $charset)."\" size='50'>");
+		if ($after !== '') output($after);
+		rawoutput("</td></tr>");
+	};
+
+	$group("The mount", 'mount-group-mount');
+	$text("Mount Name:", 'mountname', $mount['mountname']);
+	$text("Mount Description:", 'mountdesc', $mount['mountdesc']);
+	$text("Mount Category:", 'mountcategory', $mount['mountcategory']);
+	// Where the stables offer it: the village, the places modules add through stablelocs, or everywhere
+	// (lib/mount_companion_editor.php). A stored place the game lacks shows as available nowhere, named.
 	$locs = resurrection_object_locations("stablelocs");
-	rawoutput("<select name='mount[mountlocation]'".resurrection_control_id('mount-mountlocation').">");
-	foreach($locs as $loc=>$name) {
-		rawoutput("<option value='".htmlspecialchars((string)$loc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."'".($mount['mountlocation']==$loc?" selected":"").">".htmlspecialchars((string)$name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</option>");
-	}
-	rawoutput("</select></td></tr>");
+	$field("Mount Availability:", 'mount-mountlocation', resurrection_object_location_select('mount[mountlocation]', 'mount-mountlocation', $locs, (string)$mount['mountlocation']));
+	rawoutput("</table>");
 
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-mountdkcost');
-	output("Mount Cost (DKs):");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[mountdkcost]'".resurrection_control_id('mount-mountdkcost')." value=\"".htmlentities((int)$mount['mountdkcost'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-mountcostgems');
-	output("Mount Cost (Gems):");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[mountcostgems]'".resurrection_control_id('mount-mountcostgems')." value=\"".htmlentities((int)$mount['mountcostgems'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-mountcostgold');
-	output("Mount Cost (Gold):");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[mountcostgold]'".resurrection_control_id('mount-mountcostgold')." value=\"".htmlentities((int)$mount['mountcostgold'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-mountfeedcost');
-	output("Mount Feed Cost`n(Gold per level):");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[mountfeedcost]'".resurrection_control_id('mount-mountfeedcost')." value=\"".htmlentities((int)$mount['mountfeedcost'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-mountforestfights');
-	output("Delta Forest Fights:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[mountforestfights]'".resurrection_control_id('mount-mountforestfights')." value=\"".htmlentities((int)$mount['mountforestfights'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='5'></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	output("`bMount Messages:`b");
-	rawoutput("</td><td></td></tr><tr><td nowrap>");
-	resurrection_label_open('mount-newday');
-	output("New Day:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[newday]'".resurrection_control_id('mount-newday')." value=\"".htmlentities($mount['newday'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='40'></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-recharge');
-	output("Full Recharge:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[recharge]'".resurrection_control_id('mount-recharge')." value=\"".htmlentities($mount['recharge'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='40'></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('mount-partrecharge');
-	output("Partial Recharge:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='mount[partrecharge]'".resurrection_control_id('mount-partrecharge')." value=\"".htmlentities($mount['partrecharge'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='40'></td></tr>");
-	rawoutput("<tr><td valign='top' nowrap>");
-	output("Mount Buff:");
-	rawoutput("</td><td>");
-	resurrection_label_open('mount-mountbuff-name');
-	output("Buff name:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][name]'".resurrection_control_id('mount-mountbuff-name')." value=\"".htmlentities($mount['mountbuff']['name'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	output("`bBuff Messages:`b`n");
-	resurrection_label_open('mount-mountbuff-roundmsg');
-	output("Each round:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][roundmsg]'".resurrection_control_id('mount-mountbuff-roundmsg')." value=\"".htmlentities($mount['mountbuff']['roundmsg'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	resurrection_label_open('mount-mountbuff-wearoff');
-	output("Wear off:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][wearoff]'".resurrection_control_id('mount-mountbuff-wearoff')." value=\"".htmlentities($mount['mountbuff']['wearoff'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	resurrection_label_open('mount-mountbuff-effectmsg');
-	output("Effect:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][effectmsg]'".resurrection_control_id('mount-mountbuff-effectmsg')." value=\"".htmlentities($mount['mountbuff']['effectmsg'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	resurrection_label_open('mount-mountbuff-effectnodmgmsg');
-	output("Effect No Damage:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][effectnodmgmsg]'".resurrection_control_id('mount-mountbuff-effectnodmgmsg')." value=\"".htmlentities($mount['mountbuff']['effectnodmgmsg'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	resurrection_label_open('mount-mountbuff-effectfailmsg');
-	output("Effect Fail:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][effectfailmsg]'".resurrection_control_id('mount-mountbuff-effectfailmsg')." value=\"".htmlentities($mount['mountbuff']['effectfailmsg'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	output("(message replacements: {badguy}, {goodguy}, {weapon}, {armor}, {creatureweapon}, and where applicable {damage}.)`n");
-	output("`n`bEffects:`b`n");
-	resurrection_label_open('mount-mountbuff-rounds');
-	output("Rounds to last (from new day):");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][rounds]'".resurrection_control_id('mount-mountbuff-rounds')." value=\"".htmlentities((int)$mount['mountbuff']['rounds'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	resurrection_label_open('mount-mountbuff-atkmod');
-	output("Player Atk mod:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][atkmod]'".resurrection_control_id('mount-mountbuff-atkmod')." value=\"".htmlentities($mount['mountbuff']['atkmod'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'>");
-	output("(multiplier)`n");
-	resurrection_label_open('mount-mountbuff-defmod');
-	output("Player Def mod:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][defmod]'".resurrection_control_id('mount-mountbuff-defmod')." value=\"".htmlentities($mount['mountbuff']['defmod'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'>");
-	output("(multiplier)`n");
-	resurrection_label_open('mount-mountbuff-invulnerable');
-	output("Player is invulnerable (1 = yes, 0 = no):");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][invulnerable]'".resurrection_control_id('mount-mountbuff-invulnerable')." value=\"".htmlentities($mount['mountbuff']['invulnerable'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size=50><br/>");
-	resurrection_label_open('mount-mountbuff-regen');
-	output("Regen:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][regen]'".resurrection_control_id('mount-mountbuff-regen')." value=\"".htmlentities($mount['mountbuff']['regen'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	resurrection_label_open('mount-mountbuff-minioncount');
-	output("Minion Count:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][minioncount]'".resurrection_control_id('mount-mountbuff-minioncount')." value=\"".htmlentities($mount['mountbuff']['minioncount'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
+	$group("Costs", 'mount-group-costs');
+	$text("Mount Cost (DKs):", 'mountdkcost', (int)$mount['mountdkcost']);
+	$text("Mount Cost (Gems):", 'mountcostgems', (int)$mount['mountcostgems']);
+	$text("Mount Cost (Gold):", 'mountcostgold', (int)$mount['mountcostgold']);
+	$text("Mount Feed Cost`n(Gold per level):", 'mountfeedcost', (int)$mount['mountfeedcost']);
+	rawoutput("</table>");
 
-	resurrection_label_open('mount-mountbuff-minbadguydamage');
-	output("Min Badguy Damage:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][minbadguydamage]'".resurrection_control_id('mount-mountbuff-minbadguydamage')." value=\"".htmlentities($mount['mountbuff']['minbadguydamage'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	resurrection_label_open('mount-mountbuff-maxbadguydamage');
-	output("Max Badguy Damage:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][maxbadguydamage]'".resurrection_control_id('mount-mountbuff-maxbadguydamage')." value=\"".htmlentities($mount['mountbuff']['maxbadguydamage'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	resurrection_label_open('mount-mountbuff-mingoodguydamage');
-	output("Min Goodguy Damage:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][mingoodguydamage]'".resurrection_control_id('mount-mountbuff-mingoodguydamage')." value=\"".htmlentities($mount['mountbuff']['mingoodguydamage'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
-	resurrection_label_open('mount-mountbuff-maxgoodguydamage');
-	output("Max Goodguy Damage:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][maxgoodguydamage]'".resurrection_control_id('mount-mountbuff-maxgoodguydamage')." value=\"".htmlentities($mount['mountbuff']['maxgoodguydamage'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'><br/>");
+	$group("Each new day", 'mount-group-day');
+	$text("Delta Forest Fights:", 'mountforestfights', (int)$mount['mountforestfights'], '5');
+	$text("New Day:", 'newday', $mount['newday'], '40');
+	$text("Full Recharge:", 'recharge', $mount['recharge'], '40');
+	$text("Partial Recharge:", 'partrecharge', $mount['partrecharge'], '40');
+	rawoutput("</table>");
 
-	resurrection_label_open('mount-mountbuff-lifetap');
-	output("Lifetap:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][lifetap]'".resurrection_control_id('mount-mountbuff-lifetap')." value=\"".htmlentities($mount['mountbuff']['lifetap'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'>");
-	output("(multiplier)`n");
-	resurrection_label_open('mount-mountbuff-damageshield');
-	output("Damage shield:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][damageshield]'".resurrection_control_id('mount-mountbuff-damageshield')." value=\"".htmlentities($mount['mountbuff']['damageshield'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'>");
-	output("(multiplier)`n");
-	resurrection_label_open('mount-mountbuff-badguydmgmod');
-	output("Badguy Damage mod:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][badguydmgmod]'".resurrection_control_id('mount-mountbuff-badguydmgmod')." value=\"".htmlentities($mount['mountbuff']['badguydmgmod'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'>");
-	output("(multiplier)`n");
-	resurrection_label_open('mount-mountbuff-badguyatkmod');
-	output("Badguy Atk mod:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][badguyatkmod]'".resurrection_control_id('mount-mountbuff-badguyatkmod')." value=\"".htmlentities($mount['mountbuff']['badguyatkmod'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'>");
-	output("(multiplier)`n");
-	resurrection_label_open('mount-mountbuff-badguydefmod');
-	output("Badguy Def mod:");
-	resurrection_label_close();
-	rawoutput("<input name='mount[mountbuff][badguydefmod]'".resurrection_control_id('mount-mountbuff-badguydefmod')." value=\"".htmlentities($mount['mountbuff']['badguydefmod'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='50'>");
-	output("(multiplier)`n");
+	$group("The buff in fights", 'mount-group-buff');
+	$buff("Buff name:", 'name', $mount['mountbuff']['name']);
+	$buff("Rounds to last (from new day):", 'rounds', (int)$mount['mountbuff']['rounds']);
+	$buff("Each round:", 'roundmsg', $mount['mountbuff']['roundmsg']);
+	$buff("Wear off:", 'wearoff', $mount['mountbuff']['wearoff']);
+	$buff("Effect:", 'effectmsg', $mount['mountbuff']['effectmsg']);
+	$buff("Effect No Damage:", 'effectnodmgmsg', $mount['mountbuff']['effectnodmgmsg']);
+	$buff("Effect Fail:", 'effectfailmsg', $mount['mountbuff']['effectfailmsg']);
+	rawoutput("</table>");
+	rawoutput("<p class='rz-form-note'>");
+	output("(message replacements: {badguy}, {goodguy}, {weapon}, {armor}, {creatureweapon}, and where applicable {damage}.)");
+	rawoutput("</p>");
+
+	$group("The buff's effects", 'mount-group-effects');
+	$buff("Player Atk mod:", 'atkmod', $mount['mountbuff']['atkmod'], "(multiplier)");
+	$buff("Player Def mod:", 'defmod', $mount['mountbuff']['defmod'], "(multiplier)");
+	$field("Player is invulnerable:", 'mount-mountbuff-invulnerable', resurrection_mount_yes_no('mount[mountbuff][invulnerable]', 'mount-mountbuff-invulnerable', (string)$mount['mountbuff']['invulnerable']));
+	$buff("Regen:", 'regen', $mount['mountbuff']['regen']);
+	$buff("Minion Count:", 'minioncount', $mount['mountbuff']['minioncount']);
+	$buff("Min Badguy Damage:", 'minbadguydamage', $mount['mountbuff']['minbadguydamage']);
+	$buff("Max Badguy Damage:", 'maxbadguydamage', $mount['mountbuff']['maxbadguydamage']);
+	$buff("Min Goodguy Damage:", 'mingoodguydamage', $mount['mountbuff']['mingoodguydamage']);
+	$buff("Max Goodguy Damage:", 'maxgoodguydamage', $mount['mountbuff']['maxgoodguydamage']);
+	$buff("Lifetap:", 'lifetap', $mount['mountbuff']['lifetap'], "(multiplier)");
+	$buff("Damage shield:", 'damageshield', $mount['mountbuff']['damageshield'], "(multiplier)");
+	$buff("Badguy Damage mod:", 'badguydmgmod', $mount['mountbuff']['badguydmgmod'], "(multiplier)");
+	$buff("Badguy Atk mod:", 'badguyatkmod', $mount['mountbuff']['badguyatkmod'], "(multiplier)");
+	$buff("Badguy Def mod:", 'badguydefmod', $mount['mountbuff']['badguydefmod'], "(multiplier)");
+	rawoutput("</table>");
+
+	rawoutput("<div class='rz-form-note'>");
 	output("`bOn Dynamic Buffs`b`n");
 	output("`@In the above, for most fields, you can choose to enter valid PHP code, substituting <fieldname> for fields in the user's account table.`n");
 	output("Examples of code you might enter:`n");
@@ -485,7 +424,7 @@ function mountform($mount, $context){
 	output("You can also use module preferences by using <modulename|preference> (for instance '<specialtymystic|uses>' or '<drinks|drunkeness>'`n`n");
 	output("`@Finally, starting a field with 'debug:' will enable debug output for that field to help you locate errors in your implementation.");
 	output("While testing new buffs, you should be sure to debug fields before you release them on the world, as the PHP script will otherwise throw errors to the user if you have any, and this can break the site at various spots (as in places that redirects should happen).");
-	rawoutput("</td></tr></table>");
+	rawoutput("</div>");
 	$save = translate_inline("Save");
 	rawoutput("<input type='submit' class='button' value='$save'></form>");
 }

@@ -206,7 +206,7 @@ Local verification, proportionate to the change:
 - Historical verifier and project validator
 - Repository hygiene and whitespace
 
-Local shard runs: run locally only the shards that contain new or changed tests, through `scripts/tooling-shards.py`. Run all five only when a shared helper changes (intent, CSRF, player mutation, systemmail, combat, the shard runner itself). CI runs the full suite on every leg, and CI is the acceptance.
+Local shard runs, through `scripts/tooling-shards.py` (Jim's decision of 2026-12-03, under "Local toolchain notes"): all five shards on PHP 8.4 with MariaDB 10.11; on the other two legs only the task's new and changed tests. CI runs the full suite on every leg, and CI is the acceptance.
 
 ## CI
 
@@ -257,15 +257,17 @@ Recompute only if serialized-state source changes. Never change counts by assump
 - Local MariaDB 10.11 works as a disposable test database, and since maintenance task 10 it is a CI leg (the official `mariadb:10.11` image). Supporting evidence only.
 - PHPUnit expects an empty database, as in CI. Recreate the disposable DB before a full PHPUnit run.
 - Whenever a task adds or changes tests, PHPUnit must pass locally on both supported PHP versions, 8.4 and 8.5, before publishing (install the 8.4 build beside 8.5 and run `php8.4 vendor/bin/phpunit`). Task 10's tests passed on 8.5 and failed on 8.4 in CI: they used `Dom\ParentNode::$children`, which exists only from PHP 8.5.
-- Every new or changed tooling (shard) test also runs locally on every CI leg before a push, not only PHPUnit: PHP 8.4
-  with MariaDB 11.4, PHP 8.5 with MySQL 8.4, and PHP 8.4 with MariaDB 10.11 (Phase 6 task 13a's fix: a test that
-  passed on 8.5 failed on 8.4 in CI, where PHP 8.4's `mail()` prints no warning; the third leg since maintenance task
-  10). For each leg, put a folder first on `PATH` whose `php` is that
-  version (the tests start `php` from `PATH`), start a fresh database of that leg's server, install it with
-  `vendor/bin/phpunit tests/unit/FreshInstallTest.php`, then run the shard that holds the test:
-  `PATH=<folder whose php is 8.4>:$PATH RESURRECTION_TEST_DB_HOST=<MariaDB 11.4 host:port> RESURRECTION_REQUIRE_PHP=1 python3 scripts/tooling-shards.py --shards 5 --shard N`,
-  and the same with PHP 8.5 and MySQL 8.4, and with PHP 8.4 and MariaDB 10.11. Run all five shards on every leg when the
-  change touches a shared helper.
+- Local runs before a push (Jim's decision of 2026-12-03, made during maintenance task 15; it replaces the rule that
+  asked for every leg in full):
+  - Run the full suite, all five shards, on PHP 8.4 with MariaDB 10.11, the stack Jim's server runs.
+  - On PHP 8.4 with MariaDB 11.4 and on PHP 8.5 with MySQL 8.4, run only the task's new and changed tests.
+  - Always run PHPUnit on PHP 8.4 and 8.5, the release upgrade check (both modes) and the Baseline-style run.
+  - CI runs the full suite on all three legs and is the acceptance.
+  For each leg, put a folder first on `PATH` whose `php` is that version (the tests start `php` from `PATH`; Phase 6
+  task 13a's fix: a test that passed on 8.5 failed on 8.4 in CI, where PHP 8.4's `mail()` prints no warning), start a
+  fresh database of that leg's server, install it with `vendor/bin/phpunit tests/unit/FreshInstallTest.php`, then run
+  the shards or the tests:
+  `PATH=<folder whose php is 8.4>:$PATH RESURRECTION_TEST_DB_HOST=<MariaDB 10.11 host:port> RESURRECTION_REQUIRE_PHP=1 python3 scripts/tooling-shards.py --shards 5 --shard N`.
 - PHPUnit needs `sendmail_path=/bin/false` locally too, and it can only be set at startup: put it in an ini file in a
   folder named by `PHP_INI_SCAN_DIR` (for example `PHP_INI_SCAN_DIR=":/path/to/ini"`). `-d` does not reach the child
   processes the tests start.

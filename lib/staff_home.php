@@ -206,7 +206,7 @@ function resurrection_staff_home_queue(int $now): array {
         }
         $queue[] = ['name' => 'Petitions waiting', 'count' => $counts[0], 'href' => 'viewpetition.php',
             'detail' => $counts[0] > 0 && !empty($oldest) ? 'Unhandled; the oldest came in ' . resurrection_staff_home_duration($now - $oldest) . ' ago.' : 'Unhandled: none.'];
-        $queue[] = ['name' => 'Petitions in progress', 'count' => $counts[1], 'href' => 'viewpetition.php', 'detail' => 'Marked In-Progress.'];
+        $queue[] = ['name' => 'Petitions in progress', 'count' => $counts[1], 'href' => 'viewpetition.php', 'detail' => 'Marked In progress.'];
     }
     if (resurrection_staff_home_can(SU_EDIT_USERS)) {
         // Maintenance task 15: the Bans list's rule (lib/ban_admin.php): a ban is in force through its end date, as sign-in

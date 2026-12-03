@@ -55,48 +55,34 @@ if ($op=="save") {
 
 if ($op == ""){
 	$sql = "SELECT * FROM ".db_prefix("titles")." ORDER BY dk, titleid";
-	$result = db_query($sql);
-	if (db_num_rows($result)<1){
-		output("");
-	}else{
-		$row = db_fetch_assoc($result);
-	}
-	output("`@`c`b-=Title Editor=-`b`c");
-	$ops = translate_inline("Ops");
-	$dks = translate_inline("Dragon Kills");
-	// $ref is currently unused
-	// $reftag = translate_inline("Reference Tag");
-	$mtit = translate_inline("Male Title");
-	$ftit = translate_inline("Female Title");
+	// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column; Delete asks first.
+	// The page's title is its entry's (Titles); 1.1.2 also printed "-=Title Editor=-" over the list.
+	require_once("lib/admin_table.php");
+	$dks = translate_inline("Dragon kills");
+	$mtit = translate_inline("Male title");
+	$ftit = translate_inline("Female title");
+	$actions = translate_inline("Actions");
 	$edit = translate_inline("Edit");
 	$del = translate_inline("Delete");
 	$delconfirm = translate_inline("Are you sure you wish to delete this title?");
-	rawoutput("<table border=0 cellspacing=0 cellpadding=2 width='100%' align='center'>");
-	// reference tag is currently unused
-	// rawoutput("<tr class='trhead'><td>$ops</td><td>$dks</td><td>$reftag</td><td>$mtit</td><td>$ftit</td></tr>");
-	rawoutput("<tr class='trhead'><td>$ops</td><td>$dks</td><td>$mtit</td><td>$ftit</td></tr>");
 	$result = db_query($sql);
+	rawoutput(resurrection_admin_table_open(translate_inline("Titles, by dragon kills"), [$dks, $mtit, $ftit, $actions]));
+	if (db_num_rows($result) == 0) rawoutput(resurrection_admin_empty(translate_inline("No title."), 4));
 	$i = 0;
 	while($row = db_fetch_assoc($result)) {
 		$id = (int)$row['titleid'];
-		rawoutput("<tr class='".($i%2?"trlight":"trdark")."'>");
-		// The Edit link and the Delete button are tap targets on a phone (rz-tap-phone, Phase 6 task 18 and its fix, N3).
-		rawoutput("<td>[<a class='rz-tap-phone' href='titleedit.php?op=edit&id=$id'>$edit</a>|" .
-			resurrection_content_delete_form("titleedit.php?op=delete&id=$id", "title-del-$id", resurrection_content_context('del', $row), $del, $delconfirm, true) . "]</td>");
-		addnav("","titleedit.php?op=edit&id=$id");
-		rawoutput("<td>");
+		rawoutput(resurrection_admin_row($i) . resurrection_admin_cell($dks));
 		output_notl("`&%s`0",$row['dk']);
-		rawoutput("</td><td>");
-		// reftag is currently unused
-		// output("`^%s`0", $row['ref']);
-		// output("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($mtit, 'rz-cell-wrap'));
 		output_notl("`2%s`0",$row['male']);
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($ftit, 'rz-cell-wrap'));
 		output_notl("`6%s`0",$row['female']);
-		rawoutput("</td></tr>");
+		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "titleedit.php?op=edit&id=$id")
+			. resurrection_admin_post($del, "titleedit.php?op=delete&id=$id", resurrection_action_fields("title-del-$id", resurrection_content_context('del', $row)), $delconfirm)
+			. resurrection_admin_actions_close() . "</tr>");
 		$i++;
 	}
-	rawoutput("</table>");
+	rawoutput(resurrection_admin_table_close());
 	//modulehook("titleedit", array());
 	addnav("Functions");
 	addnav("Add a Title", "titleedit.php?op=add");

@@ -58,6 +58,53 @@ function resurrection_admin_group(string $name, int $columns): string {
     return "</tbody><tbody><tr class='rz-admin-group'><th scope='rowgroup' colspan='" . max(1, $columns) . "'>" . resurrection_admin_text($name) . "</th></tr>";
 }
 
+/**
+ * A list's filter (maintenance task 16; the bans' spans of task 15): a row of chips, each a link to an address the list
+ * always answered, the chosen one marked by aria-current. Every chip is offered to the navigation check.
+ * @param list<array{0: string, 1: string, 2: bool}> $chips [label, address, chosen], labels already translated
+ */
+function resurrection_admin_filter(string $name, string $label, array $chips): string {
+    $out = "<nav class='rz-filter' aria-label=\"" . resurrection_admin_text($name) . "\"><span class='rz-filter-label' aria-hidden='true'>"
+        . resurrection_admin_text($label) . "</span>";
+    foreach ($chips as [$text, $href, $chosen]) {
+        addnav('', $href);
+        $out .= "<a class='rz-filter-chip' href=\"" . resurrection_admin_text($href) . "\"" . ($chosen ? " aria-current='true'" : '') . ">"
+            . resurrection_admin_text($text) . "</a>";
+    }
+    return $out . "</nav>";
+}
+
+/** A link among a row's actions, offered to the navigation check. */
+function resurrection_admin_link(string $label, string $href): string {
+    addnav('', $href);
+    return "<a href=\"" . resurrection_admin_text($href) . "\">" . resurrection_admin_text($label) . "</a>";
+}
+
+/**
+ * A POST button among a row's actions: its form carries $fields (the CSRF and intent fields the page's write checks);
+ * a non-empty $confirm asks first (data-rz-confirm, assets/ui/behaviors.js). The action is offered to the navigation check.
+ */
+function resurrection_admin_post(string $label, string $url, string $fields, string $confirm = ''): string {
+    addnav('', $url);
+    return "<form method='POST' action=\"" . resurrection_admin_text($url) . "\">" . $fields . "<button type='submit'"
+        . ($confirm !== '' ? resurrection_confirm_attribute($confirm) : '') . ">" . resurrection_admin_text($label) . "</button></form>";
+}
+
+/** Why a row has no button for an action (an active mount cannot be deleted): said in the row, in words. */
+function resurrection_admin_note(string $text): string {
+    return "<span class='rz-action-note'>" . resurrection_admin_text($text) . "</span>";
+}
+
+/** An empty list's one row, in words. */
+function resurrection_admin_empty(string $text, int $columns): string {
+    return resurrection_admin_row(0) . "<td colspan='" . max(1, $columns) . "' class='rz-admin-empty'>" . resurrection_admin_text($text) . "</td></tr>";
+}
+
+/** The line over a list (.rz-admin-summary): its count in words and which rows are shown. */
+function resurrection_admin_summary(string $text): string {
+    return "<p class='rz-admin-summary'>" . resurrection_admin_text($text) . "</p>";
+}
+
 /** A list's close. */
 function resurrection_admin_table_close(): string {
     return "</tbody></table></div>";

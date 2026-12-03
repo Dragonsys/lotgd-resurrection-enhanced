@@ -418,3 +418,13 @@ candidate.** Later accepted heads `4478c06` (Modern core 38712609964) and `ef979
 BLOCKED; all 24 lifecycle PASS.** Totals are not restated here because CI job logs
 were not readable; conclusions come from the GitHub Actions run and job API. Phase
 3 INCOMPLETE; merge NO; hosting NO.
+
+## Maintenance task 16: the race modules' place hooks, 2026-12-03
+
+`racehuman` answers `stablelocs` and `racedwarf` answers `camplocs` only while the Cities module is active, as both
+already answered `validlocation` and `moderate`; without Cities (the supported scope: Cities is not imported) their
+villages are not places, and the mount and companion editors no longer offer them under Availability. The hooks each
+module registers, its settings, its onboarding and its other location semantics are unchanged, and a mount or
+companion already stored with such a place keeps it (shown in the editors as available nowhere). Record:
+`MAINT16-20261203.md`; evidence: `test_world_admin_http.py::test_no_editor_offers_a_place_the_game_lacks_and_a_stored_one_shows_as_available_nowhere`.
+The certification status of both modules is unchanged (PASS).

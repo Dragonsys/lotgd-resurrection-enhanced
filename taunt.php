@@ -46,15 +46,9 @@ if ($op=="edit"){
 	output("Taunt: ");
 	resurrection_label_close();
 	rawoutput("<input name='taunt'".resurrection_control_id('taunt-text')." value=\"".HTMLEntities((string)$row['taunt'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" size='70'><br>");
-	output("The following codes are supported (case matters):`n");
-	output("%w = The player's name (also can be specified as {goodguy}`n");
-	output("%x = The player's weapon (also can be specified as {weapon}`n");
-	output("%a = The player's armor (also can be specified as {armor}`n");
-	output("%s = Subjective pronoun for the player (him her)`n");
-	output("%p = Possessive pronoun for the player (his her)`n");
-	output("%o = Objective pronoun for the player (he she)`n");
-	output("%W = The monster's name (also can be specified as {badguy}`n");
-	output("%X = The monster's weapon (also can be specified as {creatureweapon}`n");
+	// Maintenance task 16: each code named by what lib/substitute.php gives (1.1.2 called %s "Subjective" and %o
+	// "Objective", the wrong way round). The codes themselves are unchanged: the stored taunts depend on them.
+	resurrection_substitution_help(translate_inline("The following codes are supported (case matters):"), translate_inline("monster"));
 	$save = translate_inline("Save");
 	rawoutput("<input type='submit' class='button' value='$save'>");
 	rawoutput("</form>");
@@ -70,31 +64,30 @@ if ($op=="edit"){
 if ($op == "") {
 	$sql = "SELECT * FROM " . db_prefix("taunts");
 	$result = db_query($sql);
-	rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid").">");
-	$op = translate_inline("Ops");
-	$t = translate_inline("Taunt String");
+	// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column; Delete asks first.
+	require_once("lib/admin_table.php");
+	$t = translate_inline("Taunt");
 	$auth = translate_inline("Author");
-	rawoutput("<tr class='trhead'><td nowrap>$op</td><td>$t</td><td>$auth</td></tr>");
+	$actions = translate_inline("Actions");
+	$edit = translate_inline("Edit");
+	$del = translate_inline("Delete");
+	$conf = translate_inline("Are you sure you wish to delete this taunt?");
+	rawoutput(resurrection_admin_table_open(translate_inline("Taunts the monsters say when they kill a player"), [$t, $auth, $actions]));
 	$number=db_num_rows($result);
+	if ($number == 0) rawoutput(resurrection_admin_empty(translate_inline("No taunt."), 3));
 	for ($i=0;$i<$number;$i++){
 		$row=db_fetch_assoc($result);
-		rawoutput("<tr class='".($i%2==0?"trdark":"trlight")."'>",true);
-		rawoutput("<td nowrap>");
-		$edit = translate_inline("Edit");
-		$del = translate_inline("Del");
-		$conf = translate_inline("Are you sure you wish to delete this taunt?");
 		$id = (int)$row['tauntid'];
-		rawoutput("[ <a href='taunt.php?op=edit&tauntid=$id'>$edit</a> | " .
-			resurrection_content_delete_form("taunt.php?op=del&tauntid=$id", "taunt-del-$id", resurrection_content_context('del', $row), $del, $conf) . " ]");
-		addnav("","taunt.php?op=edit&tauntid=$id");
-		rawoutput("</td><td>");
+		rawoutput(resurrection_admin_row($i) . resurrection_admin_cell($t));
 		output_notl("%s", $row['taunt']);
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($auth, 'rz-cell-wrap'));
 		output_notl("%s", $row['editor']);
-		rawoutput("</td></tr>");
+		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "taunt.php?op=edit&tauntid=$id")
+			. resurrection_admin_post($del, "taunt.php?op=del&tauntid=$id", resurrection_action_fields("taunt-del-$id", resurrection_content_context('del', $row)), $conf)
+			. resurrection_admin_actions_close() . "</tr>");
 	}
 	addnav("","taunt.php?c=".httpget('c'));
-	rawoutput("</table>");
+	rawoutput(resurrection_admin_table_close());
 	addnav("Taunts");
 	addnav("Add a new taunt","taunt.php?op=edit");
 }

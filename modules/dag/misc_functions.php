@@ -57,7 +57,10 @@ function dag_manage(){
     }
     $cleanup = 'runmodule.php?module=dag&manage=true&op=cleanup';
     addnav('',$cleanup);
-    rawoutput('<form method="POST" action="'.$cleanup.'">'.resurrection_action_fields('dag-admin-cleanup',(string)$session['user']['acctid']).'<button class="button">Clean up closed bounties</button></form>');
+    // Maintenance task 16: it deletes, so it asks first.
+    require_once 'lib/admin_table.php';
+    rawoutput('<form method="POST" action="'.$cleanup.'">'.resurrection_action_fields('dag-admin-cleanup',(string)$session['user']['acctid']).'<button class="button"'
+        .resurrection_confirm_attribute(translate_inline("Delete every closed bounty won more than a tenth of the content expiry ago? This cannot be undone.")).'>Clean up closed bounties</button></form>');
 
 	addnav("Actions");
 	addnav("A?View All Bounties","runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=1&dir=1&admin=true");
@@ -117,10 +120,9 @@ function dag_manage(){
 		// By Andrew Senger
 		// Adding for new Bounty Code
 		output_notl("`n`n");
-		output("`c`bThe Bounty List`b`c`n");
+		// Maintenance task 16: a staff list (lib/admin_table.php) with a caption in place of "The Bounty List".
 		$sql = "SELECT bountyid,amount,target,setter,setdate FROM " . db_prefix("bounty") . " WHERE status=0 ORDER BY bountyid ASC";
 		$result = db_query($sql);
-		rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid").">");
 		$amt = translate_inline("Amount");
 		$lev = translate_inline("Level");
 		$name = translate_inline("Name");
@@ -128,7 +130,6 @@ function dag_manage(){
 		$sex = translate_inline("Sex");
 		$alive = translate_inline("Alive");
 		$last = translate_inline("Last On");
-		rawoutput("<tr class='trhead'><td><b>$amt</b></td><td><b>$lev</b></td><td><b>$name</b></td><td><b>$loc</b></td><td><b>$sex</b></td><td><b>$alive</b></td><td><b>$last</b></td>");
 		$listing = array();
 		$totlist = 0;
 		for($i=0;$i<db_num_rows($result);$i++){
@@ -154,27 +155,29 @@ function dag_manage(){
 				}
 		}
 		usort($listing, 'dag_sortbounties');
+		rawoutput(resurrection_admin_table_open(translate_inline("The bounty list: every open bounty's target, largest total first"), [$amt, $lev, $name, $loc, $sex, $alive, $last]));
+		if ($totlist == 0) rawoutput(resurrection_admin_empty(translate_inline("No open bounty."), 7));
 		for($i=0;$i<$totlist;$i++) {
-			rawoutput("<tr class='".($i%2?"trdark":"trlight")."'><td>");
+			rawoutput(resurrection_admin_row($i) . resurrection_admin_cell($amt));
 			output_notl("`^%s`0", $listing[$i]['Amount']);
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($lev));
 			output_notl("`^%s`0", $listing[$i]['Level']);
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($name, 'rz-cell-wrap'));
 			output_notl("`^%s`0", $listing[$i]['Name']);
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($loc, 'rz-cell-wrap'));
 			$loggedin = false;
 			output($loggedin ? "`#Online`0" : $listing[$i]['Location']);
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($sex));
 			output($listing[$i]['Sex']?"`!Female`0":"`!Male`0");
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($alive));
 			output($listing[$i]['Alive']?"`1Yes`0":"`4No`0");
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($last));
 			$laston= relativedate($listing[$i]['LastOn']);
 			if ($loggedin) $laston=translate_inline("Now");
 			output_notl("%s", $laston);
 			rawoutput("</td></tr>");
 		}
-		rawoutput("</table>");
+		rawoutput(resurrection_admin_table_close());
 		output("`n`n`c`bAdd Bounty`b`c`n");
 		rawoutput("<form action='runmodule.php?module=dag&manage=true&op=addbounty&admin=true' method='POST'>");
         rawoutput(resurrection_action_fields('dag-admin-place',(string)$session['user']['acctid']));
@@ -440,18 +443,19 @@ function dag_manage(){
 		}
 		$sql = "SELECT bountyid,amount,target,setter,setdate,status,winner,windate FROM " . db_prefix("bounty").$t.$s.$d;
 		$result = db_query($sql);
-		rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid").">");
+		// Maintenance task 16: a staff list (lib/admin_table.php), its one action named in its own column; Close asks first.
 		$id = translate_inline("ID");
-		$amt = translate_inline("Amt");
+		$amt = translate_inline("Amount");
 		$targ = translate_inline("Target");
 		$set = translate_inline("Setter");
-		$sdate = translate_inline("Set Date/Time");
+		$sdate = translate_inline("Set date and time");
 		$stat = translate_inline("Status");
 		$win = translate_inline("Winner");
-		$wdate = translate_inline("Win Date/Time");
-		$ops = translate_inline("Ops");
-
-		rawoutput("<tr class='trhead'><td><b>$id</b></td><td><b>$amt</b></td><td><b>$targ</b></td><td><b>$set</b></td><td><b>$sdate</b></td><td><b>$stat</b></td><td><b>$win</b></td><td><b>$wdate</b></td><td>$ops</td></tr>");
+		$wdate = translate_inline("Win date and time");
+		$ops = translate_inline("Actions");
+		$caption = $type == 2 ? translate_inline("Open bounties") : ($type == 3 ? translate_inline("Closed bounties") : ($type == 'search' ? translate_inline("Bounties found") : translate_inline("Every bounty")));
+		rawoutput(resurrection_admin_table_open($caption, [$id, $amt, $targ, $set, $sdate, $stat, $win, $wdate, $ops]));
+		if (db_num_rows($result) == 0) rawoutput(resurrection_admin_empty(translate_inline("No bounty."), 9));
 		for($i=0;$i<db_num_rows($result);$i++){
 			$row = db_fetch_assoc($result);
 			if ($row['target']==0) {
@@ -485,34 +489,33 @@ function dag_manage(){
 					$winner = db_fetch_assoc($result4);
 				}
 			}
-			rawoutput("<tr class='".($i%2?"trdark":"trlight")."'><td>");
+			rawoutput(resurrection_admin_row($i) . resurrection_admin_cell($id));
 			output_notl("`^%s`0", $row['bountyid']);
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($amt));
 			output_notl("`^%s`0", $row['amount']);
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($targ, 'rz-cell-wrap'));
 			output_notl("`&%s`0", $target['name']);
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($set, 'rz-cell-wrap'));
 			output_notl("`^%s`0", $setter['name']);
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($sdate));
 			output_notl("`^%s`0", $row['setdate']);
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($stat));
 			output($row['status']==0?"`^Open`0":"`^Closed`0");
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($win, 'rz-cell-wrap'));
 			output_notl("`^%s`0", $winner['name']);
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_cell($wdate));
 			output_notl("`^%s`0", $row['status']?$row['windate']:"");
-			rawoutput("</td><td>");
+			rawoutput("</td>" . resurrection_admin_actions($ops));
 			if ($row['status'] == 0) {
 				$link = "runmodule.php?module=dag&manage=true&op=closebounty&id={$row['bountyid']}&admin=true";
-				$close = translate_inline("Close");
-				rawoutput('<form method="POST" action="'.htmlspecialchars($link,ENT_QUOTES,'UTF-8').'">'.resurrection_action_fields('dag-admin-close-'.(int)$row['bountyid'],(string)$session['user']['acctid']).'<button class="button">'.htmlspecialchars($close,ENT_QUOTES,'UTF-8').'</button></form>');
-				addnav("",$link);
+				rawoutput(resurrection_admin_post(translate_inline("Close"), $link, resurrection_action_fields('dag-admin-close-'.(int)$row['bountyid'],(string)$session['user']['acctid']),
+					translate_inline("Close this bounty with no winner? Nobody collects it.")));
 			} else {
-				rawoutput("&nbsp;");
+				rawoutput(resurrection_admin_note(translate_inline("Closed")));
 			}
-			rawoutput("</td></tr>");
+			rawoutput(resurrection_admin_actions_close() . "</tr>");
 		}
-		rawoutput("</table>");
+		rawoutput(resurrection_admin_table_close());
 	} else if ($op == "closebounty") {
 		$windate = date("Y-m-d H:i:s");
 		try { $bountyid = \Resurrection\Http\Input::integer($_GET,'id',0,1); }

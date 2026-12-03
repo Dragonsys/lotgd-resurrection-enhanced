@@ -33,6 +33,7 @@ addnav("Modules");
 addnav("Clan Halls");
 
 $op = httpget("op");
+$quickbanrefused = false;
 if ($op=="commentdelete"){
     resurrection_require_post();
     try {
@@ -44,9 +45,20 @@ if ($op=="commentdelete"){
             $reason = \Resurrection\Http\Input::string($_POST, 'reason', RESURRECTION_QUICK_BAN_REASON);
             if (strlen($reason) > 255) { throw new InvalidArgumentException('Invalid reason.'); }
         }
-        resurrection_moderate_comments($session, $ids, $reason);
+        // Maintenance task 16: a reason box emptied is refused, as Add a ban refuses a blank reason: nothing is deleted,
+        // nobody is banned, and the page says why (below).
+        if ($reason !== null && trim($reason) === '') {
+            $quickbanrefused = true;
+        } else {
+            resurrection_moderate_comments($session, $ids, $reason);
+        }
     } catch (InvalidArgumentException | DomainException $error) { http_response_code(400); exit('Invalid moderation request.'); }
-    redirect('moderate.php');
+    if (!$quickbanrefused) redirect('moderate.php');
+    // The page the form was on: the overview, or the section named in the form's return address.
+    http_response_code(400);
+    $op = "";
+    parse_str((string)parse_url((string)httpget('return'), PHP_URL_QUERY), $returned);
+    $_GET['area'] = is_string($returned['area'] ?? null) && preg_match('/\A[A-Za-z0-9_-]{1,20}\z/', $returned['area']) ? $returned['area'] : '';
 }
 
 // Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
@@ -54,6 +66,9 @@ page_header($op=="audit" ? "Moderation audit" : "Moderation");
 
 
 if ($op==""){
+	if ($quickbanrefused) {
+		rawoutput("<p class='rz-form-refused' role='alert'>" . htmlspecialchars(translate_inline("Nothing was deleted and nobody was banned: a ban needs a reason. Write the reason in the Reason box, then press Delete checked and ban again."), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</p>");
+	}
 	$area = \Resurrection\Http\Input::string($_GET, 'area');
     if ($area !== '' && !preg_match('/\A[A-Za-z0-9_-]{1,20}\z/', $area)) { http_response_code(400); exit('Invalid section.'); }
 	$link = "moderate.php" . ($area ? "?area=$area" : "");
@@ -71,7 +86,8 @@ if ($op==""){
 		rawoutput($talklabel);
 		talkform("X","says");
 	}else{
-		commentdisplay("", $area,"X",100);
+		// Maintenance task 16: a section's own page shows 25 comments a page, as the overview does (1.1.2: 100).
+		commentdisplay("", $area,"X",RESURRECTION_MODERATION_PAGE_SIZE);
 		rawoutput($talklabel);
 		talkform($area,"says");
 	}
@@ -109,7 +125,12 @@ if ($op==""){
 	$mod = translate_inline("Moderator");
 	$when = translate_inline("When");
 	$com = translate_inline("Comment");
-	$unmod = translate_inline("Unmoderate");
+	// Maintenance task 16: the button is named as its column is (1.1.2: "Unmoderate").
+	$unmod = translate_inline("Restore");
+	// Maintenance task 16: each comment's section by the name the overview gives it (commentarylocs(): the game's own
+	// sections, and each active module's through its moderate hook, such as the Dark Horse tavern's name); a section with
+	// no name there (a clan hall, or a module that is off) keeps its key, as 1.1.2 showed every one.
+	$sectionnames = commentarylocs();
 	rawoutput("<form action='moderate.php?op=audit&subop=undelete' method='POST'>" . resurrection_csrf_field());
 	addnav("","moderate.php?op=audit&subop=undelete");
 	rawoutput(resurrection_admin_table_open(translate_inline("Deleted comments, latest first (the last 75)"), [$ops, $mod, $when, $com]));
@@ -139,7 +160,7 @@ if ($op==""){
 		rawoutput("</td>");
 		rawoutput(resurrection_admin_cell($com));
 		if ($comment !== null) {
-		output_notl("`0(%s)", $comment['section']);
+		output_notl("`0(%s`0)", $sectionnames[$comment['section']] ?? $comment['section']);
 
 		// PHP 5 showed nothing for the founder's rank (31), which has no colour here.
 		if (($comment['clanrank'] ?? 0)>0)

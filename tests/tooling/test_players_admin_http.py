@@ -465,7 +465,9 @@ class PlayersAdminHttpTests(unittest.TestCase):
 
     def test_the_three_buttons_say_what_they_do_and_mark_email_as_valid_asks_first(self):
         """TESTS 3: Grant New Day, Fix Broken Navs and Mark Email As Valid each have one line saying what they do; Mark
-        Email As Valid asks first (it lets the account in without the confirmation mail); the other two do not."""
+        Email As Valid asks first (it lets the account in without the confirmation mail); the other two do not.
+        Maintenance task 16 (4g) named the third for what it does, "Allow sign-in without confirmation"; its line, its
+        confirmation and its field (clearvalidation) are unchanged."""
         target = self.synthetic_accounts(1)[0]
         browser, page = self.edit_page(MEGA, target)
         found = re.findall(r"<li><button type='submit' class='button' name='(\w+)' value='[^']*'(?: data-rz-confirm=\"([^\"]*)\")?>([^<]*)</button> "
@@ -473,7 +475,7 @@ class PlayersAdminHttpTests(unittest.TestCase):
         self.assertEqual([
             ('newday', '', 'Grant New Day', 'Starts a new game day for this account on its next page: its turns and daily events reset.'),
             ('fixnavs', '', 'Fix Broken Navs', "Clears the account's saved navigation and the page it was on, for a player stuck on a page with no way out."),
-            ('clearvalidation', 'Let this account sign in without confirming its email address by mail?', 'Mark Email As Valid',
+            ('clearvalidation', 'Let this account sign in without confirming its email address by mail?', 'Allow sign-in without confirmation',
              'Lets the account sign in without following its confirmation mail. The address is not marked confirmed, so notices are still not sent to it.'),
         ], [tuple(html.unescape(v) for v in row) for row in found])
         # The account has never been seen on a page: no empty "Last Page Viewed" frame.

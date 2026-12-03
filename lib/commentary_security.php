@@ -49,7 +49,7 @@ function resurrection_archive_comment(int $moderator, int $id): ?string {
 }
 
 /**
- * moderate.php's "Delete Checked Comments" and "Delete Checked & Ban (3 days)": the bans, the logouts, the
+ * moderate.php's "Delete checked comments" and "Delete checked and ban (3 days)": the bans, the logouts, the
  * audit snapshots and the deletes commit together. As in 1.1.2, no ban is added (and the author stays logged
  * in) when a ban at least as long already exists for the author's ID; a NULL expiry is permanent.
  * @param array<string, mixed> $actor

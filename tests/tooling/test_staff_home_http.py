@@ -395,7 +395,8 @@ class StaffHomeHttpTests(unittest.TestCase):
         oldest = self.query('SELECT body FROM petitions WHERE status=0 ORDER BY date LIMIT 1')[0]['body']
         self.assertEqual(f'[description] {MARKER} the oldest', oldest)
         self.assertEqual('Unhandled; the oldest came in 3000 days 5 hours ago.', after['Petitions waiting'][1])
-        self.assertEqual('Marked In-Progress.', after['Petitions in progress'][1])
+        # Maintenance task 16 (4e): the status's name since task 15, In progress (task 14: "Marked In-Progress.").
+        self.assertEqual('Marked In progress.', after['Petitions in progress'][1])
         # Sign-in's rule (maintenance task 15): the 3-day ban and the one whose end date is today, not the others.
         self.assertEqual(before['Bans ending in the next 7 days'][0] + 2, after['Bans ending in the next 7 days'][0],
                          'the 3-day ban and the one ending today, not the others')

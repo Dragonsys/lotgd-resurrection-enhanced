@@ -74,7 +74,11 @@ function mymodule_dohook($hookname, $args){
 
 The `header-graveyard` hook fires as it did in 1.1.2 (where `page_header()` called it as the graveyard's
 `header-{script}`); the graveyard's code now names it itself. The hooks `camplocs` and `stablelocs` still fire, through
-`resurrection_object_locations()`.
+`resurrection_object_locations()`: they give the places the companion and mount editors offer under Availability, each a
+place where the camps or stables offer it, keyed by the stored value. Since maintenance task 16 the bundled race modules
+answer them only while the Cities module is active, as they answer `validlocation`, because only Cities makes their
+villages places; a module that adds a place should do the same. A mount or companion stored with a place no hook gives
+shows in the editors as available nowhere, with the place named, and a save keeps it until staff choose another.
 
 ### What a module no longer gets
 

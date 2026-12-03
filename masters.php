@@ -84,15 +84,9 @@ if ($op == "del") {
 	rawoutput("<input type='submit' class='button' value='$submit'>");
 	rawoutput("</form>");
 	output_notl("`n`n");
-	output("`#The following codes are supported in both the win and lose speeches (case matters):`n");
-	output("%w = The players's name (can be specified as {goodguy}`n");
-	output("%W = The masters's name (can be specified as {badguy}`n");
-	output("%x = The players's weapon (can be specified as {weapon}`n");
-	output("%X = The master's weapon (can be specified as {creatureweapon}`n");
-	output("%a = The players's armor (can be specified as {armor}`n");
-	output("%s = Subjective pronoun for the player (him her)`n");
-	output("%p = Possessive pronoun for the player (his her)`n");
-	output("%o = Objective pronoun for the player (he she)`n");
+	// Maintenance task 16: each code named by what lib/substitute.php gives (1.1.2 called %s "Subjective" and %o
+	// "Objective", the wrong way round). The codes themselves are unchanged: the stored speeches depend on them.
+	resurrection_substitution_help(translate_inline("The following codes are supported in both speeches (case matters):"), translate_inline("master"));
 }
 
 if ($op == "") {
@@ -100,37 +94,36 @@ if ($op == "") {
 	addnav("Refresh list", "masters.php");
 	addnav("Add master", "masters.php?op=edit&id=0");
 	$res = db_query("SELECT * FROM ".db_prefix("masters")." ORDER BY creaturelevel", true);
-	$ops = translate_inline("Ops");
-	$edit = translate_inline("edit");
-	$del = translate_inline("del");
+	// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column; Delete asks first.
+	require_once("lib/admin_table.php");
+	$actions = translate_inline("Actions");
+	$edit = translate_inline("Edit");
+	$del = translate_inline("Delete");
 	$delconfirm = translate_inline("Are you sure you wish to delete this master.");
 	$name = translate_inline("Name");
 	$level = translate_inline ("Level");
-	$lose = translate_inline("Lose to Master");
-	$win = translate_inline("Win against Master");
+	$lose = translate_inline("Speech when the player loses");
+	$win = translate_inline("Speech when the player wins");
 	$weapon = translate_inline("Weapon");
-	rawoutput("<table border='0' cellpadding='2' cellspacing='1' align='center'".resurrection_presentation("grid").">");
-	rawoutput("<tr class='trhead'><td>$ops</td><td>$level</td><td>$name</td><td>$weapon</td><td>$win</td><td>$lose</tr>");
+	rawoutput(resurrection_admin_table_open(translate_inline("Training masters, by level"), [$level, $name, $weapon, $win, $lose, $actions]));
+	if (count($res) === 0) rawoutput(resurrection_admin_empty(translate_inline("No master."), 6));
 	foreach ($res as $i=>$row) {
 		$id = (int)$row['creatureid'];
-		rawoutput("<tr class='".($i%2?"trdark":"trlight")."'><td nowrap>");
-		rawoutput("[ <a href='masters.php?op=edit&id=$id'>");
-		output_notl($edit);
-		rawoutput("</a> | " . resurrection_content_delete_form("masters.php?op=del&id=$id", "master-del-$id", resurrection_content_context('del', $row), $del, $delconfirm) . " ]");
-		addnav("","masters.php?op=edit&id=$id");
-		rawoutput("</td><td>");
+		rawoutput(resurrection_admin_row($i) . resurrection_admin_cell($level));
 		output_notl("`%%s`0",$row['creaturelevel']);
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($name, 'rz-cell-wrap'));
 		output_notl("`#%s`0",stripslashes($row['creaturename']));
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($weapon, 'rz-cell-wrap'));
 		output_notl("`!%s`0",stripslashes($row['creatureweapon']));
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($win));
 		output_notl("`&%s`0",stripslashes($row['creaturelose']));
-		rawoutput("</td><td>");
+		rawoutput("</td>" . resurrection_admin_cell($lose));
 		output_notl("`^%s`0",stripslashes($row['creaturewin']));
-		rawoutput("</td></tr>");
+		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "masters.php?op=edit&id=$id")
+			. resurrection_admin_post($del, "masters.php?op=del&id=$id", resurrection_action_fields("master-del-$id", resurrection_content_context('del', $row)), $delconfirm)
+			. resurrection_admin_actions_close() . "</tr>");
 	}
-	rawoutput("</table>");
+	rawoutput(resurrection_admin_table_close());
 	output("`n`#You can change the names, weapons and messages of all of the Training Masters.");
 	output("It is suggested, that you do not toy around with this, unless you know what you are doing.`0`n");
 }

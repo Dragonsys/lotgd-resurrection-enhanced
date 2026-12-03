@@ -245,7 +245,9 @@ function racedwarf_dohook($hookname,$args){
 		}
 		break;
 	case "camplocs":
-		$args[$city] = sprintf_translate("The Village of %s", $city);
+		// Maintenance task 16: the dwarven village is a place only while the Cities module makes it one, as for this
+		// module's other village hooks (validlocation, moderate); 1.1.2 offered it to the companion editor always.
+		if (is_module_active("cities")) $args[$city] = sprintf_translate("The Village of %s", $city);
 		break;
 	case "mercenarycamptext":
 		if ($session['user']['location'] == $city) {

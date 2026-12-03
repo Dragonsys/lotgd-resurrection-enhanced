@@ -29,13 +29,7 @@ addnav("Weapon Editor Home","weaponeditor.php?level=$weaponlevel");
 
 addnav("Add a weapon","weaponeditor.php?op=add&level=$weaponlevel");
 $values = array(1=>48,225,585,990,1575,2250,2790,3420,4230,5040,5850,6840,8010,9000,10350);
-rawoutput("<h3>");
-if ($weaponlevel == 1) {
-	output("`&Weapons for 1 Dragon Kill`0");
-} else {
-	output("`&Weapons for %s Dragon Kills`0",$weaponlevel);
-}
-rawoutput("<h3>");
+// Maintenance task 16: the list's caption and the form say which dragon kills; 1.1.2 printed a heading here.
 
 $weaponarray=array(
 	"Weapon,title",
@@ -43,6 +37,8 @@ $weaponarray=array(
 	"weaponname"=>"Weapon Name",
 	"damage"=>"Damage,range,1,15,1");
 if($op=="edit" || $op=="add"){
+	require_once("lib/admin_table.php");
+	rawoutput(resurrection_admin_summary($weaponlevel == 1 ? translate_inline("Weapons for 1 dragon kill.") : sprintf_translate("Weapons for %s dragon kills.", $weaponlevel)));
 	if ($op=="edit"){
 		$row = resurrection_content_row("weapons", "weaponid", $id);
 		if ($row === null) resurrection_content_failure(new OutOfBoundsException('Weapon not found.'), 'the weapon editor');
@@ -67,48 +63,50 @@ if($op=="edit" || $op=="add"){
 	httpset("op", $op);
 }
 if ($op==""){
-	$sql = "SELECT max(level+1) as level FROM " . db_prefix("weapons");
+	// Maintenance task 16: 1.1.2's "Weapons for N DKs" links are one filter on the page, each with its count;
+	// level=N still works. A staff list (lib/admin_table.php), its actions named in one column; Delete asks first.
+	require_once("lib/admin_table.php");
+	$sql = "SELECT max(level+1) AS level FROM " . db_prefix("weapons");
 	$res = db_query($sql);
 	$row = db_fetch_assoc($res);
-	$max = $row['level'];
+	$max = (int)$row['level'];
+	$counts = [];
+	foreach (db_query("SELECT level, count(*) AS n FROM " . db_prefix("weapons") . " GROUP BY level") as $row) $counts[(int)$row['level']] = (int)$row['n'];
+	$chips = [];
 	for ($i=0;$i<=$max;$i++){
-		if ($i == 1)
-			addnav("Weapons for 1 DK","weaponeditor.php?level=$i");
-		else
-			addnav(array("Weapons for %s DKs",$i),"weaponeditor.php?level=$i");
+		$chips[] = [sprintf_translate("%s (%s)", $i, $counts[$i] ?? 0), "weaponeditor.php?level=$i", $i === $weaponlevel];
 	}
+	rawoutput(resurrection_admin_filter(translate_inline("Weapons by dragon kills"), translate_inline("Dragon kills (weapons):"), $chips));
 	$result = db_query("SELECT * FROM " . db_prefix("weapons") . " WHERE level=? ORDER BY damage", true, [$weaponlevel]);
-	$ops = translate_inline("Ops");
 	$name = translate_inline("Name");
 	$cost = translate_inline("Cost");
 	$damage = translate_inline("Damage");
-	$level = translate_inline("Level");
+	$level = translate_inline("Dragon kills");
+	$actions = translate_inline("Actions");
 	$edit = translate_inline("Edit");
-	$del = translate_inline("Del");
+	$del = translate_inline("Delete");
 	$delconfirm = translate_inline("Are you sure you wish to delete this weapon?");
-
-	rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid").">");
-	rawoutput("<tr class='trhead'><td>$ops</td><td>$name</td><td>$cost</td><td>$damage</td><td>$level</td></tr>");
 	$number=db_num_rows($result);
+	rawoutput(resurrection_admin_summary($weaponlevel == 1 ? sprintf_translate("%s weapons for 1 dragon kill.", $number) : sprintf_translate("%s weapons for %s dragon kills.", $number, $weaponlevel)));
+	rawoutput(resurrection_admin_table_open($weaponlevel == 1 ? translate_inline("Weapons for 1 dragon kill, by damage") : sprintf_translate("Weapons for %s dragon kills, by damage", $weaponlevel),
+		[$name, $cost, $damage, $level, $actions]));
+	if ($number == 0) rawoutput(resurrection_admin_empty(translate_inline("None for these dragon kills."), 5));
 	for ($i=0;$i<$number;$i++){
 		$row = db_fetch_assoc($result);
-		rawoutput("<tr class='".($i%2?"trdark":"trlight")."'>");
 		$rowid = (int)$row['weaponid'];
-		rawoutput("<td>[<a href='weaponeditor.php?op=edit&id=$rowid&level=$weaponlevel'>$edit</a>|" .
-			resurrection_content_delete_form("weaponeditor.php?op=del&id=$rowid&level=$weaponlevel", "weapon-del-$rowid", resurrection_content_context('del', $row), $del, "Are you sure you wish to delete this weapon?") . "]</td>");
-		addnav("","weaponeditor.php?op=edit&id=$rowid&level=$weaponlevel");
-		rawoutput("<td>");
-		output_notl($row['weaponname']);
-		rawoutput("</td><td>");
-		output_notl($row['value']);
-		rawoutput("</td><td>");
-		output_notl($row['damage']);
-		rawoutput("</td><td>");
-		output_notl($row['level']);
-		rawoutput("</td>");
-		rawoutput("</tr>");
+		rawoutput(resurrection_admin_row($i) . resurrection_admin_cell($name, 'rz-cell-wrap'));
+		output_notl("%s", $row['weaponname']);
+		rawoutput("</td>" . resurrection_admin_cell($cost));
+		output_notl("%s", $row['value']);
+		rawoutput("</td>" . resurrection_admin_cell($damage));
+		output_notl("%s", $row['damage']);
+		rawoutput("</td>" . resurrection_admin_cell($level));
+		output_notl("%s", $row['level']);
+		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "weaponeditor.php?op=edit&id=$rowid&level=$weaponlevel")
+			. resurrection_admin_post($del, "weaponeditor.php?op=del&id=$rowid&level=$weaponlevel", resurrection_action_fields("weapon-del-$rowid", resurrection_content_context('del', $row)), $delconfirm)
+			. resurrection_admin_actions_close() . "</tr>");
 	}
-	rawoutput("</table>");
+	rawoutput(resurrection_admin_table_close());
 }
 page_footer();
 ?>

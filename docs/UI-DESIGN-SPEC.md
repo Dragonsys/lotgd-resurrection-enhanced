@@ -675,8 +675,8 @@ tables"). Every address, op, field name, token and flag check is as before; the 
   Accounts" link in its place. The list opens on every account, most recently on first, 50 a page; a search pages
   through every match. Columns: Account ID, Login, Name, Level, Last on, Page hits, Last IP, Browser ID, Email (each
   heading a sort that keeps the search and the page), then Actions: Edit, Ban, Debug log, Delete (asks first).
-- **An account's page.** Grant New Day, Fix Broken Navs and Mark Email As Valid each have one `--muted` line under them
-  saying what they do; Mark Email As Valid asks first. Last Page Viewed shows only when the account has a page. The
+- **An account's page.** Grant New Day, Fix Broken Navs and Allow sign-in without confirmation (Mark Email As Valid
+  until maintenance task 16) each have one `--muted` line under them saying what they do; the third asks first. Last Page Viewed shows only when the account has a page. The
   Superuser Flags tab offers only the flags that guard something, in the navigation's groups (Every flag, Players,
   World, Game and Records, Staff and testing), each named by what it opens; a group heading is a row of its own. Its
   help states the rule the save applies; a flag the editor cannot change is greyed out.
@@ -701,6 +701,45 @@ tables"). Every address, op, field name, token and flag check is as before; the 
   (Restore, Moderator, When, Comment).
 - **Bios** (`bios.php`). Two plain headings ("Player bios, latest first", "Blocked bios"), each list a list
   (`ul.rz-bios`) with Block or Unblock as a named button, and a `--muted` line in words when a list is empty.
+
+### Staff screens: the World pages (Maintenance task 16)
+
+The World section's pages (`MAINT16-20261203.md`), each in the staff shell, titled as its entry, each list an admin
+table (below, "Admin tables"). Every address, op, field name, token and flag check is as before; the old links
+(`level=`, `id=`, `op=`) still work.
+
+- **The lists.** Creatures (ID, Name, Level, Weapon, Win message, Death message, Author, Actions), Masters ("Training
+  masters, by level"), Weapons and Armor ("Weapons for N dragon kills, by damage", "Armor for N dragon kills, by
+  defense"), Mounts ("Mounts by category, cheapest first": Name, Cost, Features, Owners, Actions), Companions, Titles
+  ("Titles, by dragon kills"), Taunts, Dag's bounty lists and the Drink Editor ("Drinks at the inn, by ID"). Actions
+  are named: Edit, Delete, Activate, Deactivate, Give, Take, Close. Each Delete and Close asks first.
+- **Filters on the page.** Creatures has its search ("Find creatures by name, weapon, death message or author") and the
+  level filter ("Level (creatures):", a chip a level naming its count); Weapons and Armor have the dragon kill filter
+  ("Dragon kills (weapons):", "Dragon kills (pieces of armor):"), 0 to one past the highest. A `--muted` line over each
+  list gives its count.
+- **The codes help** (Masters, Taunts; `lib/content_editor.php`, `div.rz-codes`). A plain line saying where the codes
+  work and that case matters, then a definition list: each code in `code` (`--accent`), what it gives beside it; on a
+  phone the meaning goes under its code. The pronouns are named by what `lib/substitute.php` gives (%s him or her, %o
+  he or she, %p his or her).
+- **The mount and companion forms.** Grouped under plain headings (`h3.rz-form-group`, 20px above and 8px below),
+  each group a stacking label-and-field table as before. Availability is a
+  select of the places the game has; a stored place it lacks is the first choice, chosen, "Available nowhere: Qexelcrag
+  is not a place in this game", with a `--muted` note under the select (`p.rz-form-note`) saying that saving keeps it.
+  The list names the same under the mount's or companion's name (`span.rz-cell-note`). A yes-or-no field is a Yes or No
+  select (the mount's "Player is invulnerable:"), or a checkbox in its own label (the companion's, as before).
+- **A mount's owners.** The Owners cell is a list (`ul.rz-affects`, as Bans' Affects): the first five owners by login,
+  each a link to the account for staff who may open Accounts, then "and N more" in `--muted`; "No owner" when none.
+- **Nasty words** (`badword.php`). A `--muted` note names the setting as Settings does ("These words are filtered only
+  while Filter bad words is Yes in Settings (Chat and player mail).") with a link to its row for staff who may open
+  Settings (44px tall on a phone); Test a word; Find a word in the lists, a plain search form; then Good words and
+  Nasty words, each a plain heading, its add and remove forms, and its list closed: a `details.rz-word-list` whose
+  `summary` names the count ("62 words: show them"), 44px tall, the list in a 1px `--border` box with
+  `--radius-control`, opening without script. A find opens both lists with only the words that hold it ("3 of the 62
+  words hold "ass""), or says none does.
+- **Players follow-ups.** A quick ban with its reason emptied is refused above the comments in a `p.rz-form-refused`
+  (`role="alert"`) and nothing is deleted. A section's own moderation page shows 25 comments a page, as the overview.
+  A comment's section is named as the place names it ("(Dark Horse Tavern)"). The Message of the day window is titled
+  "Message of the day", and its staff actions are the named buttons Add a message and Add a poll.
 
 ### Tabs in popups
 
@@ -759,12 +798,18 @@ keep Write current. They need no script: each tab is a page.
 - **One Actions column, last.** A row's actions are named buttons and links ("Edit", "Lift ban", "View", "Set
   status", "Close"), never bracketed text or a bare icon, in one wrapping row (`.rz-actions`): outlined controls 32px
   tall on a desktop, `--panel` fill, `--input-border` outline, `--accent` on hover. An action that cannot be undone
-  asks first (`data-rz-confirm`, as the MoTD's Del): Lift ban, Close, Mark Email As Valid.
+  asks first (`data-rz-confirm`, as the MoTD's Del): Lift ban, Close, Allow sign-in without confirmation, and every
+  Delete. Where a row has no button for an action, a `--muted` note in `--size-small` says why, in words, where the
+  button would be (`span.rz-action-note`: a mount or companion in use, "Deactivate first to delete"); a note about a
+  value sits under it in its cell the same way (`span.rz-cell-note`).
 - **A line over the list** (`.rz-admin-summary`, `--muted`) gives the count in words and which rows are shown.
 - **Filters and pages.** A list's filter is a row of chips (`nav.rz-filter` labelled for screen readers, a `--muted`
   label, then `a.rz-filter-chip`: 32px tall, fully rounded, `--input-border`; the chosen one `--accent` filled with
   `--ground` text and `aria-current`), All first and the default; each chip is an address the list always answered
-  (Bans' `duration=`). A long list comes in pages (`nav.rz-pager.rz-admin-pager`): Previous, the page numbers around
+  (Bans' `duration=`). A filter takes the place of a row of navigation links that chose rows (maintenance task 16: the
+  creature levels, the weapon and armor editors' dragon kills), each chip at that link's address; where the list has
+  no All, its first value is the default and chosen. A chip may name how many rows it holds after its value ("5 (26)").
+  A search over the list (`form.rz-admin-search`, `role="search"`) has its label beside or above the box, never over it. A long list comes in pages (`nav.rz-pager.rz-admin-pager`): Previous, the page numbers around
   this one (the first and last with a gap between), Next; the current page outlined in `--accent` with
   `aria-current="page"`, an end with no page the same label marked unavailable. Every chip and page link is offered
   to the navigation check, and each keeps the search and the sort.

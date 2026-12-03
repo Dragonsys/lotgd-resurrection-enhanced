@@ -324,9 +324,10 @@ class PhoneTablesTest(unittest.TestCase):
     (rz-fit); admin tables keep their own scroll box. The classes are styled under the phone breakpoint only, so the
     desktop layout does not change. The browser check (390 wide, every crawled page) is in docs/PHASE6-TASK9-20261112.md."""
 
+    # Maintenance task 16: the mount and companion forms are grouped under headings, each group a stacking table.
     STACK = {'create.php': 'rawoutput(\'<table class="rz-stack"><tr><td><label for="create-name">',
-             'companions.php': "rawoutput(\"<table width='100%' class='rz-stack'>\");",
-             'mounts.php': "rawoutput(\"<table class='rz-stack'>\");"}
+             'companions.php': "rawoutput(\"</h3><table width='100%' class='rz-stack'>\");",
+             'mounts.php': "rawoutput(\"</h3><table class='rz-stack'>\");"}
     FIT = {'list.php': 'resurrection_presentation("grid-fit")', 'modules/dag/run.php': 'resurrection_presentation("grid-fit")',
            'hof.php': "rawoutput(\"<table cellspacing='0' cellpadding='2' align='center' class='rz-fit'>\");"}
 
@@ -379,15 +380,21 @@ class PhoneTablesTest(unittest.TestCase):
         links = {'lib/user/user_.php': ("<a class='rz-tap-phone' href='user.php?op=edit&userid=",
                                         "<a class='rz-tap-phone' href='user.php?op=setupban&userid=",
                                         "<a class='rz-tap-phone' href='user.php?op=debuglog&userid="),
-                 'titleedit.php': ("<a class='rz-tap-phone' href='titleedit.php?op=edit&id=$id'>",
-                                   # Task 18's fix: the Delete button in the same cell (its last argument, true).
-                                   "resurrection_content_context('del', $row), $del, $delconfirm, true) . \"]</td>\");"),
-                 'creatures.php': ("<a class='rz-tap-phone' href='creatures.php?op=edit&creatureid=$cid'>",
-                                   "resurrection_content_context('del', $row), $del, $confirm, true) . \" ]</td><td>\");")}
+                 # Maintenance task 16: the titles and creatures are staff lists (lib/admin_table.php), whose Edit link and
+                 # Delete button sit in the Actions cell, 44 x 44 on a phone by the staff list's own rule (below).
+                 'titleedit.php': ("resurrection_admin_actions($actions) . resurrection_admin_link($edit, \"titleedit.php?op=edit&id=$id\")",
+                                   ". resurrection_admin_post($del, \"titleedit.php?op=delete&id=$id\""),
+                 'creatures.php': ("resurrection_admin_actions($actions) . resurrection_admin_link($edit, \"creatures.php?op=edit&creatureid=$cid\")",
+                                   ". resurrection_admin_post($del, \"creatures.php?op=del&creatureid=$cid&level=$clevel\"")}
         for path, needles in links.items():
             source = (ROOT / path).read_text()
             for needle in needles:
                 self.assertIn(needle, source, path)
+        actions = self.phone_rule('.rz-admin-table .rz-actions > a, .rz-admin-table .rz-actions > form > button, .rz-admin-table .rz-actions > button,\n  .rz-filter-chip, .rz-admin-table ul.rz-affects a')
+        for value in ('min-width: var(--touch-target);', 'min-height: var(--touch-target);'):
+            self.assertIn(value, actions, value)
+        table = (ROOT / 'lib' / 'admin_table.php').read_text()
+        self.assertIn("return resurrection_admin_cell($label, 'rz-row-actions') . \"<div class='rz-actions'>\";", table)
         # The delete form's button carries the class when asked to, and only then (the other editors are unchanged).
         editor = (ROOT / 'lib' / 'content_editor.php').read_text()
         self.assertIn("\"<button type='submit'\" . ($tapPhone ? \" class='rz-link-button rz-tap-phone'\" : resurrection_presentation('link-button')) . \">\"", editor)

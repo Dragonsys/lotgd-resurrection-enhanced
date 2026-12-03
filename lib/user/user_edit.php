@@ -21,14 +21,17 @@ if ($session['user']['superuser'] & SU_EDIT_DONATIONS) {
 addnav("Bans");
 addnav("Set up ban","user.php?op=setupban&userid={$row['acctid']}");
 if (httpget("subop")==""){
-	// Maintenance task 15: each of the three buttons has one line on what it does, and Mark Email As Valid asks first,
-	// because it lets the account in without the confirmation mail. The form, its names and its intent are unchanged.
+	// Maintenance task 15: each of the three buttons has one line on what it does, and the third (Allow sign-in without
+	// confirmation) asks first, because it lets the account in without the confirmation mail. The form, its names and its
+	// intent are unchanged.
 	rawoutput("<form action='user.php?op=special&userid=$userid$returnpetition' method='POST' class='rz-user-special'>" . resurrection_action_fields('user-special-' . $userid, resurrection_user_special_context($row)));
 	addnav("","user.php?op=special&userid=$userid$returnpetition");
 	$special = [
 		['newday', translate_inline("Grant New Day"), translate_inline("Starts a new game day for this account on its next page: its turns and daily events reset."), ''],
 		['fixnavs', translate_inline("Fix Broken Navs"), translate_inline("Clears the account's saved navigation and the page it was on, for a player stuck on a page with no way out."), ''],
-		['clearvalidation', translate_inline("Mark Email As Valid"), translate_inline("Lets the account sign in without following its confirmation mail. The address is not marked confirmed, so notices are still not sent to it."),
+		// Maintenance task 16: named for what it does (1.1.2: "Mark Email As Valid"); its line, its confirmation and its
+		// field stay.
+		['clearvalidation', translate_inline("Allow sign-in without confirmation"), translate_inline("Lets the account sign in without following its confirmation mail. The address is not marked confirmed, so notices are still not sent to it."),
 			translate_inline("Let this account sign in without confirming its email address by mail?")],
 	];
 	rawoutput("<ul class='rz-user-special-list'>");

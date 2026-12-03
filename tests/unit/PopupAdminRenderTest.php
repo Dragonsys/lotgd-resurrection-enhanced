@@ -445,14 +445,18 @@ final class PopupAdminRenderTest extends TestCase
         self::assertNotNull($configuration->querySelector('script[src^="assets/ui/showform.js?v="]'));
 
         $creatures = $this->document($this->page('creatures.php'));
-        $table = $creatures->querySelector('.rz-content table.rz-grid');
+        // Maintenance task 16: the creatures and titles are staff lists (lib/admin_table.php). The Edit link and the
+        // Delete button beside it sit in the row's Actions cell, where the staff list's phone rule makes each one a
+        // 44 x 44 tap target (Phase 6 task 18's fix, N3, kept; test_ui_forms checks the rule), and the Delete asks first.
+        $table = $creatures->querySelector('.rz-content table.rz-admin-table');
         self::assertNotNull($table);
-        self::assertNotNull($table->querySelector('a[href^="creatures.php?op=edit&creatureid="]'));
-        // The Del button beside each Edit link is a phone tap target too (Phase 6 task 18's fix, N3).
-        self::assertNotNull($table->querySelector('form[action^="creatures.php?op=del&creatureid="] button.rz-link-button.rz-tap-phone'));
+        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > a[href^="creatures.php?op=edit&creatureid="]'));
+        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > form[action^="creatures.php?op=del&creatureid="] > button[data-rz-confirm]'));
         $titles = $this->document($this->page('titleedit.php'));
-        self::assertNotNull($titles->querySelector('.rz-content a.rz-tap-phone[href^="titleedit.php?op=edit&id="]'));
-        self::assertNotNull($titles->querySelector('.rz-content form[action^="titleedit.php?op=delete&id="] button.rz-link-button.rz-tap-phone'));
+        $table = $titles->querySelector('.rz-content table.rz-admin-table');
+        self::assertNotNull($table);
+        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > a[href^="titleedit.php?op=edit&id="]'));
+        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > form[action^="titleedit.php?op=delete&id="] > button[data-rz-confirm]'));
         $edit = $this->document($this->page('creatures.php?op=edit&creatureid={creature}'));
         self::assertNotNull($edit->querySelector('.rz-content form[action="creatures.php?op=save"] table.rz-showform'));
 

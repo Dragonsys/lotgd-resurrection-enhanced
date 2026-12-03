@@ -94,56 +94,59 @@ if ($op==""){
 	$sql = "SELECT * FROM " . db_prefix("companions") . " ORDER BY category, name";
 	$result = db_query($sql);
 
-	$ops = translate_inline("Ops");
+	// Maintenance task 16: a staff list (lib/admin_table.php), one group a category, its actions named in one column.
+	require_once("lib/admin_table.php");
 	$name = translate_inline("Name");
 	$cost = translate_inline("Cost");
+	$actions = translate_inline("Actions");
 
 	$edit = translate_inline("Edit");
-	$del = translate_inline("Del");
+	$del = translate_inline("Delete");
 	$take = translate_inline("Take");
 	$deac = translate_inline("Deactivate");
 	$act = translate_inline("Activate");
+	$first = translate_inline("Deactivate first to delete");
+	$conf = translate_inline("Are you sure you wish to delete this companion?");
 
-	rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid").">");
-	rawoutput("<tr class='trhead'><td nowrap>$ops</td><td>$name</td><td>$cost</td></tr>");
-	$cat = "";
+	rawoutput(resurrection_admin_table_open(translate_inline("Companions by category, then name"), [$name, $cost, $actions]));
+	$cat = null;
 	$count=0;
+	if (db_num_rows($result) == 0) rawoutput(resurrection_admin_empty(translate_inline("No companion."), 3));
+	$locs = resurrection_object_locations("camplocs");
 
 	// 1.1.2 also counted into $companions here, copied from the mount list's owner count: that is the acting
 	// superuser's own companion list, which the page then shows and saves (PHP 8 fails on it), and the delete
 	// confirmation it fed was never shown.
 	while ($row=db_fetch_assoc($result)) {
 		$cid = (int)$row['companionid'];
-		if ($cat!=$row['category']){
-			rawoutput("<tr class='trlight'><td colspan='5'>");
-			output("Category: %s", $row['category']);
-			rawoutput("</td></tr>");
+		if ($cat!==$row['category']){
+			rawoutput(resurrection_admin_group(sprintf_translate("Category: %s", full_sanitize((string)$row['category'])), 3));
 			$cat = $row['category'];
 			$count=0;
 		}
-		// The 1.1.2 links, as protected forms bound to the companion as listed.
-		rawoutput("<tr class='".($count%2?"trlight":"trdark")."'>");
-		rawoutput("<td nowrap>[ <a href='companions.php?op=edit&id=$cid'>$edit</a> |");
-		addnav("","companions.php?op=edit&id=$cid");
-		if ($row['companionactive']){
-			rawoutput("$del |");
-		}else{
-			rawoutput(resurrection_content_button_form("companions.php?op=del&id=$cid", "companion-del-$cid", resurrection_object_action_context('del', $row), $del) . " |");
-		}
-		if ($row['companionactive']) {
-			rawoutput(resurrection_content_button_form("companions.php?op=deactivate&id=$cid", "companion-deactivate-$cid", resurrection_object_action_context('deactivate', $row), $deac) . " | ");
-		}else{
-			rawoutput(resurrection_content_button_form("companions.php?op=activate&id=$cid", "companion-activate-$cid", resurrection_object_action_context('activate', $row), $act) . " | ");
-		}
-		rawoutput(resurrection_content_button_form("companions.php?op=take&id=$cid", "companion-take-$cid", resurrection_object_action_context('take', $row, resurrection_companion_take_state()), $take) . " ]</td>");
-		rawoutput("<td>");
+		rawoutput(resurrection_admin_row($count) . resurrection_admin_cell($name, 'rz-cell-wrap'));
 		output_notl("`&%s`0", $row['name']);
-		rawoutput("</td><td>");
+		// Maintenance task 16: a stored place the game lacks is named under the name, as the form shows it.
+		$nowhere = resurrection_object_location_nowhere($locs, (string)$row['companionlocation']);
+		if ($nowhere !== '') rawoutput("<span class='rz-cell-note'>" . resurrection_admin_text($nowhere) . "</span>");
+		rawoutput("</td>" . resurrection_admin_cell($cost));
 		output("`%%s gems`0, `^%s gold`0",$row['companioncostgems'], $row['companioncostgold']);
-		rawoutput("</td></tr>");
+		rawoutput("</td>");
+		// The 1.1.2 links, as protected forms bound to the companion as listed. Delete asks first; an active companion
+		// says in its row that it must be deactivated first.
+		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "companions.php?op=edit&id=$cid"));
+		if ($row['companionactive']) {
+			rawoutput(resurrection_admin_post($deac, "companions.php?op=deactivate&id=$cid", resurrection_action_fields("companion-deactivate-$cid", resurrection_object_action_context('deactivate', $row)))
+				. resurrection_admin_note($first));
+		} else {
+			rawoutput(resurrection_admin_post($act, "companions.php?op=activate&id=$cid", resurrection_action_fields("companion-activate-$cid", resurrection_object_action_context('activate', $row)))
+				. resurrection_admin_post($del, "companions.php?op=del&id=$cid", resurrection_action_fields("companion-del-$cid", resurrection_object_action_context('del', $row)), $conf));
+		}
+		rawoutput(resurrection_admin_post($take, "companions.php?op=take&id=$cid", resurrection_action_fields("companion-take-$cid", resurrection_object_action_context('take', $row, resurrection_companion_take_state()))));
+		rawoutput(resurrection_admin_actions_close() . "</tr>");
 		$count++;
 	}
-	rawoutput("</table>");
+	rawoutput(resurrection_admin_table_close());
 	output("`nIf you wish to delete a companion, you have to deactivate it first.");
 }elseif ($op=="add"){
 	output("Add a companion:`n");
@@ -207,141 +210,89 @@ function companionform($companion, $context){
 
 	rawoutput(resurrection_content_form("companions.php?op=save&id={$companion['companionid']}", "companion-edit-".(int)$companion['companionid'], $context));
 	rawoutput("<input type='hidden' name='companion[companionactive]' value=\"".(int)$companion['companionactive']."\">");
-	// A label-and-field table: on a phone each label sits above its field (Phase 6 task 9).
-	rawoutput("<table width='100%' class='rz-stack'>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-name');
-	output("Companion Name:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='companion[name]'".resurrection_control_id('companion-name')." value=\"".htmlentities($companion['name'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" maxlength='50'></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-dyingtext');
-	output("Companion Dyingtext:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='companion[dyingtext]'".resurrection_control_id('companion-dyingtext')." value=\"".htmlentities($companion['dyingtext'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-description');
-	output("Companion Description:");
-	resurrection_label_close();
-	rawoutput("</td><td><textarea cols='25' rows='5' name='companion[description]'".resurrection_control_id('companion-description').">".htmlentities($companion['description'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."</textarea></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-jointext');
-	output("Companion join text:");
-	resurrection_label_close();
-	rawoutput("</td><td><textarea cols='25' rows='5' name='companion[jointext]'".resurrection_control_id('companion-jointext').">".htmlentities($companion['jointext'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."</textarea></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-category');
-	output("Companion Category:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='companion[category]'".resurrection_control_id('companion-category')." value=\"".htmlentities($companion['category'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\" maxlength='50'></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-companionlocation');
-	output("Companion Availability:");
-	resurrection_label_close();
-	rawoutput("</td><td nowrap>");
-	// Run a modulehook to find out where camps are located.  By default
-	// they are located in 'Degolburg' (ie, getgamesetting('villagename'));
-	// Some later module can remove them however.
+	// Maintenance task 16: the form in groups under headings (the companion; strength; abilities; rules; costs), each a
+	// label-and-field table (on a phone each label sits above its field, Phase 6 task 9). The same fields, names and save;
+	// the yes-or-no fields were already checkboxes, each inside a label of its own, its tap target (Phase 6 task 8, S5).
+	$charset = getsetting("charset", "ISO-8859-1");
+	$group = static function (string $heading, string $id): void {
+		rawoutput("<h3 class='rz-form-group' id='" . $id . "'>");
+		output_notl("%s", translate_inline($heading));
+		rawoutput("</h3><table width='100%' class='rz-stack'>");
+	};
+	$field = static function (string $label, string $id, string $control): void {
+		rawoutput("<tr><td nowrap>");
+		resurrection_label_open($id);
+		output($label);
+		resurrection_label_close();
+		rawoutput("</td><td>" . $control . "</td></tr>");
+	};
+	$input = static fn (string $key, string $more = ''): string => "<input name='companion[$key]'".resurrection_control_id("companion-$key")." value=\"".htmlentities((string)$companion[$key], ENT_COMPAT, $charset)."\"$more>";
+	// A field's row whose control is named "companion-<key>" (its label under the same id).
+	$keyed = static function (string $label, string $key, string $control): void {
+		rawoutput("<tr><td nowrap>");
+		resurrection_label_open("companion-$key");
+		output($label);
+		resurrection_label_close();
+		rawoutput("</td><td>" . $control . "</td></tr>");
+	};
+	$area = static fn (string $key): string => "<textarea cols='25' rows='5' name='companion[$key]'".resurrection_control_id("companion-$key").">".htmlentities($companion[$key], ENT_COMPAT, $charset)."</textarea>";
+	$cost = static fn (string $key): string => "<input name='companion[$key]'".resurrection_control_id("companion-$key")." value=\"".htmlentities((string)(int)$companion[$key], ENT_COMPAT, $charset)."\">";
+	$check = static fn (string $key): string => "<label><input type='checkbox' name='companion[$key]'".resurrection_control_id("companion-$key")." value='1'".($companion[$key]==true?" checked":"")."></label>";
+	// An ability's level: its label and its choice under one id ("companion-abilities-<key>").
+	$level = static function (string $label, string $key) use ($companion): void {
+		rawoutput("<tr><td nowrap>");
+		resurrection_label_open("companion-abilities-$key");
+		output($label);
+		resurrection_label_close();
+		$out = "<select name='companion[abilities][$key]'".resurrection_control_id("companion-abilities-$key").">";
+		for($i=0;$i<=30;$i++) $out .= "<option value='$i'".($companion['abilities'][$key]==$i?" selected":"").">$i</option>";
+		rawoutput("</td><td>" . $out . "</select></td></tr>");
+	};
+	$note = static function (string $text): void {
+		rawoutput("<tr><td colspan='2'>");
+		output($text);
+		rawoutput("</td></tr>");
+	};
+
+	$group("The companion", 'companion-group-companion');
+	$keyed("Companion Name:", 'name', $input('name', " maxlength='50'"));
+	$keyed("Companion Dyingtext:", 'dyingtext', $input('dyingtext'));
+	$keyed("Companion Description:", 'description', $area('description'));
+	$keyed("Companion join text:", 'jointext', $area('jointext'));
+	$keyed("Companion Category:", 'category', $input('category', " maxlength='50'"));
+	// Where the camps offer it: the village, the places modules add through camplocs, or everywhere
+	// (lib/mount_companion_editor.php). A stored place the game lacks shows as available nowhere, named.
 	$locs = resurrection_object_locations("camplocs");
-	rawoutput("<select name='companion[companionlocation]'".resurrection_control_id('companion-companionlocation').">");
-	foreach($locs as $loc=>$name) {
-		rawoutput("<option value='".htmlspecialchars((string)$loc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."'".($companion['companionlocation']==$loc?" selected":"").">".htmlspecialchars((string)$name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</option>");
-	}
-	rawoutput("</select></td></tr>");
+	$field("Companion Availability:", 'companion-companionlocation', resurrection_object_location_select('companion[companionlocation]', 'companion-companionlocation', $locs, (string)$companion['companionlocation']));
+	rawoutput("</table>");
 
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-maxhitpoints');
-	output("Maxhitpoints / Bonus per level:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='companion[maxhitpoints]'".resurrection_control_id('companion-maxhitpoints')." value=\"".htmlentities($companion['maxhitpoints'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"> / ".resurrection_label_for('companion-maxhitpointsperlevel', "Bonus per level")."<input name='companion[maxhitpointsperlevel]'".resurrection_control_id('companion-maxhitpointsperlevel')." value=\"".htmlentities($companion['maxhitpointsperlevel'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-attack');
-	output("Attack / Bonus per level:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='companion[attack]'".resurrection_control_id('companion-attack')." value=\"".htmlentities($companion['attack'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"> / ".resurrection_label_for('companion-attackperlevel', "Bonus per level")."<input name='companion[attackperlevel]'".resurrection_control_id('companion-attackperlevel')." value=\"".htmlentities($companion['attackperlevel'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-defense');
-	output("Defense / Bonus per level:");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='companion[defense]'".resurrection_control_id('companion-defense')." value=\"".htmlentities($companion['defense'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"> / ".resurrection_label_for('companion-defenseperlevel', "Bonus per level")."<input name='companion[defenseperlevel]'".resurrection_control_id('companion-defenseperlevel')." value=\"".htmlentities($companion['defenseperlevel'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
+	$group("Strength", 'companion-group-strength');
+	$keyed("Maxhitpoints / Bonus per level:", 'maxhitpoints', $input('maxhitpoints') . " / " . resurrection_label_for('companion-maxhitpointsperlevel', "Bonus per level") . $input('maxhitpointsperlevel'));
+	$keyed("Attack / Bonus per level:", 'attack', $input('attack') . " / " . resurrection_label_for('companion-attackperlevel', "Bonus per level") . $input('attackperlevel'));
+	$keyed("Defense / Bonus per level:", 'defense', $input('defense') . " / " . resurrection_label_for('companion-defenseperlevel', "Bonus per level") . $input('defenseperlevel'));
+	rawoutput("</table>");
 
-	// Phase 6 task 8 (S5): each checkbox also sits inside a label of its own, at least 44px square, which is its tap target.
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('fighter');
-	output("Fighter?:");
-	resurrection_label_close();
-	rawoutput("</td><td><label><input id='fighter' type='checkbox' name='companion[abilities][fight]' value='1'".($companion['abilities']['fight']==true?" checked":"")." data-rz-uncheck-other='defender'></label></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('defender');
-	output("Defender?:");
-	resurrection_label_close();
-	rawoutput("</td><td><label><input id='defender' type='checkbox' name='companion[abilities][defend]' value='1'".($companion['abilities']['defend']==true?" checked":"")." data-rz-uncheck-other='fighter'></label></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-abilities-heal');
-	output("Healer level:");
-	resurrection_label_close();
-	rawoutput("</td><td valign='top'><select name='companion[abilities][heal]'".resurrection_control_id('companion-abilities-heal').">");
-	for($i=0;$i<=30;$i++) {
-		rawoutput("<option value='$i'".($companion['abilities']['heal']==$i?" selected":"").">$i</option>");
-	}
-	rawoutput("</select></td></tr>");
-	rawoutput("<tr><td colspan='2'>");
-	output("`iThis value determines the maximum amount of HP healed per round`i");
-	rawoutput("</td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-abilities-magic');
-	output("Magician?:");
-	resurrection_label_close();
-	rawoutput("</td><td valign='top'><select name='companion[abilities][magic]'".resurrection_control_id('companion-abilities-magic').">");
-	for($i=0;$i<=30;$i++) {
-		rawoutput("<option value='$i'".($companion['abilities']['magic']==$i?" selected":"").">$i</option>");
-	}
-	rawoutput("</select></td></tr>");
-	rawoutput("<tr><td colspan='2'>");
-	output("`iThis value determines the maximum amount of damage caused per round`i");
-	rawoutput("</td></tr>");
+	$group("Abilities", 'companion-group-abilities');
+	$field("Fighter?:", 'fighter', "<label><input id='fighter' type='checkbox' name='companion[abilities][fight]' value='1'".($companion['abilities']['fight']==true?" checked":"")." data-rz-uncheck-other='defender'></label>");
+	$field("Defender?:", 'defender', "<label><input id='defender' type='checkbox' name='companion[abilities][defend]' value='1'".($companion['abilities']['defend']==true?" checked":"")." data-rz-uncheck-other='fighter'></label>");
+	$level("Healer level:", 'heal');
+	$note("`iThis value determines the maximum amount of HP healed per round`i");
+	$level("Magician?:", 'magic');
+	$note("`iThis value determines the maximum amount of damage caused per round`i");
+	rawoutput("</table>");
 
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-cannotdie');
-	output("Companion cannot die:");
-	resurrection_label_close();
-	rawoutput("</td><td><label><input type='checkbox' name='companion[cannotdie]'".resurrection_control_id('companion-cannotdie')." value='1'".($companion['cannotdie']==true?" checked":"")."></label></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-cannotbehealed');
-	output("Companion cannot be healed:");
-	resurrection_label_close();
-	rawoutput("</td><td><label><input type='checkbox' name='companion[cannotbehealed]'".resurrection_control_id('companion-cannotbehealed')." value='1'".($companion['cannotbehealed']==true?" checked":"")."></label></td></tr>");
-	rawoutput("<tr><td nowrap>");
+	$group("Rules", 'companion-group-rules');
+	$field("Companion cannot die:", 'companion-cannotdie', $check('cannotdie'));
+	$field("Companion cannot be healed:", 'companion-cannotbehealed', $check('cannotbehealed'));
+	$field("Allow in shades:", 'companion-allowinshades', $check('allowinshades'));
+	$field("Allow in PvP:", 'companion-allowinpvp', $check('allowinpvp'));
+	$field("Allow in train:", 'companion-allowintrain', $check('allowintrain'));
+	rawoutput("</table>");
 
-	resurrection_label_open('companion-companioncostdks');
-	output("Companion Cost (DKs):");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='companion[companioncostdks]'".resurrection_control_id('companion-companioncostdks')." value=\"".htmlentities((int)$companion['companioncostdks'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-companioncostgems');
-	output("Companion Cost (Gems):");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='companion[companioncostgems]'".resurrection_control_id('companion-companioncostgems')." value=\"".htmlentities((int)$companion['companioncostgems'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-companioncostgold');
-	output("Companion Cost (Gold):");
-	resurrection_label_close();
-	rawoutput("</td><td><input name='companion[companioncostgold]'".resurrection_control_id('companion-companioncostgold')." value=\"".htmlentities((int)$companion['companioncostgold'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\"></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-allowinshades');
-	output("Allow in shades:");
-	resurrection_label_close();
-	rawoutput("</td><td><label><input type='checkbox' name='companion[allowinshades]'".resurrection_control_id('companion-allowinshades')." value='1'".($companion['allowinshades']==true?" checked":"")."></label></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-allowinpvp');
-	output("Allow in PvP:");
-	resurrection_label_close();
-	rawoutput("</td><td><label><input type='checkbox' name='companion[allowinpvp]'".resurrection_control_id('companion-allowinpvp')." value='1'".($companion['allowinpvp']==true?" checked":"")."></label></td></tr>");
-	rawoutput("<tr><td nowrap>");
-	resurrection_label_open('companion-allowintrain');
-	output("Allow in train:");
-	resurrection_label_close();
-	rawoutput("</td><td><label><input type='checkbox' name='companion[allowintrain]'".resurrection_control_id('companion-allowintrain')." value='1'".($companion['allowintrain']==true?" checked":"")."></label></td></tr>");
+	$group("Costs", 'companion-group-costs');
+	$keyed("Companion Cost (DKs):", 'companioncostdks', $cost('companioncostdks'));
+	$keyed("Companion Cost (Gems):", 'companioncostgems', $cost('companioncostgems'));
+	$keyed("Companion Cost (Gold):", 'companioncostgold', $cost('companioncostgold'));
 	rawoutput("</table>");
 	$save = translate_inline("Save");
 	rawoutput("<input type='submit' class='button' value='$save'></form>");

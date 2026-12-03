@@ -68,10 +68,9 @@ function drinks_editor(){
 		} else if ($op == 'edit') {
 			$header = translate_inline("Editing a drink");
 		}
-	} else {
-		$header = translate_inline("Current drinks");
 	}
-	output_notl("`&<h3>$header`0</h3>", true);
+	// Maintenance task 16: the list's caption says what it holds; 1.1.2 printed "Current drinks" over it.
+	if ($header !== "") output_notl("`&<h3>$header`0</h3>", true);
 	$drinksarray=array(
 		"Drink,title",
 		"drinkid"=>"Drink ID,hidden",
@@ -82,7 +81,7 @@ function drinks_editor(){
 		"alwayshp"=>"Always modify hitpoints,bool",
 		"alwaysturn"=>"Always modify turns,bool",
 		"drunkeness"=>"Drunkeness,range,1,100,1",
-		"harddrink"=>"Is drink hard alchohol?,bool",
+		"harddrink"=>"Hard alcohol,bool",
 		"hpmin"=>"Min HP to add (see below),range,-20,20,1",
 		"hpmax"=>"Max HP to add (see below),range,-20,20,1",
 		"hppercent"=>"Modify HP by some percent (see below),range,-25,25,5",
@@ -149,47 +148,44 @@ function drinks_editor(){
 		httpset('op', "");
 	}
 	if ($op==""){
-		$op = translate_inline("Ops");
-		$id = translate_inline("Id");
+		// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column. Delete was already
+		// a POST with its one-use token (drinks-editor-del-ID, spent before the page is drawn); it now asks first.
+		require_once("lib/admin_table.php");
+		$id = translate_inline("ID");
 		$nm = translate_inline("Name");
 		$dkn = translate_inline("Drunkeness");
-		$hard = translate_inline("Hard Alchohol?");
+		$hard = translate_inline("Hard alcohol");
+		$actions = translate_inline("Actions");
 		$edit = translate_inline("Edit");
 		$deac = translate_inline("Deactivate");
 		$act = translate_inline("Activate");
 		$conf = translate_inline("Are you sure you wish to delete this drink?");
-		$del = translate_inline("Del");
-		rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid").">");
-		rawoutput("<tr class='trhead'>");
-		rawoutput("<td>$op</td><td>$id</td><td>$nm</td><td>$dkn</td><td>$hard</td>");
-		rawoutput("</tr>");
+		$del = translate_inline("Delete");
+		rawoutput(resurrection_admin_table_open(translate_inline("Drinks at the inn, by ID"), [$id, $nm, $dkn, $hard, $actions]));
 		$sql = "SELECT drinkid,active,name,drunkeness,harddrink FROM " . db_prefix("drinks") . " ORDER BY drinkid";
 		$result= db_query($sql);
+		if (db_num_rows($result) == 0) rawoutput(resurrection_admin_empty(translate_inline("No drink."), 5));
 		for ($i=0;$i<db_num_rows($result);$i++){
 			$row = db_fetch_assoc($result);
-			$id = $row['drinkid'];
-			rawoutput("<tr class='".($i%2?"trlight":"trdark")."'>");
-			rawoutput("<td nowrap>[ <a href='runmodule.php?module=drinks&act=editor&op=edit&drinkid=$id&admin=true'>$edit</a>");
-			addnav("","runmodule.php?module=drinks&act=editor&op=edit&drinkid=$id&admin=true");
+			$drink = (int)$row['drinkid'];
+			rawoutput(resurrection_admin_row($i) . resurrection_admin_cell($id));
+			output_notl("`^%s`0", $drink);
+			rawoutput("</td>" . resurrection_admin_cell($nm, 'rz-cell-wrap'));
+			output_notl("`&%s`0", htmlspecialchars($row['name'],ENT_QUOTES,'UTF-8'), true);
+			rawoutput("</td>" . resurrection_admin_cell($dkn));
+			output_notl("`^%s`0", $row['drunkeness']);
+			rawoutput("</td>" . resurrection_admin_cell($hard));
+			output_notl("%s`0", $row['harddrink'] ? translate_inline("`\$Yes") : translate_inline("`^No"));
+			rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "runmodule.php?module=drinks&act=editor&op=edit&drinkid=$drink&admin=true"));
 			if ($row['active']) {
-            drinks_editor_action('deactivate',(int)$id,$deac);
-				addnav("","runmodule.php?module=drinks&act=editor&op=deactivate&drinkid=$id&admin=true");
+				rawoutput(drinks_editor_action('deactivate',$drink,$deac));
 			} else {
-            drinks_editor_action('activate',(int)$id,$act);
-				addnav("","runmodule.php?module=drinks&act=editor&op=activate&drinkid=$id&admin=true");
+				rawoutput(drinks_editor_action('activate',$drink,$act));
 			}
-
-            drinks_editor_action('del',(int)$id,$del); rawoutput(' ]</td>');
-			addnav("","runmodule.php?module=drinks&act=editor&op=del&drinkid=$id&admin=true");
-			output_notl("<td>`^%s</td>`0", $id, true);
-			output_notl("<td>`&%s`0</td>", htmlspecialchars($row['name'],ENT_QUOTES,'UTF-8'), true);
-			output_notl("<td>`^%s`0</td>", $row['drunkeness'], true);
-			$hard = translate_inline("`^No");
-			if ($row['harddrink']) $hard = translate_inline("`\$Yes");
-			output_notl("<td>%s`0</td>", $hard, true);
-			rawoutput("</tr>");
+			rawoutput(drinks_editor_action('del',$drink,$del,$conf));
+			rawoutput(resurrection_admin_actions_close() . "</tr>");
 		}
-		rawoutput("</table>");
+		rawoutput(resurrection_admin_table_close());
 	}
 	$subop= httpget("subop");
 	if($op=="edit"){
@@ -252,8 +248,9 @@ function drinks_editor(){
 	page_footer();
 }
 
-function drinks_editor_action(string $op,int $id,string $label): void {
+/** A row's protected action (activate, deactivate, delete): its POST form, bound to the drink; $confirm asks first. */
+function drinks_editor_action(string $op,int $id,string $label,string $confirm=''): string {
     $url='runmodule.php?module=drinks&act=editor&op='.$op.'&drinkid='.$id.'&admin=true';
-    rawoutput('<form method="POST" action="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">'.resurrection_action_fields('drinks-editor-'.$op.'-'.$id,(string)$id).'<button class="button">'.htmlspecialchars($label,ENT_QUOTES,'UTF-8').'</button></form>');
+    return resurrection_admin_post($label,$url,resurrection_action_fields('drinks-editor-'.$op.'-'.$id,(string)$id),$confirm);
 }
 ?>

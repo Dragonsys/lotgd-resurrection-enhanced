@@ -370,6 +370,14 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   the flag editor's table (every flag, what checks it, offered or not, its new label); Bans by sign-in's rule of "in
   force", one filter, Affects and Add a ban's reason; Petitions' statuses in words, set from the row; Moderation's Ban
   link, quick ban, paging and Staff chat; Bios; the tests (each failing at `affade2`), the browser check, the local
-  runs and the items found and not changed; maintenance task 14's acceptance recorded (2026-12-03).
+  runs and the items found and not changed; maintenance task 14's acceptance recorded (2026-12-03); with its acceptance,
+  the shard 4 correction and Jim's decision on local runs, recorded in maintenance task 16 (2026-12-03).
+- [MAINT16-20261203.md](MAINT16-20261203.md): maintenance task 16, the World staff pages: every list a table with a
+  caption and one Actions column, every Delete asking first; the creature levels and the dragon kills as filters on the
+  page; the pronoun help named by what each code gives; the mount and companion places (the race modules' hooks need
+  Cities; a stored place the game lacks shown as available nowhere; every user of the place source recorded); the
+  grouped forms and the Yes or No choice; a mount's owners; the Drink Editor and Dag's lists; Nasty words' closed lists
+  and Find; task 15's follow-ups; the tests (each failing at `c9c1152`), the browser check, the local runs and the
+  items found and not changed; maintenance task 15's acceptance recorded (2026-12-03).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).

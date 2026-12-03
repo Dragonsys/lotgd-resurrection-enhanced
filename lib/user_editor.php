@@ -419,8 +419,8 @@ function resurrection_user_special_context(array $row): string {
 }
 
 /**
- * Grant New Day, Fix Broken Navs or Mark Email As Valid: the 1.1.2 writes, bound to the account state the
- * buttons were shown with, in one locked transaction.
+ * Grant New Day, Fix Broken Navs or Allow sign-in without confirmation (1.1.2's Mark Email As Valid): the 1.1.2
+ * writes, bound to the account state the buttons were shown with, in one locked transaction.
  */
 function resurrection_user_special(int $userid): void {
     global $session;
