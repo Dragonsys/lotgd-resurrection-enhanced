@@ -1,0 +1,653 @@
+"""Game and Records over HTTP (Maintenance task 17; docs/MAINT17-20261203.md).
+
+Direction B's seventh step (docs/MAINT8A-20261201.md, sections 3 and 5): Modules opens on the installed modules, its
+categories and the modules not installed a filter on the page, its counts in the singular where they are one, its row
+actions named buttons, Deactivate and Uninstall asking first (Uninstall naming what is lost), and a module's Settings page
+linking back to Modules; the Game log's categories, a find and a date range work together, paged, with the old addresses;
+Stats shows readable times and sizes, one entry for its totals and a sign-in table with header cells and a caption;
+Referring sites shows readable ages and explains Rebuild Sites, which asks first; Untranslated texts says plainly that
+nothing waits; the translator's T links show only once turned on, for that session; a translator's Staff home names what
+the flag opens. Then the text sweep: the drink editor's "Drunkenness", the Message of the day's forms' link back, the title
+editor's reset in plain words that asks first, and the mount form without its stray "Mount Editor:" line.
+
+These tests take the staff member's path: they sign in through the home page's form, press the village's Staff home link
+and the page's own links, submit the page's own forms (a GET form as a browser sends it, every field in its query), and
+follow every redirect by its Location header. Each fails at 3ae7b2b.
+
+They borrow test_staff_home_http.py's fixture and path helpers (taken from its class by name, so that none of its tests
+runs twice), as test_world_admin_http.py does: the server runs on a symlinked copy of the tree with its own configuration
+file, on the installed test database the shard's install left, with mail going to a capture. The synthetic rows carry the
+class's marker, or belong to the class's accounts, and are removed; the modules a test changes are put back as they were.
+
+The pages at 1440 and 390 wide are checked in a browser locally (the evidence doc); CI runs no browser.
+"""
+import hashlib
+import html
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import urllib.parse
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from php_runtime import supported_php  # noqa: E402
+from loopback_server import start_php_server  # noqa: E402
+import mail_capture  # noqa: E402
+from test_account_mail_http import text  # noqa: E402
+from test_anonymous_sessions_http import BUILT_IN_SERVER_WARNING  # noqa: E402
+import test_players_admin_http as players  # noqa: E402
+import test_staff_home_http as home  # noqa: E402
+import test_staff_shell_http as shell  # noqa: E402
+
+MEGA, TRANSLATOR = 'RecordsMega', 'RecordsTranslator'
+MARKER = 'r17-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
+# The modules these tests change, each put back as it was: the two whose questions they read (Dag's bounties, with its
+# own uninstall step; the drinks, deactivated and activated again) and the one whose editor they open.
+MODULES = ('dag', 'drinks')
+# Every Game and Records page this task made over, by the entry it is under: (entry, account, the links pressed from Staff
+# home). Settings, Web maintenance and Account mail are test_game_settings_http.py's.
+PAGES = [('Modules', MEGA, ['modules.php']), ('Modules', MEGA, ['modules.php', 'modules.php?cat=Inn']),
+         ('Modules', MEGA, ['modules.php', 'modules.php?show=uninstalled']), ('Game log', MEGA, ['gamelog.php']),
+         ('Stats', MEGA, ['stats.php']), ('Stats', MEGA, ['stats.php', 'stats.php?op=referers']),
+         ('Stats', MEGA, ['stats.php', 'stats.php?op=graph']), ('Referring sites', MEGA, ['referers.php']),
+         ('Untranslated texts', TRANSLATOR, ['untranslated.php']), ('Untranslated texts', TRANSLATOR, ['untranslated.php', 'untranslated.php?op=list'])]
+LIST = re.compile(r"\A<caption>[^<]+</caption><thead><tr class='trhead'>(?:<th scope='col'>.*?</th>)+</tr></thead>", re.S)
+GAMELOG_DAYS = ('2025-03-01', '2025-03-02', '2025-03-03')
+
+tables, one_table, content, cell_text = players.tables, players.one_table, players.content, players.cell_text
+
+
+class RecordsAdminHttpTests(unittest.TestCase):
+    # The staff home tests' helpers, borrowed by name: no module-level name holds their class, so its tests are not
+    # collected here.
+    php_eval = home.StaffHomeHttpTests.__dict__['php_eval']
+    query = home.StaffHomeHttpTests.__dict__['query']
+    make_account = home.StaffHomeHttpTests.__dict__['make_account']
+    local, follow, form = home.StaffHomeHttpTests.local, home.StaffHomeHttpTests.follow, home.StaffHomeHttpTests.form
+    sign_in, server_time, count = home.StaffHomeHttpTests.sign_in, home.StaffHomeHttpTests.server_time, home.StaffHomeHttpTests.count
+    press = players.PlayersAdminHttpTests.press
+    submit = players.PlayersAdminHttpTests.submit
+
+    @classmethod
+    def setUpClass(cls):
+        host = os.environ.get('RESURRECTION_TEST_DB_HOST')
+        if not host:
+            raise unittest.SkipTest('Requires the disposable installed CI database')
+        if os.environ.get('RESURRECTION_TEST_DB_NAME') != 'resurrection_test':
+            raise RuntimeError('Refusing non-test database')
+        cls.php = supported_php()
+        cls.work = tempfile.TemporaryDirectory(prefix='resurrection-records-')
+        work = Path(cls.work.name)
+        cls.config = work / 'dbconnect.php'
+        cls.config.write_text("<?php\n$DB_HOST = " + json.dumps(host) + ";\n$DB_USER = " + json.dumps(os.environ['RESURRECTION_TEST_DB_USER'])
+                              + ";\n$DB_PASS = " + json.dumps(os.environ['RESURRECTION_TEST_DB_PASSWORD'])
+                              + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
+        cls.tree = work / 'tree'
+        cls.tree.mkdir()
+        for entry in ROOT.iterdir():
+            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
+                os.symlink(entry, cls.tree / entry.name)
+        os.symlink(cls.config, cls.tree / 'dbconnect.php')
+        cls.sessions = work / 'sessions'
+        cls.sessions.mkdir()
+        cls.error_log = work / 'php-errors.log'
+        cls.error_log.touch()
+        cls.mail = mail_capture.MailCapture(exit_code=0)
+        cls.db = None
+        cls.modules = {}
+        try:
+            cls.db = subprocess.Popen([cls.php, '-r', shell.DB_LOOP], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1,
+                                      env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(cls.config)))
+            lines = cls.php_eval("require getenv('ROOT') . '/lib/constants.php'; foreach (get_defined_constants(true)['user'] as $n => $v)"
+                                 " if (str_starts_with($n, 'SU_') && is_int($v)) echo $n, '=', $v, ' ';").split()
+            cls.flags = f = {line.split('=')[0]: int(line.split('=')[1]) for line in lines}
+            single = 0
+            for value in f.values():
+                if value & (value - 1) == 0:
+                    single |= value
+            # Every staff flag but the translator's, whose T links would stand beside every label; the translator alone.
+            every = single & ~(f['SU_DOESNT_GIVE_GROTTO'] | f['SU_ANYONE_CAN_SET'] | f['SU_IS_TRANSLATOR'])
+            cls.hash = cls.php_eval("echo password_hash(" + json.dumps(home.PASSWORD) + ", PASSWORD_BCRYPT, ['cost' => 4]);")
+            cls.modules = {row['modulename']: int(row['active']) for row in cls.query(
+                'SELECT modulename,active FROM modules WHERE modulename IN (?,?)', list(MODULES))}
+            if sorted(cls.modules) != sorted(MODULES):
+                raise AssertionError('the installed test database lacks ' + ', '.join(sorted(set(MODULES) - set(cls.modules))))
+            cls.accounts = {}
+            for login, flags in ((MEGA, every), (TRANSLATOR, f['SU_IS_TRANSLATOR'])):
+                cls.accounts[login] = cls.make_account(login, flags)
+            # The translator translates into English, the language the game ships in.
+            cls.query('UPDATE accounts SET prefs=? WHERE acctid=?', ['a:1:{s:8:"language";s:2:"en";}', cls.accounts[TRANSLATOR]])
+            arguments = [cls.php, '-d', 'display_errors=0', '-d', 'log_errors=1', '-d', 'error_log=' + str(cls.error_log), '-d', 'error_reporting=-1',
+                         '-d', 'session.save_path=' + str(cls.sessions), '-d', 'session.gc_probability=0', *cls.mail.args()]
+            environment = {k: v for k, v in os.environ.items() if k != 'LOGD_DBCONNECT'}
+            cls.server, cls.port = start_php_server(arguments, cls.tree, cls.tree, environment, work / 'server.out')
+        except BaseException:
+            cls.cleanup()
+            raise
+
+    @classmethod
+    def cleanup(cls):
+        try:
+            if cls.db is not None and cls.db.poll() is None:
+                cls.remove_rows()
+                for acctid in getattr(cls, 'accounts', {}).values():
+                    cls.remove_account(acctid)
+                for name, active in cls.modules.items():
+                    cls.query('UPDATE modules SET active=? WHERE modulename=?', [active, name])
+        finally:
+            if cls.db is not None:
+                cls.db.stdin.close()
+                cls.db.wait(timeout=10)
+            cls.mail.cleanup()
+            cls.work.cleanup()
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            cls.server.terminate()
+            cls.server.wait(timeout=10)
+        finally:
+            cls.cleanup()
+
+    remove_account = players.PlayersAdminHttpTests.__dict__['remove_account']
+
+    @classmethod
+    def remove_rows(cls):
+        """Removes every synthetic row the class made that is not one of its accounts: they all carry MARKER."""
+        like = '%' + MARKER + '%'
+        cls.query('DELETE FROM gamelog WHERE message LIKE ? OR category LIKE ?', [like, like])
+        cls.query('DELETE FROM referers WHERE uri LIKE ?', [like])
+        cls.query('DELETE FROM modules WHERE modulename LIKE ?', ['records%'])
+        cls.query('DELETE FROM untranslated WHERE intext LIKE ?', [like])
+        cls.query('DELETE FROM translations WHERE outtext LIKE ?', [like])
+        cls.query('DELETE FROM module_userprefs WHERE modulename=? AND setting=?', ['dag', MARKER[:20]])
+
+    def setUp(self):
+        self.log_start = self.error_log.stat().st_size
+
+    def tearDown(self):
+        try:
+            self.remove_rows()
+            for name, active in self.modules.items():
+                self.query('UPDATE modules SET active=? WHERE modulename=?', [active, name])
+        finally:
+            with self.error_log.open(errors='replace') as log:
+                log.seek(self.log_start)
+                lines = [line for line in log.read().splitlines() if line.strip() and not BUILT_IN_SERVER_WARNING.match(line)]
+            self.assertEqual([], lines)
+
+    # Paths -----------------------------------------------------------------------------------------------------------
+
+    def staff_page(self, chain, login=MEGA):
+        """Signs a staff member in, presses Staff home, then each link of `chain` in turn: (browser, page)."""
+        browser, village = self.sign_in(login)
+        path, status, page = self.press(browser, village, 'superuser.php')
+        self.assertEqual(200, status)
+        for address in chain:
+            path, status, page = self.press(browser, page, address)
+            self.assertEqual(200, status, f'{address}: ' + text(page)[:300])
+        return browser, page
+
+    def again(self, browser, page, chain):
+        """Staff home by the shell's entry on `page`, then each link of `chain`: the last page."""
+        path, status, page = self.press(browser, page, 'superuser.php')
+        for address in chain:
+            path, status, page = self.press(browser, page, address)
+            self.assertEqual(200, status, address)
+        return page
+
+    def chips(self, page):
+        """The filter's chips: [(address, name, chosen)]."""
+        return [(html.unescape(m[1]), html.unescape(m[3]), bool(m[2])) for m in
+                re.finditer(r"<a class='rz-filter-chip' href=\"([^\"]*)\"( aria-current='true')?>([^<]*)</a>", page)]
+
+    def get_form(self, browser, page, match, changes=None):
+        """Submits the page's one GET form whose action `match` accepts as a browser does, every field in the query:
+        the final hop's (path, status, body)."""
+        action, fields = self.form(page, match)
+        fields.update(changes or {})
+        # A GET form's fields replace its action's query, as a browser sends them.
+        hops = self.follow(browser, action.split('?')[0] + '?' + urllib.parse.urlencode(list(fields.items())))
+        return hops[-1][0], hops[-1][1], hops[-1][3]
+
+    def summary(self, page):
+        found = re.findall(r"<p class='rz-admin-summary'>([^<]*)</p>", page)
+        return [html.unescape(line) for line in found]
+
+    # TESTS 8: every Game and Records page ----------------------------------------------------------------------------
+
+    def test_every_game_and_records_page_is_a_staff_list_titled_as_its_entry(self):
+        """TESTS 8: a crawl of every Game and Records page this task made over, each reached by its links: every table
+        that is not a form's layout is a staff list with a caption and header cells (th scope="col"), no row action is
+        bracketed text, buttons and forms sit only in the Actions column (the last), and the page's title is the name of
+        the entry it is under, marked in the navigation."""
+        self.query("INSERT INTO gamelog (message,category,filed,date,who) VALUES (?,?,0,?,0)", [f'Crawled {MARKER}', 'records', self.server_time()])
+        self.query("INSERT INTO referers (uri,count,last,site,dest,ip) VALUES (?,1,?,?,'home.php','192.0.2.17')",
+                   [f'http://{MARKER}.example/crawl', self.server_time(-600), f'{MARKER}.example'])
+        self.query("INSERT INTO untranslated (intext,language,namespace) VALUES (?,?,?)", [f'Crawled text {MARKER}', 'en', 'records'])
+        visited = []
+        for entry, login, chain in PAGES:
+            browser, page = self.staff_page(chain[:-1], login)
+            path, status, page = self.press(browser, page, chain[-1])
+            if chain[-1] == 'untranslated.php?op=list':
+                path, status, page = self.get_form(browser, page, lambda target: target == 'untranslated.php?op=list', {'ns': 'records'})
+            self.assertEqual(200, status)
+            with self.subTest(page=chain[-1]):
+                self.assertEqual(entry, shell.title(page))
+                self.assertEqual([entry], [e[2] for e in shell.staff_nav(page) if e[5]])
+                part = content(page)
+                lists = 0
+                for t in re.finditer(r'<table(?P<attrs>[^>]*)>(?P<inner>.*?)</table>', part, re.S):
+                    self.assertIn("class='rz-admin-table", t['attrs'], t.group(0)[:200])
+                    self.assertRegex(t['inner'], LIST)
+                    lists += 1
+                # Untranslated texts' landing page is one text and its translation, a form with no list.
+                self.assertEqual(0 if chain[-1] == 'untranslated.php' else 1, min(lists, 1), chain[-1])
+                for found in tables(page):
+                    heads = [label for label, _ in found['heads']]
+                    if 'Actions' in heads:
+                        self.assertEqual('Actions', heads[-1], found['caption'])
+                    for row in found['rows']:
+                        for label, inner in row.items():
+                            if label != 'Actions':
+                                self.assertNotRegex(inner, r'<(?:button|form)\b', label)
+                                self.assertNotRegex(inner, r'>(?:Edit|Del|Delete|Activate|Deactivate|Install|Uninstall|Reinstall|Settings|Translate)</a>', label)
+                for bracket in re.findall(r'\[[^\]]{0,40}\]', text(part)):
+                    self.assertFalse(re.search(r'\b(Edit|Del|Delete|Activate|Deactivate|Install|Uninstall|Reinstall|Settings|Translate|Return)\b', bracket), bracket)
+                self.assertNotRegex(part, r'>\s*\[\s*<(?:a|input|button|form)\b')
+                visited.append(chain[-1])
+        self.assertEqual(len(PAGES), len(visited))
+
+    # TESTS 2: Modules ----------------------------------------------------------------------------------------------
+
+    def test_modules_opens_on_the_installed_modules_counting_one_module_in_the_singular(self):
+        """TESTS 2: Modules opens on every installed module, active and inactive, in one list grouped by category; the
+        filter's first chip, All installed, is chosen and names their number, each category's chip names its own, one as
+        "1 module"; the modules not installed are the last chip. A category with one module says so in the singular."""
+        self.query("INSERT INTO modules (modulename,formalname,description,moduleauthor,active,filename,installdate,installedby,filemoddate,category,infokeys,version,download)"
+                   " VALUES ('records17fixture',?,'','Records',0,'records17fixture.php',NOW(),'Records',NOW(),?,'||','1.0','')",
+                   [f'Records {MARKER}', f'Records {MARKER}'])
+        # A fresh install's modules are all inactive: one is turned on (put back by tearDown).
+        self.query('UPDATE modules SET active=1 WHERE modulename=?', ['drinks'])
+        installed = self.count('SELECT COUNT(*) AS n FROM modules')
+        active = self.count('SELECT COUNT(*) AS n FROM modules WHERE active=1')
+        browser, page = self.staff_page(['modules.php'])
+        chips = self.chips(page)
+        self.assertEqual(('modules.php', f'All installed ({installed} modules)', True), chips[0])
+        self.assertIn((f'modules.php?cat={urllib.parse.quote("Records " + MARKER)}', f'Records {MARKER} (1 module)', False), chips)
+        self.assertRegex(chips[-1][1], r'\ANot installed \([0-9]+ modules?\)\Z')
+        self.assertEqual(('modules.php?show=uninstalled', False), (chips[-1][0], chips[-1][2]))
+        found = one_table(self, page)
+        self.assertEqual('Installed modules, by category and name', found['caption'])
+        self.assertEqual(installed, len(found['rows']))
+        self.assertEqual(['Module', 'Category', 'Status', 'Author', 'Installed', 'Actions'], [label for label, _ in found['heads']])
+        self.assertIn(f'{installed} modules installed: {active} active, {installed - active} inactive.', self.summary(page))
+        self.assertEqual({'Active', 'Inactive'}, {cell_text(row['Status']) for row in found['rows']})
+        self.assertIn(f'Records {MARKER}', found['groups'])
+        # The 1.1.2 lists' navigation links are gone: the categories and the modules not installed are the filter.
+        self.assertFalse([n for n in shell.page_links(page) if n['address'].startswith('modules.php')])
+        path, status, page = self.press(browser, page, f'modules.php?cat={urllib.parse.quote("Records " + MARKER)}')
+        self.assertIn(f'1 module in Records {MARKER}: 0 active, 1 inactive.', self.summary(page))
+        path, status, page = self.press(browser, page, 'modules.php?show=uninstalled')
+        self.assertEqual(200, status)
+        self.assertTrue(one_table(self, page)['caption'].startswith('Modules not installed, by file name'))
+        self.assertIn(('modules.php?show=uninstalled', chips[-1][1], True), self.chips(page))
+
+    def test_deactivate_and_uninstall_ask_first_and_uninstall_says_what_is_lost(self):
+        """TESTS 2: each installed module's actions are named buttons and links in its Actions cell. Deactivate opens a
+        question and changes nothing until its button is pressed; Uninstall opens a question that names, with counts,
+        what uninstalling deletes (the settings, every player's preferences, its preferences on other things, its hooks)
+        and what the module's own uninstall step does (Dag's: the bounty table), says it cannot be undone and offers
+        Deactivate instead; its Cancel goes back to the module's category and nothing was deleted."""
+        self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)', list(MODULES))
+        self.query("INSERT INTO module_userprefs (modulename,setting,userid,value) VALUES ('dag',?,?,'1')", [MARKER[:20], self.accounts[MEGA]])
+        browser, page = self.staff_page(['modules.php'])
+        rows = {re.search(r"<span class='rz-cell-note'>([a-z0-9_]+)</span>", row['Module']).group(1): row for row in one_table(self, page)['rows']}
+        actions = text(rows['drinks']['Actions']).split()
+        self.assertEqual(['Deactivate', 'Reinstall', 'Uninstall', 'Settings'], actions)
+        self.assertRegex(rows['drinks']['Actions'], r"<form method='POST' action=\"modules\.php\?op=reinstall&amp;module=drinks&amp;cat=Inn\">.*<button type='submit'>Reinstall</button>")
+        # Deactivate asks first.
+        path, status, question = self.press(browser, page, 'modules.php?op=deactivate&module=drinks&cat=Inn')
+        self.assertEqual(200, status)
+        self.assertIn('<h2 id=\'rz-module-confirm-title\'>Deactivate this module?</h2>', question)
+        self.assertIn('Players stop seeing it at once', text(question))
+        self.assertEqual(1, self.count("SELECT active AS n FROM modules WHERE modulename='drinks'"))
+        path, status, done = self.submit(browser, question, lambda target: target == 'modules.php?op=deactivate&module=drinks&cat=Inn')
+        self.assertEqual(200, status)
+        self.assertEqual(0, self.count("SELECT active AS n FROM modules WHERE modulename='drinks'"))
+        # Uninstall asks first, and says exactly what is lost.
+        counts = {name: self.count(sql, ['dag']) for name, sql in (
+            ('settings', 'SELECT COUNT(*) AS n FROM module_settings WHERE modulename=?'),
+            ('prefs', 'SELECT COUNT(*) AS n FROM module_userprefs WHERE modulename=?'),
+            ('players', 'SELECT COUNT(DISTINCT userid) AS n FROM module_userprefs WHERE modulename=?'),
+            ('objprefs', 'SELECT COUNT(*) AS n FROM module_objprefs WHERE modulename=?'),
+            ('hooks', 'SELECT (SELECT COUNT(*) FROM module_hooks WHERE modulename=?) + (SELECT COUNT(*) FROM module_event_hooks WHERE modulename=\'dag\') AS n'))}
+        bounties = self.count('SELECT COUNT(*) AS n FROM bounty')
+        page = self.again(browser, done, ['modules.php'])
+        path, status, question = self.press(browser, page, 'modules.php?op=uninstall&module=dag&cat=Inn')
+        self.assertEqual(200, status)
+        words = text(question)
+        plural = lambda n, one, many: f'{n:,} {one if n == 1 else many}'  # noqa: E731
+        for line in ('Uninstall this module?', 'Dag Durnick Bounties (dag)', 'Uninstalling deletes, for good:',
+                     f"Its settings: {plural(counts['settings'], 'stored value', 'stored values')}.",
+                     f"Every player's preferences for it: {plural(counts['prefs'], 'value', 'values')} for {plural(counts['players'], 'account', 'accounts')}.",
+                     f"Its preferences on mounts, creatures and other things: {plural(counts['objprefs'], 'value', 'values')}.",
+                     f"Its {plural(counts['hooks'], 'hook', 'hooks')} and its entry in this list.",
+                     f'Its own uninstall step deletes the bounty table: every bounty, open or closed ({bounties:,} now).',
+                     'This cannot be undone: installing it again starts it with its default settings. To take it out of the game for a while and keep all of this, deactivate it instead.'):
+            self.assertIn(line, words)
+        self.assertGreaterEqual(counts['prefs'], 1)
+        self.assertIn('<button type=\'submit\' class=\'button\'>Uninstall Dag Durnick Bounties</button>', question)
+        before = (counts, bounties, self.count("SELECT COUNT(*) AS n FROM modules WHERE modulename='dag'"))
+        path, status, back = self.press(browser, question, 'modules.php?cat=Inn')
+        self.assertEqual(200, status)
+        self.assertIn(('modules.php?cat=Inn', 'Inn (' + str(self.count("SELECT COUNT(*) AS n FROM modules WHERE category='Inn'")) + ' modules)', True), self.chips(back))
+        self.assertEqual(before[2], 1)
+        self.assertEqual(before[1], self.count('SELECT COUNT(*) AS n FROM bounty'))
+        self.assertEqual(counts['settings'], self.count("SELECT COUNT(*) AS n FROM module_settings WHERE modulename='dag'"))
+
+    def test_a_modules_settings_open_its_settings_page_which_links_back_to_modules(self):
+        """TESTS 2: a module's Settings, pressed in its row, opens its settings page (titled Settings, under Settings),
+        which names the module and links back to the module's category on Modules."""
+        browser, page = self.staff_page(['modules.php'])
+        path, status, settings = self.press(browser, page, 'configuration.php?op=modulesettings&module=dag')
+        self.assertEqual(200, status)
+        self.assertEqual('Settings', shell.title(settings))
+        self.assertIn('Settings of the module Dag Durnick Bounties.', text(settings))
+        self.assertIn('<a class="button" href="modules.php?cat=Inn">Back to Modules</a>', settings)
+        path, status, back = self.press(browser, settings, 'modules.php?cat=Inn')
+        self.assertEqual((200, 'Modules'), (status, shell.title(back)))
+        self.assertIn(('modules.php?cat=Inn', True), [(href, chosen) for href, _, chosen in self.chips(back)])
+
+    # TESTS 3: the Game log ------------------------------------------------------------------------------------------
+
+    def gamelog_rows(self):
+        """180 entries in one category over three days (every other one holding the find), five in another, one by the
+        game, one by an account deleted since, one holding markup: {i: (date, message)}."""
+        category = f'records-{MARKER}'
+        made, values, parameters = {}, [], []
+        for i in range(180):
+            day = GAMELOG_DAYS[i % 3]
+            when = f'{day} {10 + i // 60:02d}:{i % 60:02d}:00'
+            message = f'Entry {i:03d} {MARKER}' + (f' needle-{MARKER}' if i % 2 == 0 else '')
+            who = 0 if i == 3 else 2147480000 if i == 6 else self.accounts[MEGA]
+            values.append('(?,?,0,?,?)')
+            parameters += [message, category, when, who]
+            made[i] = (when, message)
+        for i in range(5):
+            values.append('(?,?,0,?,?)')
+            parameters += [f'Other {i} {MARKER}' if i else f'<b>Bold</b> & `4red`0 {MARKER}', f'other-{MARKER}', '2025-03-04 12:00:00', 0]
+        self.query('INSERT INTO gamelog (message,category,filed,date,who) VALUES ' + ','.join(values), parameters)
+        return made
+
+    def entries(self, page):
+        """The listed entries holding MARKER: [(time, category, entry, by)]."""
+        return [(cell_text(row['Time']), cell_text(row['Category']), cell_text(row['Entry']), cell_text(row['By']))
+                for row in one_table(self, page)['rows'] if MARKER in cell_text(row['Entry'])]
+
+    def test_the_game_log_filters_by_category_find_and_dates_alone_and_together_paged(self):
+        """TESTS 3: the Game log's categories are a filter on the page, each chip naming its count; the find and the date
+        range are a GET form; each works alone and together with the others, paged by 50 with the filters kept; the
+        old addresses (cat=, start=) still work."""
+        made = self.gamelog_rows()
+        category = f'records-{MARKER}'
+        browser, page = self.staff_page(['gamelog.php'])
+        chip = (f'gamelog.php?cat={urllib.parse.quote(category)}', f'{category} (180)', False)
+        self.assertIn(chip, self.chips(page))
+        self.assertEqual(('gamelog.php', True), self.chips(page)[0][::2])
+        self.assertEqual('All (', self.chips(page)[0][1][:5])
+        # The category alone, paged.
+        path, status, page = self.press(browser, page, chip[0])
+        self.assertEqual(200, status)
+        self.assertEqual(f'Game log entries in {category}, newest first', one_table(self, page)['caption'])
+        self.assertIn('180 entries match; showing 1 to 50 (page 1 of 4).', self.summary(page))
+        listed = self.entries(page)
+        self.assertEqual([made[i][1] for i in sorted(made, key=lambda i: (made[i][0], i), reverse=True)][:50], [e[2] for e in listed])
+        path, status, page2 = self.press(browser, page, f'gamelog.php?cat={urllib.parse.quote(category)}&start=50')
+        self.assertIn('180 entries match; showing 51 to 100 (page 2 of 4).', self.summary(page2))
+        # The find alone (the category cleared by its chip), then the dates alone.
+        path, status, page = self.press(browser, page2, 'gamelog.php')
+        path, status, found = self.get_form(browser, page, lambda target: target == 'gamelog.php', {'q': f'needle-{MARKER}'})
+        self.assertEqual(200, status)
+        self.assertEqual(f'Game log entries, containing "needle-{MARKER}", newest first', one_table(self, found)['caption'])
+        self.assertIn('90 entries match; showing 1 to 50 (page 1 of 2).', self.summary(found))
+        self.assertTrue(all('needle-' + MARKER in e[2] for e in self.entries(found)))
+        self.assertIn((f'gamelog.php?cat={urllib.parse.quote(category)}&q={urllib.parse.quote("needle-" + MARKER)}', f'{category} (90)', False), self.chips(found))
+        path, status, dated = self.get_form(browser, found, lambda target: target == 'gamelog.php', {'q': '', 'from': '2025-03-02', 'to': '2025-03-02'})
+        self.assertEqual('Game log entries, from 2025-03-02 to 2025-03-02, newest first', one_table(self, dated)['caption'])
+        days = {e[0] for e in self.entries(dated)}
+        self.assertEqual(50, len(self.entries(dated)))
+        self.assertTrue(all(row.startswith('Sunday, March 2, 2025') for row in one_table(self, dated)['groups']), one_table(self, dated)['groups'][:3])
+        self.assertTrue(days)
+        # All three together, paged, each kept on the next page.
+        path, status, page = self.press(browser, dated, chip[0] + '&from=2025-03-02&to=2025-03-02')
+        path, status, together = self.get_form(browser, page, lambda target: target == 'gamelog.php',
+                                               {'q': f'needle-{MARKER}', 'from': '2025-03-02', 'to': '2025-03-01'})
+        expected = [i for i in made if i % 2 == 0 and i % 3 in (0, 1)]
+        self.assertEqual(f'Game log entries in {category}, containing "needle-{MARKER}", from 2025-03-01 to 2025-03-02, newest first', one_table(self, together)['caption'])
+        self.assertIn(f'{len(expected)} entries match; showing 1 to 50 (page 1 of 2).', self.summary(together))
+        address = f'gamelog.php?cat={urllib.parse.quote(category)}&q={urllib.parse.quote("needle-" + MARKER)}&from=2025-03-01&to=2025-03-02&start=50'
+        path, status, last = self.press(browser, together, address)
+        self.assertIn(f'{len(expected)} entries match; showing 51 to {len(expected)} (page 2 of 2).', self.summary(last))
+        shown = [e[2] for e in self.entries(together) + self.entries(last)]
+        self.assertEqual(sorted(made[i][1] for i in expected), sorted(shown))
+        # Clear the find and dates keeps the category.
+        path, status, cleared = self.press(browser, last, f'gamelog.php?cat={urllib.parse.quote(category)}')
+        self.assertIn('180 entries match; showing 1 to 50 (page 1 of 4).', self.summary(cleared))
+        # 1.1.2's addresses, typed or bookmarked: the category, the first entry shown, the Refresh link's start=0.
+        for old, line in ((f'gamelog.php?cat={urllib.parse.quote(category)}', '180 entries match; showing 1 to 50 (page 1 of 4).'),
+                          (f'gamelog.php?cat={urllib.parse.quote(category)}&start=150', '180 entries match; showing 151 to 180 (page 4 of 4).'),
+                          ('gamelog.php?start=0', None)):
+            status, _, body = browser.request(old)
+            self.assertEqual(200, status, old)
+            if line:
+                self.assertIn(line, self.summary(body))
+        # Values the page does not take are refused.
+        for bad in ('gamelog.php?from=2025-02-30', 'gamelog.php?start=-1', 'gamelog.php?q=' + 'x' * 101, 'gamelog.php?to=yesterday'):
+            self.assertEqual(400, browser.request(bad)[0], bad)
+
+    def test_the_game_log_names_every_actor_and_shows_markup_as_text(self):
+        """TESTS 3: an entry no account wrote says "The game" and one by an account deleted since says so with its
+        number, never 1.1.2's "( )"; an entry holding markup shows it as text, its colour codes kept."""
+        self.gamelog_rows()
+        browser, page = self.staff_page(['gamelog.php'])
+        path, status, page = self.press(browser, page, f'gamelog.php?cat={urllib.parse.quote("other-" + MARKER)}')
+        path, status, page = self.press(browser, page, 'gamelog.php?cat=' + urllib.parse.quote(f'records-{MARKER}'))
+        path, status, page = self.press(browser, page, 'gamelog.php?cat=' + urllib.parse.quote(f'records-{MARKER}') + '&start=150')
+        by = {e[2].split(' ')[1]: e[3] for e in self.entries(page)}
+        self.assertEqual('The game', by['003'])
+        self.assertEqual('Account 2147480000 (deleted)', by['006'])
+        self.assertEqual(f'Farmboy {MEGA}', by['000'])
+        self.assertNotIn('( )', text(content(page)))
+        path, status, page = self.press(browser, page, f'gamelog.php?cat={urllib.parse.quote("other-" + MARKER)}')
+        self.assertNotIn('<b>Bold</b>', page)
+        self.assertIn("&lt;b&gt;Bold&lt;/b&gt; &amp; <span class='colDkRed'>red</span>", page)
+        self.assertNotIn('( )', text(content(page)))
+
+    # TESTS 4: Stats -----------------------------------------------------------------------------------------------
+
+    def test_stats_reads_in_units_with_one_entry_for_its_totals_and_a_sign_in_table(self):
+        """TESTS 4: Stats' totals read in units (a time in seconds or minutes, a size in KB or MB), not 1.1.2's
+        "0d0h0m0.06s" and bytes; its three views are one filter on the page, the totals the landing page itself, so no
+        link opens the same page twice (stats.php?op=stats still opens it); the sign-in table has a caption and header
+        cells."""
+        browser, page = self.staff_page([])
+        # The totals as they stand before Stats is opened: each request adds its own time and size when it ends.
+        row = self.query('SELECT SUM(gentimecount) AS c, SUM(gentime) AS t, SUM(gensize) AS s FROM accounts')[0]
+        path, status, page = self.press(browser, page, 'stats.php')
+        self.assertEqual(200, status)
+        self.assertEqual([('stats.php', 'Totals & Averages', True), ('stats.php?op=referers', 'Top Referers', False),
+                          ('stats.php?op=graph', 'Logon Graph', False)], self.chips(page))
+        self.assertFalse([n for n in shell.page_links(page) if n['address'].startswith('stats.php')])
+        found = one_table(self, page)
+        self.assertEqual('Totals and averages for the accounts that exist now', found['caption'])
+        values = {cell_text(line['Measure']): cell_text(line['Value']) for line in found['rows']}
+        expected = json.loads(self.php_eval("require getenv('ROOT') . '/lib/dhms.php'; $c=" + str(int(row['c'])) + "; $t=" + str(float(row['t'])) + "; $s=" + str(float(row['s']))
+                                            + "; echo json_encode([resurrection_readable_duration($t), resurrection_readable_size($s), resurrection_readable_duration($t/$c), resurrection_readable_size($s/$c)]);"))
+        self.assertEqual(expected, [values['Total page generation time'], values['Total page generation size'],
+                                    values['Average page generation time'], values['Average page generation size']])
+        for value in expected[::2]:
+            self.assertRegex(value, r'\A[0-9.,]+ (?:ms|seconds?|minutes?|hours?|days?)(?: [0-9,]+ (?:seconds?|minutes?|hours?))?\Z')
+            self.assertNotRegex(value, r'[0-9]d[0-9]+h')
+        for value in expected[1::2]:
+            self.assertRegex(value, r'\A[0-9.,]+ (?:bytes?|KB|MB|GB|TB)\Z')
+        # 1.1.2's address for the totals, from a link a module or a saved page may still carry: the navigation filter
+        # opened for it, as the project's other tests of a typed address do, it opens the same totals.
+        address = 'stats.php?op=stats'
+        self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:' + str(len(address)) + ':"' + address + '";b:1;}', self.accounts[MEGA]])
+        status, _, old = browser.request(address)
+        self.assertEqual(200, status)
+        self.assertEqual(found['caption'], one_table(self, old)['caption'])
+        path, status, graph = self.press(browser, old, 'stats.php?op=graph')
+        found = one_table(self, graph)
+        self.assertEqual('Accounts by the day they last signed in, newest first, with the running total', found['caption'])
+        self.assertEqual(['Date', 'Accounts', 'Running total'], [label for label, _ in found['heads']])
+        self.assertNotIn('Date accounts last logged on', text(graph))
+
+    # TESTS 5: Referring sites ---------------------------------------------------------------------------------------
+
+    def test_referring_sites_reads_ages_and_rebuild_explains_itself_and_asks_first(self):
+        """TESTS 5: Referring sites shows each address's age in words ("3 hours 2 minutes ago"), its site's line the same;
+        a line says what Rebuild Sites does; Rebuild Sites, which rewrites every row's site, opens a question that changes
+        nothing, and its button rebuilds."""
+        self.query("INSERT INTO referers (uri,count,last,site,dest,ip) VALUES (?,4,?,?,'home.php','192.0.2.17')",
+                   [f'http://{MARKER}.example/forum', self.server_time(-(3 * 3600 + 150)), f'stale-{MARKER}'])
+        browser, page = self.staff_page(['referers.php'])
+        line = ("Rebuild Sites works out each stored address's site again (the part after http:// up to the first slash, as this "
+                "list groups them) and writes it to every row. No count, address, destination or date changes.")
+        self.assertIn(line, text(page))
+        found = [t for t in tables(page) if t['caption'].startswith('Referring sites, up to 100')]
+        self.assertEqual(1, len(found))
+        rows = [(group, row) for group, row in zip(found[0]['groups'], found[0]['rows']) if MARKER in cell_text(row['Address'])]
+        self.assertEqual(1, len(rows))
+        group, row = rows[0]
+        self.assertEqual('3 hours 2 minutes ago', cell_text(row['Last seen']))
+        self.assertEqual(f'stale-{MARKER}: 4 visits, last seen 3 hours 2 minutes ago', group)
+        path, status, question = self.press(browser, page, 'referers.php?op=rebuild')
+        self.assertEqual(200, status)
+        stored = self.count('SELECT COUNT(*) AS n FROM referers')
+        self.assertIn(f"Rebuild the sites of {stored:,} stored addresses?" if stored != 1 else 'Rebuild the site of 1 stored address?', text(question))
+        self.assertIn(line, text(question))
+        self.assertEqual(f'stale-{MARKER}', self.query('SELECT site FROM referers WHERE uri=?', [f'http://{MARKER}.example/forum'])[0]['site'])
+        path, status, done = self.submit(browser, question, lambda target: target == 'referers.php?op=rebuild')
+        self.assertEqual(200, status)
+        self.assertEqual(f'{MARKER}.example', self.query('SELECT site FROM referers WHERE uri=?', [f'http://{MARKER}.example/forum'])[0]['site'])
+
+    # TESTS 6: the translator ----------------------------------------------------------------------------------------
+
+    def test_t_links_show_only_once_turned_on_for_that_session(self):
+        """TESTS 6: a translator's pages show no T link until the switch on Staff home (a POST with its token) turns them
+        on; then Staff home and Untranslated texts show them, the translation tool a T link opens still saves, and the
+        switch on Untranslated texts turns them off. A new sign-in starts with them off. A translator's Staff home names
+        what the flag opens and shows the switch, in place of "Nothing here"."""
+        browser, village = self.sign_in(TRANSLATOR)
+        self.assertNotIn('translatortool.php', village)
+        path, status, staffhome = self.press(browser, village, 'superuser.php')
+        self.assertNotIn('translatortool.php', staffhome)
+        self.assertNotIn('Nothing here for your staff flags', text(staffhome))
+        for words in ('Your translator flag opens two things:', 'Untranslated texts', 'The translation tool: a T link beside each text on every page opens it',
+                      'T links are off.', 'Turn T links on'):
+            self.assertIn(words, text(staffhome))
+        self.assertIn(('Untranslated texts', 'untranslated.php'), [(text(label).strip(), html.unescape(href)) for href, label in
+                                                                    re.findall(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', content(staffhome), re.S)])
+        # The switch is a POST with its token; a GET or a forged token changes nothing.
+        action, fields = self.form(staffhome, lambda target: target == 'superuser.php?op=tlinks')
+        self.assertEqual(['action_token', 'csrf_token', 'links'], sorted(fields))
+        self.assertEqual('on', fields['links'])
+        self.assertEqual(403, browser.request(action, {**fields, 'csrf_token': '0' * 64})[0])
+        hops = self.follow(browser, action, fields)
+        self.assertEqual(['superuser.php?op=tlinks', 'superuser.php'], [hop[0] for hop in hops])
+        on = hops[-1][3]
+        self.assertIn('T links are on.', text(on))
+        self.assertRegex(on, r"<a href='translatortool\.php\?u=[^']+' target='_blank'[^>]* class='t(?:hot)?'>T</a>")
+        path, status, untranslated = self.press(browser, on, 'untranslated.php')
+        self.assertIn('translatortool.php?u=', untranslated)
+        # The tool a T link opens works as before: it saves a translation.
+        tool = html.unescape(re.search(r"<a href='(translatortool\.php\?u=[^']+)'", untranslated).group(1))
+        hops = self.follow(browser, tool)
+        self.assertEqual(200, hops[-1][1])
+        action, fields = self.form(hops[-1][3], lambda target: target == 'translatortool.php?op=save')
+        hops = self.follow(browser, action, {**fields, 'trans': f'Translated {MARKER}'})
+        self.assertIn(hops[-1][1], (200,))
+        self.assertEqual(1, self.count('SELECT COUNT(*) AS n FROM translations WHERE outtext=?', [f'Translated {MARKER}']))
+        self.query('DELETE FROM translations WHERE outtext LIKE ?', ['%' + MARKER + '%'])
+        # The switch on Untranslated texts turns them off.
+        path, status, untranslated = self.press(browser, on, 'untranslated.php')
+        action, fields = self.form(untranslated, lambda target: target == 'untranslated.php?op=tlinks')
+        self.assertEqual('off', fields['links'])
+        hops = self.follow(browser, action, fields)
+        self.assertEqual(['untranslated.php?op=tlinks', 'untranslated.php'], [hop[0] for hop in hops])
+        self.assertNotIn('translatortool.php', hops[-1][3])
+        self.assertIn('T links are off.', text(hops[-1][3]))
+        # Turned on again, they last only for that session: a new sign-in starts with them off.
+        action, fields = self.form(hops[-1][3], lambda target: target == 'untranslated.php?op=tlinks')
+        self.assertEqual('on', fields['links'])
+        self.assertIn('translatortool.php?u=', self.follow(browser, action, fields)[-1][3])
+        other, village = self.sign_in(TRANSLATOR)
+        self.assertNotIn('translatortool.php', village)
+        path, status, fresh = self.press(other, village, 'superuser.php')
+        self.assertNotIn('translatortool.php', fresh)
+        self.assertIn('T links are off.', text(fresh))
+
+    def test_untranslated_texts_says_plainly_that_nothing_waits(self):
+        """TESTS 6 (Records' Untranslated texts): with nothing waiting in the translator's language, the page says so and
+        that the game ships in English, and counts what waits in other languages; 1.1.2 said "Congratulations!!!" or
+        "Please change your language"."""
+        waiting = self.count("SELECT COUNT(*) AS n FROM untranslated WHERE language='en'")
+        self.assertEqual(0, waiting, 'the installed test database has texts waiting in English')
+        self.query("INSERT INTO untranslated (intext,language,namespace) VALUES (?,?,?)", [f'Elsewhere {MARKER}', 'fr', 'records'])
+        elsewhere = self.count('SELECT COUNT(*) AS n FROM untranslated')
+        browser, page = self.staff_page(['untranslated.php'], TRANSLATOR)
+        words = text(content(page))
+        self.assertIn('Nothing waits for translation in your language (en).', words)
+        self.assertIn('The game ships in English. Texts wait here only once the game runs in another language and collects the texts it shows that have no translation in it.', words)
+        self.assertIn(f'{elsewhere:,} text waits in another language.' if elsewhere == 1 else f'{elsewhere:,} texts wait in other languages.', words)
+        self.assertNotIn('Congratulations', words)
+
+    # TESTS 7: the text sweep ----------------------------------------------------------------------------------------
+
+    def test_the_text_sweep(self):
+        """TESTS 7: the drink editor says "Drunkenness" in its column and its form; the Message of the day's add forms end
+        with a named link back, not "[ Return ]"; the title editor's reset is in plain words and asks first (its Cancel
+        goes back); the mount form has no stray "Mount Editor:" line."""
+        self.query("UPDATE modules SET active=1 WHERE modulename='drinks'")
+        browser, page = self.staff_page(['runmodule.php?module=drinks&act=editor&admin=true'])
+        self.assertIn('Drunkenness', [label for label, _ in one_table(self, page)['heads']])
+        self.assertNotIn('Drunkeness', page)
+        path, status, form = self.press(browser, page, 'runmodule.php?module=drinks&act=editor&op=add&admin=true')
+        self.assertIn('Drunkenness', text(form))
+        self.assertNotIn('Drunkeness', form)
+        # The Message of the day's two add forms.
+        path, status, motd = self.press(browser, form, 'motd.php')
+        for add in ('motd.php?op=add', 'motd.php?op=addpoll'):
+            path, status, body = self.press(browser, motd, add)
+            self.assertEqual(200, status)
+            self.assertNotIn('[ Return ]', text(body))
+            self.assertIn("<p class='rz-admin-back'><a href='motd.php'>Back to the Message of the day</a></p>", body)
+            path, status, motd = self.press(browser, body, 'motd.php')
+            self.assertEqual(200, status)
+        # The title editor's reset.
+        page = self.again(browser, page, ['titleedit.php'])
+        reset = [n for n in shell.page_links(page) if n['address'] == 'titleedit.php?op=reset']
+        self.assertEqual([('e', 'Give players the titles of their dragon kills')], [(n['key'], n['label']) for n in reset])
+        self.assertNotIn('Reset Users Titles', page)
+        titles = self.query('SELECT acctid,title,name FROM accounts ORDER BY acctid')
+        path, status, question = self.press(browser, page, 'titleedit.php?op=reset')
+        self.assertIn('<h2>Give every player the title of their dragon kills?</h2>', question)
+        self.assertIn("<input type='submit' class='button' value='Give players the titles of their dragon kills'>", question)
+        self.assertEqual(titles, self.query('SELECT acctid,title,name FROM accounts ORDER BY acctid'))
+        path, status, back = self.press(browser, question, 'titleedit.php')
+        self.assertEqual((200, 'Titles'), (status, shell.title(back)))
+        # The mount form.
+        page = self.again(browser, back, ['mounts.php', 'mounts.php?op=add'])
+        self.assertNotIn('Mount Editor:', text(content(page)))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -21,9 +21,13 @@ final class TranslatorTest extends TestCase
                 self::assertSame('', tlbutton_pop());
                 self::assertSame('', tlbutton_clear());
             }
-            // A translator still gets the button.
+            // Maintenance task 17: a translator gets no button until the T links are turned on for the session
+            // (lib/translator_switch.php), and still gets it once they are.
             $GLOBALS['session'] = ['user' => ['superuser' => SU_IS_TRANSLATOR]];
             $GLOBALS['seentlbuttons'] = ['ban' => [$text => true]];
+            self::assertFalse(tlbutton_push($text, false, 'ban'));
+            self::assertSame('', tlbutton_clear());
+            $GLOBALS['session']['translator_links'] = true;
             self::assertTrue(tlbutton_push($text, false, 'ban'));
             self::assertSame('', tlbutton_clear());
             self::assertSame([], $GLOBALS['translatorbuttons']);

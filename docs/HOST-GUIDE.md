@@ -818,7 +818,8 @@ and statistics behind the panel login, as for the setup token.
   repair, and writes a debug log line naming the field and the administrator.
 - **`cron.php`'s error output**: the scheduler's mail or log (section 7).
 - **In the game**, for administrators: the game log (Records, Game log: `gamelog.php`) for game events such as
-  maintenance, settings changes and petitions; each player's debug log in Accounts; failed sign-ins
+  maintenance, settings changes and petitions, with a filter by category, a find in the entries' text and a date range
+  that work together; each player's debug log in Accounts; failed sign-ins
   (`invalid_credentials`), sign-ins refused by the limits (`signin_throttled`) and the setup page's failed upgrade
   attempts in the database's `faillog` table. Daily maintenance deletes its rows older than 30 days.
 - The game does not rotate or trim the server's logs: that is the host's (most panels do it).
@@ -871,7 +872,8 @@ names. If every player gets it at once, the server probably sees one proxy's add
 turned off. A player's new day then does what 1.1.2 did: it says no races (or no specialties) were installed, makes the
 player Human (or a student of the mystical powers) and goes on with one Continue, so nobody is stuck, but nobody chooses
 either. A fresh install turns on all four races and all three specialties; to give players the choice again, turn at
-least one race module and one specialty module back on in Modules (`modules.php`; in the staff navigation, under Game).
+least one race module and one specialty module back on in Modules (`modules.php`; in the staff navigation, under Game;
+it opens on every installed module, and each row's Activate turns one on).
 The game writes nothing to the error log for this.
 
 **Every page answers 500 right after adding `.htaccess`.** The host does not allow a directive in it. Delete it

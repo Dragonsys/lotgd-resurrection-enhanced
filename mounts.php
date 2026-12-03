@@ -237,7 +237,7 @@ if ($op==""){
 		addnav("Mount properties", "mounts.php?op=edit&id=$id");
 		// Object preferences (subop=module) are the shared typed editor's, dispatched above.
 		module_editor_navs("prefs-mounts", "mounts.php?op=edit&subop=module&id=$id&module=");
-		output("Mount Editor:`n");
+		// Maintenance task 17: 1.1.2's stray "Mount Editor:" line above the form's first group, The mount, is gone.
 		$row = db_fetch_assoc($result);
 		$context = resurrection_content_context('edit', $row);
 		// A stored buff the mount buff schema refuses is shown empty for repair: PHP 8 refused to turn a malformed

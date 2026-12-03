@@ -191,13 +191,22 @@ function translate_loadnamespace($namespace,$language=false){
 
 $translatorbuttons = array();
 $seentlbuttons = array();
+/**
+ * Whether this page shows the translator's T links (maintenance task 17): only for an account with the translator flag
+ * that has turned them on for this session (lib/translator_switch.php). 1.1.2 showed them to every translator, beside
+ * every text. checkban empties the session before it translates the ban message: no user is no translator, as in PHP 5.
+ */
+function resurrection_translator_links_on(): bool {
+	global $session;
+	return (((int)($session['user']['superuser'] ?? 0)) & SU_IS_TRANSLATOR) !== 0 && !empty($session['translator_links']);
+}
+
 function tlbutton_push($indata,$hot=false,$namespace=FALSE){
 	global $translatorbuttons;
 	global $translation_is_enabled,$seentlbuttons,$session;
 	if (!$translation_is_enabled) return;
 	if (!$namespace) $namespace="unknown";
-	// checkban empties the session before it translates the ban message: no user is no translator, as in PHP 5.
-	if (($session['user']['superuser'] ?? 0) & SU_IS_TRANSLATOR){
+	if (resurrection_translator_links_on()){
 		if (preg_replace("/[ 	\n\r]|`./",'',$indata)>""){
 			if (isset($seentlbuttons[$namespace][$indata])){
 				$link = "";
@@ -222,7 +231,7 @@ function tlbutton_push($indata,$hot=false,$namespace=FALSE){
 
 function tlbutton_pop(){
 	global $translatorbuttons,$session;
-	if (($session['user']['superuser'] ?? 0) & SU_IS_TRANSLATOR){
+	if (resurrection_translator_links_on()){
 		return array_pop($translatorbuttons);
 	}else{
 		return "";
@@ -231,7 +240,7 @@ function tlbutton_pop(){
 
 function tlbutton_clear(){
 	global $translatorbuttons,$session;
-	if (($session['user']['superuser'] ?? 0) & SU_IS_TRANSLATOR){
+	if (resurrection_translator_links_on()){
 		$return = tlbutton_pop().join("",$translatorbuttons);
 		$translatorbuttons = array();
 		return $return;

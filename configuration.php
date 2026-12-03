@@ -22,10 +22,8 @@ try {
         page_header('Web maintenance');
         require_once 'lib/superusernav.php';
         superusernav();
-        addnav('Standard settings', 'configuration.php');
-        addnav('Web maintenance', 'configuration.php?op=webcron');
-        addnav('Account mail', 'configuration.php?op=accountmail');
-        module_editor_navs('settings', 'configuration.php?op=modulesettings&module=');
+        require_once 'lib/game_settings.php';
+        resurrection_settings_pages_navs();
         resurrection_webcron_render($secret);
         unset($secret);
         page_footer();
@@ -41,10 +39,8 @@ try {
         page_header('Account mail');
         require_once 'lib/superusernav.php';
         superusernav();
-        addnav('Standard settings', 'configuration.php');
-        addnav('Web maintenance', 'configuration.php?op=webcron');
-        addnav('Account mail', 'configuration.php?op=accountmail');
-        module_editor_navs('settings', 'configuration.php?op=modulesettings&module=');
+        require_once 'lib/game_settings.php';
+        resurrection_settings_pages_navs();
         resurrection_account_mail_admin_render($acctid, $notice);
         page_footer();
     }
@@ -77,12 +73,14 @@ try {
     page_header('Settings');
     require_once 'lib/superusernav.php';
     superusernav();
-    addnav('Standard settings', 'configuration.php');
-    addnav('Web maintenance', 'configuration.php?op=webcron');
-    addnav('Account mail', 'configuration.php?op=accountmail');
-    module_editor_navs('settings', 'configuration.php?op=modulesettings&module=');
+    require_once 'lib/game_settings.php';
+    resurrection_settings_pages_navs();
     $url = 'configuration.php?op=modulesettings&module='.rawurlencode($namespace).'&save=1';
     addnav('', $url);
+    // Maintenance task 17: the module's settings say whose they are, with a link back to Modules (to the module's category)
+    // for staff who manage modules: the Modules list's Settings opens this page.
+    require_once 'lib/module_manager.php';
+    resurrection_module_settings_heading($namespace);
     if ($refused !== null) rawoutput('<p class="rz-setting-refused" role="alert">'.htmlspecialchars($refused, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</p>');
     resurrection_editor_form($url, 'settings-'.$namespace, resurrection_editor_context($schema, $values), $schema, $values, $layout);
     page_footer();

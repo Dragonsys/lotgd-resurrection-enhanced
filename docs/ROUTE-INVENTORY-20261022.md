@@ -37,11 +37,11 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 
 | Status | Entries |
 |---|---|
-| CLOSED | 104 |
+| CLOSED | 107 |
 | DISABLED | 3 |
 | READ-ONLY | 73 |
 | OPEN | 0 |
-| Total | 180 |
+| Total | 183 |
 
 ## Top-level pages
 
@@ -96,7 +96,7 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `dragon.php?op=prologue1` | player | Dragon kill outcome | CLOSED | `DRAGON-AUTHORITY-20260926.md`; `test_dragon_transitions_rewards_and_rollback`. |
 | `forest.php` | player | events | CLOSED | `ORDINARY-FOREST-COMBAT-20260927.md`; `test_ordinary_forest_search_escape_and_event_handoff`. |
 | `forest.php?op=search\|fight\|run\|newtarget\|dragon\|specialty` | player | combat | CLOSED | `ORDINARY-FOREST-COMBAT-20260927.md`, `SERIALIZED-SCHEMAS-PART4-20261022.md`; `test_ordinary_forest_http_authority_and_context`, `test_forest_specialty_post_authority_and_rollback`. |
-| `gamelog.php` | admin SU_EDIT_CONFIG | no | READ-ONLY | `RESCAN-TASK2-20261022.md`: `cat` and `start` checked and bound; the category links encoded and escaped; `test_gamelog_and_referers_authority_http`. |
+| `gamelog.php` | admin SU_EDIT_CONFIG | no | READ-ONLY | `RESCAN-TASK2-20261022.md`: `cat` and `start` checked and bound; the category links encoded and escaped; `test_gamelog_and_referers_authority_http`. Maintenance task 17 (`MAINT17-20261203.md`): the categories are a filter on the page, with a find (`q`) and a date range (`from`, `to`), all GET and checked (400 otherwise), bound, paged; outside forced navigation as `untranslated.php` is, so any address of it can be linked or bookmarked; `test_records_admin_http.py`. |
 | `gardens.php` | player | commentary | CLOSED | Commentary through the shared helper (`MODERN-CORE-CHECKPOINT-20260913-PHASE2.md`); `SecurityIntegrationTest::testCommentaryAuthorizationAndRawStorage`. No bundled gardens event. |
 | `graveyard.php` | player (dead) | no | READ-ONLY | `GRAVEYARD-COMBAT-AUTHORITY-20260927.md`. With a pending event (no bundled module has a Graveyard event) or a developer's `eventhandler`, the page renders the header and the Drinks reset below. |
 | `graveyard.php?op=search\|fight\|run` | player (dead) | torment combat | CLOSED | `GRAVEYARD-COMBAT-AUTHORITY-20260927.md`; `test_graveyard_search_round_authority_and_replay`, `test_graveyard_victory_defeat_and_late_rollback`. |
@@ -135,7 +135,8 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `mercenarycamp.php?op=buy\|heal` | player | gold, gems, companions | CLOSED | This task: GET asks; POST + CSRF + intent bound to the offer, the price and the player; the offer and price re-checked under lock; healing priced by the server (the URL's `cost` is never read); `test_mercenary_camp_hire_and_heal_authority_http`. |
 | `moderate.php` | admin SU_EDIT_COMMENTS | comment removal | CLOSED | Removal through the shared helper (POST + CSRF); `SecurityIntegrationTest::testCommentaryAuthorizationAndRawStorage`. Maintenance task 15 (`MAINT15-20261203.md`): the overview shows 25 comments a page with paging and the staff post form after them; a comment's Ban link carries it into the ban form's reason as plain text, escaped once; Delete checked and ban (3 days) gives Jim's reason by default and asks first; the `area=` addresses are unchanged; `test_players_admin_http.py::test_the_overview_pages_with_its_post_form_after_the_comments`, `test_players_admin_http.py::test_the_ban_link_carries_the_comment_as_plain_text_escaped_once`, `test_players_admin_http.py::test_the_quick_ban_gives_jims_reason_and_asks_a_plain_question`. Maintenance task 16 (`MAINT16-20261203.md`): a quick ban whose reason was emptied is refused with 400 and deletes nothing; a section's own page (`area=`) shows 25 a page; each comment names its section as the place names it; the audit's button is Restore; `test_world_admin_http.py::test_a_quick_ban_with_its_reason_emptied_is_refused`, `test_world_admin_http.py::test_moderation_pages_and_names`. |
 | `moderate.php?op=commentdelete\|audit&subop=undelete` | admin SU_EDIT_COMMENTS / SU_AUDIT_MODERATION | comments, bans | CLOSED | `SERIALIZED-SCHEMAS-PART5-20261022.md` (E); `test_comment_ban_respects_longer_existing_ban_http`. Maintenance task 15: the audit is a table with header cells and a caption, the same Restore forms. |
-| `modules.php` | admin SU_MANAGE_MODULES | no | READ-ONLY | `MODULE-MANAGER-AUTHORITY-20261017.md`. |
+| `modules.php` | admin SU_MANAGE_MODULES | no | READ-ONLY | `MODULE-MANAGER-AUTHORITY-20261017.md`. Maintenance task 17 (`MAINT17-20261203.md`): opens on the installed modules; a category (`cat`) and the modules not installed (`show=uninstalled`) are a filter on the page; `test_records_admin_http.py`. |
+| `modules.php?op=uninstall` | admin SU_MANAGE_MODULES | module lifecycle | CLOSED | `MODULE-MANAGER-AUTHORITY-20261017.md`: as each single-module op (`install`, `activate`, `deactivate`, `reinstall`), GET shows only the question and the POST carries CSRF and a one-use intent bound to the module's state. Maintenance task 17 (`MAINT17-20261203.md`): the question says what uninstalling deletes, with counts, and what the module's own uninstall step does; `test_module_manager_authority_http`, `test_records_admin_http.py`. |
 | `modules.php?op=mass` | admin SU_MANAGE_MODULES | module lifecycle | CLOSED | `MODULE-MANAGER-AUTHORITY-20261017.md`; `test_module_manager_authority_http`. |
 | `motd.php` | anyone | no | READ-ONLY | `SERIALIZED-SCHEMAS-PART5-20261022.md` (C). Maintenance task 16 (`MAINT16-20261203.md`): titled "Message of the day"; Add a message and Add a poll are named buttons at the same addresses; `test_world_admin_http.py::test_the_message_of_the_day_has_a_plain_title_and_named_buttons`. |
 | `motd.php?op=vote\|add\|addpoll\|del` | player / admin SU_POST_MOTD | votes, MOTD | CLOSED | `SERIALIZED-SCHEMAS-PART5-20261022.md` (C); `test_motd_route_authority_http`. |
@@ -164,12 +165,13 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `shades.php` | player (dead) | commentary | CLOSED | Commentary through the shared helper. |
 | `stables.php` | player | no | READ-ONLY | Listing bound (`STABLES-AUTHORITY-20261016.md`). |
 | `stables.php?op=examine\|buymount\|confirmbuy\|feed\|sellmount\|confirmsell` | player | gold, gems, mount | CLOSED | `STABLES-AUTHORITY-20261016.md`; `test_stables_buy_feed_and_sell_authority_http`. |
-| `stats.php` | admin SU_EDIT_CONFIG | no | READ-ONLY | No query takes request input. |
+| `stats.php` | admin SU_EDIT_CONFIG | no | READ-ONLY | No query takes request input. Maintenance task 17 (`MAINT17-20261203.md`): the three views (`op=referers`, `op=graph`, the totals at `stats.php` and `op=stats`) are a filter on the page; the referers' players are read with the referrer's id bound; `test_records_admin_http.py`. |
 | `stats.php?op=stats\|referers\|graph` | admin SU_EDIT_CONFIG | no | READ-ONLY | Same. |
 | `superuser.php` | admin (any grotto flag) | no | READ-ONLY | The grotto menu. Since maintenance task 14 (`MAINT14-20261203.md`) Staff home, a dashboard: health tiles, counts waiting for staff and the last game log lines, each shown only to staff whose flags open the page it comes from; its queries only read and take no request input; `test_staff_home_http.py::test_every_flag_sees_each_tile_count_and_line`, `test_staff_home_http.py::test_each_account_sees_only_its_own_items`. |
 | `superuser.php?op=chat` | admin (any grotto flag) | commentary | CLOSED | Maintenance task 14 (`MAINT14-20261203.md`): the Grotto's flavour text and the staff chat, moved from Staff home to their own page; the same `superuser` section, posted through the shared helper as before; `test_staff_home_http.py::test_the_staff_chat_has_its_own_page`. |
 | `superuser.php?op=keepalive` | admin (any grotto flag) | own `laston` | READ-ONLY | `RESCAN-TASK2-20261022.md`: stays a GET (it writes only the admin's own `laston`, as every page view does); bound; the raw request URI no longer echoed; `test_news_delete_and_keepalive_authority_http`. |
 | `superuser.php?op=newsdelete` | admin SU_EDIT_COMMENTS | news | CLOSED | `RESCAN-TASK2-20261022.md`: comment moderators only; POST with CSRF and a one-use intent bound to the news line; locked and rechecked in one transaction, bound; returns only to the news page; `test_news_delete_and_keepalive_authority_http`. |
+| `superuser.php?op=tlinks` | admin SU_IS_TRANSLATOR | own session (T links) | CLOSED | Maintenance task 17 (`MAINT17-20261203.md`): the translator's T links switch (`lib/translator_switch.php`), on a translator's Staff home; POST only, with CSRF and a one-use intent, `links` on or off (400 otherwise); it sets only the session's switch and shows Staff home again; `test_records_admin_http.py`. |
 | `taunt.php` | admin SU_EDIT_CREATURES | no | READ-ONLY | `CONTENT-EDITORS-PART1-AUTHORITY-20261016.md`. Maintenance task 16 (`MAINT16-20261203.md`): a staff list; the help names each pronoun code by what `lib/substitute.php` gives; `test_world_admin_http.py::test_the_pronoun_help_names_each_code_by_what_substitute_gives`. |
 | `taunt.php?op=edit\|save\|del` | admin SU_EDIT_CREATURES | taunts | CLOSED | `CONTENT-EDITORS-PART1-AUTHORITY-20261016.md`; `test_taunt_and_title_editor_authority_http`. |
 | `titleedit.php` | admin SU_EDIT_USERS | no | READ-ONLY | `CONTENT-EDITORS-PART1-AUTHORITY-20261016.md`. Maintenance task 16 (`MAINT16-20261203.md`): a staff list titled Titles; `test_world_admin_http.py::test_every_world_page_is_a_staff_list_titled_as_its_entry`. |
@@ -182,6 +184,7 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `translatortool.php?op=list` | admin SU_IS_TRANSLATOR | no | READ-ONLY | `RESCAN-TASK2-20261022.md`: `u` bound; output escaped; `test_translator_tools_authority_http`. |
 | `untranslated.php` | admin SU_IS_TRANSLATOR | no | READ-ONLY | `RESCAN-TASK2-20261022.md`: the language preference and the random pick bound; the text escaped and read-only; `test_translator_tools_authority_http`. |
 | `untranslated.php?op=list\|step2` | admin SU_IS_TRANSLATOR | translations | CLOSED | `RESCAN-TASK2-20261022.md`: POST with CSRF and a one-use intent bound to the collected text; the insert and delete in one transaction, only while the text is untranslated; bound; `test_translator_tools_authority_http`. |
+| `untranslated.php?op=tlinks` | admin SU_IS_TRANSLATOR | own session (T links) | CLOSED | Maintenance task 17 (`MAINT17-20261203.md`): the same switch as `superuser.php?op=tlinks`, shown on Untranslated texts; it shows Untranslated texts again; `test_records_admin_http.py`. |
 | `user.php` | admin SU_EDIT_USERS | no | READ-ONLY | `USER-EDITOR-AUTHORITY-20261016.md`. Maintenance task 15 (`MAINT15-20261203.md`): the list opens on every account, most recently on first, 50 to a page (`page=`, bounded; a page that is not a number is refused in the game's frame); a search (`q=`) pages through every match; `sort=` keeps the search and the page; `test_players_admin_http.py::test_the_account_list_opens_on_every_account_most_recently_on_first`, `test_players_admin_http.py::test_a_search_pages_through_every_match`, `test_players_admin_http.py::test_sort_links_keep_the_search_and_the_page`. |
 | `user.php?op=search\|edit\|save\|special\|savemodule\|lasthit\|debuglog&subop=module\|xml` | admin SU_EDIT_USERS | accounts, module preferences | CLOSED | `USER-EDITOR-AUTHORITY-20261016.md`; `test_user_editor_account_save_authority_http`, `test_user_editor_special_module_and_log_authority_http`. Maintenance task 15: the flag editor offers only the flags something checks, and a save keeps every other bit as stored (`test_players_admin_http.py::test_a_save_leaves_a_flag_the_editor_does_not_offer_as_stored`); the grant rule is unchanged; Mark Email As Valid asks first (since maintenance task 16 named Allow sign-in without confirmation, `MAINT16-20261203.md`). `subop=xml` (the accounts a ban matches, as XML, on `op=removeban`) still answers from the list, which registers each ban's address; since task 15 no link shows it, as the list names the accounts. |
 | `user.php?op=setupban\|saveban\|delban\|removeban` | admin SU_EDIT_USERS | bans | CLOSED | `BAN-ADMIN-AUTHORITY-20261016.md`; `test_user_editor_ban_authority_http`. Maintenance task 15 (`MAINT15-20261203.md`): `removeban` opens on every ban in force by sign-in's rule, permanent last; `duration=` still chooses a span, and `forever` is All; Lift ban asks first; `saveban` refuses a blank reason with the values kept, and 0 days asks first; `test_players_admin_http.py::test_the_bans_list_opens_on_every_ban_in_force`, `test_players_admin_http.py::test_each_span_filters_and_keeps_its_old_address`, `test_players_admin_http.py::test_add_a_ban_needs_a_reason_and_keeps_fourteen_days`. |
@@ -573,3 +576,16 @@ addresses. Nasty words gains `badword.php?op=find` (READ-ONLY: a POST with CSRF 
 quick ban whose reason was emptied is refused on `moderate.php`. No other page or op is added.
 
 Counts: CLOSED 104, DISABLED 3, READ-ONLY 73, OPEN 0, total 180.
+
+## Game and Records, 2026-12-03
+
+Maintenance task 17 (`MAINT17-20261203.md`). Modules, the Game log, Stats, Referring sites and Untranslated texts become
+staff lists and keep their statuses, addresses, ops, fields and checks; Modules opens on the installed modules, its
+categories and its modules not installed a filter on the page; the Game log's categories, find and date range, and
+Stats' three views, are filters on the page at the addresses they had. The Game log runs outside forced navigation, as
+`untranslated.php` does: it only reads, and its filters are a GET form and GET links. `modules.php?op=uninstall` is
+listed on its own (its question page names what is lost; the op was always there, handled with the other single-module
+ops). The translator's T links switch adds `superuser.php?op=tlinks` and `untranslated.php?op=tlinks` (CLOSED: a POST
+that sets only the session's switch).
+
+Counts: CLOSED 107, DISABLED 3, READ-ONLY 73, OPEN 0, total 183.

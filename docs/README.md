@@ -378,6 +378,13 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   Cities; a stored place the game lacks shown as available nowhere; every user of the place source recorded); the
   grouped forms and the Yes or No choice; a mount's owners; the Drink Editor and Dag's lists; Nasty words' closed lists
   and Find; task 15's follow-ups; the tests (each failing at `c9c1152`), the browser check, the local runs and the
-  items found and not changed; maintenance task 15's acceptance recorded (2026-12-03).
+  items found and not changed; maintenance task 15's acceptance recorded (2026-12-03); with its acceptance, recorded in
+  maintenance task 17 (2026-12-03).
+- [MAINT17-20261203.md](MAINT17-20261203.md): maintenance task 17, the Game and Records staff pages: Modules opening on
+  the installed modules, Deactivate and Uninstall asking first and what uninstalling removes; the game log's category,
+  find and date range and what its queries cost; Stats and Referring sites in readable units; Untranslated texts' empty
+  state; the translator's T links switch; the Game Settings follow-ups; the text sweep; the shard timings refreshed,
+  with the projections; the tests (each new one failing at `3ae7b2b`), the browser check, the local runs and the items
+  found and not changed; maintenance task 16's acceptance recorded (2026-12-03).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).

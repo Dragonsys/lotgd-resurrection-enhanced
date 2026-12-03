@@ -65,7 +65,7 @@ OFFERED = {
     2: 'Mounts and companions',
     128: 'Settings and web maintenance and account mail; game log and stats and referring sites *',
     65536: 'Modules',
-    262144: 'Translation tool (a T link beside every text)',
+    262144: 'Translation tool and untranslated texts (T links while turned on)',
     8388608: 'Staff home and Staff chat for an account with no other staff flag',
     256: 'A New Day link in the village and the Shades and the news *',
     2048: 'Developer tools in play: force an event; abort a fight; god mode and restart in the dragon fight *',

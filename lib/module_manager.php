@@ -164,3 +164,116 @@ function resurrection_module_run(string $op, string $module): bool {
     install_module($module, true);
     return true;
 }
+
+/*
+ * Maintenance task 17 (docs/MAINT17-20261203.md, "Modules"): the Modules page's words. A count names one module in the
+ * singular; Deactivate and Uninstall ask first, on their confirmation page, and Uninstall's page says exactly what is
+ * lost: what uninstall_module() (lib/modules.php) deletes for every module, with how many rows each holds now, and what
+ * the module's own uninstall step does (each bundled module's below, read from its file).
+ */
+
+/** "1 module", "N modules". */
+function resurrection_module_count(int $count): string {
+    return number_format($count) . ($count === 1 ? ' module' : ' modules');
+}
+
+/**
+ * What each bundled module's own uninstall step (MODULE_uninstall() in its file) changes, beyond what every uninstall
+ * deletes. ModuleUninstallStepsTest checks that every bundled module is named here.
+ */
+const RESURRECTION_MODULE_UNINSTALL_STEPS = [
+    'cedrikspotions' => '', 'crazyaudrey' => '', 'darkhorse' => '', 'fairy' => '', 'findgem' => '', 'findgold' => '',
+    'foilwench' => '', 'game_dice' => '', 'game_fivesix' => '', 'game_stones' => '', 'glowingstream' => '', 'goldmine' => '',
+    'lovers' => '', 'outhouse' => '', 'sethsong' => '',
+    'dag' => 'bounties', 'drinks' => 'drinks',
+    'racedwarf' => 'race:Dwarf', 'raceelf' => 'race:Elf', 'racehuman' => 'race:Human', 'racetroll' => 'race:Troll',
+    'specialtydarkarts' => 'specialty:DA', 'specialtymysticpower' => 'specialty:MP', 'specialtythiefskills' => 'specialty:TS',
+];
+
+/** A table's row count, or null when the table is not there (a module's own table before it is installed). */
+function resurrection_module_table_count(string $table): ?int {
+    $exists = db_query('SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', true, [db_prefix($table)]);
+    if ((int)($exists[0]['n'] ?? 0) === 0) return null;
+    return (int)(db_query('SELECT COUNT(*) AS n FROM ' . db_identifier(db_prefix($table)), true)[0]['n'] ?? 0);
+}
+
+/**
+ * Uninstall's question for one module, in plain words: [the question, what is deleted (lines), what its own step does
+ * (lines), what stays].
+ * @return array{0: string, 1: list<string>, 2: list<string>, 3: string}
+ */
+function resurrection_module_uninstall_losses(string $module): array {
+    $count = static fn (string $sql, array $parameters = []): int => (int)(db_query($sql, true, $parameters)[0]['n'] ?? 0);
+    $settings = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('module_settings') . ' WHERE modulename=?', [$module]);
+    $prefs = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('module_userprefs') . ' WHERE modulename=?', [$module]);
+    $players = $count('SELECT COUNT(DISTINCT userid) AS n FROM ' . db_prefix('module_userprefs') . ' WHERE modulename=?', [$module]);
+    $objprefs = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('module_objprefs') . ' WHERE modulename=?', [$module]);
+    $hooks = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('module_hooks') . ' WHERE modulename=?', [$module])
+        + $count('SELECT COUNT(*) AS n FROM ' . db_prefix('module_event_hooks') . ' WHERE modulename=?', [$module]);
+    $plural = static fn (int $n, string $one, string $many): string => number_format($n) . ' ' . ($n === 1 ? $one : $many);
+    $deleted = [
+        'Its settings: ' . $plural($settings, 'stored value', 'stored values') . '.',
+        'Every player\'s preferences for it: ' . $plural($prefs, 'value', 'values') . ' for ' . $plural($players, 'account', 'accounts') . '.',
+        'Its preferences on mounts, creatures and other things: ' . $plural($objprefs, 'value', 'values') . '.',
+        'Its ' . $plural($hooks, 'hook', 'hooks') . ' and its entry in this list.',
+    ];
+    $step = RESURRECTION_MODULE_UNINSTALL_STEPS[$module] ?? '';
+    $own = [];
+    if ($step === 'bounties') {
+        $n = resurrection_module_table_count('bounty');
+        $own[] = 'Its own uninstall step deletes the bounty table: every bounty, open or closed' . ($n === null ? '' : ' (' . number_format($n) . ' now)') . '.';
+    } elseif ($step === 'drinks') {
+        $n = resurrection_module_table_count('drinks');
+        $own[] = 'Its own uninstall step deletes the drinks table: every drink in the Drink Editor' . ($n === null ? '' : ' (' . number_format($n) . ' now)') . ', and every drink\'s preferences.';
+    } elseif (str_starts_with($step, 'race:')) {
+        $race = substr($step, 5);
+        $n = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE race=?', [$race]);
+        $village = (string)(db_query('SELECT value FROM ' . db_prefix('module_settings') . ' WHERE modulename=? AND setting=?', true, [$module, 'villagename'])[0]['value'] ?? '');
+        $own[] = 'Its own uninstall step makes every ' . $race . ' choose a race again (' . $plural($n, 'account', 'accounts') . ' now).';
+        if ($village !== '') {
+            $own[] = 'Anyone in its village, ' . full_sanitize($village) . ', is moved to ' . full_sanitize((string)getsetting('villagename', LOCATION_FIELDS)) . '.';
+            if ($module === 'racedwarf') $own[] = 'Companions offered only in ' . full_sanitize($village) . ' are offered everywhere.';
+        }
+    } elseif (str_starts_with($step, 'specialty:')) {
+        $n = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE specialty=?', [substr($step, 10)]);
+        $own[] = 'Its own uninstall step clears this specialty from every player who has it (' . $plural($n, 'account', 'accounts')
+            . ' now); each chooses again at their next new day.';
+    } elseif (resurrection_module_bundled($module)) {
+        $own[] = 'Its own uninstall step changes nothing else.';
+    }
+    return ['Uninstall this module?', $deleted, $own,
+        'This cannot be undone: installing it again starts it with its default settings. To take it out of the game for a while and keep all of this, deactivate it instead.'];
+}
+
+/**
+ * The confirmation page's question and explanation for an operation other than Uninstall.
+ *
+ * @return array{0: string, 1: list<string>}
+ */
+function resurrection_module_confirm_lines(string $op): array {
+    return match ($op) {
+        'deactivate' => ['Deactivate this module?', ['Players stop seeing it at once: its pages, its events and its links are gone until it is activated again.',
+            'Its settings and every player\'s preferences for it are kept.']],
+        'activate' => ['Activate this module?', ['Players see it at once: its pages, its events and its links.']],
+        'reinstall' => ['Reinstall this module?', ['Its install step runs again and registers its hooks again. Its settings and every player\'s preferences for it are kept, and it is left inactive.']],
+        default => ['Install this module?', ['It is installed with its default settings and left inactive; activate it to let players see it.']],
+    };
+}
+
+/**
+ * The top of a module's settings page (configuration.php?op=modulesettings): whose settings these are, and for staff who
+ * manage modules a link back to the module's category on Modules.
+ */
+function resurrection_module_settings_heading(string $module): void {
+    global $session;
+    $row = db_query('SELECT formalname,category FROM ' . db_prefix('modules') . ' WHERE modulename=?', true, [$module])[0] ?? null;
+    if ($row === null) return;
+    $h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $out = '<p class="rz-admin-summary">Settings of the module ' . $h(full_sanitize((string)$row['formalname'])) . '.</p>';
+    if (((int)($session['user']['superuser'] ?? 0)) & SU_MANAGE_MODULES) {
+        $back = 'modules.php?cat=' . rawurlencode((string)$row['category']);
+        addnav('', $back);
+        $out .= '<p class="rz-admin-back"><a class="button" href="' . $h($back) . '">Back to Modules</a></p>';
+    }
+    rawoutput($out);
+}

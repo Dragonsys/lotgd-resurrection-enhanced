@@ -368,6 +368,17 @@ class PhoneTablesTest(unittest.TestCase):
             self.assertIn(value, rule, value)
         self.assertNotIn('anywhere', self.phone_rule('.rz-fit td, .rz-fit th'))
 
+    def test_settings_checklist_and_locked_help_links_are_tap_targets_on_a_phone(self):
+        """Maintenance task 17 (Game Settings follow-ups): the setup checklist's links (seven at 390) and the links in a
+        locked setting's help ("Require valid email" holds two) are at least 44px tall on a phone. The browser's tap-target
+        crawl at 390 measures them (docs/MAINT17-20261203.md); at 3ae7b2b they were text links of the line's height."""
+        rule = self.phone_rule('.rz-settings-check-text a, .rz-set-locked .rz-set-help a')
+        for value in ('display: inline-flex;', 'min-height: var(--touch-target);'):
+            self.assertIn(value, rule, value)
+        source = (ROOT / 'lib' / 'game_settings.php').read_text()
+        self.assertIn('<span class="rz-settings-check-text">', source)
+        self.assertIn('<div class="rz-set rz-set-locked" id="rz-row-', source)
+
     def test_staff_and_translator_links_are_tap_targets_on_a_phone(self):
         """Phase 6 task 18 (N3, N8): the staff tables' sort headers and Edit, Ban and Log links, and translator mode's T
         links, are at least 44 x 44 on a phone. The browser check measures them at 390 (docs/PHASE6-TASK18-20261114.md);

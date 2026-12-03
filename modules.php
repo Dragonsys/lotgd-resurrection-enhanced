@@ -17,8 +17,6 @@ page_header("Modules");
 require_once("lib/superusernav.php");
 superusernav();
 
-addnav("Module Categories");
-
 addnav("",$REQUEST_URI);
 require_once("lib/module_manager.php");
 try {
@@ -43,10 +41,28 @@ if ($op !== '') {
         } catch (Throwable $error) { resurrection_module_failure($error); }
         $url = resurrection_module_confirm_url($op, $module, $formcat);
         addnav('', $url);
-        output("`2Confirm `^%s`2 of `%%s`0`n", translate_inline($op), $module);
-        rawoutput("<form action='" . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . "' method='POST'>" .
-            resurrection_action_fields("module-$op-$module", resurrection_module_context($op, $module, [$module => $state])) .
-            "<input type='submit' class='button' value='" . htmlspecialchars(translate_inline("Confirm module operation"), ENT_QUOTES, 'UTF-8') . "'></form>");
+        // Maintenance task 17: the confirmation says what the operation does, in words; Uninstall's says exactly what is
+        // lost (lib/module_manager.php). Nothing changes until its button is pressed (a POST with its one-use token).
+        $hq = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $formal = $state !== null ? (string)(db_query('SELECT formalname FROM ' . db_prefix('modules') . ' WHERE modulename=?', true, [$module])[0]['formalname'] ?? $module)
+            : (string)(get_module_info($module)['name'] ?? $module);
+        if ($op === 'uninstall') {
+            [$question, $deleted, $own, $stays] = resurrection_module_uninstall_losses($module);
+            $body = '<p>Uninstalling deletes, for good:</p><ul class="rz-module-losses">'
+                . implode('', array_map(static fn (string $line): string => '<li>' . $hq($line) . '</li>', $deleted)) . '</ul>'
+                . implode('', array_map(static fn (string $line): string => '<p>' . $hq($line) . '</p>', $own)) . '<p>' . $hq($stays) . '</p>';
+        } else {
+            [$question, $lines] = resurrection_module_confirm_lines($op);
+            $body = implode('', array_map(static fn (string $line): string => '<p>' . $hq($line) . '</p>', $lines));
+        }
+        $back = $formcat !== '' ? 'modules.php?cat=' . rawurlencode($formcat) : 'modules.php';
+        addnav('', $back);
+        rawoutput("<section class='rz-module-confirm' aria-labelledby='rz-module-confirm-title'><h2 id='rz-module-confirm-title'>" . $hq($question) . "</h2>"
+            . "<p class='rz-module-confirm-name'><strong>" . $hq(full_sanitize($formal)) . "</strong> (" . $hq($module) . ")</p>" . $body
+            . "<form action='" . $hq($url) . "' method='POST' class='rz-module-confirm-form'>"
+            . resurrection_action_fields("module-$op-$module", resurrection_module_context($op, $module, [$module => $state]))
+            . "<button type='submit' class='button'>" . $hq(ucfirst($op) . ' ' . full_sanitize($formal)) . "</button> "
+            . "<a class='button' href='" . $hq($back) . "'>Cancel</a></form></section>");
         page_footer();
     }
     resurrection_require_post();
@@ -78,258 +94,226 @@ if ($op !== '') {
     httpset('op', '');
 }
 
+
+// Maintenance task 17 (docs/MAINT17-20261203.md, "Modules"): Modules opens on the installed modules, active and inactive,
+// in one staff list (lib/admin_table.php); a category (cat=, as before) and the modules not installed (show=uninstalled;
+// 1.1.2's landing page) are choices of one filter on the page, which replaced the category links in This page. Each
+// count names one module in the singular. Row actions are named: Activate, Reinstall and Install act at once (a POST with
+// the row's one-use token); Deactivate and Uninstall open their confirmation page, which asks first and, for Uninstall,
+// says what is lost. Settings opens the module's settings page, which links back here.
 $install_status = get_module_install_status();
 $uninstmodules = $install_status['uninstalledmodules'];
 $seencats = $install_status['installedcategories'];
-$ucount = $install_status['uninstcount'];
-
+$ucount = (int)$install_status['uninstcount'];
 ksort($seencats);
 $h = static fn ($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 // 1.1.2 printed authors as raw HTML for their <br> line breaks; they are now escaped, with <br> kept as a line break.
 $author = static fn ($value) => str_ireplace(['<br>', '<br/>', '<br />'], '`n', (string)$value);
-addnav(array(" ?Uninstalled - (%s modules)", $ucount), "modules.php");
-reset($seencats);
-foreach ($seencats as $cat=>$count) {
-	addnav(array(" ?%s - (%s modules)", $cat, $count), "modules.php?cat=" . rawurlencode((string)$cat));
-}
+require_once("lib/admin_table.php");
 
 $cat = \Resurrection\Http\Input::string($_GET, 'cat');
 if ($cat !== '' && !isset($seencats[$cat])) { $cat = ''; }
+$show = \Resurrection\Http\Input::string($_GET, 'show');
+$view = $cat !== '' ? 'category' : ($show === 'uninstalled' ? 'uninstalled' : 'installed');
 $catUrl = rawurlencode($cat);
 $massurl = "modules.php?op=mass&cat=$catUrl";
+$installed = array_sum($seencats);
 
-if ($op==""){
-	if ($cat) {
-		$sortby=\Resurrection\Http\Input::choice($_GET, 'sortby', ['active', 'formalname', 'moduleauthor', 'installdate'], 'installdate');
-		if (!$sortby) $sortby="installdate";
-		$order=httpget('order');
-		$tcat = translate_inline($cat);
-		output("`n`b%s Modules`b`n", $tcat);
-		$deactivate = translate_inline("Deactivate");
-		$activate = translate_inline("Activate");
-		$uninstall = translate_inline("Uninstall");
-		$reinstall = translate_inline("Reinstall");
-		$strsettings = translate_inline("Settings");
-		$strnosettings = translate_inline("`\$No Settings`0");
-		$uninstallconfirm = translate_inline("Are you sure you wish to uninstall this module?  All user preferences and module settings will be lost.  If you wish to temporarily remove access to the module, you may simply deactivate it.");
-		$status = translate_inline("Status");
-		$mname = translate_inline("Module Name");
-		$ops = translate_inline("Ops");
-		$mauth = translate_inline("Module Author");
-		$inon = translate_inline("Installed On");
-		$installstr = translate_inline("by %s");
-		$active = translate_inline("`@Active`0");
-		$inactive = translate_inline("`\$Inactive`0");
+$chips = [[translate_inline('All installed') . ' (' . resurrection_module_count($installed) . ')', 'modules.php', $view === 'installed']];
+foreach ($seencats as $category => $count) {
+	$chips[] = [(string)$category . ' (' . resurrection_module_count((int)$count) . ')', 'modules.php?cat=' . rawurlencode((string)$category), $view === 'category' && $cat === (string)$category];
+}
+$chips[] = [translate_inline('Not installed') . ' (' . resurrection_module_count($ucount) . ')', 'modules.php?show=uninstalled', $view === 'uninstalled'];
+rawoutput(resurrection_admin_filter(translate_inline('Which modules'), translate_inline('Show'), $chips));
+
+if ($view !== 'uninstalled') {
+	$sortby = \Resurrection\Http\Input::choice($_GET, 'sortby', ['active', 'formalname', 'moduleauthor', 'installdate', 'category'], $view === 'category' ? 'installdate' : 'category');
+	if ($view === 'category' && $sortby === 'category') $sortby = 'installdate';
+	$order = httpget('order');
+	$order = ($order !== false && $order !== '' && $order !== '0');
+	$base = $view === 'category' ? "modules.php?cat=$catUrl&" : 'modules.php?';
+	$rows = $view === 'category'
+		? db_query("SELECT * FROM " . db_prefix("modules") . " WHERE category=? ORDER BY " . db_identifier($sortby) . " " . ($order ? "ASC" : "DESC") . ", formalname", true, [$cat])
+		: db_query("SELECT * FROM " . db_prefix("modules") . " ORDER BY " . db_identifier($sortby) . " " . ($sortby === 'category' ? ($order ? "DESC" : "ASC") : ($order ? "ASC" : "DESC")) . ", category, formalname", true);
+	$active = count(array_filter($rows, static fn ($row) => (int)$row['active'] === 1));
+	rawoutput(resurrection_admin_summary(sprintf(translate_inline('%s: %s active, %s inactive.'), $view === 'category' ? sprintf(translate_inline('%s in %s'), resurrection_module_count(count($rows)), $cat) : resurrection_module_count(count($rows)) . ' ' . translate_inline('installed'), number_format($active), number_format(count($rows) - $active))));
+	$words = ['active' => [translate_inline('active first'), translate_inline('inactive first')], 'formalname' => [translate_inline('by name, Z to A'), translate_inline('by name')],
+		'moduleauthor' => [translate_inline('by author, Z to A'), translate_inline('by author')], 'installdate' => [translate_inline('newest installed first'), translate_inline('oldest installed first')],
+		'category' => [translate_inline('by category and name'), translate_inline('by category, Z to A')]];
+	$caption = ($view === 'category' ? sprintf(translate_inline('%s modules'), $cat) : translate_inline('Installed modules')) . ', ' . $words[$sortby][$order ? 1 : 0];
+	$heading = static function (string $label, string $column, int $default) use ($sortby, $order, $base): array {
+		$url = $base . "sortby=$column&order=" . ($sortby === $column ? (int)!$order : $default);
+		addnav('', $url);
+		return [$label, $url];
+	};
+	$columns = [];
+	if ($view === 'category') $columns[] = translate_inline('Select');
+	$columns[] = $heading(translate_inline('Module'), 'formalname', 1);
+	if ($view === 'installed') $columns[] = $heading(translate_inline('Category'), 'category', 0);
+	$columns[] = $heading(translate_inline('Status'), 'active', 0);
+	$columns[] = $heading(translate_inline('Author'), 'moduleauthor', 1);
+	$columns[] = $heading(translate_inline('Installed'), 'installdate', 0);
+	$columns[] = translate_inline('Actions');
+	if ($view === 'category') {
+		// The boxes and the buttons under the list belong to this form by their form attribute, so each row's own
+		// buttons can be forms of their own.
 		addnav("", $massurl);
-		rawoutput("<form action='" . $h($massurl) . "' method='POST'>" . resurrection_action_fields("module-mass-$cat", resurrection_module_context('mass', $cat, resurrection_module_list($cat))));
-		rawoutput("<table border='0' cellpadding='2' cellspacing='1'".resurrection_presentation("grid").">",true);
-		$sorts = [];
-		foreach (['active' => [$status, 1], 'formalname' => [$mname, 1], 'moduleauthor' => [$mauth, 1], 'installdate' => [$inon, 0]] as $column => [$label, $default]) {
-			$sorturl = "modules.php?cat=$catUrl&sortby=$column&order=" . ($sortby == $column ? !$order : $default);
-			addnav("", $sorturl);
-			$sorts[] = "<td><a href='" . $h($sorturl) . "'>" . $h($label) . "</a></td>";
-		}
-		rawoutput("<tr class='trhead'><td>&nbsp;</td><td>" . $h($ops) . "</td>" . implode('', $sorts) . "</tr>");
-		$sql = "SELECT * FROM " . db_prefix("modules") . " WHERE category=? ORDER BY ".db_identifier($sortby)." ".($order?"ASC":"DESC");
-		$result = db_query($sql, true, [$cat]);
-		if (db_num_rows($result)==0){
-			rawoutput("<tr class='trlight'><td colspan='6' align='center'>");
-			output("`i-- No Modules Installed--`i");
-			rawoutput("</td></tr>");
-		}
-		$number=db_num_rows($result);
-		$link = static function (string $url, string $label, string $attributes = '') use ($h) {
-			addnav("", $url);
-			rawoutput("<a href='" . $h($url) . "'$attributes>");
-			output_notl($label);
-			rawoutput("</a>");
-		};
-		for ($i=0;$i<$number;$i++){
-			$row = db_fetch_assoc($result);
-			$name = (string)$row['modulename'];
-			$bundled = resurrection_module_bundled($name);
-			rawoutput("<tr class='".($i%2?"trlight":"trdark")."'>",true);
-			rawoutput("<td nowrap valign='top'>");
-			rawoutput("<label><input type='checkbox' name='module[]'".resurrection_control_id("module-$name")." value='" . $h($name) . "'></label>".resurrection_label_for("module-$name", "Select module", false, $name));
-			rawoutput("</td><td valign='top' nowrap>[ ");
-			if ($row['active']){
-				$link(resurrection_module_confirm_url('deactivate', $name, $cat), $deactivate);
-			}elseif ($bundled){
-				$link(resurrection_module_confirm_url('activate', $name, $cat), $activate);
-			}
-			// A module that is not bundled can only be deactivated: running its code to uninstall or reinstall it is refused.
-			if ($bundled) {
-				rawoutput(" |");
-				$link(resurrection_module_confirm_url('uninstall', $name, $cat), $uninstall, resurrection_confirm_attribute($uninstallconfirm));
-				rawoutput(" | ");
-				$link(resurrection_module_confirm_url('reinstall', $name, $cat), $reinstall);
-			}
-
-			if ($session['user']['superuser'] & SU_EDIT_CONFIG) {
-				if (strstr($row['infokeys'], "|settings|")) {
-					rawoutput(" | ");
-					$link("configuration.php?op=modulesettings&module=" . rawurlencode($name), $strsettings);
-				} else {
-					output_notl(" | %s", $strnosettings);
-				}
-			}
-
-			rawoutput(" ]</td><td valign='top'>");
-			output_notl($row['active']?$active:$inactive);
-			require_once("lib/sanitize.php");
-			rawoutput("</td><td nowrap valign='top'><span title=\"" . $h(
-					(isset($row['description'])&&$row['description']?
-					 $row['description']:sanitize($row['formalname'])))."\">");
-			output_notl("%s %s", $row['formalname'], $row['version']);
-			rawoutput("<br>");
-			output_notl("(%s) ", $row['modulename'], $row['version']);
-			rawoutput("</span></td><td valign='top'>");
-			output_notl("`#%s`0", $author($row['moduleauthor']));
-			rawoutput("</td><td nowrap valign='top'>");
-			$line = sprintf($installstr, $row['installedby']);
-			output_notl("%s", $row['installdate']);
-			rawoutput("<br>");
-			output_notl("%s", $line);
-			rawoutput("</td></tr>");
-		}
-		rawoutput("</table><br />");
-		$activate = translate_inline("Activate");
-		$deactivate = translate_inline("Deactivate");
-		$reinstall = translate_inline("Reinstall");
-		$uninstall = translate_inline("Uninstall");
-		rawoutput("<input type='submit' name='activate' class='button' value='" . $h($activate) . "'>");
-		rawoutput("<input type='submit' name='deactivate' class='button' value='" . $h($deactivate) . "'>");
-		rawoutput("<input type='submit' name='reinstall' class='button' value='" . $h($reinstall) . "'>");
-		rawoutput("<input type='submit' name='uninstall' class='button' value='" . $h($uninstall) . "'>");
-		rawoutput("</form>");
-	} else {
-		$sorting=\Resurrection\Http\Input::choice($_GET, 'sorting', ['name', 'author', 'category', 'shortname'], 'shortname');
-		if (!$sorting) $sorting="shortname";
-		$order=httpget('order');
-		output("`bUninstalled Modules`b`n");
-		$install = translate_inline("Install");
-		$mname = translate_inline("Module Name");
-		$ops = translate_inline("Ops");
-		$mauth = translate_inline("Module Author");
-		$categ = translate_inline("Category");
-		$fname = translate_inline("Filename");
-		addnav("", $massurl);
-		rawoutput("<form action='" . $h($massurl) . "' method='POST'>" . resurrection_action_fields("module-mass-", resurrection_module_context('mass', '', resurrection_module_list(''))));
-		rawoutput("<table border='0' cellpadding='2' cellspacing='1'".resurrection_presentation("grid").">",true);
-		$sorts = [];
-		foreach (['name' => $mname, 'author' => $mauth, 'category' => $categ, 'shortname' => $fname] as $column => $label) {
-			$sorturl = "modules.php?sorting=$column&order=" . ($sorting == $column ? !$order : 0);
-			addnav("", $sorturl);
-			$sorts[] = "<td><a href='" . $h($sorturl) . "'>" . $h($label) . "</a></td>";
-		}
-		rawoutput("<tr class='trhead'><td>&nbsp;</td><td>" . $h($ops) . "</td>" . implode('', $sorts) . "</tr>");
-		if (count($uninstmodules) > 0) {
-			$count = 0;
-			$moduleinfo=array();
-			$sortby=array();
-			$numberarray=array();
-			$invalidmodule = array(
-				"version"=>"",
-				"author"=>"",
-				"category"=>"",
-				"download"=>"",
-				"invalid"=>true,
-			);
-			foreach($uninstmodules as $key=>$shortname) {
-				// Only bundled modules are ever loaded. Any other file in modules/ (archive-only code, a stray library)
-				// is listed as not installable without running it; 1.1.2 ran every file here just to list it.
-				if (!resurrection_module_bundled($shortname)) {
-					$temp=array_merge($invalidmodule,array("name"=>$shortname.".php","note"=>"(`\$Not a bundled module`0)"));
-				} else {
-				//test if the file is a valid module or a lib file/whatever that got in, maybe even malcode that does not have module form
-				$shortnamelower = strtolower($shortname);
-				$file = strtolower(file_get_contents("modules/$shortname.php"));
-				if (strpos($file,$shortnamelower."_getmoduleinfo")===false ||
-					//strpos($file,$shortname."_dohook")===false ||
-					//do_hook is not a necessity
-					strpos($file,$shortnamelower."_install")===false ||
-					strpos($file,$shortnamelower."_uninstall")===false) {
-						//here the files has neither do_hook nor getinfo, which means it won't execute as a module here --> block it + notify the admin who is the manage modules section
-						$temp=array_merge($invalidmodule,array("name"=>$shortname.".php","note"=>"(`\$Invalid Module! Contact Author or check file!`0)"));
-				} else {
-					$temp= get_module_info($shortname);
-				}
-				}
-				//end of testing
-				if (!$temp || empty($temp)) continue;
-				$temp['shortname']=$shortname;
-				array_push($moduleinfo,$temp);
-				array_push($sortby,full_sanitize($temp[$sorting]));
-				array_push($numberarray,$count);
-				$count++;
-			}
-			array_multisort($sortby,($order?SORT_DESC:SORT_ASC),$numberarray,($order?SORT_DESC:SORT_ASC));
-			for ($a=0;$a<count($moduleinfo);$a++) {
-				$i=$numberarray[$a];
-				rawoutput("<tr class='".($i%2?"trlight":"trdark")."'>");
-				if (isset($moduleinfo[$i]['invalid']) && $moduleinfo[$i]['invalid']===true) {
-					rawoutput("<td></td><td nowrap valign='top'>");
-						output("Not installable");
-						rawoutput("</td>");
-				} else {
-					rawoutput("<td><label><input type='checkbox' name='module[]'".resurrection_control_id("module-{$moduleinfo[$i]['shortname']}")." value='" . $h($moduleinfo[$i]['shortname']) . "'></label>".resurrection_label_for("module-{$moduleinfo[$i]['shortname']}", "Select module", false, $moduleinfo[$i]['shortname'])."</td>");
-					rawoutput("<td nowrap valign='top'>");
-					rawoutput("[ ");
-					$installurl = resurrection_module_confirm_url('install', $moduleinfo[$i]['shortname'], (string)$moduleinfo[$i]['category']);
-					addnav("", $installurl);
-					rawoutput("<a href='" . $h($installurl) . "'>");
-					output_notl($install);
-					rawoutput("</a>]</td>");
-				}
-			    rawoutput("<td nowrap valign='top'><span title=\"" . $h(
-					(isset($moduleinfo[$i]['description'])&&
-					     $moduleinfo[$i]['description'] ?
-					 $moduleinfo[$i]['description'] :
-					 sanitize($moduleinfo[$i]['name'])))."\">");
-				rawoutput($h($moduleinfo[$i]['name']." ".$moduleinfo[$i]['version']));
-				if (isset($moduleinfo[$i]['note'])) {
-					rawoutput(" ");
-					output($moduleinfo[$i]['note']);
-				}
-				rawoutput("</span></td><td valign='top'>");
-				output_notl("`#%s`0", $author($moduleinfo[$i]['author']));
-				rawoutput("</td><td valign='top'>");
-				rawoutput($h($moduleinfo[$i]['category']));
-				rawoutput("</td><td valign='top'>");
-				rawoutput($h($moduleinfo[$i]['shortname'] . ".php"));
-				rawoutput("</td>");
-				rawoutput("</tr>");
-				if (isset($moduleinfo[$i]['requires']) && count($moduleinfo[$i]['requires'])){
-					rawoutput("<tr class='".($i%2?"trlight":"trdark")."'>");
-					rawoutput("<td>&nbsp;</td>");
-					rawoutput("<td colspan='6'>");
-					output("`bRequires:`b`n");
-					reset($moduleinfo[$i]['requires']);
-					while (list($key,$val)=resurrection_array_next($moduleinfo[$i]['requires'])){
-						$info = explode("|",$val);
-						if (module_check_requirements(array($key=>$val))){
-							output_notl("`@");
-						}else{
-							output_notl("`\$");
-						}
-						if(isset($info[1])) output_notl("%s %s -- %s`n", $key, $info[0], $info[1]);
-						else output_notl("%s %s`n", $key, $info[0]);
-					}
-					rawoutput("</td>");
-					rawoutput("</tr>");
-				}
-				$count++;
-			}
-		} else {
-			rawoutput("<tr class='trlight'><td colspan='6' align='center'>");
-			output("`i--No uninstalled modules were found--`i");
-			rawoutput("</td></tr>");
-		}
-		rawoutput("</table><br />");
-		$install = translate_inline("Install");
-		rawoutput("<input type='submit' name='install' class='button' value='" . $h($install) . "'>");
-		rawoutput("</form>");
+		rawoutput("<form id='rz-module-mass' action='" . $h($massurl) . "' method='POST'>" . resurrection_action_fields("module-mass-$cat", resurrection_module_context('mass', $cat, resurrection_module_list($cat))) . "</form>");
 	}
+	rawoutput(resurrection_admin_table_open($caption, $columns));
+	if ($rows === []) rawoutput(resurrection_admin_empty(translate_inline('No module is installed.'), count($columns)));
+	$labels = ['Select' => translate_inline('Select'), 'Module' => translate_inline('Module'), 'Category' => translate_inline('Category'), 'Status' => translate_inline('Status'),
+		'Author' => translate_inline('Author'), 'Installed' => translate_inline('Installed'), 'Actions' => translate_inline('Actions')];
+	$group = null;
+	$config = (bool)($session['user']['superuser'] & SU_EDIT_CONFIG);
+	foreach ($rows as $i => $row) {
+		$name = (string)$row['modulename'];
+		$rowcat = (string)$row['category'];
+		if ($view === 'installed' && $sortby === 'category' && $group !== $rowcat) {
+			$group = $rowcat;
+			rawoutput(resurrection_admin_group($rowcat, count($columns)));
+		}
+		$bundled = resurrection_module_bundled($name);
+		rawoutput(resurrection_admin_row($i));
+		if ($view === 'category') {
+			rawoutput(resurrection_admin_cell($labels['Select']) . "<label><input type='checkbox' form='rz-module-mass' name='module[]'".resurrection_control_id("module-$name")." value='" . $h($name) . "'></label>".resurrection_label_for("module-$name", "Select module", false, $name) . "</td>");
+		}
+		rawoutput(resurrection_admin_cell($labels['Module']));
+		output_notl("`b%s`b %s", $row['formalname'], $row['version']);
+		rawoutput("<br><span class='rz-cell-note'>" . $h($name) . "</span>");
+		if (isset($row['description']) && $row['description'] !== '') {
+			rawoutput("<br>");
+			output_notl("%s", $row['description']);
+		}
+		rawoutput("</td>");
+		if ($view === 'installed') {
+			rawoutput(resurrection_admin_cell($labels['Category']));
+			output_notl("%s", $rowcat);
+			rawoutput("</td>");
+		}
+		rawoutput(resurrection_admin_cell($labels['Status']));
+		output_notl($row['active'] ? translate_inline("`@Active`0") : translate_inline("`\$Inactive`0"));
+		rawoutput("</td>" . resurrection_admin_cell($labels['Author']));
+		output_notl("`#%s`0", $author($row['moduleauthor']));
+		rawoutput("</td>" . resurrection_admin_cell($labels['Installed']));
+		output_notl("%s", $row['installdate']);
+		rawoutput("<br>");
+		output_notl(translate_inline("by %s"), $row['installedby']);
+		rawoutput("</td>" . resurrection_admin_actions($labels['Actions']));
+		$state = [$name => resurrection_module_state($name)];
+		$now = static fn (string $op, string $label) => resurrection_admin_post($label, resurrection_module_confirm_url($op, $name, $rowcat),
+			resurrection_action_fields("module-$op-$name", resurrection_module_context($op, $name, $state)));
+		$actions = '';
+		if ($row['active']) {
+			$actions .= resurrection_admin_link(translate_inline('Deactivate'), resurrection_module_confirm_url('deactivate', $name, $rowcat));
+		} elseif ($bundled) {
+			$actions .= $now('activate', translate_inline('Activate'));
+		}
+		// A module that is not bundled can only be deactivated: running its code to uninstall or reinstall it is refused.
+		if ($bundled) {
+			$actions .= $now('reinstall', translate_inline('Reinstall'));
+			$actions .= resurrection_admin_link(translate_inline('Uninstall'), resurrection_module_confirm_url('uninstall', $name, $rowcat));
+		}
+		if ($config) {
+			$actions .= strstr((string)$row['infokeys'], "|settings|")
+				? resurrection_admin_link(translate_inline('Settings'), "configuration.php?op=modulesettings&module=" . rawurlencode($name))
+				: resurrection_admin_note(translate_inline('No settings'));
+		}
+		rawoutput($actions . resurrection_admin_actions_close() . "</tr>");
+	}
+	rawoutput(resurrection_admin_table_close());
+	if ($view === 'category') {
+		rawoutput("<p class='rz-module-mass'><span>" . $h(translate_inline('With the checked modules:')) . "</span> ");
+		rawoutput("<button type='submit' form='rz-module-mass' name='activate' class='button' value='" . $h(translate_inline("Activate")) . "'>" . $h(translate_inline("Activate")) . "</button>");
+		rawoutput("<button type='submit' form='rz-module-mass' name='deactivate' class='button' value='" . $h(translate_inline("Deactivate")) . "'"
+			. resurrection_confirm_attribute(translate_inline("Deactivate the checked modules? Players stop seeing them at once. Their settings and every player's preferences for them are kept.")) . ">" . $h(translate_inline("Deactivate")) . "</button>");
+		rawoutput("<button type='submit' form='rz-module-mass' name='reinstall' class='button' value='" . $h(translate_inline("Reinstall")) . "'>" . $h(translate_inline("Reinstall")) . "</button>");
+		rawoutput("<button type='submit' form='rz-module-mass' name='uninstall' class='button' value='" . $h(translate_inline("Uninstall")) . "'"
+			. resurrection_confirm_attribute(translate_inline("Uninstall the checked modules? This deletes, for good, each one's settings, every player's preferences for it, its preferences on other things and its hooks, and runs its own uninstall step. To keep all of that, deactivate them instead.")) . ">" . $h(translate_inline("Uninstall")) . "</button></p>");
+	} else {
+		rawoutput(resurrection_admin_summary(translate_inline('To act on several modules at once, choose a category above: its list has a box on each row.')));
+	}
+} else {
+	$sorting=\Resurrection\Http\Input::choice($_GET, 'sorting', ['name', 'author', 'category', 'shortname'], 'shortname');
+	$order=httpget('order');
+	$order = ($order !== false && $order !== '' && $order !== '0');
+	$moduleinfo=array();
+	$sortkeys=array();
+	$invalidmodule = array("version"=>"", "author"=>"", "category"=>"", "download"=>"", "invalid"=>true);
+	foreach($uninstmodules as $shortname) {
+		// Only bundled modules are ever loaded. Any other file in modules/ (archive-only code, a stray library)
+		// is listed as not installable without running it; 1.1.2 ran every file here just to list it.
+		if (!resurrection_module_bundled($shortname)) {
+			$temp=array_merge($invalidmodule,array("name"=>$shortname.".php","note"=>translate_inline("Not a bundled module")));
+		} else {
+			//test if the file is a valid module or a lib file/whatever that got in, maybe even malcode that does not have module form
+			$shortnamelower = strtolower($shortname);
+			$file = strtolower(file_get_contents("modules/$shortname.php"));
+			if (strpos($file,$shortnamelower."_getmoduleinfo")===false ||
+				strpos($file,$shortnamelower."_install")===false ||
+				strpos($file,$shortnamelower."_uninstall")===false) {
+				$temp=array_merge($invalidmodule,array("name"=>$shortname.".php","note"=>translate_inline("Invalid module: contact its author or check the file")));
+			} else {
+				$temp= get_module_info($shortname);
+			}
+		}
+		if (!$temp || empty($temp)) continue;
+		$temp['shortname']=$shortname;
+		$moduleinfo[] = $temp;
+		$sortkeys[] = full_sanitize((string)$temp[$sorting]);
+	}
+	$keys = array_keys($moduleinfo);
+	array_multisort($sortkeys, ($order?SORT_DESC:SORT_ASC), $keys);
+	$installable = count(array_filter($moduleinfo, static fn ($m) => empty($m['invalid'])));
+	rawoutput(resurrection_admin_summary(sprintf(translate_inline('%s not installed; %s of them can be installed.'), resurrection_module_count(count($moduleinfo)), number_format($installable))));
+	addnav("", $massurl);
+	rawoutput("<form id='rz-module-mass' action='" . $h($massurl) . "' method='POST'>" . resurrection_action_fields("module-mass-", resurrection_module_context('mass', '', resurrection_module_list(''))) . "</form>");
+	$words = ['name' => translate_inline('by name'), 'author' => translate_inline('by author'), 'category' => translate_inline('by category'), 'shortname' => translate_inline('by file name')];
+	$heading = static function (string $label, string $column) use ($sorting, $order): array {
+		$url = "modules.php?show=uninstalled&sorting=$column&order=" . ($sorting == $column ? (int)!$order : 0);
+		addnav('', $url);
+		return [$label, $url];
+	};
+	$columns = [translate_inline('Select'), $heading(translate_inline('Module'), 'name'), $heading(translate_inline('Author'), 'author'),
+		$heading(translate_inline('Category'), 'category'), $heading(translate_inline('File'), 'shortname'), translate_inline('Actions')];
+	rawoutput(resurrection_admin_table_open(translate_inline('Modules not installed') . ', ' . $words[$sorting] . ($order ? ', ' . translate_inline('Z to A') : ''), $columns));
+	if ($moduleinfo === []) rawoutput(resurrection_admin_empty(translate_inline('Every module is installed.'), count($columns)));
+	foreach ($keys as $n => $i) {
+		$info = $moduleinfo[$i];
+		$short = (string)$info['shortname'];
+		rawoutput(resurrection_admin_row($n));
+		rawoutput(resurrection_admin_cell(translate_inline('Select')));
+		if (empty($info['invalid'])) {
+			rawoutput("<label><input type='checkbox' form='rz-module-mass' name='module[]'".resurrection_control_id("module-{$short}")." value='" . $h($short) . "'></label>".resurrection_label_for("module-{$short}", "Select module", false, $short));
+		}
+		rawoutput("</td>" . resurrection_admin_cell(translate_inline('Module')));
+		rawoutput($h($info['name']." ".$info['version']));
+		if (!empty($info['description'])) rawoutput("<br><span class='rz-cell-note'>" . $h($info['description']) . "</span>");
+		if (isset($info['requires']) && is_array($info['requires']) && count($info['requires'])) {
+			rawoutput("<br>");
+			output("`bRequires:`b`n");
+			foreach ($info['requires'] as $key => $val) {
+				$parts = explode("|",$val);
+				output_notl(module_check_requirements(array($key=>$val)) ? "`@" : "`\$");
+				if (isset($parts[1])) output_notl("%s %s -- %s`0`n", $key, $parts[0], $parts[1]);
+				else output_notl("%s %s`0`n", $key, $parts[0]);
+			}
+		}
+		rawoutput("</td>" . resurrection_admin_cell(translate_inline('Author')));
+		output_notl("`#%s`0", $author($info['author']));
+		rawoutput("</td>" . resurrection_admin_cell(translate_inline('Category')) . $h($info['category']) . "</td>");
+		rawoutput(resurrection_admin_cell(translate_inline('File')) . $h($short . ".php") . "</td>");
+		rawoutput(resurrection_admin_actions(translate_inline('Actions')));
+		if (!empty($info['invalid'])) {
+			rawoutput(resurrection_admin_note(translate_inline('Not installable')) . " " . resurrection_admin_note((string)$info['note']));
+		} else {
+			rawoutput(resurrection_admin_post(translate_inline('Install'), resurrection_module_confirm_url('install', $short, (string)$info['category']),
+				resurrection_action_fields("module-install-$short", resurrection_module_context('install', $short, [$short => null]))));
+		}
+		rawoutput(resurrection_admin_actions_close() . "</tr>");
+	}
+	rawoutput(resurrection_admin_table_close());
+	rawoutput("<p class='rz-module-mass'><span>" . $h(translate_inline('With the checked modules:')) . "</span> <button type='submit' form='rz-module-mass' name='install' class='button' value='" . $h(translate_inline("Install")) . "'>" . $h(translate_inline("Install")) . "</button></p>");
 }
 
 page_footer();

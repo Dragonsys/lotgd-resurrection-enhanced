@@ -116,8 +116,16 @@ DATA = re.compile(r'\A(?:gamelog\.php\?(?:cat|start)=|creatures\.php\?level=|mod
 # Links maintenance task 15 moved from This page into the page as its one filter (Jim's brief: the bans list's spans,
 # 1.1.2's "Will Expire Within" links): each is a chip of the filter at the same address with the same name, and 1.1.2's
 # Forever ("Showing all bans") is the filter's All, the list's own address and its default.
-FILTERED = re.compile(r'\Auser\.php\?op=removeban&duration=')
-FILTER_ALL = {'user.php?op=removeban&duration=forever': ('user.php?op=removeban', 'All')}
+# Maintenance task 17 moved Stats' three views ("Stats Types": Totals & Averages, Top Referers, Logon Graph) into the page
+# the same way (Jim's brief: the landing page and Totals & Averages are not two entries for one page): each is a chip with
+# the same name, Top Referers and Logon Graph at the same address, Totals & Averages at the landing page's own address,
+# stats.php (stats.php?op=stats still opens it).
+FILTERED = re.compile(r'\A(?:user\.php\?op=removeban&duration=|stats\.php\?op=)')
+FILTER_ALL = {'user.php?op=removeban&duration=forever': ('user.php?op=removeban', 'All'), 'stats.php?op=stats': ('stats.php', 'Totals & Averages')}
+# Pages the record reached at an address no link offers since maintenance task 17, reached at the address that shows them
+# now (the old address still opens the same page): Stats' totals, the landing page, and the Game log's first page, whose
+# Refresh link is the page's own address without the start=0 1.1.2 put on it.
+MOVED = {'stats.php?op=stats': 'stats.php', 'gamelog.php?start=0': 'gamelog.php'}
 CHIP = re.compile(r"<a class='rz-filter-chip' href=\"([^\"]*)\"[^>]*>([^<]*)</a>")
 # Links maintenance task 16 moved from This page into the page as its filter (Jim's brief: the weapon and armor editors'
 # "Weapons for N DKs" and "Armor for N DKs" links): each is a chip of the filter at the same address, named by its number
@@ -126,7 +134,9 @@ CHIP = re.compile(r"<a class='rz-filter-chip' href=\"([^\"]*)\"[^>]*>([^<]*)</a>
 DK_FILTERED = re.compile(r'\A(?:Weapons|Armor) for ([0-9]+) DKs?\Z')
 # Links maintenance task 15 renamed in place, at the same address and with the same key (Jim's brief: the staff's own
 # section in moderation is named Staff chat, the page it is on since task 14).
-RENAMED = {('moderate.php?area=superuser', 'Grotto'): 'Staff chat'}
+RENAMED = {('moderate.php?area=superuser', 'Grotto'): 'Staff chat',
+           # Maintenance task 17 (Jim's brief: the title editor's "Reset Users Titles" in plain words; it asks first).
+           ('titleedit.php?op=reset', 'Reset Users Titles'): 'Give players the titles of their dragon kills'}
 
 ITEM = (r'<a href="(?P<href>[^"]*)"(?P<pre>[^>]*?)class="rz-navitem nav"(?P<post>[^>]*)><span class="rz-key" aria-hidden="true">'
         r'(?P<key>[^<]*)</span><span class="rz-navlabel">(?P<label>.*?)</span></a>')
@@ -463,6 +473,12 @@ class StaffShellHttpTests(unittest.TestCase):
         """The page at `path` (the addresses pressed from Staff home), from the page shown: the deepest step of the path the
         page offers is pressed, then the rest; with none, Staff home first. (path, body) of the page reached."""
         shown_path, body = shown
+        moved = []
+        for step in path:
+            step = MOVED.get(step, step)
+            if not moved or moved[-1] != step:
+                moved.append(step)
+        path = moved
         if path == shown_path:
             return shown
         start = next((i for i in range(len(path) - 1, -1, -1) if self.link(body, path[i]) is not None), None)

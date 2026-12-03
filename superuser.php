@@ -45,6 +45,13 @@ if ($op=="keepalive"){
 	redirect(resurrection_news_return(httpget('return')));
 }
 
+if ($op == "tlinks") {
+	// Maintenance task 17: the translator's T links switch (lib/translator_switch.php), a POST with its token, shown on a
+	// translator's Staff home; it comes back here.
+	require_once("lib/translator_switch.php");
+	resurrection_translator_switch_handle("superuser.php");
+}
+
 if ($op == "chat") {
 	// Maintenance task 14 (Jim's decision of 2026-12-02): the Grotto's flavour text and its staff chat, on their own page,
 	// Staff chat, reached from Staff home. The same section ("superuser"), the same lines and the same posting rules

@@ -70,6 +70,8 @@ parameters:
         - lib/staff_shell.php
         - lib/staff_home.php
         - lib/admin_table.php
+        - lib/gamelog_view.php
+        - lib/translator_switch.php
         - lib/petition_status.php
         - lib/account_list.php
         - scripts/install.php
@@ -77,6 +79,7 @@ parameters:
     bootstrapFiles:
         - lib/constants.php
     scanFiles:
+        - lib/admin_tools.php
         - lib/forestoutcomes.php
         - lib/forest_encounter.php
         - lib/forest.php

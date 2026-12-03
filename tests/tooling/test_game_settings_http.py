@@ -77,11 +77,12 @@ CHANGES = {
 }
 CSP_CHOICES = {'enforce': 'Enforce (the default)', 'report-only': 'Report only', 'off': 'Off'}
 # A setting's row: its label, its badges, its help, its key, its control.
-ROW = re.compile(r'<div class="rz-set( rz-set-locked)?" id="rz-row-([A-Za-z0-9_]+)"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-\2">([^<]+)</label>'
+ROW = re.compile(r'<div class="rz-set( rz-set-locked)?(?: rz-set-marked)?" id="rz-row-([A-Za-z0-9_]+)"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-\2">([^<]+)</label>'
                  r'(.*?)<p class="rz-set-help" id="rz-help-\2">(.*?)</p>(?:<p class="rz-set-refused" id="rz-refused-\2">[^<]*</p>)?<p class="rz-set-key"><code>\2</code></p></div>'
                  r'<div class="rz-set-control">(.*?)</div></div>', re.S)
-# A setting a refused save was refused for (Maintenance task 14): its key and the line beside it.
-MARKED = re.compile(r'<div class="rz-set" id="rz-row-([A-Za-z0-9_]+)"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-\1">[^<]+</label>[^\n]*?'
+# A setting a refused save was refused for (Maintenance task 14): its key and the line beside it. Since maintenance task
+# 17 its row is marked as the Unsaved row is (.rz-set-marked).
+MARKED = re.compile(r'<div class="rz-set rz-set-marked" id="rz-row-([A-Za-z0-9_]+)"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-\1">[^<]+</label>[^\n]*?'
                     r' <span class="rz-set-attention rz-set-notsaved">Not saved</span><p class="rz-set-help" id="rz-help-\1">[^<]*</p>'
                     r'<p class="rz-set-refused" id="rz-refused-\1">([^<]*)</p>')
 CHECK = re.compile(r'<li class="rz-settings-check rz-settings-check-(ok|attention)"><span class="rz-settings-check-word">(Passing|Needs attention)</span> '
@@ -502,10 +503,15 @@ class GameSettingsHttpTests(unittest.TestCase):
             self.assertEqual((200, address), (hops[-1][1], hops[-1][0]))
             self.assertIn(heading, text(hops[-1][3]))
             body = self.reload(browser, hops[-1][3])
-        modules = re.findall(r'<a href="(configuration\.php\?op=modulesettings&amp;module=[a-z0-9_]+)">', pages)
+        # Maintenance task 17: the modules' settings pages are one list, This page's closed "Module settings (N)"
+        # (TESTS 8); the body's own list beside it is gone.
+        self.assertNotIn('op=modulesettings', pages)
+        nav = body[body.index('<nav class="rz-pagenav"'):]
+        nav = nav[:nav.index('</nav>')]
+        modules = re.findall(r'<a href="(configuration\.php\?op=modulesettings&amp;module=[a-z0-9_]+)&amp;c=[0-9A-Za-z-]+"', nav)
         self.assertTrue(modules, 'no module settings linked')
-        self.assertRegex(pages, r'<summary>Module settings \(' + str(len(modules)) + r'\)</summary>')
-        hops = self.follow(browser, html.unescape(modules[0]))
+        self.assertRegex(nav, r'<summary class="rz-navmore-summary">Module settings \(' + str(len(modules)) + r'\)</summary>')
+        hops = self.follow(browser, self.link(body, html.unescape(modules[0]) + '&'))
         self.assertEqual(200, hops[-1][1])
         self.assertIn('Save', text(hops[-1][3]))
 
@@ -1266,6 +1272,69 @@ class GameSettingsHttpTests(unittest.TestCase):
                 self.assertIn(f'configuration.php?op=modulesettings&amp;module={module}&amp;save=1', page)
                 # Back to Settings for the next link, as the staff member would go.
                 body = self.reload(browser, page)
+
+    # Maintenance task 17 --------------------------------------------------------------------------------------------
+
+    def disclosure(self, body):
+        """This page's one "Module settings (N)" disclosure: (attributes, summary, [links inside]); the page's own links
+        outside it."""
+        nav = body[body.index('<nav class="rz-pagenav"'):]
+        nav = nav[:nav.index('</nav>')]
+        found = re.findall(r'<details class="rz-navmore"(?P<attributes>[^>]*)><summary class="rz-navmore-summary">([^<]*)</summary>'
+                           r'<div class="rz-navmore-links">(.*?)</div></details>', nav, re.S)
+        self.assertEqual(1, len(found), nav[:1500])
+        attributes, summary, inside = found[0]
+        links = [html.unescape(href) for href in re.findall(r'<a href="([^"]+)"', inside)]
+        own = [re.sub(r'[?&]c=[0-9A-Za-z-]+', '', html.unescape(href)) for href in re.findall(r'<a href="([^"]+)"', nav[:nav.index('<details')])]
+        return attributes, summary, links, own
+
+    def test_every_settings_page_keeps_one_closed_module_list(self):
+        """TESTS 1 (task 17): Settings, Web maintenance, Account mail and a module's settings page each carry the same
+        closed "Module settings (N)" disclosure in This page (a details element a browser opens with no script), after
+        the same three links; the module list is nowhere else, so Settings' body no longer lists the modules again. At
+        3ae7b2b only Settings had it, and its body listed the modules a second time."""
+        browser, body = self.open_settings()
+        content = body[body.index('<div class="rz-card rz-content">'):]
+        self.assertNotIn('op=modulesettings', content[:content.index('</main>')], 'the body lists no module settings')
+        self.assertNotIn('rz-settings-modules', body)
+        expected = None
+        pages = [('Settings', body)]
+        # Each page is reached by the link on the page before it, as a staff member would press them in turn.
+        for path, title in (('configuration.php?op=webcron', 'Web maintenance'), ('configuration.php?op=accountmail', 'Account mail')):
+            hops = self.follow(browser, self.link(pages[-1][1], path + '&'))
+            self.assertEqual(200, hops[-1][1])
+            pages.append((title, hops[-1][3]))
+        module = re.search(r'module=([A-Za-z0-9_]+)', self.disclosure(body)[2][0]).group(1)
+        hops = self.follow(browser, self.link(pages[-1][1], f'configuration.php?op=modulesettings&module={module}&'))
+        self.assertEqual(200, hops[-1][1])
+        pages.append(('Settings', hops[-1][3]))
+        for title, page in pages:
+            with self.subTest(page=title):
+                self.assertEqual([title], re.findall(r'<h1 class="rz-title">([^<]*)</h1>', page))
+                attributes, summary, links, own = self.disclosure(page)
+                self.assertEqual('', attributes, 'closed, with nothing a script needs')
+                self.assertEqual(f'Module settings ({len(links)})', summary)
+                self.assertTrue(links and all(href.startswith('configuration.php?op=modulesettings&module=') for href in links), links)
+                self.assertEqual(['configuration.php', 'configuration.php?op=webcron', 'configuration.php?op=accountmail'], own)
+                expected = expected or links
+                self.assertEqual([re.sub(r'&c=[0-9A-Za-z-]+', '', h) for h in expected], [re.sub(r'&c=[0-9A-Za-z-]+', '', h) for h in links])
+
+    def test_a_refused_only_setting_is_laid_out_as_an_unsaved_row(self):
+        """TESTS 1 (task 17): a refused pair marks both settings Not saved, the one sent and the one only refused, and
+        each row carries .rz-set-marked, the Unsaved row's layout (its inset bar and indent), so the refused-only row
+        lines up with the edited one. At 3ae7b2b the refused-only row had the plain row's layout."""
+        self.settings({'multibasemin': '2', 'multibasemax': '3'})
+        browser, body = self.open_settings()
+        hops = self.press(browser, body, SAVE, {'multibasemin': '5'})
+        refused = hops[-1][3]
+        self.assertEqual(['multibasemin', 'multibasemax'], self.marked(refused))
+        for key in ('multibasemin', 'multibasemax'):
+            self.assertIn(f'<div class="rz-set rz-set-marked" id="rz-row-{key}">', refused)
+        css = (ROOT / 'assets' / 'ui' / 'resurrection.css').read_text()
+        changed = re.search(r'(?m)^\.rz-set-changed \{([^}]*)\}', css).group(1)
+        marked = re.search(r'(?m)^\.rz-set-marked \{([^}]*)\}', css).group(1)
+        self.assertIn('padding-left: 12px;', changed)
+        self.assertEqual(re.sub(r'var\(--[a-z]+\)', 'COLOUR', changed), re.sub(r'var\(--[a-z]+\)', 'COLOUR', marked))
 
 
 if __name__ == '__main__':

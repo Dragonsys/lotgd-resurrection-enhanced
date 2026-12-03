@@ -8998,8 +8998,9 @@ function MODULE_dohook($hook,$args) {
                 self.assertIn('Second Author',text(body));self.assertIn('<script>alert(1)</script>',text(body))
                 self.assertIn('op=deactivate&amp;module=resurrectionmanagerfixture',body)
                 for op in ['activate','uninstall','reinstall']: self.assertNotIn(f'op={op}&amp;module=resurrectionmanagerfixture',body)
-                # The uninstalled list names the stray file as not installable and never runs it.
-                status,body=request('modules.php');self.assertEqual(200,status);self.assertFalse(signal.exists())
+                # The uninstalled list names the stray file as not installable and never runs it. Maintenance task 17: Modules
+                # opens on the installed modules; the uninstalled ones are its "Not installed" filter.
+                status,body=request('modules.php?show=uninstalled');self.assertEqual(200,status);self.assertFalse(signal.exists())
                 self.assertIn(f'{stray}.php',body);self.assertIn('Not a bundled module',text(body));self.assertNotIn(f'value=\'{stray}\'',body)
                 # GET shows only the confirmation, bound to the state; unknown, stray, wrong-state and extra-parameter requests are refused.
                 for bad in [url('activate','nosuchmodule'),url('install',stray),url('activate',stray),url('uninstall','resurrectionmanagerfixture'),url('activate','x.y'),
@@ -9070,7 +9071,7 @@ function MODULE_dohook($hook,$args) {
                         self.assertIsNone(row());self.assertEqual(([],([],[]),([],[])),(settings(),prefs(),hooks()));self.assertFalse(village_shows())
                         self.assertEqual(409,post(url('uninstall'),fields)[0])
                         # Install: only from the uninstalled list's bundled modules; one stray name refuses the whole request.
-                        fields=form('modules.php',uninstalled)
+                        fields=form('modules.php?show=uninstalled',uninstalled)
                         self.assertEqual(400,request(uninstalled,[*fields.items(),('install','Install'),('module[]','crazyaudrey'),('module[]',stray)])[0]);self.assertIsNone(row())
                         self.assertFalse(signal.exists())
                         fields=form(url('install'),url('install'));self.assertEqual(400,post(url('install',stray),fields)[0])
@@ -10032,8 +10033,8 @@ function MODULE_dohook($hook,$args) {
                 for who in [*kept.values(),veto,fail]: self.assertEqual(whole,traces(who),who)
                 self.assertEqual(3,count());self.assertEqual('2000-01-01 00:00:00',expiry())
                 entries=logs()[before:];self.assertEqual(2,len(entries),entries)
-                self.assertTrue(entries[0].startswith('Deleted 3 accounts:'),entries[0])
-                for text in ['Accounts: ExpFixtureOld:dk2-lv5, ExpFixtureNew:dk0-lv1, ExpFixtureTrash:dk0-lv1','Kept by a module: 1 (ExpFixtureVeto)','Failed, left unchanged: 1 (ExpFixtureFail)']:
+                self.assertTrue(entries[0].startswith('Deleted 3 expired accounts:'),entries[0])
+                for text in ['Accounts: ExpFixtureOld (level 5, 2 dragon kills), ExpFixtureNew (level 1, no dragon kills), ExpFixtureTrash (level 1, no dragon kills).','Kept by a module: 1 account (ExpFixtureVeto).','Failed and left unchanged: 1 account (ExpFixtureFail).']:
                     self.assertIn(text,entries[0])
                 self.assertEqual('Sent 1 expiration warning emails. 1 could not be sent and will be retried.',entries[1])
                 sent={int(r['acctid']):r['sentnotice'] for r in q('SELECT acctid,sentnotice FROM accounts WHERE acctid IN (?,?,?)',[kept['old'],kept['warnfail'],kept['exempt']])}
@@ -10049,7 +10050,7 @@ function MODULE_dohook($hook,$args) {
                 for who in [veto,fail]: self.assertEqual(gone,traces(who),who)
                 for who in kept.values(): self.assertEqual(whole,traces(who),who)
                 self.assertEqual(5,count());self.assertNotEqual('2000-01-01 00:00:00',expiry())
-                entries=logs()[before+2:];self.assertEqual(2,len(entries),entries);self.assertTrue(entries[0].startswith('Deleted 2 accounts:'),entries[0])
+                entries=logs()[before+2:];self.assertEqual(2,len(entries),entries);self.assertTrue(entries[0].startswith('Deleted 2 expired accounts:'),entries[0])
                 self.assertNotIn('Failed',entries[0]);self.assertEqual('Sent 1 expiration warning emails.',entries[1])
                 self.assertEqual('1',q('SELECT sentnotice FROM accounts WHERE acctid=?',[kept['warnfail']])[0]['sentnotice'])
                 self.assertEqual(3,len(capture.read_text().split('\n=====\n')[:-1]))
@@ -10074,7 +10075,7 @@ function MODULE_dohook($hook,$args) {
                 finally:
                     if first.poll() is None: first.terminate();first.wait(timeout=5)
                 self.assertEqual(gone,traces(late));self.assertEqual(6,count())
-                self.assertEqual(1,sum(1 for m in logs()[before+4:] if m.startswith('Deleted 1 accounts:')))
+                self.assertEqual(1,sum(1 for m in logs()[before+4:] if m.startswith('Deleted 1 expired account:')))
         finally:
             transport.cleanup();signal.unlink(missing_ok=True)
             for row in protected: q('UPDATE accounts SET superuser=? WHERE acctid=?',[row['superuser'],row['acctid']])
@@ -10319,7 +10320,7 @@ function MODULE_dohook($hook,$args) {
                 for key,value in zip(keys,['2000-01-01 00:00:00',45,10,1]): setting(key,value)
                 q("UPDATE accounts SET level=5,dragonkills=2,emailaddress='',sentnotice=0,regdate=DATE_SUB(NOW(),INTERVAL 400 DAY),laston=DATE_SUB(NOW(),INTERVAL 46 DAY) WHERE acctid=?",[d['who']])
                 self.assertEqual(d['whole'],d['records']())
-                expiry=lambda:[r['message'] for r in q("SELECT message FROM gamelog WHERE category='char expiration' AND message LIKE ? ORDER BY logid",['Deleted 1 accounts:%Accounts: '+d['login']+':%'])]
+                expiry=lambda:[r['message'] for r in q("SELECT message FROM gamelog WHERE category='char expiration' AND message LIKE ? ORDER BY logid",['Deleted 1 expired account:%Accounts: '+d['login']+' (%'])]
                 before=len(expiry())
                 q('DELETE FROM settings WHERE setting=? OR setting LIKE ?',['maintenance_day','mh:%'])
                 result=subprocess.run([shutil.which('php'),'-d','sendmail_path=/bin/false','cron.php'],cwd=ROOT,capture_output=True,text=True,timeout=120)

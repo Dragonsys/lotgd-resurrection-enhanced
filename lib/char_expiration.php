@@ -110,12 +110,7 @@ function resurrection_expire_characters(int $now): void {
     [$rules, $parameters] = resurrection_expire_rules($old, $new, $trash, $now);
 
     $selected = db_query('SELECT login,acctid,dragonkills,level FROM ' . db_prefix('accounts') . ' WHERE ' . $rules . ' ORDER BY acctid', true, $parameters);
-    $pinfo = array();
-    $dk0lvl = 0;
-    $dk0ct = 0;
-    $dk1lvl = 0;
-    $dk1ct = 0;
-    $dks = 0;
+    $deleted = array();
     $outcomes = ['vetoed' => [], 'failed' => [], 'skipped' => []];
     foreach ($selected as $row1) {
         [$status, $row] = resurrection_expire_account((int)$row1['acctid'], $rules, $parameters);
@@ -123,27 +118,12 @@ function resurrection_expire_characters(int $now): void {
             $outcomes[$status][] = $row1['login'];
             continue;
         }
-        array_push($pinfo,"{$row['login']}:dk{$row['dragonkills']}-lv{$row['level']}");
-        if ($row['dragonkills']==0) {
-            $dk0lvl += $row['level'];
-            $dk0ct++;
-        }else if($row['dragonkills']==1){
-            $dk1lvl += $row['level'];
-            $dk1ct++;
-        }
-        $dks += $row['dragonkills'];
+        $deleted[] = [(string)$row['login'], (int)$row['dragonkills'], (int)$row['level']];
     }
 
-    //Log which accounts were deleted, and any that were not.
-    $msg = "[{$dk0ct}] with 0 dk avg lvl [".round($dk0lvl/max(1,$dk0ct),2)."]\n";
-    $msg .= "[{$dk1ct}] with 1 dk avg lvl [".round($dk1lvl/max(1,$dk1ct),2)."]\n";
-    $msg .= "Avg DK: [".round($dks/max(1,count($pinfo)),2)."]\n";
-    $msg .= "Accounts: ".join(", ",$pinfo);
-    $labels = ['vetoed' => 'Kept by a module', 'failed' => 'Failed, left unchanged', 'skipped' => 'No longer eligible'];
-    foreach ($outcomes as $status => $logins) {
-        if ($logins) $msg .= "\n" . $labels[$status] . ": " . count($logins) . " (" . join(", ", $logins) . ")";
-    }
-    gamelog("Deleted ".count($pinfo)." accounts:\n$msg","char expiration");
+    // Log which accounts were deleted, and any that were not, in plain words (maintenance task 17; 1.1.2 wrote
+    // "[0] with 0 dk avg lvl [0]" lines). Lines already stored stay as they were written.
+    gamelog(resurrection_expire_log_message($deleted, $outcomes), "char expiration");
     if (!$outcomes['failed']) savesetting("last_char_expire", date("Y-m-d H:i:s", $now));
 
     $cutoff = resurrection_expire_warning_cutoff($old, $now);
@@ -165,4 +145,43 @@ function resurrection_expire_characters(int $now): void {
     }
     $unsent = count($rows) - $sent;
     gamelog("Sent $sent expiration warning emails." . ($unsent ? " $unsent could not be sent and will be retried." : ""), "char expiration");
+}
+
+/**
+ * Character expiry's game log line, in plain words (maintenance task 17, docs/MAINT17-20261203.md): how many accounts
+ * were deleted, how many of them had no dragon kill and one, with their average levels, the average dragon kills, each
+ * account with its level and dragon kills, then any account a module kept, that failed or that was no longer eligible.
+ * 1.1.2 wrote the same figures as "[N] with 0 dk avg lvl [L]" lines.
+ *
+ * @param list<array{0: string, 1: int, 2: int}> $deleted [login, dragon kills, level] of each deleted account
+ * @param array<string, list<string>> $outcomes the logins kept ('vetoed'), failed ('failed') and skipped ('skipped')
+ */
+function resurrection_expire_log_message(array $deleted, array $outcomes): string {
+    $plural = static fn (int $n, string $one, string $many): string => $n . ' ' . ($n === 1 ? $one : $many);
+    $kills = static fn (int $n): string => $n === 0 ? 'no dragon kills' : $plural($n, 'dragon kill', 'dragon kills');
+    if ($deleted === []) {
+        $message = 'No expired account was deleted.';
+    } else {
+        $groups = [0 => [], 1 => []];
+        $total = 0;
+        foreach ($deleted as [$login, $dk, $level]) {
+            if ($dk <= 1) $groups[$dk][] = $level;
+            $total += $dk;
+        }
+        $average = static fn (array $levels): string => (string)round(array_sum($levels) / max(1, count($levels)), 2);
+        $parts = [];
+        if ($groups[0]) $parts[] = count($groups[0]) . ' with no dragon kills (average level ' . $average($groups[0]) . ')';
+        if ($groups[1]) $parts[] = count($groups[1]) . ' with one dragon kill (average level ' . $average($groups[1]) . ')';
+        $more = count($deleted) - count($groups[0]) - count($groups[1]);
+        if ($more > 0) $parts[] = $more . ' with more';
+        $message = 'Deleted ' . $plural(count($deleted), 'expired account', 'expired accounts') . ': ' . implode(', ', $parts) . '. '
+            . 'Dragon kills per account: ' . round($total / count($deleted), 2) . ' on average.' . "\n"
+            . 'Accounts: ' . implode(', ', array_map(static fn (array $a): string => $a[0] . ' (level ' . $a[2] . ', ' . $kills($a[1]) . ')', $deleted)) . '.';
+    }
+    $labels = ['vetoed' => 'Kept by a module', 'failed' => 'Failed and left unchanged', 'skipped' => 'No longer eligible, so not deleted'];
+    foreach ($labels as $status => $label) {
+        $logins = $outcomes[$status] ?? [];
+        if ($logins) $message .= "\n" . $label . ': ' . $plural(count($logins), 'account', 'accounts') . ' (' . implode(', ', $logins) . ').';
+    }
+    return $message;
 }

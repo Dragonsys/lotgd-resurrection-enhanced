@@ -499,7 +499,8 @@ class StaffHomeHttpTests(unittest.TestCase):
         """TESTS 2: a moderator-only account's Staff home shows only Comments today; an account with every flag but Edit
         Game Configurations (and megauser) sees the petitions, bans and comments and no health tile, no game log line and
         no update notice; an account with only Edit Game Configurations sees the tiles and the game log and no count, and
-        no number of accounts (Edit Users); a translator sees that nothing here is for its flags."""
+        no number of accounts (Edit Users); a translator sees what its flag opens (since maintenance task 17, in place of
+        "nothing here is for your flags"): Untranslated texts and the translation tool, and the T links switch."""
         self.setting('update_check', '0')
         self.log_lines(2)
         expected = {
@@ -516,7 +517,10 @@ class StaffHomeHttpTests(unittest.TestCase):
                 self.assertEqual(counts, list(board['queue']))
                 self.assertEqual(config, board['recent'] is not None)
                 self.assertEqual(config, board['notice'] is not None)
-                self.assertEqual(login == TRANSLATOR, board['none'])
+                self.assertFalse(board['none'])
+                # The translator's section shows for every account holding the flag: the translator, and the account
+                # with every flag but Edit Game Configurations.
+                self.assertEqual(login in (NOCONFIG, TRANSLATOR), 'Your translator flag opens two things:' in text(home))
                 links = [href for _, href in self.content_links(home)]
                 self.assertEqual(config, any(href.startswith('configuration.php') for href in links), links)
                 self.assertEqual(config, 'gamelog.php' in links, links)
@@ -559,6 +563,8 @@ class StaffHomeHttpTests(unittest.TestCase):
             'user.php?op=removeban&duration=1+week': ('Bans', 'within 1 week. A ban holds through the whole of its end date'),
             'moderate.php': ('Moderation', None),
             'gamelog.php': ('Game log', None),
+            # Maintenance task 17: a translator's Staff home names Untranslated texts, what the translator flag opens.
+            'untranslated.php': ('Untranslated texts', None),
         }
         links = self.content_links(home)
         self.assertEqual(sorted(expected), sorted({href for _, href in links}))

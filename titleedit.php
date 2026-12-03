@@ -87,7 +87,8 @@ if ($op == ""){
 	addnav("Functions");
 	addnav("Add a Title", "titleedit.php?op=add");
 	addnav("Refresh List", "titleedit.php");
-	addnav("Reset Users Titles", "titleedit.php?op=reset");
+	// Maintenance task 17: plain words (1.1.2's "Reset Users Titles"), with the key the link had; it opens the question first.
+	addnav("e?Give players the titles of their dragon kills", "titleedit.php?op=reset");
 	title_help();
 } elseif ($op=="edit" || $op=="add") {
 	require_once("lib/showform.php");
@@ -125,12 +126,15 @@ if ($op == ""){
 			output("`n`n`^Done.`0");
 		}
 	} else {
-		output("`^Every account whose title does not match its dragon kills will get a title for its rank.`0`n`n");
+		// Maintenance task 17: the link asks first, in plain words; nothing changes until the button is pressed.
+		rawoutput("<h2>" . htmlspecialchars(translate_inline("Give every player the title of their dragon kills?"), ENT_QUOTES, 'UTF-8') . "</h2>");
+		output("`^Every account whose title is not one of the titles for its number of dragon kills gets one of those titles, chosen at random, and its name is rebuilt around it. A custom title stays in the name. Accounts whose title already fits are not changed.`0`n`n");
 	}
 	if (!isset($rebuild) || $rebuild['failed']) {
 		rawoutput(resurrection_content_form("titleedit.php?op=reset", "title-rebuild", resurrection_title_rebuild_context()));
-		$reset = translate_inline("Reset Users Titles");
-		rawoutput("<input type='submit' class='button' value='" . htmlspecialchars($reset, ENT_QUOTES, 'UTF-8') . "'></form>");
+		$reset = translate_inline("Give players the titles of their dragon kills");
+		addnav("", "titleedit.php");
+		rawoutput("<input type='submit' class='button' value='" . htmlspecialchars($reset, ENT_QUOTES, 'UTF-8') . "'> <a class='button' href='titleedit.php'>" . htmlspecialchars(translate_inline("Cancel"), ENT_QUOTES, 'UTF-8') . "</a></form>");
 	}
 	addnav("Main Title Editor", "titleedit.php");
 }

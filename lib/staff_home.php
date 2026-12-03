@@ -248,6 +248,26 @@ function resurrection_staff_home_log(): array {
     return $lines;
 }
 
+/**
+ * Maintenance task 17: what the translator flag opens, named (task 14's item 8: a translator saw only "Nothing here for
+ * your staff flags"): Untranslated texts, with how many wait in the translator's language, and the translation tool,
+ * which a T link beside each text opens while T links are on; then the switch that turns them on or off.
+ * @param callable(string, string): string $link
+ */
+function resurrection_staff_home_translator(callable $link): void {
+    global $session;
+    require_once __DIR__ . '/translator_switch.php';
+    $h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $language = (string)($session['user']['prefs']['language'] ?? '');
+    $waiting = (int)(db_query('SELECT COUNT(*) AS n FROM ' . db_prefix('untranslated') . ' WHERE language=?', true, [$language])[0]['n'] ?? 0);
+    rawoutput('<section class="rz-staffhome-translator" aria-labelledby="rz-translator-title"><h2 id="rz-translator-title" class="rz-staffhome-head">Translation</h2>'
+        . '<p>Your translator flag opens two things:</p><ul class="rz-staffhome-opens">'
+        . '<li>' . $link('Untranslated texts', 'untranslated.php') . ': the texts the game has shown that have no translation in your language ('
+        . $h(resurrection_staff_home_count($waiting, 'text waits', 'texts wait')) . '), to translate one at a time or by namespace.</li>'
+        . '<li>The translation tool: a T link beside each text on every page opens it, to translate that text where it appears. The T links show only while they are on.</li></ul>'
+        . resurrection_translator_switch_form('superuser.php') . '</section>');
+}
+
 /** Staff home's body, for the signed-in staff member: what their flags allow, or a line saying there is nothing. */
 function resurrection_staff_home_render(?int $now = null): void {
     $now ??= time();
@@ -302,7 +322,9 @@ function resurrection_staff_home_render(?int $now = null): void {
         rawoutput('<p class="rz-staffhome-more">' . $link('Open the Game log', 'gamelog.php') . '</p></section>');
     }
     if ($queue !== [] || $config) rawoutput('</div>');
-    if ($tiles === [] && $queue === []) {
+    $translator = resurrection_staff_home_can(SU_IS_TRANSLATOR);
+    if ($translator) resurrection_staff_home_translator($link);
+    if ($tiles === [] && $queue === [] && !$translator) {
         rawoutput('<p class="rz-staffhome-none">Nothing here for your staff flags: the pages this summary watches (petitions, accounts and bans, comments, and the game\'s settings) are not among the pages you can open. The navigation lists the ones you can.</p>');
     }
     rawoutput('</div>');

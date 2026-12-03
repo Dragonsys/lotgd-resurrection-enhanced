@@ -80,7 +80,7 @@ function drinks_editor(){
 		"turnchance"=>"Chance of modifying turns (see below),range,0,10,1",
 		"alwayshp"=>"Always modify hitpoints,bool",
 		"alwaysturn"=>"Always modify turns,bool",
-		"drunkeness"=>"Drunkeness,range,1,100,1",
+		"drunkeness"=>"Drunkenness,range,1,100,1",
 		"harddrink"=>"Hard alcohol,bool",
 		"hpmin"=>"Min HP to add (see below),range,-20,20,1",
 		"hpmax"=>"Max HP to add (see below),range,-20,20,1",
@@ -153,7 +153,7 @@ function drinks_editor(){
 		require_once("lib/admin_table.php");
 		$id = translate_inline("ID");
 		$nm = translate_inline("Name");
-		$dkn = translate_inline("Drunkeness");
+		$dkn = translate_inline("Drunkenness");
 		$hard = translate_inline("Hard alcohol");
 		$actions = translate_inline("Actions");
 		$edit = translate_inline("Edit");
@@ -225,8 +225,8 @@ function drinks_editor(){
 		output("`2Chance of modifying turns: `7If set, this is the number of chances out of the total of this and the HP chance for turns getting modified.`n");
 		output("`2Always modify HP: `7If set, hitpoints will be modified.  Should not be set alongside HP chance above.`n");
 		output("`2Always modify turns: `7If set, turns will be modified.  Should not be set alongside turn chance above.`n");
-		output("`2Drunkeness: `7How drunk will this make the player.`n");
-		output("`2Hard Drink: `7Users are only allowed a certain number of hard drinks per day regardless of drunkeness.`n");
+		output("`2Drunkenness: `7How drunk will this make the player.`n");
+		output("`2Hard Drink: `7Users are only allowed a certain number of hard drinks per day regardless of drunkenness.`n");
 		output("`2Min HP to add: `7If we are modifying hitpoints, and if HP percent isn't set, use this and the HP max value to pick a random amount of HP to add.  Can be negative.`n");
 		output("`2Max HP to add: `7If we are modifying hitpoints and if HP percent isn't set, use this and the HP min value to pick a random amount of HP to add.  Can be negative.`n");
 		output("`2HP percent: `7If we are modifying hitpoints and if this is set, the users hitpoints are modified by this percentage.  Can be negative.`n");

@@ -149,7 +149,7 @@ function resurrection_user_editor_flag_groups(): array {
         'Game and Records' => [
             SU_EDIT_CONFIG => 'Settings and web maintenance and account mail; game log and stats and referring sites',
             SU_MANAGE_MODULES => 'Modules',
-            SU_IS_TRANSLATOR => 'Translation tool (a T link beside every text)',
+            SU_IS_TRANSLATOR => 'Translation tool and untranslated texts (T links while turned on)',
         ],
         'Staff and testing' => [
             SU_GIVE_GROTTO => 'Staff home and Staff chat for an account with no other staff flag',

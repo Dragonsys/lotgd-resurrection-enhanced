@@ -268,7 +268,8 @@ function motd_form($id) {
 	if ($subject=="" || $body=="" || $preview>""){
 		$edit = translate_inline("Edit a MoTD");
 		$add = translate_inline("Add a MoTD");
-		$ret = translate_inline("Return");
+		// Maintenance task 17: the form ends with a named link back (1.1.2 put "[ Return ]" under its heading).
+		$ret = translate_inline("Back to the Message of the day");
 
 		if ($row !== null){
 			$authors = db_query("SELECT name FROM " . db_prefix("accounts") . " WHERE acctid=?", true, [(int)$row['motdauthor']]);
@@ -283,8 +284,7 @@ function motd_form($id) {
 			);
 			$msg = $add;
 		}
-		output_notl("`b%s`b", $msg);
-		rawoutput("[ <a href='motd.php'>$ret</a> ]<br>");
+		output_notl("`b%s`b`n", $msg);
 
 		rawoutput("<form action='motd.php?op=add&id={$row['motditem']}' method='POST'>");
 		rawoutput(resurrection_action_fields('motd-edit-'.(int)$row['motditem'], resurrection_motd_context((int)$row['motditem'] > 0 ? resurrection_motd_row((int)$row['motditem']) : null)));
@@ -325,6 +325,7 @@ function motd_form($id) {
 		$prev = translate_inline("Preview");
 		$sub = translate_inline("Submit");
 		rawoutput("<input type='submit' class='button' name='preview' value='$prev'> <input type='submit' class='button' value='$sub'></form>");
+		rawoutput("<p class='rz-admin-back'><a href='motd.php'>" . htmlspecialchars($ret, ENT_QUOTES, 'UTF-8') . "</a></p>");
 	}else{
 		// Save: bound to the item as the form showed it; an item edited or deleted meanwhile is refused.
 		resurrection_consume_action('motd-edit-'.$id, resurrection_motd_context($row));
@@ -391,6 +392,8 @@ function motd_poll_form() {
 		// is empty, and its onClick rewrote the whole list, which lost what was typed into the choices it had added.
 		rawoutput("<a href=\"#\" data-rz-append='hidepolls' data-rz-append-html=\"".htmlspecialchars($pollitem, ENT_QUOTES, 'UTF-8')."\">$addi</a><br>");
 		rawoutput("<input type='submit' class='button' value='$add'></form>");
+		// Maintenance task 17: the poll form ends with a named link back, as the item form does.
+		rawoutput("<p class='rz-admin-back'><a href='motd.php'>" . htmlspecialchars(translate_inline("Back to the Message of the day"), ENT_QUOTES, 'UTF-8') . "</a></p>");
 	}else{
 		try {
 			$opt = $_POST['opt'] ?? [];

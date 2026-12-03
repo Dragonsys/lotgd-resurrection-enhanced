@@ -15,6 +15,39 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 
 ## What changed since 1.0.0
 
+### Modules, the game log, stats, referring sites and the translator (maintenance task 17)
+
+- **Modules opens on every installed module,** active and inactive, in one list grouped by category, in place of the
+  modules not installed. Each category and "Not installed" is a choice of one filter on the page, naming how many
+  modules it holds ("Forest (1 module)"). Each row's actions are named buttons: Deactivate, Activate, Reinstall,
+  Uninstall, Settings.
+- **Deactivate and Uninstall ask first.** Uninstall's question says exactly what is deleted for good, with counts: the
+  module's settings, every player's preferences for it, its preferences on mounts and other things, its hooks, and
+  what its own uninstall step does (Dag's deletes every bounty; a race module makes its players choose a race again; a
+  specialty module clears that specialty). It cannot be undone; Deactivate keeps everything.
+- **A module's settings page names the module and links back to Modules.** On Settings, Web maintenance, Account mail
+  and every module's settings page, the module settings are one closed "Module settings (N)" list in This page; the
+  Settings page no longer lists them twice.
+- **The game log has a filter by category, a find in the entries' text and a date range,** which work together, 50
+  entries a page. Its old addresses still work. An entry no account wrote says "The game", and one by an account
+  deleted since says so, in place of "( )". Character expiry's line in the game log reads in plain words from now on
+  ("Deleted 3 expired accounts: ..."); lines already stored stay as they are.
+- **Stats reads in units** ("28.1 seconds", "6.28 MB") in place of "0d0h0m28.1s" and bytes; its three views are a
+  filter on the page, the totals being the page itself, so the totals are no longer two entries; the sign-in list has
+  named columns and a caption.
+- **Referring sites gives each age in words** ("2 days 7 hours ago"), says what Rebuild Sites does, and Rebuild Sites
+  asks first.
+- **The translator's T links show only when turned on,** with a switch on Untranslated texts and on a translator's Staff
+  home; it is off at each sign-in and stays on until you turn it off or sign out. A translator's Staff home names what
+  the flag opens. Untranslated texts says plainly when nothing waits, and that the game ships in English.
+- **Settings:** a setting refused only because of its pair is laid out as the edited one, and the setup checklist's
+  links are large enough to tap on a phone.
+- **Plainer text:** the drink editor says "Drunkenness"; the Message of the day's add forms end with "Back to the
+  Message of the day"; the title editor's "Reset Users Titles" is "Give players the titles of their dragon kills" and
+  asks first; the mount form loses a stray "Mount Editor:" line.
+- **What stays the same:** every address, action, form field and token, and who may open each page. Nothing in the
+  database changes, and no upgrade step runs.
+
 ### The World pages: creatures, equipment, mounts and the other editors (maintenance task 16)
 
 - **Every World list is a table you can read on a phone,** as the players' pages became in task 15: Creatures,

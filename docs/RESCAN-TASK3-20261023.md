@@ -330,7 +330,7 @@ are not listed.
 | `bio.php` | `$where` | 1 | server | One of two fixed predicates (`acctid = ?` or `login = ?`); the `char` value is bound. |
 | `common.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
 | `common.php` | `getsetting('charset','ISO-8859-1')` | 1 | not SQL | The `Content-Type` header text (`charset=`), not a query. |
-| `gamelog.php` | `$sqlcat` | 2 | server | Empty or the fixed `WHERE ... category = ?`; the category is bound. |
+| `gamelog.php` | `$where` | 2 | server | Maintenance task 17: empty or the fixed `WHERE` of `resurrection_game_log_where()` (`lib/gamelog_view.php`), placeholders only; the category, the dates and the find are bound, and the page's offset and size are bound in the `LIMIT`. |
 | `hof.php` | `$extra` | 5 | server | Empty or one of two fixed `dragonkills`/`bestdragonage` predicates chosen by the checked `op`. |
 | `hof.php` | `$limit` | 7 | server | The fixed `?,?`; the offset and page size are bound. |
 | `hof.php` | `$meop` | 7 | server | `<=` or `>=`, chosen by the checked `op` and `subop`. |
@@ -370,6 +370,9 @@ are not listed.
 | `lib/account_verify.php` | `db_identifier(db_prefix('accounts'))` | 6 | server | `db_identifier()` of a fixed table name (the verify mail's and the change request's account read, the change's lock and update, the duplicate address check). |
 | `lib/account_verify.php` | `implode(',', array_fill(0, count($purposes), '?'))` | 1 | server | One `?` placeholder per purpose of a fixed list given in the code; the purposes themselves are bound. |
 | `lib/char_expiration.php` | `$verified` | 1 | server | A fixed condition literal in the function, added while account mail is on (task 13c, F3): only verified addresses get the expiration warning. |
+| `lib/gamelog_view.php` | `$where` | 1 | server | Maintenance task 17: the fixed `WHERE` of `resurrection_game_log_where()` without the category, for the category counts; its values are bound. |
+| `lib/gamelog_view.php` | `implode(' AND ', $terms)` | 1 | server | Maintenance task 17: fixed terms (`g.category = ?`, `g.date >= ?`, `g.date < ?`, `g.message LIKE ? ESCAPE '!'`), placeholders only; every value is checked by `resurrection_game_log_filters()` and bound. |
+| `lib/module_manager.php` | `db_identifier(db_prefix($table))` | 1 | server | Maintenance task 17: `db_identifier()` of a table named in the fixed `RESURRECTION_MODULE_UNINSTALL_STEPS` list (`bounty`, `drinks`), counted for Uninstall's question after `information_schema` (bound) says it exists. |
 | `lib/prefs_email.php` | `db_identifier(db_prefix('account_tokens'))` | 1 | server | `db_identifier()` of a fixed table name (whether an address change is waiting for its link); the account ID and the time are bound. |
 | `lib/prefs_email.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | `db_identifier()` of a fixed table name (the same count's account join). |
 | `lib/accounts.php` | `implode(',', array_fill(0, count($values), '?'))` | 1 | server | Placeholders; the values are bound. |
@@ -518,8 +521,9 @@ are not listed.
 | `moderate.php` | `$limit` | 1 | server | The fixed `75`. |
 | `moderate.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
 | `moderate.php` | `$where` | 1 | server | `1=1` and the fixed `AND moderator=?`; the moderator is bound. |
-| `modules.php` | `$order?"ASC":"DESC"` | 1 | server | `ASC` or `DESC`. |
-| `modules.php` | `db_identifier($sortby)` | 1 | server | A column from the fixed four-value choice (`Input::choice()`). |
+| `modules.php` | `$order ? "ASC" : "DESC"` | 1 | server | `ASC` or `DESC`. |
+| `modules.php` | `$sortby === 'category' ? ($order ? "DESC" : "ASC") : ($order ? "ASC" : "DESC")` | 1 | server | `ASC` or `DESC` (maintenance task 17: the installed list, whose category column sorts A to Z first). |
+| `modules.php` | `db_identifier($sortby)` | 2 | server | A column from the fixed five-value choice (`Input::choice()`; maintenance task 17 adds `category` for the installed list), in the category list and the installed list. |
 | `modules/dag/install.php` | `$row1['acctid']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
 | `modules/dag/install.php` | `$row1['bounties']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
 | `modules/dag/install.php` | `date("Y-m-d H:i:s")` | 1 | server | `date()` output. |
@@ -552,7 +556,6 @@ are not listed.
 | `referers.php` | `$siteorder` | 1 | server | From the fixed seven-entry sort table, chosen by the checked `sort`. |
 | `referral.php` | `$session['user']['acctid']` | 1 | server | Integer `acctid` of the signed-in account row. |
 | `src/Mail/SmtpClient.php` | `$from` | 1 | not SQL | The SMTP envelope command `MAIL FROM:<...>` written to the mail server (maintenance task 6), not a query: the scan reads its upper-case `FROM` as a clause. The address has passed `resurrection_mail_address_valid()` and the client's own check (no space, control character, `<` or `>`). |
-| `stats.php` | `$row['acctid']` | 1 | server | Integer `acctid` read from the accounts table. |
 | `translatortool.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `untranslated.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `viewpetition.php` | `$sort` | 1 | server | Repeated fixed ` WHEN ? THEN ?`; the status values are bound. |
@@ -832,3 +835,18 @@ first word the scan reads as an SQL statement. It is reviewed onto the list with
 `src/Mail/SmtpClient.php`'s `$from` is; the label is unchanged. The second is the fixed table name through the configured
 prefix and `db_identifier()`, at the step's one site, an UPDATE whose setting name and values are literals. No request
 value reaches the SQL text of either file. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-03 (Maintenance task 17)
+
+Maintenance task 17 (Game and Records) rewrites the Game log's query and Modules' lists, and `SqlSweepTest` failed in the
+local PHPUnit run before the commit ("Interpolated into SQL and not reviewed": `gamelog.php` `$where`,
+`lib/gamelog_view.php` `$where` and `implode(' AND ', $terms)`, `lib/module_manager.php` `db_prefix($table)`, and
+`modules.php`'s two `ASC`/`DESC` choices). The Game log's category, find and date range are checked by
+`resurrection_game_log_filters()` (400 otherwise) and bound; the SQL text holds only the fixed terms with their
+placeholders, and the page's offset and size are bound in the `LIMIT` (1.1.2 pasted `cat` into the `WHERE` and `start`
+into the `LIMIT`). `gamelog.php`'s `$sqlcat` is gone with the old query. Uninstall's question counts the table a bundled
+module's own uninstall step drops, a name from a fixed list, now through `db_identifier()` (`db_identifier(db_prefix($table))`).
+Modules' installed list sorts by category by default, A to Z first, so its direction is one more fixed `ASC`/`DESC`
+choice; the category list's spacing changed (`$order ? "ASC" : "DESC"`), and `db_identifier($sortby)` has two sites. No
+request value reaches the SQL text of any of these files. Stats' referers list now binds each referrer's `acctid`, so
+`stats.php` `$row['acctid']` is off the list. The test and its matching are unchanged.

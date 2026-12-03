@@ -375,6 +375,50 @@ pre { max-width: 100%; overflow-x: auto; }
 .rz-admin-search-row { display: inline-flex; gap: 8px; align-items: center; flex: 1 1 320px; max-width: 520px; }
 .rz-admin-search-row input { flex: 1 1 auto; min-width: 0; }
 .rz-admin-search-row .button, .rz-admin-search-row button { margin: 0; }
+/*
+  Maintenance task 17: a staff question page (Modules' Deactivate and Uninstall, Referring sites' Rebuild Sites) in the
+  --accent box of the settings confirmation, its button and Cancel side by side; Modules' mass buttons under the table;
+  the game log's dates beside its find; Stats' bars; the translator's T links switch and the empty Untranslated texts.
+*/
+.rz-module-confirm { max-width: 46rem; margin: 0 0 16px; padding: 4px 16px 12px; background: var(--header); border: 1px solid var(--accent); border-radius: var(--radius-control); overflow-wrap: anywhere; }
+.rz-content .rz-module-confirm h2 { margin: 8px 0; }
+.rz-module-confirm p { margin: 8px 0; }
+.rz-module-losses { margin: 4px 0 8px; padding-left: 20px; }
+.rz-module-losses li { margin: 4px 0; }
+.rz-module-confirm-form, .rz-module-mass { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0 4px; }
+.rz-content .rz-module-confirm-form .button, .rz-content .rz-module-mass .button { margin: 0; }
+.rz-module-confirm-form a.button { display: inline-flex; align-items: center; }
+.rz-gamelog-dates { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Maintenance task 17: the game log's date fields, drawn as the other fields (the rule above), in the dark scheme so the
+   browser draws their calendar button for a dark field. */
+input[type="date"] {
+  max-width: 100%;
+  min-height: var(--touch-target);
+  padding: 8px 12px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-control);
+  font-family: var(--font-ui);
+  font-size: var(--size-ui);
+  vertical-align: middle;
+  color-scheme: dark;
+}
+.rz-gamelog-time { white-space: nowrap; }
+img.rz-stats-bar { display: inline-block; vertical-align: middle; height: 8px; max-width: 60%; background: var(--accent); border-radius: 2px; }
+.rz-admin-table tr.rz-week-odd > td:first-child { box-shadow: inset 3px 0 0 var(--border); }
+.rz-translator-switch, .rz-untranslated-empty { max-width: 46rem; margin: 0 0 16px; padding: 4px 16px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--radius-panel); }
+.rz-translator-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; }
+.rz-translator-state { flex: 1 1 20rem; margin: 0; }
+.rz-content .rz-translator-switch .button { margin: 0; }
+.rz-staffhome-translator { margin: 0 0 var(--space-gutter); padding: 16px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--radius-panel); }
+.rz-staffhome-opens { margin: 4px 0 12px; padding-left: 20px; }
+.rz-staffhome-opens li { margin: 4px 0; }
+.rz-staffhome-opens a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
+.rz-staffhome-translator .rz-translator-switch { margin: 0; padding: 0; background: none; border: 0; }
+.rz-untranslated-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0 0 12px; }
+.rz-untranslated-meta dd { margin: 0; overflow-wrap: anywhere; }
+.rz-untranslated-pair textarea { width: 100%; max-width: 40rem; box-sizing: border-box; }
 /* A list's filter (the bans' spans): a row of links, the chosen one marked in words for screen readers by aria-current. */
 .rz-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
 .rz-filter-label { color: var(--muted); margin-right: 4px; }
@@ -1053,11 +1097,7 @@ a.hotmotd { color: var(--accent); }
 .rz-settings-lead { margin: 0 0 12px; color: var(--muted); }
 .rz-settings-notice { padding: 8px 12px; border: 1px solid var(--health); border-radius: var(--radius-control); }
 .rz-settings-pages ul { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 20px; margin: 0 0 12px; padding: 0; list-style: none; }
-.rz-settings-pages a, .rz-settings-modules > summary { display: inline-flex; align-items: center; min-height: var(--touch-target); }
-.rz-settings-modules > summary { cursor: pointer; color: var(--accent); }
-.rz-settings-modules ul { display: block; margin: 0 0 8px; padding-left: 1.2em; list-style: disc; }
-.rz-settings-modules li { margin: 4px 0; }
-.rz-settings-module-meta { color: var(--muted); font-size: var(--size-small); }
+.rz-settings-pages a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
 .rz-settings-top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; margin: 0 0 16px; }
 .rz-settings-setup, .rz-settings-top .rz-update { min-width: 0; padding: 0 16px 8px; background: var(--header); border: 1px solid var(--border); border-radius: var(--radius-panel); }
 .rz-content .rz-settings-setup h2, .rz-content .rz-settings-top .rz-update h2 { margin: 12px 0 4px; }
@@ -1100,6 +1140,9 @@ a.hotmotd { color: var(--accent); }
 .rz-set-refused { margin: 4px 0 0; font-size: var(--size-small); color: var(--damage); }
 .rz-set-unsaved { border-color: var(--magic); color: var(--magic); }
 .rz-set-changed { box-shadow: inset 3px 0 0 var(--magic); padding-left: 12px; }
+/* A setting a refused save marked Not saved (maintenance task 17) has the Unsaved row's layout: the bar and the indent. */
+.rz-set-marked { box-shadow: inset 3px 0 0 var(--damage); padding-left: 12px; }
+.rz-set-marked.rz-set-changed { box-shadow: inset 3px 0 0 var(--magic); }
 .rz-set-control { min-width: 0; }
 .rz-content .rz-set-control input, .rz-content .rz-set-control select, .rz-content .rz-set-control textarea { width: 100%; }
 .rz-set-control select:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -1513,6 +1556,12 @@ a.hotmotd { color: var(--accent); }
   .rz-admin-search-row { flex-basis: 100%; max-width: none; }
   .rz-admin-table td.rz-row-actions { min-width: 0; }
   .rz-badword-setting > a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
+  .rz-module-confirm-form .button, .rz-module-mass .button, .rz-translator-switch .button { min-height: var(--touch-target); }
+  .rz-gamelog-dates { display: flex; width: 100%; }
+  .rz-gamelog-dates input { flex: 1 1 8rem; min-width: 0; min-height: var(--touch-target); }
+  .rz-gamelog-time { white-space: normal; }
+  .rz-untranslated-meta { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .rz-untranslated-meta dd { margin-bottom: 8px; }
   .rz-fields { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .rz-fields dd { margin-bottom: 8px; }
 
@@ -1688,6 +1737,8 @@ a.hotmotd { color: var(--accent); }
   .rz-settings-toc-extra { display: none; }
   .rz-settings-check { flex-direction: column; }
   .rz-settings-check-word { width: auto; }
+  /* Maintenance task 17: the links in the checklist's lines and in a locked setting's help are tap targets on a phone. */
+  .rz-settings-check-text a, .rz-set-locked .rz-set-help a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
   .rz-settings-setup, .rz-settings-top .rz-update { padding: 0 12px 8px; }
   .rz-settings-group > summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 10px 12px; }
   .rz-settings-group-summary { grid-column: 2; }

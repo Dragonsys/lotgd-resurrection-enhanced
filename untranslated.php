@@ -48,9 +48,28 @@ function resurrection_untranslated_save(string $scope, string $language, string 
 	invalidatedatacache("translations-".$namespace."-".$language);
 }
 
+/**
+ * Maintenance task 17: the empty state in plain words. Nothing waits for translation in the translator's language; the
+ * game ships in English, so a server in English has nothing to translate; texts waiting in other languages are counted,
+ * with where the language is chosen. 1.1.2 said "Congratulations!!!" or "Please change your language".
+ */
+function resurrection_untranslated_empty(string $language, int $elsewhere): void {
+	$h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	$out = "<div class='rz-untranslated-empty'><p><strong>" . $h(sprintf(translate_inline("Nothing waits for translation in your language (%s)."), $language === '' ? 'en' : $language)) . "</strong></p>"
+		. "<p>" . $h(translate_inline("The game ships in English. Texts wait here only once the game runs in another language and collects the texts it shows that have no translation in it.")) . "</p>";
+	if ($elsewhere > 0) {
+		$out .= "<p>" . $h(sprintf($elsewhere === 1 ? translate_inline("%s text waits in another language. To translate it, choose that language in Preferences.") : translate_inline("%s texts wait in other languages. To translate them, choose that language in Preferences."), number_format($elsewhere))) . "</p>";
+	}
+	rawoutput($out . "</div>");
+}
+
 if (!is_string($op) && $op !== false) { http_response_code(400); exit('Invalid request.'); }
+// Maintenance task 17: the T links switch (lib/translator_switch.php), a POST with its token; it comes back here.
+require_once("lib/translator_switch.php");
+if ($op == "tlinks") resurrection_translator_switch_handle("untranslated.php");
 // Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
 page_header("Untranslated texts");
+rawoutput(resurrection_translator_switch_form("untranslated.php"));
 
 if ($op == "list") {
 	$mode = resurrection_tool_text($_GET, 'mode', 10);
@@ -102,25 +121,22 @@ if ($op == "list") {
 		rawoutput("<textarea name='outtext'".resurrection_control_id('untranslated-outtext')." cols='60' rows='5'></textarea><br/>");
 		rawoutput("<input type='submit' value='". htmlentities(translate_inline("Save"), ENT_QUOTES, $charset) ."' class='button'>");
 	} else {
-		rawoutput("<table border='0' cellpadding='2' cellspacing='0'>");
-		rawoutput("<tr class='trhead'><td>". translate_inline("Ops") ."</td><td>". translate_inline("Text") ."</td></tr>");
+		// Maintenance task 17: a staff list (lib/admin_table.php), its Translate action named.
+		require_once("lib/admin_table.php");
+		$labels = [translate_inline("Text"), translate_inline("Actions")];
+		rawoutput(resurrection_admin_table_open($namespace !== '' ? sprintf(translate_inline("Untranslated texts in %s"), $namespace) : translate_inline("Untranslated texts: choose a namespace"), $labels));
 		$sql = "SELECT * FROM " . db_prefix("untranslated") . " WHERE language=? AND namespace=?";
 		$result = db_query($sql, true, [$language, $namespace]);
 		if (db_num_rows($result)>0){
 			$i = 0;
 			while ($row = db_fetch_assoc($result)){
-				$i++;
-				rawoutput("<tr class='".($i%2?"trlight":"trdark")."'><td>");
-				rawoutput("<a href='untranslated.php?op=list&mode=edit&ns=". rawurlencode($row['namespace']) ."&intext=". rawurlencode($row['intext']) ."'>". translate_inline("Edit") ."</a>");
-				addnav("", "untranslated.php?op=list&mode=edit&ns=". rawurlencode($row['namespace']) ."&intext=". rawurlencode($row['intext']));
-				rawoutput("</td><td>");
-				rawoutput(htmlentities($row['intext'], ENT_QUOTES, $charset));
-				rawoutput("</td></tr>");
+				rawoutput(resurrection_admin_row($i++) . resurrection_admin_cell($labels[0], 'rz-cell-wrap') . htmlentities($row['intext'], ENT_QUOTES, $charset) . "</td>");
+				rawoutput(resurrection_admin_actions($labels[1]) . resurrection_admin_link(translate_inline("Translate"), "untranslated.php?op=list&mode=edit&ns=". rawurlencode($row['namespace']) ."&intext=". rawurlencode($row['intext'])) . resurrection_admin_actions_close() . "</tr>");
 			}
 		}else{
-			rawoutput("<tr><td colspan='2'>". translate_inline("No rows found") ."</td></tr>");
+			rawoutput(resurrection_admin_empty($namespace !== '' ? translate_inline("No rows found") : translate_inline("Choose a namespace above to list its texts."), count($labels)));
 		}
-		rawoutput("</table>");
+		rawoutput(resurrection_admin_table_close());
 	}
 
 	rawoutput("</form>");
@@ -153,17 +169,13 @@ if ($op == "list") {
 			rawoutput("<form action='untranslated.php?op=step2' method='post'>");
 			rawoutput(resurrection_action_fields('untranslated-step2', resurrection_tool_context([(string)$row['language'], (string)$row['namespace'], (string)$row['intext']])));
 			output("`^`cThere are `&%s`^ untranslated texts in the database.`c`n`n", $count['count']);
-			rawoutput("<table width='80%'>");
-			rawoutput("<tr><td width='30%'>");
-			output("Target Language: %s", $row['language']);
-			rawoutput("</td><td></td></tr>");
-			rawoutput("<tr><td width='30%'>");
-			output("Namespace: %s", $row['namespace']);
-			rawoutput("</td><td></td></tr>");
+			// Maintenance task 17: the text and its translation side by side, without 1.1.2's layout table.
+			rawoutput("<dl class='rz-untranslated-meta'><dt>" . htmlentities(translate_inline("Target Language:"), ENT_QUOTES, $charset) . "</dt><dd>" . htmlentities($row['language'], ENT_QUOTES, $charset) . "</dd>"
+				. "<dt>" . htmlentities(translate_inline("Namespace:"), ENT_QUOTES, $charset) . "</dt><dd>" . htmlentities($row['namespace'], ENT_QUOTES, $charset) . "</dd></dl>");
 			// Escaped, and read-only: the translation is saved for the text shown. 1.1.2 printed the stored text as HTML
 			// and its hidden `id` (a column the table does not have) was an undefined value.
-			rawoutput("<tr><td width='30%'>".resurrection_label_for('untranslated-row-intext', "Text:")."<textarea cols='35' rows='4' name='intext'".resurrection_control_id('untranslated-row-intext')." readonly>".htmlentities($row['intext'], ENT_QUOTES, $charset)."</textarea></td>");
-			rawoutput("<td width='30%'>".resurrection_label_for('untranslated-row-outtext', "Translation:")."<textarea cols='25' rows='4' name='outtext'".resurrection_control_id('untranslated-row-outtext')."></textarea></td></tr></table>");
+			rawoutput("<div class='rz-untranslated-pair'><p>".resurrection_label_for('untranslated-row-intext', "Text:")."<textarea cols='35' rows='4' name='intext'".resurrection_control_id('untranslated-row-intext')." readonly>".htmlentities($row['intext'], ENT_QUOTES, $charset)."</textarea></p>");
+			rawoutput("<p>".resurrection_label_for('untranslated-row-outtext', "Translation:")."<textarea cols='25' rows='4' name='outtext'".resurrection_control_id('untranslated-row-outtext')."></textarea></p></div>");
 			rawoutput("<input type='hidden' name='language' value=\"".htmlentities($row['language'], ENT_QUOTES, $charset)."\">");
 			rawoutput("<input type='hidden' name='namespace' value=\"".htmlentities($row['namespace'], ENT_QUOTES, $charset)."\">");
 			rawoutput("<input type='submit' value='$submit' class='button'>");
@@ -174,12 +186,10 @@ if ($op == "list") {
 			addnav("", "untranslated.php?op=step2");
 			addnav("", "untranslated.php");
 		} else {
-			output("There are `&%s`^ untranslated texts in the database, but none for your selected language.", $count['count']);
-			output("Please change your language to translate these texts.");
+			resurrection_untranslated_empty($language, (int)$count['count']);
 		}
 	} else {
-		output("There are no untranslated texts in the database!");
-		output("Congratulations!!!");
+		resurrection_untranslated_empty($language, 0);
 	} // end if
 } // end list if
 addnav("R?Restart Translator", "untranslated.php");

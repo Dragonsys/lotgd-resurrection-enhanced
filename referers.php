@@ -63,35 +63,41 @@ addnav("Rebuild Sites","referers.php?op=rebuild");
 
 // Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
 page_header("Referring sites");
+require_once("lib/admin_table.php");
+$stored = (int)(db_query("SELECT COUNT(*) AS n FROM " . db_prefix("referers"), true)[0]['n'] ?? 0);
+// Maintenance task 17 (docs/MAINT17-20261203.md, "Referring sites"): what Rebuild Sites does, in a line; it rewrites every
+// row's site, so its link opens this question first, and only the button below (a POST with its one-use token) runs it.
+$rebuildline = translate_inline("Rebuild Sites works out each stored address's site again (the part after http:// up to the first slash, as this list groups them) and writes it to every row. No count, address, destination or date changes.");
 if ($op=="rebuild" && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-	$rebuild = htmlspecialchars(translate_inline("Rebuild Sites"), ENT_QUOTES, 'UTF-8');
 	addnav("", "referers.php?op=rebuild");
-	rawoutput("<form action='referers.php?op=rebuild' method='POST'>".resurrection_action_fields('referers-rebuild', 'rebuild')."<input type='submit' class='button' value='$rebuild'></form>");
+	addnav("", "referers.php");
+	rawoutput("<section class='rz-module-confirm' aria-labelledby='rz-rebuild-title'><h2 id='rz-rebuild-title'>" . resurrection_admin_text(sprintf($stored === 1 ? translate_inline("Rebuild the site of %s stored address?") : translate_inline("Rebuild the sites of %s stored addresses?"), number_format($stored))) . "</h2>"
+		. "<p>" . resurrection_admin_text($rebuildline) . "</p>"
+		. "<form action='referers.php?op=rebuild' method='POST'>".resurrection_action_fields('referers-rebuild', 'rebuild')
+		. "<button type='submit' class='button'>" . resurrection_admin_text(translate_inline("Rebuild Sites")) . "</button> <a class='button' href='referers.php'>" . resurrection_admin_text(translate_inline("Cancel")) . "</a></form></section>");
+	page_footer();
 }
+if ($op=="rebuild") rawoutput("<p class='rz-settings-notice' role='status'>" . resurrection_admin_text(sprintf(translate_inline("The sites of %s stored addresses were rebuilt."), number_format($stored))) . "</p>");
+rawoutput(resurrection_admin_summary(translate_inline("Each site groups the addresses that sent players here, up to 25 a site, with when each was last seen; addresses not seen for a week are counted, not listed.") . " " . $rebuildline));
 [$order, $siteorder] = $orders[$sort];
 $sql = "SELECT SUM(count) AS count, MAX(last) AS last,site FROM " . db_prefix("referers") . " GROUP BY site ORDER BY $order LIMIT 100";
-$count = translate_inline("Count");
-$last = translate_inline("Last");
-$dest = translate_inline("Destination");
 $none = translate_inline("`iNone`i");
 $notset = translate_inline("`iNot set`i");
-$skipped = translate_inline("`i%s records skipped (over a week old)`i");
-rawoutput("<table border=0 cellpadding=2 cellspacing=1><tr class='trhead'><td>$count</td><td>$last</td><td>URL</td><td>$dest</td><td>IP</td></tr>");
+$words = [''=>translate_inline('most visits first'), 'count DESC'=>translate_inline('most visits first'), 'count'=>translate_inline('fewest visits first'),
+	'uri'=>translate_inline('by site and address'), 'uri DESC'=>translate_inline('by site and address, Z to A'), 'last'=>translate_inline('least recently seen first'), 'last DESC'=>translate_inline('most recently seen first')];
+$labels = [translate_inline("Count"), translate_inline("Last seen"), translate_inline("Address"), translate_inline("Destination"), translate_inline("IP")];
+rawoutput(resurrection_admin_table_open(sprintf(translate_inline("Referring sites, up to 100, %s"), $words[$sort]), $labels, 'rz-referers'));
 $result = db_query($sql);
 $number=db_num_rows($result);
+if ($number == 0) rawoutput(resurrection_admin_empty(translate_inline("No site has sent a player here yet."), count($labels)));
+$now = time();
+// An age in words (1.1.2 printed "0d0h6m39s"), with "ago".
+$age = static fn (string $last): string => sprintf(translate_inline("%s ago"), resurrection_readable_duration((float)max(0, $now - (int)strtotime($last))));
+$n = 0;
 for ($i=0;$i<$number;$i++){
 	$row = db_fetch_assoc($result);
-
-	rawoutput("<tr class='trdark'><td valign='top'>");
-	output_notl("`b".$row['count']."`b");
-	rawoutput("</td><td valign='top'>");
-	$diffsecs = strtotime("now")-strtotime($row['last']);
-	//output((int)($diffsecs/86400)."d ".(int)($diffsecs/3600%3600)."h ".(int)($diffsecs/60%60)."m ".(int)($diffsecs%60)."s");
-	output_notl("`b".dhms($diffsecs)."`b");
-	rawoutput("</td><td valign='top' colspan='3'>");
-	output_notl("`b".($row['site']==""?$none:$row['site'])."`b");
-	rawoutput("</td></tr>");
-
+	$site = $row['site']=="" ? translate_inline("No site") : (string)$row['site'];
+	rawoutput(resurrection_admin_group(sprintf(translate_inline("%s: %s visits, last seen %s"), $site, number_format((int)$row['count']), $age((string)$row['last'])), count($labels)));
 	$sql = "SELECT count,last,uri,dest,ip FROM " . db_prefix("referers") . " WHERE site=? ORDER BY {$siteorder} LIMIT 25";
 	$result1 = db_query($sql, true, [$row['site']]);
 	$skippedcount=0;
@@ -101,27 +107,25 @@ for ($i=0;$i<$number;$i++){
 	$urls=db_num_rows($result1);
 	for ($k=0;$k<$urls;$k++){
 		$row1=db_fetch_assoc($result1);
-		$diffsecs = strtotime("now")-strtotime($row1['last']);
+		$diffsecs = $now-strtotime($row1['last']);
 		if ($diffsecs<=604800){
-			rawoutput("<tr class='trlight'><td>");
-			output_notl($row1['count']);
-			rawoutput("</td><td valign='top'>");
-			//output((int)($diffsecs/86400)."d".(int)($diffsecs/3600%3600)."h".(int)($diffsecs/60%60)."m".(int)($diffsecs%60)."s");
-			output_notl(dhms($diffsecs));
-			rawoutput("</td><td valign='top'>");
+			rawoutput(resurrection_admin_row($n++) . resurrection_admin_cell($labels[0]));
+			output_notl("%s", $row1['count']);
+			rawoutput("</td>" . resurrection_admin_cell($labels[1]));
+			output_notl("%s", $age((string)$row1['last']));
+			rawoutput("</td>" . resurrection_admin_cell($labels[2], 'rz-cell-id'));
 			// Quotes escaped in the attribute (1.1.2's ENT_COMPAT left a single quote able to end it); only http and
 			// https addresses are links.
 			if ($row1['uri']>"" && preg_match('#\Ahttps?://#i', $row1['uri']))
-				rawoutput("<a href='".htmlspecialchars($row1['uri'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."' target='_blank'>".htmlspecialchars(mb_substr($row1['uri'],0,100,'UTF-8'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</a>");
+				rawoutput("<a href='".htmlspecialchars($row1['uri'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."' target='_blank' rel='noopener noreferrer'>".htmlspecialchars(mb_substr($row1['uri'],0,100,'UTF-8'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</a>");
 			elseif ($row1['uri']>"")
 				rawoutput(htmlspecialchars(mb_substr($row1['uri'],0,100,'UTF-8'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
 			else
 				output_notl($none);
-			output_notl("`n");
-			rawoutput("</td><td valign='top'>");
-			output_notl($row1['dest']==''?$notset:$row1['dest']);
-			rawoutput("</td><td valign='top'>");
-			output_notl($row1['ip']==''?$notset:$row1['ip']);
+			rawoutput("</td>" . resurrection_admin_cell($labels[3], 'rz-cell-wrap'));
+			output_notl($row1['dest']==''?$notset:"%s", $row1['dest']);
+			rawoutput("</td>" . resurrection_admin_cell($labels[4]));
+			output_notl($row1['ip']==''?$notset:"%s", $row1['ip']);
 			rawoutput("</td></tr>");
 		}else{
 			$skippedcount++;
@@ -129,12 +133,10 @@ for ($i=0;$i<$number;$i++){
 		}
 	}
 	if ($skippedcount>0){
-		rawoutput("<tr class='trlight'><td>$skippedtotal</td><td valign='top' colspan='4'>");
-		output_notl(sprintf($skipped,$skippedcount));
-		rawoutput("</td></tr>");
+		rawoutput(resurrection_admin_row($n++) . "<td colspan='" . count($labels) . "' class='rz-admin-empty'>"
+			. resurrection_admin_text(sprintf($skippedcount === 1 ? translate_inline("1 address not seen for a week, with %2\$s visits, is not listed.") : translate_inline("%1\$s addresses not seen for a week, with %2\$s visits, are not listed."), number_format($skippedcount), number_format($skippedtotal))) . "</td></tr>");
 	}
-	//output("</td></tr>",true);
 }
-rawoutput("</table>");
+rawoutput(resurrection_admin_table_close());
 page_footer();
 ?>

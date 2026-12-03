@@ -661,7 +661,10 @@ before), on its own page in the shell, titled "Staff chat", with Staff home mark
 `lib/output.php`): a `details` element (`.rz-navmore`), closed, after the page's other links, whose `summary`
 (`.rz-navmore-summary`, an outlined control `--touch-target` tall with a chevron) names it and counts its links, and
 which opens with no script. Inside, the sections keep their headings, links and keys. Settings uses it for the modules'
-settings, "Module settings (N)". Below 600px it spans the panel and its links are tiles in two columns.
+settings, "Module settings (N)", and since maintenance task 17 so do Web maintenance, Account mail and every module's
+settings page, after the same three links (Standard settings, Web maintenance, Account mail): it is the one list of the
+module settings, which Settings' body no longer repeats. Below 600px it spans the panel and its links are tiles in two
+columns.
 
 ### Staff screens: the players' pages (Maintenance task 15)
 
@@ -741,6 +744,54 @@ table (below, "Admin tables"). Every address, op, field name, token and flag che
   A comment's section is named as the place names it ("(Dark Horse Tavern)"). The Message of the day window is titled
   "Message of the day", and its staff actions are the named buttons Add a message and Add a poll.
 
+### Staff screens: Game and Records (Maintenance task 17)
+
+The Game and Records pages (`MAINT17-20261203.md`), each in the staff shell, titled as its entry, each list an admin
+table (below, "Admin tables"). Every address, op, field name, token and flag check is as before; the old links (`cat=`,
+`start=`, `op=stats`, `op=referers`, `op=graph`, `op=rebuild`) still work.
+
+- **Modules** (`modules.php`). A filter, "Show": All installed (N modules) first and the default, then each category
+  with its count ("Forest (1 module)": one module in the singular), then Not installed (`show=uninstalled`). All
+  installed is one list of every installed module, active and inactive, grouped by category (Module, Category, Status,
+  Author, Installed, Actions; the headings sort). A category's list adds a Select column and, under the list, "With the
+  checked modules:" and its four buttons (Deactivate and Uninstall ask first). A row's actions are named: Deactivate or
+  Activate, Reinstall, Uninstall, Settings (or the `--muted` note "No settings"). Deactivate and Uninstall open a
+  question page (`section.rz-module-confirm`, the settings confirmation's `--accent` box): its heading asks ("Uninstall
+  this module?"), the module's name and file, what happens in plain lines (Uninstall: "Uninstalling deletes, for good:"
+  and a list with counts, then what the module's own uninstall step does, then that it cannot be undone and that
+  Deactivate keeps everything), then the button that does it ("Uninstall Dag Durnick Bounties") and Cancel, side by
+  side, 44px on a phone.
+- **A module's settings** (`configuration.php?op=modulesettings`). A `--muted` line names the module ("Settings of the
+  module Dag Durnick Bounties.") and, for staff who manage modules, a Back to Modules button opens its category.
+- **Game log** (`gamelog.php`). The category filter (All first, each category with its count under the find and the
+  dates), then the find and the date range, a GET form (`form.rz-admin-search.rz-gamelog-find`: "Find in entries", From
+  and To date fields, Show entries, and "Clear the find and dates" when one is set), a `--muted` line ("34 entries
+  match; showing 1 to 34 (page 1 of 1)."), the list (Time, Category, Entry, By; a group heading a day, "Thursday,
+  December 3, 2026"), and the pager, 50 a page. An entry no account wrote is by "The game"; one by an account deleted
+  since says "Account 12 (deleted)". Markup in an entry shows as text; its colour codes and lines are kept.
+- **Stats** (`stats.php`). A filter, "Show": Totals & Averages (the landing page), Top Referers, Logon Graph. Totals are
+  a two-column list (Measure, Value) in units ("28.1 seconds", "66 ms", "6.28 MB"; "None yet" with no hits). Top
+  Referers: Name, Referrals, Players referred, with a `--muted` line on what white and red mean. The sign-in list: Date,
+  Accounts (an `--accent` bar, at most 300px, and the number), Running total.
+- **Referring sites** (`referers.php`). A `--muted` line says what the list holds and what Rebuild Sites does; the list
+  (Count, Last seen, Address, Destination, IP) is grouped by site ("example.org: 7 visits, last seen 2 days 7 hours
+  ago"), each age in words. Rebuild Sites opens a question page in the same box ("Rebuild the sites of 3 stored
+  addresses?"), its button and Cancel.
+- **Untranslated texts** (`untranslated.php`). The T links switch first (below); a namespace's texts are a list (Text,
+  Actions: Translate); the text and its translation sit one above the other with no layout table (`dl.rz-untranslated-
+  meta`, `div.rz-untranslated-pair`). With nothing waiting, a panel (`div.rz-untranslated-empty`) says so in the
+  translator's language, that the game ships in English, and how many texts wait in other languages.
+- **The T links switch** (`form.rz-translator-switch`, `lib/translator_switch.php`). A panel with the state in words
+  ("T links are off." / "T links are on.") and one button, "Turn T links on" or "Turn T links off", 44px on a phone. It
+  is on Untranslated texts and, in a "Translation" section, on a translator's Staff home, which names what the flag
+  opens (Untranslated texts, with how many wait, and the translation tool) in place of "Nothing here".
+- **Text.** The drink editor says "Drunkenness"; the Message of the day's add forms end with "Back to the Message of
+  the day" (`p.rz-admin-back`); the title editor's reset is "Give players the titles of their dragon kills" and asks
+  first on a page of its own; the mount form has no "Mount Editor:" line.
+- **Game Settings follow-ups.** A setting marked Not saved has the Unsaved row's layout (`.rz-set-marked`: the inset
+  bar, `--damage`, and the 12px indent), so a setting refused only because of its pair lines up with the edited one.
+  On a phone the setup checklist's links and the links in a locked setting's help are 44px tall.
+
 ### Tabs in popups
 
 Mail's Inbox and Write are tabs (`nav.rz-mailtabs`, a `role="tablist"` list): real links (`mail.php`,
@@ -807,7 +858,8 @@ keep Write current. They need no script: each tab is a page.
   label, then `a.rz-filter-chip`: 32px tall, fully rounded, `--input-border`; the chosen one `--accent` filled with
   `--ground` text and `aria-current`), All first and the default; each chip is an address the list always answered
   (Bans' `duration=`). A filter takes the place of a row of navigation links that chose rows (maintenance task 16: the
-  creature levels, the weapon and armor editors' dragon kills), each chip at that link's address; where the list has
+  creature levels, the weapon and armor editors' dragon kills; task 17: Modules' categories, the Game log's categories
+  and Stats' views), each chip at that link's address; where the list has
   no All, its first value is the default and chosen. A chip may name how many rows it holds after its value ("5 (26)").
   A search over the list (`form.rz-admin-search`, `role="search"`) has its label beside or above the box, never over it. A long list comes in pages (`nav.rz-pager.rz-admin-pager`): Previous, the page numbers around
   this one (the first and last with a gap between), Next; the current page outlined in `--accent` with
@@ -826,12 +878,13 @@ keep Write current. They need no script: each tab is a page.
   the script adds no `showFormTabIndex` field (that form takes only the settings it declares). Save stays secondary.
 - Game Settings (the Settings page, `configuration.php`; maintenance task 11, `lib/game_settings.php`) has no tabs. At
   the top, the links
-  to Account mail, Web maintenance and the module settings; then the setup checklist beside the Updates section (one
+  to Account mail and Web maintenance (the module settings are This page's disclosure since maintenance task 17); then
+  the setup checklist beside the Updates section (one
   column below 900px), the find box, the list of the ten groups, and the groups: each a `<details open>` whose
   `<summary>` holds the group's `<h2>`, with `<h3>` headings inside, the notes the layout declares, and one row a
   setting: its label (`<label for>`), its help line (tied to the control by `aria-describedby`) and its key in small
   type, the control to the right, under the text on a phone. Every state is a word, never a color alone: Passing,
-  Needs attention, Asks first, Locked, Unsaved. A Save button ends each group and the form. `assets/ui/showform.js`
+  Needs attention, Asks first, Locked, Unsaved, Not saved. A Save button ends each group and the form. `assets/ui/showform.js`
   shows the find box (it filters by label, help and key, with a "No settings match." line), the save bar (the number of
   unsaved changes, Discard and Save) and the browser's warning before leaving with unsaved changes; with no script
   those stay hidden and every group is open. A save that changes a setting marked Asks first answers with the

@@ -112,10 +112,12 @@ final class WarriorListStatsRenderTest extends TestCase
         $rows = [];
         foreach ($referers->querySelectorAll('.rz-content table tr.trlight, .rz-content table tr.trdark') as $row) {
             $cells = $row->querySelectorAll('td');
-            $rows[] = [trim((string)$cells->item(0)?->textContent), preg_replace('/\s+/', ' ', trim((string)$cells->item(1)?->textContent))];
+            $rows[] = [trim((string)$cells->item(0)?->textContent), trim((string)$cells->item(1)?->textContent),
+                preg_replace('/\s+/', ' ', trim((string)$cells->item(2)?->textContent))];
         }
-        // Most referrals first; each referer's players in account order.
-        self::assertSame([['RzListStaff', '2: RzListGhost , RzListFaint'], ['RzListGhost', '1: RzListAway']], $rows);
+        // Most referrals first; each referer's players in account order. Maintenance task 17: the count and the players
+        // are their own columns of a staff list (1.1.2 printed "2:" before the names in one cell).
+        self::assertSame([['RzListStaff', '2', 'RzListGhost, RzListFaint'], ['RzListGhost', '1', 'RzListAway']], $rows);
     }
 
     /** The logon graph renders, on MySQL 8.4 as on MariaDB, newest day first. */
@@ -123,7 +125,9 @@ final class WarriorListStatsRenderTest extends TestCase
     {
         $graph = $this->document($this->page('RzListStaff', 'stats.php?op=graph'));
         $content = (string)$graph->querySelector('.rz-content')?->textContent;
-        self::assertStringContainsString('Date accounts last logged on:', $content);
+        // Maintenance task 17: the heading 1.1.2 printed ("Date accounts last logged on:") is the staff list's caption.
+        self::assertStringContainsString('Accounts by the day they last signed in, newest first, with the running total', (string)$graph->querySelector('.rz-content table caption')?->textContent);
+        self::assertNotSame('', $content);
         $dates = [];
         foreach ($graph->querySelectorAll('.rz-content table tr') as $row) {
             $first = trim((string)$row->querySelector('td')?->textContent);

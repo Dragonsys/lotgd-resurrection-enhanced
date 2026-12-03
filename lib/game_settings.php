@@ -365,11 +365,6 @@ function resurrection_game_settings_checklist(?int $now = null): array {
     return $lines;
 }
 
-/** The modules that declare settings, for the links at the top: name, formal name, category, active. */
-function resurrection_game_settings_modules(): array {
-    return db_query('SELECT formalname,modulename,active,category FROM ' . db_prefix('modules') . ' WHERE infokeys LIKE ? ORDER BY category,formalname', true, ['%|settings|%']);
-}
-
 /** A value as the page shows it in a change: a choice's words, "(empty)" for nothing. */
 function resurrection_game_settings_display(array $descriptor, string $value): string {
     if ($descriptor['type'] === 'bool') return $value === '1' ? 'Yes' : 'No';
@@ -480,24 +475,12 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
     if ($notice !== '') rawoutput('<p class="rz-settings-notice" role="status">' . $h($notice) . '</p>');
     rawoutput('<p class="rz-settings-lead">' . $count . ' settings in ' . count($groups) . ' groups, by what you want to do. A setting marked Asks first shows what a change will do before anything is saved.</p>');
 
-    // Maintenance task 11 (DO 15): the other settings pages, at the top, where none of them hides in a side list.
-    $modules = resurrection_game_settings_modules();
+    // Maintenance task 11 (DO 15): the other settings pages, at the top, where none of them hides in a side list. The
+    // modules' settings pages are one list, This page's closed "Module settings (N)" (maintenance task 17: the body's own
+    // list beside it is gone).
     rawoutput('<nav class="rz-settings-pages" aria-label="Other settings pages"><ul>'
         . '<li><a href="configuration.php?op=accountmail">Account mail</a></li>'
-        . '<li><a href="configuration.php?op=webcron">Web maintenance</a></li>'
-        . '<li><details class="rz-settings-modules" id="rz-module-settings"><summary>Module settings (' . count($modules) . ')</summary>');
-    if ($modules === []) rawoutput('<p>No installed module has settings.</p>');
-    else {
-        rawoutput('<ul>');
-        foreach ($modules as $module) {
-            $link = 'configuration.php?op=modulesettings&module=' . rawurlencode((string)$module['modulename']);
-            addnav('', $link);
-            rawoutput('<li><a href="' . $h($link) . '">' . $h(full_sanitize((string)$module['formalname'])) . '</a> <span class="rz-settings-module-meta">'
-                . $h((string)$module['category']) . ((int)$module['active'] ? '' : ', inactive') . '</span></li>');
-        }
-        rawoutput('</ul>');
-    }
-    rawoutput('</details></li></ul></nav>');
+        . '<li><a href="configuration.php?op=webcron">Web maintenance</a></li></ul></nav>');
 
     // The setup checklist, with the update check's status (Maintenance task 7) beside it.
     rawoutput('<div class="rz-settings-top"><section class="rz-settings-setup" aria-labelledby="rz-settings-setup-title">'
@@ -584,7 +567,9 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
         $asks = in_array($key, RESURRECTION_CONFIRM_SETTINGS, true);
         $refusedhere = $refused !== null && in_array($key, $marked, true);
         $described = 'rz-help-' . $key . ($asks ? ' rz-asks-' . $key : '') . ($refusedhere ? ' rz-refused-' . $key : '');
-        rawoutput('<div class="rz-set" id="rz-row-' . $h($key) . '"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-' . $h($key) . '">' . $h($descriptor['label']) . '</label>'
+        // Maintenance task 17: a row marked Not saved has the Unsaved row's layout (.rz-set-marked beside .rz-set-changed),
+        // whether or not its own value changed; before, a refused setting the operator had not changed sat on the border.
+        rawoutput('<div class="rz-set' . ($refusedhere ? ' rz-set-marked' : '') . '" id="rz-row-' . $h($key) . '"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-' . $h($key) . '">' . $h($descriptor['label']) . '</label>'
             . ($asks ? ' <span class="rz-set-asks" id="rz-asks-' . $h($key) . '">Asks first<span class="rz-sr">: a change shows what it will do before it is saved</span></span>' : '')
             . (isset($attention[$key]) ? ' <span class="rz-set-attention">Needs attention</span>' : '')
             . ($problem !== null ? ' <span class="rz-set-attention">' . $h($problem[0]) . '</span>' : '')
@@ -1089,11 +1074,19 @@ function resurrection_game_settings_frame(): void {
     page_header('Settings');
     require_once __DIR__ . '/superusernav.php';
     superusernav();
+    resurrection_settings_pages_navs();
+}
+
+/**
+ * The links every settings page shares in This page (Settings, Web maintenance, Account mail and each module's
+ * settings page): the three pages, then the modules' settings links, a section a category, in one disclosure, "Module
+ * settings (N)", closed, so the page's own content comes first (lib/output.php, resurrection_nav_disclose()). Maintenance
+ * task 14 closed it on Settings; maintenance task 17 gave the other settings pages the same one.
+ */
+function resurrection_settings_pages_navs(): void {
     addnav('Standard settings', 'configuration.php');
     addnav('Web maintenance', 'configuration.php?op=webcron');
     addnav('Account mail', 'configuration.php?op=accountmail');
-    // Maintenance task 14: the modules' settings links, a section a category, go in one disclosure, "Module settings (N)",
-    // closed, so the page's settings come first (lib/output.php, resurrection_nav_disclose()).
     global $navbysection;
     $before = array_map('strval', array_keys(is_array($navbysection) ? $navbysection : []));
     module_editor_navs('settings', 'configuration.php?op=modulesettings&module=');
