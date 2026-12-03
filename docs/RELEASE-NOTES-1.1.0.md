@@ -15,6 +15,31 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 
 ## What changed since 1.0.0
 
+### Staff home shows what needs attention (maintenance task 14)
+
+- **Staff home is a dashboard,** in place of the Grotto's flavour text. Under the update notice, as before:
+  - **Server health,** four tiles, each with its state in words, a line on why, and a link to the page where it is
+    fixed: **Daily maintenance** (when it last ran and how, by the scheduler or by web maintenance; it needs attention
+    when it has never run, failed, or is more than a game day and an hour old), **Account mail** (off, on, or not
+    ready, with the reasons the Account mail page gives), the **Update check** (on or off, and its last result) and
+    **Sign-ups** (open or closed, the hourly limit for one address, and how many accounts there are). A tile that needs
+    attention says so in words, not by its colour alone.
+  - **Waiting for staff:** the petitions waiting, with how long the oldest has waited, and those in progress; the bans
+    ending in the next 7 days; and today's comments, and in how many places. Each count opens its page.
+  - **Recent changes:** the game log's last ten lines, with a link to the Game log.
+- **Each staff member sees only their part.** A tile, count or line shows only to staff whose flags open the page it
+  comes from: a comment moderator sees only today's comments, and staff without Edit Game Configurations see no tile
+  and no game log line. Staff home only reads what the game already stores: it makes no connection and shows no secret.
+- **The staff chat has its own page, Staff chat,** reached from Staff home: the Grotto's flavour text and the same
+  chat, with the same posting rules. Its earlier comments are all there.
+- **Settings keeps your other changes when it refuses one.** A value the game cannot take comes back with every value
+  you sent, the refused setting marked "Not saved" with the reason beside it, and nothing saved: put it right and save
+  again. Before, the page came back with the settings as stored, and your other changes were lost.
+- **The mail age's confirmation reads correctly:** "At its next run that is 3 of the 120 messages players have now"
+  (it read "3 messages of the 120 players have now").
+- **The modules' settings links are one "Module settings" list,** closed at first, in This page on Settings, so the
+  settings come first. It opens with a tap or a click, with no script.
+
 ### The staff pages have their own frame and navigation (maintenance task 13)
 
 - **Every staff page is in the staff shell.** The pages only staff can open (Staff home, the editors, Settings with
@@ -249,6 +274,9 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 - **A module's staff page joins the staff shell** when it calls `superusernav()`, as the bundled modules' pages do, and
   its link in the `superuser` hook becomes an entry under World, Module editors. The module author guide's section 3
   says how. Nothing in the database changes for the shell, and no upgrade step runs for it.
+- **Staff home's Daily maintenance tile** says "Late" when the last maintenance run is more than a game day and an hour
+  old (seven hours with the default four game days a day). A schedule every 15 minutes, as the host guide asks, or
+  even every hour, never gets there. Nothing in the database changes for Staff home, and no upgrade step runs for it.
 
 ## Upgrading
 

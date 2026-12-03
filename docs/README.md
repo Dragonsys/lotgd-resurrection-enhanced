@@ -357,6 +357,12 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   staff page and op to its entry and title, the keys, what each page allows, the footer and the template checks, the
   module admin pages, the phone Menu, the tests (each failing at `b2780d0`), the record of the links every staff page
   offered at `b2780d0`, the local runs and the items found and not changed; maintenance task 12's acceptance recorded
-  (2026-12-02).
+  (2026-12-02); with its acceptance and Jim's decisions of 2026-12-02, recorded in maintenance task 14 (2026-12-03).
+- [MAINT14-20261203.md](MAINT14-20261203.md): maintenance task 14, Staff home becomes a dashboard (health tiles, the
+  waiting counts, recent changes, each shown only to the staff flags of its page), the Grotto's flavour text and staff
+  chat moved to their own Staff chat page, a refused value that keeps the operator's other edits, the mail
+  confirmation's sentence, the Settings page's module settings in one closed disclosure, the CI shards rebalanced from
+  measured times with the before and after projections, the tests (each failing at `b23201b`), the local runs and the
+  items found and not changed; maintenance task 13's acceptance recorded (2026-12-03).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).

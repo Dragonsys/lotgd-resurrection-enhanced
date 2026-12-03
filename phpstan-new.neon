@@ -68,6 +68,7 @@ parameters:
         - lib/retention.php
         - lib/update_check.php
         - lib/staff_shell.php
+        - lib/staff_home.php
         - scripts/install.php
         - scripts/upgrade.php
     bootstrapFiles:
@@ -114,6 +115,7 @@ parameters:
         - lib/titles.php
         - lib/censor.php
         - lib/showform.php
+        - lib/configuration_descriptors.php
         - user.php
     tmpDir: .phpstan-cache/new
     parallel:

@@ -45,20 +45,30 @@ if ($op=="keepalive"){
 	redirect(resurrection_news_return(httpget('return')));
 }
 
-// The page the shell's Staff home entry opens (Maintenance task 13; 1.1.2's "Superuser Grotto"), titled as the entry.
-page_header("Staff home");
-// Maintenance task 7: the update notice, at the top, for staff who can edit the game's settings (lib/update_check.php).
-// The page only reads what daily maintenance stored: it connects nowhere.
-require_once("lib/update_check.php");
-resurrection_update_notice_output();
-
-output("`^You duck into a secret cave that few know about. ");
-if ($session['user']['sex']){
-  	output("Inside you are greeted by the sight of numerous muscular bare-chested men who wave palm fronds at you and offer to feed you grapes as you lounge on Greco-Roman couches draped with silk.`n`n");
-}else{
-	output("Inside you are greeted by the sight of numerous scantily clad buxom women who wave palm fronds at you and offer to feed you grapes as you lounge on Greco-Roman couches draped with silk.`n`n");
+if ($op == "chat") {
+	// Maintenance task 14 (Jim's decision of 2026-12-02): the Grotto's flavour text and its staff chat, on their own page,
+	// Staff chat, reached from Staff home. The same section ("superuser"), the same lines and the same posting rules
+	// (addcommentary(), above); the comment form posts back to this address. In the shell it is Staff home's page.
+	page_header("Staff chat");
+	output("`^You duck into a secret cave that few know about. ");
+	if ($session['user']['sex']){
+		output("Inside you are greeted by the sight of numerous muscular bare-chested men who wave palm fronds at you and offer to feed you grapes as you lounge on Greco-Roman couches draped with silk.`n`n");
+	}else{
+		output("Inside you are greeted by the sight of numerous scantily clad buxom women who wave palm fronds at you and offer to feed you grapes as you lounge on Greco-Roman couches draped with silk.`n`n");
+	}
+	commentdisplay("", "superuser","Engage in idle conversation with other gods:",25);
+	page_footer();
 }
-commentdisplay("", "superuser","Engage in idle conversation with other gods:",25);
+
+// The page the shell's Staff home entry opens (Maintenance task 13; 1.1.2's "Superuser Grotto"), titled as the entry.
+// Maintenance task 14: a dashboard (lib/staff_home.php): the update notice (Maintenance task 7), the health tiles, what
+// waits for staff and the game log's last lines, each only for staff whose flags open the page it comes from. The page
+// only reads what the game stores: it connects nowhere. Its own link is Staff chat, with no hotkey: every letter of its
+// name is a key the navigation's entries keep from the Grotto.
+page_header("Staff home");
+addnav(" ?Staff chat", "superuser.php?op=chat");
+require_once("lib/staff_home.php");
+resurrection_staff_home_render();
 // Maintenance task 13: the Grotto's links (Actions, Editors, Mechanics and Module Configurations) are the staff
 // shell's side navigation (lib/staff_shell.php), on every staff page, under the names of the pages they open. The
 // superuser hook still runs here, as the Grotto ran it; its links are the navigation's Module editors, and what it

@@ -20,6 +20,9 @@ require_once __DIR__ . '/configuration_descriptors.php';
  * the form could not save (a choice that is not offered, a number outside its range) is shown as it is, marked, and kept
  * unless the operator changes it. A refused save says why in one line on the form and changes nothing; a smallest value
  * above its largest also shows the values sent again, as Cancel does.
+ *
+ * Maintenance task 14 (docs/MAINT14-20261203.md): every refused save shows the values sent again, so the operator's other
+ * edits are kept, and the setting it was refused for is marked "Not saved" with the refusal's line beside it.
  */
 
 /** The settings a save asks about first: each change is shown as old to new, with what it will do. */
@@ -411,10 +414,10 @@ function resurrection_game_settings_problem(array $descriptor, string $value): ?
  * of its own, and a number goes in a plain field, which a browser sends back whatever it holds (a number field would
  * refuse to send the form).
  */
-function resurrection_game_settings_control(string $key, array $descriptor, string $value, string $described, ?string $shown = null, bool $problem = false): string {
+function resurrection_game_settings_control(string $key, array $descriptor, string $value, string $described, ?string $shown = null, bool $problem = false, bool $invalid = false): string {
     $h = static fn ($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $id = 'rz-set-' . $key;
-    $common = ' id="' . $h($id) . '" aria-describedby="' . $h($described) . '"'
+    $common = ' id="' . $h($id) . '" aria-describedby="' . $h($described) . '"' . ($invalid ? ' aria-invalid="true"' : '')
         . ($shown !== null && $shown !== $value ? ' data-rz-stored="' . str_replace(["\r", "\n"], ['&#13;', '&#10;'], $h($shown)) . '"' : '');
     if (in_array($descriptor['type'], ['bool', 'enum'], true)) {
         $options = $descriptor['type'] === 'bool' ? ['0' => 'No', '1' => 'Yes'] : $descriptor['options'];
@@ -456,8 +459,10 @@ function resurrection_game_settings_control(string $key, array $descriptor, stri
  * @param array<string, string> $shown the values the game uses (resurrection_game_settings_shown())
  * @param string $context the form's intent (resurrection_game_settings_remember())
  * @param array<string, string> $pending a refused or cancelled save's changes, shown in place of those values
+ * @param list<string> $marked the settings a refused save was refused for (Maintenance task 14): each is marked "Not
+ *   saved" beside its label, with the refusal's line under its help, and its control is marked invalid
  */
-function resurrection_game_settings_render(string $url, array $layout, array $schema, array $shown, string $context, string $notice = '', ?string $refused = null, array $pending = []): void {
+function resurrection_game_settings_render(string $url, array $layout, array $schema, array $shown, string $context, string $notice = '', ?string $refused = null, array $pending = [], array $marked = []): void {
     $h = static fn ($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $groups = resurrection_game_settings_groups();
     $locked = resurrection_editor_locked($layout);
@@ -577,14 +582,17 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
         // Maintenance task 12: a stored value the setting cannot take is shown as it is, and marked.
         $problem = resurrection_game_settings_problem($descriptor, $shown[$key]);
         $asks = in_array($key, RESURRECTION_CONFIRM_SETTINGS, true);
-        $described = 'rz-help-' . $key . ($asks ? ' rz-asks-' . $key : '');
+        $refusedhere = $refused !== null && in_array($key, $marked, true);
+        $described = 'rz-help-' . $key . ($asks ? ' rz-asks-' . $key : '') . ($refusedhere ? ' rz-refused-' . $key : '');
         rawoutput('<div class="rz-set" id="rz-row-' . $h($key) . '"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-' . $h($key) . '">' . $h($descriptor['label']) . '</label>'
             . ($asks ? ' <span class="rz-set-asks" id="rz-asks-' . $h($key) . '">Asks first<span class="rz-sr">: a change shows what it will do before it is saved</span></span>' : '')
             . (isset($attention[$key]) ? ' <span class="rz-set-attention">Needs attention</span>' : '')
             . ($problem !== null ? ' <span class="rz-set-attention">' . $h($problem[0]) . '</span>' : '')
+            . ($refusedhere ? ' <span class="rz-set-attention rz-set-notsaved">Not saved</span>' : '')
             . '<p class="rz-set-help" id="rz-help-' . $h($key) . '">' . $h(trim(resurrection_game_settings_help_line($key, $descriptor) . ($problem !== null ? ' ' . $problem[1] : ''))) . '</p>'
+            . ($refusedhere ? '<p class="rz-set-refused" id="rz-refused-' . $h($key) . '">' . $h((string)$refused) . '</p>' : '')
             . '<p class="rz-set-key"><code>' . $h($key) . '</code></p></div>'
-            . '<div class="rz-set-control">' . resurrection_game_settings_control($key, $descriptor, $value, $described, $shown[$key], $problem !== null) . '</div></div>');
+            . '<div class="rz-set-control">' . resurrection_game_settings_control($key, $descriptor, $value, $described, $shown[$key], $problem !== null, $refusedhere) . '</div></div>');
     }
     rawoutput($close());
     rawoutput('<p class="rz-settings-save"><button class="button">Save</button></p>'
@@ -705,8 +713,8 @@ function resurrection_game_settings_submitted(array $schema, array $shown, array
 /**
  * Why a change cannot be saved, in one line for the top of the form, or null (Maintenance task 12). In the form's order:
  * a bounded number outside its range (Phase 6 task 8), a village or inn name longer than a stored location holds, or a
- * game address the game cannot build mail links from. The form then shows the settings as they are stored, as it did for
- * a number outside its range. Any other value the declaration refuses (a choice not offered, a word where a number goes)
+ * game address the game cannot build mail links from. The form then shows the values sent, the refused setting marked
+ * (Maintenance task 14; until then the settings as they are stored). Any other value the declaration refuses (a choice not offered, a word where a number goes)
  * is refused as a malformed save is, with the plain 400 configuration.php gives.
  * @param array<string, array<string, mixed>> $schema
  * @param array<string, string> $changes
@@ -750,6 +758,28 @@ function resurrection_game_settings_reversed(array $schema, array $values, array
         }
     }
     return null;
+}
+
+/**
+ * The settings a refused save is refused for (Maintenance task 14), to mark on the form: the first change
+ * resurrection_game_settings_refusal() refuses, or else both settings of the pair resurrection_game_settings_reversed()
+ * names. [] when neither refuses the save.
+ * @param array<string, array<string, mixed>> $schema
+ * @param array<string, string> $values what the changes are made against
+ * @param array<string, string> $changes
+ * @return list<string>
+ */
+function resurrection_game_settings_refused_keys(array $schema, array $values, array $changes): array {
+    foreach ($changes as $key => $value) {
+        if (resurrection_game_settings_refusal($schema, [$key => $value]) !== null) return [$key];
+    }
+    $state = array_replace($values, $changes);
+    foreach (resurrection_settings_pairs('core') as [$low, $high]) {
+        if (!isset($schema[$low], $schema[$high], $state[$low], $state[$high])) continue;
+        if (!array_key_exists($low, $changes) && !array_key_exists($high, $changes)) continue;
+        if ((float)$state[$low] > (float)$state[$high]) return [$low, $high];
+    }
+    return [];
 }
 
 /**
@@ -832,7 +862,8 @@ function resurrection_game_settings_effects(array $schema, array $before, array 
                 $count = resurrection_game_settings_count('SELECT COUNT(*) AS n FROM ' . db_prefix('mail') . ' WHERE sent<?', [$cutoff($new)]);
                 $current = resurrection_game_settings_count('SELECT COUNT(*) AS n FROM ' . db_prefix('mail') . ' WHERE sent<?', [$cutoff($old)]);
                 $lines[] = 'Daily maintenance will delete player mail, read or unread, older than ' . $days($new) . ' days.';
-                $lines[] = 'At its next run that is ' . $plural($count, 'message', 'messages') . ' of the ' . number_format($total) . ' players have now (' . number_format($current) . ' at the current setting).';
+                // Maintenance task 14: the sentence read "that is 0 messages of the 0 players have now".
+                $lines[] = 'At its next run that is ' . number_format($count) . ' of the ' . $plural($total, 'message', 'messages') . ' players have now (' . number_format($current) . ' at the current setting).';
                 break;
             case 'expirecontent':
                 $days = (int)$new;
@@ -981,15 +1012,17 @@ function resurrection_game_settings_save(array $schema, array $changes): void {
  * Maintenance task 12: a save compares what was sent with what the form showed (kept in the session with the form's
  * token) and goes on only with what changed. Nothing changed saves nothing; a change marked Asks first answers with the
  * confirmation page; any other change is saved. A change the game cannot take is refused on the form itself, with one
- * line saying why and the status 400, and the form shows the settings as stored: a bounded number outside its range
- * (Phase 6 task 8), a village or inn name longer than a stored location holds, a game address mail links cannot be built
- * from. A smallest value above its largest is refused the same way, and the form shows the values sent, as Cancel does.
+ * line saying why and the status 400, and nothing is saved: a bounded number outside its range (Phase 6 task 8), a
+ * village or inn name longer than a stored location holds, a game address mail links cannot be built from, or a smallest
+ * value above its largest. Since Maintenance task 14 the form then shows every value sent, as Cancel does, with the
+ * refused setting marked (resurrection_game_settings_refused_keys()); until then it showed the settings as stored for all
+ * but the reversed pair, and the operator's other edits were lost.
  * Every other refusal is the plain 400 or 409 configuration.php and resurrection_consume_action() give.
  */
 function resurrection_game_settings_page(string $op): void {
     $layout = resurrection_core_layout();
     $schema = resurrection_game_settings_schema($layout);
-    $notice = ''; $refused = null; $pending = []; $status = 200;
+    $notice = ''; $refused = null; $pending = []; $marked = []; $status = 200;
     if ($op === 'save' || $op === 'confirm') {
         $shown = resurrection_game_settings_snapshot();
         // Without the form it was made from, a save cannot tell what changed: it is refused as an expired action.
@@ -1011,10 +1044,10 @@ function resurrection_game_settings_page(string $op): void {
             $notice = 'Nothing was saved. The settings show the values you sent: change them, or press Save to be asked again.';
         } elseif ($changes === []) {
             $notice = 'No setting was changed, so nothing was saved.';
-        } elseif (($refused = resurrection_game_settings_refusal($schema, $changes)) !== null) {
-            $status = 400;
-        } elseif (($refused = resurrection_game_settings_reversed($schema, $shown, $changes)) !== null) {
+        } elseif (($refused = resurrection_game_settings_refusal($schema, $changes) ?? resurrection_game_settings_reversed($schema, $shown, $changes)) !== null) {
+            // Maintenance task 14: the form keeps every value sent, the refused setting marked, and saves nothing.
             $pending = $changes;
+            $marked = resurrection_game_settings_refused_keys($schema, $shown, $changes);
             $status = 400;
         } else {
             resurrection_settings_rules('core', $schema, array_replace($shown, $changes), array_keys($changes));
@@ -1034,6 +1067,7 @@ function resurrection_game_settings_page(string $op): void {
                 if ($error->getCode() !== RESURRECTION_GAME_SETTINGS_REFUSED) throw $error;
                 $refused = $error->getMessage();
                 $pending = $changes;
+                $marked = resurrection_game_settings_refused_keys($schema, resurrection_game_settings_shown($schema, resurrection_settings_values('core')), $changes);
                 $status = 400;
             }
         }
@@ -1043,7 +1077,7 @@ function resurrection_game_settings_page(string $op): void {
     if ($status !== 200) http_response_code($status);
     if ($op !== '') header('Cache-Control: no-store');
     resurrection_game_settings_frame();
-    resurrection_game_settings_render('configuration.php?op=save', $layout, $schema, $shown, $context, $notice, $refused, $pending);
+    resurrection_game_settings_render('configuration.php?op=save', $layout, $schema, $shown, $context, $notice, $refused, $pending, $marked);
     page_footer();
 }
 
@@ -1058,5 +1092,12 @@ function resurrection_game_settings_frame(): void {
     addnav('Standard settings', 'configuration.php');
     addnav('Web maintenance', 'configuration.php?op=webcron');
     addnav('Account mail', 'configuration.php?op=accountmail');
+    // Maintenance task 14: the modules' settings links, a section a category, go in one disclosure, "Module settings (N)",
+    // closed, so the page's settings come first (lib/output.php, resurrection_nav_disclose()).
+    global $navbysection;
+    $before = array_map('strval', array_keys(is_array($navbysection) ? $navbysection : []));
     module_editor_navs('settings', 'configuration.php?op=modulesettings&module=');
+    $added = array_values(array_filter(array_keys($navbysection), static fn ($section): bool => !in_array((string)$section, $before, true)));
+    $links = array_sum(array_map(static fn ($section): int => count($navbysection[$section]), $added));
+    if ($added !== []) resurrection_nav_disclose(array_map('strval', $added), translate_inline('Module settings') . ' (' . $links . ')');
 }

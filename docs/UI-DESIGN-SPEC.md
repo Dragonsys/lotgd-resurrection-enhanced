@@ -622,6 +622,47 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   parts.
 - **Skip link.** The same "Skip to content" link as every page, to `#rz-content`, before the navigation.
 
+### Staff home (Maintenance task 14)
+
+Staff home (`superuser.php`, `lib/staff_home.php`; `MAINT14-20261203.md`) is a dashboard in the staff shell, mockup B's
+`index.html`: what needs attention on the server, in place of 1.1.2's Grotto flavour text. Every part shows only to staff
+whose flags open the page it comes from, and a part with nothing to show has no heading.
+
+- **Order.** The page title "Staff home"; This page with one link, **Staff chat** (no key); the update notice, as
+  before (`.rz-update-notice`); then `.rz-staffhome`: a lead line ("What needs attention on this server.", `--muted`),
+  **Server health**, and then **Waiting for staff** and **Recent changes** side by side. Each section heading is an
+  `h2.rz-staffhome-head` (Cinzel bold, `--size-heading`).
+- **Health tiles** (`ul.rz-tiles`, Edit Game Configurations): Daily maintenance, Account mail, Update check, Sign-ups, a
+  grid of `--ground` cards with a 1px `--border` (`li.rz-tile`), at least 200px each, as many to a row as fit. A tile
+  has its name (`h3.rz-tile-title`, Cinzel caps, `--size-label`, `--muted`), its state in words (`.rz-tile-state`,
+  `--size-tile-value`, bold: `--health` when all is well, `--damage` when it needs attention, `--text` when it is off),
+  a line or two saying why (`.rz-tile-line`, `--size-small`, `--muted`), and the link to where it is fixed, named for
+  that page ("Open Web maintenance"). A tile that needs attention also says **Needs attention** above its state
+  (`.rz-tile-flag`, `--damage` caps) and has a `--damage` border, so its state is never told by colour alone.
+- **Waiting for staff** (`ul.rz-queue` in a `--ground` card): one row a count, each row a link to its page, at least
+  `--touch-target` tall: the name (underlined in `--accent`) and a detail line (`--size-small`, `--muted`) at the
+  start, the number (`--size-tile-value`, bold, `--accent`) at the end. Petitions waiting and in progress (Handle
+  Petitions), Bans ending in the next 7 days (Edit Users), Comments today (Moderate Comments).
+- **Recent changes** (Edit Game Configurations): the game log's last ten lines, newest first (`ol.rz-recent`): the
+  time (`--muted`), the category as an outlined badge, the line as text (colour codes taken out, everything escaped)
+  and who made it, in `--size-small`; then "Open the Game log".
+- **Links.** Each tile link and "Open the Game log" is at least `--touch-target` tall. Every link is offered with
+  `addnav('', ...)`, so each opens its page through the game's navigation check.
+- **Nothing to show.** An account whose flags open none of these pages sees one `--muted` line saying so; the
+  navigation lists the pages it can open.
+- **One of the two.** Staff who see only Waiting for staff (a comment moderator) get it across the width.
+- **Below 900px.** Waiting for staff and Recent changes stack. **At 390px** the tiles are one column and nothing is
+  wider than the screen (checked in a browser, `MAINT14-20261203.md`).
+
+**Staff chat** (`superuser.php?op=chat`) is the Grotto's flavour text and its chat (the `superuser` section, posted as
+before), on its own page in the shell, titled "Staff chat", with Staff home marked in the navigation.
+
+**This page's disclosure.** A page can put a run of its link sections in one disclosure (`resurrection_nav_disclose()`,
+`lib/output.php`): a `details` element (`.rz-navmore`), closed, after the page's other links, whose `summary`
+(`.rz-navmore-summary`, an outlined control `--touch-target` tall with a chevron) names it and counts its links, and
+which opens with no script. Inside, the sections keep their headings, links and keys. Settings uses it for the modules'
+settings, "Module settings (N)". Below 600px it spans the panel and its links are tiles in two columns.
+
 ### Tabs in popups
 
 Mail's Inbox and Write are tabs (`nav.rz-mailtabs`, a `role="tablist"` list): real links (`mail.php`,

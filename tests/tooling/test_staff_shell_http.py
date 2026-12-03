@@ -102,6 +102,8 @@ ENTRIES = [
     ('audit', 'Records', 'Moderation audit', 'moderate.php?op=audit', 'SU_AUDIT_MODERATION'),
     ('back', None, 'Back to the game', 'village.php', None),
 ]
+# Pages titled other than their entry: Staff chat, Staff home's own page since maintenance task 14 (Staff home is marked).
+TITLES = {'superuser.php?op=chat': 'Staff chat'}
 # The two module admin pages, as their modules' superuser hooks add them (SU_EDIT_USERS), and their pages' titles.
 MODULE_EDITORS = [("Dag's Bounty Lists", 'runmodule.php?module=dag&manage=true&admin=true'),
                   ('Drink Editor', 'runmodule.php?module=drinks&act=editor&admin=true')]
@@ -498,7 +500,8 @@ class StaffShellHttpTests(unittest.TestCase):
         current = [entry[2] for entry in nav if entry[5]]
         self.assertEqual([self.current(address)], current, where)
         expected_title = 'Petitions' if current[0].startswith('Petitions, ') else current[0]
-        self.assertEqual(expected_title, title(body), where)
+        # Maintenance task 14: Staff chat, Staff home's own page, is titled as itself.
+        self.assertEqual(TITLES.get(address, expected_title), title(body), where)
         self.assertEqual(1, body.count('<details class="rz-staffmenu">'), where)
         self.assertNotIn('<details class="rz-staffmenu" open', body, where)
         self.assertIsNotNone(footer(village), 'the village has no footer')
@@ -524,10 +527,11 @@ class StaffShellHttpTests(unittest.TestCase):
                 self.assertShell(shown[1], ADMIN, address, village)
         # The translator: Staff home, Untranslated texts and its namespace list, each reached by its links, in the shell.
         # The entries keep b2780d0's hotkeys for a translator (the Grotto's U?Untranslated Texts, M?Return to the Mundane;
-        # Staff home takes G, Return to the Grotto's).
+        # Staff home takes G, Return to the Grotto's). Since maintenance task 14 Staff home's own link, Staff chat, is
+        # reached too, and is in the shell with Staff home marked.
         browser, village, home = self.staff_home(TRANSLATOR)
         pages = self.crawl(browser, home)
-        self.assertEqual(['superuser.php', 'untranslated.php', 'untranslated.php?op=list'], list(pages))
+        self.assertEqual(['superuser.php', 'untranslated.php', 'superuser.php?op=chat', 'untranslated.php?op=list'], list(pages))
         shown = ([], home)
         for address, page in pages.items():
             shown = self.reach(browser, shown, page['path'])

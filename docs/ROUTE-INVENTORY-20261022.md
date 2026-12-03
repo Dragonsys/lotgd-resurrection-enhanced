@@ -37,11 +37,11 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 
 | Status | Entries |
 |---|---|
-| CLOSED | 103 |
+| CLOSED | 104 |
 | DISABLED | 3 |
 | READ-ONLY | 72 |
 | OPEN | 0 |
-| Total | 178 |
+| Total | 179 |
 
 ## Top-level pages
 
@@ -165,7 +165,8 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `stables.php?op=examine\|buymount\|confirmbuy\|feed\|sellmount\|confirmsell` | player | gold, gems, mount | CLOSED | `STABLES-AUTHORITY-20261016.md`; `test_stables_buy_feed_and_sell_authority_http`. |
 | `stats.php` | admin SU_EDIT_CONFIG | no | READ-ONLY | No query takes request input. |
 | `stats.php?op=stats\|referers\|graph` | admin SU_EDIT_CONFIG | no | READ-ONLY | Same. |
-| `superuser.php` | admin (any grotto flag) | no | READ-ONLY | The grotto menu. |
+| `superuser.php` | admin (any grotto flag) | no | READ-ONLY | The grotto menu. Since maintenance task 14 (`MAINT14-20261203.md`) Staff home, a dashboard: health tiles, counts waiting for staff and the last game log lines, each shown only to staff whose flags open the page it comes from; its queries only read and take no request input; `test_staff_home_http.py::test_every_flag_sees_each_tile_count_and_line`, `test_staff_home_http.py::test_each_account_sees_only_its_own_items`. |
+| `superuser.php?op=chat` | admin (any grotto flag) | commentary | CLOSED | Maintenance task 14 (`MAINT14-20261203.md`): the Grotto's flavour text and the staff chat, moved from Staff home to their own page; the same `superuser` section, posted through the shared helper as before; `test_staff_home_http.py::test_the_staff_chat_has_its_own_page`. |
 | `superuser.php?op=keepalive` | admin (any grotto flag) | own `laston` | READ-ONLY | `RESCAN-TASK2-20261022.md`: stays a GET (it writes only the admin's own `laston`, as every page view does); bound; the raw request URI no longer echoed; `test_news_delete_and_keepalive_authority_http`. |
 | `superuser.php?op=newsdelete` | admin SU_EDIT_COMMENTS | news | CLOSED | `RESCAN-TASK2-20261022.md`: comment moderators only; POST with CSRF and a one-use intent bound to the news line; locked and rechecked in one transaction, bound; returns only to the news page; `test_news_delete_and_keepalive_authority_http`. |
 | `taunt.php` | admin SU_EDIT_CREATURES | no | READ-ONLY | `CONTENT-EDITORS-PART1-AUTHORITY-20261016.md`. |
@@ -553,3 +554,12 @@ Game Settings compares what was sent with what the form showed, kept in the sess
 token, and stores and logs only what changed; the confirmation carries only those changes. No page or op is added.
 
 Counts: CLOSED 103, DISABLED 3, READ-ONLY 72, OPEN 0, total 178.
+
+## Staff home dashboard and Staff chat, 2026-12-03
+
+Maintenance task 14 (`MAINT14-20261203.md`). Staff home (`superuser.php`) becomes a dashboard and stays READ-ONLY: its
+health tiles, counts and game log lines only read what the game already stores. The Grotto's flavour text and the staff
+chat move to their own page, `superuser.php?op=chat` (CLOSED: commentary through the shared helper, the same section
+and posting rules as before).
+
+Counts: CLOSED 104, DISABLED 3, READ-ONLY 72, OPEN 0, total 179.

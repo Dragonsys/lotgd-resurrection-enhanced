@@ -994,6 +994,8 @@ a.hotmotd { color: var(--accent); }
 .rz-set-key code { font-family: ui-monospace, monospace; font-size: var(--size-small); }
 .rz-set-asks, .rz-set-attention, .rz-set-unsaved { display: inline-block; margin-left: 8px; padding: 0 6px; border: 1px solid var(--accent); border-radius: var(--radius-badge); color: var(--accent); font-size: var(--size-small); white-space: nowrap; vertical-align: 1px; }
 .rz-set-attention { border-color: var(--damage); color: var(--damage); }
+/* Maintenance task 14: a refused save's setting: its refusal's line under the help. */
+.rz-set-refused { margin: 4px 0 0; font-size: var(--size-small); color: var(--damage); }
 .rz-set-unsaved { border-color: var(--magic); color: var(--magic); }
 .rz-set-changed { box-shadow: inset 3px 0 0 var(--magic); padding-left: 12px; }
 .rz-set-control { min-width: 0; }
@@ -1172,6 +1174,94 @@ a.hotmotd { color: var(--accent); }
 .rz-pagenav .rz-navitem { width: auto; max-width: 100%; padding: 6px 14px 6px 8px; border: 1px solid var(--input-border); }
 .rz-pagenav .rz-navitem:hover { border-color: var(--accent); }
 
+/*
+  Staff home (Maintenance task 14, lib/staff_home.php): the dashboard. Health tiles in a wrapping grid, each state in
+  words (a tile that needs attention also says so), then Waiting for staff and Recent changes side by side; one column
+  below 900px. Nothing is wider than the screen at 390px.
+*/
+.rz-staffhome { font-family: var(--font-ui); font-size: var(--size-ui); line-height: var(--leading-ui); }
+.rz-staffhome-lead { margin: 0 0 16px; color: var(--muted); }
+.rz-content .rz-staffhome-head {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display-bold);
+  font-size: var(--size-heading);
+  letter-spacing: var(--tracking-title);
+  line-height: 1.3;
+  color: var(--text);
+}
+.rz-staffhome-health { margin: 0 0 var(--space-gutter); }
+.rz-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rz-tile { min-width: 0; margin: 0; padding: 16px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--radius-panel); overflow-wrap: anywhere; }
+.rz-tile-attention { border-color: var(--damage); }
+.rz-content .rz-tile-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display-bold);
+  font-size: var(--size-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.rz-tile-flag {
+  display: inline-block;
+  margin: 8px 0 0;
+  font-size: var(--size-label);
+  font-weight: var(--weight-ui-bold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--damage);
+}
+.rz-tile-state { margin: 6px 0 4px; font-size: var(--size-tile-value); font-weight: var(--weight-ui-bold); color: var(--text); }
+.rz-tile-ok .rz-tile-state { color: var(--health); }
+.rz-tile-attention .rz-tile-state { color: var(--damage); }
+.rz-tile-line { margin: 0 0 4px; font-size: var(--size-small); color: var(--muted); }
+.rz-tile-links { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 0; font-size: 15px; }
+/* Each link a tap target at least 44px tall (Phase 6 task 18's rule for staff links on a phone). */
+.rz-tile-links a, .rz-staffhome-more a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
+.rz-staffhome-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-gutter); align-items: start; }
+/* A staff member who sees only one of the two (a moderator: Waiting for staff) gets it across the width. */
+.rz-staffhome-two > :only-child { grid-column: 1 / -1; }
+.rz-staffhome-queue, .rz-staffhome-log { min-width: 0; padding: 16px; background: var(--ground); border: 1px solid var(--border); border-radius: var(--radius-panel); }
+.rz-queue { margin: 0; padding: 0; list-style: none; }
+.rz-queue li + li { border-top: 1px solid var(--border); }
+.rz-queue-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--touch-target); padding: 8px 0; color: var(--text); text-decoration: none; }
+.rz-queue-text { min-width: 0; overflow-wrap: anywhere; }
+.rz-queue-name { display: block; font-weight: var(--weight-ui-medium); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.rz-queue-item:hover .rz-queue-name { color: var(--accent-hover); }
+.rz-queue-detail { display: block; font-size: var(--size-small); color: var(--muted); }
+.rz-queue-count { flex: none; font-size: var(--size-tile-value); font-weight: var(--weight-ui-bold); color: var(--accent); }
+.rz-recent { margin: 0; padding: 0; list-style: none; }
+.rz-recent li { margin: 0 0 8px; font-size: var(--size-small); overflow-wrap: anywhere; }
+.rz-recent-when { color: var(--muted); }
+.rz-recent-cat { display: inline-block; padding: 0 6px; border: 1px solid var(--input-border); border-radius: var(--radius-badge); color: var(--muted); }
+.rz-recent-who { color: var(--muted); }
+.rz-staffhome-more { margin: 4px 0 0; }
+.rz-staffhome-none { margin: 0; color: var(--muted); }
+
+/* Maintenance task 14: sections of This page's links inside a disclosure (the module settings on the Settings pages). */
+.rz-navmore { flex: 1 1 100%; min-width: 0; }
+.rz-navmore-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+  padding: 6px 14px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-control);
+  font-family: var(--font-ui);
+  font-weight: var(--weight-ui-medium);
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+.rz-navmore-summary::-webkit-details-marker { display: none; }
+.rz-navmore-summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.rz-navmore[open] > .rz-navmore-summary::after { transform: translateY(2px) rotate(225deg); }
+.rz-navmore-summary:hover { border-color: var(--accent); }
+.rz-navmore-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+
 /* A desktop shows the navigation's contents with the Menu closed, where the browser can (::details-content). */
 @supports selector(::details-content) {
   @media (min-width: 901px) {
@@ -1194,6 +1284,8 @@ a.hotmotd { color: var(--accent); }
   .rz-settings-top { grid-template-columns: minmax(0, 1fr); }
   /* The staff shell (Maintenance task 13): the Menu, at the top, above the content. */
   .rz-staffside { flex: 1 1 100%; max-width: none; order: 0; }
+  /* Staff home (Maintenance task 14): Waiting for staff above Recent changes. */
+  .rz-staffhome-two { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Below --breakpoint-phone (600px): phone spacing and type, and the phone chrome (task 8). */
@@ -1472,6 +1564,9 @@ a.hotmotd { color: var(--accent); }
   .rz-pagenav { padding: 12px; }
   .rz-pagenav-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rz-pagenav .rz-navitem { width: 100%; }
+  .rz-navmore { grid-column: 1 / -1; }
+  .rz-navmore-summary { width: 100%; }
+  .rz-navmore-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* No More section when it holds nothing: staff pages have no MoTD or petition control. */
   .rz-staff .rz-more:has(.rz-more-links:empty) { display: none; }
 }

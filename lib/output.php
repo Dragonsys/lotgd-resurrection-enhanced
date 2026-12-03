@@ -814,18 +814,43 @@ function checknavs() {
 }
 
 /**
+ * Puts nav sections inside one disclosure (Maintenance task 14): a details element, closed, whose summary is $summary,
+ * so a long run of sections (the module settings links on the Settings pages) does not push the page down. It opens with
+ * no script, and every link inside it is still an ordinary nav, allowed and keyed as before. For the navs being built
+ * for this page: buildnavs() draws it and forgets it.
+ *
+ * @param list<string> $sections the sections' keys in $navbysection
+ */
+function resurrection_nav_disclose(array $sections, string $summary): void {
+	global $resurrection_nav_disclosures;
+	if (!is_array($resurrection_nav_disclosures)) $resurrection_nav_disclosures = array();
+	$resurrection_nav_disclosures[] = array('sections' => array_values($sections), 'summary' => $summary);
+}
+
+/**
  * Builds navs for display
  *
  * @return string Output formatted navs
  */
 function buildnavs(){
-	global $navbysection, $navschema, $session, $navnocollapse;
+	global $navbysection, $navschema, $session, $navnocollapse, $resurrection_nav_disclosures;
 	reset($navbysection);
 	$builtnavs="";
+	// Each disclosure opens before the first of its sections that has a link to show, and closes after the last.
+	$opens = array(); $closes = array();
+	foreach (is_array($resurrection_nav_disclosures) ? $resurrection_nav_disclosures : array() as $disclosure) {
+		$shown = array_values(array_filter(array_keys($navbysection), static fn ($section): bool =>
+			in_array((string)$section, array_map('strval', $disclosure['sections']), true) && count_viable_navs($section) > 0));
+		if ($shown === array()) continue;
+		$opens[(string)$shown[0]] = '<details class="rz-navmore"><summary class="rz-navmore-summary">'
+			. htmlspecialchars($disclosure['summary'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</summary><div class="rz-navmore-links">';
+		$closes[(string)$shown[count($shown) - 1]] = "</div></details>\n";
+	}
 	while (list($key,$val)=resurrection_array_next($navbysection)){
 		$tkey = $key;
 		$navbanner="";
 		if (count_viable_navs($key)>0){
+			$builtnavs .= $opens[(string)$tkey] ?? '';
 			// A section whose heading the page's frame does not show (the staff shell's "This page" links, Maintenance
 			// task 13: superusernav()'s "Navigation", whose two links the shell's own navigation took over).
 			if ($key>"" && empty($GLOBALS['resurrection_nav_nobanner'][$tkey])) {
@@ -888,9 +913,11 @@ function buildnavs(){
 				$builtnavs .= "{$navbanner}{$collapseheader}{$sublinks}{$collapsefooter}\n";
 				break;
 			}
+			$builtnavs .= $closes[(string)$tkey] ?? '';
 		}//end if
 	}//end while
 	$navbysection = array();
+	$resurrection_nav_disclosures = array();
 	return $builtnavs;
 }//end function
 

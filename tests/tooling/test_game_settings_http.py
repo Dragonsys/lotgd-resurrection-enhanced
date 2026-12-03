@@ -78,7 +78,12 @@ CHANGES = {
 CSP_CHOICES = {'enforce': 'Enforce (the default)', 'report-only': 'Report only', 'off': 'Off'}
 # A setting's row: its label, its badges, its help, its key, its control.
 ROW = re.compile(r'<div class="rz-set( rz-set-locked)?" id="rz-row-([A-Za-z0-9_]+)"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-\2">([^<]+)</label>'
-                 r'(.*?)<p class="rz-set-help" id="rz-help-\2">(.*?)</p><p class="rz-set-key"><code>\2</code></p></div><div class="rz-set-control">(.*?)</div></div>', re.S)
+                 r'(.*?)<p class="rz-set-help" id="rz-help-\2">(.*?)</p>(?:<p class="rz-set-refused" id="rz-refused-\2">[^<]*</p>)?<p class="rz-set-key"><code>\2</code></p></div>'
+                 r'<div class="rz-set-control">(.*?)</div></div>', re.S)
+# A setting a refused save was refused for (Maintenance task 14): its key and the line beside it.
+MARKED = re.compile(r'<div class="rz-set" id="rz-row-([A-Za-z0-9_]+)"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-\1">[^<]+</label>[^\n]*?'
+                    r' <span class="rz-set-attention rz-set-notsaved">Not saved</span><p class="rz-set-help" id="rz-help-\1">[^<]*</p>'
+                    r'<p class="rz-set-refused" id="rz-refused-\1">([^<]*)</p>')
 CHECK = re.compile(r'<li class="rz-settings-check rz-settings-check-(ok|attention)"><span class="rz-settings-check-word">(Passing|Needs attention)</span> '
                    r'<span class="rz-settings-check-text"><strong>([^<]+)\.</strong> (.*?) <a href="([^"]+)">([^<]+)</a></span></li>')
 ITEM = re.compile(r'<li class="rz-confirm-item"><h3>([^<]+) <code>([A-Za-z0-9_]+)</code></h3><p class="rz-confirm-change">From <span class="rz-confirm-old">(.*?)</span>'
@@ -420,7 +425,8 @@ class GameSettingsHttpTests(unittest.TestCase):
         if key == 'oldmail':
             total = int(self.query('SELECT COUNT(*) AS n FROM mail')[0]['n'])
             at_new, at_old = older('mail', 'sent', new), older('mail', 'sent', old)
-            return (f'At its next run that is {plural(at_new, "message", "messages")} of the {total:,} players have now'
+            # Maintenance task 14: "that is 0 of the 0 messages players have now" (it read "0 messages of the 0 players").
+            return (f'At its next run that is {at_new:,} of the {plural(total, "message", "messages")} players have now'
                     f' ({at_old:,} at the current setting).'), at_new - at_old
         comments, news = older('commentary', 'postdate', new), older('news', 'newsdate', new)
         comments_now, news_now = older('commentary', 'postdate', old), older('news', 'newsdate', old)
@@ -869,13 +875,12 @@ class GameSettingsHttpTests(unittest.TestCase):
         _, match = self.rows(body)[key]
         return text(match.group(4)).strip(), html.unescape(match.group(5)), match.group(6)
 
-    def unchanged(self, body, before, marker):
-        """Nothing changed: no setting row, no game log line, and the form shows the settings as they are stored (a yes or
-        no setting stored empty as No)."""
+    def unchanged(self, body, before, marker, sent):
+        """Nothing changed: no setting row and no game log line; and the refused form shows `sent`, the values the save
+        sent, the operator's other edits kept (Maintenance task 14; until then it showed the settings as they are stored,
+        a yes or no setting stored empty as No, and every other edit was lost)."""
         self.assertEqual((before, []), (self.stored(), self.logged(marker)))
-        form = self.values(body)
-        self.assertEqual({key: form[key] for key in before if key in form},
-                         {key: '0' if value == '' and self.kinds.get(key) == 'bool' else value for key, value in before.items() if key in form})
+        self.assertEqual(sent, self.values(body))
 
     def test_a_setting_with_no_row_shows_the_games_value_and_a_save_leaves_it_unstored(self):
         """TESTS 1: a setting with no stored row shows the default the game reads it with, not the smallest value its
@@ -1020,13 +1025,15 @@ class GameSettingsHttpTests(unittest.TestCase):
         for key, label in [('villagename', 'Name of the main village'), ('innname', 'Name of the inn')]:
             with self.subTest(setting=key, length=26):
                 before, marker, locations = self.stored(), self.log_marker(), self.snapshot()
+                sent = {**self.values(body), key: long}
                 hops = self.press(browser, body, SAVE, {key: long})
                 self.assertEqual((400, SAVE), (hops[-1][1], hops[-1][0]))
                 self.assertEqual([php_escape(f'Not saved: "{label}" can be at most 25 characters long, all a stored location holds, and "{long}" has 26. Nothing was changed.')],
                                  REFUSED.findall(hops[-1][3]))
-                self.unchanged(hops[-1][3], before, marker)
+                self.unchanged(hops[-1][3], before, marker, sent)
                 self.assertEqual(locations, self.snapshot())
-                body = hops[-1][3]
+                # The refused form keeps the long name: the next setting is tried from Settings drawn again.
+                body = self.reload(browser, hops[-1][3])
         village, inn = shown['villagename'], shown['innname']
         new_village, new_inn = long[:25], 'The Boar and Lantern Inn.'
         self.assertEqual(25, len(new_inn))
@@ -1066,10 +1073,11 @@ class GameSettingsHttpTests(unittest.TestCase):
                 self.assertTrue(self.row(body, key)[1].startswith(f'From {low} to {high} '), self.row(body, key)[1])
                 for value in ('0', str(high + 1), '-1'):
                     before, marker = self.stored(), self.log_marker()
+                    sent = {**self.values(body), key: value}
                     hops = self.press(browser, body, SAVE, {key: value})
                     self.assertEqual(400, hops[-1][1], value)
                     self.assertEqual([php_escape(f'Not saved: "{label}" must be a whole number from {low} to {high}.')], REFUSED.findall(hops[-1][3]))
-                    self.unchanged(hops[-1][3], before, marker)
+                    self.unchanged(hops[-1][3], before, marker, sent)
                     body = hops[-1][3]
                 for value in (str(low), str(high)):
                     marker = self.log_marker()
@@ -1122,7 +1130,10 @@ class GameSettingsHttpTests(unittest.TestCase):
         refused = hops[-1][3]
         self.assertEqual([php_escape('Not saved: "Smallest group" (5) must not be above "Largest group" (3). Nothing was changed.')], REFUSED.findall(refused))
         self.assertEqual({**shown, 'multibasemin': '5', 'turns': turns}, self.values(refused))
-        self.assertRegex(self.row(refused, 'multibasemin')[2], r'<input name="multibasemin" value="5" id="rz-set-multibasemin" aria-describedby="rz-help-multibasemin" data-rz-stored="2" ')
+        # Since Maintenance task 14 both settings of the pair are marked: Not saved, the line beside each, and the field
+        # invalid.
+        self.assertRegex(self.row(refused, 'multibasemin')[2], r'<input name="multibasemin" value="5" id="rz-set-multibasemin" aria-describedby="rz-help-multibasemin rz-refused-multibasemin" aria-invalid="true" data-rz-stored="2" ')
+        self.assertEqual(['multibasemin', 'multibasemax'], self.marked(refused))
         self.assertEqual((before, []), (self.stored(), self.logged(marker)))
         hops = self.press(browser, refused, SAVE, {'multibasemax': '6'})
         self.assertEqual(200, hops[-1][1])
@@ -1140,10 +1151,11 @@ class GameSettingsHttpTests(unittest.TestCase):
         for value in ('game.example.org', 'ftp://game.example.org/', 'https://game example.org/', 'https://game.example.org/?page=1', ''):
             with self.subTest(sent=value):
                 before, marker = self.stored(), self.log_marker()
+                sent = {**self.values(body), 'serverurl': value}
                 hops = self.press(browser, body, SAVE, {'serverurl': value})
                 self.assertEqual((400, SAVE), (hops[-1][1], hops[-1][0]))
                 self.assertEqual([line], REFUSED.findall(hops[-1][3]))
-                self.unchanged(hops[-1][3], before, marker)
+                self.unchanged(hops[-1][3], before, marker, sent)
                 body = hops[-1][3]
         marker = self.log_marker()
         hops = self.press(browser, body, SAVE, {'serverurl': 'https://play.example.org/game/'})
@@ -1151,6 +1163,109 @@ class GameSettingsHttpTests(unittest.TestCase):
         self.assertIn('Settings saved.', text(hops[-1][3]))
         self.assertEqual('https://play.example.org/game/', self.stored()['serverurl'])
         self.assertEqual([LOG.format(key='serverurl', old=SERVER_URL, new='https://play.example.org/game/')], self.logged(marker))
+
+
+    # Maintenance task 14 -------------------------------------------------------------------------------------------
+
+    def marked(self, body):
+        """The settings the refused form marks Not saved, in its order; each with the refusal's line beside it, its field
+        marked invalid and tied to that line, and the line the same as the one at the top of the form."""
+        found = MARKED.findall(body)
+        self.assertEqual(body.count('rz-set-notsaved'), len(found), 'a mark the pattern does not read')
+        top = REFUSED.findall(body)
+        for key, line in found:
+            self.assertEqual(top, [line], key)
+            control = self.row(body, key)[2]
+            self.assertIn(f' aria-describedby="rz-help-{key}', control)
+            self.assertRegex(control, rf' aria-describedby="[^"]*\brz-refused-{key}" aria-invalid="true"')
+        return [key for key, _ in found]
+
+    def test_a_refused_value_keeps_the_other_edits_and_marks_it(self):
+        """TESTS 6: a save with a value the game cannot take beside two ordinary edits is refused with one line, nothing
+        is stored or logged, and the form comes back with every value sent: the two edits kept and the refused setting
+        marked Not saved with the line beside it, its field invalid. Putting that value right and saving stores and logs
+        all three. At b23201b the form came back with the settings as stored, and the two edits were lost."""
+        self.settings({'mailsizelimit': '1024'})
+        browser, body = self.open_settings()
+        shown = self.values(body)
+        edits = {'motditems': str(int(shown['motditems']) + 1), 'turns': str(int(shown['turns']) + 1)}
+        before, marker = self.stored(), self.log_marker()
+        hops = self.press(browser, body, SAVE, {**edits, 'mailsizelimit': '0'})
+        self.assertEqual((400, SAVE), (hops[-1][1], hops[-1][0]))
+        refused = hops[-1][3]
+        line = php_escape('Not saved: "Longest player mail in bytes" must be a whole number from 1 to 65535.')
+        self.assertEqual([line], REFUSED.findall(refused))
+        self.unchanged(refused, before, marker, {**shown, **edits, 'mailsizelimit': '0'})
+        self.assertEqual(['mailsizelimit'], self.marked(refused))
+        self.assertEqual('Not saved', self.row(refused, 'mailsizelimit')[0])
+        for key in edits:
+            self.assertEqual('', self.row(refused, key)[0], key)
+            self.assertNotIn('aria-invalid', self.row(refused, key)[2], key)
+        # Put right, and saved: the two edits and the corrected value, each logged once.
+        hops = self.press(browser, refused, SAVE, {'mailsizelimit': '2048'})
+        self.assertEqual((200, SAVE), (hops[-1][1], hops[-1][0]))
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual({**before, **edits, 'mailsizelimit': '2048'}, self.stored())
+        self.assertEqual(sorted([LOG.format(key=key, old=before[key], new=value) for key, value in edits.items()]
+                                + [LOG.format(key='mailsizelimit', old='1024', new='2048')]), sorted(self.logged(marker)))
+        self.assertEqual([], self.marked(hops[-1][3]))
+
+    def test_the_mail_confirmation_sentence_reads_correctly(self):
+        """TESTS 7: the confirmation of a shorter mail age says how many of the messages players have now daily
+        maintenance deletes at its next run: "that is N of the M messages players have now (K at the current setting)",
+        "message" for one. At b23201b it read "that is N messages of the M players have now"."""
+        tag = f'gs-sentence-{os.getpid()}'
+        self.settings({'oldmail': '30'})
+        self.batch([("INSERT INTO mail (msgfrom,msgto,subject,body,sent,seen,originator) VALUES ('0',0,?,'',DATE_SUB(NOW(),INTERVAL ? DAY),0,0)", [tag, days])
+                    for days in (40, 20, 20)])
+        self.addCleanup(self.batch, [('DELETE FROM mail WHERE subject=?', [tag])])
+        browser, body = self.open_settings()
+        hops = self.press(browser, body, SAVE, {'oldmail': '10'})
+        items, _ = self.confirmation(hops[-1][3])
+        self.assertEqual([('Delete player mail older than this many days', 'oldmail', '30', '10')], [item[:4] for item in items])
+        total = int(self.query('SELECT COUNT(*) AS n FROM mail')[0]['n'])
+        at_new = int(self.query('SELECT COUNT(*) AS n FROM mail WHERE sent<DATE_SUB(NOW(),INTERVAL 10 DAY)')[0]['n'])
+        at_old = int(self.query('SELECT COUNT(*) AS n FROM mail WHERE sent<DATE_SUB(NOW(),INTERVAL 30 DAY)')[0]['n'])
+        self.assertGreaterEqual((total, at_new, at_old), (3, 3, 1))
+        sentence = f'At its next run that is {at_new:,} of the {total:,} messages players have now ({at_old:,} at the current setting).'
+        self.assertIn(sentence, items[0][4])
+        self.assertFalse([line for line in items[0][4] if ' messages of the ' in line], items[0][4])
+
+    def test_module_settings_are_one_closed_disclosure(self):
+        """TESTS 8: on Settings, the modules' settings links in This page are in one disclosure, "Module settings (N)", a
+        details element closed by default that a browser opens with no script, after the page's own links; N is the
+        number of links in it; every link in it opens that module's settings, in the shell under Settings. At b23201b
+        the links were listed open, a heading a category, above the settings."""
+        browser, body = self.open_settings()
+        nav = body[body.index('<nav class="rz-pagenav"'):]
+        nav = nav[:nav.index('</nav>')]
+        disclosures = re.findall(r'<details class="rz-navmore"(?P<attributes>[^>]*)><summary class="rz-navmore-summary">([^<]*)</summary>'
+                                 r'<div class="rz-navmore-links">(.*?)</div></details>', nav, re.S)
+        self.assertEqual(1, len(disclosures), nav[:1500])
+        attributes, summary, inside = disclosures[0]
+        self.assertEqual('', attributes, 'closed by default, with nothing a script needs')
+        links = [html.unescape(href) for href in re.findall(r'<a href="([^"]+)"', inside)]
+        self.assertGreater(len(links), 1)
+        self.assertEqual(f'Module settings ({len(links)})', summary)
+        self.assertTrue(all(href.startswith('configuration.php?op=modulesettings&module=') for href in links), links)
+        # Every modules' settings link in This page is inside it, and the page's own links come first.
+        everywhere = [html.unescape(href) for href in re.findall(r'<a href="([^"]+)"', nav)]
+        self.assertEqual(links, [href for href in everywhere if 'op=modulesettings' in href])
+        own = [re.sub(r'[?&]c=[0-9A-Za-z-]+', '', href) for href in everywhere[:3]]
+        self.assertEqual(['configuration.php', 'configuration.php?op=webcron', 'configuration.php?op=accountmail'], own)
+        self.assertLess(nav.index('op=accountmail'), nav.index('<details class="rz-navmore"'))
+        # Each link opens its module's settings in the shell, Settings marked: pressed from Settings, drawn again each time.
+        for module in [re.search(r'module=([A-Za-z0-9_]+)', href).group(1) for href in links]:
+            with self.subTest(module=module):
+                hops = self.follow(browser, self.link(body, f'configuration.php?op=modulesettings&module={module}&'))
+                self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
+                page = hops[-1][3]
+                self.assertEqual(f'configuration.php?op=modulesettings&module={module}', re.sub(r'&c=[0-9A-Za-z-]+', '', hops[-1][0]))
+                self.assertEqual(['rz-page rz-staff'], re.findall(r'<body class="([^"]*)">', page))
+                self.assertRegex(page, r'<a href="configuration\.php\?c=[0-9A-Za-z-]+"[^>]*aria-current="page"')
+                self.assertIn(f'configuration.php?op=modulesettings&amp;module={module}&amp;save=1', page)
+                # Back to Settings for the next link, as the staff member would go.
+                body = self.reload(browser, page)
 
 
 if __name__ == '__main__':

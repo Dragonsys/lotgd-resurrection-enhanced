@@ -336,7 +336,9 @@ changed: one you did not touch keeps its stored value, even one another staff me
 open. A stored value the page could not save, such as a choice that is not one of the options, is shown as it is and
 marked, and is kept until you change it. A change the game cannot take (a number outside its range, a smallest value
 above its largest, a village or inn name longer than 25 characters, a game address it cannot build links from) is
-refused with one line that says why, and nothing is saved. Check these:
+refused with one line that says why, and nothing is saved: the page comes back with every value you sent, the refused
+setting marked "Not saved" with that line beside it, so you put it right and save again without losing your other
+changes. The modules' settings are under **Module settings** in This page, closed until you open it. Check these:
 
 - **Game address** (`serverurl`, under Server and mail): the game's own address with `https://` and a trailing
   slash, for example `https://game.example.org/`. The install stores the address of the request it ran in
@@ -427,6 +429,12 @@ permanent bans are kept.
 
 Daily maintenance also runs the update check, at most once a day, while **Check for updates** is on (section 9, "The
 update check"). It is the only thing that runs it: no page a player or a staff member opens ever does.
+
+Staff home's **Daily maintenance** tile (Edit Game Configurations) says when maintenance last ran and how (the
+scheduler, `cron.php`, or web maintenance, `webcron.php`), with its result. It says **Needs attention** when it has
+never run, when its last run failed, or when the last run is more than a game day and an hour old ("Late"): a
+schedule every 15 minutes, or even hourly, never gets there, so "Late" means a game day's maintenance can have been
+missed. It links the Web maintenance page.
 
 ### With a scheduler that runs PHP (best)
 
@@ -521,7 +529,10 @@ Make these checks once the game is installed, and after every upgrade:
    `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` are there. With `csp_mode` at `report-only` the
    first is `Content-Security-Policy-Report-Only`.
 4. The day after: the Web maintenance page shows a maintenance run in its status line (section 7), and the setup
-   checklist at the top of Settings says "Passing" for "Daily maintenance ran recently".
+   checklist at the top of Settings says "Passing" for "Daily maintenance ran recently". Staff home shows the same at
+   a glance: its health tiles (daily maintenance, account mail, the update check and sign-ups) each give their state
+   in words and link the page where it is fixed; what waits for staff (petitions, bans ending this week, today's
+   comments); and the game log's last ten lines. Each part shows only to staff whose flags open its page.
 5. Sign in as the administrator, and create a player account in a private window, to see the game play.
 
 ## 9. Upgrade

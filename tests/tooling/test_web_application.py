@@ -1796,7 +1796,9 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                     self.assertEqual(400,status,result[:1500]); self.assertEqual(before,settings())
                     self.assertEqual(['Not saved: &quot;Sign players out after this many idle seconds&quot; must be a whole number from 300 to 86400.'],
                                      re.findall(r'<p class="rz-setting-refused" role="alert">([^<]*)</p>',result))
-                    self.assertIn('name="LOGINTIMEOUT" value="900"',result)
+                    # Maintenance task 14: the form shows the value sent, so the operator's other edits are kept; the
+                    # settings stay as they were (above).
+                    self.assertIn(f'name="LOGINTIMEOUT" value="{value}"',result)
             # The ends of the range save.
             for value in ['300','86400','900']:
                 with self.subTest(saved=value):
