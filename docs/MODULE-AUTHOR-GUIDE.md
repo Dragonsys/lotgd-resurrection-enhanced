@@ -10,7 +10,7 @@ asks of a module, with the helper to use.
 Words in `code font` are functions, hooks, classes, constants, settings or files exactly as the code names them
 (`tests/tooling/test_module_author_guide.py` checks that each one exists). `mymodule` stands for your module's name.
 
-**Only the 24 bundled modules install.** The module manager installs a module only if it is in
+**Only the 24 bundled modules install.** The Modules page installs a module only if it is in
 `resurrection_bundled_modules()` (`resurrection_module_bundled()`); any other installed module may only be deactivated.
 A module you write runs on a Resurrection server only after it is admitted into a release (section 9). Resurrection was
 finished at 1.0.0, and `1.1.0` adds only the tasks Jim Lunsford names, so it admits no new module
@@ -79,7 +79,7 @@ The `header-graveyard` hook fires as it did in 1.1.2 (where `page_header()` call
 ### What a module no longer gets
 
 - **No install or upgrade on load.** 1.1.2's `injectmodule()` reinstalled a module whenever its file's date changed.
-  Now loading a module never installs or upgrades it: that happens only through the module manager, the upgrade
+  Now loading a module never installs or upgrades it: that happens only through the Modules page, the upgrade
   command or `setup.php` (section 8).
 - **Module settings are checked by their declared types.** Settings and preferences are declared in
   `_getmoduleinfo()` as in 1.1.2, and `SettingDescriptor::declare()` reads them. A saved value must fit its type
@@ -92,7 +92,7 @@ The `header-graveyard` hook fires as it did in 1.1.2 (where `page_header()` call
 - **The email address is not saved from the session.** Since Phase 6 task 13c `saveuser()` never writes
   `emailaddress`, `emailverified` or `emailvalidation`: a module that sets `$session['user']['emailaddress']` changes
   nothing in the database. A player changes the address in Preferences (with the current password, and while account
-  mail is on only through a link mailed to the new address); an administrator in the user editor.
+  mail is on only through a link mailed to the new address); an administrator on the Accounts page.
 
 ### Every hook that fires
 
@@ -158,6 +158,55 @@ classes the stylesheet styles, never inline style: no `style` attribute, no `<st
 A label-and-field table that should stack on a phone (each label above its field) takes `.rz-stack`.
 `tests/unit/PresentationTest.php` lists every key.
 
+### A staff page of your own: the staff shell
+
+Since maintenance task 13 every page only staff can open renders in the staff shell (`lib/staff_shell.php`; the design
+is in `docs/UI-DESIGN-SPEC.md`, "Staff screens"): the game's header with a Staff mark and the Mail control, a side
+navigation in place of the nav column (Staff home; Players, World, Game and Records; Back to the game), the page's own
+links under "This page" above its content, no character panel, and the game's own footer. 1.1.2's Grotto is gone: its
+links are that navigation, on every staff page. A module's admin page gets the shell as the game's own staff pages do:
+
+- **Call `superusernav()`** (`require_once "lib/superusernav.php";`) after `page_header()` and before the page's own
+  `addnav()` links. For a signed-in account with a staff flag that gives the Grotto (any flag but debug output,
+  infinite days, view source and never expire), that call puts the page in the shell, and the page's own links go under
+  "This page" with their keys and headings. For anyone else, such as a player your module lets open its editor, the
+  page keeps the player frame and the link `superusernav()` always gave such an account, Return to the Mundane.
+- **List the page in the navigation** by adding its link in the `superuser` hook under the "Module Configurations"
+  heading, as in 1.1.2. The shell runs the hook once a page and shows each link it adds under World, "Module editors",
+  with the key the Grotto gave it, marked as the current entry on any page of the module it names. Name the link as
+  the page's title (the text you give `page_header()`), so the entry and the page match, as Dag's Bounty Lists and the
+  Drink Editor do. Put `admin=true` in its address when the page must open while the module is inactive (`runmodule.php`
+  then runs it). What the hook prints shows only on Staff home.
+- **Check the account's flag on the page itself**, with `check_su_access()` or your own check, as before. The shell
+  only chooses which entries to show; it guards no page.
+- **Print no frame of your own and no Return link.** Staff home (`superuser.php`) and Back to the game (`village.php`)
+  are in the shell on every staff page, at the addresses `superusernav()` gave. The `grottonav` and `mundanenav` hooks
+  still run: a module that handles the `mundanenav` hook replaces Back to the game, as it replaced Return to the
+  Mundane; one that handles the `grottonav` hook adds its own link, which goes under "This page", and Staff home stays.
+- Popups (`popup_header()`) never use the shell.
+
+```php
+<?php
+function mymodule_dohook($hookname, $args){
+	if ($hookname == "superuser") {
+		addnav("Module Configurations");
+		addnav("Lantern Editor", "runmodule.php?module=mymodule&op=editor&admin=true");
+	}
+	return $args;
+}
+
+function mymodule_run(){
+	check_su_access(SU_EDIT_CONFIG);
+	page_header("Lantern Editor");
+	require_once("lib/superusernav.php");
+	superusernav();
+	addnav("Lanterns");
+	addnav("Add a lantern", "runmodule.php?module=mymodule&op=editor&sub=add&admin=true");
+	output("`2The lanterns of the village.`n");
+	page_footer();
+}
+```
+
 ## 4. The Content Security Policy
 
 Every page is sent with this policy (`SecurityHeaders::POLICY`):
@@ -198,7 +247,7 @@ data attributes on your markup. Put the file under `assets/` in its own folder (
 folder its own license file: `assets/LICENSE` covers only the game's art (`assets/scenes/`, `assets/portraits/`,
 `assets/icons/`).
 
-**`csp_mode` is the host's call.** The `csp_mode` setting (Game Settings, "Content Security Policy") is `enforce` by
+**`csp_mode` is the host's call.** The `csp_mode` setting (Settings, "Content Security Policy") is `enforce` by
 default. `report-only` sends the same policy as `Content-Security-Policy-Report-Only`: the browser blocks nothing and
 writes each violation to its own console (the policy names no report address, so nothing is sent anywhere). `off`
 sends no policy. A host may use report-only for a while to see what a module breaks. A module must work under
@@ -284,8 +333,8 @@ would need a reason of its own. Their ways out show the order at work:
   hook names. Each goes through `resurrection_inn_refuse()`, whose title is the inn's name.
 - Dag's bounty office: Dag's table. Crazy Audrey: the village. The outhouse: the forest.
 - For the dead, each of those passes `null`: the Shades.
-- The staff editors a module adds (Dag's bounty lists, the drink editor): their own list, dead or alive, as the Grotto's
-  pages are.
+- The staff editors a module adds (Dag's bounty lists, the drink editor): their own list, dead or alive, as the game's
+  own staff pages are.
 
 The **scope** names the action (your module's name, or `mymodule-buy`). The **context** binds the token to the state
 it was shown for: the account and what the form does, such as the player's id and the step. Never put `authversion` or
@@ -331,8 +380,8 @@ function mymodule_run(){
 
 `page_footer()` ends the request, so the GET branch stops there. Read request values through `\Resurrection\Http\Input`
 (`Input::choice()`, `Input::integer()`, `Input::string()`, `Input::boolean()`) and answer 400 to a value it refuses.
-Settings and preferences saved from the module manager and the user editor are already POSTs with CSRF and an action
-token; a module needs none of this for them.
+Settings and preferences saved from the Settings page (its module settings) and the Accounts page are already POSTs
+with CSRF and an action token; a module needs none of this for them.
 
 Every `Resurrection\` class under `src/` loads itself: every page and command requires `src/autoload.php` first, so a
 module needs no `require` for `\Resurrection\Http\Input` or any other of them. A module that catches a failure and
@@ -343,7 +392,7 @@ names the page, the class and the file and line, never the message, which can ca
 ## 6. Secrets on a page
 
 1.1.2 keeps each signed-in player's last page in the database (`accounts_output`): `badnav.php` shows it again, and the
-user editor shows it to administrators. Two rules keep secrets out of that copy:
+Accounts page shows it to administrators. Two rules keep secrets out of that copy:
 
 - **Form tokens are handled for you.** `KeptPage::keep()` replaces the CSRF token and every action token in the kept
   copy with a marker, and `KeptPage::replay()` fills the markers from the session that shows the page again. Use the

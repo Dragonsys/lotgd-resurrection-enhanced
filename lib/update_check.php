@@ -16,10 +16,10 @@ use Resurrection\Version;
  * Settings, and it is a notice only: the game never downloads or installs anything). Once a day, daily maintenance
  * (resurrection_maintenance_run(), so cron.php and webcron.php) asks the project's GitHub releases for the latest full
  * release (src/Update/ReleaseClient.php) and keeps the answer; staff who can edit the game's settings (SU_EDIT_CONFIG, or
- * a megauser) see "Resurrection X.Y.Z is available." at the top of the Grotto and of Game Settings when it is newer than
- * the running version, with links to its release page and to the host guide's upgrade section at its tag. Upgrading
- * stays the host's own manual path (the host guide, section 9). No page ever connects anywhere: a page only reads what
- * the last check stored.
+ * a megauser) see "Resurrection X.Y.Z is available." at the top of Staff home (1.1.2's Grotto) and of Settings when it is
+ * newer than the running version, with links to its release page and to the host guide's upgrade section at its tag.
+ * Upgrading stays the host's own manual path (the host guide, section 9). No page ever connects anywhere: a page only
+ * reads what the last check stored.
  *
  * Two settings rows: update_check ('1' on, the default the fresh install and upgrades/0007-update-check.php store; '0'
  * off), and update_check_last, which only a check writes: JSON with the check's time (UTC), its result ('ok' or
@@ -147,7 +147,7 @@ function resurrection_update_notice_html(): string {
     require_once __DIR__ . '/source_link.php';
     $h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     if (!resurrection_update_check_enabled()) {
-        return '<div class="rz-update-notice" role="status"><p>The update check is off: this server does not ask for new releases. Game Settings can turn it on (Check for new releases once a day, under Server and mail).</p></div>';
+        return '<div class="rz-update-notice" role="status"><p>The update check is off: this server does not ask for new releases. The Settings page can turn it on (Check for new releases once a day, under Server and mail).</p></div>';
     }
     $newer = resurrection_update_check_newer();
     if ($newer === null) return '';
@@ -158,7 +158,7 @@ function resurrection_update_notice_html(): string {
         . $h($guide) . '">How to upgrade (the host guide, section 9, at ' . $h($newer['version']) . ')</a></p></div>';
 }
 
-/** The Grotto's notice (superuser.php), at the top of the page, for the staff who may see it. */
+/** Staff home's notice (superuser.php, 1.1.2's Grotto), at the top of the page, for the staff who may see it. */
 function resurrection_update_notice_output(): void {
     if (!resurrection_update_check_viewer()) return;
     $html = resurrection_update_notice_html();

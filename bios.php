@@ -17,14 +17,15 @@ try {
 	if ($userid > RESURRECTION_ADMIN_MAX_ID || ($op !== '' && $userid === 0)) throw new InvalidArgumentException('Invalid account.');
 } catch (InvalidArgumentException $error) {
 	// In the game's frame with the way back to the bios (Phase 6 task 27, no dead ends).
-	resurrection_refuse_page(400, 'Invalid bio request.', 'User Bios', 'Invalid bio request.', ['Return to the bios', 'bios.php']);
+	resurrection_refuse_page(400, 'Invalid bio request.', 'Bios', 'Invalid bio request.', ['Return to the bios', 'bios.php']);
 }
 // 1.1.2 blocked and unblocked on these GET links, mailing before an unchecked UPDATE. Only the protected
 // POST forms below act; the notice and the account write now commit together.
 if ($op != "") resurrection_bio_moderate($op, $userid);
 $sql = "SELECT name,acctid,bio,biotime FROM " . db_prefix("accounts") . " WHERE biotime<'9999-12-31' AND bio>'' ORDER BY biotime DESC LIMIT 100";
 $result = db_query($sql);
-page_header("User Bios");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Bios");
 $block = translate_inline("Block");
 output("`b`&Player Bios:`0`b`n");
 $number=db_num_rows($result);

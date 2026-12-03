@@ -14,7 +14,8 @@ tlschema("donation");
 
 // Maintenance task 6: the staff's points page names contributor points, as the Hunter's Lodge does (maintenance task 5);
 // 1.1.2 called it "Donator's Page" and its form "Add Donation Points". How points work is unchanged.
-page_header("Contributor Points");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Contributor points");
 require_once("lib/superusernav.php");
 superusernav();
 

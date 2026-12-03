@@ -49,7 +49,8 @@ function resurrection_untranslated_save(string $scope, string $language, string 
 }
 
 if (!is_string($op) && $op !== false) { http_response_code(400); exit('Invalid request.'); }
-page_header("Untranslated Texts");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Untranslated texts");
 
 if ($op == "list") {
 	$mode = resurrection_tool_text($_GET, 'mode', 10);

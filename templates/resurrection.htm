@@ -6,14 +6,14 @@
 <link rel="stylesheet" href="assets/ui/resurrection.css">
 {headscript}{script}
 </head>
-<body class="rz-page">
+<body class="rz-page{bodyclass}">
 <a class="rz-skip" href="#rz-content">Skip to content</a>
 <header class="rz-header">
  <div class="rz-header-inner">
   <div class="rz-wordmark">
    <span class="rz-wordmark-title">Legend of the Green Dragon</span>
    <span class="rz-wordmark-sub">Resurrection</span>
-  </div>
+  </div>{staffmark}
   <div class="rz-header-portrait">{portrait}</div>
   <div class="rz-header-actions">{mail}{motd}{petition}</div>
   <div class="rz-header-staff">{petitiondisplay}</div>
@@ -26,7 +26,7 @@
   {navstart}{navad}{nav}{navend}
   <main class="rz-main" id="rz-content">
    <h1 class="rz-title">{title}</h1>
-   <div class="rz-card rz-content">{scene}{verticalad}{bodyad}
+   {pagenav}<div class="rz-card rz-content">{scene}{verticalad}{bodyad}
 <!--!footer-->
    </div>
   </main>
@@ -102,6 +102,13 @@
 <!--!navitem--><a href="{link}" {accesskey} class="rz-navitem nav" {popup}><span class="rz-key" aria-hidden="true">{key}</span><span class="rz-navlabel">{text}</span></a>
 <!--!navstart--><nav class="rz-nav" id="rz-nav" aria-label="Navigation"><div class="rz-card rz-nav-panel">
 <!--!navend--></div></nav>
+<!--!staffmark--><span class="rz-staffmark">{text}</span>
+<!--!staffnavstart--><div class="rz-staffside"><details class="rz-staffmenu"><summary class="rz-staffmenu-toggle"><span class="rz-staffmenu-label">{menu}</span></summary><nav class="rz-staffnav" id="rz-staffnav" aria-label="{label}">
+<!--!staffnavend--></nav></details></div>
+<!--!staffnavhead--><h2 class="rz-staffnav-head">{title}</h2>
+<!--!staffnavsub--><h3 class="rz-staffnav-sub">{title}</h3>
+<!--!staffback--><div class="rz-staffnav-back">{item}</div>
+<!--!pagenav--><nav class="rz-pagenav" aria-labelledby="rz-pagenav-head"><h2 class="rz-pagenav-head" id="rz-pagenav-head">{title}</h2><div class="rz-pagenav-links">{navs}</div></nav>
 <!--!petitioncount--><div class="rz-petitioncount">{petitioncount}</div>
 <!--!scene--><div class="rz-scene"><img class="rz-scene-img" src="{src}" alt="{alt}" width="{width}" height="{height}"></div>
 <!--!portrait--><div class="rz-card rz-portrait"><img class="rz-portrait-img" src="{src}" alt="{alt}" width="{width}" height="{height}"><div class="rz-portrait-text"><span class="rz-portrait-name">{name}</span><span class="rz-portrait-race">{race}</span></div></div>

@@ -8,7 +8,7 @@ The 24 modules bundled with LoGD 1.1.2, and no others.
 
 - All 24 are certified: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together ([`BUNDLED-MODULE-CERTIFICATION.md`](BUNDLED-MODULE-CERTIFICATION.md), 24 PASS, Phase 3).
 - A fresh install activates the 23 that 1.1.2's installer recommended. `game_fivesix`, the one bundled module not on that list, is installed and inactive; `--modules=none` installs all 24 inactive ([`PHASE4-TASK1B-FRESH-INSTALL-20261029.md`](PHASE4-TASK1B-FRESH-INSTALL-20261029.md)).
-- Only bundled modules install: the module manager installs a module only if it is in `resurrection_bundled_modules()`, and any other installed module may only be deactivated. Every module manager operation is a POST with CSRF and a one-use intent, and dependencies and activation are enforced ([`MODULE-MANAGER-AUTHORITY-20261017.md`](MODULE-MANAGER-AUTHORITY-20261017.md)).
+- Only bundled modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, and any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced ([`MODULE-MANAGER-AUTHORITY-20261017.md`](MODULE-MANAGER-AUTHORITY-20261017.md)).
 - Module code is trusted PHP: it runs with the game's full rights over the database and the server. The certification covers these 24 only.
 
 ## No other module is admitted

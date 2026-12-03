@@ -50,12 +50,15 @@ PART_KEYS = {
     'battlelog': {'label', 'intro', 'rounds'}, 'battleintro': {'lines'}, 'battlerounds': {'rounds'},
     'battleround': {'lines'}, 'battleline': {'text'}, 'battleresult': {'kind', 'title', 'lines'},
     'battleafter': {'lines'},
+    # The staff shell (Maintenance task 13): resurrection_staff_shell_part() in lib/staff_shell.php.
+    'staffmark': {'text'}, 'staffnavstart': {'menu', 'label'}, 'staffnavend': set(), 'staffnavhead': {'title'},
+    'staffnavsub': {'title'}, 'staffback': {'item'}, 'pagenav': {'title', 'navs'},
 }
 # The tags page_header(), page_footer(), popup_header() and popup_footer() fill in the frame parts, and the four ad
 # slots modules fill through the footer hooks (1.1.2's {headerad}, {navad}, {verticalad}, {bodyad}).
 FRAME_TAGS = {'title', 'headscript', 'script', 'nav', 'stats', 'petition', 'petitiondisplay', 'motd', 'mail', 'paypal',
               'source', 'version', 'pagegen', 'copyright', 'credits', 'newday', 'scene', 'portrait', 'navstart', 'navend',
-              'phonehead', 'tabbar'}
+              'phonehead', 'tabbar', 'bodyclass', 'staffmark', 'pagenav'}
 AD_SLOTS = {'headerad', 'navad', 'verticalad', 'bodyad'}
 # page_footer() fills these in the footer part only; popup_footer() fills only {copyright}, in popupfoot.
 FOOTER_ONLY = {'copyright', 'version', 'pagegen', 'credits', 'newday'}
@@ -93,6 +96,9 @@ def parts_the_code_uses(sources):
         for part in re.findall(r'''\$template\[\s*["']([A-Za-z0-9_]+)["']\s*\]''', text):
             used.setdefault(part, set()).add(name)
         for part in re.findall(r'''['"]template-([A-Za-z0-9_]+)['"]''', text):
+            used.setdefault(part, set()).add(name)
+        # The staff shell's parts, through its helper (Maintenance task 13), which falls back to the safe frame's.
+        for part in re.findall(r'''resurrection_staff_shell_part\(\s*["']([A-Za-z0-9_]+)["']''', text):
             used.setdefault(part, set()).add(name)
     return {part: sorted(files) for part, files in used.items()}
 
@@ -330,7 +336,8 @@ class TemplateTests(unittest.TestCase):
         # template has them, checked above.)
         self.assertNotIn('isset($template', function)
         self.assertIn('if (resurrection_page_kind() === \\Resurrection\\Ui\\Art::OPERATOR) return "";', function)
-        self.assertIn('$footer=str_replace("{tabbar}",resurrection_tabbar_html($navcolumn[0] !== ""),$footer);', pageparts)
+        # Nor on a staff page, in the staff shell (Maintenance task 13): its Menu is at the top of the page.
+        self.assertIn('$footer=str_replace("{tabbar}",$shell ? "" : resurrection_tabbar_html($navcolumn[0] !== ""),$footer);', pageparts)
         self.assertEqual(1, self.parts['navstart'].count('id="rz-nav"'))
         self.assertEqual(1, footer.count('<aside class="rz-character" id="rz-character"'))
         self.assertEqual(1, footer.count('<section class="rz-more" id="rz-more" aria-label="More">'))
@@ -410,6 +417,62 @@ class TemplateTests(unittest.TestCase):
             self.assertIn(value, tile)
         self.assertIn('.rz-navitem .rz-key { display: none; }', phone)
         self.assertIn('.rz-content table { display: block; max-width: 100%; overflow-x: auto; }', phone)
+
+    def test_the_staff_shell_menu_and_phone_width(self):
+        """Maintenance task 13, TESTS 8: the markup and the stylesheet rules the staff shell's phone layout rests on. The
+        side navigation is a details element whose summary is the Menu, so it opens with no script, with the labelled
+        navigation inside it; the page's own links are a "This page" navigation, labelled by its heading, above the
+        content; the header has the Staff mark and the body its class; no part of the shell has a script, an event
+        handler or a style attribute, and the safe frame has the same parts. The Menu is a full tap target; on a desktop
+        the navigation shows with the Menu closed where the browser can (::details-content), and the Menu stays as the
+        way in where it cannot; below 900px the Menu is at the top, full width; below 600px the open Menu's entries are
+        tiles and the This page links two columns that shrink to fit; no rule of the shell sets a width that could be
+        wider than the screen. The pages themselves, at 390 x 844 with scripts off (none wider than the screen, the Menu
+        opening and its entries working), are checked in a browser by tests/browser/staff_shell.py: CI runs no browser,
+        so that is a local check, its result in docs/MAINT13-20261202.md."""
+        p = self.parts
+        self.assertEqual('<div class="rz-staffside"><details class="rz-staffmenu"><summary class="rz-staffmenu-toggle">'
+                         '<span class="rz-staffmenu-label">{menu}</span></summary><nav class="rz-staffnav" id="rz-staffnav" aria-label="{label}">\n',
+                         p['staffnavstart'])
+        self.assertEqual('</nav></details></div>\n', p['staffnavend'])
+        self.assertEqual('<h2 class="rz-staffnav-head">{title}</h2>\n', p['staffnavhead'])
+        self.assertEqual('<h3 class="rz-staffnav-sub">{title}</h3>\n', p['staffnavsub'])
+        self.assertEqual('<div class="rz-staffnav-back">{item}</div>\n', p['staffback'])
+        self.assertEqual('<span class="rz-staffmark">{text}</span>\n', p['staffmark'])
+        self.assertEqual('<nav class="rz-pagenav" aria-labelledby="rz-pagenav-head"><h2 class="rz-pagenav-head" id="rz-pagenav-head">{title}</h2>'
+                         '<div class="rz-pagenav-links">{navs}</div></nav>\n', p['pagenav'])
+        header = p['header']
+        self.assertIn('<body class="rz-page{bodyclass}">\n<a class="rz-skip" href="#rz-content">Skip to content</a>\n', header)
+        self.assertIn('<span class="rz-wordmark-sub">Resurrection</span>\n  </div>{staffmark}\n  <div class="rz-header-portrait">', header)
+        self.assertIn('<main class="rz-main" id="rz-content">\n   <h1 class="rz-title">{title}</h1>\n   {pagenav}<div class="rz-card rz-content">', header)
+        # The side navigation goes where the game's navigation goes: page_footer() fills {navstart} and {navend} with it.
+        self.assertIn('{navstart}{navad}{nav}{navend}', header)
+        frame_source = (ROOT / 'src' / 'Ui' / 'SafeFrame.php').read_text()
+        frame = parts(re.search(r"private const string TEMPLATE = <<<'HTML'\n(.*?)\nHTML;\n", frame_source, re.S).group(1))
+        for name in ('staffmark', 'staffnavstart', 'staffnavend', 'staffnavhead', 'staffnavsub', 'staffback', 'pagenav'):
+            self.assertNotRegex(p[name], r'<script|\son[a-z]+=|style=', name)
+            self.assertEqual(p[name], frame[name], name)
+        css = (ROOT / 'assets' / 'ui' / 'resurrection.css').read_text()
+        toggle = re.search(r'\n\.rz-staffmenu-toggle \{([^}]*)\}', css).group(1)
+        for value in ('display: flex;', 'min-height: var(--touch-target);', 'cursor: pointer;', 'list-style: none;'):
+            self.assertIn(value, toggle)
+        self.assertIn('\n.rz-staffmenu-toggle::-webkit-details-marker { display: none; }\n', css)
+        self.assertIn('\n@supports selector(::details-content) {\n  @media (min-width: 901px) {\n    .rz-staffmenu-toggle { display: none; }\n'
+                      '    .rz-staffmenu::details-content { display: block; content-visibility: visible; }\n  }\n}\n', css)
+        self.assertIn('\n.rz-staffside { flex: 1 1 var(--width-nav-min); max-width: var(--width-nav-max); min-width: 0; }\n', css)
+        stack, phone = media_block(css, '900px'), media_block(css, '600px')
+        self.assertIn('\n  .rz-staffside { flex: 1 1 100%; max-width: none; order: 0; }\n', stack)
+        for rule in ('.rz-staffnav .rz-navitem { min-height: var(--nav-tile-height); background: none; border: 0; }',
+                     '.rz-pagenav-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }',
+                     '.rz-pagenav .rz-navitem { width: 100%; }'):
+            self.assertIn('\n  ' + rule + '\n', phone)
+        self.assertIn('\n.rz-pagenav .rz-navitem { width: auto; max-width: 100%;', css)
+        # No rule of the shell sets a width of its own in pixels beyond the chevron's 8px.
+        shell = re.findall(r'(?m)^ *([^{}\n]*\.rz-(?:staff|pagenav)[^{}\n]*)\{([^}]*)\}', css)
+        self.assertGreater(len(shell), 20)
+        for selector, block in shell:
+            for width in re.findall(r'(?<![-a-z])(?:min-|max-)?width:\s*([0-9.]+px)', block):
+                self.assertEqual('8px', width, selector)
 
     def test_page_and_popup_heads(self):
         for part in ('header', 'popuphead'):

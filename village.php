@@ -231,10 +231,10 @@ if (!file_exists("lodge.php")) {
 tlschema('nav');
 addnav("Superuser");
 if ($session['user']['superuser'] & SU_EDIT_COMMENTS){
-	addnav(",?Comment Moderation","moderate.php");
+	addnav(",?Moderation","moderate.php");
 }
 if ($session['user']['superuser']&~SU_DOESNT_GIVE_GROTTO){
-  addnav("X?`bSuperuser Grotto`b","superuser.php");
+  addnav("X?`bStaff home`b","superuser.php");
 }
 if ($session['user']['superuser'] & SU_INFINITE_DAYS){
   addnav("/?New Day","newday.php");

@@ -19,7 +19,8 @@ try {
 	$weaponlevel = resurrection_content_level();
 	$id = $op == "edit" || $op == "del" ? resurrection_content_id($_GET, 'id') : 0;
 } catch (InvalidArgumentException $error) { resurrection_content_failure($error, 'the weapon editor'); }
-page_header("Weapon Editor");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Weapons");
 require_once("lib/superusernav.php");
 superusernav();
 

@@ -17,7 +17,8 @@ try {
 	// An empty tauntid is a new taunt, as in 1.1.2; deleting needs one.
 	$tauntid = resurrection_content_id($_GET, 'tauntid', $op != "del");
 } catch (InvalidArgumentException $error) { resurrection_content_failure($error, 'the taunt editor'); }
-page_header("Taunt Editor");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Taunts");
 require_once("lib/superusernav.php");
 superusernav();
 if ($op=="edit"){

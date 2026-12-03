@@ -18,7 +18,8 @@ try {
 	$id = in_array($op, ['edit', 'save', 'del'], true) ? resurrection_content_id($_GET, 'id', $op != 'del') : 0;
 } catch (InvalidArgumentException $error) { resurrection_content_failure($error, 'the masters editor'); }
 
-page_header("Masters Editor");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Masters");
 require_once("lib/superusernav.php");
 superusernav();
 

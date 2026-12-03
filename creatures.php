@@ -19,7 +19,10 @@ if (($_GET['subop'] ?? '') === 'module') {
         $editorId=\Resurrection\Http\Input::integer($_GET,'creatureid',0,1);
         $editorModule=\Resurrection\Http\Input::string($_GET,'module');
         if (isset($_GET['objtype']) || isset($_GET['objid'])) throw new InvalidArgumentException();
-        page_header('Creature Preferences');
+        // In the staff shell, titled as its entry (Maintenance task 13).
+        page_header('Creatures');
+        require_once 'lib/superusernav.php';
+        superusernav();
         resurrection_object_editor('creatures',$editorModule,$editorId,$editorOp==='save');
         page_footer();
     } catch (InvalidArgumentException|DomainException $error) { http_response_code(400); exit('Invalid or stale object preferences.'); }
@@ -45,7 +48,8 @@ try {
 	$q = $op == 'search' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' ? resurrection_content_text('q', RESURRECTION_TAUNT_BYTES, true) : '';
 } catch (InvalidArgumentException $error) { resurrection_content_failure($error, 'the creature editor'); }
 
-page_header("Creature Editor");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Creatures");
 
 require_once("lib/superusernav.php");
 superusernav();

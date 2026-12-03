@@ -61,7 +61,8 @@ addnav("T?Sort by Time","referers.php?sort=last".($sort=="last DESC"?"":"+DESC")
 
 addnav("Rebuild Sites","referers.php?op=rebuild");
 
-page_header("Referers");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Referring sites");
 if ($op=="rebuild" && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 	$rebuild = htmlspecialchars(translate_inline("Rebuild Sites"), ENT_QUOTES, 'UTF-8');
 	addnav("", "referers.php?op=rebuild");

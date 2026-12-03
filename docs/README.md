@@ -351,6 +351,12 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   and kept, the village's and the inn's names bounded by a stored location, player mail's limits and its age bounded,
   the two translation settings off the form, the refusals of a reversed pair and of an unusable game address, upgrade
   step `0009-instantexp-stored-as-shown`, the tests and the items found and not changed; maintenance task 11's
-  acceptance, Jim's server's first daily update check and his decisions of 2026-12-02 recorded (2026-12-02).
+  acceptance, Jim's server's first daily update check and his decisions of 2026-12-02 recorded (2026-12-02); with its
+  acceptance, recorded in maintenance task 13 (2026-12-02).
+- [MAINT13-20261202.md](MAINT13-20261202.md): maintenance task 13, the staff shell and its navigation: the map of every
+  staff page and op to its entry and title, the keys, what each page allows, the footer and the template checks, the
+  module admin pages, the phone Menu, the tests (each failing at `b2780d0`), the record of the links every staff page
+  offered at `b2780d0`, the local runs and the items found and not changed; maintenance task 12's acceptance recorded
+  (2026-12-02).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).

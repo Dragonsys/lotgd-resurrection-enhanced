@@ -129,11 +129,11 @@ addnav("About this game","about.php");
 tlschema("nav");
 if ($session['user']['superuser'] & SU_EDIT_COMMENTS){
 	addnav("Superuser");
-	addnav(",?Comment Moderation","moderate.php");
+	addnav(",?Moderation","moderate.php");
 }
 if ($session['user']['superuser']&~SU_DOESNT_GIVE_GROTTO){
 	addnav("Superuser");
-	addnav("X?Superuser Grotto","superuser.php");
+	addnav("X?Staff home","superuser.php");
 }
 if ($session['user']['superuser'] & SU_INFINITE_DAYS){
 	addnav("Superuser");

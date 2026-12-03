@@ -358,9 +358,11 @@ final class PopupAdminRenderTest extends TestCase
 
     /**
      * The Grotto and the editors: every control labelled; the staff's petition counts as badges, each status's count as
-     * the database holds it, Unhandled the one --accent badge; the configuration page's sections as tabs without an index
-     * field (its form takes only declared settings); the creature list a table in the content's scroll box; the
-     * moderation page the commentary list with each comment's checkbox labelled and its Ban link kept.
+     * the database holds it, Unhandled the one --accent badge, in the header of a game page (since Maintenance task 13 a
+     * staff page is in the staff shell, whose Petitions entry says how many wait in words: "Petitions, 3 waiting"); the
+     * configuration page's sections as tabs without an index field (its form takes only declared settings); the
+     * creature list a table in the content's scroll box; the moderation page the commentary list with each comment's
+     * checkbox labelled and its Ban link kept.
      */
     public function testAdminScreens(): void
     {
@@ -368,10 +370,18 @@ final class PopupAdminRenderTest extends TestCase
             $this->assertLabelled($this->document($this->page($url)), $label);
         }
 
+        // Maintenance task 13: the Grotto (Staff home) is in the staff shell, with no badges; its Petitions entry says how many
+        // petitions wait, in words. The badges stay in the header of the game's pages, as a staff member sees the village.
         $grotto = $this->document($this->page('superuser.php'));
+        self::assertNull($grotto->querySelector('.rz-petitioncount'));
+        self::assertNull($grotto->querySelector('.rz-petition-badges'));
+        $waiting = $grotto->querySelectorAll('nav.rz-staffnav a[href^="viewpetition.php"] .rz-navlabel');
+        self::assertSame(1, $waiting->length);
+        self::assertSame('Petitions, 3 waiting', trim((string)$waiting->item(0)?->textContent));
+        $village = $this->document($this->page('village.php'));
         $counts = json_decode(self::php('$c = array_fill(0, 8, 0); foreach (db_query("SELECT status, COUNT(*) AS c FROM petitions GROUP BY status") as $r) $c[(int)$r["status"]] = (int)$r["c"]; echo json_encode($c);'), true);
         $names = [5 => 'Top Level', 4 => 'Escalated', 0 => 'Unhandled', 1 => 'In-Progress', 3 => 'Informational', 7 => 'Awaiting Points', 6 => 'Bug', 2 => 'Closed'];
-        $badges = $grotto->querySelectorAll('.rz-petitioncount .rz-petition-badges .rz-badge.rz-petition-badge');
+        $badges = $village->querySelectorAll('.rz-petitioncount .rz-petition-badges .rz-badge.rz-petition-badge');
         self::assertSame(8, $badges->length);
         $n = 0;
         foreach ($names as $status => $name) {
@@ -384,8 +394,8 @@ final class PopupAdminRenderTest extends TestCase
         }
         // The fixture's petitions, by status: on this class's own install, they are all there are.
         self::assertSame([0 => 3, 1 => 1, 2 => 2, 3 => 1, 4 => 1, 5 => 1, 6 => 0, 7 => 1], $counts);
-        self::assertSame('user.php', $grotto->querySelector('.rz-petitioncount a.rz-staff-link')?->getAttribute('href'));
-        self::assertNotNull($grotto->querySelector('.rz-petitioncount a.rz-staff-link[href="viewpetition.php"]'));
+        self::assertSame('user.php', $village->querySelector('.rz-petitioncount a.rz-staff-link')?->getAttribute('href'));
+        self::assertNotNull($village->querySelector('.rz-petitioncount a.rz-staff-link[href="viewpetition.php"]'));
 
         $configuration = $this->document($this->page('configuration.php'));
         // Maintenance task 11: ten groups by task in place of 1.1.2's tabs. The group list links each group, and each

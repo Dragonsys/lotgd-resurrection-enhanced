@@ -120,11 +120,14 @@ class SafeFrameTests(unittest.TestCase):
 
     def test_the_frame_stands_without_its_stylesheet(self):
         parts = frame()
-        for name in ('header', 'popuphead'):
+        # The page's body class: rz-page and rz-safe-frame, and in the header {bodyclass}, which page_footer() fills with
+        # " rz-staff" on a staff page in the staff shell (Maintenance task 13) and with nothing elsewhere.
+        for name, body in (('header', '<body class="rz-page rz-safe-frame{bodyclass}">'), ('popuphead', '<body class="rz-page rz-popup rz-safe-frame">')):
             text = parts[name]
             self.assertTrue(text.startswith('<!DOCTYPE html>\n'), name)
             self.assertIn('<link rel="stylesheet" href="assets/ui/resurrection.css">', text, name)
-            self.assertRegex(text, r'<body class="rz-page (rz-popup )?rz-safe-frame">', name)
+            self.assertRegex(text, r'<body class="rz-page (rz-popup )?rz-safe-frame(\{bodyclass\})?">', name)
+            self.assertEqual(1, text.count(body), name)
         for name in ('footer', 'popupfoot'):
             self.assertTrue(parts[name].endswith('</html>\n'), name)
         for name, text in parts.items():

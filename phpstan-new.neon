@@ -67,6 +67,7 @@ parameters:
         - lib/abuse_limits.php
         - lib/retention.php
         - lib/update_check.php
+        - lib/staff_shell.php
         - scripts/install.php
         - scripts/upgrade.php
     bootstrapFiles:

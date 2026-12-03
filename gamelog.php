@@ -14,7 +14,8 @@ check_su_access(SU_EDIT_CONFIG);
 
 tlschema("gamelog");
 
-page_header("Game Log");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Game log");
 addnav("Navigation");
 require_once("lib/superusernav.php");
 superusernav();

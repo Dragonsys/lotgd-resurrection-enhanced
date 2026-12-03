@@ -25,7 +25,10 @@ if ($op == "lasthit") {
 	// Try and keep user editor and captcha from breaking each other.
 	$_POST['i_am_a_hack'] = 'true';
 }
-page_header("User Editor");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php): the ban pages are
+// Bans, the others Accounts.
+require_once("lib/staff_shell.php");
+page_header(is_string($op) && resurrection_staff_shell_ban_op($op) ? "Bans" : "Accounts");
 
 $sort = httpget('sort');
 // Only a petition ID is carried into the editor's links; anything else is dropped.

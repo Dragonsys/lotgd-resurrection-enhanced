@@ -240,6 +240,6 @@ function resurrection_webcron_once_html(#[\SensitiveParameter] string $address, 
     $html .= '<label for="rz-webcron-address">Maintenance address</label><div class="rz-webcron-copy"><input type="text" id="rz-webcron-address" class="rz-webcron-value" value="' . $h($address) . '" readonly autocomplete="off" spellcheck="false"><button type="button" class="button" data-rz-copy="rz-webcron-address" data-rz-copied="Copied" hidden>Copy</button></div>';
     $html .= '<p>A scheduler that can send a request header (cron-job.org, EasyCron) should send the key in the <code>' . $h(RESURRECTION_WEBCRON_HEADER) . '</code> header instead, to <code>' . $h($base . 'webcron.php') . '</code>, so the key stays out of address logs.</p>';
     $html .= '<label for="rz-webcron-key">Key alone</label><div class="rz-webcron-copy"><input type="text" id="rz-webcron-key" class="rz-webcron-value" value="' . $h($secret) . '" readonly autocomplete="off" spellcheck="false"><button type="button" class="button" data-rz-copy="rz-webcron-key" data-rz-copied="Copied" hidden>Copy</button></div>';
-    $html .= '<p>Ask for it every 5 to 15 minutes. It answers <code>OK</code> whatever happened; the result shows in Game Settings, under Web maintenance.</p></div>';
+    $html .= '<p>Ask for it every 5 to 15 minutes. It answers <code>OK</code> whatever happened; the result shows on the Web maintenance page.</p></div>';
     return $html;
 }

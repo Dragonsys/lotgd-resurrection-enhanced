@@ -81,7 +81,7 @@ final class MailMessageTest extends TestCase
         [$headers, $body] = self::parse($messages[0]);
         self::assertSame(['To' => 'admin@example.org', 'Subject' => 'Test mail from the game', 'From' => 'game@example.org', 'MIME-Version' => '1.0',
             'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => '8bit', 'Auto-Submitted' => 'auto-generated'], $headers);
-        self::assertStringStartsWith('This is a test mail from Legend of the Green Dragon at https://game.example.org/, sent from Game Settings by the administrator FixtureAdmin.', $body);
+        self::assertStringStartsWith('This is a test mail from Legend of the Green Dragon at https://game.example.org/, sent from the Account mail page by the administrator FixtureAdmin.', $body);
         // Through the transport directly: a subject outside ASCII is one encoded word, the body is passed as it is.
         [$out, $messages] = $this->child('var_export(resurrection_send_email("player@example.org", "Prüfung", "Zeile ü\n", "game@example.org"));');
         self::assertSame('true', $out);

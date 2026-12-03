@@ -16,7 +16,8 @@ try {
 	// A save without an ID (1.1.2's add form posts id=0) adds a title.
 	$id = in_array($op, ['edit', 'delete'], true) ? resurrection_content_id($_GET, 'id') : ($op == 'save' ? resurrection_content_id($_GET, 'id', true) : 0);
 } catch (InvalidArgumentException $error) { resurrection_content_failure($error, 'the title editor'); }
-page_header("Title Editor");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Titles");
 $editarray=array(
 	"Titles,title",
 	//"titleid"=>"Title Id,hidden",

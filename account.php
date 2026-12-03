@@ -270,12 +270,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     page_header('Test mail confirmed');
     rawoutput('<section class="rz-account" aria-labelledby="rz-account-title"><h2 id="rz-account-title">Test mail confirmed</h2>');
     rawoutput('<p>The test mail reached the inbox of the account <strong>' . htmlspecialchars($login, ENT_QUOTES, 'UTF-8') . '</strong>, and its link reached this game. That account\'s email address is now verified.</p>');
-    rawoutput('<p>An administrator can now turn on account mail in Game Settings, under Account mail.</p></section>');
+    rawoutput('<p>An administrator can now turn on account mail on the Account mail page.</p></section>');
 } else {
     $rows = db_query('SELECT a.login FROM ' . db_prefix('account_tokens') . ' t JOIN ' . db_prefix('accounts') . ' a ON a.acctid=t.acctid WHERE t.tokenid=?', true, [$grant['tokenid']]);
     page_header('Confirm the test mail');
     rawoutput('<section class="rz-account" aria-labelledby="rz-account-title"><h2 id="rz-account-title">Confirm the test mail</h2>');
-    rawoutput('<p>This link came in the test mail sent from Game Settings to the address of the account <strong>' . htmlspecialchars((string)($rows[0]['login'] ?? ''), ENT_QUOTES, 'UTF-8') . '</strong>.</p>');
+    rawoutput('<p>This link came in the test mail sent from the Account mail page to the address of the account <strong>' . htmlspecialchars((string)($rows[0]['login'] ?? ''), ENT_QUOTES, 'UTF-8') . '</strong>.</p>');
     rawoutput('<p>Confirming it proves that mail from the game arrives and that its links reach the game, and verifies that account\'s email address. Nothing changes until you press Confirm.</p>');
     rawoutput('<form action="account.php?op=confirm" method="POST">' . resurrection_csrf_field('confirm-link') . '<input type="submit" class="' . resurrection_button_class(true) . '" value="Confirm"></form></section>');
 }

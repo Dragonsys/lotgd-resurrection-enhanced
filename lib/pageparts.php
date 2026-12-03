@@ -216,16 +216,40 @@ function page_footer($saveuser=true){
 		$footer = str_replace("{".$key."}","{".$key."}".join("",$val),$footer);
 	}
 
+	// The staff shell (Maintenance task 13, lib/staff_shell.php): on a page that called superusernav() for an account
+	// with the Grotto, the page's own links are built first, as before (the keys of the two links superusernav() folded
+	// into the shell held for them, and their "Navigation" heading not shown), and go under "This page"; the side
+	// navigation's entries follow, through the same nav code, so the page allows each of them.
+	$operator = resurrection_operator_frame_active();
+	$shell = !$operator && function_exists('resurrection_staff_shell_active') && resurrection_staff_shell_active();
+	if ($shell) {
+		global $accesskeys, $resurrection_nav_nobanner;
+		$shellstate = resurrection_staff_shell_state();
+		if ($shellstate['fold']['home']) $accesskeys['g'] = 1;
+		if ($shellstate['fold']['back']) $accesskeys['m'] = 1;
+		$resurrection_nav_nobanner = array('Navigation'=>true);
+	}
 	$builtnavs = buildnavs();
+	$pagenav = "";
+	if ($shell) {
+		$resurrection_nav_nobanner = array();
+		$pagenav = resurrection_staff_shell_pagenav($builtnavs);
+		$builtnavs = resurrection_staff_shell_nav();
+		// A template without the {pagenav} tag still shows the page's own links: after the side navigation's entries.
+		if (strpos($header, "{pagenav}") === false && strpos($footer, "{pagenav}") === false) {
+			$builtnavs .= $pagenav;
+			$pagenav = "";
+		}
+	}
 
 	restore_buff_fields();
 	calculate_buff_fields();
 
 	tlschema("common");
 
-	// An operator page (Phase 6 task 5a) shows no character panel and no online list: it reads no game data.
-	$operator = resurrection_operator_frame_active();
-	$charstats = $operator ? "" : charstats();
+	// An operator page (Phase 6 task 5a) shows no character panel and no online list: it reads no game data. Nor does a
+	// staff page (Maintenance task 13): the shell has no character panel.
+	$charstats = ($operator || $shell) ? "" : charstats();
 
 	restore_buff_fields();
 
@@ -283,16 +307,18 @@ function page_footer($saveuser=true){
 	$footer = str_replace("{".($z)."}",$$z,$footer);
 	// The nav column (Phase 5 task 6): a template with navstart and navend parts wraps the navs in them, and leaves
 	// both out when the page has no nav to show (a forest fight), so the content takes the column's space.
-	$navcolumn = resurrection_nav_column($builtnavs, isset($replacementbits['navad']) ? join("", $replacementbits['navad']) : "");
+	$navcolumn = $shell ? resurrection_staff_shell_column()
+		: resurrection_nav_column($builtnavs, isset($replacementbits['navad']) ? join("", $replacementbits['navad']) : "");
 	$header=str_replace(array("{navstart}","{navend}"),$navcolumn,$header);
 	$footer=str_replace(array("{navstart}","{navend}"),$navcolumn,$footer);
 	$header=str_replace("{nav}",$builtnavs,$header);
 	$footer=str_replace("{nav}",$builtnavs,$footer);
 	//output the motd
 
-	// An operator page has no MoTD, petition or mail link: none of them can work there (Phase 6 task 5a).
-	$header = str_replace("{motd}", $operator ? "" : motdlink(), $header);
-	$footer = str_replace("{motd}", $operator ? "" : motdlink(), $footer);
+	// An operator page has no MoTD, petition or mail link: none of them can work there (Phase 6 task 5a). A staff page
+	// has the mail link only (Maintenance task 13): its MoTD is an entry of the side navigation.
+	$header = str_replace("{motd}", ($operator || $shell) ? "" : motdlink(), $header);
+	$footer = str_replace("{motd}", ($operator || $shell) ? "" : motdlink(), $footer);
 	//output the mail link
 	if (!$operator && isset($session['user']['acctid']) && $session['user']['acctid']>0 && $session['user']['loggedin']) {
 		$header=str_replace("{mail}",maillink(),$header);
@@ -303,7 +329,7 @@ function page_footer($saveuser=true){
 	}
 	//output petition count
 
-	$petitionlink = $operator ? "" : petitionlink();
+	$petitionlink = ($operator || $shell) ? "" : petitionlink();
 	$header=str_replace("{petition}",$petitionlink,$header);
 	$footer=str_replace("{petition}",$petitionlink,$footer);
 	if (!$operator && ($session['user']['superuser'] & SU_EDIT_PETITIONS)){
@@ -318,7 +344,8 @@ function page_footer($saveuser=true){
 		// counts, kept for the 1.1.2 skins, went with them (Phase 5 task 15).
 		if ($session['user']['superuser'] & SU_EDIT_USERS) addnav("", "user.php");
 		addnav("", "viewpetition.php");
-		$pcount = templatereplace("petitioncount", array("petitioncount"=>resurrection_petition_badges($petitions, ($session['user']['superuser'] & SU_EDIT_USERS) != 0)));
+		// A staff page shows no badges: Petitions in its side navigation says how many wait, in words (Maintenance task 13).
+		$pcount = $shell ? "" : templatereplace("petitioncount", array("petitioncount"=>resurrection_petition_badges($petitions, ($session['user']['superuser'] & SU_EDIT_USERS) != 0)));
 		$footer = str_replace("{petitiondisplay}", $pcount, $footer);
 		$header = str_replace("{petitiondisplay}", $pcount, $header);
 	} else {
@@ -330,16 +357,20 @@ function page_footer($saveuser=true){
 	$header=str_replace("{stats}",$charstats,$header);
 	// The page's scene banner and the player's race portrait (Phase 5 task 5): through the template's scene and
 	// portrait parts.
-	$scene = resurrection_scene_html();
+	$scene = $shell ? "" : resurrection_scene_html();
 	$footer=str_replace("{scene}",$scene,$footer);
 	$header=str_replace("{scene}",$scene,$header);
-	$portrait = resurrection_portrait_html();
+	$portrait = $shell ? "" : resurrection_portrait_html();
 	$footer=str_replace("{portrait}",$portrait,$footer);
 	$header=str_replace("{portrait}",$portrait,$header);
 	// The phone layout (Phase 5 task 8): the compact character header and the bottom tab bar, through the template's
 	// phonehead and tabbar parts.
-	$header=str_replace("{phonehead}",resurrection_phonehead_html(),$header);
-	$footer=str_replace("{tabbar}",resurrection_tabbar_html($navcolumn[0] !== ""),$footer);
+	$header=str_replace("{phonehead}",$shell ? "" : resurrection_phonehead_html(),$header);
+	$footer=str_replace("{tabbar}",$shell ? "" : resurrection_tabbar_html($navcolumn[0] !== ""),$footer);
+	// The staff shell's marks (Maintenance task 13): the body's class, the header's Staff mark and the page's own links.
+	$staffmark = $shell ? resurrection_staff_shell_mark() : "";
+	$header=str_replace(array("{bodyclass}", "{staffmark}", "{pagenav}"), array($shell ? " rz-staff" : "", $staffmark, $pagenav), $header);
+	$footer=str_replace(array("{bodyclass}", "{staffmark}", "{pagenav}"), array($shell ? " rz-staff" : "", $staffmark, $pagenav), $footer);
 	//do something -- I don't know what
 	$header=str_replace("{script}",$script,$header);
 	//output view PHP source link
@@ -397,20 +428,21 @@ function page_footer($saveuser=true){
 }
 
 /**
- * The staff's petition counts in the Resurrection template's header (Phase 5 task 11): the User Editor and Petitions
- * links, then one compact badge a status, in 1.1.2's order (Top Level, Escalated, Unhandled, In-Progress, Informational,
- * Awaiting Points, Bug, Closed). Unhandled petitions, the ones nobody has read, are an --accent badge; the others are
- * outlined. Each badge names its status to a screen reader and on hover. 1.1.2 printed the counts as coloured text
- * separated by bars.
+ * The staff's petition counts in the Resurrection template's header (Phase 5 task 11): the Accounts and Petitions links
+ * (Accounts was the User Editor until Maintenance task 13 renamed the page), then one compact badge a status, in 1.1.2's
+ * order (Top Level, Escalated, Unhandled, In-Progress, Informational, Awaiting Points, Bug, Closed). Unhandled
+ * petitions, the ones nobody has read, are an --accent badge; the others are outlined. Each badge names its status to a
+ * screen reader and on hover. 1.1.2 printed the counts as coloured text separated by bars. A staff page in the staff
+ * shell shows none of them: the shell's Petitions entry says the waiting count in words (lib/staff_shell.php).
  *
  * @param array<int, int|string> $petitions the count of each status
- * @param bool $useredit whether the User Editor link shows
+ * @param bool $useredit whether the Accounts link shows
  * @return string
  */
 function resurrection_petition_badges(array $petitions, $useredit){
 	$names = [5 => "Top Level", 4 => "Escalated", 0 => "Unhandled", 1 => "In-Progress", 3 => "Informational",
 		7 => "Awaiting Points", 6 => "Bug", 2 => "Closed"];
-	$links = ($useredit ? "<a href='user.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("User Editor")) . "</a>" : "")
+	$links = ($useredit ? "<a href='user.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Accounts")) . "</a>" : "")
 		. "<a href='viewpetition.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Petitions")) . "</a>";
 	$badges = "";
 	foreach ($names as $status => $name) {

@@ -826,7 +826,9 @@ function buildnavs(){
 		$tkey = $key;
 		$navbanner="";
 		if (count_viable_navs($key)>0){
-			if ($key>"") {
+			// A section whose heading the page's frame does not show (the staff shell's "This page" links, Maintenance
+			// task 13: superusernav()'s "Navigation", whose two links the shell's own navigation took over).
+			if ($key>"" && empty($GLOBALS['resurrection_nav_nobanner'][$tkey])) {
 				if ($session['loggedin']) tlschema($navschema[$key]);
 				if (substr($key,0,7)=="!array!"){
 					$key = \Resurrection\Security\ScalarState::read(substr($key,7));
@@ -922,7 +924,7 @@ function resurrection_nav_label($text, $priv=false){
  * @param string $link
  * @param bool $priv
  * @param bool $pop
- * @param bool $popsize
+ * @param string $popsize
  * @return mixed
  */
 function private_addnav($text,$link=false,$priv=false,$pop=false,$popsize="500x300"){

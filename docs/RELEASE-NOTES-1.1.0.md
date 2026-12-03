@@ -15,9 +15,34 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 
 ## What changed since 1.0.0
 
-### Game Settings saves only what you change (maintenance task 12)
+### The staff pages have their own frame and navigation (maintenance task 13)
 
-- **A save stores only the settings you changed.** Game Settings compares what you send with what the page showed
+- **Every staff page is in the staff shell.** The pages only staff can open (Staff home, the editors, Settings with
+  Account mail and Web maintenance, and the modules' admin pages such as Dag's Bounty Lists and the Drink Editor) share
+  one frame: the game's header with a Staff mark and the Mail control, a navigation down the left side, the page itself,
+  and the game's own footer. There is no character panel on them. Players never see the shell.
+- **One navigation on every staff page,** in place of the Grotto's list of links. It lists Staff home; then Players
+  (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day), World (Creatures, Masters,
+  Weapons, Armor, Mounts, Companions, Titles, Taunts, Nasty words, and Module editors with an entry for each module's
+  editor), Game (Settings, Modules, Web maintenance, Account mail, Untranslated texts) and Records (Game log,
+  Stats, Referring sites, Moderation audit); and last Back to the game. Each staff member sees only the entries their
+  flags allow, and the current page is marked. Petitions says how many wait, in words: "Petitions, 3 waiting".
+- **Each page is named as its entry.** The Grotto is Staff home, the User Editor is Accounts (its ban pages are Bans),
+  the Petition Viewer is Petitions, Comment Moderation is Moderation, Game Settings is Settings, the Module Manager is
+  Modules, the Game Log is Game log, Referers is Referring sites, and each content editor is named for what it edits
+  (the Creature Editor is Creatures, the Bad word editor is Nasty words, and so on). Every page keeps its address, so
+  bookmarks still work, and these notes use the new names.
+- **The same keys.** Each entry keeps the hotkey the Grotto gave its link, and a page's own links keep theirs, under
+  "This page" above the page. Return to the Grotto and Return to the Mundane are Staff home and Back to the game, at
+  the same addresses.
+- **On a phone** the navigation is a Menu at the top of the page: a tap opens it, with no script, and nothing is wider
+  than the screen.
+- **What stays the same:** every staff page's address, actions, forms and content, who may open it, and the footer's
+  credits, license and attribution line; the mail, petition and MoTD windows.
+
+### Settings saves only what you change (maintenance task 12)
+
+- **A save stores only the settings you changed.** The Settings page compares what you send with what the page showed
   you, and saves and logs only the settings that differ. A setting you did not touch is never written: not one that
   another staff member changed while you had the page open, and not a text box whose line ends your browser changed
   when it sent the form. A save with nothing changed says so and saves nothing. The confirmation page lists only the
@@ -45,7 +70,7 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
   `0009-instantexp-stored-as-shown`, where it was stored empty; the page showed it as No, and the first save of the
   page stored `0`. It works as before.
 
-### Game Settings, regrouped, explained and guarded (maintenance task 11)
+### Settings, regrouped, explained and guarded (maintenance task 11)
 
 - **Ten groups instead of 28 tabs,** named for what you want to do: Server and mail, Sign-in and security, Sign-ups
   and accounts, Chat and player mail, Home page and names, Game day, Gameplay, Economy, Housekeeping (deletes data), and
@@ -94,18 +119,18 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 
 - **The game tells its administrators when a newer release is out.** Once a day, daily maintenance asks the project's
   GitHub releases for the latest full release. When it is newer than the running version, staff who can edit the
-  game's settings see "Resurrection X.Y.Z is available. This server runs A.B.C." at the top of the Grotto and of Game
+  game's settings see "Resurrection X.Y.Z is available. This server runs A.B.C." at the top of Staff home and of
   Settings, with links to that release's notes and to the host guide's upgrade steps as they read in that release.
   Players never see it. Test builds (pre-releases) are never announced, and a `-dev` or test build counts as older
   than its release: a server on `1.1.0-dev` is told about `1.1.0`.
 - **It is a notice only.** The game never downloads or installs anything; upgrading stays the host guide's section 9,
   done by hand.
-- **On by default, and a host can turn it off:** Game Settings, Server and mail, "Check for new releases once a day".
-  Off, the game makes no connection for it at all, and the Grotto and Game Settings say the check is off.
+- **On by default, and a host can turn it off:** Settings, Server and mail, "Check for new releases once a day". Off,
+  the game makes no connection for it at all, and Staff home and Settings say the check is off.
 - **What it sends:** one HTTPS request a day, to GitHub's API, with a User-Agent naming Resurrection and its version,
   and nothing else about the server. The certificate and the host name are always checked, the whole check takes at
   most 10 seconds, and no page a player or a staff member opens ever connects: only daily maintenance does.
-- **Game Settings shows the last check:** its time and outcome, and when it failed, the stage it stopped at
+- **Settings shows the last check:** its time and outcome, and when it failed, the stage it stopped at
   (configuration, connect, TLS, response or version) and why. A failed check also writes one line to the PHP error log,
   and the next check is a day later.
 
@@ -116,10 +141,10 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
   arrives. A host can now name one SMTP server in the configuration file, beside the database settings: STARTTLS
   (usually port 587) or TLS from the start (usually port 465), with a login, or a relay on the same machine without
   TLS. The server's certificate and host name are always checked, a login is sent only over TLS, and a slow or silent
-  server costs a page at most 30 seconds. The host guide's section 11 shows how, with the test mail in Game Settings to
-  confirm it. `mail()` stays the default: with no SMTP lines in the file, mail goes out exactly as before.
-- **Game Settings shows the mail transport.** The Account mail section's "Mail transport" line says which transport is
-  in use and where it sends, read-only; it never shows the login or the password. Changing it is an edit to the
+  server costs a page at most 30 seconds. The host guide's section 11 shows how, with the test mail on the Account mail
+  page to confirm it. `mail()` stays the default: with no SMTP lines in the file, mail goes out exactly as before.
+- **The Account mail page shows the mail transport.** Its "Mail transport" line says which transport is in use and
+  where it sends, read-only; it never shows the login or the password. Changing it is an edit to the
   configuration file.
 - **A failed SMTP send is logged.** Mail stays best effort: the game goes on, as before. The PHP error log gets one
   line for each message that was not sent, naming the stage that failed (config, connect, TLS, auth or send) and the
@@ -127,9 +152,9 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 - **The petition FAQ no longer jokes about money.** Its answers "Send us money", "see PayPal link", "Send money" and
   "put your wallet away" are other jokes now ("Ask nicely.", "Wish really hard.", "Shout really loudly."), and "There is
   no shortcut: every level is earned in the forest.".
-- **The staff's points page is "Contributor Points".** 1.1.2's "Donator's Page" and its "Add Donation Points" form, and
-  the links to them in the Grotto, the user editor and the petition viewer, now name contributor points, as the Hunter's
-  Lodge does. Adding and spending points works as before.
+- **The staff's points page is "Contributor points".** 1.1.2's "Donator's Page" and its "Add Donation Points" form, and
+  the links to them in the staff pages, now name contributor points, as the Hunter's Lodge does. Adding and spending
+  points works as before.
 
 ### Deleting a character, daily cleanups, the Lodge, ban reasons and the login banner (maintenance task 5)
 
@@ -141,7 +166,7 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
   their place with the account taken out. Bans are kept, so a ban outlives the account it was made for.
 - **Old referers, old news and closed petitions are cleaned up every day.** Until now they went only when someone
   opened the referers page, the news or the staff's petition list. Daily maintenance now deletes referers not seen
-  for a month, news older than Game Settings' "Days to keep comments and news" (180 by default; that number too for
+  for a month, news older than the setting "Days to keep comments and news" (180 by default; that number too for
   referers, when it is shorter than a month) and petitions closed for 7 days, with a line in the game log. Open
   petitions and permanent bans are kept, as before. The petition list now says "Daily maintenance deletes closed
   petitions once they have been closed for 7 days".
@@ -167,10 +192,10 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 - **Player mail is limited over time.** A player can send at most 10 messages in 10 minutes. Over it, the mail window
   says so in the same way, with the way back to the inbox and the subject and message they wrote. The game's own mail
   and a player's report of an abusive message are never limited.
-- **Each number is a Game Settings value** with a range the game keeps it in: **Sign-ups one address can make per
-  hour** (Sign-ups and accounts; 1 to 100), the comment count and its seconds (Chat and player mail; 1 to 100
-  comments, 10 to 3,600 seconds), and the message count and its seconds (Chat and player mail; 1 to 100 messages, 60
-  to 86,400 seconds). 1.1.2's own controls (the posting share, the double-post check, the comment length, the inbox and
+- **Each number is a setting on the Settings page** with a range the game keeps it in: **Sign-ups one address can make
+  per hour** (Sign-ups and accounts; 1 to 100), the comment count and its seconds (Chat and player mail; 1 to 100
+  comments, 10 to 3,600 seconds), and the message count and its seconds (Chat and player mail; 1 to 100 messages, 60 to
+  86,400 seconds). 1.1.2's own controls (the posting share, the double-post check, the comment length, the inbox and
   message size limits, 5 petitions a day) are unchanged.
 
 ### No session file for a visitor who keeps no cookies (maintenance task 2)
@@ -195,26 +220,25 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 
 - **The update check is on after the upgrade** (the host guide, section 9, "The update check"). It needs daily
   maintenance (section 7) and PHP's `openssl` extension, and it makes one HTTPS request a day to `api.github.com`. On a
-  server that allows no outgoing connections every check fails at the connect stage: turn it off in Game Settings,
-  Server and mail. A fork that publishes its own releases can name its repository in the configuration file
+  server that allows no outgoing connections every check fails at the connect stage: turn it off in Settings, Server
+  and mail. A fork that publishes its own releases can name its repository in the configuration file
   (`UPDATE_CHECK_URL`, and `UPDATE_CHECK_CAFILE` for a private CA).
 - **SMTP mail is a choice in the configuration file** (the host guide, section 11): `MAIL_TRANSPORT`, `SMTP_HOST`,
   `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS` and the optional `SMTP_CAFILE`. Nothing in the database
   changes, and no upgrade step is needed. TLS needs PHP's `openssl` extension. After any change, send a new test mail
-  from Game Settings and confirm it: account mail stays on when the transport changes.
+  from the Account mail page and confirm it: account mail stays on when the transport changes.
 - **The upgrade from `1.0.0` runs six steps,** `0004-anonymous-form-secret`, `0005-abuse-limits`,
   `0006-plain-login-banner`, `0007-update-check`, `0008-game-settings-cleanup` and `0009-instantexp-stored-as-shown`.
-  The first makes the install's
-  secret for the visitors' form tokens: 32 random bytes, in the setting `anon_form_secret`. It is not in Game Settings,
-  and the game never shows or logs it. The second adds the five limit settings with their defaults (`signup_hourly`,
-  `comment_post_limit`, `comment_post_window`, `mail_send_limit`, `mail_send_window`) and an index on the mail table by
-  sender; a value already stored is kept. The third stores the new login banner only where the stored one is still
-  1.1.2's default, exactly; a banner you wrote is kept. The fourth adds the setting `update_check`, on; a value already
-  stored is kept. The fifth deletes eight settings rows nothing reads (`show_notices`, `notify_on_warn`,
-  `notify_on_error`, `notify_address`, `notify_every`, `newdaycron`, `dictionary` and `defaultsuperuser`), stores
-  `charset` as `UTF-8`, and sets the languages players can choose to English alone only where the list is still 1.1.2's
-  six-language default, exactly; a list you wrote is kept. The sixth stores `instantexp` as `0` where it is stored
-  empty, and changes no other value. A fresh install makes its own.
+  The first makes the install's secret for the visitors' form tokens: 32 random bytes, in the setting
+  `anon_form_secret`. It is not on the Settings page, and the game never shows or logs it. The second adds the five
+  limit settings with their defaults (`signup_hourly`, `comment_post_limit`, `comment_post_window`, `mail_send_limit`,
+  `mail_send_window`) and an index on the mail table by sender; a value already stored is kept. The third stores the new
+  login banner only where the stored one is still 1.1.2's default, exactly; a banner you wrote is kept. The fourth adds
+  the setting `update_check`, on; a value already stored is kept. The fifth deletes eight settings rows nothing reads
+  (`show_notices`, `notify_on_warn`, `notify_on_error`, `notify_address`, `notify_every`, `newdaycron`, `dictionary` and
+  `defaultsuperuser`), stores `charset` as `UTF-8`, and sets the languages players can choose to English alone only
+  where the list is still 1.1.2's six-language default, exactly; a list you wrote is kept. The sixth stores `instantexp`
+  as `0` where it is stored empty, and changes no other value. A fresh install makes its own.
 - **What deleting a character removes** is in the host guide, section 7: what is deleted, what is kept without the
   player, and what is kept as it is. Copies outside the database (backups, the web server's logs, the session folder)
   are yours to handle.
@@ -222,6 +246,9 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
   host guide, section 6), or every visitor shares one count of 5 an hour.
 - **Keep the session folder's cleanup.** A signed-in player who leaves without signing out still leaves a file, as
   before; the host guide's section 1 says what cleans the folder and how.
+- **A module's staff page joins the staff shell** when it calls `superusernav()`, as the bundled modules' pages do, and
+  its link in the `superuser` hook becomes an entry under World, Module editors. The module author guide's section 3
+  says how. Nothing in the database changes for the shell, and no upgrade step runs for it.
 
 ## Upgrading
 
@@ -274,12 +301,14 @@ New in this release:
 - **Untranslated texts are not collected:** nothing has turned collection on since the sign-in and sign-out stopped
   calling its check before `1.0.0` (`899cf0b`, 2026-09-13), so the two settings for it, "Always collect untranslated
   texts" and the player count below it (`permacollect`, `tl_maxallowed`), had no effect. Found in maintenance task 11;
-  maintenance task 12 took them off Game Settings, and their rows stay.
+  maintenance task 12 took them off the Settings page, and their rows stay.
 - **Renaming the village moves what the game stores at the old name** (accounts, companions, mounts) and tells modules
   through the `changesetting` hook. A third-party module that keeps the name in its own settings and does not answer
   the hook keeps the old one, and news and log lines already written keep the old name in their text.
+- **The staff navigation beside the page needs the browser's `::details-content` selector.** In a browser without it,
+  the navigation is the Menu at every width, closed until clicked; it works the same way.
 - **Mail sent while the game address is not set** says "(Server URL not set or not valid)" where its link would be;
-  the setting is now called Game address (Game Settings, Server and mail). The setup checklist says when it is not
+  the setting is now called Game address (Settings, Server and mail). The setup checklist says when it is not
   set. Found in maintenance task 11, not changed: the text of the game's mail is outside that task.
 
 In the staff pages, found by the admin area survey (maintenance task 8a, `docs/MAINT8A-20261201.md`), each placed in a

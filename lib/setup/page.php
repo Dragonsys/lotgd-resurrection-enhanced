@@ -308,7 +308,7 @@ function resurrection_setup_screen_installed(array $result, string $login, bool 
         . '<div><input type="radio" id="rz-setup-maintenance-cron" name="maintenance" value="cron" checked><label for="rz-setup-maintenance-cron">My hosting panel\'s scheduler runs a PHP command (recommended): <code>php cron.php</code> in the game\'s folder, every 15 minutes. Web maintenance stays off.</label></div>'
         . '<div><input type="radio" id="rz-setup-maintenance-web" name="maintenance" value="web"><label for="rz-setup-maintenance-web">My scheduler can only fetch an address: turn on web maintenance and show its secret address once.</label></div></fieldset>'
         . resurrection_setup_submit('Save the choice')
-        . '<p>Then <a href="index.php">sign in</a> with the administrator account. Game Settings, under Web maintenance, can change this later.</p>';
+        . '<p>Then <a href="index.php">sign in</a> with the administrator account. The Web maintenance page (in the staff navigation, under Game) can change this later.</p>';
     resurrection_setup_page(200, 'The game is installed', $html);
 }
 
@@ -316,12 +316,12 @@ function resurrection_setup_screen_installed(array $result, string $login, bool 
 function resurrection_setup_screen_maintenance(#[\SensitiveParameter] ?string $secret, #[\SensitiveParameter] ?string $address, string $base): never {
     if ($secret === null || $address === null) {
         $html = '<p class="rz-setup-lead">Web maintenance stays off.</p>'
-            . '<p>In your hosting panel\'s scheduler, run <code>php cron.php</code> in the game\'s folder every 15 minutes, with the panel\'s PHP. Game Settings shows when maintenance last ran.</p>'
+            . '<p>In your hosting panel\'s scheduler, run <code>php cron.php</code> in the game\'s folder every 15 minutes, with the panel\'s PHP. The Settings page (in the staff navigation, under Game) shows when maintenance last ran.</p>'
             . '<p><a href="index.php">Sign in</a> with the administrator account.</p>';
         resurrection_setup_page(200, 'Daily maintenance', $html);
     }
     $html = '<p class="rz-setup-lead">Web maintenance is on.</p>' . resurrection_webcron_once_html($address, $secret, $base)
-        . '<p><a href="index.php">Sign in</a> with the administrator account. Game Settings, under Web maintenance, shows when the address was last used and can make a new one.</p>';
+        . '<p><a href="index.php">Sign in</a> with the administrator account. The Web maintenance page (in the staff navigation, under Game) shows when the address was last used and can make a new one.</p>';
     resurrection_setup_page(200, 'Daily maintenance', $html, [$secret, $address]);
 }
 

@@ -192,7 +192,7 @@ centered block, `` `> `` and `` `< `` floated blocks, `` `w `` the player's weap
 
 **Header** (`--header`, 1px `--border` bottom, padding `--space-header-y` by `--space-side`): the wordmark at the left
 ("Legend of the Green Dragon" over "RESURRECTION"); at the right the mail, MoTD and petition controls (see Components,
-"Header controls").
+"Header controls"). Staff pages have their own frame, the staff shell: see Components, "Staff screens".
 
 **Frame** (mockup, task 3): the page is `--ground` with `--text` in Alegreya Sans `--size-ui`. The columns sit in a
 container at most `--width-container` wide, centered, with `--space-side` padding (`--space-side-phone` on a phone)
@@ -555,7 +555,72 @@ attribution line are as before: a template without `{copyright}` is still refuse
 ### Popups and staff screens (Phase 5 task 11)
 
 The popups (mail, petition, MoTD, the translator tool) use the same frame, cards and buttons as every page, in one column.
-The 1.1.2 credit line (`{copyright}`) and the attribution line stay in `popupfoot`.
+The 1.1.2 credit line (`{copyright}`) and the attribution line stay in `popupfoot`. Staff pages render in the staff
+shell since maintenance task 13 (below, "Staff screens"); the popups do not change.
+
+### Staff screens (Maintenance task 13)
+
+Every page only staff can open renders in the staff shell (`lib/staff_shell.php`; `MAINT13-20261202.md`, with the map of
+every staff page to its entry): the Grotto's pages, Game Settings with Account mail and Web maintenance, and the
+modules' admin pages. It is the survey's direction B (`MAINT8A-20261201.md`, mockup B). The shell is not a second
+template: it is `templates/resurrection.htm`, its `header` and `footer` parts checked by `prepare_template()` and
+replaced by the safe frame exactly as a player page's are, with the parts below filled in.
+
+- **Which pages.** A page is in the shell when it calls `superusernav()` for a signed-in account with a flag that gives
+  the Grotto (any flag outside `SU_DOESNT_GIVE_GROTTO`, as `superusernav()` and the village decide it). Every staff page
+  calls it, so it is the one switch. A player never sees the shell: a player a module lets open its editor (the drink
+  editor's `canedit` preference) gets the player frame and `superusernav()`'s Return to the Mundane, as before. The
+  popups never use it.
+- **Header.** The game's header: the wordmark, then a **Staff** mark (`staffmark` part, `.rz-staffmark`: `--accent`
+  fill, `--ground` text, Cinzel bold at `--size-label`, caps, `--radius-badge`), then the Mail control. No race
+  portrait, no MoTD or Petition for Help control, no petition badges (Petitions in the navigation says how many wait,
+  in words), no phone header and no tab bar. The body has the class `rz-staff`.
+- **Side navigation.** In place of the nav column, `staffnavstart` and `staffnavend` around the entries: a `details`
+  element (`.rz-staffmenu`) whose `summary` is the **Menu** control (`.rz-staffmenu-toggle`, 44px tall) and whose
+  content is `<nav class="rz-staffnav" aria-label="Staff">`, a `--panel` card. The entries, in this order, each only
+  where the account's flags allow it:
+  - **Staff home** (`superuser.php`), alone at the top;
+  - **Players:** Accounts, Bans, Petitions ("Petitions, 3 waiting": the unhandled petitions, in words), Moderation,
+    Contributor points, Bios, Message of the day (the MoTD window, a popup, as the header's MoTD control opened it);
+  - **World:** Creatures, Masters, Weapons, Armor, Loot (only where `looteditor.php` exists), Mounts, Companions,
+    Titles, Taunts, Nasty words, then **Module editors**: one entry for each link a module adds in the `superuser` hook,
+    named as the module named it;
+  - **Game:** Settings, Modules, Web maintenance, Account mail, Untranslated texts;
+  - **Records:** Game log, Stats, Referring sites, Moderation audit;
+  - **Back to the game** (`village.php`), last, set apart by a 1px `--border` line and outlined.
+
+  A section the account has no entry in has no heading. Section headings are `h2.rz-staffnav-head` (Cinzel bold,
+  `--size-label`, caps, `--muted`); Module editors is `h3.rz-staffnav-sub`. Each entry is a nav row (the `navitem`
+  part, 44px, the key badge and the label), and a page's title is its entry's label. The current page's entry has
+  `aria-current="page"`: the row's `--ground` hover fill, a 3px `--accent` bar at its start and bold text.
+- **Keys and forced navigation.** Each entry is offered through `private_addnav()`, so every page in the shell allows
+  every entry it shows, and nothing else changes in what a page allows. Each entry keeps the key the Grotto gave its
+  link at `b2780d0` for the same flags; the entries the Grotto did not have take keys after them, and Staff home takes
+  G (the key of Return to the Grotto, which it replaces) where it is free. A page's own links are given their keys
+  first, as before, and an entry whose key one of them took shows no key on that page, so no two links on a page share
+  a key. `superusernav()`'s Return to the Grotto and Return to the Mundane fold into Staff home and Back to the game at
+  the same addresses; a module that handles the `mundanenav` hook replaces Back to the game as it replaced Return to
+  the Mundane.
+- **This page.** The page's own links (its `addnav()` links, with their keys and section headings) go in the `pagenav`
+  part above the content card: `<nav class="rz-pagenav">` labelled by its `h2` "This page", a `--panel` card holding
+  the links as outlined chips in a wrapping row, each section's heading in `--size-small` above its links. A page with
+  no links of its own has no panel. A template without the `{pagenav}` tag shows them after the navigation's entries.
+- **Desktop (above 900px).** The navigation is the left column, `--width-nav-min` to `--width-nav-max` wide, always
+  shown: the Menu control is hidden and the `details` element's content shows while it is closed (`::details-content`,
+  in a browser that has it; one that lacks it shows the Menu control, which opens the navigation, at every width). The
+  content fills the rest; there is no character column.
+- **Below 900px and on a phone.** The navigation is the Menu at the top, full width, above the page title. It is closed
+  on every page and opens with a tap, with no script; open, it shows every entry. Below 600px the header is one row
+  under the wordmark (Resurrection, the Staff mark, the Mail control), the open Menu's entries are full-width rows
+  `--nav-tile-height` tall, and This page's links are tiles in two columns. Nothing is wider than the screen at 390px
+  (`tests/browser/staff_shell.py`, a local check with a browser).
+- **Footer.** The game's own footer, made by the same code as a player page's: the 1.1.2 credit line and license block
+  (`{copyright}`), the View PHP Source link, the version, the next new day and the page time, and the attribution line
+  on its own line. A template that fails a check gives the safe frame on staff pages too (`src/Ui/SafeFrame.php`, which
+  carries the shell's parts), with the same notice to staff and the error log. A template made before the shell (no
+  staff parts, no `{bodyclass}`, `{staffmark}` or `{pagenav}`) still passes the checks and gets the safe frame's staff
+  parts.
+- **Skip link.** The same "Skip to content" link as every page, to `#rz-content`, before the navigation.
 
 ### Tabs in popups
 
@@ -605,7 +670,8 @@ keep Write current. They need no script: each tab is a page.
   by `lib/typed_editor.php` (`configuration.php?op=modulesettings`) uses the same tabs, one panel a section, each panel
   headed by its section's name, each setting's label above its control; its tab list carries `data-rz-tabs-noindex`, so
   the script adds no `showFormTabIndex` field (that form takes only the settings it declares). Save stays secondary.
-- Game Settings (`configuration.php`; maintenance task 11, `lib/game_settings.php`) has no tabs. At the top, the links
+- Game Settings (the Settings page, `configuration.php`; maintenance task 11, `lib/game_settings.php`) has no tabs. At
+  the top, the links
   to Account mail, Web maintenance and the module settings; then the setup checklist beside the Updates section (one
   column below 900px), the find box, the list of the ten groups, and the groups: each a `<details open>` whose
   `<summary>` holds the group's `<h2>`, with `<h3>` headings inside, the notes the layout declares, and one row a
@@ -626,12 +692,13 @@ keep Write current. They need no script: each tab is a page.
 
 ### Petition badges
 
-In the header's staff row (`{petitiondisplay}`), the User Editor and Petitions links, then one compact badge a petition
-status, in 1.1.2's order: Top Level, Escalated, Unhandled, In-Progress, Informational, Awaiting Points, Bug, Closed. Each
-badge shows the count; its name is in its `title` and, for screen readers, before the count. Unhandled (unread) is an
-`--accent` badge with `--ground` text; the others are transparent with a 1px `--input-border` outline and `--text`
-count. The row wraps and stays in the line on a phone; on a game page with the phone header (task 8) the staff row is
-not shown there, as before.
+In the header's staff row (`{petitiondisplay}`), the Accounts and Petitions links (Accounts was the User Editor until
+maintenance task 13), then one compact badge a petition status, in 1.1.2's order: Top Level, Escalated, Unhandled,
+In-Progress, Informational, Awaiting Points, Bug, Closed. Each badge shows the count; its name is in its `title` and,
+for screen readers, before the count. Unhandled (unread) is an `--accent` badge with `--ground` text; the others are
+transparent with a 1px `--input-border` outline and `--text` count. The row wraps and stays in the line on a phone; on
+a game page with the phone header (task 8) the staff row is not shown there, as before. Staff see the row on game
+pages; a staff page in the staff shell has none, and its Petitions entry says how many wait (above, "Staff screens").
 
 ## Art (approved)
 
@@ -698,8 +765,8 @@ The rules:
   A seeded creature renamed in the editor keeps its id's portrait, and so does a forest foe whose name the fight
   prefixes ("Elite", "Savage" and the others). The masters and the creatures share ids (both tables start at 1), so
   the fight's type decides which folder: a training fight's foe is a master.
-- **Fallbacks.** A foe with no portrait of its own (a creature added in the creature editor, a module's creature with
-  no id or an id the kit does not have, a master added in the masters editor, the forest's "evil doppleganger" when no
+- **Fallbacks.** A foe with no portrait of its own (a creature added on the Creatures page, a module's creature with
+  no id or an id the kit does not have, a master added on the Masters page, the forest's "evil doppleganger" when no
   creature fits the level) gets the fallback of its creature type, `portraits/creature/fallback/<type>.svg`: humanoid,
   beast, undead, spirit, monster, demon, construct, plant, dragon, or unknown (the hooded traveller). The type comes
   from the `creatureportrait` module hook: it gets `creature` (the foe as the fight stores it), `fight` (the fight's
@@ -827,6 +894,11 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
   a dead player, a superuser; the popups included) and fails on any other target under 44 x 44. It needs a browser,
   which CI does not have, so it is a local check, recorded in the task's evidence doc; its `--old-css` mode checks that
   a phone-only change moves nothing at 1440.
+- **The staff shell (maintenance task 13).** At 390 x 844 with scripts off, every staff page an administrator reaches
+  by links from Staff home is no wider than the screen, its Menu closed (a 44px target) with the navigation hidden; a
+  tap opens the Menu, and its entries work. `python3 tests/browser/staff_shell.py` checks it with a browser, so it is a
+  local check, recorded in the task's evidence doc; `tests/tooling/test_ui_template.py` checks the markup and the
+  stylesheet rules it rests on.
 - Real links (`<a href>`), real buttons and labelled inputs: no click handlers on plain elements.
 - Alt text or `aria-label` on every image; decorative art gets `alt=""` and the information is in text.
 

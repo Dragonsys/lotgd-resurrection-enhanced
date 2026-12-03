@@ -19,7 +19,7 @@ try {
             else { $secret = resurrection_webcron_enable(); gamelog($op === 'webcron_on' ? 'Turned on web maintenance' : 'Made a new web maintenance address', 'settings'); }
         }
         header('Cache-Control: no-store');
-        page_header('Game Settings');
+        page_header('Web maintenance');
         require_once 'lib/superusernav.php';
         superusernav();
         addnav('Standard settings', 'configuration.php');
@@ -38,7 +38,7 @@ try {
         $acctid = (int)$session['user']['acctid'];
         $notice = $op === 'accountmail' ? '' : resurrection_account_mail_admin_handle($op, $acctid);
         header('Cache-Control: no-store');
-        page_header('Game Settings');
+        page_header('Account mail');
         require_once 'lib/superusernav.php';
         superusernav();
         addnav('Standard settings', 'configuration.php');
@@ -73,7 +73,8 @@ try {
     }
     $values = resurrection_settings_values($namespace);
     if ($refused !== null) http_response_code(400);
-    page_header('Game Settings');
+    // Maintenance task 13: the pages of Game Settings are titled as their entries in the staff shell's navigation.
+    page_header('Settings');
     require_once 'lib/superusernav.php';
     superusernav();
     addnav('Standard settings', 'configuration.php');

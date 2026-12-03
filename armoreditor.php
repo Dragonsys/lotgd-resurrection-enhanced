@@ -19,7 +19,8 @@ try {
 	$armorlevel = resurrection_content_level();
 	$id = $op == "edit" || $op == "del" ? resurrection_content_id($_GET, 'id') : 0;
 } catch (InvalidArgumentException $error) { resurrection_content_failure($error, 'the armor editor'); }
-page_header("Armor Editor");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Armor");
 require_once("lib/superusernav.php");
 superusernav();
 addnav("Armor Editor");

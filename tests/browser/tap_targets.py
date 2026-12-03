@@ -103,7 +103,9 @@ def small(item):
     return item['w'] < TOUCH or item['h'] < TOUCH
 
 
-def crawl(tree, width, out, old_css=None):
+def crawl(tree, width, out, old_css=None, crawler=CRAWLER, seed=''):
+    """Installs and serves a copy of the tree and runs a crawler (tap-targets.js, or staff_shell.py's) against it: its
+    results, read from `out`. `seed` is PHP run after SEED's, on its connection."""
     for name in ('RESURRECTION_TEST_DB_HOST', 'RESURRECTION_TEST_DB_USER', 'RESURRECTION_TEST_DB_PASSWORD', 'RESURRECTION_TEST_DB_NAME'):
         if not os.environ.get(name):
             fail(f'{name} is not set (an empty disposable database)')
@@ -126,7 +128,7 @@ def crawl(tree, width, out, old_css=None):
                                cwd=site, env=env, capture_output=True, text=True)
     if installed.returncode:
         fail(f'the install failed (is the database empty?): {installed.stdout[-400:]} {installed.stderr[-400:]}')
-    (work / 'seed.php').write_text(SEED)
+    (work / 'seed.php').write_text(SEED + seed)
     seeded = subprocess.run([php, str(work / 'seed.php')], cwd=site, capture_output=True, text=True)
     if seeded.returncode:
         fail(f'seeding failed: {seeded.stdout[-400:]} {seeded.stderr[-400:]}')
@@ -148,7 +150,7 @@ def crawl(tree, width, out, old_css=None):
                 break
             except OSError:
                 time.sleep(0.2)
-        result = subprocess.run([node, str(CRAWLER), base, str(out), str(width)] + ([str(Path(old_css).resolve())] if old_css else []), text=True)
+        result = subprocess.run([node, str(crawler), base, str(out), str(width)] + ([str(Path(old_css).resolve())] if old_css else []), text=True)
         if result.returncode:
             fail('the crawl failed')
     finally:

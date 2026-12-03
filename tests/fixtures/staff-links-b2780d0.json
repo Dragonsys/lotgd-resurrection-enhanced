@@ -1,0 +1,3364 @@
+{
+ "commit": "b2780d094b4758e0205e433a008da6cbf63eae95",
+ "how": "tests/tooling/test_staff_shell_http.py crawl(), run on that commit on a fresh install with the class's own setup (docs/MAINT13-20261202.md)",
+ "roles": {
+  "admin": {
+   "superuser.php": {
+    "path": [],
+    "title": "Superuser Grotto",
+    "navs": [
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "viewpetition.php",
+      "P",
+      "Petition Viewer"
+     ],
+     [
+      "moderate.php",
+      "C",
+      "Recent Commentary"
+     ],
+     [
+      "bios.php",
+      "B",
+      "Player Bios"
+     ],
+     [
+      "donators.php",
+      "o",
+      "Contributor Points"
+     ],
+     [
+      "user.php",
+      "U",
+      "User Editor"
+     ],
+     [
+      "titleedit.php",
+      "T",
+      "Title Editor"
+     ],
+     [
+      "creatures.php",
+      "E",
+      "Creature Editor"
+     ],
+     [
+      "mounts.php",
+      "n",
+      "Mount Editor"
+     ],
+     [
+      "companions.php",
+      "a",
+      "Companion Editor"
+     ],
+     [
+      "taunt.php",
+      "d",
+      "Taunt Editor"
+     ],
+     [
+      "masters.php",
+      "s",
+      "Master Editor"
+     ],
+     [
+      "weaponeditor.php",
+      "W",
+      "Weapon Editor"
+     ],
+     [
+      "armoreditor.php",
+      "r",
+      "Armor Editor"
+     ],
+     [
+      "badword.php",
+      "y",
+      "Nasty Word Editor"
+     ],
+     [
+      "modules.php",
+      "g",
+      "Manage Modules"
+     ],
+     [
+      "configuration.php",
+      "i",
+      "Game Settings"
+     ],
+     [
+      "referers.php",
+      "f",
+      "Referring URLs"
+     ],
+     [
+      "stats.php",
+      "",
+      "Stats"
+     ],
+     [
+      "gamelog.php",
+      "l",
+      "Gamelog Viewer"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&admin=true",
+      "",
+      "Dag's Bounties"
+     ],
+     [
+      "runmodule.php?module=drinks&act=editor&admin=true",
+      "k",
+      "Drinks Editor"
+     ]
+    ]
+   },
+   "viewpetition.php": {
+    "path": [
+     "viewpetition.php"
+    ],
+    "title": "Petition Viewer",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "viewpetition.php",
+      "R",
+      "Refresh"
+     ]
+    ]
+   },
+   "moderate.php": {
+    "path": [
+     "moderate.php"
+    ],
+    "title": "Comment Moderation",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "moderate.php",
+      "C",
+      "Commentary Overview"
+     ],
+     [
+      "bios.php",
+      "B",
+      "Player Bios"
+     ],
+     [
+      "moderate.php?op=audit",
+      "A",
+      "Audit Moderation"
+     ],
+     [
+      "moderate.php?area=village",
+      "D",
+      "Degolburg Square"
+     ],
+     [
+      "moderate.php?area=superuser",
+      "r",
+      "Grotto"
+     ],
+     [
+      "moderate.php?area=shade",
+      "L",
+      "Land of the Shades"
+     ],
+     [
+      "moderate.php?area=grassyfield",
+      "s",
+      "Grassy Field"
+     ],
+     [
+      "moderate.php?area=inn",
+      "T",
+      "The Boar's Head Inn"
+     ],
+     [
+      "moderate.php?area=motd",
+      "o",
+      "MotD"
+     ],
+     [
+      "moderate.php?area=veterans",
+      "V",
+      "Veterans Club"
+     ],
+     [
+      "moderate.php?area=hunterlodge",
+      "H",
+      "Hunter's Lodge"
+     ],
+     [
+      "moderate.php?area=gardens",
+      "e",
+      "Gardens"
+     ],
+     [
+      "moderate.php?area=waiting",
+      "n",
+      "Clan Hall Waiting Area"
+     ]
+    ]
+   },
+   "bios.php": {
+    "path": [
+     "bios.php"
+    ],
+    "title": "User Bios",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "moderate.php",
+      "R",
+      "Return to Comment Moderation"
+     ],
+     [
+      "bios.php",
+      "e",
+      "Refresh"
+     ]
+    ]
+   },
+   "donators.php": {
+    "path": [
+     "donators.php"
+    ],
+    "title": "Contributor Points",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ]
+    ]
+   },
+   "user.php": {
+    "path": [
+     "user.php"
+    ],
+    "title": "User Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "user.php?op=setupban",
+      "A",
+      "Add a ban"
+     ],
+     [
+      "user.php?op=removeban",
+      "L",
+      "List/Remove bans"
+     ]
+    ]
+   },
+   "titleedit.php": {
+    "path": [
+     "titleedit.php"
+    ],
+    "title": "Title Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "titleedit.php?op=add",
+      "A",
+      "Add a Title"
+     ],
+     [
+      "titleedit.php",
+      "R",
+      "Refresh List"
+     ],
+     [
+      "titleedit.php?op=reset",
+      "e",
+      "Reset Users Titles"
+     ]
+    ]
+   },
+   "creatures.php": {
+    "path": [
+     "creatures.php"
+    ],
+    "title": "Creature Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "creatures.php?level=1",
+      "L",
+      "Level 1: (20 creatures)"
+     ],
+     [
+      "creatures.php?level=2",
+      "e",
+      "Level 2: (22 creatures)"
+     ],
+     [
+      "creatures.php?level=3",
+      "v",
+      "Level 3: (23 creatures)"
+     ],
+     [
+      "creatures.php?level=4",
+      "4",
+      "Level 4: (22 creatures)"
+     ],
+     [
+      "creatures.php?level=5",
+      "5",
+      "Level 5: (26 creatures)"
+     ],
+     [
+      "creatures.php?level=6",
+      "6",
+      "Level 6: (22 creatures)"
+     ],
+     [
+      "creatures.php?level=7",
+      "7",
+      "Level 7: (25 creatures)"
+     ],
+     [
+      "creatures.php?level=8",
+      "8",
+      "Level 8: (24 creatures)"
+     ],
+     [
+      "creatures.php?level=9",
+      "9",
+      "Level 9: (23 creatures)"
+     ],
+     [
+      "creatures.php?level=10",
+      "1",
+      "Level 10: (13 creatures)"
+     ],
+     [
+      "creatures.php?level=11",
+      "2",
+      "Level 11: (12 creatures)"
+     ],
+     [
+      "creatures.php?level=12",
+      "c",
+      "Level 12: (12 creatures)"
+     ],
+     [
+      "creatures.php?level=13",
+      "3",
+      "Level 13: (12 creatures)"
+     ],
+     [
+      "creatures.php?level=14",
+      "r",
+      "Level 14: (11 creatures)"
+     ],
+     [
+      "creatures.php?level=15",
+      "a",
+      "Level 15: (13 creatures)"
+     ],
+     [
+      "creatures.php?level=16",
+      "t",
+      "Level 16: (6 creatures)"
+     ],
+     [
+      "creatures.php?level=17",
+      "u",
+      "Level 17: (1 creatures)"
+     ],
+     [
+      "creatures.php?level=18",
+      "s",
+      "Level 18: (1 creatures)"
+     ],
+     [
+      "creatures.php?op=add&level=1",
+      "d",
+      "Add a creature"
+     ]
+    ]
+   },
+   "mounts.php": {
+    "path": [
+     "mounts.php"
+    ],
+    "title": "Mount Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "mounts.php?op=add",
+      "A",
+      "Add a mount"
+     ]
+    ]
+   },
+   "companions.php": {
+    "path": [
+     "companions.php"
+    ],
+    "title": "Companion Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "companions.php?op=add",
+      "A",
+      "Add a companion"
+     ]
+    ]
+   },
+   "taunt.php": {
+    "path": [
+     "taunt.php"
+    ],
+    "title": "Taunt Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "taunt.php?op=edit",
+      "A",
+      "Add a new taunt"
+     ]
+    ]
+   },
+   "masters.php": {
+    "path": [
+     "masters.php"
+    ],
+    "title": "Masters Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "masters.php",
+      "R",
+      "Refresh list"
+     ],
+     [
+      "masters.php?op=edit&id=0",
+      "A",
+      "Add master"
+     ]
+    ]
+   },
+   "weaponeditor.php": {
+    "path": [
+     "weaponeditor.php"
+    ],
+    "title": "Weapon Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "weaponeditor.php?level=0",
+      "W",
+      "Weapon Editor Home"
+     ],
+     [
+      "weaponeditor.php?op=add&level=0",
+      "A",
+      "Add a weapon"
+     ],
+     [
+      "weaponeditor.php?level=0",
+      "e",
+      "Weapons for 0 DKs"
+     ],
+     [
+      "weaponeditor.php?level=1",
+      "p",
+      "Weapons for 1 DK"
+     ],
+     [
+      "weaponeditor.php?level=2",
+      "o",
+      "Weapons for 2 DKs"
+     ],
+     [
+      "weaponeditor.php?level=3",
+      "n",
+      "Weapons for 3 DKs"
+     ],
+     [
+      "weaponeditor.php?level=4",
+      "s",
+      "Weapons for 4 DKs"
+     ],
+     [
+      "weaponeditor.php?level=5",
+      "f",
+      "Weapons for 5 DKs"
+     ],
+     [
+      "weaponeditor.php?level=6",
+      "r",
+      "Weapons for 6 DKs"
+     ],
+     [
+      "weaponeditor.php?level=7",
+      "7",
+      "Weapons for 7 DKs"
+     ],
+     [
+      "weaponeditor.php?level=8",
+      "8",
+      "Weapons for 8 DKs"
+     ],
+     [
+      "weaponeditor.php?level=9",
+      "9",
+      "Weapons for 9 DKs"
+     ],
+     [
+      "weaponeditor.php?level=10",
+      "1",
+      "Weapons for 10 DKs"
+     ],
+     [
+      "weaponeditor.php?level=11",
+      "D",
+      "Weapons for 11 DKs"
+     ],
+     [
+      "weaponeditor.php?level=12",
+      "2",
+      "Weapons for 12 DKs"
+     ],
+     [
+      "weaponeditor.php?level=13",
+      "3",
+      "Weapons for 13 DKs"
+     ]
+    ]
+   },
+   "armoreditor.php": {
+    "path": [
+     "armoreditor.php"
+    ],
+    "title": "Armor Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "armoreditor.php?level=0",
+      "A",
+      "Armor Editor Home"
+     ],
+     [
+      "armoreditor.php?op=add&level=0",
+      "d",
+      "Add armor"
+     ],
+     [
+      "armoreditor.php?level=0",
+      "r",
+      "Armor for 0 DKs"
+     ],
+     [
+      "armoreditor.php?level=1",
+      "o",
+      "Armor for 1 DK"
+     ],
+     [
+      "armoreditor.php?level=2",
+      "f",
+      "Armor for 2 DKs"
+     ],
+     [
+      "armoreditor.php?level=3",
+      "3",
+      "Armor for 3 DKs"
+     ],
+     [
+      "armoreditor.php?level=4",
+      "4",
+      "Armor for 4 DKs"
+     ],
+     [
+      "armoreditor.php?level=5",
+      "5",
+      "Armor for 5 DKs"
+     ],
+     [
+      "armoreditor.php?level=6",
+      "6",
+      "Armor for 6 DKs"
+     ],
+     [
+      "armoreditor.php?level=7",
+      "7",
+      "Armor for 7 DKs"
+     ],
+     [
+      "armoreditor.php?level=8",
+      "8",
+      "Armor for 8 DKs"
+     ],
+     [
+      "armoreditor.php?level=9",
+      "9",
+      "Armor for 9 DKs"
+     ],
+     [
+      "armoreditor.php?level=10",
+      "1",
+      "Armor for 10 DKs"
+     ],
+     [
+      "armoreditor.php?level=11",
+      "K",
+      "Armor for 11 DKs"
+     ],
+     [
+      "armoreditor.php?level=12",
+      "2",
+      "Armor for 12 DKs"
+     ],
+     [
+      "armoreditor.php?level=13",
+      "s",
+      "Armor for 13 DKs"
+     ]
+    ]
+   },
+   "badword.php": {
+    "path": [
+     "badword.php"
+    ],
+    "title": "Bad word editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "badword.php",
+      "R",
+      "Refresh the list"
+     ]
+    ]
+   },
+   "modules.php": {
+    "path": [
+     "modules.php"
+    ],
+    "title": "Module Manager",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "modules.php",
+      "",
+      "Uninstalled - (0 modules)"
+     ],
+     [
+      "modules.php?cat=Darkhorse%20Game",
+      "",
+      "Darkhorse Game - (3 modules)"
+     ],
+     [
+      "modules.php?cat=Forest",
+      "",
+      "Forest - (1 modules)"
+     ],
+     [
+      "modules.php?cat=Forest%20Specials",
+      "",
+      "Forest Specials - (8 modules)"
+     ],
+     [
+      "modules.php?cat=Inn",
+      "",
+      "Inn - (5 modules)"
+     ],
+     [
+      "modules.php?cat=Races",
+      "",
+      "Races - (4 modules)"
+     ],
+     [
+      "modules.php?cat=Specialties",
+      "",
+      "Specialties - (3 modules)"
+     ]
+    ]
+   },
+   "configuration.php": {
+    "path": [
+     "configuration.php"
+    ],
+    "title": "Game Settings",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "configuration.php",
+      "S",
+      "Standard settings"
+     ],
+     [
+      "configuration.php?op=webcron",
+      "W",
+      "Web maintenance"
+     ],
+     [
+      "configuration.php?op=accountmail",
+      "A",
+      "Account mail"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=game_fivesix",
+      "F",
+      "Five Sixes Dice Game"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=outhouse",
+      "n",
+      "Gnomish Outhouse"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=crazyaudrey",
+      "C",
+      "Crazy Audrey's Petting Zoo"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=darkhorse",
+      "D",
+      "Dark Horse Tavern"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=findgold",
+      "i",
+      "Find Gold"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=fairy",
+      "o",
+      "Forest Fairy"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=goldmine",
+      "l",
+      "Gold Mine"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=cedrikspotions",
+      "e",
+      "Cedrik's Potion Shop"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=dag",
+      "u",
+      "Dag Durnick Bounties"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=drinks",
+      "x",
+      "Exotic Drinks"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=sethsong",
+      "t",
+      "Seth the Bard's Songs"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racedwarf",
+      "R",
+      "Race - Dwarf"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=raceelf",
+      "",
+      "Race - Elf"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racehuman",
+      "H",
+      "Race - Human"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racetroll",
+      "",
+      "Race - Troll"
+     ]
+    ]
+   },
+   "referers.php": {
+    "path": [
+     "referers.php"
+    ],
+    "title": "Referers",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "referers.php?sort=",
+      "R",
+      "Refresh"
+     ],
+     [
+      "referers.php?sort=count+DESC",
+      "C",
+      "Sort by Count"
+     ],
+     [
+      "referers.php?sort=uri",
+      "U",
+      "Sort by URL"
+     ],
+     [
+      "referers.php?sort=last+DESC",
+      "T",
+      "Sort by Time"
+     ],
+     [
+      "referers.php?op=rebuild",
+      "e",
+      "Rebuild Sites"
+     ]
+    ]
+   },
+   "stats.php": {
+    "path": [
+     "stats.php"
+    ],
+    "title": "Stats",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "stats.php?op=stats",
+      "T",
+      "Totals & Averages"
+     ],
+     [
+      "stats.php?op=referers",
+      "o",
+      "Top Referers"
+     ],
+     [
+      "stats.php?op=graph",
+      "L",
+      "Logon Graph"
+     ]
+    ]
+   },
+   "gamelog.php": {
+    "path": [
+     "gamelog.php"
+    ],
+    "title": "Game Log",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "gamelog.php?start=0",
+      "R",
+      "Refresh"
+     ]
+    ]
+   },
+   "runmodule.php?module=dag&manage=true&admin=true": {
+    "path": [
+     "runmodule.php?module=dag&manage=true&admin=true"
+    ],
+    "title": "Dag's Bounty Lists",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=1&dir=1&admin=true",
+      "A",
+      "View All Bounties"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=2&sort=1&dir=1&admin=true",
+      "O",
+      "View Open Bounties"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=3&sort=1&dir=1&admin=true",
+      "C",
+      "View Closed Bounties"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&admin=true",
+      "R",
+      "Refresh List"
+     ]
+    ]
+   },
+   "runmodule.php?module=drinks&act=editor&admin=true": {
+    "path": [
+     "runmodule.php?module=drinks&act=editor&admin=true"
+    ],
+    "title": "Drink Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "runmodule.php?module=drinks&act=editor&op=add&admin=true",
+      "A",
+      "Add a drink"
+     ]
+    ]
+   },
+   "viewpetition.php?op=view&id={petition}": {
+    "path": [
+     "viewpetition.php",
+     "viewpetition.php?op=view&id={petition}"
+    ],
+    "title": "Petition Viewer",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "viewpetition.php?op=view&id={petition}&viewpageinfo=1",
+      "D",
+      "Show Details"
+     ],
+     [
+      "viewpetition.php",
+      "V",
+      "Petition Viewer"
+     ],
+     [
+      "bio.php?char={player}&ret=%2Fviewpetition.php%3Fop%3Dview%26id%3D%7Bpetition%7D",
+      "i",
+      "View User Biography"
+     ],
+     [
+      "user.php?op=edit&userid={player}&returnpetition={petition}",
+      "R",
+      "Edit User Record"
+     ],
+     [
+      "donators.php?op=add1&name=StaffShellPlayer&ret=%2Fviewpetition.php%3Fop%3Dview%26id%3D%7Bpetition%7D",
+      "E",
+      "Edit contributor points"
+     ]
+    ]
+   },
+   "moderate.php?op=audit": {
+    "path": [
+     "moderate.php",
+     "moderate.php?op=audit"
+    ],
+    "title": "Comment Moderation",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "moderate.php",
+      "C",
+      "Commentary Overview"
+     ],
+     [
+      "bios.php",
+      "B",
+      "Player Bios"
+     ],
+     [
+      "moderate.php?op=audit",
+      "A",
+      "Audit Moderation"
+     ],
+     [
+      "moderate.php?area=village",
+      "D",
+      "Degolburg Square"
+     ],
+     [
+      "moderate.php?area=superuser",
+      "r",
+      "Grotto"
+     ],
+     [
+      "moderate.php?area=shade",
+      "L",
+      "Land of the Shades"
+     ],
+     [
+      "moderate.php?area=grassyfield",
+      "s",
+      "Grassy Field"
+     ],
+     [
+      "moderate.php?area=inn",
+      "T",
+      "The Boar's Head Inn"
+     ],
+     [
+      "moderate.php?area=motd",
+      "o",
+      "MotD"
+     ],
+     [
+      "moderate.php?area=veterans",
+      "V",
+      "Veterans Club"
+     ],
+     [
+      "moderate.php?area=hunterlodge",
+      "H",
+      "Hunter's Lodge"
+     ],
+     [
+      "moderate.php?area=gardens",
+      "e",
+      "Gardens"
+     ],
+     [
+      "moderate.php?area=waiting",
+      "n",
+      "Clan Hall Waiting Area"
+     ]
+    ]
+   },
+   "moderate.php?area=village": {
+    "path": [
+     "moderate.php",
+     "moderate.php?area=village"
+    ],
+    "title": "Comment Moderation",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "moderate.php",
+      "C",
+      "Commentary Overview"
+     ],
+     [
+      "bios.php",
+      "B",
+      "Player Bios"
+     ],
+     [
+      "moderate.php?op=audit",
+      "A",
+      "Audit Moderation"
+     ],
+     [
+      "moderate.php?area=village",
+      "D",
+      "Degolburg Square"
+     ],
+     [
+      "moderate.php?area=superuser",
+      "r",
+      "Grotto"
+     ],
+     [
+      "moderate.php?area=shade",
+      "L",
+      "Land of the Shades"
+     ],
+     [
+      "moderate.php?area=grassyfield",
+      "s",
+      "Grassy Field"
+     ],
+     [
+      "moderate.php?area=inn",
+      "T",
+      "The Boar's Head Inn"
+     ],
+     [
+      "moderate.php?area=motd",
+      "o",
+      "MotD"
+     ],
+     [
+      "moderate.php?area=veterans",
+      "V",
+      "Veterans Club"
+     ],
+     [
+      "moderate.php?area=hunterlodge",
+      "H",
+      "Hunter's Lodge"
+     ],
+     [
+      "moderate.php?area=gardens",
+      "e",
+      "Gardens"
+     ],
+     [
+      "moderate.php?area=waiting",
+      "n",
+      "Clan Hall Waiting Area"
+     ]
+    ]
+   },
+   "user.php?op=setupban": {
+    "path": [
+     "user.php",
+     "user.php?op=setupban"
+    ],
+    "title": "User Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "user.php?op=setupban",
+      "A",
+      "Add a ban"
+     ],
+     [
+      "user.php?op=removeban",
+      "L",
+      "List/Remove bans"
+     ]
+    ]
+   },
+   "user.php?op=removeban": {
+    "path": [
+     "user.php",
+     "user.php?op=removeban"
+    ],
+    "title": "User Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "user.php?op=setupban",
+      "A",
+      "Add a ban"
+     ],
+     [
+      "user.php?op=removeban",
+      "L",
+      "List/Remove bans"
+     ],
+     [
+      "user.php?op=removeban&duration=1+week",
+      "1",
+      "1 week"
+     ],
+     [
+      "user.php?op=removeban&duration=2+weeks",
+      "2",
+      "2 weeks"
+     ],
+     [
+      "user.php?op=removeban&duration=3+weeks",
+      "3",
+      "3 weeks"
+     ],
+     [
+      "user.php?op=removeban&duration=4+weeks",
+      "4",
+      "4 weeks"
+     ],
+     [
+      "user.php?op=removeban&duration=2+months",
+      "o",
+      "2 months"
+     ],
+     [
+      "user.php?op=removeban&duration=3+months",
+      "n",
+      "3 months"
+     ],
+     [
+      "user.php?op=removeban&duration=4+months",
+      "t",
+      "4 months"
+     ],
+     [
+      "user.php?op=removeban&duration=5+months",
+      "5",
+      "5 months"
+     ],
+     [
+      "user.php?op=removeban&duration=6+months",
+      "6",
+      "6 months"
+     ],
+     [
+      "user.php?op=removeban&duration=1+year",
+      "y",
+      "1 year"
+     ],
+     [
+      "user.php?op=removeban&duration=2+years",
+      "e",
+      "2 years"
+     ],
+     [
+      "user.php?op=removeban&duration=4+years",
+      "r",
+      "4 years"
+     ],
+     [
+      "user.php?op=removeban&duration=forever",
+      "F",
+      "Forever"
+     ]
+    ]
+   },
+   "titleedit.php?op=add": {
+    "path": [
+     "titleedit.php",
+     "titleedit.php?op=add"
+    ],
+    "title": "Title Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "titleedit.php",
+      "a",
+      "Main Title Editor"
+     ]
+    ]
+   },
+   "titleedit.php?op=reset": {
+    "path": [
+     "titleedit.php",
+     "titleedit.php?op=reset"
+    ],
+    "title": "Title Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "titleedit.php",
+      "a",
+      "Main Title Editor"
+     ]
+    ]
+   },
+   "creatures.php?level=1": {
+    "path": [
+     "creatures.php",
+     "creatures.php?level=1"
+    ],
+    "title": "Creature Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "creatures.php?level=1",
+      "L",
+      "Level 1: (20 creatures)"
+     ],
+     [
+      "creatures.php?level=2",
+      "e",
+      "Level 2: (22 creatures)"
+     ],
+     [
+      "creatures.php?level=3",
+      "v",
+      "Level 3: (23 creatures)"
+     ],
+     [
+      "creatures.php?level=4",
+      "4",
+      "Level 4: (22 creatures)"
+     ],
+     [
+      "creatures.php?level=5",
+      "5",
+      "Level 5: (26 creatures)"
+     ],
+     [
+      "creatures.php?level=6",
+      "6",
+      "Level 6: (22 creatures)"
+     ],
+     [
+      "creatures.php?level=7",
+      "7",
+      "Level 7: (25 creatures)"
+     ],
+     [
+      "creatures.php?level=8",
+      "8",
+      "Level 8: (24 creatures)"
+     ],
+     [
+      "creatures.php?level=9",
+      "9",
+      "Level 9: (23 creatures)"
+     ],
+     [
+      "creatures.php?level=10",
+      "1",
+      "Level 10: (13 creatures)"
+     ],
+     [
+      "creatures.php?level=11",
+      "2",
+      "Level 11: (12 creatures)"
+     ],
+     [
+      "creatures.php?level=12",
+      "c",
+      "Level 12: (12 creatures)"
+     ],
+     [
+      "creatures.php?level=13",
+      "3",
+      "Level 13: (12 creatures)"
+     ],
+     [
+      "creatures.php?level=14",
+      "r",
+      "Level 14: (11 creatures)"
+     ],
+     [
+      "creatures.php?level=15",
+      "a",
+      "Level 15: (13 creatures)"
+     ],
+     [
+      "creatures.php?level=16",
+      "t",
+      "Level 16: (6 creatures)"
+     ],
+     [
+      "creatures.php?level=17",
+      "u",
+      "Level 17: (1 creatures)"
+     ],
+     [
+      "creatures.php?level=18",
+      "s",
+      "Level 18: (1 creatures)"
+     ],
+     [
+      "creatures.php?op=add&level=1",
+      "d",
+      "Add a creature"
+     ]
+    ]
+   },
+   "creatures.php?op=add&level=1": {
+    "path": [
+     "creatures.php",
+     "creatures.php?op=add&level=1"
+    ],
+    "title": "Creature Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "creatures.php?level=1",
+      "R",
+      "Return to the creature editor"
+     ],
+     [
+      "creatures.php?op=edit&creatureid=",
+      "C",
+      "Creature properties"
+     ],
+     [
+      "creatures.php?op=add&level=1",
+      "A",
+      "Add Another Creature"
+     ]
+    ]
+   },
+   "mounts.php?op=add": {
+    "path": [
+     "mounts.php",
+     "mounts.php?op=add"
+    ],
+    "title": "Mount Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "mounts.php?op=add",
+      "A",
+      "Add a mount"
+     ],
+     [
+      "mounts.php",
+      "o",
+      "Mount Editor Home"
+     ]
+    ]
+   },
+   "companions.php?op=add": {
+    "path": [
+     "companions.php",
+     "companions.php?op=add"
+    ],
+    "title": "Companion Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "companions.php?op=add",
+      "A",
+      "Add a companion"
+     ],
+     [
+      "companions.php",
+      "C",
+      "Companion Editor Home"
+     ]
+    ]
+   },
+   "taunt.php?op=edit": {
+    "path": [
+     "taunt.php",
+     "taunt.php?op=edit"
+    ],
+    "title": "Taunt Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "taunt.php",
+      "R",
+      "Return to the taunt editor"
+     ]
+    ]
+   },
+   "masters.php?op=edit&id=0": {
+    "path": [
+     "masters.php",
+     "masters.php?op=edit&id=0"
+    ],
+    "title": "Masters Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "masters.php",
+      "R",
+      "Return to Masters Editor"
+     ]
+    ]
+   },
+   "weaponeditor.php?level=0": {
+    "path": [
+     "weaponeditor.php",
+     "weaponeditor.php?level=0"
+    ],
+    "title": "Weapon Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "weaponeditor.php?level=0",
+      "W",
+      "Weapon Editor Home"
+     ],
+     [
+      "weaponeditor.php?op=add&level=0",
+      "A",
+      "Add a weapon"
+     ],
+     [
+      "weaponeditor.php?level=0",
+      "e",
+      "Weapons for 0 DKs"
+     ],
+     [
+      "weaponeditor.php?level=1",
+      "p",
+      "Weapons for 1 DK"
+     ],
+     [
+      "weaponeditor.php?level=2",
+      "o",
+      "Weapons for 2 DKs"
+     ],
+     [
+      "weaponeditor.php?level=3",
+      "n",
+      "Weapons for 3 DKs"
+     ],
+     [
+      "weaponeditor.php?level=4",
+      "s",
+      "Weapons for 4 DKs"
+     ],
+     [
+      "weaponeditor.php?level=5",
+      "f",
+      "Weapons for 5 DKs"
+     ],
+     [
+      "weaponeditor.php?level=6",
+      "r",
+      "Weapons for 6 DKs"
+     ],
+     [
+      "weaponeditor.php?level=7",
+      "7",
+      "Weapons for 7 DKs"
+     ],
+     [
+      "weaponeditor.php?level=8",
+      "8",
+      "Weapons for 8 DKs"
+     ],
+     [
+      "weaponeditor.php?level=9",
+      "9",
+      "Weapons for 9 DKs"
+     ],
+     [
+      "weaponeditor.php?level=10",
+      "1",
+      "Weapons for 10 DKs"
+     ],
+     [
+      "weaponeditor.php?level=11",
+      "D",
+      "Weapons for 11 DKs"
+     ],
+     [
+      "weaponeditor.php?level=12",
+      "2",
+      "Weapons for 12 DKs"
+     ],
+     [
+      "weaponeditor.php?level=13",
+      "3",
+      "Weapons for 13 DKs"
+     ]
+    ]
+   },
+   "weaponeditor.php?op=add&level=0": {
+    "path": [
+     "weaponeditor.php",
+     "weaponeditor.php?op=add&level=0"
+    ],
+    "title": "Weapon Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "weaponeditor.php?level=0",
+      "W",
+      "Weapon Editor Home"
+     ],
+     [
+      "weaponeditor.php?op=add&level=0",
+      "A",
+      "Add a weapon"
+     ]
+    ]
+   },
+   "armoreditor.php?level=0": {
+    "path": [
+     "armoreditor.php",
+     "armoreditor.php?level=0"
+    ],
+    "title": "Armor Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "armoreditor.php?level=0",
+      "A",
+      "Armor Editor Home"
+     ],
+     [
+      "armoreditor.php?op=add&level=0",
+      "d",
+      "Add armor"
+     ],
+     [
+      "armoreditor.php?level=0",
+      "r",
+      "Armor for 0 DKs"
+     ],
+     [
+      "armoreditor.php?level=1",
+      "o",
+      "Armor for 1 DK"
+     ],
+     [
+      "armoreditor.php?level=2",
+      "f",
+      "Armor for 2 DKs"
+     ],
+     [
+      "armoreditor.php?level=3",
+      "3",
+      "Armor for 3 DKs"
+     ],
+     [
+      "armoreditor.php?level=4",
+      "4",
+      "Armor for 4 DKs"
+     ],
+     [
+      "armoreditor.php?level=5",
+      "5",
+      "Armor for 5 DKs"
+     ],
+     [
+      "armoreditor.php?level=6",
+      "6",
+      "Armor for 6 DKs"
+     ],
+     [
+      "armoreditor.php?level=7",
+      "7",
+      "Armor for 7 DKs"
+     ],
+     [
+      "armoreditor.php?level=8",
+      "8",
+      "Armor for 8 DKs"
+     ],
+     [
+      "armoreditor.php?level=9",
+      "9",
+      "Armor for 9 DKs"
+     ],
+     [
+      "armoreditor.php?level=10",
+      "1",
+      "Armor for 10 DKs"
+     ],
+     [
+      "armoreditor.php?level=11",
+      "K",
+      "Armor for 11 DKs"
+     ],
+     [
+      "armoreditor.php?level=12",
+      "2",
+      "Armor for 12 DKs"
+     ],
+     [
+      "armoreditor.php?level=13",
+      "s",
+      "Armor for 13 DKs"
+     ]
+    ]
+   },
+   "armoreditor.php?op=add&level=0": {
+    "path": [
+     "armoreditor.php",
+     "armoreditor.php?op=add&level=0"
+    ],
+    "title": "Armor Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "armoreditor.php?level=0",
+      "A",
+      "Armor Editor Home"
+     ],
+     [
+      "armoreditor.php?op=add&level=0",
+      "d",
+      "Add armor"
+     ]
+    ]
+   },
+   "modules.php?cat=Darkhorse%20Game": {
+    "path": [
+     "modules.php",
+     "modules.php?cat=Darkhorse%20Game"
+    ],
+    "title": "Module Manager",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "modules.php",
+      "",
+      "Uninstalled - (0 modules)"
+     ],
+     [
+      "modules.php?cat=Darkhorse%20Game",
+      "",
+      "Darkhorse Game - (3 modules)"
+     ],
+     [
+      "modules.php?cat=Forest",
+      "",
+      "Forest - (1 modules)"
+     ],
+     [
+      "modules.php?cat=Forest%20Specials",
+      "",
+      "Forest Specials - (8 modules)"
+     ],
+     [
+      "modules.php?cat=Inn",
+      "",
+      "Inn - (5 modules)"
+     ],
+     [
+      "modules.php?cat=Races",
+      "",
+      "Races - (4 modules)"
+     ],
+     [
+      "modules.php?cat=Specialties",
+      "",
+      "Specialties - (3 modules)"
+     ]
+    ]
+   },
+   "configuration.php?op=webcron": {
+    "path": [
+     "configuration.php",
+     "configuration.php?op=webcron"
+    ],
+    "title": "Game Settings",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "configuration.php",
+      "S",
+      "Standard settings"
+     ],
+     [
+      "configuration.php?op=webcron",
+      "W",
+      "Web maintenance"
+     ],
+     [
+      "configuration.php?op=accountmail",
+      "A",
+      "Account mail"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=game_fivesix",
+      "F",
+      "Five Sixes Dice Game"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=outhouse",
+      "n",
+      "Gnomish Outhouse"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=crazyaudrey",
+      "C",
+      "Crazy Audrey's Petting Zoo"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=darkhorse",
+      "D",
+      "Dark Horse Tavern"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=findgold",
+      "i",
+      "Find Gold"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=fairy",
+      "o",
+      "Forest Fairy"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=goldmine",
+      "l",
+      "Gold Mine"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=cedrikspotions",
+      "e",
+      "Cedrik's Potion Shop"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=dag",
+      "u",
+      "Dag Durnick Bounties"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=drinks",
+      "x",
+      "Exotic Drinks"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=sethsong",
+      "t",
+      "Seth the Bard's Songs"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racedwarf",
+      "R",
+      "Race - Dwarf"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=raceelf",
+      "",
+      "Race - Elf"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racehuman",
+      "H",
+      "Race - Human"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racetroll",
+      "",
+      "Race - Troll"
+     ]
+    ]
+   },
+   "configuration.php?op=accountmail": {
+    "path": [
+     "configuration.php",
+     "configuration.php?op=accountmail"
+    ],
+    "title": "Game Settings",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "configuration.php",
+      "S",
+      "Standard settings"
+     ],
+     [
+      "configuration.php?op=webcron",
+      "W",
+      "Web maintenance"
+     ],
+     [
+      "configuration.php?op=accountmail",
+      "A",
+      "Account mail"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=game_fivesix",
+      "F",
+      "Five Sixes Dice Game"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=outhouse",
+      "n",
+      "Gnomish Outhouse"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=crazyaudrey",
+      "C",
+      "Crazy Audrey's Petting Zoo"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=darkhorse",
+      "D",
+      "Dark Horse Tavern"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=findgold",
+      "i",
+      "Find Gold"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=fairy",
+      "o",
+      "Forest Fairy"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=goldmine",
+      "l",
+      "Gold Mine"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=cedrikspotions",
+      "e",
+      "Cedrik's Potion Shop"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=dag",
+      "u",
+      "Dag Durnick Bounties"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=drinks",
+      "x",
+      "Exotic Drinks"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=sethsong",
+      "t",
+      "Seth the Bard's Songs"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racedwarf",
+      "R",
+      "Race - Dwarf"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=raceelf",
+      "",
+      "Race - Elf"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racehuman",
+      "H",
+      "Race - Human"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racetroll",
+      "",
+      "Race - Troll"
+     ]
+    ]
+   },
+   "configuration.php?op=modulesettings&module=game_fivesix": {
+    "path": [
+     "configuration.php",
+     "configuration.php?op=modulesettings&module=game_fivesix"
+    ],
+    "title": "Game Settings",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "configuration.php",
+      "S",
+      "Standard settings"
+     ],
+     [
+      "configuration.php?op=webcron",
+      "W",
+      "Web maintenance"
+     ],
+     [
+      "configuration.php?op=accountmail",
+      "A",
+      "Account mail"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=game_fivesix",
+      "F",
+      "Five Sixes Dice Game"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=outhouse",
+      "n",
+      "Gnomish Outhouse"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=crazyaudrey",
+      "C",
+      "Crazy Audrey's Petting Zoo"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=darkhorse",
+      "D",
+      "Dark Horse Tavern"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=findgold",
+      "i",
+      "Find Gold"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=fairy",
+      "o",
+      "Forest Fairy"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=goldmine",
+      "l",
+      "Gold Mine"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=cedrikspotions",
+      "e",
+      "Cedrik's Potion Shop"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=dag",
+      "u",
+      "Dag Durnick Bounties"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=drinks",
+      "x",
+      "Exotic Drinks"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=sethsong",
+      "t",
+      "Seth the Bard's Songs"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racedwarf",
+      "R",
+      "Race - Dwarf"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=raceelf",
+      "",
+      "Race - Elf"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racehuman",
+      "H",
+      "Race - Human"
+     ],
+     [
+      "configuration.php?op=modulesettings&module=racetroll",
+      "",
+      "Race - Troll"
+     ]
+    ]
+   },
+   "referers.php?sort=": {
+    "path": [
+     "referers.php",
+     "referers.php?sort="
+    ],
+    "title": "Referers",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "referers.php?sort=",
+      "R",
+      "Refresh"
+     ],
+     [
+      "referers.php?sort=count+DESC",
+      "C",
+      "Sort by Count"
+     ],
+     [
+      "referers.php?sort=uri",
+      "U",
+      "Sort by URL"
+     ],
+     [
+      "referers.php?sort=last+DESC",
+      "T",
+      "Sort by Time"
+     ],
+     [
+      "referers.php?op=rebuild",
+      "e",
+      "Rebuild Sites"
+     ]
+    ]
+   },
+   "stats.php?op=stats": {
+    "path": [
+     "stats.php",
+     "stats.php?op=stats"
+    ],
+    "title": "Stats",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "stats.php?op=stats",
+      "T",
+      "Totals & Averages"
+     ],
+     [
+      "stats.php?op=referers",
+      "o",
+      "Top Referers"
+     ],
+     [
+      "stats.php?op=graph",
+      "L",
+      "Logon Graph"
+     ]
+    ]
+   },
+   "stats.php?op=referers": {
+    "path": [
+     "stats.php",
+     "stats.php?op=referers"
+    ],
+    "title": "Stats",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "stats.php?op=stats",
+      "T",
+      "Totals & Averages"
+     ],
+     [
+      "stats.php?op=referers",
+      "o",
+      "Top Referers"
+     ],
+     [
+      "stats.php?op=graph",
+      "L",
+      "Logon Graph"
+     ]
+    ]
+   },
+   "stats.php?op=graph": {
+    "path": [
+     "stats.php",
+     "stats.php?op=graph"
+    ],
+    "title": "Stats",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "stats.php?op=stats",
+      "T",
+      "Totals & Averages"
+     ],
+     [
+      "stats.php?op=referers",
+      "o",
+      "Top Referers"
+     ],
+     [
+      "stats.php?op=graph",
+      "L",
+      "Logon Graph"
+     ]
+    ]
+   },
+   "gamelog.php?start=0": {
+    "path": [
+     "gamelog.php",
+     "gamelog.php?start=0"
+    ],
+    "title": "Game Log",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "gamelog.php?start=0",
+      "R",
+      "Refresh"
+     ]
+    ]
+   },
+   "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=1&dir=1&admin=true": {
+    "path": [
+     "runmodule.php?module=dag&manage=true&admin=true",
+     "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=1&dir=1&admin=true"
+    ],
+    "title": "Dag's Bounty Lists",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=1&dir=1&admin=true",
+      "A",
+      "View All Bounties"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=2&sort=1&dir=1&admin=true",
+      "O",
+      "View Open Bounties"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=3&sort=1&dir=1&admin=true",
+      "C",
+      "View Closed Bounties"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&admin=true",
+      "R",
+      "Refresh List"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=1&dir=2&admin=true",
+      "1",
+      "By BountyID - Asc"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=2&dir=1&admin=true",
+      "2",
+      "By Amount - Desc"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=3&dir=1&admin=true",
+      "3",
+      "By Target - Desc"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=4&dir=1&admin=true",
+      "4",
+      "By Setter - Desc"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=5&dir=1&admin=true",
+      "5",
+      "By Set Date - Desc"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=6&dir=1&admin=true",
+      "6",
+      "By Status - Desc"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=7&dir=1&admin=true",
+      "7",
+      "By Winner - Desc"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=8&dir=1&admin=true",
+      "8",
+      "By Win Date - Desc"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=bounties&admin=true",
+      "e",
+      "Return to Bounty Home"
+     ]
+    ]
+   },
+   "runmodule.php?module=drinks&act=editor&op=add&admin=true": {
+    "path": [
+     "runmodule.php?module=drinks&act=editor&admin=true",
+     "runmodule.php?module=drinks&act=editor&op=add&admin=true"
+    ],
+    "title": "Drink Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "runmodule.php?module=drinks&act=editor&op=add&admin=true",
+      "A",
+      "Add a drink"
+     ],
+     [
+      "runmodule.php?module=drinks&act=editor&admin=true",
+      "D",
+      "Drink Editor Main"
+     ]
+    ]
+   },
+   "viewpetition.php?op=view&id={petition}&viewpageinfo=1": {
+    "path": [
+     "viewpetition.php",
+     "viewpetition.php?op=view&id={petition}",
+     "viewpetition.php?op=view&id={petition}&viewpageinfo=1"
+    ],
+    "title": "Petition Viewer",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "viewpetition.php?op=view&id={petition}",
+      "H",
+      "Hide Details"
+     ],
+     [
+      "viewpetition.php",
+      "V",
+      "Petition Viewer"
+     ],
+     [
+      "bio.php?char={player}&ret=%2Fviewpetition.php%3Fop%3Dview%26id%3D%7Bpetition%7D",
+      "i",
+      "View User Biography"
+     ],
+     [
+      "user.php?op=edit&userid={player}&returnpetition={petition}",
+      "R",
+      "Edit User Record"
+     ],
+     [
+      "donators.php?op=add1&name=StaffShellPlayer&ret=%2Fviewpetition.php%3Fop%3Dview%26id%3D%7Bpetition%7D%26viewpageinfo%3D1",
+      "E",
+      "Edit contributor points"
+     ]
+    ]
+   },
+   "user.php?op=edit&userid={player}&returnpetition={petition}": {
+    "path": [
+     "viewpetition.php",
+     "viewpetition.php?op=view&id={petition}",
+     "user.php?op=edit&userid={player}&returnpetition={petition}"
+    ],
+    "title": "User Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "viewpetition.php?op=view&id={petition}",
+      "R",
+      "Return to the petition"
+     ],
+     [
+      "user.php?op=setupban",
+      "A",
+      "Add a ban"
+     ],
+     [
+      "user.php?op=removeban",
+      "L",
+      "List/Remove bans"
+     ],
+     [
+      "user.php?op=setupban&userid={player}",
+      "S",
+      "Set up ban"
+     ],
+     [
+      "user.php?op=debuglog&userid={player}&returnpetition={petition}",
+      "D",
+      "Display debug log"
+     ],
+     [
+      "user.php?op=repair&userid={player}&returnpetition={petition}",
+      "e",
+      "Repair stored state"
+     ],
+     [
+      "bio.php?char={player}&ret=%2Fuser.php%3Fop%3Dedit%26userid%3D%7Bplayer%7D%26returnpetition%3D%7Bpetition%7D",
+      "i",
+      "View user bio"
+     ],
+     [
+      "donators.php?op=add1&name=StaffShellPlayer&ret=%2Fuser.php%3Fop%3Dedit%26userid%3D%7Bplayer%7D%26returnpetition%3D%7Bpetition%7D",
+      "c",
+      "Add contributor points"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=game_fivesix",
+      "F",
+      "Five Sixes Dice Game"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=outhouse",
+      "n",
+      "Gnomish Outhouse"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=crazyaudrey",
+      "z",
+      "Crazy Audrey's Petting Zoo"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=fairy",
+      "o",
+      "Forest Fairy"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=cedrikspotions",
+      "k",
+      "Cedrik's Potion Shop"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=dag",
+      "u",
+      "Dag Durnick Bounties"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=drinks",
+      "x",
+      "Exotic Drinks"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=sethsong",
+      "t",
+      "Seth the Bard's Songs"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=lovers",
+      "h",
+      "Violet and Seth Lovers"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=specialtydarkarts",
+      "p",
+      "Specialty - Dark Arts"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=specialtymysticpower",
+      "y",
+      "Specialty - Mystical Powers"
+     ],
+     [
+      "user.php?op=edit&subop=module&userid={player}&returnpetition={petition}&module=specialtythiefskills",
+      "",
+      "Specialty - Thieving Skills"
+     ]
+    ]
+   },
+   "donators.php?op=add1&name=StaffShellPlayer&ret=%2Fviewpetition.php%3Fop%3Dview%26id%3D%7Bpetition%7D": {
+    "path": [
+     "viewpetition.php",
+     "viewpetition.php?op=view&id={petition}",
+     "donators.php?op=add1&name=StaffShellPlayer&ret=%2Fviewpetition.php%3Fop%3Dview%26id%3D%7Bpetition%7D"
+    ],
+    "title": "Contributor Points",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "viewpetition.php?op=view&id={petition}",
+      "R",
+      "Return whence you came"
+     ]
+    ]
+   },
+   "user.php?op=removeban&duration=1+week": {
+    "path": [
+     "user.php",
+     "user.php?op=removeban",
+     "user.php?op=removeban&duration=1+week"
+    ],
+    "title": "User Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "user.php?op=setupban",
+      "A",
+      "Add a ban"
+     ],
+     [
+      "user.php?op=removeban",
+      "L",
+      "List/Remove bans"
+     ],
+     [
+      "user.php?op=removeban&duration=1+week",
+      "1",
+      "1 week"
+     ],
+     [
+      "user.php?op=removeban&duration=2+weeks",
+      "2",
+      "2 weeks"
+     ],
+     [
+      "user.php?op=removeban&duration=3+weeks",
+      "3",
+      "3 weeks"
+     ],
+     [
+      "user.php?op=removeban&duration=4+weeks",
+      "4",
+      "4 weeks"
+     ],
+     [
+      "user.php?op=removeban&duration=2+months",
+      "o",
+      "2 months"
+     ],
+     [
+      "user.php?op=removeban&duration=3+months",
+      "n",
+      "3 months"
+     ],
+     [
+      "user.php?op=removeban&duration=4+months",
+      "t",
+      "4 months"
+     ],
+     [
+      "user.php?op=removeban&duration=5+months",
+      "5",
+      "5 months"
+     ],
+     [
+      "user.php?op=removeban&duration=6+months",
+      "6",
+      "6 months"
+     ],
+     [
+      "user.php?op=removeban&duration=1+year",
+      "y",
+      "1 year"
+     ],
+     [
+      "user.php?op=removeban&duration=2+years",
+      "e",
+      "2 years"
+     ],
+     [
+      "user.php?op=removeban&duration=4+years",
+      "r",
+      "4 years"
+     ],
+     [
+      "user.php?op=removeban&duration=forever",
+      "F",
+      "Forever"
+     ]
+    ]
+   },
+   "creatures.php?op=edit&creatureid=": {
+    "path": [
+     "creatures.php",
+     "creatures.php?op=add&level=1",
+     "creatures.php?op=edit&creatureid="
+    ],
+    "title": "Creature Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "creatures.php?level=1",
+      "R",
+      "Return to the creature editor"
+     ],
+     [
+      "creatures.php?op=edit&creatureid=",
+      "C",
+      "Creature properties"
+     ],
+     [
+      "creatures.php?op=add&level=1",
+      "A",
+      "Add Another Creature"
+     ]
+    ]
+   },
+   "runmodule.php?module=dag&manage=true&op=bounties&admin=true": {
+    "path": [
+     "runmodule.php?module=dag&manage=true&admin=true",
+     "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=1&dir=1&admin=true",
+     "runmodule.php?module=dag&manage=true&op=bounties&admin=true"
+    ],
+    "title": "Dag's Bounty Lists",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=1&dir=1&admin=true",
+      "A",
+      "View All Bounties"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=2&sort=1&dir=1&admin=true",
+      "O",
+      "View Open Bounties"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&op=viewbounties&type=3&sort=1&dir=1&admin=true",
+      "C",
+      "View Closed Bounties"
+     ],
+     [
+      "runmodule.php?module=dag&manage=true&admin=true",
+      "R",
+      "Refresh List"
+     ]
+    ]
+   },
+   "user.php?op=setupban&userid={player}": {
+    "path": [
+     "viewpetition.php",
+     "viewpetition.php?op=view&id={petition}",
+     "user.php?op=edit&userid={player}&returnpetition={petition}",
+     "user.php?op=setupban&userid={player}"
+    ],
+    "title": "User Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "user.php?op=setupban",
+      "A",
+      "Add a ban"
+     ],
+     [
+      "user.php?op=removeban",
+      "L",
+      "List/Remove bans"
+     ]
+    ]
+   },
+   "user.php?op=debuglog&userid={player}&returnpetition={petition}": {
+    "path": [
+     "viewpetition.php",
+     "viewpetition.php?op=view&id={petition}",
+     "user.php?op=edit&userid={player}&returnpetition={petition}",
+     "user.php?op=debuglog&userid={player}&returnpetition={petition}"
+    ],
+    "title": "User Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "viewpetition.php?op=view&id={petition}",
+      "R",
+      "Return to the petition"
+     ],
+     [
+      "user.php?op=setupban",
+      "A",
+      "Add a ban"
+     ],
+     [
+      "user.php?op=removeban",
+      "L",
+      "List/Remove bans"
+     ],
+     [
+      "user.php?op=edit&userid={player}&returnpetition={petition}",
+      "E",
+      "Edit user info"
+     ],
+     [
+      "user.php?op=debuglog&userid={player}&start=0&returnpetition={petition}",
+      "f",
+      "Refresh"
+     ]
+    ]
+   },
+   "user.php?op=debuglog&userid={player}&start=0&returnpetition={petition}": {
+    "path": [
+     "viewpetition.php",
+     "viewpetition.php?op=view&id={petition}",
+     "user.php?op=edit&userid={player}&returnpetition={petition}",
+     "user.php?op=debuglog&userid={player}&returnpetition={petition}",
+     "user.php?op=debuglog&userid={player}&start=0&returnpetition={petition}"
+    ],
+    "title": "User Editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "viewpetition.php?op=view&id={petition}",
+      "R",
+      "Return to the petition"
+     ],
+     [
+      "user.php?op=setupban",
+      "A",
+      "Add a ban"
+     ],
+     [
+      "user.php?op=removeban",
+      "L",
+      "List/Remove bans"
+     ],
+     [
+      "user.php?op=edit&userid={player}&returnpetition={petition}",
+      "E",
+      "Edit user info"
+     ],
+     [
+      "user.php?op=debuglog&userid={player}&start=0&returnpetition={petition}",
+      "f",
+      "Refresh"
+     ]
+    ]
+   }
+  },
+  "moderator": {
+   "superuser.php": {
+    "path": [],
+    "title": "Superuser Grotto",
+    "navs": [
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "moderate.php",
+      "C",
+      "Recent Commentary"
+     ],
+     [
+      "bios.php",
+      "B",
+      "Player Bios"
+     ],
+     [
+      "badword.php",
+      "N",
+      "Nasty Word Editor"
+     ]
+    ]
+   },
+   "moderate.php": {
+    "path": [
+     "moderate.php"
+    ],
+    "title": "Comment Moderation",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "moderate.php",
+      "C",
+      "Commentary Overview"
+     ],
+     [
+      "bios.php",
+      "B",
+      "Player Bios"
+     ],
+     [
+      "moderate.php?area=village",
+      "D",
+      "Degolburg Square"
+     ],
+     [
+      "moderate.php?area=superuser",
+      "r",
+      "Grotto"
+     ],
+     [
+      "moderate.php?area=shade",
+      "L",
+      "Land of the Shades"
+     ],
+     [
+      "moderate.php?area=grassyfield",
+      "a",
+      "Grassy Field"
+     ],
+     [
+      "moderate.php?area=inn",
+      "T",
+      "The Boar's Head Inn"
+     ],
+     [
+      "moderate.php?area=motd",
+      "o",
+      "MotD"
+     ],
+     [
+      "moderate.php?area=veterans",
+      "V",
+      "Veterans Club"
+     ],
+     [
+      "moderate.php?area=hunterlodge",
+      "H",
+      "Hunter's Lodge"
+     ],
+     [
+      "moderate.php?area=gardens",
+      "e",
+      "Gardens"
+     ],
+     [
+      "moderate.php?area=waiting",
+      "n",
+      "Clan Hall Waiting Area"
+     ]
+    ]
+   },
+   "bios.php": {
+    "path": [
+     "bios.php"
+    ],
+    "title": "User Bios",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "moderate.php",
+      "R",
+      "Return to Comment Moderation"
+     ],
+     [
+      "bios.php",
+      "e",
+      "Refresh"
+     ]
+    ]
+   },
+   "badword.php": {
+    "path": [
+     "badword.php"
+    ],
+    "title": "Bad word editor",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "badword.php",
+      "R",
+      "Refresh the list"
+     ]
+    ]
+   },
+   "moderate.php?area=village": {
+    "path": [
+     "moderate.php",
+     "moderate.php?area=village"
+    ],
+    "title": "Comment Moderation",
+    "navs": [
+     [
+      "superuser.php",
+      "G",
+      "Return to the Grotto"
+     ],
+     [
+      "village.php",
+      "M",
+      "Return to the Mundane"
+     ],
+     [
+      "moderate.php",
+      "C",
+      "Commentary Overview"
+     ],
+     [
+      "bios.php",
+      "B",
+      "Player Bios"
+     ],
+     [
+      "moderate.php?area=village",
+      "D",
+      "Degolburg Square"
+     ],
+     [
+      "moderate.php?area=superuser",
+      "r",
+      "Grotto"
+     ],
+     [
+      "moderate.php?area=shade",
+      "L",
+      "Land of the Shades"
+     ],
+     [
+      "moderate.php?area=grassyfield",
+      "a",
+      "Grassy Field"
+     ],
+     [
+      "moderate.php?area=inn",
+      "T",
+      "The Boar's Head Inn"
+     ],
+     [
+      "moderate.php?area=motd",
+      "o",
+      "MotD"
+     ],
+     [
+      "moderate.php?area=veterans",
+      "V",
+      "Veterans Club"
+     ],
+     [
+      "moderate.php?area=hunterlodge",
+      "H",
+      "Hunter's Lodge"
+     ],
+     [
+      "moderate.php?area=gardens",
+      "e",
+      "Gardens"
+     ],
+     [
+      "moderate.php?area=waiting",
+      "n",
+      "Clan Hall Waiting Area"
+     ]
+    ]
+   }
+  }
+ }
+}

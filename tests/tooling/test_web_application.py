@@ -10488,9 +10488,10 @@ function MODULE_run() {
             # The staff page, from the Grotto.
             status,path,village=b.get('village.php'); self.assertEqual((200,'village.php'),(status,path),village[:1500])
             status,path,grotto=b.follow(village,'superuser.php'); self.assertEqual(200,status,grotto[:1500])
-            self.assertIn('Contributor Points',self._shown(grotto)); plain(grotto)
+            # Maintenance task 13: the Grotto is Staff home, whose staff navigation names the page as its title does.
+            self.assertIn('Contributor points',self._shown(grotto)); plain(grotto)
             status,path,points=b.follow(grotto,'donators.php',exact=True); self.assertEqual(200,status,points[:1500]); plain(points)
-            self.assertIn('<title>Contributor Points',points)
+            self.assertIn('<title>Contributor points',points)
             self.assertIn('Add Contributor Points:',self._shown(points))
             # Adding points: the search form, then the match's button.
             search='donators.php?op=add1&ret='
@@ -12608,7 +12609,10 @@ function MODULE_run() {
             # The bios, a moderator's page: an address it never links, allowed as a tampered link would be.
             self.query('UPDATE accounts SET superuser=16 WHERE acctid=?',[f['player']])
             self._security_allow(f['player'],'bios.php?op=block&userid=99999999999'); status,_,body=f['request']('bios.php?op=block&userid=99999999999')
-            self._one_way_out(f,status,body,400,'User Bios','Invalid bio request.','bios.php','User Bios')
+            # Maintenance task 13: the bios page is titled Bios, as its entry in the staff navigation (1.1.2: User Bios), the
+            # refusal and the page its way out leads to.
+            page=self._one_way_out(f,status,body,400,'Bios','Invalid bio request.','bios.php','Bios')
+            self.assertEqual(['Bios','Bios'],[html.unescape(re.search(r'<title>([^<]*)',shown).group(1)) for shown in (body,page)])
 
     def test_the_graveyard_haunting_and_ramius_refuse_with_the_way_back_for_the_dead_http(self):
         """Phase 6 task 27, no dead ends: the graveyard's torment, the Mausoleum's haunting and Ramius's resurrection

@@ -65,7 +65,8 @@ if (in_array($op, ['add', 'remove', 'addgood', 'removegood'], true)) {
 }
 
 //yuck, this page is a mess, but it gets the job done.
-page_header("Bad word editor");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Nasty words");
 
 require_once("lib/superusernav.php");
 superusernav();

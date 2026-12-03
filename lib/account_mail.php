@@ -414,7 +414,7 @@ function resurrection_account_mail_test_send(int $acctid, ?int $now = null): str
     $tokenid = db_insert_id();
     savesetting('account_mail_pending', json_encode(['tokenid' => $tokenid, 'fp' => resurrection_account_mail_fingerprint($base, $sender)], JSON_THROW_ON_ERROR));
     $link = resurrection_account_mail_link($token);
-    $body = "This is a test mail from Legend of the Green Dragon at " . $base . ", sent from Game Settings by the administrator "
+    $body = "This is a test mail from Legend of the Green Dragon at " . $base . ", sent from the Account mail page by the administrator "
         . $rows[0]['login'] . ".\n\n"
         . "To confirm that mail from the game arrives and that its links reach the game, open this link within 24 hours and press Confirm on the page it shows:\n\n"
         . $link . "\n\n"

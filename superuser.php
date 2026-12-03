@@ -45,7 +45,8 @@ if ($op=="keepalive"){
 	redirect(resurrection_news_return(httpget('return')));
 }
 
-page_header("Superuser Grotto");
+// The page the shell's Staff home entry opens (Maintenance task 13; 1.1.2's "Superuser Grotto"), titled as the entry.
+page_header("Staff home");
 // Maintenance task 7: the update notice, at the top, for staff who can edit the game's settings (lib/update_check.php).
 // The page only reads what daily maintenance stored: it connects nowhere.
 require_once("lib/update_check.php");
@@ -58,42 +59,11 @@ if ($session['user']['sex']){
 	output("Inside you are greeted by the sight of numerous scantily clad buxom women who wave palm fronds at you and offer to feed you grapes as you lounge on Greco-Roman couches draped with silk.`n`n");
 }
 commentdisplay("", "superuser","Engage in idle conversation with other gods:",25);
-addnav("Actions");
-if ($session['user']['superuser'] & SU_EDIT_PETITIONS) addnav("Petition Viewer","viewpetition.php");
-if ($session['user']['superuser'] & SU_EDIT_COMMENTS) addnav("C?Recent Commentary","moderate.php");
-if ($session['user']['superuser'] & SU_EDIT_COMMENTS) addnav("B?Player Bios","bios.php");
-if ($session['user']['superuser'] & SU_EDIT_DONATIONS) addnav("Contributor Points","donators.php");
-if ($session['user']['superuser'] & SU_IS_TRANSLATOR) addnav("U?Untranslated Texts", "untranslated.php");
-
-addnav("Editors");
-if ($session['user']['superuser'] & SU_EDIT_USERS) addnav("User Editor","user.php");
-if ($session['user']['superuser'] & SU_EDIT_USERS) addnav("Title Editor","titleedit.php");
-if ($session['user']['superuser'] & SU_EDIT_CREATURES) addnav("E?Creature Editor","creatures.php");
-if ($session['user']['superuser'] & SU_EDIT_MOUNTS) addnav("Mount Editor","mounts.php");
-if ($session['user']['superuser'] & SU_EDIT_MOUNTS) addnav("Companion Editor","companions.php");
-if ($session['user']['superuser'] & SU_EDIT_CREATURES) addnav("Taunt Editor","taunt.php");
-if ($session['user']['superuser'] & SU_EDIT_CREATURES) addnav("Master Editor","masters.php");
-if (file_exists("looteditor.php") &&
-		$session['user']['superuser'] & SU_EDIT_ITEMS) {
-	addnav("Loot Editor","looteditor.php");
-}
-if ($session['user']['superuser'] & SU_EDIT_EQUIPMENT) addnav("Weapon Editor","weaponeditor.php");
-if ($session['user']['superuser'] & SU_EDIT_EQUIPMENT) addnav("Armor Editor","armoreditor.php");
-if ($session['user']['superuser'] & SU_EDIT_COMMENTS) addnav("Nasty Word Editor","badword.php");
-if ($session['user']['superuser'] & SU_MANAGE_MODULES) addnav("Manage Modules","modules.php");
-
-if ($session['user']['superuser'] & SU_EDIT_CONFIG) addnav("Mechanics");
-if ($session['user']['superuser'] & SU_EDIT_CONFIG) addnav("Game Settings","configuration.php");
-if ($session['user']['superuser'] & SU_EDIT_CONFIG) addnav("Referring URLs","referers.php");
-if ($session['user']['superuser'] & SU_EDIT_CONFIG) addnav("Stats","stats.php");
-/*//*/if (file_exists("gamelog.php") &&
-/*//*/		$session['user']['superuser'] & SU_EDIT_CONFIG) {
-/*//*/	addnav("Gamelog Viewer","gamelog.php");
-/*//*/}
-
-addnav("Module Configurations");
-
-modulehook("superuser", array(), true);
+// Maintenance task 13: the Grotto's links (Actions, Editors, Mechanics and Module Configurations) are the staff
+// shell's side navigation (lib/staff_shell.php), on every staff page, under the names of the pages they open. The
+// superuser hook still runs here, as the Grotto ran it; its links are the navigation's Module editors, and what it
+// prints stays on this page.
+resurrection_staff_shell_module_links(true);
 
 page_footer();
 ?>

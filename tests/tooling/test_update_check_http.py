@@ -54,8 +54,9 @@ SETTINGS = ('update_check', 'update_check_last', 'maintenance_day', 'maintenance
 STAFF = 16  # SU_EDIT_COMMENTS: the Grotto, but not Game Settings
 # The kept navigation of a player who last pressed the village's link: the sign-in's own redirect to the village is one.
 VILLAGE_NAV = 'a:1:{s:11:"village.php";b:1;}'
-OFF_NOTICE = ('The update check is off: this server does not ask for new releases. Game Settings can turn it on (Check for new releases '
-              'once a day, under Server and mail).')
+# Maintenance task 13: Game Settings is the Settings page, its staff navigation entry.
+OFF_NOTICE = ('The update check is off: this server does not ask for new releases. The Settings page can turn it on (Check for new '
+              'releases once a day, under Server and mail).')
 
 
 def said(body):
@@ -379,7 +380,8 @@ class UpdateCheckHttpTests(unittest.TestCase):
             pages = [village, news]
             if acctid == self.staff:
                 _, _, grotto = self.click(client, self.click(client, news, 'village.php')[2], 'superuser.php')
-                self.assertIn('Superuser Grotto', grotto)
+                # Maintenance task 13: the Grotto is Staff home, titled as its staff navigation entry.
+                self.assertIn('<h1 class="rz-title">Staff home</h1>', grotto)
                 self.assertNotRegex(grotto, r'href="configuration\.php')
                 pages.append(grotto)
             for body in pages:

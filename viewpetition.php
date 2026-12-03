@@ -73,7 +73,8 @@ if ($op == "setstat") {
 //	invalidatedatacache("petition_counts");
 //	$op="";
 //}
-page_header("Petition Viewer");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Petitions");
 require_once("lib/superusernav.php");
 superusernav();
 if ($op==""){

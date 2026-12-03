@@ -71,7 +71,7 @@ function resurrection_game_settings_help(): array {
         'emailpetitions' => 'Yes: each new petition is also mailed to the sender address above. Staff see every petition under Petitions either way. Default: No.',
         'sourceurl' => 'The View PHP Source link at the foot of every page opens this address. Only http:// and https:// addresses are accepted. Point this at your own complete modified source if you change the game; LICENSE.txt has the terms for a changed game\'s source. Default: the project\'s own repository.',
         'impressum' => 'Shown on the About page under the game\'s own text: who runs this server and how to reach them, such as a name and an address. Color codes and new lines work. Up to 4096 bytes; empty shows nothing.',
-        'update_check' => 'Daily maintenance asks the project\'s releases on GitHub for the latest version, at most once a day, and sends only this game\'s version. Nothing is downloaded or installed. When a newer release is out, staff who can open Game Settings see a notice here and in the Grotto. Default: Yes.',
+        'update_check' => 'Daily maintenance asks the project\'s releases on GitHub for the latest version, at most once a day, and sends only this game\'s version. Nothing is downloaded or installed. When a newer release is out, staff who can open this page see a notice here and on Staff home. Default: Yes.',
         'account_mail_hourly' => 'Counts every account mail: recovery, confirmation and test mail.',
         'account_mail_staff' => 'While account mail is on, Yes lets accounts with staff flags reset a forgotten password by mail as players can; No refuses it for them, so a stolen mailbox cannot take over a staff account. Default: Yes.',
         // Sign-in and security
@@ -92,7 +92,7 @@ function resurrection_game_settings_help(): array {
         'spaceinname' => 'When staff change a character\'s name in the user editor, spaces, underscores and hyphens are kept. Names chosen at sign-up are always letters and digits only, whatever this says. Default: No.',
         'allowoddadminrenames' => 'Yes: the user editor saves a name as typed, without the character check (letters, color codes and the setting above). Codes that center or break text, and HTML, are still taken out. Default: No.',
         // Chat and player mail
-        'soap' => 'Yes: words on the Nasty Word list (Grotto, Nasty Word Editor) are masked in comments, bios and player mail, and a sign-up name that holds one is refused. A player may choose in Preferences to read their mail unfiltered. Words of 45 or more letters are broken up in comments whatever this says. Default: Yes.',
+        'soap' => 'Yes: words on the Nasty words list (World, Nasty words) are masked in comments, bios and player mail, and a sign-up name that holds one is refused. A player may choose in Preferences to read their mail unfiltered. Words of 45 or more letters are broken up in comments whatever this says. Default: Yes.',
         'maxcolors' => 'When a comment reaches this many color codes, that code and the rest of the comment lose their colors; the text stays. From 5 to 40 (the default is 10).',
         'postinglimit' => 'Yes: in each comment section except clan halls, a player who wrote half of the comments the section shows from today waits until others post. Staff are not limited. Default: Yes.',
         'comment_post_limit' => 'Past this many, a comment is refused until the time below has passed.',
@@ -1047,9 +1047,12 @@ function resurrection_game_settings_page(string $op): void {
     page_footer();
 }
 
-/** The page frame Game Settings shares with its other pages: the header, the Grotto's navs and the settings pages. */
+/**
+ * The page frame Game Settings shares with its other pages: the header (the page is titled Settings, as its entry in
+ * the staff shell's navigation, Maintenance task 13), the shell and the settings pages.
+ */
 function resurrection_game_settings_frame(): void {
-    page_header('Game Settings');
+    page_header('Settings');
     require_once __DIR__ . '/superusernav.php';
     superusernav();
     addnav('Standard settings', 'configuration.php');

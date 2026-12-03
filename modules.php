@@ -11,7 +11,8 @@ require_once("lib/sanitize.php");
 check_su_access(SU_MANAGE_MODULES);
 tlschema("modulemanage");
 
-page_header("Module Manager");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Modules");
 
 require_once("lib/superusernav.php");
 superusernav();

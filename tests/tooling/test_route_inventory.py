@@ -96,16 +96,21 @@ _QUOTED = r"""(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')"""
 # A link the game sends a browser to: a nav entry, an href or form action, a redirect or a Location header.
 LINK = re.compile(r"""(?:\baddnav\(\s*(?:""" + _QUOTED + r"""|[^,()'"]+)\s*,\s*|\bhref\s*=\s*|\baction\s*=\s*|"""
                   r"""\bredirect\(\s*|\bLocation:\s*)\\?["']?(?P<page>[a-z_]+\.php)(?:\?(?P<query>[^'"\\\s<>]*))?""")
+# Maintenance task 13: an entry of the staff shell's navigation (lib/staff_shell.php, RESURRECTION_STAFF_ENTRIES:
+# id => [section, label, address, flag]), which page_footer() offers as a nav on every staff page, in place of the
+# Grotto's addnav() links.
+STAFF_ENTRY = re.compile(r"""=>\s*\[\s*'[^']*'\s*,\s*'[^']*'\s*,\s*'(?P<page>[a-z_]+\.php)(?:\?(?P<query>[^'\s<>]*))?'""")
 # 1.1.2 links to optional pages it never shipped, listed for Jim (UNNECESSARY-FILES-20261024.md, round 2), not removed:
 # the Loot Editor and the Pavilion navs appear only if their file exists, and retitle.php is a hidden nav (no link).
-UNSHIPPED = {('superuser.php', 'looteditor.php'), ('village.php', 'pavilion.php'), ('village.php', 'retitle.php')}
+# The Loot Editor's link was the Grotto's (superuser.php) until maintenance task 13 made it the staff shell's Loot entry.
+UNSHIPPED = {('lib/staff_shell.php', 'looteditor.php'), ('village.php', 'pavilion.php'), ('village.php', 'retitle.php')}
 DEAD_STATUS = re.compile(r'^(?:403|404|410)\b|\bgets? (?:403|404|410)\b|\bSame (?:403|404|410)\b')
 
 
 def links(text):
     """(page, op, module) for every link to a top-level page in the text. A value built at run time reads as empty."""
     found = []
-    for match in LINK.finditer(text):
+    for match in [*LINK.finditer(text), *STAFF_ENTRY.finditer(text)]:
         query = dict(re.findall(r'(?:^|&(?:amp;)?)(op|module)=([A-Za-z0-9_]*)', match.group('query') or ''))
         found.append((match.group('page'), query.get('op', ''), query.get('module')))
     return found
@@ -265,6 +270,15 @@ class RouteInventoryTests(unittest.TestCase):
                           ('bio.php', '', None), ('login.php', 'logout', None), ('news.php', '', None),
                           ('index.php', 'timeout', None)], links(sample))
         self.assertEqual([('runmodule.php', 'enter', 'lovers')], links('addnav("L","runmodule.php?module=lovers&op=enter");'))
+        # Maintenance task 13: the staff shell's entries are links, one for each entry, the Loot Editor's among them.
+        shell = (ROOT / 'lib' / 'staff_shell.php').read_text()
+        entries = re.search(r'const RESURRECTION_STAFF_ENTRIES = \[(.*?)\n\];', shell, re.S).group(1)
+        self.assertEqual(len(re.findall(r"^\s*'[a-z]+' => \[", entries, re.M)), len(links(entries)))
+        self.assertEqual(links(entries), links(shell))
+        self.assertTrue({('superuser.php', '', None), ('user.php', 'removeban', None), ('looteditor.php', '', None),
+                         ('configuration.php', 'webcron', None), ('moderate.php', 'audit', None), ('village.php', '', None)}
+                        <= set(links(shell)))
+        self.assertEqual([('weaponeditor.php', '', None)], links("""'weapons' => ['World', 'Weapons', 'weaponeditor.php', 8],"""))
         self.assertRegex('403: installation is a CLI action', DEAD_STATUS)
         self.assertRegex('A web request gets 404 (`X.md`)', DEAD_STATUS)
         self.assertNotRegex('Reads only; 404 is not involved here', DEAD_STATUS)

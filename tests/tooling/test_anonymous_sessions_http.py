@@ -833,7 +833,8 @@ class AnonymousSessionsHttpTests(unittest.TestCase):
         self.assertEqual(200, hops[-1][1])
         hops = self.follow(staff, self.link(hops[-1][3], 'configuration.php'))
         self.assertEqual(200, hops[-1][1])
-        self.assertIn('Game Settings', text(hops[-1][3]))
+        # Maintenance task 13: Game Settings is titled Settings, as its entry in the staff navigation.
+        self.assertIn('<h1 class="rz-title">Settings</h1>', hops[-1][3])
         settings = hops[-1][3]
         self.assertEqual(sorted([session, staff.cookies[SESSION]]), self.files())
         # The time-out: the player's last page was an hour ago. The next page ends the session and sends the player to
@@ -928,7 +929,8 @@ class AnonymousSessionsHttpTests(unittest.TestCase):
             self.assertTrue(hops[-1][0].startswith(expected), [hop[:2] for hop in hops])
             pages += [(hop[0], str(hop[2]), hop[3]) for hop in hops]
             if prefix == 'configuration.php':
-                self.assertIn('Game Settings', text(hops[-1][3]))
+                # Maintenance task 13: Game Settings is titled Settings, as its entry in the staff navigation.
+                self.assertIn('<h1 class="rz-title">Settings</h1>', hops[-1][3])
         for path, headers, body in pages:
             self.assertNotIn(secret, headers + body, path)
         for _, name, value in visitor.set + staff.set:

@@ -24,7 +24,10 @@ if (($_GET['subop'] ?? '') === 'module') {
         $editorId=\Resurrection\Http\Input::integer($_GET,'id',0,1);
         $editorModule=\Resurrection\Http\Input::string($_GET,'module');
         if (isset($_GET['objtype']) || isset($_GET['objid'])) throw new InvalidArgumentException();
-        page_header('Companion Preferences');
+        // In the staff shell, titled as its entry (Maintenance task 13).
+        page_header('Companions');
+        require_once 'lib/superusernav.php';
+        superusernav();
         resurrection_object_editor('companions',$editorModule,$editorId,$editorOp==='save');
         page_footer();
     } catch (InvalidArgumentException|DomainException $error) { http_response_code(400); exit('Invalid or stale object preferences.'); }
@@ -41,7 +44,8 @@ try {
 	$id = resurrection_content_id($_GET, 'id', in_array($op, ['', 'add', 'save'], true));
 } catch (InvalidArgumentException $error) { resurrection_content_failure($error, 'the companion editor'); }
 
-page_header("Companion Editor");
+// Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
+page_header("Companions");
 
 require_once("lib/superusernav.php");
 superusernav();

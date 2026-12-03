@@ -15,7 +15,7 @@ install and upgrade commands in more depth.
 program on the server, or through one SMTP server that you name in the configuration file (section 11). Mail is best
 effort. Password recovery by email, email verification and confirmed address changes work only while account mail is
 on, and account mail turns on only after the game has proved its mail arrives (section 11); until then an
-administrator resets passwords in the user editor.
+administrator resets passwords in Accounts (in the staff navigation, under Players).
 
 **Public hosting is yours to decide.** Resurrection is a showcase project, released at `1.0.0`, with `1.1.0` to
 follow. The project's public hosting gates that the code does not meet belong to whoever runs a public server: abuse
@@ -69,7 +69,7 @@ tested backups and restores, monitoring, and an independent review. They are lis
       older than `session.gc_maxlifetime`, for example
       `find /home/you/sessions -name 'sess_*' -type f -mmin +24 -delete` every 30 minutes (24 minutes is 1440
       seconds).
-    - Keep `session.gc_maxlifetime` at or above the game's `LOGINTIMEOUT` (Game Settings, Sign-in and security, "Sign
+    - Keep `session.gc_maxlifetime` at or above the game's `LOGINTIMEOUT` (Settings, Sign-in and security, "Sign
       players out after this many idle seconds": 900 seconds unless you change it), or idle players are signed out
       early. `setup.php`'s grant lasts 1,800 seconds and each setup step refreshes it, so a lower value matters only if
       setup sits idle between steps; then start setup again.
@@ -319,9 +319,14 @@ The PHP error log has one line for a web install that failed: `Resurrection: web
 
 ## 6. Settings to check after the install
 
-Open Game Settings (`configuration.php`, in the Grotto) as the administrator. Its settings are in ten groups, listed
-at the top of the page; each setting shows what it does, its default and its key, and the find box narrows the page to
-the settings whose name, help or key match. Above the groups, the setup checklist says, line by line, whether the
+Sign in as the administrator and open Settings (`configuration.php`). Every staff page has the staff navigation: a
+column at the left on a computer, and on a phone the Menu at the top of the page. It lists Staff home (`superuser.php`,
+1.1.2's Grotto); then Players (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day),
+World (the content editors, Nasty words and the modules' editors), Game (Settings, Modules, Web maintenance, Account
+mail, Untranslated texts) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
+whose flags allow it; and last Back to the game. Settings is under Game. Its settings are in ten groups, listed at the
+top of the page; each setting shows what it does, its default and its key, and the find box narrows the page to the
+settings whose name, help or key match. Above the groups, the setup checklist says, line by line, whether the
 game address, the sender address, daily maintenance, the Content Security Policy, the source code address, account
 mail and the update check look right, each with its reason and a link to the setting or page. Nine settings are
 marked "Asks first": the five that delete data, the game day's length and clock, the main village's name and the
@@ -363,7 +368,7 @@ refused with one line that says why, and nothing is saved. Check these:
   report what it would block in its console; Off (`off`) sends no policy. The other protections (frame, content type,
   referrer) are sent whatever it says. It asks first: a change is saved only once you confirm it.
 - **Sign-in limits** (under Sign-in and security). The game refuses sign-ins for a while after too many failures,
-  counted in the database's `faillog` table. Three limits, each a number Game Settings keeps inside its range:
+  counted in the database's `faillog` table. Three limits, each a number Settings keeps inside its range:
   - **Failed sign-ins for one name from one address per 15 minutes** (`signin_fail_pair`): default 5, 3 to 100.
   - **Failed sign-ins from one address per 15 minutes** (`signin_fail_address`): default 20, 5 to 1000.
   - **Failed sign-ins for one name from all addresses per hour** (`signin_fail_account`): default 50, 20 to 1000. It
@@ -378,7 +383,7 @@ refused with one line that says why, and nothing is saved. Check these:
   proxy (in nginx, its real IP module's set_real_ip_from and real_ip_header; in Apache, mod_remoteip's
   RemoteIPHeader and RemoteIPTrustedProxy), or raise `signin_fail_address`.
 - **Sign-up, comment and mail limits.** The game also limits floods of new accounts, comments and player mail, each
-  with numbers Game Settings keeps inside their ranges:
+  with numbers Settings keeps inside their ranges:
   - **Sign-ups one address can make per hour** (`signup_hourly`, under Sign-ups and accounts): default 5, 1 to
     100. It holds whether or not new players must confirm their address. It counts the same address as the
     sign-in limits, so behind a proxy set the real address as above, or every visitor shares one count.
@@ -402,8 +407,8 @@ refused with one line that says why, and nothing is saved. Check these:
   may file at most 5 petitions a day. Anything beyond these, such as a CAPTCHA or limits at the web server, is yours (see the top of this
   guide).
 - **Check for new releases once a day** (`update_check`, under Server and mail): on by default. Once a day, daily
-  maintenance asks the project's GitHub releases whether a newer release is out, and the Grotto and Game Settings tell
-  you (section 9, "The update check"). Set it to No and the game makes no connection for it.
+  maintenance asks the project's GitHub releases whether a newer release is out, and Staff home and Settings tell you
+  (section 9, "The update check"). Set it to No and the game makes no connection for it.
 - **Sign-ups confirm their address by mail** (`requirevalidemail`, under Sign-ups and accounts): shown locked off,
   with "Turn on account mail first" and a link to the Account mail page, until account mail is on (section 11). Then
   you may turn it on: a new player must confirm their address by mail before they can sign in. If account mail goes off
@@ -416,9 +421,9 @@ character expiration and the modules' daily events. Something must start it. Ask
 once per game day, and the other requests do nothing.
 
 Among the cleanups: referers not seen for a month (or for `expirecontent` days, when that is shorter), news older than
-`expirecontent` days (180 by default) and petitions closed for 7 days, each with a line in the Game Log when it deleted
-something. Until 1.1.0 these three went only when someone opened their pages. Open petitions and permanent bans are
-kept.
+`expirecontent` days (180 by default) and petitions closed for 7 days, each with a line in the game log (Records, Game
+log) when it deleted something. Until 1.1.0 these three went only when someone opened their pages. Open petitions and
+permanent bans are kept.
 
 Daily maintenance also runs the update check, at most once a day, while **Check for updates** is on (section 9, "The
 update check"). It is the only thing that runs it: no page a player or a staff member opens ever does.
@@ -458,8 +463,9 @@ no configuration file, so the game is not installed. Nothing was run." It then e
 
 For schedulers such as Plesk's "Fetch a URL", cron-job.org or EasyCron:
 
-1. In Game Settings, open Web maintenance and press "Turn on web maintenance" (or choose it on `setup.php`'s last
-   screen). The page shows the secret address and the key once. Copy them then: the game keeps only a fingerprint.
+1. Open Web maintenance (in the staff navigation, under Game) and press "Turn on web maintenance" (or choose it on
+   `setup.php`'s last screen). The page shows the secret address and the key once. Copy them then: the game keeps only
+   a fingerprint.
 2. **Prefer the header.** If the scheduler can send a request header, ask for `https://your-site/webcron.php` and send
    the key in the `X-Resurrection-Maintenance-Key` header. The key then stays out of address logs.
 3. Otherwise use the whole address, `https://your-site/webcron.php?key=...`. It must start with `https://`. If the
@@ -472,7 +478,7 @@ press "Make a new address": the old one stops at once. "Turn off web maintenance
 
 ### The status line
 
-Game Settings, Web maintenance, shows "Last maintenance": when it last ran, by which path ("the command (cron.php)"
+The Web maintenance page shows "Last maintenance": when it last ran, by which path ("the command (cron.php)"
 or "the web address") and how it went (complete, already done for this game day, skipped because another run held
 the lock, or failed: see the PHP error log). Check it the day after you set maintenance up.
 
@@ -484,7 +490,7 @@ modules' daily events never run, and old data piles up.
 ### What deleting a character removes
 
 A character is deleted by its player (Preferences, while **Players may delete their own character** (`selfdelete`) is
-on), by an administrator in the user editor, or by character expiration. All three take the same path, in one database
+on), by an administrator in Accounts, or by character expiration. All three take the same path, in one database
 transaction:
 
 - **Deleted:** the account and what exists only about the player: its saved page, comments, mail sent and received,
@@ -494,10 +500,10 @@ transaction:
 - **Kept without the player:** what other players and staff rely on. A deleted comment kept for the moderation history
   shows "Deleted character" as its author, and so do the creatures, taunts, translations and modules a deleted staff
   member wrote or installed. Debug log lines about another account, petitions the player closed, clan and MoTD texts
-  the player wrote and Game Log lines stay, with the account taken out.
+  the player wrote and game log lines stay, with the account taken out.
 - **Kept as they are:** bans, so a ban outlives the account it was made for; and the lines that record the deletion
   and name the player: the Daily News line for a player's own or an administrator's deletion, the administrator's
-  debug log line, and the Game Log line that names the logins character expiration deleted. They go when the news and
+  debug log line, and the game log line that names the logins character expiration deleted. They go when the news and
   the logs expire.
 
 Copies outside the database are yours to handle: backups, the web server's logs, PHP's error log and the session
@@ -514,8 +520,8 @@ Make these checks once the game is installed, and after every upgrade:
 3. Look at the headers of the home page (your browser's developer tools, Network): `Content-Security-Policy`,
    `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` are there. With `csp_mode` at `report-only` the
    first is `Content-Security-Policy-Report-Only`.
-4. The day after: Game Settings, Web maintenance, shows a maintenance run in its status line (section 7), and the
-   setup checklist at the top of Game Settings says "Passing" for "Daily maintenance ran recently".
+4. The day after: the Web maintenance page shows a maintenance run in its status line (section 7), and the setup
+   checklist at the top of Settings says "Passing" for "Daily maintenance ran recently".
 5. Sign in as the administrator, and create a player account in a private window, to see the game play.
 
 ## 9. Upgrade
@@ -566,24 +572,24 @@ stays the steps above, done by hand.
   name a release whose tag is `vMAJOR.MINOR.PATCH` and whose page is on the project's GitHub releases. Anything else is
   a failed check, never a notice, and nothing else in the answer is kept or shown. TLS needs PHP's `openssl`
   extension, as SMTP does; without it every check fails at the configuration stage.
-- **What you see.** Signed in with the Edit Game Configurations flag, or as a megauser, at the top of the Grotto and of
-  Game Settings: "Resurrection X.Y.Z is available. This server runs A.B.C.", with a link to that release's notes and
-  one to this section of the host guide as it reads in that release. Players and other staff never see it. Game
-  Settings' Updates section also says whether the check is on, what it asks, and the last check's time and outcome:
+- **What you see.** Signed in with the Edit Game Configurations flag, or as a megauser, at the top of Staff home and of
+  Settings: "Resurrection X.Y.Z is available. This server runs A.B.C.", with a link to that release's notes and
+  one to this section of the host guide as it reads in that release. Players and other staff never see it. Settings'
+  Updates section also says whether the check is on, what it asks, and the last check's time and outcome:
   the latest release, or the stage a failed check stopped at (configuration, connect, TLS, response or version) with
   its reason. A failed check writes one line to the PHP error log (section 12), and the next check is a day later.
 - **Versions compare by their numbers.** A `-dev` build or a test build (`-rc.N`) counts as older than the release with
   the same three numbers: a server on `1.1.0-dev` is told about `1.1.0`, not about `1.0.0`.
-- **Turning it off.** Game Settings, Server and mail, **Check for new releases once a day** (`update_check`): Yes,
+- **Turning it off.** Settings, Server and mail, **Check for new releases once a day** (`update_check`): Yes,
   the default, or No. With No,
-  the game makes no connection for it at all, and the Grotto and Game Settings say the check is off. On a server that
+  the game makes no connection for it at all, and Staff home and Settings say the check is off. On a server that
   allows no outgoing connections, every check fails at the connect stage: turn it off there.
 - **A fork's releases.** A fork that publishes its own releases on GitHub names its repository with `UPDATE_CHECK_URL`
   in the configuration file (section 4), in GitHub's form: https://HOST/repos/OWNER/REPO/releases/latest, always
   HTTPS, with no user, query or fragment. A server whose certificate comes from a private CA needs that CA in
   `UPDATE_CHECK_CAFILE`: the absolute path of a CA certificate file (PEM) that PHP can read, then the only CA trusted.
   The notice then links that repository's release pages and host guide. Values that cannot be used make every check
-  fail at the configuration stage, before anything connects, and Game Settings says which rule.
+  fail at the configuration stage, before anything connects, and Settings says which rule.
 
 ## 10. Backups and restore
 
@@ -620,14 +626,14 @@ of two transports, which the configuration file chooses (section 4):
 - **SMTP:** one mail server you name, such as your mail provider's or your domain's own, over TLS, usually with a
   login. Mail that arrives is what sign-up confirmation and password recovery need, so a public game should use it.
 
-Either way the sender is Game Settings' **Sender address for game mail** (`gameadminemail`): a real address on the
+Either way the sender is Settings' **Sender address for game mail** (`gameadminemail`): a real address on the
 site's own domain, and with SMTP an address that the SMTP login may send from. Mail from an address that does not
 match the site's domain often lands in spam.
 
 Mail is best effort. When a message cannot be handed to the transport, the game goes on:
 
 - An in-game mail is still delivered in the game; the PHP error log gets `Mail notification failed after game mail commit.`
-- A petition is still filed; the game log (Grotto, Game Log, petition) says its email notice could not be sent.
+- A petition is still filed; the game log (Records, Game log, petition) says its email notice could not be sent.
 - An expiration warning that could not be sent is tried again at the next maintenance; the game log (char expiration)
   counts them.
 - With SMTP, each message that was not sent also writes one line to the PHP error log, saying which stage failed
@@ -675,15 +681,17 @@ A connection without TLS goes only to `127.0.0.1`, `::1` or `localhost`, and nev
 login, is refused before anything connects, with a line in the error log.
 
 **The password.** `SMTP_PASS` is kept only in the configuration file, which its owner and mode protect (section 4). The
-game never shows it in Game Settings, `setup.php` or any other page, never writes it to a log or to the debug output,
+game never shows it in Settings, `setup.php` or any other page, never writes it to a log or to the debug output,
 and drops it from the page's variables as soon as the file is read.
 
 **Changing the transport** is an edit to the configuration file: change or remove the lines, and the next page uses
-them. There is nothing to change in Game Settings and nothing to run. Settings that cannot be used (a value the table
+them. There is nothing to change in Settings and nothing to run. Settings that cannot be used (a value the table
 above does not allow, a login without its password, a plain connection to another host) do not fall back to `mail()`:
-every message fails, each with a line in the PHP error log, until the file is fixed, and Game Settings says why.
+every message fails, each with a line in the PHP error log, until the file is fixed, and the Account mail page says
+why.
 
-**Confirm that it works.** In Game Settings, Account mail, the **Mail transport** line says where mail goes and how:
+**Confirm that it works.** On the Account mail page (in the staff navigation, under Game), the **Mail transport** line
+says where mail goes and how:
 the server, the port, the security and whether a login is used, never the login itself. Press "Send a test mail to my
 address" (step 2 below). "The test mail was handed to the mail transport." means the SMTP server accepted it: open it,
 and press Confirm on the page its link shows. "The mail transport refused the test mail." means it did not: the PHP
@@ -712,16 +720,15 @@ editor.
 
 To turn it on:
 
-1. In Game Settings, Server and mail, set **Game address** (`serverurl`) to the game's `https://` address and
+1. In Settings, Server and mail, set **Game address** (`serverurl`) to the game's `https://` address and
    **Sender address for game mail** (`gameadminemail`) to a real address on the site's own domain (not the default
    `postmaster@localhost.com`). Every link in a mail is built from the game address, never from the request, so a
-   wrong game address means dead links. The setup checklist at the top of Game Settings says whether each of the two
-   is usable. Add an email address to your own administrator
-   account in Preferences.
-2. In Game Settings, Account mail, press "Send a test mail to my address". The page says whether the mail transport
-   (PHP's `mail()` or the SMTP server) accepted it. Open the mail and press Confirm on the page its link shows. If it
-   does not arrive within a few minutes, check the spam folder, then the panel's mail log; on a VPS, point PHP's
-   `sendmail_path` at a working relay client, or send through SMTP (above).
+   wrong game address means dead links. The setup checklist at the top of Settings says whether each of the two is
+   usable. Add an email address to your own administrator account in Preferences.
+2. On the Account mail page (in the staff navigation, under Game), press "Send a test mail to my address". The page
+   says whether the mail transport (PHP's `mail()` or the SMTP server) accepted it. Open the mail and press Confirm on
+   the page its link shows. If it does not arrive within a few minutes, check the spam folder, then the panel's mail
+   log; on a VPS, point PHP's `sendmail_path` at a working relay client, or send through SMTP (above).
 3. Press "Turn account mail on". The section lists anything still missing. Changing the game address or the sender
    address later takes account mail out of effect until a new test mail is confirmed for them; turning it off is
    always allowed.
@@ -731,8 +738,8 @@ While account mail is on:
 - **Password recovery.** The sign-in page links to "Forgot your password?". A recovery link goes only to an address
   the player has verified, works for 30 minutes and once, and every request gets the same answer whatever it matched.
   Staff accounts may recover too, and every other megauser gets a game mail after a staff reset; "Exclude staff
-  accounts from recovery" in the Account mail section (`account_mail_staff`) turns that off, and you then reset staff
-  passwords in the user editor.
+  accounts from recovery" on the Account mail page (`account_mail_staff`) turns that off, and you then reset staff
+  passwords in Accounts.
 - **Verification.** A player verifies their address from Preferences ("Verify my address"); the link works for 24
   hours. A signed-in player whose address is not verified sees a one-line reminder, which they can dismiss.
 - **Address changes.** A player changes their address in Preferences with their current password; the address changes
@@ -744,7 +751,7 @@ While account mail is on:
   an address and confirm it by mail before they can sign in; after the right password, the sign-in page offers to send
   the link again. Unconfirmed sign-ups are removed by daily maintenance after
   **Delete accounts never signed in to after this many days** (`expiretrashacct`) days, 1 by default; at 0 they stay
-  until you delete them, and their names stay taken. In the user editor, clearing an account's email validation lets
+  until you delete them, and their names stay taken. In Accounts, clearing an account's email validation lets
   it sign in at once.
 - **Limits.** Each account gets at most 3 recovery or verification mails an hour and 6 a day and 3 address change
   requests a day, each address at most 5 mails a day, and each network address at most 10 recovery requests and 30
@@ -754,7 +761,7 @@ While account mail is on:
   The limits count the connecting address only (`REMOTE_ADDR`), so behind a proxy every player shares one. The
   sign-up limit (section 6, 5 an hour from one network address by default) holds whether account mail is on or off.
 
-If mail stops working, Game Settings, Account mail shows the mails refused in the last 24 hours, and the game log
+If mail stops working, the Account mail page shows the mails refused in the last 24 hours, and the game log
 (account mail) has a line for each. Turn account mail off: new players can sign up without verification, and players
 waiting for a confirmation can sign in.
 
@@ -780,7 +787,7 @@ and statistics behind the panel login, as for the setup token.
   | `Resurrection: templates/resurrection.htm was refused; the safe frame is used: ...` | The page template was changed and fails its checks; the game draws its built-in frame. Restore `templates/` from the release |
   | `Resurrection: web install failed (...) at ...` | A `setup.php` install failed partway (section 5.3) |
   | `Resurrection: web upgrade failed (...) at ...` | A `setup.php` upgrade part failed; the page said what was applied |
-  | `Resurrection: web maintenance failed at ...` | A web maintenance run failed; Game Settings' status line says failed |
+  | `Resurrection: web maintenance failed at ...` | A web maintenance run failed; the Web maintenance page's status line says failed |
   | `Resurrection: <page> failed: <class> at <file>:<line>` | A page caught a failure and told the player that nothing was changed (a 5xx): report it with the file and line |
   | `Mail notification failed after game mail commit.` | The mail transport refused a new-mail notice (section 11); the game mail itself was delivered |
   | `Resurrection: SMTP mail was not sent: the <stage> stage failed (reply <code>): <reason>.` | An SMTP send failed and nothing was sent (section 11). The stage is `config` (the configuration file's mail lines cannot be used: the reason says which rule), `connect`, `TLS` (the certificate is not trusted, does not name the host, or the handshake failed), `auth` (the login was refused) or `send` (the server refused the sender, the recipient or the message). The code is the server's three-digit reply, or `none`. The line never holds the password, the message or a link |
@@ -792,14 +799,14 @@ and statistics behind the panel login, as for the setup token.
 - **A player who keeps meeting the same refusal**: a refusal on the game's own pages says what did not happen and that
   nothing was changed, with one link onward; it never asks the player to repair anything or to contact you. A 5xx writes the `Resurrection: <page> failed` line above. A 409 that comes back on every try means a
   value stored on the account (the preferences, the buff list, the companions, the Dragon Point history, the return
-  page or a stored fight) is not one the game accepts: open the player in the user editor (`user.php`, the Edit Users
+  page or a stored fight) is not one the game accepts: open the player in Accounts (`user.php`, the Edit Users
   flag) and use **Repair stored state** (`user.php?op=repair`). It shows only the values that fail, each with one fixed
   repair, and writes a debug log line naming the field and the administrator.
 - **`cron.php`'s error output**: the scheduler's mail or log (section 7).
-- **In the game**, for administrators: the Game Log (`gamelog.php`) for game events such as maintenance, settings
-  changes and petitions; each player's debug log in the user editor; failed sign-ins (`invalid_credentials`),
-  sign-ins refused by the limits (`signin_throttled`) and the setup page's failed upgrade attempts in the database's
-  `faillog` table. Daily maintenance deletes its rows older than 30 days.
+- **In the game**, for administrators: the game log (Records, Game log: `gamelog.php`) for game events such as
+  maintenance, settings changes and petitions; each player's debug log in Accounts; failed sign-ins
+  (`invalid_credentials`), sign-ins refused by the limits (`signin_throttled`) and the setup page's failed upgrade
+  attempts in the database's `faillog` table. Daily maintenance deletes its rows older than 30 days.
 - The game does not rotate or trim the server's logs: that is the host's (most panels do it).
 
 ## 13. Troubleshooting
@@ -846,12 +853,12 @@ value.
 names. If every player gets it at once, the server probably sees one proxy's address for all of them (section 6,
 "Behind a proxy or a CDN").
 
-**Every new character is Human and a student of the mystical powers.** Every race module, or every specialty module,
-is turned off. A player's new day then does what 1.1.2 did: it says no races (or no specialties) were installed, makes
-the player Human (or a student of the mystical powers) and goes on with one Continue, so nobody is stuck, but nobody
-chooses either. A fresh install turns on all four races and all three specialties; to give players the choice again,
-turn at least one race module and one specialty module back on in Manage Modules (`modules.php`, in the Grotto). The
-game writes nothing to the error log for this.
+**Every new character is Human and a student of the mystical powers.** Every race module, or every specialty module, is
+turned off. A player's new day then does what 1.1.2 did: it says no races (or no specialties) were installed, makes the
+player Human (or a student of the mystical powers) and goes on with one Continue, so nobody is stuck, but nobody chooses
+either. A fresh install turns on all four races and all three specialties; to give players the choice again, turn at
+least one race module and one specialty module back on in Modules (`modules.php`; in the staff navigation, under Game).
+The game writes nothing to the error log for this.
 
 **Every page answers 500 right after adding `.htaccess`.** The host does not allow a directive in it. Delete it
 (section 3).

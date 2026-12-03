@@ -106,7 +106,8 @@ function drinks_dohook_private($hookname,$args) {
 			addnav("Module Configurations");
 			// Stick the admin=true on so that when we call runmodule it'll
 			// work to let us edit drinks even when the module is deactivated.
-			addnav("Drinks Editor","runmodule.php?module=drinks&act=editor&admin=true");
+			// Named as its page is (Maintenance task 13): the staff shell lists it under World, Module editors.
+			addnav("Drink Editor","runmodule.php?module=drinks&act=editor&admin=true");
 		}
 		break;
 	}//end select
