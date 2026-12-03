@@ -73,11 +73,10 @@ function resurrection_bio_context(string $op, array $row): string {
 function resurrection_bio_form(string $op, array $row, string $label): void {
     $url = 'bios.php?op=' . $op . '&userid=' . (int)$row['acctid'];
     addnav('', $url);
-    output_notl('`![');
+    // A named button, not bracketed text (maintenance task 15; 1.1.2 printed "[Block]").
     rawoutput("<form method='POST' action='" . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . "'" . resurrection_presentation('inline-form') . ">" .
         resurrection_action_fields('bio-moderation-' . (int)$row['acctid'], resurrection_bio_context($op, $row)) .
         "<button type='submit' class='button'>" . htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</button></form>');
-    output_notl(']');
 }
 
 /**

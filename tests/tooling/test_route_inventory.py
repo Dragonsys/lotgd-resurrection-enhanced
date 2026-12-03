@@ -69,6 +69,11 @@ def scan():
             op = path.stem[len(prefix):]
             if op != 'default':
                 pages[page]['op'].add(op)
+    # A page that requires one lib file per op compares its subops there too (user.php's lib/user/user_<op>.php: the
+    # bans list's xml address, which no page links since maintenance task 15 and which still answers).
+    for page, area in [('user.php', 'user')]:
+        for path in sorted((ROOT / 'lib' / area).glob('*.php')):
+            pages[page]['subop'] |= compared(path.read_text(errors='replace'), 'subop')
     modules = {}
     for path in sorted((ROOT / 'modules').glob('*.php')):
         folder = ROOT / 'modules' / path.stem

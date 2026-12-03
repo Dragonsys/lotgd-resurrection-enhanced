@@ -420,10 +420,10 @@ are not listed.
 | `lib/installer/installer_sqlstatements.php` | `$creaturefields111` | 1 | server | Fixed column list defined at the top of the same file. |
 | `lib/installer/installer_sqlstatements.php` | `$creaturefields` | 287 | server | Fixed column list defined at the top of the same file. |
 | `lib/installer/installer_sqlstatements.php` | `getsetting("villagename", LOCATION_FIELDS)` | 2 | server | Read only by the CLI installer on an empty database, where it is the installer's default village name. |
-| `lib/lookup_user.php` | `$match[2] ?? 'ASC'` | 1 | server | `ASC` or `DESC`, matched by the ordering pattern. |
-| `lib/lookup_user.php` | `$predicate` | 2 | server | Fixed predicate with placeholders; the search text is bound. |
-| `lib/lookup_user.php` | `$sort` | 2 | server | `ORDER BY` of an allow-listed column and `ASC`/`DESC`. |
-| `lib/lookup_user.php` | `$sql` | 2 | server | Fixed SELECT of the allow-listed columns. |
+| `lib/lookup_user.php` | `$direction` | 1 | server | `ASC` or `DESC`, matched by the ordering pattern and put in capitals (maintenance task 15: the account ID breaks ties in the same direction). |
+| `lib/lookup_user.php` | `$predicate` | 3 | server | Fixed predicate with placeholders, or none for an empty search; the search text is bound. Maintenance task 15: the exact-match check, the count of matches and the page. |
+| `lib/lookup_user.php` | `$sort` | 1 | server | `ORDER BY` of an allow-listed column and `ASC`/`DESC`, then the account ID. |
+| `lib/lookup_user.php` | `$sql` | 1 | server | Fixed SELECT of the allow-listed columns. |
 | `lib/lookup_user.php` | `db_identifier($match[1])` | 1 | server | `db_identifier()` of a column checked against the fixed column list. |
 | `lib/lookup_user.php` | `implode(',', array_map('db_identifier', $columns))` | 1 | server | The fixed column list. |
 | `lib/mail/case_default.php` | `$accounts` | 3 | server | `db_prefix('accounts')`. |

@@ -324,7 +324,10 @@ column at the left on a computer, and on a phone the Menu at the top of the page
 1.1.2's Grotto); then Players (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day),
 World (the content editors, Nasty words and the modules' editors), Game (Settings, Modules, Web maintenance, Account
 mail, Untranslated texts) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
-whose flags allow it; and last Back to the game. Settings is under Game. Its settings are in ten groups, listed at the
+whose flags allow it; and last Back to the game. An account's flags are on its Superuser Flags tab in Accounts, each
+named by what it opens (since 1.1.0: the Settings flag is 1.1.2's Edit Game Configurations, the Accounts flag its Edit
+Users, the Moderation flag its Moderate Comments; the full list, with the flags that open nothing and are not offered,
+is in `docs/MAINT15-20261203.md`). Settings is under Game. Its settings are in ten groups, listed at the
 top of the page; each setting shows what it does, its default and its key, and the find box narrows the page to the
 settings whose name, help or key match. Above the groups, the setup checklist says, line by line, whether the
 game address, the sender address, daily maintenance, the Content Security Policy, the source code address, account
@@ -391,8 +394,8 @@ changes. The modules' settings are under **Module settings** in This page, close
     sign-in limits, so behind a proxy set the real address as above, or every visitor shares one count.
   - **Comments one player can post in the time below** (`comment_post_limit`), within
     **Seconds the comment limit counts back** (`comment_post_window`), under Chat and player mail: default 6 comments
-    in 60 seconds, in every place with comments together; 1 to 100 comments, 10 to 3,600 seconds. Players with the
-    Moderate Comments flag are not limited.
+    in 60 seconds, in every place with comments together; 1 to 100 comments, 10 to 3,600 seconds. Staff with the
+    Moderation flag are not limited.
   - **Messages one player can send in the time below** (`mail_send_limit`), within
     **Seconds the mail limit counts back** (`mail_send_window`), under Chat and player mail: default 10 messages in
     600 seconds (10 minutes); 1 to 100 messages, 60 to 86,400 seconds. The game's own mail is never limited, and
@@ -583,7 +586,7 @@ stays the steps above, done by hand.
   name a release whose tag is `vMAJOR.MINOR.PATCH` and whose page is on the project's GitHub releases. Anything else is
   a failed check, never a notice, and nothing else in the answer is kept or shown. TLS needs PHP's `openssl`
   extension, as SMTP does; without it every check fails at the configuration stage.
-- **What you see.** Signed in with the Edit Game Configurations flag, or as a megauser, at the top of Staff home and of
+- **What you see.** Signed in with the Settings flag, or as a megauser, at the top of Staff home and of
   Settings: "Resurrection X.Y.Z is available. This server runs A.B.C.", with a link to that release's notes and
   one to this section of the host guide as it reads in that release. Players and other staff never see it. Settings'
   Updates section also says whether the check is on, what it asks, and the last check's time and outcome:
@@ -810,7 +813,7 @@ and statistics behind the panel login, as for the setup token.
 - **A player who keeps meeting the same refusal**: a refusal on the game's own pages says what did not happen and that
   nothing was changed, with one link onward; it never asks the player to repair anything or to contact you. A 5xx writes the `Resurrection: <page> failed` line above. A 409 that comes back on every try means a
   value stored on the account (the preferences, the buff list, the companions, the Dragon Point history, the return
-  page or a stored fight) is not one the game accepts: open the player in Accounts (`user.php`, the Edit Users
+  page or a stored fight) is not one the game accepts: open the player in Accounts (`user.php`, the Accounts
   flag) and use **Repair stored state** (`user.php?op=repair`). It shows only the values that fail, each with one fixed
   repair, and writes a debug log line naming the field and the administrator.
 - **`cron.php`'s error output**: the scheduler's mail or log (section 7).

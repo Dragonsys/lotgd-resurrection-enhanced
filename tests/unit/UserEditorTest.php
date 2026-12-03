@@ -59,7 +59,14 @@ final class UserEditorTest extends TestCase
         // (stored in every admin's permission number, and SU_DOESNT_GIVE_GROTTO uses SU_VIEW_SOURCE).
         self::assertSame(1024, SU_EDIT_PAYLOG);
         self::assertSame(1048576, SU_VIEW_SOURCE);
-        self::assertSame(SU_EDIT_PAYLOG | SU_VIEW_SOURCE, resurrection_user_editor_hidden_flags());
+        // Maintenance task 15: every flag that guards nothing is hidden the same way, with the bits no flag defines:
+        // riddles (no editor ships), PHP notices (nothing reads it) and items (only a loot editor, which does not ship).
+        self::assertSame(32768, SU_EDIT_RIDDLES);
+        self::assertSame(4194304, SU_EDIT_ITEMS);
+        self::assertSame(33554432, SU_SHOW_PHPNOTICE);
+        self::assertSame(SU_EDIT_PAYLOG | SU_VIEW_SOURCE | SU_EDIT_RIDDLES | SU_EDIT_ITEMS | SU_SHOW_PHPNOTICE | 0xF8000000, resurrection_user_editor_hidden_flags());
+        self::assertSame(0xFFFFFFFF, resurrection_user_editor_hidden_flags() | resurrection_user_editor_offered_flags());
+        self::assertSame(0, resurrection_user_editor_hidden_flags() & resurrection_user_editor_offered_flags());
         self::assertSame(SU_VIEW_SOURCE, SU_DOESNT_GIVE_GROTTO & SU_VIEW_SOURCE);
         $hidden = SU_EDIT_PAYLOG | SU_VIEW_SOURCE;
         // A save without the boxes keeps what the account holds, and a forged box grants nothing, for any editor.
@@ -71,9 +78,11 @@ final class UserEditorTest extends TestCase
             self::assertSame(0, $kept($hidden, 0), (string)$editor);
             self::assertSame(SU_VIEW_SOURCE, $kept(SU_EDIT_PAYLOG, SU_VIEW_SOURCE), (string)$editor);
         }
-        // Every other bit is passed through unchanged.
-        self::assertSame(0xFFFFFFFF & ~$hidden, resurrection_user_editor_keep_hidden(0xFFFFFFFF, 0));
-        self::assertSame($hidden, resurrection_user_editor_keep_hidden(0, 0xFFFFFFFF));
+        // Every offered bit is passed through unchanged; every hidden one keeps its stored value.
+        $all = resurrection_user_editor_hidden_flags();
+        self::assertSame(0xFFFFFFFF & ~$all, resurrection_user_editor_keep_hidden(0xFFFFFFFF, 0));
+        self::assertSame($all, resurrection_user_editor_keep_hidden(0, 0xFFFFFFFF));
+        self::assertSame(resurrection_user_editor_offered_flags(), resurrection_user_editor_keep_hidden(0xFFFFFFFF, 0));
     }
 
     public function testPrivilegeCheckboxesAreSingleBitsCheckedOnce(): void

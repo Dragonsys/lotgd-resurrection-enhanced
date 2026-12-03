@@ -27,15 +27,28 @@ $result = db_query($sql);
 // Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
 page_header("Bios");
 $block = translate_inline("Block");
-output("`b`&Player Bios:`0`b`n");
+// Maintenance task 15: plain headings, each list a list, and a line in words when a list is empty (1.1.2 printed
+// "Player Bios:" and "Blocked Bios:" over nothing).
+$heading = static function (string $text): void {
+	rawoutput("<h3 class='rz-bios-heading'>" . htmlspecialchars(translate_inline($text), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</h3>");
+};
+$empty = static function (string $text): void {
+	rawoutput("<p class='rz-empty'>" . htmlspecialchars(translate_inline($text), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</p>");
+};
+$heading("Player bios, latest first");
 $number=db_num_rows($result);
+if ($number === 0) $empty("No player has a bio showing.");
+else rawoutput("<ul class='rz-bios'>");
 for ($i=0;$i<$number;$i++){
 	$row = db_fetch_assoc($result);
+	rawoutput("<li>");
 	if ($row['biotime']>$session['user']['recentcomments'])
 		rawoutput("<img src='images/new.gif' alt='&gt;' width='3' height='5' align='absmiddle'> ");
 	resurrection_bio_form('block', $row, $block);
-	output_notl("`&%s`0: `^%s`0`n", $row['name'], soap($row['bio']));
+	output_notl(" `&%s`0: `^%s`0", $row['name'], soap($row['bio']));
+	rawoutput("</li>");
 }
+if ($number > 0) rawoutput("</ul>");
 db_free_result($result);
 require_once("lib/superusernav.php");
 superusernav();
@@ -48,15 +61,19 @@ if ($session['user']['superuser'] & SU_EDIT_COMMENTS)
 addnav("Refresh","bios.php");
 $sql = "SELECT name,acctid,bio,biotime FROM " . db_prefix("accounts") . " WHERE biotime>'9000-01-01' AND bio>'' ORDER BY biotime DESC LIMIT 100";
 $result = db_query($sql);
-output("`n`n`b`&Blocked Bios:`0`b`n");
+$heading("Blocked bios");
 $unblock = translate_inline("Unblock");
 $number=db_num_rows($result);
+if ($number === 0) $empty("No bio is blocked.");
+else rawoutput("<ul class='rz-bios'>");
 for ($i=0;$i<$number;$i++){
 	$row = db_fetch_assoc($result);
-
+	rawoutput("<li>");
 	resurrection_bio_form('unblock', $row, $unblock);
-	output_notl("`&%s`0: `^%s`0`n", $row['name'], soap($row['bio']));
+	output_notl(" `&%s`0: `^%s`0", $row['name'], soap($row['bio']));
+	rawoutput("</li>");
 }
+if ($number > 0) rawoutput("</ul>");
 db_free_result($result);
 page_footer();
 ?>

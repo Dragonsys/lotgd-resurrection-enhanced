@@ -116,7 +116,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 `innchatter`, `innrooms`, `insertcomment`, `lodge`, `mailfunctions`, `master-autochallenge`, `mausoleum`,
 `mercenarycamptext`, `moderate`, `modify-armor`, `modify-buff`, `modify-weapon`, `modifyuserview`, `mountfeatures`,
 `mundanenav`, `newday`, `newday-intercept`, `newday-runonce`, `news-intercept`, `notifyuserprefchange`,
-`onlinecharlist`, `pdkpointrecalc`, `petition-status`, `petitionform`, `petitions-descriptions`, `player-login`,
+`onlinecharlist`, `pdkpointrecalc`, `petitionform`, `petitions-descriptions`, `player-login`,
 `player-logout`, `pointsdesc`, `potion`, `pre-newday`, `process-create`, `process-createclan`, `pvpadjust`,
 `pvpcount`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`, `ramiusfavors`,
 `rock`, `runevent_{module}`, `scene`, `set-specialty`, `setrace`, `shades`, `showformextensions`, `showsettings`,

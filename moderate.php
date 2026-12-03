@@ -40,7 +40,8 @@ if ($op=="commentdelete"){
         $reason = null;
         if (!empty($_POST['delnban'])) {
             check_su_access(SU_EDIT_USERS);
-            $reason = \Resurrection\Http\Input::string($_POST, 'reason', 'Banned for comments you posted.');
+            // Maintenance task 15: Jim's default reason (2026-12-03), the same as the form's (lib/commentary.php).
+            $reason = \Resurrection\Http\Input::string($_POST, 'reason', RESURRECTION_QUICK_BAN_REASON);
             if (strlen($reason) > 255) { throw new InvalidArgumentException('Invalid reason.'); }
         }
         resurrection_moderate_comments($session, $ids, $reason);
@@ -64,9 +65,11 @@ if ($op==""){
 	// The talk form's box has no label text here; it is named for screen readers (Phase 5 task 11).
 	$talklabel = resurrection_label_for('inputinsertcommentary', "Comment");
 	if ($area==""){
+		// Maintenance task 15: moderation first, then the form to post as staff, and the comments a page at a time.
+		commentdisplay("", "__all__","X",RESURRECTION_MODERATION_PAGE_SIZE);
+		rawoutput("<h3 class='rz-moderate-post'>" . htmlspecialchars(translate_inline("Post as staff"), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</h3>");
 		rawoutput($talklabel);
 		talkform("X","says");
-		commentdisplay("", "__all__","X",100);
 	}else{
 		commentdisplay("", $area,"X",100);
 		rawoutput($talklabel);
@@ -100,15 +103,16 @@ if ($op==""){
 	tlschema();
 	addnav("Commentary");
 	output("`c`bComment Auditing`b`c");
-	$ops = translate_inline("Ops");
+	// Maintenance task 15: a table with header cells and a caption ("Ops" named for what its checkbox does).
+	require_once("lib/admin_table.php");
+	$ops = translate_inline("Restore");
 	$mod = translate_inline("Moderator");
 	$when = translate_inline("When");
 	$com = translate_inline("Comment");
 	$unmod = translate_inline("Unmoderate");
 	rawoutput("<form action='moderate.php?op=audit&subop=undelete' method='POST'>" . resurrection_csrf_field());
 	addnav("","moderate.php?op=audit&subop=undelete");
-	rawoutput("<table border='0' cellpadding='2' cellspacing='0'>");
-	rawoutput("<tr class='trhead'><td>$ops</td><td>$mod</td><td>$when</td><td>$com</td></tr>");
+	rawoutput(resurrection_admin_table_open(translate_inline("Deleted comments, latest first (the last 75)"), [$ops, $mod, $when, $com]));
 	$limit = "75";
 	$where = "1=1 ";
 	$moderator = \Resurrection\Http\Input::integer($_GET, 'moderator');
@@ -122,18 +126,18 @@ if ($op==""){
 	$clanrankcolors=array("`!","`#","`^","`&");
 	while ($row = db_fetch_assoc($result)){
 		$i++;
-		rawoutput("<tr class='".($i%2?'trlight':'trdark')."'>");
+		rawoutput(resurrection_admin_row($i));
 		// A snapshot that fails its schema is listed without its comment and cannot be restored.
 		try { $comment = \Resurrection\Security\CommentSnapshot::read($row['comment']); }
 		catch (DomainException $error) { $comment = null; }
-		rawoutput("<td>".($comment === null ? "" : "<input type='checkbox' name='mod[{$row['modid']}]'".resurrection_control_id("mod-{$row['modid']}")." value='1'>".resurrection_label_for("mod-{$row['modid']}", "Select this comment"))."</td>");
-		rawoutput("<td>");
+		rawoutput(resurrection_admin_cell($ops).($comment === null ? "" : "<input type='checkbox' name='mod[{$row['modid']}]'".resurrection_control_id("mod-{$row['modid']}")." value='1'>".resurrection_label_for("mod-{$row['modid']}", "Select this comment"))."</td>");
+		rawoutput(resurrection_admin_cell($mod));
 		output_notl("%s", $row['name']);
 		rawoutput("</td>");
-		rawoutput("<td>");
+		rawoutput(resurrection_admin_cell($when));
 		output_notl("%s", $row['moddate']);
 		rawoutput("</td>");
-		rawoutput("<td>");
+		rawoutput(resurrection_admin_cell($com));
 		if ($comment !== null) {
 		output_notl("`0(%s)", $comment['section']);
 
@@ -149,7 +153,8 @@ if ($op==""){
 		rawoutput("</td>");
 		rawoutput("</tr>");
 	}
-	rawoutput("</table>");
+	if ($i === 0) rawoutput(resurrection_admin_row(0) . "<td colspan='4' class='rz-admin-empty'>" . resurrection_admin_text(translate_inline("No deleted comments.")) . "</td></tr>");
+	rawoutput(resurrection_admin_table_close());
 	rawoutput("<input type='submit' class='button' value='$unmod'>");
 	rawoutput("</form>");
 }
@@ -161,7 +166,9 @@ $vname = getsetting("villagename", LOCATION_FIELDS);
 addnav(array("%s Square", $vname), "moderate.php?area=village");
 
 if ($session['user']['superuser'] & ~SU_DOESNT_GIVE_GROTTO) {
-	addnav("Grotto","moderate.php?area=superuser");
+	// Maintenance task 15: named as the page it is on (1.1.2: "Grotto"), with the Grotto link's key, R (in capitals: the
+	// name lacks the letter, and the badge shows the key), so every key in this section stays as it was.
+	addnav("R?Staff chat","moderate.php?area=superuser");
 }
 
 addnav("Land of the Shades","moderate.php?area=shade");

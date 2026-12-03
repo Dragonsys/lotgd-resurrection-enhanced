@@ -6043,7 +6043,13 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             p1=self._petition_fixture(body="[description] = <script>alert(7)</script> back\\slash O'Reilly",pageinfo='<b>page</b> \\ info');p2=self._petition_fixture()
             created+=[p1,p2];missing=p2+1000
             view=f'viewpetition.php?op=view&id={p1}';setp=f'viewpetition.php?op=setstat&id={p1}'
-            form=lambda pid:self._security_fields(request(f'viewpetition.php?op=view&id={pid}')[1],f'viewpetition.php?op=setstat&id={pid}')
+            def status_form(body,pid):
+                # Since maintenance task 15 a petition has two status forms, the status choice and Close (none once closed),
+                # both carrying the one intent bound to its current status.
+                forms=[self._security_fields(part) for url,part in re.findall(r'<form\b[^>]*action=[\'"]([^\'"]+)[\'"][^>]*>(.*?)</form>',body,re.S|re.I)
+                       if html.unescape(url)==f'viewpetition.php?op=setstat&id={pid}']
+                self.assertIn(len(forms),[1,2],body[:2000]);self.assertTrue(all(f==forms[0] for f in forms));return forms[0]
+            form=lambda pid:status_form(request(f'viewpetition.php?op=view&id={pid}')[1],pid)
             before=state(p1)
             anonymous=self._security_client(login=None)
             for url,fields in [('viewpetition.php',None),(view,None),(setp,{'setstat':'2'})]: self.assertIn(anonymous(url,fields)[0],[302,303,403])
@@ -6058,7 +6064,8 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             self.assertEqual(405,request(setp)[0]);self.assertEqual(before,state(p1))
             self.assertNotIn("<img src=x>",body)
             status,body=request(view+'&viewpageinfo=1');self.assertEqual(200,status)
-            self.assertNotIn('<script>alert(7)</script>',body);self.assertIn("&lt;script&gt;alert(7)&lt;/script&gt; back\\slash O'Reilly",body)
+            # Since maintenance task 15 the view's labelled fields are escaped once, quotes too.
+            self.assertNotIn('<script>alert(7)</script>',body);self.assertIn("&lt;script&gt;alert(7)&lt;/script&gt; back\\slash O&#039;Reilly",body)
             self.assertNotIn('<b>page</b>',body);self.assertIn('&lt;b&gt;page&lt;/b&gt; \\ info',body);self.assertNotIn('<img src=x>',body)
             self.assertIn('ide Details',body);self.assertNotIn(f'id={p1}}}',body)
             self.assertRegex(html.unescape(body),rf"href=['\"]viewpetition\.php\?op=view&id={p1}(?:&c=[^'\"]*)?['\"]")
@@ -6076,7 +6083,7 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             after=state(p1)[0];self.assertEqual(('1',str(player)),(after['status'],after['closeuserid']));self.assertNotEqual(before[0]['closedate'],after['closedate'])
             self.assertEqual(409,request(setp,{**fields,'setstat':'4'})[0]);self.assertEqual([after],state(p1))
             # A list form is stale once another admin changes the petition.
-            listed=self._security_fields(request('viewpetition.php')[1],setp)
+            listed=status_form(request('viewpetition.php')[1],p1)
             q('UPDATE petitions SET status=4 WHERE petitionid=?',[p1])
             self.assertEqual(409,request(setp,{**listed,'setstat':'2'})[0]);self.assertEqual('4',state(p1)[0]['status'])
             # Setting the current status is the historical no-op, and the form is still single-use.
@@ -7718,7 +7725,8 @@ function MODULE_dohook($hook,$args) {
                 status,body=request(f['edit']());self.assertEqual(200,status,body[:2000])
                 for bit,label in hidden.items():
                     self.assertNotIn(f'superuser[{bit}]',body);self.assertNotIn(label,body)
-                self.assertIn('superuser[8192]',body);self.assertIn('Execute Raw SQL',body)  # still grants the creature A.I. script
+                self.assertIn('superuser[8192]',body);self.assertIn('superuser[524288]',body)  # SU_RAW_SQL still grants the creature A.I. script
+                self.assertIn("fight scripts (the A.I. field in the creature editor)",body)  # its label since maintenance task 15 (1.1.2's Execute Raw SQL)
                 # Unchanged, the form writes nothing; checking another flag keeps the hidden bits.
                 fields=form();self.assertNotIn(('superuser[1024]','1'),fields)
                 status,body=request(save,fields);self.assertEqual(200,status,body[:2000]);self.assertIn('No fields were changed',body)
@@ -8193,7 +8201,12 @@ function MODULE_dohook($hook,$args) {
                     self.assertIn("value='ip' id='ipradio' name='type' checked",body);return {**dict(self._user_editor_form(body,save)),'type':'ip'}
                 post=lambda fields,**values:request(save,list({**fields,**values}.items()))
                 fields=ban_form();self.assertEqual(['action_token','csrf_token','duration','id','ip','reason','type'],sorted(fields))
-                self.assertEqual(('ip','14',"Don't mess with me."),(fields['type'],fields['duration'],fields['reason']))
+                # Maintenance task 15 (Jim's decision of 2026-12-03): no default reason (1.1.2's "Don't mess with me."), and a
+                # ban without one is refused, the values sent kept, nothing stored; the refusal does not spend the intent.
+                self.assertEqual(('ip','14',''),(fields['type'],fields['duration'],fields['reason']))
+                status,body=post(fields,ip='10.%_');self.assertEqual(400,status,body[:2000]);self.assertIn('a ban needs a reason',body)
+                self.assertIn(('ip','10.%_'),self._user_editor_form(body,save));self.assertEqual([],bans())
+                fields={**fields,'reason':'Ban fixture reason'}
                 self.assertEqual(403,post(fields,csrf_token='0'*64,ip='10.%_')[0])
                 self.assertEqual(409,request(save,[(k,v) for k,v in {**fields,'ip':'10.%_'}.items() if k!='action_token'])[0])
                 for bad in [{'duration':'-1'},{'duration':'abc'},{'duration':'36501'},{'duration':'99999999999'},{'ip':'1'*16},
@@ -8210,10 +8223,10 @@ function MODULE_dohook($hook,$args) {
                 self.assertEqual(['entered a ban: IP: 10.%_ Ends after: '+rows[0]['banexpire'][:10]+'  Reason: "Ban <b>reason</b>"'],[r['message'] for r in log])
                 self.assertEqual(409,post(fields,ip='10.%_',duration='14',reason='Ban <b>reason</b>')[0]);self.assertEqual(rows,bans())
                 # Self-ban: 1.1.2's checks against the request IP and the lgi cookie, and its texts.
-                status,body=post(ban_form(),ip='127.0');self.assertEqual(200,status,body[:2000])
+                status,body=post(ban_form(),ip='127.0',reason='Self-ban probe');self.assertEqual(200,status,body[:2000])
                 self.assertIn("You don't really want to ban yourself now do you??",body);self.assertIn("That's your own IP address!",body)
                 lgi=urllib.parse.unquote([c.value for c in f['jar']() if c.name=='lgi'][0])
-                status,body=post(ban_form(),type='id',id=lgi);self.assertEqual(200,status,body[:2000]);self.assertIn("That's your own ID!",body);self.assertEqual(rows,bans())
+                status,body=post(ban_form(),type='id',id=lgi,reason='Self-ban probe');self.assertEqual(200,status,body[:2000]);self.assertIn("That's your own ID!",body);self.assertEqual(rows,bans())
                 # A permanent ban on the planted ID stores NULL.
                 status,body=post(ban_form(),type='id',id=uid,duration='0',reason='Permanent');self.assertEqual(200,status,body[:2000])
                 permanent=[r for r in bans() if r['uniqueid']==uid];self.assertEqual(1,len(permanent));self.assertIsNone(permanent[0]['banexpire'])
@@ -8224,19 +8237,29 @@ function MODULE_dohook($hook,$args) {
                 status,body=request('user.php?op=removeban&duration=forever');self.assertEqual(200,status,body[:2000])
                 for raw in ['<svg/onload=alert(1)>','<b>reason</b>',"'><svg"]: self.assertNotIn(raw,body)
                 text=html.unescape(body);self.assertIn('Never',body);self.assertNotRegex(body,r'\d{5,} days');self.assertNotIn('Expired reason',body)
-                self.assertNotIn(f"'{uid}'",text);self.assertIn('&id='+urllib.parse.quote(uid,safe=''),text)
-                links=[html.unescape(link) for link in re.findall(r"href='(user\.php\?op=removeban&(?:amp;)?subop=xml[^']*)'",body)];self.assertEqual(3,len(links))
-                # The list's own links pass the navigation check, repeatedly, and return XML.
+                # Since maintenance task 15 the Banned column names the ID as text, and Affects names the accounts each ban
+                # matches (the xml address's match) instead of linking that address; the list still registers it per ban.
+                self.assertNotIn(f"'{uid}'",text);self.assertIn('Browser ID '+uid,text)
+                self.assertIn('BanSiblingName',body);self.assertNotIn('BanDecoyName',body)
+                today=time.strftime('%Y-%m-%d')
+                links=['user.php?op=removeban&subop=xml&ip='+urllib.parse.quote(r['ipfilter'],safe='')+'&id='+urllib.parse.quote(r['uniqueid'],safe='')
+                       for r in stored if r['banexpire'] is None or str(r['banexpire'])[:10]>=today];self.assertEqual(3,len(links))
+                # Each ban's xml address passes the navigation check from the list, repeatedly, and returns XML.
                 opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(f['jar']()))
                 for link in links+links[:1]:
                     with opener.open(f'http://127.0.0.1:{self.port}/'+link,timeout=20) as response:
                         self.assertEqual(f'http://127.0.0.1:{self.port}/'+link,response.geturl());self.assertTrue(response.headers['Content-Type'].startswith('text/xml'))
                         ElementTree.fromstring(response.read())
-                status,body=request('user.php?op=removeban');self.assertEqual(200,status);self.assertIn('Showing bans that will expire within 2 weeks.',body)
+                # Maintenance task 15: the list opens on All, every ban in force, soonest ending first and permanent last; 1.1.2's
+                # default (two weeks) is the 2 weeks span, and any other duration shows All.
+                status,body=request('user.php?op=removeban');self.assertEqual(200,status);self.assertIn('Every ban in force',body)
+                self.assertIn('Banned for comments',body);self.assertIn('Ban &lt;b&gt;reason',body);self.assertIn('Permanent',body)
+                self.assertLess(body.index('Banned for comments'),body.index('Ban &lt;b&gt;reason'));self.assertLess(body.index('Ban &lt;b&gt;reason'),body.index('Permanent'))
+                status,body=request('user.php?op=removeban&duration=2+weeks');self.assertIn('within 2 weeks.',body)
                 self.assertIn('Banned for comments',body);self.assertIn('Ban &lt;b&gt;reason',body);self.assertNotIn('Permanent',body)
                 status,body=request('user.php?op=removeban&duration=1+week');self.assertIn('within 1 week.',body);self.assertIn('Banned for comments',body);self.assertNotIn('Ban &lt;b&gt;reason',body)
                 for bad in ['-1000+years','%3Cb%3Ex','1+week+ago','now']:
-                    status,body=request('user.php?op=removeban&duration='+bad);self.assertEqual(200,status);self.assertIn('within 2 weeks.',body,bad);self.assertNotIn('<b>x',body)
+                    status,body=request('user.php?op=removeban&duration='+bad);self.assertEqual(200,status);self.assertIn('Every ban in force',body,bad);self.assertNotIn('<b>x',body)
                 # subop=xml: bound lookups, the 1.1.2 matching (a literal IP prefix or the same ID), well-formed XML.
                 def names(ip,uniqueid):
                     status,body=request('user.php?op=removeban&subop=xml&ip='+urllib.parse.quote(ip,safe='')+'&id='+urllib.parse.quote(uniqueid,safe=''))
@@ -8245,7 +8268,7 @@ function MODULE_dohook($hook,$args) {
                 self.assertEqual('NONE',names("' OR ''='",''));self.assertEqual(400,request('user.php?op=removeban&subop=xml&ip[]=1&id=')[0])
                 # delban: POST, CSRF; it removes exactly the pair shown.
                 status,body=request('user.php?op=removeban&duration=forever')
-                forms=[[(k,html.unescape(v)) for k,v in re.findall(r'name="([a-z_]+)" value="([^"]*)"',part)] for part in re.findall(r'<form action="user\.php\?op=delban" method="POST">(.*?)</form>',body,re.S)]
+                forms=[[(k,html.unescape(v)) for k,v in re.findall(r'name="([a-z_]+)" value="([^"]*)"',part)] for part in re.findall(r'<form action="user\.php\?op=delban" method="POST"[^>]*>(.*?)</form>',body,re.S)]
                 # The permanent and the comment ban share the pair; lifting one lifts both, as 1.1.2's DELETE did.
                 lift=[form for form in forms if ('uniqueid',uid) in form];self.assertEqual(2,len(lift))
                 self.assertEqual(403,request(delban,[(k,v) for k,v in lift[0] if k!='csrf_token'])[0])
@@ -10355,7 +10378,8 @@ function MODULE_dohook($hook,$args) {
             status,path,petitions=b.follow(grotto,'viewpetition.php'); self.assertEqual(200,status,petitions[:1500])
             shown=self._shown(petitions)
             self.assertIn('(Daily maintenance deletes closed petitions once they have been closed for 7 days)',shown)
-            self.assertIn('Closed petitions are for you have dealt with an issue, these are deleted by daily maintenance once they have been closed for 7 days.',shown)
+            # Since maintenance task 15 the statuses' key is in plain words; Closed's line still says when daily maintenance deletes it.
+            self.assertIn('Dealt with. Daily maintenance deletes it, with its staff notes, 7 days after it was closed.',shown)
             self.assertNotIn('automatically delete themselves',shown); self.assertNotIn('auto delete',shown)
         finally:
             like=marker+' %'

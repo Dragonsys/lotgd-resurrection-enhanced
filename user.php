@@ -9,6 +9,7 @@ require_once("lib/datetime.php");
 require_once("lib/http.php");
 require_once("lib/sanitize.php");
 require_once("lib/names.php");
+require_once("lib/account_list.php");
 
 tlschema("user");
 check_su_access(SU_EDIT_USERS);
@@ -40,39 +41,39 @@ if ($petition != "") $returnpetition = "&returnpetition=$petition";
 $gentime = 0;
 $gentimecount = 0;
 
-$order = "acctid";
+// Maintenance task 15: the list opens on every account, most recently on first (1.1.2 sorted by account ID), in pages.
+$order = RESURRECTION_ACCOUNT_LIST_ORDER;
 if ($sort !== false && !is_string($sort)) { http_response_code(400); exit('Invalid account ordering.'); }
 if ($sort!="") $order = "$sort";
 $display = 0;
 $query = httppost('q');
 if ($query === false) $query = httpget('q');
+try { $listpage = max(1, \Resurrection\Http\Input::integer($_GET, 'page', 1, 1)); }
+// A page number that is not one is refused in the game's frame, with the way back to the list (no dead ends).
+catch (InvalidArgumentException $error) { resurrection_refuse_page(400, 'Invalid account page.', 'Accounts', 'Invalid account page.', ['Return to Accounts', 'user.php']); }
+
+$m = httpget("module");
+if ($m !== false && $m !== '' && (!is_string($m) || !preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $m))) { http_response_code(400); exit('Invalid module.'); }
+if ($m) $m = "&module=$m&subop=module";
 
 if ($op=="search" || $op== ""){
 	require_once("lib/lookup_user.php");
-	try { list($searchresult, $err) = lookup_user($query, $order); }
+	try { list($searchresult, $err, $searchtotal, $listpage) = lookup_user($query, $order, false, false, $listpage); }
 	catch (InvalidArgumentException $error) { http_response_code(400); exit('Invalid account search.'); }
 	$op = "";
+	// The search box is on the list only (maintenance task 15); the other pages link back to Accounts.
+	resurrection_account_search_form(is_string($query) ? $query : '', $m);
 	if ($err) {
 		output($err);
 	} else {
 		$display = 1;
 	}
+} elseif ($op == "del") {
+	// The list's Delete answers with the list again (below), so its search box stays with it.
+	resurrection_account_search_form('', $m);
+} else {
+	resurrection_account_back_link();
 }
-
-
-$m = httpget("module");
-if ($m !== false && $m !== '' && (!is_string($m) || !preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $m))) { http_response_code(400); exit('Invalid module.'); }
-if ($m) $m = "&module=$m&subop=module";
-rawoutput("<form action='user.php?op=search$m' method='POST'>");
-resurrection_label_open('q');
-output("Search by any field below: ");
-resurrection_label_close();
-rawoutput("<input name='q' id='q'>");
-$se = translate_inline("Search");
-rawoutput("<input type='submit' class='button' value='$se'>");
-rawoutput("</form>");
-rawoutput(resurrection_focus_marker('q'));
-addnav("","user.php?op=search$m");
 require_once("lib/superusernav.php");
 superusernav();
 addnav("Bans");
@@ -185,41 +186,8 @@ $userinfo = array(
 	"clanjoindate"=>"Clan Join Date",
 
 	"Superuser Flags,title",
-	"superuser"=>"Superuser Permissions".
-	    "<br/><i>For the most part you can only set flags that you yourself possess;".
-		"<br/>if you try to set one that you don't have; it won't stick.</i>,".
-		"bitfield,".
-		($session['user']['superuser'] | SU_ANYONE_CAN_SET |
-		  ($session['user']['superuser']&SU_MEGAUSER ? 0xFFFFFFFF : 0)).",".
-		SU_MEGAUSER.        ",MEGA USER (enable all permissions)* <i>(this applies to any future flags as well)</i>".
-		"<br/><br/><b>Editors</b>,".
-		SU_EDIT_CONFIG.     ",Edit Game Configurations*,".
-		SU_EDIT_USERS.      ",Edit Users*,".
-		SU_EDIT_MOUNTS.     ",Edit Mounts,".
-		SU_EDIT_CREATURES.  ",Edit Creatures & Taunts,".
-		SU_EDIT_EQUIPMENT.  ",Edit Armor & Weapons,".
-		SU_EDIT_RIDDLES.    ",Edit Riddles,".
-		SU_MANAGE_MODULES.  ",Manage Modules".
-		"<br/><br/><b>Customer Service</b>,".
-		SU_IS_GAMEMASTER.   ",Can post comments as gamemaster,".
-		SU_EDIT_PETITIONS.  ",Handle Petitions,".
-		SU_EDIT_COMMENTS.   ",Moderate Comments,".
-		SU_MODERATE_CLANS.  ",Moderate Clan Commentary,".
-		SU_AUDIT_MODERATION.",Audit Moderated Comments,".
-        SU_OVERRIDE_YOM_WARNING.",Do NOT display YOM warning for this person,".
-		SU_POST_MOTD.       ",Post MoTD's".
-		"<br/><br/><b>Donations</b>,".
-		SU_EDIT_DONATIONS.  ",Manage Donations*".
-		"<br/><br/><b>Game Development</b>,".
-		SU_INFINITE_DAYS.   ",Infinite Days*,".
-		SU_DEVELOPER.       ",Game Developer* (super powers),".
-		SU_IS_TRANSLATOR.   ",Enable Translation Tool,".
-		SU_DEBUG_OUTPUT.    ",Debug Output,".
-		SU_SHOW_PHPNOTICE.  ",See PHP Notices in debug output,".
-		SU_RAW_SQL.         ",Execute Raw SQL*,".
-		SU_GIVE_GROTTO.     ",Grotto access (only if not granted implicitly in another permission),".
-		SU_NEVER_EXPIRE.    ",Account never expires".
-		"<br/><br/>* Granting any of these options will hide the user from the HoF",
+	// Maintenance task 15: only the flags something checks, named by what they open now (lib/user_editor.php).
+	"superuser"=>resurrection_user_editor_flag_field((int)$session['user']['superuser']),
 
 	"Misc Info,title",
 	"regdate"=>"Registered on,viewonly",
@@ -271,6 +239,14 @@ switch($op) {
 		break;
 	case "del":
 		require("lib/user/user_del.php");
+		// Maintenance task 15: then the list, from its first page (1.1.2 showed the search box alone).
+		require_once("lib/lookup_user.php");
+		$query = "";
+		$sort = false;
+		list($searchresult, $err, $searchtotal, $listpage) = lookup_user("", $order, false, false, 1);
+		$display = $err ? 0 : 1;
+		output_notl("`n");
+		require("lib/user/user_.php");
 		break;
 	case "saveban":
 		require("lib/user/user_saveban.php");

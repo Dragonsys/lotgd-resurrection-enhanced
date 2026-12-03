@@ -27,20 +27,8 @@ try {
 
 addcommentary();
 
-//WHEN 0 THEN 2 WHEN 1 THEN 3 WHEN 2 THEN 7 WHEN 3 THEN 5 WHEN 4 THEN 1 WHEN 5 THEN 0 WHEN 6 THEN 4 WHEN 7 THEN 6
-$statuses=array(
-	5=>"`\$Top Level`0",
-	4=>"`^Escalated`0",
-	0=>"`bUnhandled`b",
-	1=>"In-Progress",
-	6=>"`%Bug`0",
-	7=>"`#Awaiting Points`0",
-	3=>"`!Informational`0",
-	2=>"`iClosed`i",
-	);
-
-//$statuses = modulehook("petition-status", $status);
-$statuses=translate_inline($statuses);
+// Maintenance task 15: the statuses are named in words (lib/petition_status.php), in 1.1.2's order and numbers.
+$statuses = resurrection_petition_status_names();
 
 // addcommentary() has already required POST, CSRF and a section this viewer was shown.
 if (isset($_POST['insertcommentary']) && trim($_POST['insertcommentary'])!="" && $id > 0 && $_POST['section'] === "pet-$id") {
@@ -150,78 +138,73 @@ if ($op==""){
 	$result = db_query($sql, true, array_merge($sortparams, array((int)$offset, $petitionsperpage)));
 	addnav("Petitions");
 	addnav("Refresh","viewpetition.php");
-	$num = translate_inline("Num");
-	$ops = translate_inline("Ops");
+	// Maintenance task 15: a table with header cells and a caption, each column named in words (1.1.2's "Num", "Ops"
+	// and "Com"), the statuses as group headings, and the row's actions in one Actions column: View, a choice of every
+	// status by name with Set status, and Close, which asks first. 1.1.2 offered Close and three single letters (U, P, E)
+	// decoded by a key under the list.
+	$number = translate_inline("Number");
 	$from = translate_inline("From");
 	$sent = translate_inline("Sent");
-	$com = translate_inline("Com");
-	$last = translate_inline("Last Updater");
+	$notes = translate_inline("Staff notes");
+	$last = translate_inline("Last updated by");
 	$when = translate_inline("Updated");
+	$actions = translate_inline("Actions");
 	$view = translate_inline("View");
-	$close = translate_inline("Close");
-	$mark = translate_inline("Mark");
-
-	rawoutput("<table border='0'><tr class='trhead'><td>$num</td><td>$ops</td><td>$from</td><td>$sent</td><td>$com</td><td>$last</td><td>$when</td></tr>");
+	$caption = $totalpages > 1
+		? sprintf_translate("Petitions by status, oldest first, page %s of %s", $page, $totalpages)
+		: translate_inline("Petitions by status, oldest first");
+	rawoutput(resurrection_admin_table_open($caption, [$number, $from, $sent, $notes, $last, $when, $actions], 'rz-petition-list'));
 	$i=0;
 	$laststatus=-1;
+	$shown = 0;
 	while($row = db_fetch_assoc($result)){
-		$i++;
+		$shown++;
 		$pid = (int)$row['petitionid'];
 		$res = db_query("SELECT count(commentid) AS c FROM ". db_prefix("commentary") .  " WHERE section=?", true, array("pet-$pid"));
 		$counter = db_fetch_assoc($res);
 		if (array_key_exists('status', $row) && $row['status']!=$laststatus){
-			rawoutput("<tr class='".($i%2?"trlight":"trdark")."'>");
-			rawoutput("<td colspan='7'>");
-			output_notl("%s", $statuses[$row['status']]);
-			rawoutput("</td></tr>");
-			$i++;
+			rawoutput(resurrection_admin_group($statuses[(int)$row['status']] ?? (string)$row['status'], 7));
+			$i = 0;
 			$laststatus=$row['status'];
 		}
-		rawoutput("<tr class='".($i%2?"trlight":"trdark")."'>");
-		rawoutput("<td>");
+		rawoutput(resurrection_admin_row($i++));
+		rawoutput(resurrection_admin_cell($number));
 		output_notl("%s", $row['petitionid']);
-		rawoutput("</td>");
-		rawoutput("<td nowrap>[ ");
-		rawoutput("<a href='viewpetition.php?op=view&id=$pid'>$view</a>",true);
-		// Status changes are POST forms bound to this petition's current status.
-		rawoutput(" | <form method='POST' action='viewpetition.php?op=setstat&id=$pid'".resurrection_presentation('inline-form').">".resurrection_petition_status_fields($pid, (int)$row['status']));
-		rawoutput("<button type='submit' name='setstat' value='2'>".htmlspecialchars($close, ENT_QUOTES)."</button>");
-		output_notl(" | %s: ", $mark);
-		output_notl("<button type='submit' name='setstat' value='0'>`b`&U`0`b</button>/",true);
-		output_notl("<button type='submit' name='setstat' value='1'>`7P`0</button>/",true);
-		//I, T, B and A were never offered from the list in 1.1.2.
-		output_notl("<button type='submit' name='setstat' value='4'>`^E`0</button>",true);
-		rawoutput("</form> ]</td>");
-		addnav("","viewpetition.php?op=view&id=$pid");
-		addnav("","viewpetition.php?op=setstat&id=$pid");
-		rawoutput("<td>");
+		rawoutput("</td>" . resurrection_admin_cell($from));
 		if ($row['name']==""){
-			$v = substr($row['body'],0,strpos($row['body'],"[email"));
-			$v = preg_replace("'\\[PHPSESSID\\] = .*'", "", $v);
-			$v = preg_replace("'[^a-zA-Z0-91234567890\\[\\]= @.!,?-]'","", $v);
+			// A visitor's petition: the name it gave, as text (maintenance task 15; 1.1.2 showed its stored line,
+			// "[charname] = ...", with the markup's characters stripped).
+			$v = '';
+			foreach (resurrection_petition_fields((string)$row['body']) as [$key, $value]) {
+				if ($key === 'charname') { $v = $value; break; }
+			}
 			// Make sure we don't get something too large.. 50 chars max
-			$v = substr($v, 0, 50);
-			output_notl("`\$%s`0", $v);
+			$v = mb_substr(trim($v), 0, 50);
+			rawoutput("<span class='rz-petition-visitor'>" . resurrection_admin_text($v === '' ? translate_inline("No name given") : $v) . "</span> ");
+			output("(not signed in)");
 		}else{
 			output_notl("`&%s`0", $row['name']);
 		}
-		rawoutput("</td>");
-		rawoutput("<td>");
+		rawoutput("</td>" . resurrection_admin_cell($sent));
 		output_notl("`7%s`0", reltime(strtotime($row['date'])));
-		rawoutput("</td>");
-		rawoutput("<td>");
+		rawoutput("</td>" . resurrection_admin_cell($notes));
 		output_notl("`#%s`0", $counter['c']);
-		rawoutput("</td>");
-		rawoutput("<td>");
+		rawoutput("</td>" . resurrection_admin_cell($last));
 		output_notl("`^%s`0", $row['closer']);
-		rawoutput("</td>");
-		rawoutput("<td>");
+		rawoutput("</td>" . resurrection_admin_cell($when));
 		// Never-updated petitions stay blank: NULL on fresh installs, the zero date in upgraded 1.1.2 data (which PHP 5 compared equal to 0).
 		if ($row['closedate'] !== null && $row['closedate'] !== RESURRECTION_PETITION_ZERO_DATE) output_notl("`7%s`0", reltime(strtotime($row['closedate'])));
-		rawoutput("</td>");
-		rawoutput("</tr>");
+		rawoutput("</td>" . resurrection_admin_actions($actions));
+		rawoutput("<a href='viewpetition.php?op=view&id=$pid'>" . resurrection_admin_text($view) . "</a>");
+		addnav("","viewpetition.php?op=view&id=$pid");
+		// Status changes are POST forms bound to this petition's current status.
+		rawoutput(resurrection_petition_status_controls($pid, (int)$row['status']));
+		rawoutput(resurrection_admin_actions_close() . "</tr>");
 	}
-	rawoutput("</table>");
+	if ($shown === 0) {
+		rawoutput(resurrection_admin_row(0) . "<td colspan='7' class='rz-admin-empty'>" . resurrection_admin_text(translate_inline("No petitions.")) . "</td></tr>");
+	}
+	rawoutput(resurrection_admin_table_close());
 	// Maintenance task 5 (D9): 1.1.2 said closed petitions "will automatically delete themselves", but only this list
 	// deleted them; daily maintenance deletes them now (lib/retention.php), and this list still does.
 	output("`i(Daily maintenance deletes closed petitions once they have been closed for 7 days)`i");
@@ -230,26 +213,13 @@ if ($op==""){
 	} elseif ($expired > 0) {
 		output("`n`i%s expired closed petition(s) and their commentary were removed.`i", $expired);
 	}
-	output("`n`bKey:`b`n");
-	rawoutput("<ul><li>");
-	output("`\$T = Top Level`0 petitions are for petitions that only server operators can take care of.");
-	rawoutput("</li><li>");
-	output("`^E = Escalated`0 petitions deal with an issue you can't handle for yourself.");
-	output("Mark it escalated so someone with more permissions than you can deal with it.");
-	rawoutput("</li><li>");
-	output("`b`&U = Unhandled`0`b: No one is currently working on this problem, and it has not been dealt with yet.");
-	rawoutput("</li><li>");
-	output("P = In-Progress petitions are probably being worked on by someone else, so please leave them be unless they have been around for some time.");
-	rawoutput("</li><li>");
-	output("`%B = Bug/Suggestion`0 petitions are petitions that detail mistakes, bugs, misspellings, or suggestions for the game.");
-	rawoutput("</li><li>");
-	output("`#A = Awaiting Points`0 stuff wot is dun and needz teh points added (this is mostly for lotgd.net).");
-	rawoutput("</li><li>");
-	output("`!I = Informational`0 petitions are just around for others to view, either nothing needed to be done with them, or their issue has been dealt with, but you feel other admins could benefit from reading it.");
-	rawoutput("</li><li>");
-	output("`iClosed`i petitions are for you have dealt with an issue, these are deleted by daily maintenance once they have been closed for 7 days.");
+	// What each status is for, in plain words (1.1.2's key decoded single letters; the list names each status now).
+	rawoutput("<h3 class='rz-petition-meanings-heading'>" . resurrection_admin_text(translate_inline("What each status means")) . "</h3><dl class='rz-fields rz-petition-meanings'>");
+	foreach (RESURRECTION_PETITION_STATUS_MEANINGS as $status => $meaning) {
+		rawoutput("<dt>" . resurrection_admin_text($statuses[$status]) . "</dt><dd>" . resurrection_admin_text(translate_inline($meaning)) . "</dd>");
+	}
+	rawoutput("</dl>");
 	modulehook("petitions-descriptions", array());
-	rawoutput("</li></ul>");
 }elseif($op=="view"){
 	$sql = "SELECT " . db_prefix("accounts") . ".name," .  db_prefix("accounts") . ".login," .  db_prefix("accounts") . ".acctid," .  "date,closedate,status,petitionid,ip,body,pageinfo," .  "accts.name AS closer FROM " .  db_prefix("petitions") . " LEFT JOIN " .  db_prefix("accounts") . " ON " .  db_prefix("accounts") . ".acctid=author LEFT JOIN " .  db_prefix("accounts") . " AS accts ON accts.acctid=".  "closeuserid WHERE petitionid=? ORDER BY date ASC";
 	$result = db_query($sql, true, array($id));
@@ -264,19 +234,6 @@ if ($op==""){
 
 	addnav("User Ops");
 
-	// Petition Ops were GET navs in 1.1.2; they are now one POST form bound to the current status.
-	addnav("","viewpetition.php?op=setstat&id=$id");
-	output("`@Petition Ops:`0 ");
-	rawoutput("<form method='POST' action='viewpetition.php?op=setstat&id=$id'".resurrection_presentation('inline-form').">".resurrection_petition_status_fields($id, (int)$row['status']));
-	reset($statuses);
-	while (list($key,$val)=resurrection_array_next($statuses)){
-		rawoutput("<button type='submit' name='setstat' value='".(int)$key."'>");
-		output("Mark %s", $val);
-		rawoutput("</button> ");
-	}
-	rawoutput("</form>");
-	output_notl("`n");
-
 	addnav("User Ops");
 	if (isset($row['login'])) {
 		addnav("View User Biography","bio.php?char=" . $row['acctid']
@@ -290,31 +247,64 @@ if ($op==""){
 		addnav("User Ops");
 		addnav("Edit contributor points","donators.php?op=add1&name=".rawurlencode($row['login'])."&ret=".urlencode($_SERVER['REQUEST_URI']));
 	}
-	$write = translate_inline("Write Mail");
+	$write = translate_inline("Write mail");
 	// We assume that petitions are handled in default language
 	$yourpeti = translate_mail("Your Petition",0);
 	$peti = translate_mail("Petition",0);
-	$row['body'] = str_replace("[charname]",translate_mail("[charname]",0),$row['body']);
-	$row['body'] = str_replace("[email]",translate_mail("[email]",0),$row['body']);
-	$row['body'] = str_replace("[description]",translate_mail("[description]",0),$row['body']);
 	// For email replies, make sure we don't overflow the URI buffer.
 	// Bodies are stored raw now; 1.1.2's stripslashes() only undid magic quotes.
 	$reppet = substr($row['body'], 0, 2000);
-	output("`@From: ");
-	if ($row['login']>"") {
-		rawoutput("<a href=\"mail.php?op=write&to=".rawurlencode($row['login'])."&body=".rawurlencode("\n\n----- $yourpeti -----\n$reppet")."&subject=RE:+$peti\" target=\"_blank\"".resurrection_popup_attributes()."><img src='images/newscroll.GIF' width='16' height='16' alt='$write' border='0'></a>");
+	// Maintenance task 15: the petition as labelled values, each escaped once. 1.1.2 printed its stored text with
+	// output_array()'s "[charname] = Aldric" lines and the address as "[ipaddress] = ...".
+	$field = static function (string $label): void { rawoutput("<dt>" . resurrection_admin_text($label) . "</dt><dd>"); };
+	rawoutput("<dl class='rz-fields rz-petition-record'>");
+	$field(translate_inline("Petition"));
+	output_notl("%s", $row['petitionid']);
+	rawoutput("</dd>");
+	$field(translate_inline("From"));
+	if ((string)$row['name'] !== '') {
+		output_notl("`^%s`0", $row['name']);
+	} else {
+		output("No account (sent by a visitor who was not signed in)");
 	}
-	output_notl("`^`b%s`b`n", $row['name']);
-	output("`@Date: `^`b%s`b (%s)`n", $row['date'], reltime(strtotime($row['date'])));
-	output("`@Status: %s`n", $statuses[$row['status']]);
-	if($row['closedate']) output("`@Last Update: `^%s`@ on `^%s (%s)`n", $row['closer'], $row['closedate'],  reltime(strtotime($row['closedate'])));
-	output("`@Body:`^`n");
-	output("`\$[ipaddress] `^= `#%s`^`n", $row['ip']);
-	$body = htmlentities($row['body'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
-	$body = preg_replace("'([[:alnum:]_.-]+[@][[:alnum:]_.-]{2,}([.][[:alnum:]_.-]{2,})+)'i","<a href='mailto:\\1?subject=RE: $peti&body=".str_replace("+"," ",URLEncode("\n\n----- $yourpeti -----\n".$row['body']))."'>\\1</a>",$body);
-	$body = preg_replace("'([\\[][[:alnum:]_.-]+[\\]])'i","<span class='colLtRed'>\\1</span>",$body);
-	rawoutput(resurrection_presentation("typed").nl2br($body)."</span>");
-	commentdisplay("`n`@Commentary:`0`n", "pet-$id","Add information",200);
+	if ($row['login']>"") {
+		rawoutput(" <a href=\"mail.php?op=write&to=".rawurlencode($row['login'])."&body=".rawurlencode("\n\n----- $yourpeti -----\n$reppet")."&subject=RE:+".rawurlencode($peti)."\" target=\"_blank\"".resurrection_popup_attributes().">" . resurrection_admin_text($write) . "</a>");
+	}
+	rawoutput("</dd>");
+	$field(translate_inline("Sent"));
+	output_notl("%s (%s)", $row['date'], reltime(strtotime($row['date'])));
+	rawoutput("</dd>");
+	$field(translate_inline("Status"));
+	output_notl("%s", $statuses[(int)$row['status']] ?? (string)$row['status']);
+	rawoutput("</dd>");
+	if ($row['closedate'] !== null && $row['closedate'] !== RESURRECTION_PETITION_ZERO_DATE) {
+		$field(translate_inline("Last updated"));
+		output("`^%s`0 on %s (%s)", (string)$row['closer'], $row['closedate'], reltime(strtotime($row['closedate'])));
+		rawoutput("</dd>");
+	}
+	rawoutput("</dl>");
+	// Petition Ops were GET navs in 1.1.2; they are now POST forms bound to the current status, as on the list.
+	rawoutput("<div class='rz-actions rz-petition-actions' role='group' aria-label=\"" . resurrection_admin_text(translate_inline("Petition status")) . "\">");
+	rawoutput(resurrection_petition_status_controls($id, (int)$row['status']));
+	rawoutput("</div>");
+	rawoutput("<h3>" . resurrection_admin_text(translate_inline("What was sent")) . "</h3><dl class='rz-fields rz-petition-sent'>");
+	$field(translate_inline("IP address"));
+	output_notl("%s", (string)$row['ip']);
+	rawoutput("</dd>");
+	foreach (resurrection_petition_fields((string)$row['body']) as [$name, $value]) {
+		$field(resurrection_petition_field_label($name));
+		if (trim($value) === '') {
+			rawoutput("<span class='rz-empty'>" . resurrection_admin_text(translate_inline("None")) . "</span>");
+		} elseif ($name === 'email' && filter_var($value, FILTER_VALIDATE_EMAIL) !== false) {
+			$mailto = "mailto:" . rawurlencode($value) . "?subject=" . rawurlencode("RE: $peti") . "&body=" . rawurlencode("\n\n----- $yourpeti -----\n" . $reppet);
+			rawoutput("<a href=\"" . resurrection_admin_text($mailto) . "\">" . resurrection_admin_text($value) . "</a>");
+		} else {
+			rawoutput(nl2br(resurrection_admin_text($value), false));
+		}
+		rawoutput("</dd>");
+	}
+	rawoutput("</dl>");
+	commentdisplay("`n`@Staff notes:`0`n", "pet-$id","Add information",200);
 	if ($viewpageinfo){
 		output("`n`n`@Page Info:`&`n");
 		$body = HTMLEntities((string)$row['pageinfo'], ENT_COMPAT, getsetting("charset", "ISO-8859-1"));

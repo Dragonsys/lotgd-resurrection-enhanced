@@ -632,7 +632,7 @@ whose flags open the page it comes from, and a part with nothing to show has no 
   before (`.rz-update-notice`); then `.rz-staffhome`: a lead line ("What needs attention on this server.", `--muted`),
   **Server health**, and then **Waiting for staff** and **Recent changes** side by side. Each section heading is an
   `h2.rz-staffhome-head` (Cinzel bold, `--size-heading`).
-- **Health tiles** (`ul.rz-tiles`, Edit Game Configurations): Daily maintenance, Account mail, Update check, Sign-ups, a
+- **Health tiles** (`ul.rz-tiles`, the Settings flag): Daily maintenance, Account mail, Update check, Sign-ups, a
   grid of `--ground` cards with a 1px `--border` (`li.rz-tile`), at least 200px each, as many to a row as fit. A tile
   has its name (`h3.rz-tile-title`, Cinzel caps, `--size-label`, `--muted`), its state in words (`.rz-tile-state`,
   `--size-tile-value`, bold: `--health` when all is well, `--damage` when it needs attention, `--text` when it is off),
@@ -641,9 +641,9 @@ whose flags open the page it comes from, and a part with nothing to show has no 
   (`.rz-tile-flag`, `--damage` caps) and has a `--damage` border, so its state is never told by colour alone.
 - **Waiting for staff** (`ul.rz-queue` in a `--ground` card): one row a count, each row a link to its page, at least
   `--touch-target` tall: the name (underlined in `--accent`) and a detail line (`--size-small`, `--muted`) at the
-  start, the number (`--size-tile-value`, bold, `--accent`) at the end. Petitions waiting and in progress (Handle
-  Petitions), Bans ending in the next 7 days (Edit Users), Comments today (Moderate Comments).
-- **Recent changes** (Edit Game Configurations): the game log's last ten lines, newest first (`ol.rz-recent`): the
+  start, the number (`--size-tile-value`, bold, `--accent`) at the end. Petitions waiting and in progress (the
+  Petitions flag), Bans ending in the next 7 days (the Accounts flag), Comments today (the Moderation flag).
+- **Recent changes** (the Settings flag): the game log's last ten lines, newest first (`ol.rz-recent`): the
   time (`--muted`), the category as an outlined badge, the line as text (colour codes taken out, everything escaped)
   and who made it, in `--size-small`; then "Open the Game log".
 - **Links.** Each tile link and "Open the Game log" is at least `--touch-target` tall. Every link is offered with
@@ -662,6 +662,45 @@ before), on its own page in the shell, titled "Staff chat", with Staff home mark
 (`.rz-navmore-summary`, an outlined control `--touch-target` tall with a chevron) names it and counts its links, and
 which opens with no script. Inside, the sections keep their headings, links and keys. Settings uses it for the modules'
 settings, "Module settings (N)". Below 600px it spans the panel and its links are tiles in two columns.
+
+### Staff screens: the players' pages (Maintenance task 15)
+
+The Players section's pages (`MAINT15-20261203.md`), each in the staff shell, each list an admin table (above, "Admin
+tables"). Every address, op, field name, token and flag check is as before; the old links (`sort=`, `duration=`,
+`page=`, `area=`) still work.
+
+- **Accounts** (`user.php`). The search box is on the list only (`form.rz-admin-search`, `role="search"`): its label,
+  "Find accounts by name, login, account ID, email, IP or browser ID", beside or above the box and never over it, the
+  box and Search in one row (full width on a phone). An account's other pages (edit, ban, debug log) have a "Back to
+  Accounts" link in its place. The list opens on every account, most recently on first, 50 a page; a search pages
+  through every match. Columns: Account ID, Login, Name, Level, Last on, Page hits, Last IP, Browser ID, Email (each
+  heading a sort that keeps the search and the page), then Actions: Edit, Ban, Debug log, Delete (asks first).
+- **An account's page.** Grant New Day, Fix Broken Navs and Mark Email As Valid each have one `--muted` line under them
+  saying what they do; Mark Email As Valid asks first. Last Page Viewed shows only when the account has a page. The
+  Superuser Flags tab offers only the flags that guard something, in the navigation's groups (Every flag, Players,
+  World, Game and Records, Staff and testing), each named by what it opens; a group heading is a row of its own. Its
+  help states the rule the save applies; a flag the editor cannot change is greyed out.
+- **Bans** (`user.php?op=removeban`). The span filter (All, then 1 week to 4 years) over the list; the list opens on
+  All: every ban in force by sign-in's rule, soonest ending first and permanent last. Columns: Banned (the IP prefix
+  or browser ID, named), Reason, Ends ("Through Dec 05, 2026 (in 2 days)", "Never (permanent)"), Affects (the matched
+  accounts by name, each a link to the account: the first five by login, then "and N more"), Banned by, Last refused, Actions
+  (Lift ban, asks first).
+- **Add a ban** (`user.php?op=setupban`). The reason box starts empty; a blank reason is refused in words above the
+  form and beside the box ("Not saved: write a reason."), with every value sent kept. The length starts at 14 days; 0 (permanent) asks first. A plain line says what an IP
+  prefix and a browser ID match. The similar accounts are admin tables (Name, Last IP, Browser ID, Last on), one for the
+  browser ID and one for each start of the IP, each captioned with what it matched.
+- **Petitions** (`viewpetition.php`). Columns: Number, From, Sent, Staff notes, Last updated by, Updated, Actions
+  (View, then the status controls), grouped by status in words. The status controls are a labelled select of every
+  status but Closed with Set status, and Close (asks first), both POST forms bound to the status shown. Under the list,
+  "What each status means": a definition list of each status and a plain line. A petition's page: its record (number,
+  from, sent, status, last updated) as a definition list, the status controls, then "What was sent", each stored field
+  under its plain label, escaped once, then the staff notes as before.
+- **Moderation** (`moderate.php`). The overview shows 25 comments a page, older pages behind Previous, then "Post as
+  staff" and the post form after them. The staff section is named Staff chat. The quick ban's reason box starts with
+  "Banned for 3 days for comments that broke the game's rules." and its button asks first. The audit is an admin table
+  (Restore, Moderator, When, Comment).
+- **Bios** (`bios.php`). Two plain headings ("Player bios, latest first", "Blocked bios"), each list a list
+  (`ul.rz-bios`) with Block or Unblock as a named button, and a `--muted` line in words when a list is empty.
 
 ### Tabs in popups
 
@@ -707,6 +746,35 @@ keep Write current. They need no script: each tab is a page.
 - Every admin and editor table scrolls sideways in its own box (task 9's `overflow-x: auto`); the box also holds
   anything positioned inside it (`position: relative`), so a screen-reader-only label never widens the page. No admin
   page scrolls sideways on a 390px phone.
+- **A staff list is a table with a caption and header cells** (maintenance task 15, `lib/admin_table.php`; the players'
+  pages: Accounts, Bans, Petitions, the moderation audit). The table (`table.rz-admin-table`) sits in a box
+  (`div.rz-admin-scroll`, a 1px `--border`, `--radius-control`) that scrolls sideways if the list must be wider than the
+  screen; the table takes the box's width. A cell wraps between words, and breaks a word only when it is too long for
+  any column the screen can give it (`overflow-wrap: break-word`, so a login, an address or an email stays whole on a
+  desktop); a browser ID, 32 characters with no break, may break anywhere (`td.rz-cell-id`). Its `caption` says what the list holds and in what order ("Every ban in
+  force, soonest ending first and permanent last"), bold `--text`, left. The header row is `th scope="col"`, left,
+  not wrapping; a sortable column's heading is a link. A list that groups its rows (Petitions, by status) has one
+  `tbody` a group, headed by a `th scope="rowgroup"` across the row on `--raised`. An empty list is one row in
+  `--muted` that says so in words ("No ban is in force.").
+- **One Actions column, last.** A row's actions are named buttons and links ("Edit", "Lift ban", "View", "Set
+  status", "Close"), never bracketed text or a bare icon, in one wrapping row (`.rz-actions`): outlined controls 32px
+  tall on a desktop, `--panel` fill, `--input-border` outline, `--accent` on hover. An action that cannot be undone
+  asks first (`data-rz-confirm`, as the MoTD's Del): Lift ban, Close, Mark Email As Valid.
+- **A line over the list** (`.rz-admin-summary`, `--muted`) gives the count in words and which rows are shown.
+- **Filters and pages.** A list's filter is a row of chips (`nav.rz-filter` labelled for screen readers, a `--muted`
+  label, then `a.rz-filter-chip`: 32px tall, fully rounded, `--input-border`; the chosen one `--accent` filled with
+  `--ground` text and `aria-current`), All first and the default; each chip is an address the list always answered
+  (Bans' `duration=`). A long list comes in pages (`nav.rz-pager.rz-admin-pager`): Previous, the page numbers around
+  this one (the first and last with a gap between), Next; the current page outlined in `--accent` with
+  `aria-current="page"`, an end with no page the same label marked unavailable. Every chip and page link is offered
+  to the navigation check, and each keeps the search and the sort.
+- **A record's fields** (a petition's page) are a definition list (`dl.rz-fields`): the label in `--muted` bold, the value
+  beside it, wrapping anywhere; on a phone the value goes under its label. Values are escaped once; line breaks are kept.
+- **On a phone (600px and below) each row becomes a card.** The box stops scrolling; the header row is kept for screen
+  readers only; each row is a `--border` card with `--radius-control`, each cell a line with its column's name above
+  the value (`td[data-label]::before`, `--muted`, `--size-small`), so every value is labelled. The actions, the filter
+  chips, the page links and the linked names in a cell are `--touch-target` (44px) tall. Nothing is wider than the
+  screen at 390px (checked in a browser, `MAINT15-20261203.md`).
 - `showform()` forms (the creature, user, mount and other editors) use task 9's tabs. The module settings editor drawn
   by `lib/typed_editor.php` (`configuration.php?op=modulesettings`) uses the same tabs, one panel a section, each panel
   headed by its section's name, each setting's label above its control; its tab list carries `data-rz-tabs-noindex`, so
@@ -729,14 +797,17 @@ keep Write current. They need no script: each tab is a page.
   (`resurrection_control_id()`, `resurrection_label_open()`, `resurrection_label_close()`, `resurrection_label_for()`)
   print their label or id on every page (until task 15 they printed nothing in a 1.1.2 skin).
 - The moderation page (`moderate.php`) uses the commentary list (task 10) with each comment's checkbox labelled ("Select
-  this comment") and its Ban link and section links as before.
+  this comment") and its Ban link and section links as before. Since maintenance task 15 the Ban link is a named
+  outlined control (`a.rz-comment-ban`, no brackets) beside the checkbox (`span.rz-comment-mod`), 44px on a phone.
 
 ### Petition badges
 
 In the header's staff row (`{petitiondisplay}`), the Accounts and Petitions links (Accounts was the User Editor until
-maintenance task 13), then one compact badge a petition status, in 1.1.2's order: Top Level, Escalated, Unhandled,
-In-Progress, Informational, Awaiting Points, Bug, Closed. Each badge shows the count; its name is in its `title` and,
-for screen readers, before the count. Unhandled (unread) is an `--accent` badge with `--ground` text; the others are
+maintenance task 13), then one compact badge a petition status, in the order the petition list groups them: Top level,
+Escalated, Unhandled, In progress, Bug or suggestion, Awaiting points, Informational, Closed (maintenance task 15; until
+then 1.1.2's header order, Informational before Awaiting Points and Bug). Each badge shows its name in words, then the
+count (`.rz-petition-badge-name`, medium weight), for every reader; until task 15 the name was in its `title` and for
+screen readers only. Unhandled (unread) is an `--accent` badge with `--ground` text; the others are
 transparent with a 1px `--input-border` outline and `--text` count. The row wraps and stays in the line on a phone; on
 a game page with the phone header (task 8) the staff row is not shown there, as before. Staff see the row on game
 pages; a staff page in the staff shell has none, and its Petitions entry says how many wait (above, "Staff screens").

@@ -21,14 +21,23 @@ if ($session['user']['superuser'] & SU_EDIT_DONATIONS) {
 addnav("Bans");
 addnav("Set up ban","user.php?op=setupban&userid={$row['acctid']}");
 if (httpget("subop")==""){
-	rawoutput("<form action='user.php?op=special&userid=$userid$returnpetition' method='POST'>" . resurrection_action_fields('user-special-' . $userid, resurrection_user_special_context($row)));
+	// Maintenance task 15: each of the three buttons has one line on what it does, and Mark Email As Valid asks first,
+	// because it lets the account in without the confirmation mail. The form, its names and its intent are unchanged.
+	rawoutput("<form action='user.php?op=special&userid=$userid$returnpetition' method='POST' class='rz-user-special'>" . resurrection_action_fields('user-special-' . $userid, resurrection_user_special_context($row)));
 	addnav("","user.php?op=special&userid=$userid$returnpetition");
-	$grant = translate_inline("Grant New Day");
-	rawoutput("<input type='submit' class='button' name='newday' value='$grant'>");
-	$fix = translate_inline("Fix Broken Navs");
-	rawoutput("<input type='submit' class='button' name='fixnavs' value='$fix'>");
-	$mark = translate_inline("Mark Email As Valid");
-	rawoutput("<input type='submit' class='button' name='clearvalidation' value='$mark'>");
+	$special = [
+		['newday', translate_inline("Grant New Day"), translate_inline("Starts a new game day for this account on its next page: its turns and daily events reset."), ''],
+		['fixnavs', translate_inline("Fix Broken Navs"), translate_inline("Clears the account's saved navigation and the page it was on, for a player stuck on a page with no way out."), ''],
+		['clearvalidation', translate_inline("Mark Email As Valid"), translate_inline("Lets the account sign in without following its confirmation mail. The address is not marked confirmed, so notices are still not sent to it."),
+			translate_inline("Let this account sign in without confirming its email address by mail?")],
+	];
+	rawoutput("<ul class='rz-user-special-list'>");
+	foreach ($special as $button) {
+		rawoutput("<li><button type='submit' class='button' name='{$button[0]}' value='" . htmlspecialchars($button[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'"
+			. ($button[3] !== '' ? resurrection_confirm_attribute($button[3]) : '') . ">" . htmlspecialchars($button[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</button> <span class='rz-user-special-what'>"
+			. htmlspecialchars($button[2], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</span></li>");
+	}
+	rawoutput("</ul>");
 	rawoutput("</form>");
 		//Show a user's usertable
 	// The form's intent is bound to the stored values it shows; a save writes only the fields changed here.
@@ -58,11 +67,15 @@ if (httpget("subop")==""){
 	$showformargs = modulehook("modifyuserview", array("userinfo"=>$userinfo, "user"=>$row));
 	$info = showform($showformargs['userinfo'],$showformargs['user']);
 	rawoutput("</form>");
+	// Maintenance task 15: only when the account has a stored page to show (1.1.2 drew an empty frame otherwise).
+	$lastpage = db_query("SELECT LENGTH(output) AS n FROM " . db_prefix("accounts_output") . " WHERE acctid=?", true, [$userid]);
+	if ((int)($lastpage[0]['n'] ?? 0) > 0) {
 		output("`n`nLast Page Viewed:`n");
-	rawoutput("<iframe src='user.php?op=lasthit&userid=$userid' width='100%' height='400'>");
-	output("You need iframes to view the user's last hit here.");
-	output("Use the link in the nav instead.");
-	rawoutput("</iframe>");
+		rawoutput("<iframe src='user.php?op=lasthit&userid=$userid' width='100%' height='400'>");
+		output("You need iframes to view the user's last hit here.");
+		output("Use the link in the nav instead.");
+		rawoutput("</iframe>");
+	}
 }elseif(httpget("subop")=="module"){
 	//Show a user's prefs for a given module.
 	addnav("Operations");

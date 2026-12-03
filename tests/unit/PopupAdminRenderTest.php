@@ -380,16 +380,19 @@ final class PopupAdminRenderTest extends TestCase
         self::assertSame('Petitions, 3 waiting', trim((string)$waiting->item(0)?->textContent));
         $village = $this->document($this->page('village.php'));
         $counts = json_decode(self::php('$c = array_fill(0, 8, 0); foreach (db_query("SELECT status, COUNT(*) AS c FROM petitions GROUP BY status") as $r) $c[(int)$r["status"]] = (int)$r["c"]; echo json_encode($c);'), true);
-        $names = [5 => 'Top Level', 4 => 'Escalated', 0 => 'Unhandled', 1 => 'In-Progress', 3 => 'Informational', 7 => 'Awaiting Points', 6 => 'Bug', 2 => 'Closed'];
+        // Maintenance task 15: each count shows its status's name in words, in the petition list's order (until then the
+        // name was for screen readers only, and the screen showed eight bare numbers).
+        $names = [5 => 'Top level', 4 => 'Escalated', 0 => 'Unhandled', 1 => 'In progress', 6 => 'Bug or suggestion', 7 => 'Awaiting points', 3 => 'Informational', 2 => 'Closed'];
         $badges = $village->querySelectorAll('.rz-petitioncount .rz-petition-badges .rz-badge.rz-petition-badge');
         self::assertSame(8, $badges->length);
         $n = 0;
         foreach ($names as $status => $name) {
             $badge = $badges->item($n++);
             self::assertNotNull($badge);
-            self::assertSame($name . ': ' . $counts[$status], $badge->getAttribute('title'));
-            self::assertSame($name . ': ' . $counts[$status], trim((string)$badge->textContent));
-            self::assertSame($name . ': ', $badge->querySelector('.rz-sr')?->textContent);
+            self::assertSame($name . ' ' . $counts[$status], trim((string)$badge->textContent));
+            self::assertSame($name, $badge->querySelector('.rz-petition-badge-name')?->textContent);
+            self::assertNull($badge->querySelector('.rz-sr'));
+            self::assertFalse($badge->hasAttribute('title'), $name);  // the name is on the screen, so no tooltip repeats it
             self::assertSame($status === 0, str_contains((string)$badge->getAttribute('class'), 'rz-petition-unhandled'), $name);
         }
         // The fixture's petitions, by status: on this class's own install, they are all there are.

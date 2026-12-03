@@ -440,15 +440,16 @@ function page_footer($saveuser=true){
  * @return string
  */
 function resurrection_petition_badges(array $petitions, $useredit){
-	$names = [5 => "Top Level", 4 => "Escalated", 0 => "Unhandled", 1 => "In-Progress", 3 => "Informational",
-		7 => "Awaiting Points", 6 => "Bug", 2 => "Closed"];
+	require_once __DIR__ . '/petition_status.php';
 	$links = ($useredit ? "<a href='user.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Accounts")) . "</a>" : "")
 		. "<a href='viewpetition.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Petitions")) . "</a>";
 	$badges = "";
-	foreach ($names as $status => $name) {
+	// Maintenance task 15: each count shows its status's name in words, in the petition list's order (until then the
+	// name was for screen readers only, and the badges were eight bare numbers on the screen).
+	foreach (resurrection_petition_status_names() as $status => $name) {
 		$count = (int)($petitions[$status] ?? 0);
-		$label = resurrection_plain_text(translate_inline($name));
-		$badges .= "<span class='rz-badge rz-petition-badge" . ($status === 0 ? " rz-petition-unhandled" : "") . "' title='$label: $count'><span class='rz-sr'>$label: </span>$count</span>";
+		$label = resurrection_plain_text($name);
+		$badges .= "<span class='rz-badge rz-petition-badge" . ($status === 0 ? " rz-petition-unhandled" : "") . "'><span class='rz-petition-badge-name'>$label</span> $count</span>";
 	}
 	return "<span class='rz-staff-links'>$links</span> <span class='rz-petition-badges'>$badges</span>";
 }

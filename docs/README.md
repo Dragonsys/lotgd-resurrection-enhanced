@@ -363,6 +363,13 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   chat moved to their own Staff chat page, a refused value that keeps the operator's other edits, the mail
   confirmation's sentence, the Settings page's module settings in one closed disclosure, the CI shards rebalanced from
   measured times with the before and after projections, the tests (each failing at `b23201b`), the local runs and the
-  items found and not changed; maintenance task 13's acceptance recorded (2026-12-03).
+  items found and not changed; maintenance task 13's acceptance recorded (2026-12-03); with its acceptance and Jim's
+  decisions of 2026-12-03, recorded in maintenance task 15 (2026-12-03).
+- [MAINT15-20261203.md](MAINT15-20261203.md): maintenance task 15, the players' staff pages: every list a table with
+  a caption, header cells and one Actions column, cards on a phone; Accounts paged with a search through every match;
+  the flag editor's table (every flag, what checks it, offered or not, its new label); Bans by sign-in's rule of "in
+  force", one filter, Affects and Add a ban's reason; Petitions' statuses in words, set from the row; Moderation's Ban
+  link, quick ban, paging and Staff chat; Bios; the tests (each failing at `affade2`), the browser check, the local
+  runs and the items found and not changed; maintenance task 14's acceptance recorded (2026-12-03).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).

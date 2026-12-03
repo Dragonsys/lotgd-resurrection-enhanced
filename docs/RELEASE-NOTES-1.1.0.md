@@ -15,6 +15,51 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 
 ## What changed since 1.0.0
 
+### Accounts, bans, petitions and moderation (maintenance task 15)
+
+- **Every list is a table you can read on a phone.** Accounts, Bans, Petitions and the moderation audit each have a
+  caption saying what the list holds and in what order, named columns, and one Actions column of named buttons and
+  links ("Edit", "Lift ban", "Set status"). On a phone each row is a card with every value labelled, nothing is wider
+  than the screen, and every button and link is a 44px target.
+- **Accounts opens on every account, most recently on first,** 50 to a page, in place of the first 100 by account ID.
+  A search pages through every match, in place of "Too many results found". The search box is on the list only; an
+  account's other pages link back to it. A sort keeps the search and the page.
+- **An account's page explains its buttons:** Grant New Day, Fix Broken Navs and Mark Email As Valid each have a line
+  saying what they do, and Mark Email As Valid asks first. Last Page Viewed shows only when there is a page.
+- **The flags are named by what they open,** in the staff navigation's groups. Two flags that open nothing leave the
+  tab, Edit Riddles and See PHP Notices, as Manage Payment Log and View source code did before 1.0.0 (Edit Items, which
+  opens only a loot editor that does not ship, was never on it). A save never changes a flag the page does not offer, and who may grant a flag is unchanged: a flag you hold,
+  or one anyone may set, or any flag for a megauser. Every flag, with its 1.1.2 name, is in `docs/MAINT15-20261203.md`.
+- **Bans opens on every ban in force,** soonest ending first and permanent last, by the rule sign-in uses: a ban holds
+  through the whole of its end date. It opened on the bans ending within 2 weeks, hiding permanent and longer ones.
+  The spans (1 week to 4 years) are one filter over the list, All first, and their old addresses still work. Staff
+  home's "Bans ending in the next 7 days" counts by the same rule, so a ban ending today counts.
+- **Affects names the accounts a ban matches,** each a link to its account: the first five, and a count of the rest.
+  It was a "Click to show users" link.
+- **Lift ban asks first.**
+- **Add a ban has no default reason** (Jim's decision of 2026-12-03; it was "Don't mess with me."), and a ban without
+  one is refused, with what you typed kept. The default length stays 14 days, and 0 days (permanent) asks first. The
+  page says plainly what an IP ban and an ID ban catch, and the similar accounts are labelled tables.
+- **Petitions name their statuses in words:** Top level, Escalated, Unhandled, In progress, Bug or suggestion,
+  Awaiting points, Informational and Closed, in place of coloured names and single letters decoded by a key. Every
+  status can be set from the list and from a petition's page, and Close asks first. Under the list, each status has a
+  plain line on what it is for.
+- **A petition's page shows what was sent as labelled fields** (Character name, Email address, Description and the
+  rest), each as text: a petition holding markup shows it, never runs it.
+- **The petition counts in the header name each status** in words, beside its number.
+- **Moderation:**
+  - A comment's Ban link carries the comment into the ban form's reason as plain text, escaped once. It carried it
+    escaped twice (`&amp;lt;EMB&amp;gt;` for a clan tag `<EMB>`), and a ban saved from it stored it so.
+  - **Delete checked and ban (3 days)** gives the reason "Banned for 3 days for comments that broke the game's rules."
+    when you write none (Jim's decision of 2026-12-03; it was "Banned for comments you posted.") and asks a plain
+    question first.
+  - The overview shows 25 comments a page, with links to the older ones, and the staff post form after them. It showed
+    100, with the form above them.
+  - The staff's own place is named Staff chat in the list of places (it was "Grotto").
+  - The audit is a table with a caption; Bios have plain headings and say when a list is empty.
+- **What stays the same:** every address, action, form field and token, who may open each page, and the staff notes on
+  a petition (there is no reply feature).
+
 ### Staff home shows what needs attention (maintenance task 14)
 
 - **Staff home is a dashboard,** in place of the Grotto's flavour text. Under the update notice, as before:
@@ -28,7 +73,7 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
     ending in the next 7 days; and today's comments, and in how many places. Each count opens its page.
   - **Recent changes:** the game log's last ten lines, with a link to the Game log.
 - **Each staff member sees only their part.** A tile, count or line shows only to staff whose flags open the page it
-  comes from: a comment moderator sees only today's comments, and staff without Edit Game Configurations see no tile
+  comes from: a comment moderator sees only today's comments, and staff without the Settings flag (1.1.2's Edit Game Configurations) see no tile
   and no game log line. Staff home only reads what the game already stores: it makes no connection and shows no secret.
 - **The staff chat has its own page, Staff chat,** reached from Staff home: the Grotto's flavour text and the same
   chat, with the same posting rules. Its earlier comments are all there.
@@ -274,6 +319,9 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
 - **A module's staff page joins the staff shell** when it calls `superusernav()`, as the bundled modules' pages do, and
   its link in the `superuser` hook becomes an entry under World, Module editors. The module author guide's section 3
   says how. Nothing in the database changes for the shell, and no upgrade step runs for it.
+- **The staff flags have new names** on an account's Superuser Flags tab (Accounts), each saying what it opens, and two
+  more flags that open nothing are no longer offered; every account keeps the flags it holds. Nothing in the database changes
+  for the players' pages (maintenance task 15), and no upgrade step runs for them.
 - **Staff home's Daily maintenance tile** says "Late" when the last maintenance run is more than a game day and an hour
   old (seven hours with the default four game days a day). A schedule every 15 minutes, as the host guide asks, or
   even every hour, never gets there. Nothing in the database changes for Staff home, and no upgrade step runs for it.
@@ -342,11 +390,7 @@ New in this release:
 In the staff pages, found by the admin area survey (maintenance task 8a, `docs/MAINT8A-20261201.md`), each placed in a
 step of the admin area overhaul:
 
-- **The moderation page's Ban link carries the comment into the ban form's reason escaped twice** (`&amp;lt;EMB&amp;gt;`
-  for a clan tag `<EMB>`), and a ban saved from that form stores it so; the banned visitor's sign-in page shows it as
-  text. `1.0.0` builds the link and the form the same way (maintenance task 9). The petitions and moderation step.
-- **The bans list opens on bans ending within 2 weeks,** hiding permanent and longer bans. The accounts and bans step.
 - **The companion and mount editors offer villages that only the excluded Cities module provides.** The content
   editors step.
-- **Some one-way staff actions ask for no confirmation:** deleting a drink, lifting a ban, closing a petition and
-  deactivating a module. Each in its own step.
+- **Some one-way staff actions ask for no confirmation:** deleting a drink and deactivating a module. Each in its own
+  step (maintenance task 15 made lifting a ban and closing a petition ask first).

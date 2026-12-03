@@ -69,6 +69,9 @@ parameters:
         - lib/update_check.php
         - lib/staff_shell.php
         - lib/staff_home.php
+        - lib/admin_table.php
+        - lib/petition_status.php
+        - lib/account_list.php
         - scripts/install.php
         - scripts/upgrade.php
     bootstrapFiles:

@@ -245,6 +245,15 @@ function showform($layout,$row,$nosave=false,$keypref=false,$primary=false){
 			list($k,$disablemask)=resurrection_array_next($info);
 			rawoutput("<input type='hidden' name='$keyout"."[0]' value='1'>", true);
 			while (list($k,$v)=resurrection_array_next($info)){
+				// Maintenance task 15: a 0 entry is a group heading, not a box (no bit is 0, and a 0 box set nothing).
+				if ((string)$v === '0') {
+					list($k,$v)=resurrection_array_next($info);
+					if (!$pretrans) $v = translate_inline($v);
+					rawoutput("<span class='rz-bitfield-group'>");
+					output_notl("%s",$v,true);
+					rawoutput("</span>");
+					continue;
+				}
 				rawoutput("<label><input type='checkbox' name='$keyout"."[$v]'"
 					.(isset($row[$key]) && (int)$row[$key] & (int)$v?" checked":"")
 					.($disablemask & (int)$v?"":" disabled")

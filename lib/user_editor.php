@@ -120,11 +120,81 @@ function resurrection_user_editor_superuser(int $requested, int $old, int $edito
 }
 
 /**
- * Flags the editor no longer shows because they grant nothing: SU_EDIT_PAYLOG (the payment log is removed) and
- * SU_VIEW_SOURCE (the source viewer is removed). Their bits stay defined and stored; nobody can set or clear them here.
+ * The flags the editor offers (maintenance task 15; the table of every flag is in docs/MAINT15-20261203.md): only the
+ * flags something in this code checks, each named by what it opens now, in the staff shell's groups. Not offered:
+ * SU_EDIT_PAYLOG (the payment log is removed), SU_VIEW_SOURCE (the source viewer is removed), SU_EDIT_RIDDLES (no
+ * riddle editor ships), SU_SHOW_PHPNOTICE (nothing reads it), SU_EDIT_ITEMS (it opens only a loot editor, which does
+ * not ship) and the bits no flag defines. Labels hold no comma: the showform() declaration is comma separated.
+ * @return array<string, array<int, string>> group => [flag => what it opens]
+ */
+function resurrection_user_editor_flag_groups(): array {
+    return [
+        'Every flag' => [SU_MEGAUSER => 'Megauser: may set and clear every flag here and always has Accounts; runs the web upgrade; sees the update notice and fight scripts'],
+        'Players' => [
+            SU_EDIT_USERS => 'Accounts and bans and titles; the ban from moderation; the bounty and drink editors',
+            SU_EDIT_PETITIONS => 'Petitions',
+            SU_EDIT_COMMENTS => 'Moderation and bios and nasty words; delete any comment',
+            SU_MODERATE_CLANS => 'Moderate the clan halls\' comments',
+            SU_AUDIT_MODERATION => 'Moderation audit: see and restore deleted comments',
+            SU_EDIT_DONATIONS => 'Contributor points',
+            SU_POST_MOTD => 'Message of the day',
+            SU_IS_GAMEMASTER => 'Post comments and send mail as the game master',
+        ],
+        'World' => [
+            SU_EDIT_CREATURES => 'Creatures and masters and taunts',
+            SU_RAW_SQL => 'Creatures\' fight scripts (the A.I. field in the creature editor)',
+            SU_EDIT_EQUIPMENT => 'Weapons and armor',
+            SU_EDIT_MOUNTS => 'Mounts and companions',
+        ],
+        'Game and Records' => [
+            SU_EDIT_CONFIG => 'Settings and web maintenance and account mail; game log and stats and referring sites',
+            SU_MANAGE_MODULES => 'Modules',
+            SU_IS_TRANSLATOR => 'Translation tool (a T link beside every text)',
+        ],
+        'Staff and testing' => [
+            SU_GIVE_GROTTO => 'Staff home and Staff chat for an account with no other staff flag',
+            SU_INFINITE_DAYS => 'A New Day link in the village and the Shades and the news',
+            SU_DEVELOPER => 'Developer tools in play: force an event; abort a fight; god mode and restart in the dragon fight',
+            SU_DEBUG_OUTPUT => 'Debug output at the foot of every page',
+            SU_OVERRIDE_YOM_WARNING => 'No staff warning for players who write to this account',
+            SU_NEVER_EXPIRE => 'The account never expires',
+        ],
+    ];
+}
+
+/** Every flag the editor offers. */
+function resurrection_user_editor_offered_flags(): int {
+    $offered = 0;
+    foreach (resurrection_user_editor_flag_groups() as $flags) foreach (array_keys($flags) as $flag) $offered |= $flag;
+    return $offered;
+}
+
+/**
+ * The bits the editor does not offer: their stored values stay as they are, whatever a save posts (maintenance task
+ * 15; until then only SU_EDIT_PAYLOG and SU_VIEW_SOURCE). Nobody can set or clear one here.
  */
 function resurrection_user_editor_hidden_flags(): int {
-    return SU_EDIT_PAYLOG | SU_VIEW_SOURCE;
+    return 0xFFFFFFFF & ~resurrection_user_editor_offered_flags();
+}
+
+/**
+ * The Superuser Flags tab's field: the rule the editor applies (resurrection_user_editor_superuser(), unchanged from
+ * 1.1.2), the offered flags in their groups (a 0 entry is a group heading, lib/showform.php) and what * means. The
+ * mask is 1.1.2's: the flags this editor can change; the others show greyed out.
+ */
+function resurrection_user_editor_flag_field(int $editor): string {
+    $comma = static fn(string $text): string => str_replace(',', '&#44;', htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    $help = 'Superuser flags'
+        . "<br/><i>" . $comma(translate_inline('You can turn a flag on or off only if you hold it yourself, or if it is one that anyone with this page may set (the New Day link, debug output and the staff warning in mail). A megauser can set every flag. The others are greyed out, and a save leaves them as they are.')) . "</i>"
+        . "<br/><i>" . $comma(translate_inline('* An account that holds a flag marked * is left out of the Hall of Fame and never expires.')) . "</i>";
+    $declaration = $help . ',bitfield,' . ($editor | SU_ANYONE_CAN_SET | ($editor & SU_MEGAUSER ? 0xFFFFFFFF : 0));
+    foreach (resurrection_user_editor_flag_groups() as $group => $flags) {
+        $declaration .= ',0,' . $comma(translate_inline($group));
+        foreach ($flags as $flag => $label) {
+            $declaration .= ',' . $flag . ',' . $comma(translate_inline($label)) . (($flag & SU_HIDE_FROM_LEADERBOARD) ? ' *' : '');
+        }
+    }
+    return $declaration;
 }
 
 /** The posted flags with each hidden flag as the account already has it, so a save never changes a hidden bit. */

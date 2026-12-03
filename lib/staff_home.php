@@ -209,10 +209,14 @@ function resurrection_staff_home_queue(int $now): array {
         $queue[] = ['name' => 'Petitions in progress', 'count' => $counts[1], 'href' => 'viewpetition.php', 'detail' => 'Marked In-Progress.'];
     }
     if (resurrection_staff_home_can(SU_EDIT_USERS)) {
-        $rows = db_query('SELECT COUNT(*) AS n, MIN(banexpire) AS soonest FROM ' . db_prefix('bans') . ' WHERE banexpire IS NOT NULL AND banexpire>=? AND banexpire<=?', true,
-            [date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now + RESURRECTION_STAFF_HOME_BAN_DAYS * 86400)]);
+        // Maintenance task 15: the Bans list's rule (lib/ban_admin.php): a ban is in force through its end date, as sign-in
+        // treats it, so this count is the list's 1 week view. Until then it counted from now and missed a ban that ended
+        // earlier today, which the list and sign-in still held (maintenance task 14, item 5).
+        require_once __DIR__ . '/ban_admin.php';
+        $rows = db_query('SELECT COUNT(*) AS n, MIN(banexpire) AS soonest FROM ' . db_prefix('bans') . ' WHERE ' . RESURRECTION_BAN_IN_FORCE . ' AND banexpire IS NOT NULL AND banexpire<=?', true,
+            [resurrection_ban_in_force_from($now), date('Y-m-d H:i:s', (int)strtotime('+1 week', $now))]);
         $count = (int)($rows[0]['n'] ?? 0);
-        $soonest = $count > 0 ? strtotime((string)$rows[0]['soonest']) : false;
+        $soonest = $count > 0 ? resurrection_ban_holds_until((string)$rows[0]['soonest']) : false;
         $queue[] = ['name' => 'Bans ending in the next ' . RESURRECTION_STAFF_HOME_BAN_DAYS . ' days', 'count' => $count,
             'href' => 'user.php?op=removeban&duration=1+week',
             'detail' => $soonest !== false ? 'The first ends in ' . resurrection_staff_home_duration($soonest - $now) . '.' : 'None ends this week.'];

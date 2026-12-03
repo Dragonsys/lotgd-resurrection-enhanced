@@ -8,6 +8,16 @@ require_once("lib/datetime.php");
 require_once("lib/sanitize.php");
 require_once("lib/http.php");
 
+/** The reason a quick ban gives when the moderator writes none (Jim's decision of 2026-12-03, maintenance task 15). */
+const RESURRECTION_QUICK_BAN_REASON = "Banned for 3 days for comments that broke the game's rules.";
+
+/**
+ * Comments a page on the moderation overview (maintenance task 15; 1.1.2 showed 100). The overview mixes every
+ * section, and each comment carries its checkbox and Ban link: 25 is about two screens on a desktop and four on a
+ * phone, a batch a moderator reads, checks and deletes at once; the pager reaches the rest.
+ */
+const RESURRECTION_MODERATION_PAGE_SIZE = 25;
+
 $comsecs = array();
 function commentarylocs() {
 	global $comsecs, $session;
@@ -18,7 +28,8 @@ function commentarylocs() {
 	tlschema("commentary");
 	$comsecs['village'] = sprintf_translate("%s Square", $vname);
 	if ($session['user']['superuser'] & ~SU_DOESNT_GIVE_GROTTO) {
-		$comsecs['superuser']=translate_inline("Grotto");
+		// The staff's own section, on the Staff chat page since maintenance task 14 (1.1.2: "Grotto").
+		$comsecs['superuser']=translate_inline("Staff chat");
 	}
 	$comsecs['shade']=translate_inline("Land of the Shades");
 	$comsecs['grassyfield']=translate_inline("Grassy Field");
@@ -369,7 +380,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 					$op[$i] = str_replace("&amp;","&",HTMLEntities(substr($row['comment'],0,$x), ENT_COMPAT, getsetting("charset", "ISO-8859-1")))."`0<a href='$link'".resurrection_presentation('plain-link').">\n`&{$row['name']}`0</a>\n`& ".str_replace("&amp;","&",HTMLEntities(substr($row['comment'],$x+strlen($ft)), ENT_COMPAT, getsetting("charset", "ISO-8859-1")))."`0`n";
 				else
 					$op[$i] = str_replace("&amp;","&",HTMLEntities(substr($row['comment'],0,$x), ENT_COMPAT, getsetting("charset", "ISO-8859-1")))."`0`&{$row['name']}`0`& ".str_replace("&amp;","&",HTMLEntities(substr($row['comment'],$x+strlen($ft)), ENT_COMPAT, getsetting("charset", "ISO-8859-1")))."`0`n";
-				$rawc[$i] = str_replace("&amp;","&",HTMLEntities(substr($row['comment'],0,$x), ENT_COMPAT, getsetting("charset", "ISO-8859-1")))."`0`&{$rawname}`0`& ".str_replace("&amp;","&",HTMLEntities(substr($row['comment'],$x+strlen($ft)), ENT_COMPAT, getsetting("charset", "ISO-8859-1")))."`0`n";
+				$rawc[$i] = substr($row['comment'],0,$x)."`0`&{$rawname}`0`& ".substr($row['comment'],$x+strlen($ft))."`0`n";
 			}
 		}
 		if ($ft=="/game" && !$row['name']) {
@@ -386,7 +397,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 				$op[$i] = str_replace("&amp;","&",HTMLEntities($row['comment'], ENT_COMPAT, getsetting("charset", "ISO-8859-1")));
 			else
 				$op[$i] = "`&{$row['name']}`3 says, \"`#".str_replace("&amp;","&",HTMLEntities($row['comment'], ENT_COMPAT, getsetting("charset", "ISO-8859-1")))."`3\"`0`n";
-			$rawc[$i] = "`&{$rawname}`3 says, \"`#".str_replace("&amp;","&",HTMLEntities($row['comment'], ENT_COMPAT, getsetting("charset", "ISO-8859-1")))."`3\"`0`n";
+			$rawc[$i] = "`&{$rawname}`3 says, \"`#".$row['comment']."`3\"`0`n";
 		}
 		
 		if (!array_key_exists('timestamp', $session['user']['prefs']))
@@ -409,9 +420,11 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 			$op[$i]="<img src='images/new.gif' alt='&gt;' width='3' height='5' align='absmiddle'> ".$op[$i];
 		addnav("",$link);
 		$auth[$i] = $row['author'];
+		// The Ban link's reason is the comment as plain text, its colour codes taken out (maintenance task 15). The ban
+		// form escapes it once where it shows it; 1.1.2 escaped it twice here (HTMLEntities, then htmlentities), so the
+		// form showed "&amp;" and "&lt;" in place of & and <.
 		if (isset($rawc[$i])) {
-			$rawc[$i] = full_sanitize($rawc[$i]);
-			$rawc[$i] = htmlentities($rawc[$i], ENT_QUOTES, getsetting("charset", "ISO-8859-1"));
+			$rawc[$i] = trim(full_sanitize($rawc[$i]));
 		}
 	}
 	$i--;
@@ -431,11 +444,14 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 	for (;$i>=0;$i--){
 		$out="";
 		if ($moderating){
+			// Each comment's checkbox and its Ban link, a named link, not bracketed text (maintenance task 15; 1.1.2
+			// printed "[ x | Ban ]").
+			$ban = translate_inline("Ban");
 			if ($session['user']['superuser'] & SU_EDIT_USERS){
-				$out.="`0[ <input type='checkbox' name='comment[{$commentids[$i]}]'".resurrection_control_id("comment-{$commentids[$i]}")."> ".resurrection_label_for("comment-{$commentids[$i]}", "Select this comment")."| <a href='user.php?op=setupban&userid=".$auth[$i]."&reason=".rawurlencode($rawc[$i])."'>Ban</a> ]&nbsp;";
+				$out.="`0<span class='rz-comment-mod'><input type='checkbox' name='comment[{$commentids[$i]}]'".resurrection_control_id("comment-{$commentids[$i]}")."> ".resurrection_label_for("comment-{$commentids[$i]}", "Select this comment")."<a class='rz-comment-ban' href='user.php?op=setupban&userid=".$auth[$i]."&reason=".rawurlencode($rawc[$i])."'>".htmlspecialchars($ban, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</a></span> ";
 				addnav("","user.php?op=setupban&userid=$auth[$i]&reason=".rawurlencode($rawc[$i]));
 			}else{
-				$out.="`0[ <input type='checkbox' name='comment[{$commentids[$i]}]'".resurrection_control_id("comment-{$commentids[$i]}")."> ".resurrection_label_for("comment-{$commentids[$i]}", "Select this comment")."]&nbsp;";
+				$out.="`0<span class='rz-comment-mod'><input type='checkbox' name='comment[{$commentids[$i]}]'".resurrection_control_id("comment-{$commentids[$i]}")."> ".resurrection_label_for("comment-{$commentids[$i]}", "Select this comment")."</span> ";
 			}
 			$matches=array();
 			preg_match("/[(]([^)]*)[)]/",$op[$i],$matches);
@@ -467,17 +483,19 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 		$scriptname=substr($_SERVER['SCRIPT_NAME'],strrpos($_SERVER['SCRIPT_NAME'],"/")+1);
 		addnav("","$scriptname?op=commentdelete&return=".URLEncode($_SERVER['REQUEST_URI']));
 		$mod_Del1 = htmlentities(translate_inline("Delete Checked Comments"), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
-		$mod_Del2 = htmlentities(translate_inline("Delete Checked & Ban (3 days)"), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
+		$mod_Del2 = htmlentities(translate_inline("Delete checked and ban (3 days)"), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
 		// The confirmation as data for assets/ui/behaviors.js (Phase 6 task 3); 1.1.2 escaped it for an inline confirm().
-		$mod_Del_confirm_text = translate_inline("Are you sure you wish to ban this user and have you specified the exact reason for the ban, i.e. cut/pasted their offensive comments?");
+		// Maintenance task 15: a plain question naming what happens, and Jim's default reason (2026-12-03), the same as
+		// moderate.php's own when no reason is sent.
+		$mod_Del_confirm_text = translate_inline("Delete the checked comments and ban their authors for 3 days, with the reason given?");
 		$mod_reason = translate_inline("Reason:");
-		$mod_reason_desc = htmlentities(translate_inline("Banned for comments you posted."), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
+		$mod_reason_desc = htmlentities(translate_inline(RESURRECTION_QUICK_BAN_REASON), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
 
 		output_notl("<form action='$scriptname?op=commentdelete&return=".URLEncode($_SERVER['REQUEST_URI'])."' method='POST'>",true);
 		rawoutput(resurrection_csrf_field());
 		output_notl("<input type='submit' class='button' value=\"$mod_Del1\">",true);
 		output_notl("<input type='submit' class='button' name='delnban' value=\"$mod_Del2\" ".resurrection_confirm_attribute($mod_Del_confirm_text).">",true);
-		output_notl("`n".resurrection_label_for('reason0', "Reason:", true)." <input name='reason0'".resurrection_control_id('reason0')." size='40' value=\"$mod_reason_desc\" data-rz-copy-to='reason'>",true);
+		output_notl("`n".resurrection_label_for('reason0', "Reason:", true)." <input name='reason0'".resurrection_control_id('reason0')." size='60' value=\"$mod_reason_desc\" data-rz-copy-to='reason'>",true);
 	}
 
 
@@ -534,7 +552,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 		resurrection_label_open('reason');
 		output_notl("%s", $mod_reason);
 		resurrection_label_close();
-		rawoutput("<input name='reason' size='40' id='reason' value=\"$mod_reason_desc\">");
+		rawoutput("<input name='reason' size='60' id='reason' value=\"$mod_reason_desc\">");
 		rawoutput("</form>");
 		output_notl("`n");
 	}

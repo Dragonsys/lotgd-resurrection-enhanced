@@ -342,10 +342,12 @@ class StaffHomeHttpTests(unittest.TestCase):
                    [player, self.server_time(-(3000 * 86400 + 5 * 3600 + 600)), f'[description] {MARKER} the oldest', MARKER[:32]])
 
     def bans(self):
-        """Bans ending in 3 days and in 30 days, a permanent one and one that ended yesterday."""
-        for ip, ends in (('192.0.2.141', 3 * 86400), ('192.0.2.142', 30 * 86400), ('192.0.2.143', None), ('192.0.2.144', -86400)):
+        """Bans ending in 3 days and in 30 days, a permanent one, one that ended yesterday, and one whose end date is today,
+        earlier today (maintenance task 15: it holds until midnight, as sign-in treats it, so it counts)."""
+        today = self.php_eval("echo date('Y-m-d 00:00:00');")
+        for ip, ends in (('192.0.2.141', 3 * 86400), ('192.0.2.142', 30 * 86400), ('192.0.2.143', None), ('192.0.2.144', -86400), ('192.0.2.145', 'today')):
             self.query("INSERT INTO bans (ipfilter,uniqueid,banexpire,banreason,banner,lasthit) VALUES (?,'',?,?,'StaffHomeAll',NOW())",
-                       [ip, None if ends is None else self.server_time(ends), f'{MARKER} ban'])
+                       [ip, None if ends is None else today if ends == 'today' else self.server_time(ends), f'{MARKER} ban'])
 
     def comments(self):
         """Four comments today in three sections, and one before today."""
@@ -394,8 +396,14 @@ class StaffHomeHttpTests(unittest.TestCase):
         self.assertEqual(f'[description] {MARKER} the oldest', oldest)
         self.assertEqual('Unhandled; the oldest came in 3000 days 5 hours ago.', after['Petitions waiting'][1])
         self.assertEqual('Marked In-Progress.', after['Petitions in progress'][1])
-        self.assertEqual(before['Bans ending in the next 7 days'][0] + 1, after['Bans ending in the next 7 days'][0], 'the 3-day ban, not the others')
-        self.assertRegex(after['Bans ending in the next 7 days'][1], r'\AThe first ends in [0-9]+ (?:days?|hours?|minutes?)(?: [0-9]+ hours?)?\.\Z')
+        # Sign-in's rule (maintenance task 15): the 3-day ban and the one whose end date is today, not the others.
+        self.assertEqual(before['Bans ending in the next 7 days'][0] + 2, after['Bans ending in the next 7 days'][0],
+                         'the 3-day ban and the one ending today, not the others')
+        in_force = self.count("SELECT COUNT(*) AS n FROM bans WHERE (banexpire IS NULL OR banexpire>=?) AND banexpire IS NOT NULL AND banexpire<=?",
+                              [self.php_eval("echo date('Y-m-d');"), self.server_time(7 * 86400)])
+        self.assertEqual(in_force, after['Bans ending in the next 7 days'][0])
+        # The first to end is the one ending today, at midnight: hours and minutes from now (a day or more: days and hours).
+        self.assertRegex(after['Bans ending in the next 7 days'][1], r'\AThe first ends in (?:[0-9]+ days?(?: [0-9]+ hours?)?|[0-9]+ hours?(?: [0-9]+ minutes?)?|[0-9]+ minutes?|less than a minute)\.\Z')
         self.assertEqual(before['Comments today'][0] + 4, after['Comments today'][0])
         sections = self.count("SELECT COUNT(DISTINCT section) AS n FROM commentary WHERE postdate>=?", [self.php_eval("echo date('Y-m-d 00:00:00');")])
         self.assertEqual(f'In {sections} section{"" if sections == 1 else "s"}, since midnight server time.', after['Comments today'][1])
@@ -547,7 +555,7 @@ class StaffHomeHttpTests(unittest.TestCase):
             'configuration.php#rz-group-accounts': ('Settings', 'id="rz-group-accounts"'),
             'user.php': ('Accounts', None),
             'viewpetition.php': (f'Petitions, {waiting} waiting', None),
-            'user.php?op=removeban&duration=1+week': ('Bans', 'Showing bans that will expire within 1 week.'),
+            'user.php?op=removeban&duration=1+week': ('Bans', 'within 1 week. A ban holds through the whole of its end date'),
             'moderate.php': ('Moderation', None),
             'gamelog.php': ('Game log', None),
         }
