@@ -121,7 +121,7 @@ DATA = re.compile(r'\A(?:gamelog\.php\?(?:cat|start)=|creatures\.php\?level=|mod
 # the same name, Top Referers and Logon Graph at the same address, Totals & Averages at the landing page's own address,
 # stats.php (stats.php?op=stats still opens it).
 FILTERED = re.compile(r'\A(?:user\.php\?op=removeban&duration=|stats\.php\?op=)')
-FILTER_ALL = {'user.php?op=removeban&duration=forever': ('user.php?op=removeban', 'All'), 'stats.php?op=stats': ('stats.php', 'Totals & Averages')}
+FILTER_ALL = {'user.php?op=removeban&duration=forever': ('user.php?op=removeban', 'All'), 'stats.php?op=stats': ('stats.php', 'Totals and averages')}
 # Pages the record reached at an address no link offers since maintenance task 17, reached at the address that shows them
 # now (the old address still opens the same page): Stats' totals, the landing page, and the Game log's first page, whose
 # Refresh link is the page's own address without the start=0 1.1.2 put on it.
@@ -136,7 +136,11 @@ DK_FILTERED = re.compile(r'\A(?:Weapons|Armor) for ([0-9]+) DKs?\Z')
 # section in moderation is named Staff chat, the page it is on since task 14).
 RENAMED = {('moderate.php?area=superuser', 'Grotto'): 'Staff chat',
            # Maintenance task 17 (Jim's brief: the title editor's "Reset Users Titles" in plain words; it asks first).
-           ('titleedit.php?op=reset', 'Reset Users Titles'): 'Give players the titles of their dragon kills'}
+           ('titleedit.php?op=reset', 'Reset Users Titles'): 'Give players the titles of their dragon kills',
+           # Maintenance task 18 (Jim's brief: Stats' choices named as the rest of the game names them; Jim chose "Top
+           # referring players" on 2026-12-04, as that view lists the players who referred others). Same addresses.
+           ('stats.php?op=referers', 'Top Referers'): 'Top referring players',
+           ('stats.php?op=graph', 'Logon Graph'): 'Last sign-ins by day'}
 
 ITEM = (r'<a href="(?P<href>[^"]*)"(?P<pre>[^>]*?)class="rz-navitem nav"(?P<post>[^>]*)><span class="rz-key" aria-hidden="true">'
         r'(?P<key>[^<]*)</span><span class="rz-navlabel">(?P<label>.*?)</span></a>')
@@ -726,7 +730,7 @@ class StaffShellHttpTests(unittest.TestCase):
                             continue
                         if FILTERED.match(link):
                             chips = [(html.unescape(href), html.unescape(name)) for href, name in CHIP.findall(body)]
-                            self.assertIn(FILTER_ALL.get(link, (link, label)), chips, f'{label} ({link}) is not in the page\'s filter')
+                            self.assertIn(FILTER_ALL.get(link, (link, RENAMED.get((link, label), label))), chips, f'{label} ({link}) is not in the page\'s filter')
                             continue
                         if DK_FILTERED.match(label):
                             chips = [(html.unescape(href), html.unescape(name).split(' ')[0]) for href, name in CHIP.findall(body)]

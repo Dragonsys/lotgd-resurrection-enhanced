@@ -21,13 +21,9 @@ $expire = (int)getsetting("expirecontent",180);
 if ($expire > 0) db_query("DELETE FROM " . db_prefix("referers") . " WHERE last<?", true, [date("Y-m-d H:i:s",strtotime("-".$expire." days"))]);
 $op = httpget('op');
 
-/** 1.1.2's site of a referring URL: the text after http:// up to the first slash, as the 50-character column keeps it. */
-function resurrection_referer_site(string $uri): string {
-	$site = str_replace("http://","",$uri);
-	if (strpos($site,"/")) $site = substr($site,0,strpos($site,"/"));
-	// 1.1.2's non-strict MySQL cut a longer value to the column; strict SQL would refuse the whole rebuild.
-	return mb_substr($site, 0, 50, 'UTF-8');
-}
+// A referring URL's site, for http:// and https:// alike (maintenance task 18): resurrection_referer_site() in
+// lib/referer_tracking.php, the rule tracking uses, so a rebuild groups each address as it was counted.
+require_once("lib/referer_tracking.php");
 
 if ($op=="rebuild"){
 	// 1.1.2 rebuilt every site on a GET link, writing with addslashes(). GET now asks; the POST, with CSRF and a one-use
@@ -67,7 +63,7 @@ require_once("lib/admin_table.php");
 $stored = (int)(db_query("SELECT COUNT(*) AS n FROM " . db_prefix("referers"), true)[0]['n'] ?? 0);
 // Maintenance task 17 (docs/MAINT17-20261203.md, "Referring sites"): what Rebuild Sites does, in a line; it rewrites every
 // row's site, so its link opens this question first, and only the button below (a POST with its one-use token) runs it.
-$rebuildline = translate_inline("Rebuild Sites works out each stored address's site again (the part after http:// up to the first slash, as this list groups them) and writes it to every row. No count, address, destination or date changes.");
+$rebuildline = translate_inline("Rebuild Sites works out each stored address's site again (the part after http:// or https:// up to the first slash, as this list groups them) and writes it to every row. No count, address, destination or date changes.");
 if ($op=="rebuild" && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 	addnav("", "referers.php?op=rebuild");
 	addnav("", "referers.php");
@@ -91,8 +87,8 @@ $result = db_query($sql);
 $number=db_num_rows($result);
 if ($number == 0) rawoutput(resurrection_admin_empty(translate_inline("No site has sent a player here yet."), count($labels)));
 $now = time();
-// An age in words (1.1.2 printed "0d0h6m39s"), with "ago".
-$age = static fn (string $last): string => sprintf(translate_inline("%s ago"), resurrection_readable_duration((float)max(0, $now - (int)strtotime($last))));
+// An age in words (1.1.2 printed "0d0h6m39s"), with "ago": resurrection_readable_age(), which the Game log uses too.
+$age = static fn (string $last): string => resurrection_readable_age((float)($now - (int)strtotime($last)));
 $n = 0;
 for ($i=0;$i<$number;$i++){
 	$row = db_fetch_assoc($result);

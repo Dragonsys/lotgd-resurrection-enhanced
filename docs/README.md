@@ -31,7 +31,8 @@ Living documents.
 - [SUPPORTED-PLATFORMS.md](SUPPORTED-PLATFORMS.md): the PHP and database versions the project supports and tests.
 - [VERSIONING.md](VERSIONING.md): the version number, test builds, releases and upgrades between them.
 - [RC-CUT-CHECKLIST.md](RC-CUT-CHECKLIST.md): how a test build or release is cut, with the record of each cut.
-- [SECURITY-STATUS.md](SECURITY-STATUS.md): each security control's current state, and the public hosting gates.
+- [SECURITY-STATUS.md](SECURITY-STATUS.md): each security control's current state, and the project's public hosting
+  gates (the host's own are the host checklist, `HOST-GUIDE.md`, section 14).
 - [MODULE-AUTHOR-GUIDE.md](MODULE-AUTHOR-GUIDE.md): the rules a module follows, for anyone writing or porting one.
 - [MODULE-POLICY.md](MODULE-POLICY.md): which modules ship, and what admitting another one takes.
 - [UI-DESIGN-SPEC.md](UI-DESIGN-SPEC.md): the interface's design contract: palette, type, layout, components, art and
@@ -310,6 +311,9 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
 - [MAINT2-20261130.md](MAINT2-20261130.md): maintenance task 2, no session file for a visitor who keeps no cookies: the
   session put off until a request needs one, the signed form token for visitors, upgrade step 0004, the release
   upgrade check, the tests and the measurements; maintenance task 1's acceptance recorded (2026-11-30).
+- [PUBLIC-HOSTING-GAP-LIST-20261130.md](PUBLIC-HOSTING-GAP-LIST-20261130.md): maintenance task 3, the read-only list
+  of what stood between the project and public hosting (2026-11-30), added unchanged in maintenance task 18; what each
+  row became is in `MAINT18-20261204.md`.
 - [MAINT4-20261130.md](MAINT4-20261130.md): maintenance task 4, `main` to `1.1.0-dev` and the game's own limits on
   sign-ups, comments and player mail: the design, upgrade step 0005, the refusals, the tests and what was found but not
   changed; maintenance task 2's acceptance, maintenance task 3 and Jim's decisions of 2026-11-30 recorded (2026-11-30);
@@ -385,6 +389,15 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   find and date range and what its queries cost; Stats and Referring sites in readable units; Untranslated texts' empty
   state; the translator's T links switch; the Game Settings follow-ups; the text sweep; the shard timings refreshed,
   with the projections; the tests (each new one failing at `3ae7b2b`), the browser check, the local runs and the items
-  found and not changed; maintenance task 16's acceptance recorded (2026-12-03).
+  found and not changed; maintenance task 16's acceptance recorded (2026-12-03); with its acceptance, recorded in
+  maintenance task 18 (2026-12-04).
+- [MAINT18-20261204.md](MAINT18-20261204.md): maintenance task 18, the docs and `1.1.0-rc.2`: the public hosting gates
+  as two lists, the project's gates and the host checklist (Jim's decision J1); the gap list's rows D1 to D10 and how
+  each closed; the personal data list and the staff guide; HSTS in the sample server rules; the serialized-state
+  recount; the code loose ends from task 17; the version commit, the tag message and the stand-in release cut; the
+  tests (each new one failing at `09a380e`), the local runs and the items found and not changed; maintenance task 17's
+  acceptance recorded (2026-12-04).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
+- [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of
+  `1.1.0` (2026-12-04).

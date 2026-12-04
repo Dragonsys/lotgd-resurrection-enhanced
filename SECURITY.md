@@ -18,7 +18,7 @@ computer. Never include a real password, real player data or anyone else's infor
 
 `1.0.0` was released on 2026-11-21. Since then the project takes bug fixes, and `1.1.0`, which adds only the tasks
 Jim Lunsford names (his decision of 2026-11-30: there is no `1.0.1`). Fixes come in the next release. `main` is
-`1.1.0-rc.1`, the first test build of `1.1.0`: not the release, with no independent security review, and not certified
+`1.1.0-rc.2`, the second test build of `1.1.0`: not the release, with no independent security review, and not certified
 for public game hosting.
 
 ## Scope
@@ -32,21 +32,21 @@ Out of scope:
 - **The historical 1.1.2 source.** The tag `historical-source-1.1.2` keeps it unchanged on purpose, with known
   high-severity defects and unsupported runtime assumptions. Never run it on a server the Internet can reach, even for a
   short demo.
-- **A host's own server**: its TLS, proxy, file permissions, database user, backups and monitoring. The
-  [host guide](docs/HOST-GUIDE.md) says what to do; the gates below that the code does not meet belong to whoever
-  runs a public server.
+- **A host's own server**: its TLS, proxy, file permissions, database user, backups and monitoring. Each host
+  completes these on their own server: the host checklist in the
+  [host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist).
 - **Modules that are not bundled.** Only the 24 bundled modules install
   ([docs/MODULE-POLICY.md](docs/MODULE-POLICY.md)).
-- **What is already recorded as open**: the unticked gates below, and the "Left over" column of the security status
-  record.
+- **What is already recorded as open**: the project's open gates (below), and the "Left over" column of the security
+  status record.
 
 ## Public hosting status
 
 Each security control, its evidence in the tests and what is left over are in
-[docs/SECURITY-STATUS.md](docs/SECURITY-STATUS.md), with the public hosting gates as a checklist. Done: every state
-change is a POST with CSRF and authorized on the server, every request value is bound in SQL, no `eval()`, an
-enforced Content Security Policy, the internal files refused, account recovery and email verification by mail,
-sign-in throttling, and the game's own limits on sign-ups, comments and player mail. Open: abuse controls beyond those,
-production TLS and session settings checked on a real host, isolation and least privilege on that host, a tested
-restore, monitoring, a supervised scheduler and an independent security review. `project.json` keeps
-`public_game_hosting_approved` at `false`.
+[docs/SECURITY-STATUS.md](docs/SECURITY-STATUS.md). What stands between a server and a public game is in two lists
+(Jim's decision J1 of 2026-11-30): the project's gates, each met or open with its evidence
+([security status, "Public hosting: the project's gates"](docs/SECURITY-STATUS.md#public-hosting-the-projects-gates)),
+and the host checklist that each host completes on their own server
+([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)). Two of the project's gates are open: an
+independent security review, of which there has been none, and Jim's decision to lift the restriction. `project.json`
+keeps `public_game_hosting_approved` at `false`.

@@ -36,6 +36,17 @@ final class RecordsHelpersTest extends TestCase
         }
     }
 
+    /** Maintenance task 18: ages in the words of a duration, with "ago", for the Game log and Referring sites alike. */
+    public function testAgesReadAsDurationsAgo(): void
+    {
+        self::assertSame('2 days 7 hours ago', resurrection_readable_age(2 * 86400 + 7 * 3600 + 59));
+        self::assertSame('3 hours 5 minutes ago', resurrection_readable_age(3 * 3600 + 5 * 60 + 30));
+        self::assertSame('45 seconds ago', resurrection_readable_age(45.9));
+        self::assertSame('1 second ago', resurrection_readable_age(1));
+        self::assertSame('just now', resurrection_readable_age(0.4));
+        self::assertSame('just now', resurrection_readable_age(-30));
+    }
+
     public function testModuleCountsReadInTheSingular(): void
     {
         self::assertSame('0 modules', resurrection_module_count(0));

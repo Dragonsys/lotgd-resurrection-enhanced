@@ -99,20 +99,40 @@ function resurrection_module_query(array $allowed): void {
     }
 }
 
+/** The list's operations that ask first on a page from the server (maintenance task 18), as the row's own buttons do. */
+const RESURRECTION_MODULE_MASS_ASKS_FIRST = ['deactivate', 'uninstall'];
+
 /**
- * A mass request's shape: one button of the list's own, and a list of distinct module names.
- * @return array{0: string, 1: list<string>}
+ * A mass request's shape: one button of the list's own, and a list of distinct module names. The third value is true
+ * when the request is the answer to the question Deactivate and Uninstall ask first (its form adds `confirmed`, 1);
+ * the list's own form never sends it.
+ * @return array{0: string, 1: list<string>, 2: bool}
  */
 function resurrection_module_mass_request(string $cat): array {
     $buttons = $cat === '' ? RESURRECTION_MODULE_UNINSTALLED_BUTTONS : RESURRECTION_MODULE_CATEGORY_BUTTONS;
     $pressed = array_values(array_intersect(array_keys($_POST), $buttons));
     if (count($pressed) !== 1 || !is_string($_POST[$pressed[0]])) throw new InvalidArgumentException('Choose one operation.');
-    if (array_diff(array_keys($_POST), ['csrf_token', 'action_token', 'module', $pressed[0]]) !== []) throw new InvalidArgumentException('Unexpected field.');
+    $fields = ['csrf_token', 'action_token', 'module', $pressed[0]];
+    if (in_array($pressed[0], RESURRECTION_MODULE_MASS_ASKS_FIRST, true)) $fields[] = 'confirmed';
+    if (array_diff(array_keys($_POST), $fields) !== []) throw new InvalidArgumentException('Unexpected field.');
+    $confirmed = array_key_exists('confirmed', $_POST);
+    if ($confirmed && ($_POST['confirmed'] ?? null) !== '1') throw new InvalidArgumentException('Unexpected field.');
     $posted = $_POST['module'] ?? [];
     if (!is_array($posted) || !array_is_list($posted)) throw new InvalidArgumentException('Invalid module list.');
     $modules = array_map('resurrection_module_name', $posted);
     if (count(array_unique($modules)) !== count($modules)) throw new InvalidArgumentException('Repeated module.');
-    return [$pressed[0], $modules];
+    return [$pressed[0], $modules, $confirmed];
+}
+
+/**
+ * The one-use intent of a bulk question's answer: bound to the operation, the list and the chosen modules' states as the
+ * question showed them, so a module that changed since makes the answer stale (409) before anything changes.
+ * @param list<string> $modules
+ * @param array<string, array<string, mixed>|null> $shown
+ * @return array{0: string, 1: string}
+ */
+function resurrection_module_mass_answer_intent(string $op, string $cat, array $modules, array $shown): array {
+    return ['module-mass-' . $op . '-' . $cat, resurrection_module_context('mass-' . $op, $cat, array_intersect_key($shown, array_flip($modules)))];
 }
 
 /**
@@ -243,6 +263,56 @@ function resurrection_module_uninstall_losses(string $module): array {
     }
     return ['Uninstall this module?', $deleted, $own,
         'This cannot be undone: installing it again starts it with its default settings. To take it out of the game for a while and keep all of this, deactivate it instead.'];
+}
+
+/**
+ * Maintenance task 18: the question the list's bulk Deactivate and Uninstall ask first, on a page from the server, as the
+ * row's own buttons do (with scripts off too). It names every chosen module and, for Uninstall, what each one loses
+ * (resurrection_module_uninstall_losses()); its form sends the same fields again with `confirmed` and a one-use intent
+ * bound to the modules' states (resurrection_module_mass_answer_intent()). Nothing changes until it is answered.
+ * @param list<string> $modules
+ * @param array<string, array<string, mixed>|null> $shown
+ */
+function resurrection_module_mass_question(string $op, string $cat, array $modules, array $shown, string $label): string {
+    $h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $count = count($modules);
+    $names = [];
+    foreach ($modules as $module) {
+        $names[$module] = full_sanitize((string)(db_query('SELECT formalname FROM ' . db_prefix('modules') . ' WHERE modulename=?', true, [$module])[0]['formalname'] ?? $module));
+    }
+    $what = $count === 1 ? 'this module' : 'these ' . number_format($count) . ' modules';
+    $named = static fn (string $module): string => '<strong>' . $h($names[$module]) . '</strong> (' . $h($module) . ')';
+    if ($op === 'uninstall') {
+        $question = 'Uninstall ' . $what . '?';
+        $body = '<p>' . $h($count === 1 ? 'Uninstalling deletes, for good:' : 'Uninstalling deletes, for good, for each of them:') . '</p>';
+        foreach ($modules as $module) {
+            [, $deleted, $own] = resurrection_module_uninstall_losses($module);
+            $body .= '<section class="rz-module-mass-item"><h3 class="rz-module-confirm-name">' . $named($module) . '</h3><ul class="rz-module-losses">'
+                . implode('', array_map(static fn (string $line): string => '<li>' . $h($line) . '</li>', $deleted)) . '</ul>'
+                . implode('', array_map(static fn (string $line): string => '<p>' . $h($line) . '</p>', $own)) . '</section>';
+        }
+        $body .= '<p>' . $h($count === 1
+            ? 'This cannot be undone: installing it again starts it with its default settings. To take it out of the game for a while and keep all of this, deactivate it instead.'
+            : 'This cannot be undone: installing them again starts each with its default settings. To take them out of the game for a while and keep all of this, deactivate them instead.') . '</p>';
+    } else {
+        $question = 'Deactivate ' . $what . '?';
+        $body = '<ul class="rz-module-mass-names">' . implode('', array_map(static fn (string $module): string => '<li>' . $named($module) . '</li>', $modules)) . '</ul>'
+            . '<p>' . $h($count === 1 ? 'Players stop seeing it at once: its pages, its events and its links are gone until it is activated again.'
+                : 'Players stop seeing them at once: their pages, their events and their links are gone until they are activated again.') . '</p>'
+            . '<p>' . $h($count === 1 ? 'Its settings and every player\'s preferences for it are kept.' : 'Their settings and every player\'s preferences for them are kept.') . '</p>';
+    }
+    $url = 'modules.php?op=mass&cat=' . rawurlencode($cat);
+    $back = 'modules.php?cat=' . rawurlencode($cat);
+    addnav('', $url);
+    addnav('', $back);
+    [$scope, $context] = resurrection_module_mass_answer_intent($op, $cat, $modules, $shown);
+    $hidden = implode('', array_map(static fn (string $module): string => '<input type="hidden" name="module[]" value="' . $h($module) . '">', $modules));
+    $button = ucfirst($op) . ' ' . ($count === 1 ? $names[$modules[0]] : number_format($count) . ' modules');
+    return "<section class='rz-module-confirm' aria-labelledby='rz-module-confirm-title'><h2 id='rz-module-confirm-title'>" . $h($question) . '</h2>' . $body
+        . "<form action='" . $h($url) . "' method='POST' class='rz-module-confirm-form'>" . resurrection_action_fields($scope, $context) . $hidden
+        . '<input type="hidden" name="confirmed" value="1">'
+        . "<button type='submit' class='button' name='" . $h($op) . "' value='" . $h($label) . "'>" . $h($button) . '</button> '
+        . "<a class='button' href='" . $h($back) . "'>Cancel</a></form></section>";
 }
 
 /**

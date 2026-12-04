@@ -754,7 +754,8 @@ table (below, "Admin tables"). Every address, op, field name, token and flag che
   with its count ("Forest (1 module)": one module in the singular), then Not installed (`show=uninstalled`). All
   installed is one list of every installed module, active and inactive, grouped by category (Module, Category, Status,
   Author, Installed, Actions; the headings sort). A category's list adds a Select column and, under the list, "With the
-  checked modules:" and its four buttons (Deactivate and Uninstall ask first). A row's actions are named: Deactivate or
+  checked modules:" and its four buttons (Deactivate and Uninstall ask first: since maintenance task 18 on a question
+  page, as a row's do, below). A row's actions are named: Deactivate or
   Activate, Reinstall, Uninstall, Settings (or the `--muted` note "No settings"). Deactivate and Uninstall open a
   question page (`section.rz-module-confirm`, the settings confirmation's `--accent` box): its heading asks ("Uninstall
   this module?"), the module's name and file, what happens in plain lines (Uninstall: "Uninstalling deletes, for good:"
@@ -766,14 +767,17 @@ table (below, "Admin tables"). Every address, op, field name, token and flag che
 - **Game log** (`gamelog.php`). The category filter (All first, each category with its count under the find and the
   dates), then the find and the date range, a GET form (`form.rz-admin-search.rz-gamelog-find`: "Find in entries", From
   and To date fields, Show entries, and "Clear the find and dates" when one is set), a `--muted` line ("34 entries
-  match; showing 1 to 34 (page 1 of 1)."), the list (Time, Category, Entry, By; a group heading a day, "Thursday,
+  match; showing 1 to 34 (page 1 of 1)."), the list (Time, Category, Entry, By; the time with its age in words, "14:02:11
+  (3 hours 5 minutes ago)", since maintenance task 18; a group heading a day, "Thursday,
   December 3, 2026"), and the pager, 50 a page. An entry no account wrote is by "The game"; one by an account deleted
   since says "Account 12 (deleted)". Markup in an entry shows as text; its colour codes and lines are kept.
-- **Stats** (`stats.php`). A filter, "Show": Totals & Averages (the landing page), Top Referers, Logon Graph. Totals are
-  a two-column list (Measure, Value) in units ("28.1 seconds", "66 ms", "6.28 MB"; "None yet" with no hits). Top
-  Referers: Name, Referrals, Players referred, with a `--muted` line on what white and red mean. The sign-in list: Date,
+- **Stats** (`stats.php`). A filter, "Show": Totals and averages (the landing page), Top referring players, Last
+  sign-ins by day (maintenance task 18; task 17 kept 1.1.2's "Totals & Averages", "Top Referers" and "Logon Graph").
+  Totals are a two-column list (Measure, Value) in units ("28.1 seconds", "66 ms", "6.28 MB"; "None yet" with no
+  hits). Top referring players: Name, Referrals, Players referred, with a `--muted` line on what white and red mean. The sign-in list: Date,
   Accounts (an `--accent` bar, at most 300px, and the number), Running total.
-- **Referring sites** (`referers.php`). A `--muted` line says what the list holds and what Rebuild Sites does; the list
+- **Referring sites** (`referers.php`). A `--muted` line says what the list holds and what Rebuild Sites does (the site
+  is the part after `http://` or `https://` up to the first slash; both schemes since maintenance task 18); the list
   (Count, Last seen, Address, Destination, IP) is grouped by site ("example.org: 7 visits, last seen 2 days 7 hours
   ago"), each age in words. Rebuild Sites opens a question page in the same box ("Rebuild the sites of 3 stored
   addresses?"), its button and Cancel.
@@ -791,6 +795,45 @@ table (below, "Admin tables"). Every address, op, field name, token and flag che
 - **Game Settings follow-ups.** A setting marked Not saved has the Unsaved row's layout (`.rz-set-marked`: the inset
   bar, `--damage`, and the 12px indent), so a setting refused only because of its pair lines up with the edited one.
   On a phone the setup checklist's links and the links in a locked setting's help are 44px tall.
+
+### Staff screens: the pattern (Maintenance task 18)
+
+What every staff screen is built from, in one place (the survey's eighth step, the admin docs; `MAINT18-20261204.md`).
+The sections above give each part in full and each page as built; this is the contract a new staff page, or a
+module's admin page (`MODULE-AUTHOR-GUIDE.md`, section 3), builds to.
+
+- **The shell** ("Staff screens", task 13). Every page only staff can open calls `superusernav()` and renders in the
+  shell: the header with the Staff mark, the side navigation (Staff home; Players, World, Game and Records; Back to the
+  game; only the entries the account's flags allow; the current one marked), This page above the content, and the
+  game's own footer with the credits, the license block and the attribution line. The page's title is its entry's
+  label. Below 900px the navigation is the Menu at the top, closed, opening with no script.
+- **Staff home** ("Staff home", task 14). The dashboard: health tiles (state in words, why, the link to fix it, Needs
+  attention never by colour alone), Waiting for staff (counts, each a link) and Recent changes, each part only for the
+  flags that open its page. Staff chat is its own page.
+- **The admin table** ("Admin tables", task 15; `lib/admin_table.php`). Every staff list is a table with a caption
+  (what it holds and in what order), header cells with their scope, a line over it with the count in words, cells
+  named for their columns, and an empty state in words. A grouped list has one `tbody` a group.
+- **Filters on the page** ("Admin tables", "Filters and pages"; tasks 15 to 17). A row of chips (`nav.rz-filter`), All
+  first where there is an All, each chip at an address the page always answered, the chosen one `--accent` filled
+  with `aria-current`, a count after its name where it helps. A filter replaces navigation links that chose rows; a
+  long list has the pager; a search is a GET form that keeps the filter and the sort.
+- **Row actions** ("Admin tables", "One Actions column, last"). One Actions column, last: named buttons and links,
+  never bracketed text or a bare icon; a POST for anything that changes data, with its CSRF and one-use intent fields;
+  a `--muted` note where an action is missing, saying why.
+- **Asking first.** An action that cannot be undone asks first. Two forms: the browser's dialog (`data-rz-confirm`:
+  Lift ban, Close, Allow sign-in without confirmation, every Delete on the lists), which JavaScript off skips; and a
+  question page from the server (`section.rz-module-confirm` and its kin: the `--accent` box, a heading that asks, what
+  changes and what is lost in plain lines with counts, then the button that does it, named for what it does, and
+  Cancel, side by side), which asks with JavaScript off. The server's question is used for Modules' Deactivate and
+  Uninstall, from a row or the list's bulk buttons, Rebuild Sites, the title reset, and Game Settings' dangerous
+  settings (its confirmation page, each change old to new). A question names every thing it acts on: the bulk
+  question lists each module chosen (`ul.rz-module-mass-names` for Deactivate; one `section.rz-module-mass-item` a
+  module, its name an `h3`, for Uninstall, each with its own losses).
+- **Phone cards** ("Admin tables", "On a phone"). At 600px and below each row is a card, each value under its
+  column's name; actions, chips, page links and linked names are `--touch-target` tall; nothing is wider than the
+  screen at 390px.
+- **Text.** Plain words, the page's own names (the entry labels, the flag editor's labels), ages and sizes in units
+  ("2 days 7 hours ago", "6.28 MB"), no 1.1.2 shorthand ("1d6h", "Logon Graph").
 
 ### Tabs in popups
 

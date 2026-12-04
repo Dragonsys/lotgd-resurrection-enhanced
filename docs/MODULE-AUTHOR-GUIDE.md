@@ -211,6 +211,85 @@ function mymodule_run(){
 }
 ```
 
+### A staff list: the admin table
+
+Since maintenance task 15 every staff list is built with `lib/admin_table.php` (the design is in
+`docs/UI-DESIGN-SPEC.md`, "Admin tables"), and a module's admin page uses the same helpers, so its list reads as the
+game's do: a caption, header cells, one Actions column of named buttons and links, and a card a row on a phone. Each
+helper returns markup for `rawoutput()`; a value from the database goes through `output_notl()` (colour codes) or
+`resurrection_admin_text()` (escaped once), as before.
+
+- `resurrection_admin_summary()`: the line over the list, its count in words.
+- `resurrection_admin_filter()`: a filter on the page, a row of chips, each a link to an address the page always
+  answers, the chosen one marked. It takes the place of a row of `addnav()` links that chose rows. Every chip is offered
+  to the navigation check.
+- `resurrection_admin_table_open()`: the table, its caption (what the list holds and in what order) and its header row;
+  a column given as `[label, address]` is a sort link.
+- `resurrection_admin_row()` and `resurrection_admin_cell()`: a row in the game's zebra, and a cell named for its column,
+  which is the label a phone shows above the value. `resurrection_admin_group()` heads a group of rows.
+- `resurrection_admin_actions()` and `resurrection_admin_actions_close()` around the row's actions:
+  `resurrection_admin_link()` for a link, `resurrection_admin_post()` for a POST button with the fields its page checks,
+  and `resurrection_admin_note()` where an action is missing, saying why ("Deactivate first to delete").
+- `resurrection_admin_empty()` for an empty list, `resurrection_admin_table_close()`, and `resurrection_admin_pager()`
+  for a long list.
+
+```php
+<?php
+function mymodule_lanterns(array $rows){
+	require_once("lib/admin_table.php");
+	rawoutput(resurrection_admin_summary(count($rows) . " lanterns."));
+	rawoutput(resurrection_admin_table_open("Every lantern, by name", ["Name", "Actions"]));
+	if ($rows === []) rawoutput(resurrection_admin_empty("No lantern yet.", 2));
+	foreach ($rows as $i => $row) {
+		$url = "runmodule.php?module=mymodule&op=editor&sub=del&id=" . (int)$row['id'] . "&admin=true";
+		rawoutput(resurrection_admin_row($i) . resurrection_admin_cell("Name"));
+		output_notl("%s", $row['name']);
+		rawoutput("</td>" . resurrection_admin_actions("Actions")
+			. resurrection_admin_post("Delete", $url, resurrection_action_fields("mymodule-del-" . (int)$row['id'], (string)$row['name']), "Delete this lantern?")
+			. resurrection_admin_actions_close() . "</tr>");
+	}
+	rawoutput(resurrection_admin_table_close());
+}
+```
+
+### Asking first
+
+An action that cannot be undone asks first. There are two ways, and they are not the same:
+
+- **In the browser:** `resurrection_admin_post()`'s last argument, or `resurrection_confirm_attribute()` on a button or
+  link, shows the browser's own dialog (`data-rz-confirm`). With JavaScript off there is no dialog, and the action
+  runs without asking.
+- **On a page from the server**, as the Modules page, Rebuild Sites, the title reset and the dangerous Game Settings
+  do: the first POST, with the list's own one-use intent, changes nothing and draws the question, naming everything
+  that changes and, where something is lost, what. Its button posts a form with a new one-use intent
+  (`resurrection_action_fields()`), bound to what the question showed, and only that answer, checked with
+  `resurrection_consume_action()`, does the work; Cancel is a link back. Use this for anything that deletes data or
+  cannot be put back: it asks with JavaScript off, and a stale or replayed answer is refused (409).
+
+### The hooks staff pages call
+
+Besides `header-{script}` and `footer-{script}` on every page, the staff pages call these. Each is in the list of every
+hook that fires (above):
+
+- The `superuser` hook: on every staff page, as the shell builds the navigation's Module editors; what a module prints
+  in it shows only on Staff home.
+- The `grottonav` hook and the `mundanenav` hook: from `superusernav()` (above).
+- The `check_su_access` hook: from `check_su_access()`, after the flag check passed, with `enabled` and `level`; set
+  `enabled` to false to refuse the page (403).
+- The `changesetting` hook: when Settings, or a module's settings page, saves a setting that changed, with `module`,
+  `setting`, `old` and `new`; the save logs the change in the game log first.
+- The `modifyuserview` hook: Accounts' edit form, with the form's fields and the account, before it is drawn.
+- The `validateprefs` hook: when staff save a module's preferences for a player in Accounts; set `validation_error` to
+  refuse the save with that text.
+- The `delete_character` hook: when an account is deleted, by staff in Accounts, by the player or by expiry, inside
+  the deletion's transaction; set `dodel` to false to stop it, and nothing is deleted.
+- The `specialtynames` hook and the `clanranks` hook: Accounts' edit form, for the names it shows.
+- The `moderate` hook: Moderation's list of places, to add a module's own comment sections.
+- The `petitions-descriptions` hook: under the Petitions list's lines on what each status is for.
+- The `mountfeatures` hook: the mount editor's form, to add a module's own fields.
+- The `stablelocs` hook and the `camplocs` hook: the mount and companion editors' places (section 2).
+- The `donation` hook and the `donation_adjustments` hook: when staff add contributor points.
+
 ## 4. The Content Security Policy
 
 Every page is sent with this policy (`SecurityHeaders::POLICY`):

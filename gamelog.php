@@ -17,6 +17,7 @@ require_once("common.php");
 require_once("lib/http.php");
 require_once("lib/admin_table.php");
 require_once("lib/gamelog_view.php");
+require_once("lib/dhms.php");
 
 check_su_access(SU_EDIT_CONFIG);
 
@@ -71,7 +72,8 @@ foreach ($rows as $i => $row) {
 		rawoutput(resurrection_admin_group($heading, count($labels)));
 	}
 	rawoutput(resurrection_admin_row($i) . resurrection_admin_cell($labels[0], 'rz-gamelog-time'));
-	output_notl("%s", $when === false ? (string)$row['date'] : date("H:i:s", $when) . " (" . reltime($when) . ")");
+	// Maintenance task 18: the age in the same words as Referring sites ("2 days 7 hours ago"; 1.1.2's reltime() "1d6h").
+	output_notl("%s", $when === false ? (string)$row['date'] : date("H:i:s", $when) . " (" . resurrection_readable_age((float)(time() - $when)) . ")");
 	rawoutput("</td>" . resurrection_admin_cell($labels[1]));
 	output_notl("%s", (string)$row['category']);
 	rawoutput("</td>" . resurrection_admin_cell($labels[2], 'rz-cell-wrap'));

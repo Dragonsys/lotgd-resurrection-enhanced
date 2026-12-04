@@ -46,6 +46,7 @@ EXCEPTIONS = {
     'runmodule.php': (1, GROUP_TWO + ': an unknown module, refused before the module page loads'),
     'scripts/install.php': (1, GROUP_TWO + ': a command, 404 to the web'),
     'scripts/upgrade.php': (1, GROUP_TWO + ': a command, 404 to the web'),
+    'local/update-check-off.php': (1, GROUP_TWO + ': local play\'s command (maintenance task 18), 404 to the web'),
     # Group three.
     'badword.php': (1, GROUP_THREE),
     'companions.php': (2, GROUP_THREE),

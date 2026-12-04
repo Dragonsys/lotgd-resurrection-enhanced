@@ -1277,13 +1277,14 @@ final class UpgradeTest extends TestCase
         }
         self::assertSame($original, resurrection_database_snapshot());
         // The step writes its values out, reads none from shared code, and touches only the settings table's one row;
-        // the fresh install stores 0 (the defaults list it twice, as 1.1.2's did).
+        // the fresh install stores 0 (the defaults listed it twice, as 1.1.2's did, until maintenance task 18 removed the
+        // second; InstallerDefaultsTest checks that each default is named once).
         $source = (string)file_get_contents($real . '/0009-instantexp-stored-as-shown.php');
         foreach (['resurrection_', 'require', 'include', 'getsetting', 'savesetting', 'INSERT', 'DELETE', 'REPLACE', 'ALTER', 'DROP'] as $shared) self::assertStringNotContainsString($shared, $source);
         self::assertSame(1, substr_count($source, "db_prefix('settings')"));
         self::assertStringContainsString(" SET value='0' WHERE setting='instantexp' AND LENGTH(value)=0\"", $source);
         $defaults = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/installer/installer_default_settings.php');
-        self::assertSame(2, substr_count($defaults, "\t\"instantexp\"=>0,\n"));
+        self::assertSame(1, substr_count($defaults, "\t\"instantexp\"=>0,\n"));
         self::assertStringNotContainsString('"instantexp"=>false', $defaults);
     }
 

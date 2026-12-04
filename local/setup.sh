@@ -19,6 +19,9 @@ if [ ! -e "$CONFIG" ]; then
     export DB_HOST DB_USER DB_PASS DB_NAME
     unset MARIADB_PASSWORD
     php scripts/install.php --write-config "$CONFIG"
+    # Maintenance task 18: a new local game starts with the daily update check off. The scheduler has no route out
+    # (compose.yaml's internal network), so the check could only fail; Game Settings can turn it on.
+    php /usr/local/lib/resurrection-local/update-check-off.php "$CONFIG" || true
     exit 3
 fi
 unset MARIADB_PASSWORD RESURRECTION_ADMIN_PASSWORD

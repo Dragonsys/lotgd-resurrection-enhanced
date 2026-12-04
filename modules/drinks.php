@@ -35,7 +35,7 @@ function drinks_getmoduleinfo(){
 		),
 		"prefs"=>array(
 			"Drink Module User Preferences,title",
-			"drunkeness"=>"Drunkeness,range,0,100,1|0",
+			"drunkeness"=>"Drunkenness,range,0,100,1|0",
 			"harddrinks"=>"How many hard drinks has the user bought today?,int|0",
 			"canedit"=>"Has access to the drinks editor,bool|0",
 			"noslur"=>"Don't slur speach when drunk,bool|0",

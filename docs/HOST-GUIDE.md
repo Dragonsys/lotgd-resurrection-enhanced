@@ -18,9 +18,12 @@ on, and account mail turns on only after the game has proved its mail arrives (s
 administrator resets passwords in Accounts (in the staff navigation, under Players).
 
 **Public hosting is yours to decide.** Resurrection is a showcase project, released at `1.0.0`, with `1.1.0` to
-follow. The project's public hosting gates that the code does not meet belong to whoever runs a public server: abuse
-controls beyond the game's own limits (section 6), production TLS, proxy and session settings, keeping internal files private, isolation and least privilege,
-tested backups and restores, monitoring, and an independent review. They are listed in `ROADMAP.md`, "Public hosting".
+follow. It is not certified for public game hosting, and it has had no independent security review. Two lists say what
+stands between a server and a public game: the project's gates, which its code and documents must meet, each marked met
+or open with its evidence (`docs/SECURITY-STATUS.md`, "Public hosting: the project's gates"), and the host checklist,
+which you complete on your own server ([section 14](#14-the-host-checklist)). What the game keeps about its players is
+in [section 15](#15-personal-data-the-game-keeps), and what each staff page opens and records in
+[section 16](#16-what-staff-find-where).
 
 ## 1. What you need
 
@@ -34,11 +37,14 @@ tested backups and restores, monitoring, and an independent review. They are lis
   `ERROR_FOR_DIVISION_BY_ZERO` and `NO_ENGINE_SUBSTITUTION` for its own connection and keeps the server's other modes.
   Do not weaken the server's SQL mode for it.
 - **An empty database** with its own user, allowed only on that database. Create it with the `utf8mb4` character set
-  (most panels do by default). Note the database server, database name, user and password.
+  (most panels do by default). Note the database server, database name, user and password. The privileges the user
+  needs are in [section 14](#14-the-host-checklist), "Isolation and least privilege"; a panel's "all privileges" on
+  the one database covers them.
 - **HTTPS** for the site, with a real certificate (most panels give a free one). `setup.php` refuses plain HTTP, and
   the game marks its session cookie and its form cookie Secure only when PHP sees `HTTPS` set to `on`. Apache's
   mod_ssl and the sample nginx rules set it. Behind a proxy that ends TLS, set it in the site's server configuration;
-  never set it from a header a visitor can send.
+  never set it from a header a visitor can send. Once HTTPS works, have the server send the Strict-Transport-Security
+  header (section 14, "TLS and the proxy"; the sample rules carry it).
 - **A way to run maintenance**: a scheduler that runs a PHP command (best), or one that can fetch an address
   ("Daily maintenance", below).
 - **PHP settings** (in `php.ini`, or your panel's PHP settings page):
@@ -530,7 +536,8 @@ Make these checks once the game is installed, and after every upgrade:
 2. Open a refused path, for example `https://your-site/lib/` or `https://your-site/composer.json`: 404 or 403.
 3. Look at the headers of the home page (your browser's developer tools, Network): `Content-Security-Policy`,
    `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` are there. With `csp_mode` at `report-only` the
-   first is `Content-Security-Policy-Report-Only`.
+   first is `Content-Security-Policy-Report-Only`. The game sends these itself. Strict-Transport-Security comes from
+   your server, once you have added it (section 14).
 4. The day after: the Web maintenance page shows a maintenance run in its status line (section 7), and the setup
    checklist at the top of Settings says "Passing" for "Daily maintenance ran recently". Staff home shows the same at
    a glance: its health tiles (daily maintenance, account mail, the update check and sign-ups) each give their state
@@ -890,6 +897,178 @@ site's PHP-FPM pool. Turn garbage collection on in the pool file, or delete the 
 `session.gc_maxlifetime` on a schedule, as section 1 shows. With `session.gc_maxlifetime` at or above the game's
 `LOGINTIMEOUT`, no file that old holds a player the game would not sign out anyway.
 
+## 14. The host checklist
+
+Resurrection is not certified for public game hosting, and it has had no independent security review. What stands
+between a server and a public game is in two lists. The project's gates are what its code and documents must meet,
+each marked met or open with its evidence: `docs/SECURITY-STATUS.md`, "Public hosting: the project's gates". This
+checklist is the other list: what you complete on your own server, because only you can. The project can describe each
+item; it cannot do it or check it for you. Work through it before you open the game to the public, and again after you
+move the game or change the server.
+
+- [ ] **TLS and the proxy.** The game answers only over HTTPS with a real certificate; plain HTTP moves to HTTPS
+  (except certificate renewals); PHP sees `HTTPS` as `on` (section 1). Once HTTPS works, send the
+  Strict-Transport-Security header on every HTTPS answer, so a browser that has seen the site never tries plain HTTP
+  for it again. The game does not send it, because only the web server knows that the site is HTTPS for good. The
+  sample rules carry it, in these lines:
+
+  ```nginx
+  add_header Strict-Transport-Security "max-age=31536000" always;
+  ```
+
+  ```apache
+  <IfModule mod_headers.c>
+      Header always set Strict-Transport-Security "max-age=31536000"
+  </IfModule>
+  ```
+
+  The first goes in the nginx `server` block that listens on 443 (`docs/hosting/nginx.conf`), the second in Apache's
+  `<VirtualHost *:443>` (`docs/hosting/apache.conf`); the `.htaccess` sample (`docs/hosting/htaccess`) sends it only
+  over HTTPS. nginx drops a server's add_header lines inside any location that has an add_header of its own; the
+  sample's locations have none, so if you add one, repeat the line there. `max-age` is in seconds: 31536000 is a year. A browser keeps the rule for that long even if you take the
+  header away, so start with a short value, such as 300, and raise it once HTTPS has worked for a while. Add
+  `includeSubDomains` only if every site under the domain is HTTPS. Behind a proxy or a CDN that ends TLS, send the
+  header from whichever answers the browser, and make the server set the visitor's real address from the proxy's
+  header only for requests that come from the proxy (section 6, "Sign-in limits"). To check: section 8, step 3, shows
+  the header in the browser's developer tools.
+- [ ] **Sessions and cookies.** `session.save_path` is a folder only this site uses, mode 0700, with its cleanup
+  (section 1). The game marks its cookies Secure only while PHP sees `HTTPS` as `on`: in the browser's developer tools
+  (Application, Cookies) the session cookie, `rzform` and `lgi` show Secure and HttpOnly. The game is the only site on
+  its domain: a site that shares the domain could plant a session or form cookie for it.
+- [ ] **Internal files.** The paths section 3 refuses are refused by your server (the sample rules, or your panel's
+  own), and section 8's steps 1 and 2 pass. The configuration file sits outside the docroot where your host allows it
+  (`LOGD_DBCONNECT`, section 4). Only the files section 2's "Upload these" names are on the server.
+- [ ] **Isolation and least privilege.** The game runs as its own user, or its own PHP-FPM pool, that no other site
+  shares. It can write only where it must: its session folder, its PHP error log, and while you install, the folder
+  that gets the configuration file (section 5). Other sites on the server cannot read its files, sessions or logs. The database user can reach only the game's database, with
+  these privileges:
+
+  | What runs | Privileges on the game's database |
+  |---|---|
+  | Play, staff pages and daily maintenance | `SELECT`, `INSERT`, `UPDATE`, `DELETE`; daily maintenance's `OPTIMIZE TABLE` needs only `SELECT` and `INSERT` |
+  | Install (`setup.php` or `scripts/install.php`) | the above, and `CREATE`, `ALTER`, `INDEX`, `DROP` and `LOCK TABLES`: it makes every table, drops a table of the same name left from a failed install, and installs the bundled modules, which add tables and columns and lock the table of the modules' hooks while they register |
+  | Upgrade (`setup.php` or `scripts/upgrade.php`) | the same as install: the upgrade steps add tables, columns and keys |
+  | Modules: install, uninstall and reinstall | the same as install: a module adds its own tables or columns when installed and drops them when uninstalled |
+
+  The game uses one configuration file, so one database user, for all four. Give that user these on the game's
+  database only (`GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, LOCK TABLES ON game_db.* TO
+  ...`, with your names). It needs no privilege on any other database and none of the server-wide ones: not `SUPER`,
+  `FILE`, `PROCESS`, `RELOAD`, `GRANT OPTION`, `CREATE USER`, nor routines, triggers, events or views. If you take
+  `CREATE`, `ALTER`, `INDEX`, `DROP` and `LOCK TABLES` away after the install, the game plays, but the Modules page
+  cannot install, reinstall or uninstall a module, and an upgrade fails until you give them back for it.
+- [ ] **Backup with a tested restore.** A backup of the database and the configuration file on a schedule, kept
+  private and away from the server, and one restore done into an empty database and played, before you need it
+  (section 10).
+- [ ] **Monitoring.** Something that tells you when the site is down; a look at the PHP error log (section 12), the
+  disk and the session folder's size; and Staff home's health tiles, which say in words when daily maintenance is late
+  or has failed, when account mail is held back and when a newer release is out. The project ships no monitoring.
+- [ ] **Daily maintenance.** A scheduler runs `cron.php` every 15 minutes, or fetches the web maintenance address
+  (section 7), and the status line says it ran.
+- [ ] **Abuse control: your part.** The game limits sign-ins, sign-ups, comments and player mail itself (section 6,
+  "Sign-in limits" and "Sign-up, comment and mail limits"). Every one of those limits counts the address PHP sees
+  (`REMOTE_ADDR`). Behind a proxy or a CDN, make the server set the visitor's real address from the proxy's header,
+  only for requests that come from the proxy (section 6 names the nginx and Apache modules), or every visitor shares
+  one address's limits. Anything beyond the game's limits, such as a CAPTCHA, limits at the web server or a firewall,
+  is yours.
+- [ ] **Mail.** For a public game: a transport whose mail arrives (SMTP is best, section 11), a real sender address on
+  the site's domain, and account mail turned on, so players can recover their passwords and confirm their addresses.
+- [ ] **Logs.** The web server's access logs and the PHP error log are private (behind the panel login or readable
+  only by you) and rotated. An access log holds the one-use links from account mail while they work (section 11).
+- [ ] **Staff.** Each staff flag granted on purpose, to someone who uses it (section 16); the login banner, the
+  Message of the day and the sender address set; someone reads petitions.
+- [ ] **What runs.** Only the 24 bundled modules; Content Security Policy at Enforce (`csp_mode`, section 6); the
+  1.1.2 data cache off.
+- [ ] **The license.** The credits stay on every page, the source code address (`sourceurl`) points at the source
+  your server runs, and you have read `LICENSE.txt` and `NOTICE` (section 6, "Source code address" and "The credits").
+
+## 15. Personal data the game keeps
+
+What the game stores about the people who play it, where, for how long, and what removes it. It is a list of facts
+about the software, for you and for anyone who advises you; it is not legal advice, and what the law asks of you
+depends on where you and your players are. The game asks for no age and stores none (a character's age is in game
+days), shows no privacy notice and has no export of a player's data.
+
+| What | Where it is stored | How long it is kept | What removes it |
+|---|---|---|---|
+| Sign-in name, character name, password (bcrypt hash only), email address and whether it is verified, sign-up date, last time on, the bio, the character's sex (a game choice), who referred the player, contributor points, preferences | `accounts` | until the character is deleted or expires: after 45 days without signing in, 10 for a character still at level 1, 1 for an account never signed in to (Settings, Sign-ups and accounts: `expireoldacct`, `expirenewacct`, `expiretrashacct`); an account with the flag "The account never expires" stays | deleting the character; character expiration |
+| The last network address the account came from (`lastip`, each request) and its browser ID (`uniqueid`, the `lgi` cookie's value) | `accounts` | as the account | as the account |
+| The last page the player saw, as the game drew it | `accounts_output` | as the account | as the account |
+| Comments, with author and time | `commentary` | 180 days (`expirecontent`) | daily maintenance; deleting the character deletes its comments |
+| Comments staff deleted, kept so staff can see and restore them, with the author's name and sign-in name | `moderatedcomments` | 180 days (`expirecontent`) | daily maintenance; restoring the comment; deleting the character replaces the author with "Deleted character" |
+| Player mail, sent and received | `mail` | 14 days (`oldmail`) | daily maintenance; deleting the character deletes what it sent and received |
+| Petitions: the text, the name and email typed into the form, the account, the network address, the page the player was on, and the staff's discussion | `petitions`, and `commentary` for the discussion | an open petition until staff close it; a closed one 7 days | daily maintenance (closed for 7 days); deleting the character deletes the petitions it filed |
+| The debug log: a player's gold, gems, gear, staff edits to the account and bans entered | `debuglog` | a tenth of `expirecontent`: 18 days by default | daily maintenance; deleting the character deletes its own lines |
+| The game log: settings changes, maintenance, the sign-in names of characters that expired | `gamelog` | one month | daily maintenance |
+| Failed and throttled sign-ins: the network address (an IPv6 address as its /64) and a hash of the name typed; `setup.php`'s failures with the address | `faillog` | 30 days | daily maintenance |
+| Account mail events: the account, the network address (IPv6 as its /64) and a hash of the email address | `account_mail_log` | 30 days | daily maintenance; deleting the character deletes its rows older than a day and unlinks the last day's |
+| Account mail links: a hash of each link's token, with the address it was sent to | `account_tokens` | 7 days after it is used or expires | daily maintenance; deleting the character |
+| Referring sites: the address a visitor came from, its site, the page, and the network address of the last visitor from it | `referers` | until not seen for a month, or for `expirecontent` days when that is shorter | daily maintenance; Rebuild Sites keeps the rows |
+| Daily News lines that name players | `news` | `expirecontent` days (180) | daily maintenance; deleting the character deletes its own lines |
+| Bans: a network address prefix or a browser ID, the reason, the end date and who entered it | `bans` | until the ban ends; a permanent ban until staff lift it | daily maintenance (ended bans); Lift ban |
+| Poll votes | `pollresults` | until the poll or the character is deleted | deleting the character; deleting the poll |
+| The modules' data about a player (a module's own preferences) | `module_userprefs` | as the account | deleting the character; daily maintenance deletes the preferences of modules no longer installed |
+| The browser ID cookie (`lgi`), set for every visitor, signed in or not | the visitor's browser, and `accounts` and `bans` | 365 days in the browser | the visitor |
+| The session cookie and the form cookie (`rzform`, 2 hours, for a visitor's forms before signing in); `setup.php`'s own session (`rzsetup`) while you install | the visitor's browser; a session file on your server for a signed-in player (section 1) | the session: until sign-out or time-out, and the file until the session folder's cleanup | sign-out; the session folder's cleanup |
+
+The cleanups of comments, deleted comments, the debug log and the game log run only while `expirecontent` is above 0;
+at 0 those are kept until someone deletes them. Daily maintenance must run for any of these cleanups (section 7).
+
+**Deleting a player's data.** The game removes a player's data by deleting the character: the player does it in
+Preferences while **Players may delete their own character** (`selfdelete`) is on (off after the install), or staff
+do it in Accounts (Del, with the Accounts flag). What that deletes, what it keeps without the player and what it keeps
+as it is, is section 7, "What deleting a character removes". The rest goes at the times above. There is no tool that
+removes a person's data while keeping the character.
+
+**Outside the database.** Your server holds more: the session files, the web server's access logs (with network
+addresses, the pages opened and the account mail links), the PHP error log, backups, and the 1.1.2 data cache files
+if you turned that cache on. How long these are kept, and who can read them, is yours to set.
+
+## 16. What staff find where
+
+Every staff page is in the staff navigation, under one of four headings, and each opens only for an account whose
+flags allow it. You grant flags in Accounts: open the account, then its Superuser Flags tab, where each flag is named
+by what it opens (below, as the tab names them). Only a megauser can grant every flag. Grant each to someone who will
+use it: a flag opens everything its line names.
+
+**Staff home** (`superuser.php`) opens for any flag on the tab but three, which give no staff page: "Debug output at
+the foot of every page", "A New Day link in the village and the Shades and the news" and "The account never expires". It shows what needs attention, each part only to staff whose
+flags open its page: the health tiles (the Settings flag), what waits for staff (petitions, bans ending this week,
+today's comments) and the game log's last ten lines. Its This page has **Staff chat**, the staff's own comment section.
+**Back to the game** returns to the village.
+
+| Heading | Page | The flag that opens it (as the Superuser Flags tab names it) | What it records |
+|---|---|---|---|
+| Players | Accounts (`user.php`) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | A debug log line for each change to an account: a new password, the flags, the name and every other field. Deleting an account: a Daily News line and a debug log line |
+| Players | Bans (`user.php?op=removeban`) | the same | Entering a ban: a debug log line with the address or ID, the end and the reason. Lifting a ban: nothing |
+| Players | Petitions (`viewpetition.php`) | Petitions | The petition's status and the staff's discussion are kept with it; a status change writes no log line |
+| Players | Moderation (`moderate.php`) | Moderation and bios and nasty words; delete any comment | Each deleted comment is kept, with who deleted it and when, for 180 days; clan halls need "Moderate the clan halls' comments" as well |
+| Players | Contributor points (`donators.php`) | Contributor points | A debug log line for each grant, with its reason |
+| Players | Bios (`bios.php`) | Moderation and bios and nasty words; delete any comment | Nothing |
+| Players | Message of the day (`motd.php`) | Message of the day | The item itself, with its author and date |
+| World | Creatures, Masters, Taunts | Creatures and masters and taunts | Nothing |
+| World | Weapons, Armor | Weapons and armor | Nothing |
+| World | Mounts, Companions | Mounts and companions | Nothing; a module's settings for a mount or companion: a game log line |
+| World | Titles (`titleedit.php`) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | Nothing |
+| World | Nasty words (`badword.php`) | Moderation and bios and nasty words; delete any comment | Nothing |
+| World | Module editors (the bounty and drink editors) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | Nothing |
+| Game | Settings (`configuration.php`) and each module's settings | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for each setting changed, old value to new |
+| Game | Modules (`modules.php`) | Modules | Nothing; the page says what each operation did |
+| Game | Web maintenance | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for turning it on or off and for a new address |
+| Game | Account mail | the same | A game log line for turning it on or off, for each test mail and its confirmation, and for the staff recovery choice |
+| Game | Untranslated texts (`untranslated.php`) | Translation tool and untranslated texts (T links while turned on) | Each translation keeps its author |
+| Records | Game log (`gamelog.php`), Stats (`stats.php`), Referring sites (`referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |
+| Records | Moderation audit (`moderate.php?op=audit`) | Moderation audit: see and restore deleted comments | Restoring a comment takes it out of the audit |
+
+Two flags reach further than a page. "Megauser: may set and clear every flag here and always has Accounts; runs the
+web upgrade; sees the update notice and fight scripts" is for the server's owner. "Creatures' fight scripts (the A.I.
+field in the creature editor)" lets its holder write the scripts creatures run in fights. "Developer tools in play:
+force an event; abort a fight; god mode and restart in the dragon fight" and "A New Day link in the village and the
+Shades and the news" change play for that account, so a game open to the public gives them to nobody who plays.
+
+The debug log keeps 18 days and the game log a month by default (section 15), so the record of what staff did is
+short: keep your own notes of what matters. A staff member reads the debug log from an account's page in Accounts and
+the game log in Records.
+
 ## Where these facts come from
 
 This guide follows the code of the version it ships with: a task that changes what it describes updates it in the
@@ -901,5 +1080,7 @@ and its decisions), `docs/PHASE6-TASK5A-SERVICES-WEBCRON-20261106.md` (maintenan
 the sample rules and their checks). Section 11's account mail follows `docs/PHASE6-TASK12-ACCOUNT-MAIL-DESIGN-20261112.md`
 (section 11) and the tasks that built it: `docs/PHASE6-TASK13A-20261112.md`, `docs/PHASE6-TASK13B-20261112.md` and
 `docs/PHASE6-TASK13C-20261113.md`. The later changes are in the Phase 6 task records that made them, from task 16 on,
-and in the maintenance task records after `1.0.0` (`docs/README.md` lists every record). Local play and
-development are in `docs/MODERN-INSTALLATION.md`.
+and in the maintenance task records after `1.0.0` (`docs/README.md` lists every record). Sections 14 to 16 follow
+the public hosting gap list (`docs/PUBLIC-HOSTING-GAP-LIST-20261130.md`, rows D1 to D10 and O1 to O13) and
+`docs/MAINT18-20261204.md`, which checked each fact against the code. Local play and development are in
+`docs/MODERN-INSTALLATION.md`.

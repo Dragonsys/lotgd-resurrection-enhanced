@@ -6,10 +6,13 @@ network, the install goes only through `scripts/install.php` (and an existing ga
 the generated credentials live in ignored files that are created owner-only, and the wipe removes the data volumes.
 """
 import importlib.util
+import json
+import os
 from pathlib import Path
 import re
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -18,6 +21,9 @@ LOCAL = ROOT / 'local'
 COMPOSE = LOCAL / 'compose.yaml'
 SETUP = LOCAL / 'setup.sh'
 WRAPPER = ROOT / 'scripts' / 'local-play.py'
+UPDATE_CHECK_OFF = LOCAL / 'update-check-off.php'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from php_runtime import supported_php  # noqa: E402
 
 
 def load_wrapper():
@@ -194,6 +200,59 @@ class LocalPlayTests(unittest.TestCase):
         self.assertEqual(['down', '--remove-orphans'], wrapper.STOP)
         self.assertRegex(self.compose, r'(?m)^  database:\s*$')
         self.assertIn('db:/var/lib/mysql', self.compose)
+
+    def test_a_new_local_game_starts_with_the_update_check_off(self):
+        """Maintenance task 18: the scheduler has no route out (the internal network), so a new local game starts with the
+        daily update check off: setup.sh runs local/update-check-off.php right after the install, in the new-game branch
+        only (an existing game is never changed), and the image carries the script beside setup.sh."""
+        new_game = self.setup[self.setup.index('if [ ! -e "$CONFIG" ]; then'):self.setup.index('\nfi\n')]
+        self.assertRegex(new_game, r'php scripts/install\.php --write-config "\$CONFIG"\n(?:\s*#[^\n]*\n)*'
+                                   r'\s*php /usr/local/lib/resurrection-local/update-check-off\.php "\$CONFIG" \|\| true\n\s*exit 3')
+        self.assertEqual(1, self.setup.count('update-check-off.php'))
+        self.assertIn('COPY local/setup.sh local/cron.sh local/update-check-off.php /usr/local/lib/resurrection-local/', (LOCAL / 'Dockerfile').read_text())
+        script = UPDATE_CHECK_OFF.read_text()
+        self.assertIn("savesetting('update_check', '0');", script)
+        self.assertIn("if (PHP_SAPI !== 'cli') { http_response_code(404);", script)
+        self.assertIn('LOCAL USE ONLY', script)
+        # The local-play docs say so, and that Settings can turn it on again.
+        play = ' '.join((ROOT / 'docs' / 'MODERN-INSTALLATION.md').read_text().split())
+        self.assertIn('Last, it turns the daily update check off for this game (`local/update-check-off.php`', play)
+        self.assertIn('can turn it on again', play)
+
+    def test_the_update_check_step_turns_the_check_off_in_the_game_database(self):
+        """Maintenance task 18: local/update-check-off.php, run as setup.sh runs it (from the game's folder, with the
+        configuration file the install wrote), stores the update check off in the game's settings, the row Game Settings
+        writes; it prints no configuration value."""
+        host = os.environ.get('RESURRECTION_TEST_DB_HOST')
+        if not host:
+            self.skipTest('Requires the disposable installed CI database')
+        if os.environ.get('RESURRECTION_TEST_DB_NAME') != 'resurrection_test':
+            raise RuntimeError('Refusing non-test database')
+        php = supported_php()
+        user, password = os.environ['RESURRECTION_TEST_DB_USER'], os.environ['RESURRECTION_TEST_DB_PASSWORD']
+        query = ("$h=explode(':',getenv('H'));$p=new PDO('mysql:host='.$h[0].';port='.($h[1]??'3306').';dbname=resurrection_test',getenv('U'),getenv('P'));"
+                 "if(getenv('V')!==''){$p->prepare(\"INSERT INTO settings (setting,value) VALUES ('update_check',?) ON DUPLICATE KEY UPDATE value=?\")->execute([getenv('V'),getenv('V')]);}"
+                 "echo json_encode($p->query(\"SELECT value FROM settings WHERE setting='update_check'\")->fetchAll(PDO::FETCH_COLUMN));")
+        def setting(value=''):
+            result = subprocess.run([php, '-r', query], capture_output=True, text=True, check=True, timeout=60,
+                                    env=dict(os.environ, H=host, U=user, P=password, V=value))
+            return json.loads(result.stdout)
+        found = setting()
+        try:
+            self.assertEqual(['1'], setting('1'))
+            with tempfile.TemporaryDirectory() as temp:
+                config = Path(temp) / 'dbconnect.php'
+                config.write_text("<?php\n$DB_HOST = " + json.dumps(host) + ";\n$DB_USER = " + json.dumps(user) + ";\n$DB_PASS = " + json.dumps(password)
+                                  + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
+                result = subprocess.run([php, str(UPDATE_CHECK_OFF), str(config)], cwd=ROOT, capture_output=True, text=True, timeout=60)
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            self.assertEqual('The daily update check is off for this local game. An administrator can turn it on in Game Settings.\n', result.stdout)
+            self.assertEqual('', result.stderr)
+            self.assertNotIn(password, result.stdout + result.stderr)
+            self.assertEqual(['0'], setting())
+        finally:
+            if found:
+                setting(found[0])
 
     def test_labelled_local_use_only(self):
         for text in (self.compose, self.wrapper):

@@ -13,7 +13,41 @@ and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Be
 2026-12-01), SMTP mail is tested against a real mail service, and the update check's daily result is seen on a server.
 The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12); SMTP remains.
 
+The second test build, `1.1.0-rc.2`, was made from this page in maintenance task 18 (2026-12-04), with maintenance
+tasks 10 to 18, the admin area overhaul among them: its notes are `docs/RELEASE-NOTES-1.1.0-rc.2.md`. It is cut on
+Jim's go, for his server test and the SMTP test before `1.1.0`.
+
 ## What changed since 1.0.0
+
+### Bulk module actions ask first, referring sites over https, and the host's lists (maintenance task 18)
+
+- **The Modules list's bulk Deactivate and Uninstall ask first,** on a page from the server, as each row's buttons do
+  since maintenance task 17: the page names every module chosen and, for Uninstall, what each loses for good, with
+  counts. Nothing changes until its button is pressed, and with JavaScript off it still asks (it asked only in the
+  browser, which a page with scripts off skips). The answer carries one new hidden form field, `confirmed`; every
+  address, action, other field and token is as before.
+- **Referring sites records visitors who come from an `https://` page,** as it recorded those from `http://` pages: 1.1.2
+  recorded only `http://`, so on today's web the list stayed nearly empty. Both are grouped by their site, and Rebuild
+  Sites reads both. A link from the game's own site is still not recorded. What a browser sends from another site is
+  usually only that site's address, not the page (Known issues).
+- **Stats' choices are named in plain words:** Totals and averages, Top referring players (the players who referred
+  others) and Last sign-ins by day, in place of "Totals & Averages", "Top Referers" and "Logon Graph". The addresses are
+  the same.
+- **The game log gives each entry's age in words,** as Referring sites does: "(3 hours 5 minutes ago)", in place of
+  "(3h5m)".
+- **The drinks module's preference says "Drunkenness"** (it said "Drunkeness"), as the Drink Editor does since
+  maintenance task 17. The stored key is unchanged.
+- **The fresh install's default settings name `instantexp` once.** 1.1.2's list named it twice, both `0`, so the
+  install stored the same row either way; nothing it stores changes.
+- **Local play starts with the update check off** (`docs/MODERN-INSTALLATION.md`, "Play locally"): its scheduler has no
+  route out, so the daily check could only fail. Settings can turn it on.
+- **For hosts, the host guide holds the host checklist** (section 14): what each host completes on their own server
+  before a public game, with the Strict-Transport-Security header, which the three sample rule files now send, and the
+  database privileges that install, upgrade and play need. Section 15 lists the personal data the game keeps, where,
+  for how long and what removes it; section 16 says which flag opens each staff page and what each records. The
+  project's own gates are in `docs/SECURITY-STATUS.md` (Status, below).
+- **What stays the same:** every address, action, form field and token but the one above, and who may open each page.
+  Nothing in the database changes, and no upgrade step runs.
 
 ### Modules, the game log, stats, referring sites and the translator (maintenance task 17)
 
@@ -378,6 +412,11 @@ The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12);
   `defaultsuperuser`), stores `charset` as `UTF-8`, and sets the languages players can choose to English alone only
   where the list is still 1.1.2's six-language default, exactly; a list you wrote is kept. The sixth stores `instantexp`
   as `0` where it is stored empty, and changes no other value. A fresh install makes its own.
+- **The host checklist** is the host guide's section 14 (maintenance task 18): TLS and the proxy, with
+  Strict-Transport-Security, sessions and cookies, internal files, isolation and the database privileges, backup with
+  a tested restore, monitoring, daily maintenance, your part of abuse control, mail, logs, staff, what runs, and the
+  license. The sample rules in `hosting/` send Strict-Transport-Security; if you copied an earlier sample, add its line
+  (the host guide shows it). Section 15 is the list of the personal data the game keeps.
 - **What deleting a character removes** is in the host guide, section 7: what is deleted, what is kept without the
   player, and what is kept as it is. Copies outside the database (backups, the web server's logs, the session folder)
   are yours to handle.
@@ -464,8 +503,23 @@ New in this release:
 In the staff pages, found by the admin area survey (maintenance task 8a, `docs/MAINT8A-20261201.md`), each placed in a
 step of the admin area overhaul:
 
-- **Deactivating a module asks for no confirmation.** Its own step (maintenance task 15 made lifting a ban and
-  closing a petition ask first, and task 16 deleting a drink).
+- **Some staff actions ask first only in the browser:** lifting a ban, closing a petition, allowing a sign-in without
+  confirmation, and every Delete on the staff lists ask in a dialog the browser shows; with JavaScript off they act
+  without asking. Modules' Deactivate and Uninstall (tasks 17 and 18), the dangerous settings, the title reset and
+  Rebuild Sites ask on a page from the server.
+- **Referring sites holds what browsers send.** A browser following a link from another site usually sends only that
+  site's address (`https://example.org/`), not the page, so the list shows sites, each with its home address. A site
+  that sends no referrer at all is not recorded.
 - **The Dwarf race module's companion, the Grizzly Bear, is stored at the module's village, Qexelcrag,** as 1.1.2's
   module stored it, and without the Cities module that is no place, so no camp offers it. Since maintenance task 16 the
   companion editor says it is available nowhere; choose a place there to offer it. No row is changed for you.
+
+## Status
+
+- **Not released yet.** `1.1.0` is the release after `1.0.0`; its test builds are pre-releases, and the latest release
+  stays `1.0.0` until `1.1.0` is cut.
+- **No independent security review** has been done.
+- **Not certified for public game hosting.** `project.json` keeps `public_game_hosting_approved` at `false`. What
+  stands between a server and a public game is in two lists: the project's gates, met or open with their evidence
+  (`docs/SECURITY-STATUS.md`, "Public hosting: the project's gates"), and the host checklist that each host completes
+  on their own server (the host guide, section 14).

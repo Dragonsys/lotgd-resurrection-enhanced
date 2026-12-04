@@ -43,6 +43,16 @@ function resurrection_readable_duration(float $seconds): string {
 	return implode(' ', array_filter($parts, static fn (string $p): bool => $p !== ''));
 }
 
+/**
+ * How long ago something happened, in the same words as a duration, with "ago" ("2 days 7 hours ago"); under a second
+ * "just now". Referring sites (since maintenance task 17) and the Game log (since maintenance task 18; 1.1.2 printed
+ * reltime()'s "1d6h") both read ages this way. A time in the future (a clock set back) reads as just now.
+ */
+function resurrection_readable_age(float $seconds): string {
+	if ($seconds < 1) return 'just now';
+	return resurrection_readable_duration(floor($seconds)) . ' ago';
+}
+
 /** A size in bytes in words: "512 bytes", "6.4 KB", "6.1 MB", "1.2 GB" (1 KB = 1,024 bytes). */
 function resurrection_readable_size(float $bytes): string {
 	if ($bytes < 1024) return number_format($bytes) . ' byte' . ((int)$bytes === 1 ? '' : 's');

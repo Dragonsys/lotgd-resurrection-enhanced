@@ -9046,9 +9046,16 @@ function MODULE_dohook($hook,$args) {
                         fields=form(f'modules.php?cat={cat}',mass);q("UPDATE modules SET active=1-active WHERE modulename='fairy'")
                         self.assertEqual(409,request(mass,[*fields.items(),('deactivate','Deactivate'),('module[]','crazyaudrey')])[0])
                         q("UPDATE modules SET active=1-active WHERE modulename='fairy'");self.assertEqual('1',row()['active'])
-                        fields=form(f'modules.php?cat={cat}',mass);body=act('deactivate',mass,[*fields.items(),('deactivate','Deactivate'),('module[]','crazyaudrey')])
-                        self.assertIn('Performing deactivate on crazyaudrey',text(body));self.assertEqual('0',row()['active']);self.assertFalse(village_shows())
+                        # Maintenance task 18: the list's Deactivate asks first, on a page from the server, and changes nothing
+                        # until its question is answered; the answer is one use.
+                        fields=form(f'modules.php?cat={cat}',mass);status,body=request(mass,[*fields.items(),('deactivate','Deactivate'),('module[]','crazyaudrey')])
+                        self.assertEqual(200,status,body[:3000]);self.assertIn('Deactivate this module?',text(body));self.assertNotIn('Performing deactivate',text(body))
+                        self.assertEqual('1',row()['active']);self.assertTrue(village_shows())
                         self.assertEqual(409,request(mass,[*fields.items(),('deactivate','Deactivate'),('module[]','crazyaudrey')])[0])
+                        answer=self._user_editor_form(body,mass);self.assertEqual(['action_token','confirmed','csrf_token','module[]'],sorted(n for n,_ in answer))
+                        body=act('deactivate',mass,[*answer,('deactivate','Deactivate')])
+                        self.assertIn('Performing deactivate on crazyaudrey',text(body));self.assertEqual('0',row()['active']);self.assertFalse(village_shows())
+                        self.assertEqual(409,request(mass,[*answer,('deactivate','Deactivate')])[0])
                         fields=form(f'modules.php?cat={cat}',mass);act('activate',mass,[*fields.items(),('activate','Activate'),('module[]','crazyaudrey')]);self.assertTrue(village_shows())
                         # Reinstall keeps settings and preferences, re-registers the same hooks and leaves the module inactive.
                         fields=form(f'modules.php?cat={cat}',mass);body=act('reinstall',mass,[*fields.items(),('reinstall','Reinstall'),('module[]','crazyaudrey')])

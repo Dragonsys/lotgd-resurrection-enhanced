@@ -29,9 +29,3 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: lib/events.php
-
-		-
-			message: '#^Array has 2 duplicate keys with value ''instantexp'' \("instantexp", "instantexp"\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: lib/installer/installer_default_settings.php

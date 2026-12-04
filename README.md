@@ -105,13 +105,14 @@ server the Internet can reach.
   real server. Download it from the
   [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases). What is in it, how
   to upgrade and the known issues: the [release notes for 1.0.0](docs/RELEASE-NOTES-1.0.0.md).
-- **Version:** `main` is `1.1.0-rc.1`, the first test build of `1.1.0`: a candidate for hosts and players to try on a
-  test server, not the release. It has had no independent security review and is not certified for public game
-  hosting. What it holds: its [release notes](docs/RELEASE-NOTES-1.1.0-rc.1.md). A server should run a release, not
+- **Version:** `main` is `1.1.0-rc.2`, the second test build of `1.1.0`: a candidate for hosts and players to try on
+  a test server, not the release. It has had no independent security review and is not certified for public game
+  hosting. What it holds: its [release notes](docs/RELEASE-NOTES-1.1.0-rc.2.md). A server should run a release, not
   `main`. What `1.1.0` holds so far: its [draft release notes](docs/RELEASE-NOTES-1.1.0.md).
-- **Not certified for public game hosting.** The project's public hosting gates are not all met. Those the code does
-  not meet, such as abuse controls beyond the game's own limits, production TLS, monitoring and an independent review,
-  belong to whoever runs a public server ([security status](docs/SECURITY-STATUS.md)).
+- **Not certified for public game hosting.** Resurrection has had no independent security review. What stands between
+  a server and a public game is in two lists: the project's gates, met or open with their evidence
+  ([security status](docs/SECURITY-STATUS.md#public-hosting-the-projects-gates)), and the host checklist that each
+  host completes on their own server ([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)).
 - **Fixes and named tasks only**, since 1.0.0: bug fixes, then `1.1.0`, which adds only the tasks Jim Lunsford names
   ([roadmap](ROADMAP.md#110)). No new gameplay or art ([CONTRIBUTING.md](CONTRIBUTING.md)).
 

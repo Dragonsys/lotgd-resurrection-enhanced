@@ -385,6 +385,9 @@ pre { max-width: 100%; overflow-x: auto; }
 .rz-module-confirm p { margin: 8px 0; }
 .rz-module-losses { margin: 4px 0 8px; padding-left: 20px; }
 .rz-module-losses li { margin: 4px 0; }
+.rz-module-mass-names { margin: 4px 0 8px; padding-left: 20px; }
+.rz-module-mass-names li { margin: 4px 0; }
+.rz-content .rz-module-mass-item h3 { margin: 12px 0 4px; font-size: 1rem; }
 .rz-module-confirm-form, .rz-module-mass { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0 4px; }
 .rz-content .rz-module-confirm-form .button, .rz-content .rz-module-mass .button { margin: 0; }
 .rz-module-confirm-form a.button { display: inline-flex; align-items: center; }

@@ -70,12 +70,27 @@ if ($op !== '') {
         resurrection_module_lock();
         if ($op === 'mass') {
             // A stale list is a conflict; a box the list did not offer is a bad request. Both before any change.
-            [$op, $modules] = resurrection_module_mass_request($formcat);
+            [$op, $modules, $confirmed] = resurrection_module_mass_request($formcat);
             $shown = resurrection_module_list($formcat);
-            $scope = 'module-mass-' . $formcat;
-            $context = resurrection_module_context('mass', $formcat, $shown);
+            $asks = in_array($op, RESURRECTION_MODULE_MASS_ASKS_FIRST, true) && $modules !== [];
+            if ($asks && $confirmed) {
+                // The answer to the question below: its own one-use intent, bound to the chosen modules as it showed them.
+                [$scope, $context] = resurrection_module_mass_answer_intent($op, $formcat, $modules, $shown);
+            } else {
+                if ($confirmed) throw new InvalidArgumentException('Unexpected field.');
+                $scope = 'module-mass-' . $formcat;
+                $context = resurrection_module_context('mass', $formcat, $shown);
+            }
             resurrection_consume_action($scope, $context);
             resurrection_module_mass_allowed($op, $modules, $shown);
+            if ($asks && !$confirmed) {
+                // Maintenance task 18: the list's Deactivate and Uninstall ask first, on a page from the server, as each
+                // row's do; nothing changes until the question is answered.
+                $label = (string)$_POST[$op];
+                resurrection_module_unlock();
+                rawoutput(resurrection_module_mass_question($op, $formcat, $modules, $shown, $label));
+                page_footer();
+            }
         } else {
             if (array_diff(array_keys($_POST), ['csrf_token', 'action_token']) !== []) throw new InvalidArgumentException('Unexpected field.');
             $state = resurrection_module_state($module);
@@ -225,11 +240,11 @@ if ($view !== 'uninstalled') {
 	if ($view === 'category') {
 		rawoutput("<p class='rz-module-mass'><span>" . $h(translate_inline('With the checked modules:')) . "</span> ");
 		rawoutput("<button type='submit' form='rz-module-mass' name='activate' class='button' value='" . $h(translate_inline("Activate")) . "'>" . $h(translate_inline("Activate")) . "</button>");
-		rawoutput("<button type='submit' form='rz-module-mass' name='deactivate' class='button' value='" . $h(translate_inline("Deactivate")) . "'"
-			. resurrection_confirm_attribute(translate_inline("Deactivate the checked modules? Players stop seeing them at once. Their settings and every player's preferences for them are kept.")) . ">" . $h(translate_inline("Deactivate")) . "</button>");
+		// Maintenance task 18: Deactivate and Uninstall answer with a question from the server (as each row's do), so they
+		// ask first with scripts off too.
+		rawoutput("<button type='submit' form='rz-module-mass' name='deactivate' class='button' value='" . $h(translate_inline("Deactivate")) . "'>" . $h(translate_inline("Deactivate")) . "</button>");
 		rawoutput("<button type='submit' form='rz-module-mass' name='reinstall' class='button' value='" . $h(translate_inline("Reinstall")) . "'>" . $h(translate_inline("Reinstall")) . "</button>");
-		rawoutput("<button type='submit' form='rz-module-mass' name='uninstall' class='button' value='" . $h(translate_inline("Uninstall")) . "'"
-			. resurrection_confirm_attribute(translate_inline("Uninstall the checked modules? This deletes, for good, each one's settings, every player's preferences for it, its preferences on other things and its hooks, and runs its own uninstall step. To keep all of that, deactivate them instead.")) . ">" . $h(translate_inline("Uninstall")) . "</button></p>");
+		rawoutput("<button type='submit' form='rz-module-mass' name='uninstall' class='button' value='" . $h(translate_inline("Uninstall")) . "'>" . $h(translate_inline("Uninstall")) . "</button></p>");
 	} else {
 		rawoutput(resurrection_admin_summary(translate_inline('To act on several modules at once, choose a category above: its list has a box on each row.')));
 	}

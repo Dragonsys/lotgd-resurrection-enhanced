@@ -3,7 +3,8 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 /**
  * 1.1.2's referer tracking, run by common.php on every page.
  *
- * A visit that arrives from an off-site http:// page counts one row per referring URL in `referers`: the URL (`uri`,
+ * A visit that arrives from an off-site http:// or https:// page counts one row per referring URL in `referers` (1.1.2
+ * counted http:// only; maintenance task 18 counts https:// the same way, as most sites send it now): the URL (`uri`,
  * text), the referring host (`site`, varchar(50)), this host and the request path (`dest`, varchar(255)) and the
  * visitor's address (`ip`, varchar(40)). Any visitor chooses the Referer header and the path, so:
  *
@@ -25,20 +26,44 @@ const RESURRECTION_REFERER_IP = 40;
 const RESURRECTION_REFERER_URI_BYTES = 65535;
 
 /**
+ * The scheme a referring URL is tracked for, 'http://' or 'https://' (its first characters, in any case), or null.
+ * Maintenance task 18: 1.1.2 tracked http:// only.
+ */
+function resurrection_referer_scheme(string $uri): ?string {
+    $lower = strtolower(substr($uri, 0, 8));
+    if (str_starts_with($lower, 'https://')) return 'https://';
+    if (str_starts_with($lower, 'http://')) return 'http://';
+    return null;
+}
+
+/**
+ * 1.1.2's site of a referring URL: the text after its scheme up to the first slash (1.1.2 removed every "http://" and
+ * kept the text before the next slash; an https:// URL is read the same way, without "https://"), cut to the
+ * 50-character column. Referer tracking and Rebuild Sites (referers.php) both use it, so they group alike.
+ */
+function resurrection_referer_site(string $uri): string {
+    $site = str_replace(resurrection_referer_scheme($uri) === 'https://' ? 'https://' : 'http://', '', $uri);
+    if (strpos($site, '/')) $site = substr($site, 0, strpos($site, '/'));
+    // 1.1.2's non-strict MySQL cut a longer value to the column; strict SQL would refuse the whole rebuild.
+    return mb_substr($site, 0, RESURRECTION_REFERER_SITE, 'UTF-8');
+}
+
+/**
  * The row 1.1.2 would write for this request, fitted to the columns, or null when the visit is not tracked.
  * @return array{uri: string, site: string, dest: string, ip: string}|null
  */
 function resurrection_referer_row(string $referer, string $serverName, string $serverPort, string $scriptUri, string $requestUri, string $httpHost, string $remoteAddr): ?array {
-    // 1.1.2's own-site test, kept as written (including its `dirname()` of the request URI).
-    $url = 'http://' . $serverName . dirname($scriptUri);
-    $url = substr($url, 0, strlen($url) - 1);
-    $urlport = 'http://' . $serverName . ':' . $serverPort . dirname($scriptUri);
-    $urlport = substr($urlport, 0, strlen($urlport) - 1);
-    if (substr($referer, 0, strlen($url)) == $url || substr($referer, 0, strlen($urlport)) == $urlport ||
-            $referer == '' || strtolower(substr($referer, 0, 7)) != 'http://') {
-        return null;
+    // 1.1.2's own-site test, kept as written (including its `dirname()` of the request URI), for either scheme.
+    $scheme = resurrection_referer_scheme($referer);
+    if ($referer == '' || $scheme === null) return null;
+    foreach (['http://', 'https://'] as $own) {
+        $url = $own . $serverName . dirname($scriptUri);
+        $url = substr($url, 0, strlen($url) - 1);
+        $urlport = $own . $serverName . ':' . $serverPort . dirname($scriptUri);
+        $urlport = substr($urlport, 0, strlen($urlport) - 1);
+        if (substr($referer, 0, strlen($url)) == $url || substr($referer, 0, strlen($urlport)) == $urlport) return null;
     }
-    $site = str_replace('http://', '', $referer);
+    $site = str_replace($scheme, '', $referer);
     if (strpos($site, '/')) $site = substr($site, 0, strpos($site, '/'));
     $host = str_replace(':80', '', $httpHost);
     if ($site == $host) return null;

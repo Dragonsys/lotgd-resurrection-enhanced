@@ -419,6 +419,40 @@ class HostGuideTests(unittest.TestCase):
                       'other visits [section 1](#1-what-you-need) lists', entry)
         self.assertNotIn('file for each visit by a client that keeps no cookies', entry)
 
+    def test_the_host_checklist_sends_hsts_and_names_the_database_privileges(self):
+        """Maintenance task 18 (the gap list's D2 and D10): the host checklist (section 14) says how to send
+        Strict-Transport-Security, with the lines the three sample rule files carry, and names the database privileges
+        that install, upgrade and play need: every statement the shipped code runs that needs more than SELECT, INSERT,
+        UPDATE and DELETE has its privilege on the list, and the code runs none the list leaves out."""
+        checklist = section(self.text, '## 14. The host checklist')
+        for item in ['TLS and the proxy', 'Sessions and cookies', 'Internal files', 'Isolation and least privilege',
+                     'Backup with a tested restore', 'Monitoring', 'Daily maintenance', 'Abuse control: your part']:
+            self.assertIn(f'- [ ] **{item}.**', checklist)
+        self.assertIn('Strict-Transport-Security', checklist)
+        self.assertIn('`REMOTE_ADDR`', checklist)
+        nginx, apache, htaccess = (path.read_text(encoding='utf-8') for path in [NGINX, APACHE, HTACCESS])
+        line = 'add_header Strict-Transport-Security "max-age=31536000" always;'
+        self.assertIn(line, checklist)
+        self.assertIn(line, nginx)
+        self.assertLess(nginx.index('listen 443 ssl;'), nginx.index(line))
+        line = 'Header always set Strict-Transport-Security "max-age=31536000"'
+        self.assertIn(line, checklist)
+        self.assertIn(line, apache)
+        self.assertLess(apache.index('<VirtualHost *:443>'), apache.index(line))
+        self.assertLess(apache.index(line), apache.index('</VirtualHost>', apache.index('<VirtualHost *:443>')))
+        self.assertIn(line + ' "expr=%{HTTPS} == \'on\'"', htaccess)
+        self.assertIn("mod_headers' Header", htaccess)
+        code = re.sub(r'/\*.*?\*/|//[^\n]*|#[^\n]*', '', shipped_code() + '\n'.join(
+            p.read_text(encoding='utf-8') for p in sorted((ROOT / 'upgrades').glob('*.php'))), flags=re.S)
+        for statement, privilege in [('CREATE TABLE', 'CREATE'), ('ALTER TABLE', 'ALTER'), ('DROP TABLE', 'DROP'),
+                                     ('LOCK TABLES', 'LOCK TABLES'), ('ADD KEY', 'INDEX'), ('OPTIMIZE TABLE', 'INSERT')]:
+            self.assertIn(statement, code)
+            self.assertIn(f'`{privilege}`', checklist, statement)
+        for statement in ['CREATE TEMPORARY', 'CREATE VIEW', 'CREATE TRIGGER', 'CREATE PROCEDURE', 'CREATE FUNCTION',
+                          'CREATE EVENT', 'LOAD DATA', 'INTO OUTFILE', 'CREATE USER', 'CREATE DATABASE']:
+            self.assertNotIn(statement, code)
+        self.assertIn('GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, LOCK TABLES ON', ' '.join(checklist.split()))
+
     def test_the_samples_are_not_active(self):
         for path in [NGINX, APACHE, HTACCESS]:
             self.assertIn('A SAMPLE, NOT ACTIVE', path.read_text(encoding='utf-8'), path.name)

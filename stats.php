@@ -22,10 +22,13 @@ $op = httpget("op");
 // page's "Stats Types" links. The landing page is the totals: 1.1.2 offered it twice (the Stats entry and "Totals &
 // Averages", stats.php?op=stats), and op=stats still opens it. Every list is a staff list with a caption and header cells.
 $view = $op === "referers" || $op === "graph" ? $op : "stats";
+// Maintenance task 18: the choices are named as the rest of the game names them, in plain words: the totals as their
+// list's caption says; 1.1.2's "Top Referers", the players who referred others (Refer a Friend), not the Referring sites
+// page; its "Logon Graph", the accounts by the day they last signed in. The addresses are 1.1.2's.
 rawoutput(resurrection_admin_filter(translate_inline("Stats views"), translate_inline("Show"), [
-	[translate_inline("Totals & Averages"), "stats.php", $view === "stats"],
-	[translate_inline("Top Referers"), "stats.php?op=referers", $view === "referers"],
-	[translate_inline("Logon Graph"), "stats.php?op=graph", $view === "graph"],
+	[translate_inline("Totals and averages"), "stats.php", $view === "stats"],
+	[translate_inline("Top referring players"), "stats.php?op=referers", $view === "referers"],
+	[translate_inline("Last sign-ins by day"), "stats.php?op=graph", $view === "graph"],
 ]));
 
 if ($view == "stats"){

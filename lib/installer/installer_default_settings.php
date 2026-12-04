@@ -73,7 +73,6 @@ $default_settings = array(
 	"suicidedk"=>10,
 	"dropmingold"=>0,
 	"forestgemchance"=>25,
-	"instantexp"=>0,
 	"addexp"=>5,
 	"forestexploss"=>10,
 	"disablebonuses"=>1,

@@ -10,7 +10,7 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
  && useradd --system --uid 10001 --gid game --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin game \
  && mkdir -m 0700 /config && chown game:game /config
 COPY local/php.ini /usr/local/etc/php/conf.d/zz-resurrection-local.ini
-COPY local/setup.sh local/cron.sh /usr/local/lib/resurrection-local/
+COPY local/setup.sh local/cron.sh local/update-check-off.php /usr/local/lib/resurrection-local/
 COPY . /srv/game
 # The game reads dbconnect.php in its root. The install writes the real file to /config (a volume, outside the
 # served directory, owner-only), and this link points the game at it. The local/ files are not served.

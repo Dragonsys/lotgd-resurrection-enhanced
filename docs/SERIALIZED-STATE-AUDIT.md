@@ -800,3 +800,17 @@ same numbers at `cf13929` and after the task:
 
 A fight stored before the task has no `creaturemaxhealth` and still passes both schemas. **No site is OPEN.**
 ScalarState limits are unchanged.
+
+## Recount at maintenance task 18, 2026-12-04
+
+Phase 6 task 26 (`8ab8888`, 2026-11-18) added one `ScalarState::read` in `lib/newday_daily.php` without a recount here
+(recorded in `MAINT5-20261201.md`, "Found, not changed"). Recounted with the same token method (PHP's tokenizer over
+tracked PHP outside `tests/`, `scripts/`, `lab/` and `vendor/`, comments excluded; the script is in
+`MAINT18-20261204.md`), which reproduces 83 / 43 / 38 / 44 / 1 just before `8ab8888`, 84 / 43 / 38 / 45 / 1 at
+`8ab8888` and at `4cce385`, and gives at `09a380e` and with maintenance task 18's change alike:
+
+**84 sites / 43 files / 38 serialize writers-checks / 45 ScalarState reads / one centralized unserialize**.
+
+The added read is the new day's read of the player's stored fight (`badguy`) in `lib/newday_daily.php`, through the
+same centralized reader, with its class, size, depth, node, cycle, incomplete-object and canonical-completeness limits unchanged.
+Maintenance tasks 1 to 18 added and removed no other site. **No site is OPEN.**

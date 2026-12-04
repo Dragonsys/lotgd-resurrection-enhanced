@@ -6,7 +6,8 @@
 # To use it: upload it into the game folder (the folder holding index.php) and rename it .htaccess. Then open the
 # game: if every page now answers "500 Internal Server Error", your host does not allow one of the directives below.
 # Delete the .htaccess again (the game works without it) and ask the host which of these it allows:
-#   mod_rewrite's RewriteRule (needs AllowOverride FileInfo), and Require (needs AllowOverride AuthConfig).
+#   mod_rewrite's RewriteRule and mod_headers' Header (both need AllowOverride FileInfo), and Require (needs
+#   AllowOverride AuthConfig).
 #
 # Each block is wrapped, so a module the server lacks skips its block instead of failing. The first block refuses
 # every path on the guide's deny list with a 404; it works in a sub-folder too, because a .htaccess rule sees the
@@ -39,4 +40,12 @@
     <FilesMatch "^(?i:(dbconnect|prefixes|resurrection-setup|resurrection-setup-failures|common|battle)\.php|composer\.(json|lock)|project\.json|phpunit\.xml|phpstan[^/]*\.neon|[^/]*\.md)$">
         Require all denied
     </FilesMatch>
+</IfModule>
+
+# HTTPS only from now on (the guide's section 14): a browser that has seen this header asks for this site over HTTPS
+# only, for max-age seconds (a year here). It is sent only on answers over HTTPS. Start lower (for example 300) until
+# HTTPS has worked for a while: a browser keeps the rule even if HTTPS breaks later. Add includeSubDomains only if every
+# site under the domain is HTTPS.
+<IfModule mod_headers.c>
+    Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
 </IfModule>

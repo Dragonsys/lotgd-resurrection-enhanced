@@ -27,7 +27,13 @@ final class RescanTask3Test extends TestCase
             'own site' => ['http://game.example/village.php', '/home.php', 'game.example', null],
             'own host and port' => ['http://game.example:80/news.php', '/home.php', 'game.example', null],
             'same host' => ['http://other.example/x', '/home.php', 'other.example:80', null],
-            'not http' => ['https://other.example/x', '/home.php', 'game.example', null],
+            // Maintenance task 18: an https:// referer is counted as an http:// one is (1.1.2 counted http:// only); the
+            // game's own pages over https:// and other schemes are still not.
+            'https other site' => ['https://other.example/', '/home.php', 'game.example',
+                ['uri' => 'https://other.example/', 'site' => 'other.example', 'dest' => 'game.example//home.php', 'ip' => '10.0.0.1']],
+            'https own site' => ['https://game.example/village.php', '/home.php', 'game.example', null],
+            'https same host' => ['https://other.example/x', '/home.php', 'other.example', null],
+            'not http' => ['ftp://other.example/x', '/home.php', 'game.example', null],
             'other site' => ['http://other.example/x?q=1', '/home.php', 'game.example',
                 ['uri' => 'http://other.example/x?q=1', 'site' => 'other.example', 'dest' => 'game.example//home.php', 'ip' => '10.0.0.1']],
             'quotes kept' => ["http://o'reilly\\\".example/a'b", '/home.php', 'game.example',
@@ -46,6 +52,18 @@ final class RescanTask3Test extends TestCase
     public function testRefererRowKeeps112RulesAndFitsTheColumns(string $referer, string $request, string $host, ?array $expected): void
     {
         self::assertSame($expected, resurrection_referer_row($referer, 'game.example', '80', '/home.php', $request, $host, '10.0.0.1'));
+    }
+
+    /** Maintenance task 18: Rebuild Sites and tracking read a site the same way, for http:// and https://. */
+    public function testARefererSiteIsReadForBothSchemes(): void
+    {
+        self::assertSame('forum.example', resurrection_referer_site('https://forum.example/'));
+        self::assertSame('forum.example:8443', resurrection_referer_site('https://forum.example:8443/t/1?x=y'));
+        self::assertSame('forum.example', resurrection_referer_site('http://forum.example/t/1'));
+        self::assertSame(substr(str_repeat('a', 70), 0, 50), resurrection_referer_site('https://' . str_repeat('a', 70) . '/x'));
+        self::assertSame('https://', resurrection_referer_scheme('HTTPS://forum.example/'));
+        self::assertSame('http://', resurrection_referer_scheme('http://forum.example/'));
+        self::assertNull(resurrection_referer_scheme('ftp://forum.example/'));
     }
 
     public function testRefererUriIsCutOnACharacterBoundary(): void
