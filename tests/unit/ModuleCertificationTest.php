@@ -503,4 +503,53 @@ final class ModuleCertificationTest extends TestCase
         }
     }
 
+    /**
+     * Maintenance task 22 (docs/MAINT22-20261204.md; task 21's "found, not changed" item 4): a buff text holding a word in
+     * angle brackets, such as a name with <b>, no longer stops the page. calculate_buff_fields(), which page_header()
+     * runs on every page, keeps such a text as written, works out the buff's other fields as before and writes one debug
+     * log line naming the buff, once; the page's end puts the expressions back and the next page works them out again
+     * without a second line. A number field the game cannot read never gets that far: the buff schema refuses it first.
+     * At 8750686 the name's <b> threw "Unsupported game expression." and every page stopped.
+     */
+    public function testABuffTextHoldingAWordInAngleBracketsKeepsItsTextAndTheBuffWorks(): void
+    {
+        $acctid = (int)$GLOBALS['session']['user']['acctid'];
+        $lines = static fn (): array => array_column(db_query("SELECT message FROM debuglog WHERE actor=? AND message LIKE 'Buff mt22%' ORDER BY id", true, [$acctid]), 'message');
+        db_query("DELETE FROM debuglog WHERE actor=? AND message LIKE 'Buff mt22%'", true, [$acctid]);
+        $GLOBALS['session']['user']['defense'] = 10;
+        $GLOBALS['session']['user']['level'] = 5;
+        $expression = '(<defense>?(1+((1+floor(<level>/5))/<defense>)):0)';
+        $GLOBALS['session']['bufflist'] = ['mt22' => ['name' => '`!Holy Shield <b>bold</b>', 'rounds' => 3, 'defmod' => $expression,
+            'roundmsg' => 'The shield <glows>.', 'wearoff' => 'The shield fades.', 'schema' => 'module-test']];
+        try {
+            calculate_buff_fields();
+            $buff = $GLOBALS['session']['bufflist']['mt22'];
+            self::assertSame('`!Holy Shield <b>bold</b>', $buff['name']);
+            self::assertSame('The shield <glows>.', $buff['roundmsg']);
+            self::assertSame('The shield fades.', $buff['wearoff']);
+            self::assertEqualsWithDelta(1.2, $buff['defmod'], 1e-9);
+            self::assertTrue($buff['fields_calculated']);
+            self::assertSame(['Buff mt22 (Holy Shield <b>bold</b>): a text holding a word in angle brackets, kept as written: name, roundmsg.'], $lines());
+            restore_buff_fields();
+            self::assertSame($expression, $GLOBALS['session']['bufflist']['mt22']['defmod']);
+            self::assertArrayNotHasKey('fields_calculated', $GLOBALS['session']['bufflist']['mt22']);
+            calculate_buff_fields();
+            self::assertEqualsWithDelta(1.2, $GLOBALS['session']['bufflist']['mt22']['defmod'], 1e-9);
+            self::assertCount(1, $lines());
+            // A number field holding an expression the game cannot read is refused by the schema, before any field.
+            restore_buff_fields();
+            $GLOBALS['session']['bufflist'] = ['mt22n' => ['name' => 'Odd', 'rounds' => 1, 'atkmod' => '<b>']];
+            try {
+                calculate_buff_fields();
+                self::fail('A number the game cannot read was accepted.');
+            } catch (\DomainException $error) {
+                self::assertSame('Unsupported game expression.', $error->getMessage());
+            }
+        } finally {
+            restore_buff_fields();
+            $GLOBALS['session']['bufflist'] = [];
+            db_query("DELETE FROM debuglog WHERE actor=? AND message LIKE 'Buff mt22%'", true, [$acctid]);
+        }
+    }
+
 }

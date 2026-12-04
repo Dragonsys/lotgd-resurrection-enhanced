@@ -438,12 +438,13 @@ class PhoneTablesTest(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('tap_targets', ROOT / 'tests' / 'browser' / 'tap_targets.py')
         check = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(check)
-        self.assertEqual(['about.php', 'petition.php', 'viewpetition.php'], [page for page, _, _, _ in check.EXEMPT])
+        self.assertEqual(['about.php', 'about.php', 'petition.php', 'viewpetition.php'], [page for page, _, _, _ in check.EXEMPT])
         self.assertTrue(all(len(reason) > 40 for _, _, _, reason in check.EXEMPT))
         self.assertEqual(44, check.TOUCH)
         design = (ROOT / 'docs' / 'UI-DESIGN-SPEC.md').read_text()
         self.assertIn('**Tap targets (Phase 6 task 19, N3 and N8 site-wide).**', design)
-        for page in ('`about.php`: the links inside its 1.1.2 paragraphs', '`petition.php`: "FAQ" in the petition form', '`viewpetition.php`: an address'):
+        for page in ('`about.php`: the links inside its 1.1.2 paragraphs', '`about.php`: the links inside its own sentences since maintenance task 22',
+                     '`petition.php`: "FAQ" in the petition form', '`viewpetition.php`: an address'):
             self.assertIn(page, design, page)
         self.assertIn('`python3 tests/browser/tap_targets.py`', design)
 

@@ -43,11 +43,18 @@ function resurrection_source_link(): string {
 }
 
 /**
+ * The license files a page may link the same way (maintenance task 22: the License page links them at this version's
+ * tag): 1.1.2's LICENSE.txt, the project's NOTICE and the art's license. Each is linked whole, with no section.
+ */
+const RESURRECTION_LICENSE_FILES = ['LICENSE.txt', 'NOTICE', 'assets/LICENSE'];
+
+/**
  * A project document, online at this version's tag (Phase 6 task 16, R2). The documents are not on the server: they
  * ship beside the upload in the release package, never in the docroot, so a page that sends an operator to one links
  * it in the public repository at the tag the running code was cut from (`v` and src/Version.php), or at `main` while
  * the version is a -dev one, which is never tagged (Version::docRef(), Phase 6 task 34). $path is the
- * document's path in the repository (`docs/HOST-GUIDE.md`) and $section an optional heading anchor (`9-upgrade`).
+ * document's path in the repository (`docs/HOST-GUIDE.md`, or one of the license files above, which take no section)
+ * and $section an optional heading anchor (`9-upgrade`).
  * tests/unit/DocLinkTest.php checks that every document linked this way exists and has that heading, and that no
  * shipped text names a document any other way.
  *
@@ -56,7 +63,9 @@ function resurrection_source_link(): string {
  * the update check asks (https://github.com/OWNER/REPO; this project's own unless the configuration file names a fork).
  */
 function resurrection_doc_url(string $path, string $section = '', ?string $version = null, string $repository = RESURRECTION_SOURCE_URL): string {
-    if (preg_match('#\Adocs/[A-Za-z0-9][A-Za-z0-9._-]*\.md\z#', $path) !== 1 || preg_match('#\A[a-z0-9-]*\z#', $section) !== 1) {
+    $license = in_array($path, RESURRECTION_LICENSE_FILES, true);
+    if ((!$license && preg_match('#\Adocs/[A-Za-z0-9][A-Za-z0-9._-]*\.md\z#', $path) !== 1) || preg_match('#\A[a-z0-9-]*\z#', $section) !== 1
+        || ($license && $section !== '')) {
         throw new InvalidArgumentException('Not a project document.');
     }
     require_once __DIR__ . '/../src/Version.php';

@@ -134,6 +134,33 @@ final class DocLinkTest extends TestCase
         }
     }
 
+    /**
+     * Maintenance task 22: the License page (lib/about/about_license.php) links the license files, whole, at the tag this
+     * version was cut from, through the same helper; only those three, and never with a section.
+     */
+    public function testTheLicenseFilesLinkAtThisVersionsTag(): void
+    {
+        $version = \Resurrection\Version::CURRENT;
+        $ref = preg_match('/-dev\z/', $version) === 1 ? 'main' : 'v' . $version;
+        self::assertSame(['LICENSE.txt', 'NOTICE', 'assets/LICENSE'], RESURRECTION_LICENSE_FILES);
+        foreach (RESURRECTION_LICENSE_FILES as $path) {
+            self::assertFileExists($path);
+            self::assertSame(RESURRECTION_SOURCE_URL . '/blob/' . $ref . '/' . $path, resurrection_doc_url($path));
+        }
+        foreach ([['LICENSE.txt', 'x'], ['NOTICE', 'credit'], ['README.txt', ''], ['assets/README.md', ''], ['LICENSE', ''], ['dbconnect.php', ''],
+            ['assets/LICENSE/../NOTICE', ''], ['./NOTICE', '']] as [$path, $section]) {
+            try {
+                resurrection_doc_url($path, $section);
+                self::fail("Accepted $path#$section");
+            } catch (\InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+        preg_match_all("#resurrection_doc_link\\('([^']+)', '([^']+)'\\)#", (string)file_get_contents('lib/about/about_license.php'), $links, PREG_SET_ORDER);
+        self::assertSame([['LICENSE.txt', 'LICENSE.txt'], ['NOTICE', 'NOTICE'], ['assets/LICENSE', 'assets/LICENSE']],
+            array_map(static fn (array $link): array => [$link[1], $link[2]], $links));
+    }
+
     /** The ref for each kind of version (Phase 6 task 34): a tag for a release or a test build, main for -dev. */
     public function testEachKindOfVersionLinksARefThatExists(): void
     {

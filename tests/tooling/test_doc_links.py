@@ -28,8 +28,8 @@ DOCS = ROOT / 'docs'
 INDEX = DOCS / 'README.md'
 
 # Living documents outside docs/: the front door, the project's rules and plan, and the notes in the code's folders.
-TOP_LEVEL = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'PROVENANCE.md', 'ROADMAP.md', 'CLAUDE.md',
-             'assets/README.md', 'upgrades/README.md', 'lab/historical-1.1.2/README.md',
+TOP_LEVEL = ['README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'PROVENANCE.md', 'ROADMAP.md',
+             'CLAUDE.md', 'assets/README.md', 'upgrades/README.md', 'lab/historical-1.1.2/README.md',
              'tests/fixtures/upgrade-steps/README.md']
 # The index's sections that list living documents.
 LIVING_SECTIONS = ('## Start here', '## Reference')

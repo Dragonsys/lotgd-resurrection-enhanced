@@ -866,10 +866,11 @@ module's admin page (`MODULE-AUTHOR-GUIDE.md`, section 3), builds to.
   tasks, Modules' Deactivate and Uninstall (from a row or the list's bulk buttons), Rebuild Sites, the title reset, and
   Game Settings' dangerous settings (its confirmation page, each change old to new). The player's own (maintenance task
   21): deleting one's character in Preferences (while `selfdelete` is on; the question says what is deleted and kept,
-  as `HOST-GUIDE.md`, section 7 has it), and a clan leader's Remove From Clan (naming the member). A question names
-  every thing it acts on: the bulk question lists each module chosen (`ul.rz-module-mass-names` for Deactivate; one
-  `section.rz-module-mass-item` a module, its name an `h3`, for Uninstall, each with its own losses). An action that
-  can be set back asks nothing: a petition's Close (Set status opens it again), Moderation's Delete checked comments
+  as `HOST-GUIDE.md`, section 7 has it), and a clan leader's Remove From Clan (naming the member); since maintenance
+  task 22, a founder's Step down (the new rank, and whether another founder can make them founder again). A question
+  names every thing it acts on: the bulk question lists each module chosen (`ul.rz-module-mass-names` for Deactivate;
+  one `section.rz-module-mass-item` a module, its name an `h3`, for Uninstall, each with its own losses). An action
+  that can be set back asks nothing: a petition's Close (Set status opens it again), Moderation's Delete checked comments
   and Delete checked and ban (Restore in the audit; Lift ban), a ban of any length, Unblock, a mount's or companion's
   Activate and Deactivate, web maintenance's Turn on; a clan's Promote and Demote. No page asks in the browser:
   maintenance task 21 removed the browser question (data-rz-confirm, in `assets/ui/behaviors.js`).
@@ -1184,6 +1185,8 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
   table cell or a nav row is never running text. The exemptions, each named in `tests/browser/tap_targets.py`:
   - `about.php`: the links inside its 1.1.2 paragraphs ("by Seth Able Robinson", "under a Creative Commons License",
     "at DragonPrime"), whose markup stays 1.1.2's byte for byte;
+  - `about.php`: the links inside its own sentences since maintenance task 22, "jimlunsford.com" on the About page and
+    "LICENSE.txt, NOTICE and assets/LICENSE" on the License page;
   - `petition.php`: "FAQ" in the petition form's sentence "please check out the FAQ.";
   - `viewpetition.php`: an address inside the petition's own text, which the page turns into a mailto link where it
     stands.

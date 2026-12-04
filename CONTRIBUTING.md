@@ -68,5 +68,6 @@ local run is supporting evidence.
 
 ## How the project is run
 
-Jim Lunsford decides what is done. Claude (Anthropic) writes the code from his briefs, in sessions that follow
+Jim Lunsford decides what is done. Claude (Anthropic) writes the code from his briefs, as it has since 2026-10-14
+(ChatGPT (OpenAI) did before; [how it was built](docs/HOW-IT-WAS-BUILT.md)), in sessions that follow
 [CLAUDE.md](CLAUDE.md), the project's standing rules; those rules hold for every change, whoever makes it.

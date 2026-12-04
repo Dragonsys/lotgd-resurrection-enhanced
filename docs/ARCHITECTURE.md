@@ -1,0 +1,193 @@
+# Architecture
+
+A map of the code, for anyone reading or changing it. Resurrection keeps 1.1.2's shape: one PHP file per page at the
+top level, procedural libraries in `lib/`, modules that hook into the pages, and one template for the frame. What it
+added sits in `src/`, classes under the `Resurrection\` namespace, and in `lib/` files named for what they do. Each
+part below names the files and functions to start from; `tests/tooling/test_project_documents.py` checks that every
+name on this page exists in the code.
+
+The rules that govern changes are in [CLAUDE.md](../CLAUDE.md); what changed from 1.1.2, and why, is in
+[CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md).
+
+## The request path
+
+1. **An entry point.** Each page is a file at the top level (`village.php`, `forest.php`, `user.php` and the rest). It
+   defines `RESURRECTION_ENTRY`, requires `src/autoload.php`, then `common.php`. A page a visitor may see signed out
+   defines `ALLOW_ANONYMOUS` first; `OVERRIDE_FORCED_NAV` exempts a page from forced navigation. Every file in `lib/`
+   and `src/` starts by answering an empty 404 when `RESURRECTION_ENTRY` is not defined, so a direct request for one
+   runs nothing.
+2. **`common.php`** loads the libraries, finds the configuration file (`Resurrection\Configuration\ConfigLocation`:
+   `LOGD_DBCONNECT` first, else `dbconnect.php`), connects through PDO (`lib/dbwrapper_pdo.php`, where `db_query()`
+   takes its values as bound parameters), and checks the database against the upgrade steps
+   (`resurrection_database_state()`): a database that is behind gets the "Upgrade Needed" page. It sends the security
+   headers (`Resurrection\Http\SecurityHeaders`), starts the session and runs forced navigation.
+3. **The session** (`lib/web_security.php`). `resurrection_start_session()` resumes a session only for a request that
+   carries its cookie; a visitor without one runs on a session in memory until something must be kept.
+   `resurrection_rotate_session()` gives a new session identifier at sign-in and when the account's staff flags change;
+   `resurrection_end_session()` ends it.
+4. **Forms and tokens.** Every change of state is a POST with a CSRF token (`Resurrection\Security\Csrf`,
+   `resurrection_csrf_field()`, `resurrection_require_post()`); a form a signed-out visitor sends carries a signed
+   token instead (`Resurrection\Security\AnonymousForm`). A game action that must happen once carries an action token,
+   bound to the state it was issued for and spent when used (`Resurrection\Security\ActionToken`,
+   `resurrection_action_fields()`, `resurrection_consume_action()`). A refused action answers in the game's frame
+   with a way out (`resurrection_refuse_action()`).
+5. **Forced navigation** (`lib/forcednavigation.php`, `do_forced_nav()`). A signed-in player may open only the
+   addresses the last page offered: `allowednavs`, read through `Resurrection\Security\NavigationState` and kept with
+   the account. Any other address goes to `badnav.php`, which shows the kept page again (the table `accounts_output`,
+   through `Resurrection\Security\KeptPage`). Signing in again sends a player to the village; when the kept page does
+   not offer it, `badnav.php` shows that page, so the player comes back to where they were.
+6. **The page.** `page_header()` starts it; `output()` and `rawoutput()` add text, `output()` with 1.1.2's colour
+   codes (`appoencode()`); `addnav()` adds a link and allows its address. `page_footer()` builds the navigation, fills
+   the template and saves the account with `saveuser()`, which keeps the page and its links (`lib/pageparts.php`,
+   `lib/output.php`, `lib/saveuser.php`). Text goes through the translator (`translate_inline()`, `tlschema()`,
+   `lib/translator.php`).
+
+## `lib/` and `src/`
+
+- **`lib/`** holds 1.1.2's libraries, kept procedural and changed where a fix needed it, and Resurrection's own. Its
+  folders hold the parts of one page: `lib/user/` (the account editor), `lib/clan/`, `lib/mail/`, `lib/petition/`,
+  `lib/inn/`, `lib/graveyard/`, `lib/newday/`, `lib/about/`, `lib/installer/` and `lib/setup/`. Among the files that
+  are Resurrection's own:
+  - `lib/player_mutation.php`: `resurrection_player_mutation()` runs a player's action and its writes in one
+    database transaction, with the account locked and read again first.
+  - `lib/admin_table.php`: the staff pages' tables, filters and pager, and `resurrection_staff_question()`, the
+    question on a page from the server that every action that cannot be undone asks first.
+  - `lib/staff_shell.php`: the staff area's side navigation and its entries.
+  - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/abuse_limits.php`,
+    `lib/signin_throttle.php`: described below.
+- **`src/`** holds classes under `Resurrection\`, one per file, loaded by `src/autoload.php` (the release package
+  ships without the folder of Composer's packages, which the tests use):
+  - `src/Configuration/`: where the configuration file is and how it is read.
+  - `src/Game/`: each kind of stored game state read and checked before use (`BuffState`, `CompanionState`,
+    `ForestCombatState`, `DragonCombatState` and the others), and `Resurrection\Game\Expression`, which evaluates the
+    expressions in buffs and events from a fixed vocabulary in place of 1.1.2's `eval()`.
+  - `src/Http/`: request input (`Resurrection\Http\Input`), the security headers, and the typed reading of the
+    settings' form declarations (`Resurrection\Http\SettingDescriptor`).
+  - `src/Mail/`: the mail transports.
+  - `src/Security/`: the tokens above, passwords (`Resurrection\Security\Passwords`, over `password_hash()`), and
+    `Resurrection\Security\ScalarState`, the one place stored PHP-serialized data is decoded, with no objects allowed.
+  - `src/Ui/`: the art's lookups (`Resurrection\Ui\Art`), asset addresses with a version (`Resurrection\Ui\AssetUrl`)
+    and the safe frame (`Resurrection\Ui\SafeFrame`).
+  - `src/Update/`, `src/Upgrade/`: the update check's client and the upgrade steps' catalogue.
+  - `src/Compatibility/`: 1.1.2 behaviors that stored text and modules rely on, such as PHP 5's `sprintf()` results
+    (`Resurrection\Compatibility\LegacySprintf`).
+  - `src/Version.php`: the version, `Version::CURRENT`, and its comparison.
+
+## The template and the interface
+
+`templates/resurrection.htm` is the one template. `prepare_template()` (`lib/template.php`) checks it whenever the file
+changes: 1.1.2's required parts, the copyright and license checks, and the attribution line with both its links. A
+template that is missing or fails a check is replaced by the safe frame in `src/Ui/SafeFrame.php`, which passes the same
+checks. The interface's styles and scripts are in `assets/ui/`: `assets/ui/tokens.css` (colours, type, spacing),
+`assets/ui/resurrection.css` (layout and components), `assets/ui/fonts.css`, `assets/ui/safeframe.css`, and the scripts
+`assets/ui/keys.js` (navigation keys), `assets/ui/showform.js` (form tabs and the settings search),
+`assets/ui/tabs.js` (the phone's tab bar) and `assets/ui/behaviors.js`. The pages run no inline script or style, so
+they pass the Content Security Policy. The art is SVG in `assets/scenes/`, `assets/portraits/` and `assets/icons/`
+([assets/README.md](../assets/README.md)). The design contract is [UI-DESIGN-SPEC.md](UI-DESIGN-SPEC.md).
+
+## Modules and hooks
+
+The 24 bundled modules are in `modules/`, each a file with its info, install and uninstall functions and its hooks, and
+a folder for those with more files. `lib/modules.php` runs them: `modulehook()` calls every active module hooked to a
+name, `module_addhook()` and `module_addeventhook()` register hooks and events at install, and
+`get_module_setting()`, `set_module_setting()`, `get_module_pref()` and `set_module_pref()` keep a module's settings
+and each player's preferences. A module's own pages run through `runmodule.php`. Staff install, activate, deactivate
+and uninstall modules on the Modules page (`modules.php`, `lib/module_manager.php`). The rules for module authors are
+in [MODULE-AUTHOR-GUIDE.md](MODULE-AUTHOR-GUIDE.md); which modules ship is in [MODULE-POLICY.md](MODULE-POLICY.md).
+
+## Settings and Game Settings
+
+Settings are rows in the `settings` table, read with `getsetting()` and written with `savesetting()`
+(`lib/settings.php`). The core settings are declared with their defaults in `lib/configuration_descriptors.php`
+(`resurrection_core_layout()`, `resurrection_core_defaults()`), and the fresh install writes them
+(`lib/installer/installer_default_settings.php`). Some are held to bounds or locked by others
+(`resurrection_bounded_settings()`, `resurrection_locked_settings()`). The Game Settings page (`configuration.php`,
+`resurrection_game_settings_page()` in `lib/game_settings.php`) shows them in groups by task with help and a search
+that needs no script to show every group. A save stores only what changed; a change to one of the settings that ask
+first shows each change as old to new, with what it will do, on a page from the server before anything is saved
+(`resurrection_game_settings_asks()`). The setup checklist on the same page is `resurrection_game_settings_checklist()`.
+
+## Upgrades
+
+The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
+(`upgrades/0001-account-mail.php` to `upgrades/0010-mail-from-name.php`; the rules in
+[upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
+records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
+`scripts/release-upgrade-check.py` installs the earlier releases from their tags, upgrades each to the commit under
+test and compares the result with a fresh install, table by table and row by row; CI runs it on every push. How
+versions and upgrades work: [VERSIONING.md](VERSIONING.md).
+
+## Install and setup
+
+Installs are fresh only. One service does the install, `resurrection_install_run()` (`lib/installer/install_run.php`),
+and one the upgrade, `resurrection_upgrade_run()`; the front ends only read their input and print the result. From a
+shell: `scripts/install.php` and `scripts/upgrade.php`. Without one: `setup.php` (`lib/setup/`), which answers only
+while the game is not installed or its database is behind, and asks for the token file `resurrection-setup.php` that
+the host makes (`lib/setup/token.php`). 1.1.2's `installer.php` answers 403. How a host installs:
+[HOST-GUIDE.md](HOST-GUIDE.md).
+
+## Mail
+
+Every email goes through `resurrection_send_email()` (`lib/systemmail.php`), which hands it to
+`Resurrection\Mail\MailTransport`: PHP's `mail()`, or SMTP (`Resurrection\Mail\SmtpClient`,
+`Resurrection\Mail\SmtpMessage`, `Resurrection\Mail\SmtpSettings`) when the configuration file names a server. The
+sender's name in From is the setting `mailfromname` (`resurrection_mail_from_name()`). Player mail inside the game is
+`systemmail()` and `mail.php` (`lib/mail/`). Account mail, the links for password recovery and address confirmation,
+is `lib/account_mail.php`, `lib/account_recovery.php` and `lib/account_verify.php`, served by `account.php`: a link's
+token is stored only as its SHA-256 hash, used once and expires.
+
+## Daily maintenance
+
+Once a game day, `resurrection_maintenance_run()` (`lib/maintenance.php`) runs the day's work under a database lock:
+`lib/newday/newday_runonce.php` (expired characters, old comments, news and logs, used tokens, expired bans), then the
+update check (`resurrection_update_check_maintenance()`, `lib/update_check.php`), which asks GitHub for the latest
+release at most once a day and tells staff when a newer one exists. A scheduler starts it with `cron.php`; a host
+without one calls `webcron.php` with its secret (`lib/webcron.php`). A player's own new day is `newday.php`.
+
+## Security
+
+Each control's current state is a row in [SECURITY-STATUS.md](SECURITY-STATUS.md). In the code:
+
+- Database values bound, never pasted into SQL (`db_query()`); stored serialized data decoded only by
+  `Resurrection\Security\ScalarState`; every `eval()` replaced by `Resurrection\Game\Expression`.
+- Passwords hashed with `password_hash()` (`Resurrection\Security\Passwords`); sign-in throttled
+  (`resurrection_signin_throttled()`, `lib/signin_throttle.php`); limits on sign-ups, comments and player mail
+  (`lib/abuse_limits.php`).
+- The session, CSRF and action tokens and forced navigation above; the Content Security Policy and the other headers
+  on every response (`Resurrection\Http\SecurityHeaders`, the setting `csp_mode`).
+- Staff rights as flags (`SU_MEGAUSER`, `SU_EDIT_USERS` and the others in `lib/constants.php`), checked with
+  `check_su_access()`; every action that cannot be undone asks on a page from the server
+  (`resurrection_staff_question()`).
+- Secrets kept out of addresses, logs and saved pages: the setup token, the web maintenance secret
+  (`resurrection_webcron_hash()`) and the account mail tokens; a page that shows a secret once is never kept
+  (`resurrection_secret_output()`).
+
+## Tests
+
+- **`tests/unit/`**: PHPUnit, configured by `phpunit.xml`, which fails on any skip, warning or notice. The files run in
+  name order on an empty database; `FreshInstallTest` installs it, and a test that needs the installed game sorts
+  after it.
+- **`tests/tooling/`**: Python tests: HTTP tests that run the game under PHP's built-in server
+  (`start_php_server()` in `tests/tooling/loopback_server.py`), each with a mail capture
+  (`tests/tooling/mail_capture.py`), and static tests over the code and the documents. `scripts/tooling-shards.py`
+  splits them into five shards by measured time (`tests/tooling/shard-durations.json`), and
+  `tests/tooling/test_tooling_shards.py` checks that each test runs exactly once.
+- **`tests/browser/`**: checks in a real browser, run locally because CI has none: `tests/browser/tap_targets.py`
+  (every link and button at least 44 by 44 pixels on a phone) and `tests/browser/staff_shell.py`.
+- **`tests/support/`**: PHP helpers the tests run, such as `tests/support/database_snapshot.php`, which the release
+  upgrade check uses to compare databases.
+
+## CI, the release cut and the scripts
+
+- `.github/workflows/modern-core.yml` runs `.github/workflows/modern-core-leg.yml` on three legs, PHP 8.4 with
+  MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11: per leg one `checks` job (Composer's validate,
+  install and audit, the PHP lint, the release upgrade check in both modes, PHPUnit, both PHPStan gates, the
+  historical source's check and the project's validator) and five `http` jobs (a fresh install, then one shard).
+- `.github/workflows/baseline-integrity.yml` checks the historical tag and the 417 files of the 1.1.2 source
+  (`scripts/verify-historical-baseline.py`), the project's metadata (`scripts/validate-project.py`), and runs the Python
+  tests on the runner's PHP with no database.
+- `.github/workflows/release-cut.yml`, run by hand on the maintainer's word, makes the annotated tag with the message
+  from [RC-CUT-CHECKLIST.md](RC-CUT-CHECKLIST.md), section 3, builds the package twice
+  (`scripts/build-release-package.py`) and publishes the GitHub release. It never moves or recreates a tag.
+- Other scripts: `scripts/local-play.py` (the game on your own computer with Docker, `local/compose.yaml`),
+  `scripts/lint-php.py`, `scripts/asset-versions.py` and `scripts/art/`.

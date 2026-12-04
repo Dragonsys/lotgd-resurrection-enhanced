@@ -51,9 +51,6 @@ SETTINGS = ('serverurl', 'gameadminemail', 'account_mail', 'account_mail_proof',
             'maintenance_last_run')
 # The rows a refused form must leave as they were.
 TABLES = ('accounts', 'accounts_output', 'petitions', 'account_tokens', 'account_mail_log', 'faillog', 'mail', 'bans', 'news')
-# PHP's built-in server leaves QUERY_STRING unset when an address has none, and index.php's 1.1.2 line then warns; nginx
-# and Apache always set it. Recorded in docs/MAINT1-20261130.md ("Found, not changed"); every other log line fails.
-BUILT_IN_SERVER_WARNING = re.compile(r'^\[[^\]]+\] PHP Warning:  Undefined array key "QUERY_STRING" in \S+/index\.php on line 9$')
 INCORRECT = 'Error, your login was incorrect'
 
 
@@ -236,10 +233,12 @@ class AnonymousSessionsHttpTests(unittest.TestCase):
                        ('DELETE FROM account_tokens', []), ('DELETE FROM account_mail_log', [])]
         self.batch(statements)
         self.restore_settings()
-        # Nothing in the PHP error log but the one line PHP's built-in server makes index.php write (see above).
+        # Nothing in the PHP error log. Until maintenance task 22 the tests let one line through: PHP's built-in server
+        # leaves QUERY_STRING unset when an address has none, and index.php's 1.1.2 line then warned (docs/MAINT1-20261130.md,
+        # "Found, not changed"); index.php reads an unset query as an empty one since.
         with self.error_log.open(errors='replace') as log:
             log.seek(self.log_start)
-            lines = [line for line in log.read().splitlines() if line.strip() and not BUILT_IN_SERVER_WARNING.match(line)]
+            lines = [line for line in log.read().splitlines() if line.strip()]
         self.assertEqual([], lines)
 
     # Fixtures -------------------------------------------------------------------------------------------------------
@@ -480,6 +479,16 @@ class AnonymousSessionsHttpTests(unittest.TestCase):
                         self.assertTrue(CSRF.search(body).group(1).startswith(forms[0]))
                     if method == 'GET' and status == 200:
                         self.assertNotRegex(body, ERROR)
+
+    def test_index_with_no_query_sends_the_visitor_home_and_logs_nothing(self):
+        """Maintenance task 22 (task 21's "found, not changed" item 3): index.php with no query sends the visitor to
+        home.php? as 1.1.2's did, and writes nothing to the PHP error log under PHP's built-in server, which sets no
+        QUERY_STRING then (Apache and nginx always set it); a query goes along. At 8750686 the address with no query wrote
+        "Undefined array key "QUERY_STRING"" (tearDown reads the log)."""
+        for path, location in (('index.php', 'home.php?'), ('index.php?op=timeout', 'home.php?op=timeout')):
+            with self.subTest(path=path):
+                status, headers, body = Browser(self.port).request(path)
+                self.assertEqual((302, location), (status, headers['Location']))
 
     def test_a_crawler_following_every_link_home_offers_leaves_no_session(self):
         # Jim's test 2: a crawler that keeps no cookies opens home.php and every address it points to, and every address

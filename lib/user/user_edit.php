@@ -72,6 +72,10 @@ if (httpget("subop")==""){
 	$showformargs['user'] = resurrection_account_stored_values($row) + $showformargs['user'];
 	$showformargs['user']['emailconfirmed'] = resurrection_account_email_status($row);
 	$showformargs['user']['refererawarded'] = translate_inline((int)$row['refererawarded'] ? 'Yes' : 'No');
+	// Maintenance task 22: the page build time in readable units, as Stats shows its totals (lib/dhms.php; 1.1.2 and task
+	// 21 showed the stored seconds as a bare number, such as 52.389142036438).
+	require_once __DIR__ . '/../dhms.php';
+	$showformargs['user']['gentime'] = resurrection_readable_duration((float)$row['gentime']);
 	$info = showform($showformargs['userinfo'],$showformargs['user']);
 	rawoutput("</form>");
 	// Maintenance task 15: only when the account has a stored page to show (1.1.2 drew an empty frame otherwise).

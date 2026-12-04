@@ -1,15 +1,10 @@
 # Legend of the Green Dragon - Resurrection
 
-Resurrection is Legend of the Green Dragon 1.1.2, a browser role-playing game from the mid-2000s, made to run on
-today's PHP and databases and fit to host again. It keeps 1.1.2's game, closes its security holes, fixes its defects
-and gives it one new interface with original art. Every deliberate change from 1.1.2 is recorded.
-
-Legend of the Green Dragon (LoGD), by Eric Stevens and JT Traub, is in its own words "a browser based role playing
-game, based on Seth Able's Legend of the Red Dragon", the BBS door game. Each player keeps a character in a shared
-village: they fight creatures in the forest a few turns each game day, train with masters to gain levels, buy weapons
-and armor, talk, send mail, join clans, attack other players, and work up to slaying the Green Dragon. Version 1.1.2,
-the DragonPrime Edition, was developed further by the DragonPrime Development Team. It was written for PHP 5 and the
-old `mysql` extension, which PHP 7 removed.
+Resurrection is Legend of the Green Dragon 1.1.2's game, running on today's PHP and databases. Its security is
+rebuilt. It has one new interface and original art, account mail for password recovery and address confirmation, and
+rebuilt staff tools. The rules, creatures and text are 1.1.2's, and every deliberate change from 1.1.2 is recorded. It
+installs fresh from a shell or from the browser, upgrades with numbered steps, and is tested on three combinations of
+PHP and database on every change.
 
 ## Screenshots
 
@@ -20,6 +15,19 @@ old `mysql` extension, which PHP 7 removed.
 | ![The battle screen after a round: both health bars lower, a fist of earth pummeling the foe, the round's hits in the log, and the Earth Fist buff in the side panel](docs/images/battle-screen.png) | ![The fight with the Green Dragon: the dragon's eye fills the scene, its portrait is on the foe's card, and the log shows a round with a riposte](docs/images/green-dragon.png) |
 
 <img src="docs/images/phone.png" alt="Two phone screens side by side: the village square and a forest fight, each with the character summary at the top and the navigation bar at the bottom" width="640">
+
+## Where it comes from
+
+Legend of the Green Dragon (LoGD), by Eric Stevens and JT Traub, is in its own words "a browser based role playing
+game, based on Seth Able's Legend of the Red Dragon", the BBS door game. Each player keeps a character in a shared
+village: they fight creatures in the forest a few turns each game day, train with masters to gain levels, buy weapons
+and armor, talk, send mail, join clans, attack other players, and work up to slaying the Green Dragon. Version 1.1.2,
+the DragonPrime Edition, was developed further by the DragonPrime Development Team. It was written for PHP 5 and the
+old `mysql` extension, which PHP 7 removed.
+
+Jim Lunsford uploaded the 1.1.2 source to GitHub in 2019 to preserve it. This repository keeps it, unchanged, under the
+tag `historical-source-1.1.2`, and Resurrection is built from it ([provenance](#historical-source-and-provenance),
+below).
 
 ## What changed from 1.1.2
 
@@ -47,25 +55,39 @@ Evidence: the ledger's [gameplay](docs/CHANGES-FROM-1.1.2.md#gameplay-and-displa
 [Phase 6](docs/CHANGES-FROM-1.1.2.md#phase-6-release-readiness) sections.
 
 **Hosting and upgrades.** The game installs fresh into an empty database, from a shell or, on a host with only a
-panel, from the browser (`setup.php`). It upgrades with numbered steps, and CI installs the latest release and
-upgrades it on every commit. Daily maintenance runs from a scheduler or from a web address. A release package holds
+panel, from the browser (`setup.php`). It upgrades with numbered steps, and CI installs the earlier releases and
+upgrades them on every commit. Daily maintenance runs from a scheduler or from a web address. A release package holds
 exactly what to upload. Evidence: the [host guide](docs/HOST-GUIDE.md), [versioning](docs/VERSIONING.md), the
 [upgrade system](docs/PHASE4-TASK2-UPGRADE-SYSTEM-20261029.md) and the
 [web setup page](docs/PHASE6-TASK5B-SETUP-PAGE-20261106.md).
 
+**What 1.1.0 adds.** Limits on sign-ups, comments and player mail. Mail through an SMTP server, with a sender name.
+A notice for staff when a newer release exists, from a daily check. A rebuilt staff area: one shell with side
+navigation, a Staff home dashboard, Game Settings grouped by task with a search, the account editor in plain words,
+and the players', world and records pages as tables. Every action that cannot be undone, a staff member's or a
+player's, asks first on a page from the server. Evidence: the
+[draft release notes for 1.1.0](docs/RELEASE-NOTES-1.1.0.md) and the [changelog](CHANGELOG.md).
+
 ## How it was built
 
-Jim Lunsford directed the project and decided: what each phase and each task would do, what would change from 1.1.2,
-and when a build was good enough. Claude (Anthropic) wrote the code, the documents and the art, in two places: a
-planning chat, where Jim worked out each task with Claude, and a separate coding session, where Claude made the change,
-ran the checks and published it, following the project's standing rules in [CLAUDE.md](CLAUDE.md).
+Jim Lunsford directed the project: he defined what the game should become and what each task had to do, made the
+product decisions, tested each test build on his own server and accepted each result. AI tools wrote the code, the
+documents and the art. By the Git history:
 
-Nothing counted as done on a local run. Every push runs the full test suite in CI on three legs, PHP 8.4 with MariaDB
-11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11 (the third since maintenance task 10), with a check that the
-historical source is unchanged; a task was accepted only when every job passed. Each test build then went to Jim's own
-test on a real server, and what he found became the next tasks, until the fifth build passed. The plan, phase by phase
-and task by task with each acceptance, is in [ROADMAP.md](ROADMAP.md); each task's evidence is in
-[docs/](docs/README.md).
+- **ChatGPT (OpenAI)**, with OpenAI's Codex for the first four commits, from 2026-09-13 to 2026-10-13: the foundation,
+  Phases 1 and 2, and Phase 3 to 2026-10-04 (129 commits).
+- **Claude (Anthropic)** from 2026-10-14, the first co-authored commit `a808579`, with [CLAUDE.md](CLAUDE.md), the
+  standing rules, added on 2026-10-15: the rest of Phase 3, Phases 4 to 6, the maintenance tasks and the art (130
+  commits to 2026-12-04).
+
+Each task ran the same way. A planning chat wrote the brief with Jim: the commit to start from, the hard rules, the
+tests (each one failing before the change and passing after) and the report. A separate coding session did the work as
+one commit, following `CLAUDE.md`. CI was the bar, with local runs as supporting evidence only: the full suite on
+three legs, 21 jobs, and a check that the 1.1.2 source is unchanged. The planning chat then checked each result
+itself: the CI runs through GitHub's API and, for a build to be cut, the tag message recomputed and the package
+rebuilt from the commit. Jim tested each test build on his own server, and what he found became the next tasks. The
+full account, with the numbers and their sources, what the checks caught and what went wrong, is in
+[docs/HOW-IT-WAS-BUILT.md](docs/HOW-IT-WAS-BUILT.md); the plan and every decision are in [ROADMAP.md](ROADMAP.md).
 
 ## Run it
 
@@ -101,26 +123,27 @@ server the Internet can reach.
 
 ## Status
 
-- **Released:** `1.0.0`, the first release, on 2026-11-21, after five test builds; the fifth passed Jim's test on a
-  real server. Download it from the
-  [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases). What is in it, how
-  to upgrade and the known issues: the [release notes for 1.0.0](docs/RELEASE-NOTES-1.0.0.md).
-- **Version:** `main` is `1.1.0-rc.3`, the third test build of `1.1.0`: a candidate for hosts and players to try on
-  a test server, not the release. It has had no independent security review and is not certified for public game
-  hosting. What it holds: its [release notes](docs/RELEASE-NOTES-1.1.0-rc.3.md). A server should run a release, not
-  `main`. What `1.1.0` holds so far: its [draft release notes](docs/RELEASE-NOTES-1.1.0.md).
+- **Version:** `main` is `1.1.0-rc.3`, the third test build of `1.1.0`, which is in progress: a candidate for hosts
+  and players to try on a test server, not the release. What it holds: its
+  [release notes](docs/RELEASE-NOTES-1.1.0-rc.3.md); what `1.1.0` holds so far: its
+  [draft release notes](docs/RELEASE-NOTES-1.1.0.md). The latest release is `1.0.0` (2026-11-21), from the
+  [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases), with its
+  [release notes](docs/RELEASE-NOTES-1.0.0.md). A server should run a release, not `main`.
 - **Not certified for public game hosting.** Resurrection has had no independent security review. What stands between
   a server and a public game is in two lists: the project's gates, met or open with their evidence
   ([security status](docs/SECURITY-STATUS.md#public-hosting-the-projects-gates)), and the host checklist that each
-  host completes on their own server ([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)).
-- **Fixes and named tasks only**, since 1.0.0: bug fixes, then `1.1.0`, which adds only the tasks Jim Lunsford names
-  ([roadmap](ROADMAP.md#110)). No new gameplay or art ([CONTRIBUTING.md](CONTRIBUTING.md)).
+  host completes on their own server ([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)). Jim's plan
+  lifts "not certified" in the `1.1.0` version commit, on his go; "no independent security review" stays
+  ([roadmap](ROADMAP.md#110)).
+- **Named tasks only:** `1.1.0` adds only the tasks Jim Lunsford names, with no new gameplay or art
+  ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Documents
 
 - [docs/README.md](docs/README.md): the index of every document, living and record
 - [Host guide](docs/HOST-GUIDE.md) and [supported platforms](docs/SUPPORTED-PLATFORMS.md)
-- [Changes from 1.1.2](docs/CHANGES-FROM-1.1.2.md) and the [roadmap](ROADMAP.md)
+- [Changes from 1.1.2](docs/CHANGES-FROM-1.1.2.md), the [changelog](CHANGELOG.md) and the [roadmap](ROADMAP.md)
+- [How it was built](docs/HOW-IT-WAS-BUILT.md) and the [architecture](docs/ARCHITECTURE.md), a map of the code
 - [Security policy](SECURITY.md) and [contributing](CONTRIBUTING.md)
 - [Module author guide](docs/MODULE-AUTHOR-GUIDE.md) and [module policy](docs/MODULE-POLICY.md)
 
@@ -161,3 +184,28 @@ credit". [NOTICE](NOTICE) quotes section 4(d) in full, states the license and th
 
 The game's "View PHP Source" link opens the public source; the `sourceurl` setting changes it, for example to a host's
 own modified source (`LICENSE.txt` has the terms for a changed game's source).
+
+## About the maintainer
+
+Jim Lunsford builds web applications, independent publishing systems and open-source software. His work spans
+product development and legacy software modernization, using directed AI-assisted development: he defines the
+requirements and reviews the output himself.
+
+Featured projects:
+
+- **[Only Empowerment](https://github.com/jimlunsford/only-empowerment):** A free, privacy-focused interactive
+  educational platform built around four original personal development frameworks. Developed with TypeScript, Preact,
+  and Vite, with an emphasis on accessibility and user privacy. [Live website](https://onlyempowerment.com/).
+- **[Bonumark Stream](https://github.com/jimlunsford/bonumarkstream):** An open-source microblogging and independent
+  publishing platform built with PHP and MariaDB. Features include content portability, customizable themes, and
+  optional ActivityPub federation. [Project website](https://bonumark.org/).
+- **Legend of the Green Dragon: Resurrection:** this project.
+- **[Proof](https://github.com/jimlunsford/proof):** A custom WordPress theme developed specifically for independent
+  authorship, long-form content, books, and digital publishing. [Live website](https://jimlunsford.com/).
+- **[Microblog Stream Theme](https://github.com/jimlunsford/microblog-stream-theme):** A presentation-layer theme for
+  Bonumark Stream built around CSS and declarative configuration, without introducing application-level dependencies.
+
+Jim is open to remote roles, or roles near Columbus, Indiana, in web applications, WordPress and publishing, product
+implementation, QA and testing, technical support, documentation and technical operations:
+[Work With Jim](https://jimlunsford.com/work-with-jim/), or his
+[contact page](https://jimlunsford.com/contact-jim-lunsford/).

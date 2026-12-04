@@ -120,7 +120,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 	$clandesc = nltoappon((string)$row1['clandesc']);
 	output_notl($clandesc);
 	if ($clandesc != "") output ("`n`n");
-	output("`0This is the current clan membership of %s < %s >:`n",$row1['clanname'],$row1['clanshort']);
+	// Maintenance task 22: the short name as the title shows it, <Ember> (1.1.2 wrote "< Ember >" here). output() escapes
+	// the brackets once.
+	output("`0This is the current clan membership of %s <%s>:`n",$row1['clanname'],$row1['clanshort']);
 	// Maintenance task 21: the title is text, escaped once by page_header() (lib/pageparts.php), so the short name's
 	// brackets are written as they are; 1.1.2's "&lt;%s&gt;" showed as a literal "&lt;".
 	page_header("Clan Membership for %s <%s>", full_sanitize($row1['clanname']), full_sanitize($row1['clanshort']));

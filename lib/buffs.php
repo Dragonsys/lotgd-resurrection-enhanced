@@ -33,18 +33,54 @@ function calculate_buff_fields(){
 
 	// Only the fixed bundled numeric vocabulary is interpreted. Text and
     // scalar metadata retain their type and never pass through PHP execution.
+    // Maintenance task 22: a text field holding a word in angle brackets, such as a name with <b>, no longer stops the
+    // page (until then Expression's DomainException ended every page while the buff lasted). It keeps its text as
+    // written, and the page shows it as it shows that field; the buff's other fields are worked out as before, and one
+    // debug log line names the buff and its fields, once a session (docs/MAINT22-20261204.md). Only a text field can
+    // get here: the schema check above refuses a number the vocabulary cannot read, as it is refused where a buff is
+    // applied or the stored list is read. 1.1.2 ran the text as PHP with eval(): the parse error left the field empty.
     foreach ($session['bufflist'] as $buffname => $buff) {
         if (isset($buff['fields_calculated'])) continue;
+        $unread = [];
         foreach ($buff as $property => $value) {
             if (!is_string($value) || !preg_match('/<[A-Za-z][A-Za-z0-9_|]*>/', $value)) continue;
-            $calculated = \Resurrection\Game\Expression::evaluate($value, $session['user']);
+            try {
+                $calculated = \Resurrection\Game\Expression::evaluate($value, $session['user']);
+            } catch (DomainException $error) {
+                $unread[] = (string)$property;
+                continue;
+            }
             $buffreplacements[$buffname][$property] = $value;
             $session['bufflist'][$buffname][$property] = $calculated;
         }
         $session['bufflist'][$buffname]['fields_calculated'] = true;
+        if ($unread !== []) resurrection_buff_fields_unread((string)$buffname, $buff, $unread);
     }
 
 }//end function
+
+/**
+ * The one debug log line for a buff with a text the game could not read as a value (maintenance task 22): its key, its
+ * name without color codes, and each such field, kept as written. Written once a session for each buff and its fields,
+ * so a buff that is worked out on every page logs one line, not one a page.
+ * @param array<string,mixed> $buff
+ * @param list<string> $unread
+ */
+function resurrection_buff_fields_unread(string $buffname, array $buff, array $unread): void {
+	static $noted = [];
+	$key = $buffname . "\0" . implode(',', $unread);
+	if (session_status() === PHP_SESSION_ACTIVE) {
+		if (isset($_SESSION['buff_field_notes'][$key])) return;
+		$_SESSION['buff_field_notes'][$key] = true;
+	} elseif (isset($noted[$key])) {
+		return;
+	}
+	$noted[$key] = true;
+	require_once __DIR__ . '/sanitize.php';
+	require_once __DIR__ . '/debuglog.php';
+	$name = is_string($buff['name'] ?? null) ? full_sanitize($buff['name']) : '';
+	debuglog("Buff $buffname" . ($name !== '' ? " ($name)" : '') . ': a text holding a word in angle brackets, kept as written: ' . implode(', ', $unread) . '.');
+}
 
 function restore_buff_fields(){
 	global $session, $buffreplacements;

@@ -15,6 +15,21 @@ require_once __DIR__ . '/../../src/Compatibility/array_cursor.php';
  * @subpackage Library
  * @license http://creativecommons.org/licenses/by-nc-sa/2.0/legalcode
  */
+/*
+ * Maintenance task 22 (docs/MAINT22-20261204.md; Jim's decision of 2026-12-04): Resurrection's own sections come first,
+ * what the game is now and who made it, and then a heading for the 1.1.2 authors' text. That text, the server's own
+ * section (the impressum setting) and the navigation below are 1.1.2's, unchanged: the authors' text says that "original
+ * copyright information, and original text from the about page must be preserved, though they may be added to", and
+ * tests/tooling/test_about_pages_http.py compares its strings with the historical tag's.
+ */
+$about_section = static function (string $id, string $heading, string $text): void {
+	rawoutput("<section class='rz-about-section' aria-labelledby='$id'><h2 id='$id'>" . htmlspecialchars(translate_inline($heading), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</h2><p>");
+	output($text, true);
+	rawoutput("</p></section>");
+};
+$about_section('rz-about-now', "About Resurrection", "Resurrection is Legend of the Green Dragon 1.1.2's game, running on today's PHP and databases. Its security is rebuilt. It has one new interface and original art, account mail for password recovery and address confirmation, and rebuilt staff tools. The rules, creatures and text are 1.1.2's.");
+$about_section('rz-about-makers', "Who made Resurrection", "Jim Lunsford preserved the 1.1.2 source on GitHub in 2019. In 2026 he led its modernization as a Phoenix 2:33 LLC project: he defined what the game should become, directed AI-assisted development, and tested every build on his own server before it shipped. More about his work: <a href='https://jimlunsford.com' target='_blank' rel='noopener noreferrer'>jimlunsford.com</a>.");
+rawoutput("<h2 class='rz-about-original'>" . htmlspecialchars(translate_inline("The original game, in its authors' words"), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</h2>");
 $order=array("1","2");
 while (list($key,$val)=resurrection_array_next($order)){
 	switch($val){

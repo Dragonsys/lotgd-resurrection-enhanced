@@ -93,6 +93,12 @@ shows in the editors as available nowhere, with the place named, and a save keep
 - **No session for a visitor without its cookie.** 1.1.2 started a session for every request. Since maintenance task
   2 a request without the session cookie keeps nothing between pages unless something calls
   `resurrection_session_keep()` (section 5).
+- **No PHP in a buff, and no `<word>` in its text.** 1.1.2 ran any buff field holding `<word>` as PHP code.
+  Now `calculate_buff_fields()` reads such a field only through `\Resurrection\Game\Expression`, which knows the
+  expressions the bundled game ships and nothing else. So a buff's text (its name, its messages and every other text
+  field) must not hold `<word>`, a word in angle brackets such as an HTML tag. Since maintenance task 22 such a text
+  keeps its text as written and no longer stops the player's pages, and one debug log line names the buff; a number
+  field holding an expression the game cannot read is refused by `apply_buff()` (`\Resurrection\Game\BuffState`).
 - **The email address is not saved from the session.** Since Phase 6 task 13c `saveuser()` never writes
   `emailaddress`, `emailverified` or `emailvalidation`: a module that sets `$session['user']['emailaddress']` changes
   nothing in the database. A player changes the address in Preferences (with the current password, and while account

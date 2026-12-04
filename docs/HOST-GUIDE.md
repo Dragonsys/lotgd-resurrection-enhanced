@@ -1086,7 +1086,9 @@ a petition's comments are on the petition.
 
 A player's own actions that cannot be undone ask the same way: deleting their character in Preferences (while
 **Players may delete their own character** is on; the question says what is deleted and kept, as section 7 does) and a
-clan leader's or officer's Remove From Clan (the question names the member). No page of the game asks in the browser.
+clan leader's or officer's Remove From Clan (the question names the member), and a founder's Step down (the question
+gives the new rank and says whether another founder of the clan could make them founder again). No page of the game
+asks in the browser.
 
 An account's page in Accounts has ten tabs: Account, Character, Stats, While dead, Gold and gear, Daily and personal,
 Clan, Staff flags, Records and stored values, and Companions and fight. Each field is named in plain words, with a line

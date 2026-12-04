@@ -14,12 +14,30 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 				$member = resurrection_clan_account($target);
 				if ($actor === null || $member === null) throw new DomainException('Member unavailable.');
 				resurrection_consume_action('clan-member-'.$target, resurrection_clan_context($ranks, $actor, $member));
+				if ($action === 'stepdown') {
+					// Maintenance task 22: stepping down as founder is one-way. Only a founder can make a member founder,
+					// so a clan's only founder who steps down can never be made founder again; it asks on a page from the
+					// server first, as Remove does (1.1.2 asked nothing). The answer posts the same field back with the
+					// same intent, issued again; Cancel returns to the membership list.
+					$allowed = resurrection_clan_rank_actions($ranks, $actor, $member);
+					if (!isset($allowed['stepdown'])) throw new DomainException('Not permitted.');
+					require_once("lib/admin_table.php");
+					$founders = (int)db_query('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE clanid=? AND clanrank>=?', true,
+						[(int)$actor['clanid'], CLAN_FOUNDER])[0]['n'];
+					resurrection_staff_question("clan.php?op=membership&member=$target", 'Clan Halls', translate_inline('Step down as founder?'),
+						full_sanitize((string)$member['name']), [
+							sprintf_translate('Your rank becomes %s. You stay in the clan.', full_sanitize((string)($ranks[$allowed['stepdown']] ?? $allowed['stepdown']))),
+							$founders > 1
+								? translate_inline('Only a founder can make a member founder: another founder of this clan can make you founder again.')
+								: translate_inline('This cannot be undone: only a founder can make a member founder, and you are this clan\'s only founder.'),
+						], translate_inline('Step down as founder'), 'clan.php?op=membership',
+						['clan-member-'.$target, resurrection_clan_context($ranks, $actor, $member)], ['clanaction' => 'stepdown']);
+				}
 				if ($action === 'remove') {
 					// Maintenance task 21: removing a member cannot be undone (they must apply again), so it asks on a page
 					// from the server first, naming the member (1.1.2 asked in the browser). The answer posts the same
 					// field back with the same intent, issued again; Cancel returns to the membership list. Promote and Demote
-					// can be set back and ask nothing; Step down as founder asks nothing too, as before (docs/MAINT21-20261204.md,
-					// "Found, not changed").
+					// can be set back and ask nothing; Step down as founder asks too since maintenance task 22 (above).
 					if (!isset(resurrection_clan_rank_actions($ranks, $actor, $member)['remove'])) throw new DomainException('Not permitted.');
 					require_once("lib/admin_table.php");
 					resurrection_staff_question("clan.php?op=membership&member=$target", 'Clan Halls', translate_inline('Remove this member from your clan?'),

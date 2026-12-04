@@ -8,7 +8,8 @@ The documents for Legend of the Green Dragon - Resurrection. There are two kinds
   written: later facts are added to the end, never rewritten. They link to each other by path, so no file here is moved
   or renamed.
 
-The project's overview is the [README](../README.md); the plan and its progress are in [ROADMAP.md](../ROADMAP.md).
+The project's overview is the [README](../README.md); the plan and its progress are in [ROADMAP.md](../ROADMAP.md);
+every release and test build, with its date and notes, is in [CHANGELOG.md](../CHANGELOG.md).
 `tests/tooling/test_doc_links.py` checks that every file in this folder is listed here exactly once and that the links
 in the living documents resolve.
 
@@ -21,11 +22,15 @@ in the living documents resolve.
   `1.0.1`), a draft until its version commit: what changed since `1.0.0` so far, how to upgrade, and the known issues.
 - [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md): every deliberate change from LoGD 1.1.2 that a player, administrator
   or host can notice: the old behavior, the new behavior and why.
+- [HOW-IT-WAS-BUILT.md](HOW-IT-WAS-BUILT.md): who did what and when, by the Git history; how a task ran; the numbers
+  with their sources; what the checks caught and what went wrong.
 
 ## Reference
 
 Living documents.
 
+- [ARCHITECTURE.md](ARCHITECTURE.md): a map of the code: the request path, `lib/` and `src/`, the template, modules,
+  settings, upgrades, install, mail, daily maintenance, security, tests and CI.
 - [MODERN-INSTALLATION.md](MODERN-INSTALLATION.md): play on your own computer with Docker, and how the install and
   upgrade commands behave, for development.
 - [SUPPORTED-PLATFORMS.md](SUPPORTED-PLATFORMS.md): the PHP and database versions the project supports and tests.
@@ -412,7 +417,12 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   label, new label, help, type and whether it posts, the tabs, what each stored value shows, the player questions and
   the browser question's removal, task 20's leftovers, the shard durations and the serialized-state recount; the tests
   (each new one failing at `cc15216`), the local runs and the items found and not changed; maintenance task 20's
-  acceptance recorded (2026-12-04).
+  acceptance recorded (2026-12-04); with its acceptance, recorded in maintenance task 22 (2026-12-04).
+- [MAINT22-20261204.md](MAINT22-20261204.md): maintenance task 22, the in-game About and License pages, the README and
+  the new documents (how it was built, the changelog, the architecture), every living document checked against the
+  code, six small fixes, the `1.1.0-rc.3` notes, tag message and stand-in release cut; the case study's numbers and
+  sources, the catches and mistakes confirmed or dropped; the tests (each new one failing at `8750686`), the local runs
+  and the items found and not changed; maintenance task 21's acceptance and Jim's decisions recorded (2026-12-04).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of

@@ -16,14 +16,31 @@ Three test builds were made from this page, each with its own notes:
   `docs/RELEASE-NOTES-1.1.0-rc.2.md`. Jim cut it on 2026-12-04; his server test passed the same day, upgraded from
   `1.1.0-rc.1`, and SMTP passed through a real mail service there (Before 1.1.0, below). That test found that the
   mail's From header carried only the address.
-- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for:
-  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut on Jim's go, for his retest of one test mail's From header.
+- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22:
+  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22's commit, on Jim's go, for his server test
+  and his retest of one test mail's From header.
 
 ## What changed since 1.0.0
 
 Each task is summarized here, newest first. The full record of every change from 1.1.2, with the old behavior, the new
 behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md#maintenance-after-100), one section per task;
 each task's own record holds its evidence. Both are linked under each task.
+
+### The About and License pages, and six small fixes (maintenance task 22)
+
+- **The About page says what the game is now and who made it,** above 1.1.2's text, which follows word for word, as
+  its authors asked. **The License page starts with the licenses today,** linking `LICENSE.txt`, `NOTICE` and
+  `assets/LICENSE` for this version; MightyE's 1.1.2 explanation follows as history.
+- **A founder's Step down asks on a page from the server;** a clan's only founder is told it cannot be undone.
+- **A buff text holding a word in angle brackets,** such as a name with `<b>`, no longer stops the player's pages: it
+  is kept as written, and one debug log line names the buff (`MODULE-AUTHOR-GUIDE.md`).
+- **Smaller fixes:** the account editor's Staff flags help is one line, as every row's is, and the page build time
+  reads in units; a clan page writes its short name `<Ember>`; `index.php` with no query writes no warning.
+- **What stays the same:** every address, form field and token, but Step down's answer, `confirmed`. Nothing in the
+  database changes.
+
+More: [the task's record](MAINT22-20261204.md) and
+[its changes](CHANGES-FROM-1.1.2.md#maintenance-task-22-the-about-and-license-pages-and-six-small-fixes).
 
 ### The account editor in plain words; a player's one-way actions ask first (maintenance task 21)
 
@@ -37,7 +54,7 @@ each task's own record holds its evidence. Both are linked under each task.
 - **Deleting your own character and removing a clan member ask on a page from the server,** saying what is lost, as
   the staff's one-way actions do since task 20. No page asks in the browser any more. For module authors:
   `resurrection_confirm_attribute()` is gone; use `resurrection_staff_question()`.
-- **Smaller fixes:** a clan page's title shows its short name, "<Ember>"; "Updating clan names" only when a name
+- **Smaller fixes:** a clan page's title shows its short name, `<Ember>`; "Updating clan names" only when a name
   changed; the moderation overview lists a full page; Untranslated texts reads the game's default language for an
   account that never chose one; Dag's Cancel goes back to the list Close was pressed on.
 - **What stays the same:** every address, form field and token, and a save stores only what you changed. Nothing in
@@ -396,7 +413,8 @@ daily result is seen on a server. Both are done: the update check's on Jim's ser
 12), and SMTP on 2026-12-04, on `1.1.0-rc.2`, through a relay on port 587 with STARTTLS: the test mail arrived with
 SPF, DKIM and DMARC passing, and account mail's confirmation, verification and password recovery all worked. **Jim's
 retest remains** (his decision of 2026-12-04): on `1.1.0-rc.3`, one test mail from the Account mail page, checking that
-its From header carries the sender name. Then the `1.1.0` version commit.
+its From header carries the sender name, with his server test of that build (`docs/RELEASE-NOTES-1.1.0-rc.3.md`,
+"Before 1.1.0"). Then the `1.1.0` version commit.
 
 ## Known issues
 
@@ -443,6 +461,8 @@ New in this release:
   the setting is now called Game address (Settings, Server and mail). The setup checklist says when it is not
   set. Found in maintenance task 11, not changed: the text of the game's mail is outside that task.
 - **Local play's update check** starts off; turn it on in Settings only if the local game can reach GitHub.
+- **The "Debug output" staff flag stops Accounts and Bans** with an error (found in maintenance task 22); another
+  staff account can turn the flag off.
 
 In the staff pages, found by the admin area survey (maintenance task 8a, `docs/MAINT8A-20261201.md`), each placed in a
 step of the admin area overhaul:

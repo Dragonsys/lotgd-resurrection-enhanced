@@ -20,6 +20,11 @@ TESTS 1 to 6:
    a phone, the stored values wrap anywhere, the yes/no choices wrap), and the browser check at 390 is in
    the evidence doc.
 
+Maintenance task 22 (docs/MAINT22-20261204.md; Jim's brief, DO 8, task 21's "found, not changed" item 7 and one more)
+changed two rows: the Staff flags row's help is the one help line every other row has, and the page build time shows in
+readable units, as Stats shows its totals. TESTS 3 reads task 21's table with the rows task 22's evidence doc lists as
+changed in their places; two tests of their own fail at 8750686.
+
 The tests take the staff member's path: they sign in through the home page's form, press the page's own links (Staff
 home, Accounts, the search, Edit), submit its own form and follow every redirect by its Location header. They take
 test_staff_questions_http.py's fixture: the server runs on a symlinked copy of the tree with its own configuration file,
@@ -45,7 +50,7 @@ from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
-from test_anonymous_sessions_http import BUILT_IN_SERVER_WARNING, Forms  # noqa: E402
+from test_anonymous_sessions_http import Forms  # noqa: E402
 import test_players_admin_http as players  # noqa: E402
 import test_staff_home_http as home  # noqa: E402
 import test_staff_shell_http as shell  # noqa: E402
@@ -53,6 +58,11 @@ import test_staff_shell_http as shell  # noqa: E402
 MEGA = 'EditorMega'
 MARKER = 'ae21-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
 EVIDENCE = ROOT / 'docs' / 'MAINT21-20261204.md'
+# The rows changed since (maintenance task 22): its evidence doc's table of them, by field, in task 21's table's places.
+CHANGED = ROOT / 'docs' / 'MAINT22-20261204.md'
+STAFF_FLAGS_HELP = ('You can turn a flag on or off only if you hold it yourself, or if it is one that anyone with this page may set (the New '
+                    'Day link, debug output and the staff warning in mail). A megauser can set every flag. The others are greyed out, and a '
+                    'save leaves them as they are. * An account that holds a flag marked * is left out of the Hall of Fame and never expires.')
 CSS = ROOT / 'assets' / 'ui' / 'resurrection.css'
 # The fields the edit form posted at cc15216 for a staff member with every flag (the bitfield's superuser[N] boxes counted
 # as superuser), and the form's own two. beta is the one this task takes away.
@@ -142,10 +152,11 @@ class EditorRows(HTMLParser):
         return [re.sub(r'\s+', ' ', t).strip() for t in parser.tabs], parser.rows
 
 
-def evidence_table():
-    """The evidence doc's field table: [{tab, field, old, label, help, type, editable}], in its order."""
-    lines = EVIDENCE.read_text(encoding='utf-8').split('\n## ')
-    section = next(part for part in lines if part.startswith('2. The account editor'))
+def field_table(path, title):
+    """The field table in the section of an evidence doc whose heading starts with `title`: [{tab, field, old, label, help,
+    type, editable}], in its order."""
+    lines = path.read_text(encoding='utf-8').split('\n## ')
+    section = next(part for part in lines if part.startswith(title))
     rows = []
     for line in section.splitlines():
         cells = [cell.strip() for cell in line.strip().strip('|').split('|')] if line.startswith('| ') else []
@@ -155,6 +166,15 @@ def evidence_table():
         rows.append({'tab': tab, 'field': field.strip('`'), 'old': old, 'label': label, 'help': '' if help_ == '' else help_,
                      'type': kind, 'editable': editable})
     return rows
+
+
+def evidence_table():
+    """Task 21's field table (docs/MAINT21-20261204.md, section 2), each row task 22 changed (docs/MAINT22-20261204.md,
+    section 6) in its place."""
+    rows = field_table(EVIDENCE, '2. The account editor')
+    changed = {row['field']: row for row in field_table(CHANGED, '6. Six small fixes')}
+    assert changed and set(changed) <= {row['field'] for row in rows}, sorted(changed)
+    return [changed.get(row['field'], row) for row in rows]
 
 
 class AccountEditorHttpTests(unittest.TestCase):
@@ -250,7 +270,7 @@ class AccountEditorHttpTests(unittest.TestCase):
         finally:
             with self.error_log.open(errors='replace') as log:
                 log.seek(self.log_start)
-                lines = [line for line in log.read().splitlines() if line.strip() and not BUILT_IN_SERVER_WARNING.match(line)]
+                lines = [line for line in log.read().splitlines() if line.strip()]
             self.assertEqual([], lines)
 
     # Fixtures and paths ---------------------------------------------------------------------------------------------
@@ -369,6 +389,37 @@ class AccountEditorHttpTests(unittest.TestCase):
         for old in ('Account info', 'Basic user info', 'Character Name (Do NOT include ANY title information)', 'Has user attacked in pvp?',
                     'Willing to participate in beta', 'Last Badguy', 'Superuser Flags'):
             self.assertNotIn(old, text(page))
+
+    def test_the_staff_flags_row_has_one_help_line_as_every_other_row(self):
+        """Maintenance task 22: the Staff flags row's first cell is its label and its one line of help (rz-form-help), as
+        every other row's is, the rule the editor applies and what * means in it; no italic note. At 8750686 the rule and
+        the * line were two italic notes under the label, and the row had no help line."""
+        acctid = self.target()
+        browser, page = self.edit_page(acctid)
+        tabs, rows = EditorRows.read(page)
+        flags = [row for row in rows if row['names'] == {'superuser'}]
+        self.assertEqual(1, len(flags))
+        self.assertEqual(('Staff flags', STAFF_FLAGS_HELP), (flags[0]['label'], flags[0]['help']))
+        cell = re.search(r"<td[^>]*>\s*(Staff flags.*?)</td>", page, re.S)
+        self.assertIsNotNone(cell)
+        self.assertRegex(cell.group(1).strip(), r"\AStaff flags\s*<span class='rz-form-help'>[^<]+</span>\Z")
+        self.assertNotIn('<i>', cell.group(1))
+
+    def test_the_page_build_time_shows_in_readable_units(self):
+        """Maintenance task 22: Records and stored values' Page build time shows the account's total in readable units, as
+        Stats shows its totals (resurrection_readable_duration(), lib/dhms.php): 3,725.5 seconds as "1 hour 2 minutes",
+        52.389 as "52.4 seconds", 0.358 as "358 ms". At 8750686 it showed the stored number of seconds, such as
+        52.389142036438."""
+        for seconds, shown in ((3725.5, '1 hour 2 minutes'), (52.38914203643799, '52.4 seconds'), (0.358, '358 ms')):
+            with self.subTest(seconds=seconds):
+                acctid = self.target(gentime=seconds, gentimecount=40)
+                browser, page = self.edit_page(acctid)
+                tabs, rows = EditorRows.read(page)
+                row = next(row for row in rows if row['label'] == 'Page build time')
+                cell = re.search(r"<td[^>]*>\s*Page build time\s*<span class='rz-form-help'>[^<]*</span>\s*</td>\s*<td[^>]*>(.*?)</td>", page, re.S)
+                self.assertIsNotNone(cell, row)
+                self.assertEqual(shown, text(cell.group(1)).strip())
+                self.assertEqual(set(), row['names'])
 
     # TESTS 4: stored values -----------------------------------------------------------------------------------------
 

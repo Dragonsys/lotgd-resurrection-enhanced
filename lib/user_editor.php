@@ -180,13 +180,12 @@ function resurrection_user_editor_hidden_flags(): int {
 /**
  * The Staff flags tab's field (Superuser Flags until maintenance task 21): the rule the editor applies (resurrection_user_editor_superuser(), unchanged from
  * 1.1.2), the offered flags in their groups (a 0 entry is a group heading, lib/showform.php) and what * means. The
- * mask is 1.1.2's: the flags this editor can change; the others show greyed out.
+ * mask is 1.1.2's: the flags this editor can change; the others show greyed out. Since maintenance task 22 the rule and
+ * what * means are the row's one line of help, as every other row's is (task 15 wrote them as two italic notes).
  */
 function resurrection_user_editor_flag_field(int $editor): string {
     $comma = static fn(string $text): string => str_replace(',', '&#44;', htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-    $help = $comma(translate_inline('Staff flags'))
-        . "<br/><i>" . $comma(translate_inline('You can turn a flag on or off only if you hold it yourself, or if it is one that anyone with this page may set (the New Day link, debug output and the staff warning in mail). A megauser can set every flag. The others are greyed out, and a save leaves them as they are.')) . "</i>"
-        . "<br/><i>" . $comma(translate_inline('* An account that holds a flag marked * is left out of the Hall of Fame and never expires.')) . "</i>";
+    $help = resurrection_user_editor_label('Staff flags', 'You can turn a flag on or off only if you hold it yourself, or if it is one that anyone with this page may set (the New Day link, debug output and the staff warning in mail). A megauser can set every flag. The others are greyed out, and a save leaves them as they are. * An account that holds a flag marked * is left out of the Hall of Fame and never expires.');
     $declaration = $help . ',bitfield,' . ($editor | SU_ANYONE_CAN_SET | ($editor & SU_MEGAUSER ? 0xFFFFFFFF : 0));
     foreach (resurrection_user_editor_flag_groups() as $group => $flags) {
         $declaration .= ',0,' . $comma(translate_inline($group));
@@ -307,7 +306,7 @@ function resurrection_user_editor_layout(int $editor, string $mounts, string $sp
         'lastmotd' => $l('Last message of the day read', 'The date of the newest message of the day the player has seen.') . ',viewlist',
         'lastip' => $l('Last IP address') . ',viewlist',
         'uniqueid' => $l('Computer ID', 'The ID the game\'s cookie gave the player\'s browser; a ban can match it.') . ',viewlist',
-        'gentime' => $l('Page build time', 'Seconds the server has spent building this account\'s pages.') . ',viewlist',
+        'gentime' => $l('Page build time', 'How long the server has spent building this account\'s pages in all.') . ',viewlist',
         'gentimecount' => $l('Pages viewed') . ',viewlist',
         'allowednavs' => $l('Allowed links', 'The links the player may follow from the page they are on.') . ',viewlist',
         'dragonpoints' => $l('Dragon points spent') . ',viewlist',

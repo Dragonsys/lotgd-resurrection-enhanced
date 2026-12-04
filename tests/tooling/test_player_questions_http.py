@@ -19,6 +19,11 @@ default language for an account that never chose one; Dag's Close question's Can
 on (All, Open or Closed, in its order), and 1.1.2's Close address, without the list, still works and goes back to Open
 bounties.
 
+Maintenance task 22 (docs/MAINT22-20261204.md; Jim's brief, DO 8, task 21's "found, not changed" items 1 and 7) adds
+two: a founder's Step down as founder asks on a page from the server too (TESTS 4: its question, its Cancel, an answer
+without its token refused), and the clan page's body shows the short name in its brackets as the title does. Each fails
+at 8750686, where Step down acted on the press and the body said "< short >".
+
 The tests take the player's and the staff member's path: they sign in through the home page's form, press the page's
 own links, submit its own forms and follow every redirect by its Location header. They take test_staff_questions_http.py's
 fixture: the server runs on a symlinked copy of the tree with its own configuration file, on the installed test database
@@ -44,7 +49,6 @@ from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
-from test_anonymous_sessions_http import BUILT_IN_SERVER_WARNING  # noqa: E402
 import test_players_admin_http as players  # noqa: E402
 import test_staff_home_http as home  # noqa: E402
 import test_staff_questions_http as questions  # noqa: E402
@@ -184,7 +188,7 @@ class PlayerQuestionsHttpTests(unittest.TestCase):
         finally:
             with self.error_log.open(errors='replace') as log:
                 log.seek(self.log_start)
-                lines = [line for line in log.read().splitlines() if line.strip() and not BUILT_IN_SERVER_WARNING.match(line)]
+                lines = [line for line in log.read().splitlines() if line.strip()]
             self.assertEqual([], lines)
 
     def staff_page(self, chain, login=MEGA):
@@ -267,7 +271,49 @@ class PlayerQuestionsHttpTests(unittest.TestCase):
         self.assertIsNone(questions.QUESTION.search(hops[-1][3]))
         self.assertEqual('20', str(state()[1]))
 
+    def test_stepping_down_as_founder_asks_on_a_page_from_the_server(self):
+        """Maintenance task 22: the founder's Step down as founder, on View Membership, asks "Step down as founder?" on a
+        page from the server, naming the founder and the rank it leaves them; a clan's only founder is told it cannot be
+        undone (only a founder can make a member founder). Cancel goes back to the membership list; an answer without its
+        CSRF token is refused (403), and one carrying the intent the press spent (409); the answer makes them Leader. With
+        a second founder, the question says that founder can make them founder again. At 8750686 the press acted at once."""
+        clan = self.clan(f'Hearth Keepers {MARKER}', 'PQS')
+        leader, member = self.accounts[LEADER], self.accounts[MEMBER]
+        browser, village = self.sign_in(LEADER)
+        path, status, page = self.press(browser, village, 'clan.php')
+        path, status, page = self.press(browser, page, 'clan.php?op=membership')
+        self.assertEqual(200, status)
+        rank = lambda: str(self.query('SELECT clanrank FROM accounts WHERE acctid=?', [leader])[0]['clanrank'])
+        before, page = self.asks(browser, page, f'clan.php?op=membership&member={leader}', 'Step down as founder?', rank,
+                                 extra=[('clanaction', 'stepdown')], thing=f'Farmboy {LEADER}', lines=[
+            'Your rank becomes Leader. You stay in the clan.',
+            "This cannot be undone: only a founder can make a member founder, and you are this clan's only founder."])
+        self.assertEqual(('31', '30'), (before, rank()))
+        self.assertEqual(clan, int(self.query('SELECT clanid FROM accounts WHERE acctid=?', [leader])[0]['clanid']))
+        # Two founders: the question says the other one can make them founder again; Cancel leaves both founders.
+        self.query('UPDATE accounts SET clanrank=31 WHERE acctid IN (?,?)', [leader, member])
+        path, status, page = self.press(browser, page, 'clan.php')
+        path, status, page = self.press(browser, page, 'clan.php?op=membership')
+        target, sent = self.pick(page, f'clan.php?op=membership&member={leader}')
+        hops = self.follow(browser, target, list(sent.items()) + [('clanaction', 'stepdown')])
+        asked = questions.QUESTION.search(hops[-1][3])
+        self.assertIsNotNone(asked, text(hops[-1][3])[:600])
+        self.assertEqual(['Your rank becomes Leader. You stay in the clan.',
+                          'Only a founder can make a member founder: another founder of this clan can make you founder again.'],
+                         [html.unescape(line) for line in re.findall(r'<p>([^<]*)</p>', asked['lines'])])
+        self.assertEqual(200, self.follow(browser, html.unescape(asked['cancel']))[-1][1])
+        self.assertEqual('31', rank())
+
     # TESTS 8: task 20's leftovers -----------------------------------------------------------------------------------
+
+    def test_the_clan_page_body_shows_the_short_name_in_its_brackets(self):
+        """Maintenance task 22: a clan's page says "This is the current clan membership of <name> <<short>>:", the short
+        name in its brackets as the title shows it since task 21. At 8750686 the body said "< short >"."""
+        name = f'Hearth Keepers {MARKER}'
+        clan = self.clan(name, 'PQB')
+        browser, page = self.staff_page(['village.php', 'clan.php', 'clan.php?op=list', f'clan.php?detail={clan}'])
+        self.assertIn(f'This is the current clan membership of {name} <PQB>:', text(page))
+        self.assertNotIn('< PQB >', text(page))
 
     def test_the_clan_page_title_shows_the_short_name_and_says_updating_only_on_a_change(self):
         """The clan page's title is "Clan Membership for <name> <<short>>", the brackets as text (escaped once in the

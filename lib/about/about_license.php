@@ -17,6 +17,33 @@ addnav("About LoGD");
 addnav("About LoGD","about.php");
 addnav("Game Setup Info","about.php?op=setup");
 addnav("Module Info","about.php?op=listmodules");
+/*
+ * Maintenance task 22 (docs/MAINT22-20261204.md; Jim's decision of 2026-12-04): the licenses as they stand today come
+ * first, in plain words, with the license files linked at the tag this version was cut from (resurrection_doc_url(),
+ * lib/source_link.php). MightyE's 1.1.2 explanation follows, unchanged, as history; tests/tooling/test_about_pages_http.py
+ * compares its strings with the historical tag's. The summary describes the licenses and adds no term of its own: the
+ * public server's duties are LICENSE.txt's.
+ */
+require_once("lib/source_link.php");
+rawoutput("<section class='rz-about-section' aria-labelledby='rz-license-today'><h2 id='rz-license-today'>" . htmlspecialchars(translate_inline("The licenses today"), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</h2><ul class='rz-about-list'>");
+foreach ([
+	"The game's code and text are under the Creative Commons Attribution-NonCommercial-ShareAlike 2.0 license, with the authors' terms in LICENSE.txt: no commercial use, changes shared under the same license, and the copyright notices and the authors' credit kept intact. The game shows them on every page.",
+	"Resurrection's changes and additions are Copyright (c) 2026 Phoenix 2:33 LLC, under the same license.",
+	"The original art (the scenes, portraits, icons and the game's icon) is under the Creative Commons Attribution-ShareAlike 4.0 license, credited \"Art by Phoenix 2:33 LLC, CC BY-SA 4.0\".",
+	"The fonts are under the SIL Open Font License 1.1.",
+	"LICENSE.txt says that a server which lets people \"outside of a normal circle of family and its social acquaintances\" play the game must make any and all changes made to the game available on request, arrange a special license with the authors, or remove the code. The View PHP Source link at the foot of every page opens the address this server gives for its source (Source code address, in Settings, under Server and mail).",
+] as $line) {
+	rawoutput("<li>");
+	output($line);
+	rawoutput("</li>");
+}
+rawoutput("</ul><p>");
+output("Read them in full, as they stand for this version: %s, %s and %s.", resurrection_doc_link('LICENSE.txt', 'LICENSE.txt'),
+	resurrection_doc_link('NOTICE', 'NOTICE'), resurrection_doc_link('assets/LICENSE', 'assets/LICENSE'), true);
+rawoutput("</p><p>");
+output("This page is a summary, not legal advice: the license texts are what apply.");
+rawoutput("</p></section>");
+rawoutput("<h2 class='rz-about-original'>" . htmlspecialchars(translate_inline("The 1.1.2 authors' explanation"), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</h2>");
 output("`@MightyE tells you, \"`2We're going to take a few moments to try and explain this new license and the reasons behind it in plain English.");
 output("The legalese for the license can be found online at <a href='http://creativecommons.org/licenses/by-nc-sa/2.0/legalcode' target='_blank'>http://creativecommons.org/licenses/by-nc-sa/2.0/legalcode</a> and should be read and understood in detail before you use this code.`@\"`n`n", true);
 output("`@\"`2This new license was chosen because of a failing with the GPL.");

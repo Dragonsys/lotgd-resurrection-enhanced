@@ -39,7 +39,7 @@ from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ERROR, text  # noqa: E402
-from test_anonymous_sessions_http import BUILT_IN_SERVER_WARNING, Browser, Forms  # noqa: E402
+from test_anonymous_sessions_http import Browser, Forms  # noqa: E402
 import test_staff_shell_http as shell  # noqa: E402
 
 PASSWORD = 'Synthetic staff home password'
@@ -173,10 +173,10 @@ class StaffHomeHttpTests(unittest.TestCase):
             for key in SETTINGS:
                 self.setting(key, self.saved.get(key))
         finally:
-            # Nothing in the PHP error log but the one line PHP's built-in server makes index.php write.
+            # Nothing in the PHP error log.
             with self.error_log.open(errors='replace') as log:
                 log.seek(self.log_start)
-                lines = [line for line in log.read().splitlines() if line.strip() and not BUILT_IN_SERVER_WARNING.match(line)]
+                lines = [line for line in log.read().splitlines() if line.strip()]
             self.assertEqual([], lines)
 
     # Fixtures -------------------------------------------------------------------------------------------------------

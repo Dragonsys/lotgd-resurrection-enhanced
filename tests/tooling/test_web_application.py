@@ -6418,9 +6418,11 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             # Members see no operations; the target of another clan never changed.
             place(player,a,10,3);f['login']();status,body=request('clan.php?op=membership');self.assertEqual(200,status);self.assertNotIn('clanaction',body)
             self.assertEqual(before[3],member(other))
-            # Leaders may raise an officer to leader; the founder may step down to leader.
+            # Leaders may raise an officer to leader; the founder may step down to leader. Maintenance task 22: Step down asks
+            # on a page from the server first; the press changes nothing, the answer steps down.
             place(player,a,30,3);f['login']();self.assertEqual(200,request(url(off),{**form(off),'clanaction':'promote'})[0]);self.assertEqual('30',member(off)[1])
-            place(player,a,31,3);f['login']();self.assertEqual(200,request(url(player),{**form(player),'clanaction':'stepdown'})[0]);self.assertEqual('30',member(player)[1])
+            place(player,a,31,3);f['login']();status,body=request(url(player),{**form(player),'clanaction':'stepdown'});self.assertEqual(200,status);self.assertIn('Step down as founder?',body);self.assertEqual('31',member(player)[1])
+            self.assertEqual(200,request(url(player),{**self._security_fields(body,url(player)),'clanaction':'stepdown','confirmed':'1'})[0]);self.assertEqual('30',member(player)[1])
 
     def test_clan_creation_application_and_withdrawal_http(self):
         q=self.query
@@ -6592,8 +6594,9 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             def role(bits): q('UPDATE accounts SET superuser=? WHERE acctid=?',[bits,player]);f['login']()
             form=lambda:self._security_fields(request(url)[1],url)
             # The public view of a new clan (NULL description) renders without moderator controls; detail must be a clan id.
+            # Maintenance task 22: the membership line writes the short name as the title does, <ALPHA> (1.1.2: "< ALPHA >").
             place(player,b,10);role(0)
-            status,body=request(url);self.assertEqual(200,status,body[:1500]);self.assertIn('current clan membership of Alpha Hall < ALPHA >',html.unescape(body))
+            status,body=request(url);self.assertEqual(200,status,body[:1500]);self.assertIn('current clan membership of Alpha Hall <ALPHA>:',html.unescape(body))
             self.assertFalse(has(body,'clanname'))
             for bad,code in [(urllib.parse.quote(f'{a} OR 1=1'),400),('999999',404)]: self.assertEqual(code,request('clan.php?detail='+bad)[0],bad)
             # Only SU_EDIT_COMMENTS moderates.
