@@ -422,16 +422,31 @@ function resurrection_user_special_context(array $row): string {
  * Grant New Day, Fix Broken Navs or Allow sign-in without confirmation (1.1.2's Mark Email As Valid): the 1.1.2
  * writes, bound to the account state the buttons were shown with, in one locked transaction.
  */
-function resurrection_user_special(int $userid): void {
+function resurrection_user_special(int $userid, string $returnpetition = ''): void {
     global $session;
     try {
         $actions = array_values(array_intersect(array_keys($_POST), ['newday', 'fixnavs', 'clearvalidation']));
         if (count($actions) !== 1 || !is_string($_POST[$actions[0]]) || $_POST[$actions[0]] === '') throw new InvalidArgumentException('Choose one action.');
-        resurrection_admin_fields($actions);
-        $row = resurrection_admin_account($userid, 'acctid,login,lasthit,emailvalidation');
+        resurrection_admin_fields([...$actions, 'confirmed']);
+        $row = resurrection_admin_account($userid, 'acctid,login,name,lasthit,emailvalidation');
         if ($row === null) throw new OutOfBoundsException('Account not found.');
     } catch (Throwable $error) { resurrection_admin_failure($error, 'the user editor'); }
     resurrection_consume_action('user-special-' . $userid, resurrection_user_special_context($row));
+    // Maintenance task 20: each of the three asks on a page from the server first (1.1.2 acted on the press; task 15
+    // asked for the third only in the browser). The question carries the same intent, issued again.
+    require_once __DIR__ . '/admin_table.php';
+    $questions = [
+        'newday' => [translate_inline('Grant this account a new day?'), [translate_inline('Its next page starts a new game day: its turns, its daily events and its buffs reset, as at any new day.'),
+            translate_inline('It cannot be taken back: the day it had left is gone.')], translate_inline('Grant New Day')],
+        'fixnavs' => [translate_inline("Fix this account's navigation?"), [translate_inline('Its saved navigation, the page it was on and any special event it was in are cleared. An event in progress is lost.'),
+            translate_inline('It cannot be taken back.')], translate_inline('Fix Broken Navs')],
+        'clearvalidation' => [translate_inline('Let this account sign in without confirming its email address?'), [translate_inline('It can sign in without following its confirmation mail.'),
+            translate_inline('The address is not marked confirmed, so notices are still not sent to it. The user editor cannot make the account wait for its confirmation again.')], translate_inline('Allow sign-in without confirmation')],
+    ];
+    [$question, $lines, $button] = $questions[$actions[0]];
+    resurrection_staff_question("user.php?op=special&userid=$userid$returnpetition", 'Accounts', $question,
+        sprintf_translate('%s (login %s)', full_sanitize((string)$row['name']), (string)$row['login']), $lines, $button,
+        "user.php?op=edit&userid=$userid$returnpetition", ['user-special-' . $userid, resurrection_user_special_context($row)], [$actions[0] => (string)$_POST[$actions[0]]]);
     try {
         resurrection_admin_mutation(function () use ($userid, $row, $actions) {
             global $session;

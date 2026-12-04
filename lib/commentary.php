@@ -50,6 +50,26 @@ function commentarylocs() {
 }
 
 /**
+ * A comment section's name on the moderation pages (maintenance task 20). The game's own sections and each active
+ * module's are named by commentarylocs() ($names); a clan hall's key (clan-N) is "Clan hall: " and the clan's name, or
+ * says that the clan no longer exists; any other key (a module that is off) shows as it is. Plain text, colour codes
+ * taken out of the clan's name: the caller escapes it. 1.1.2 showed a clan hall's key ("clan-3").
+ * @param array<string, string> $names
+ */
+function resurrection_comment_section_name(string $key, array $names): string {
+    if (isset($names[$key])) return (string)$names[$key];
+    if (!preg_match('/\Aclan-([1-9][0-9]{0,9})\z/', $key, $match)) return $key;
+    static $clans = [];
+    $id = (int)$match[1];
+    if (!array_key_exists($id, $clans)) {
+        require_once __DIR__ . '/sanitize.php';
+        $rows = db_query('SELECT clanname FROM ' . db_prefix('clans') . ' WHERE clanid=?', true, [$id]);
+        $clans[$id] = count($rows) === 1 ? full_sanitize((string)$rows[0]['clanname']) : null;
+    }
+    return $clans[$id] === null ? sprintf_translate('Clan hall of a clan that no longer exists (clan %s)', $id) : sprintf_translate('Clan hall: %s', $clans[$id]);
+}
+
+/**
  * The page a commentary refusal goes back to (Phase 6 task 27, no dead ends): the page the comment form or moderation
  * link was on, its own address without the commentary's parameters (a GET of it only shows the page and its comments),
  * or null (the village; the Shades for the dead) when that address is not a page of the game.
@@ -418,11 +438,12 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 		if ($message=="X") {
 			// Maintenance task 16: the comment's section by its name (commentarylocs(): the game's own sections, and each
 			// active module's through its moderate hook, such as the Dark Horse tavern's name), or its key where nothing
-			// names it (a clan hall, a module that is off); 1.1.2 printed every key ("(darkhorse)"). The key itself, kept
-			// beside the line, groups the comments below (1.1.2 read it back out of the line).
+			// names it (a module that is off); 1.1.2 printed every key ("(darkhorse)"). A clan hall is named by its clan
+			// since maintenance task 20 (resurrection_comment_section_name()). The key itself, kept beside the line, groups
+			// the comments below (1.1.2 read it back out of the line).
 			$sectionnames = commentarylocs();
 			$sectionkeys[$i] = (string)$row['section'];
-			$op[$i]="`0(".htmlspecialchars((string)($sectionnames[$row['section']] ?? $row['section']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."`0) ".$op[$i];
+			$op[$i]="`0(".htmlspecialchars(resurrection_comment_section_name((string)$row['section'], $sectionnames), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."`0) ".$op[$i];
 		}
 		if ($row['postdate']>=$session['user']['recentcomments'])
 			$op[$i]="<img src='images/new.gif' alt='&gt;' width='3' height='5' align='absmiddle'> ".$op[$i];
@@ -491,17 +512,16 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 		// Maintenance task 16: in sentence case, as the button beside it (1.1.2: "Delete Checked Comments").
 		$mod_Del1 = htmlentities(translate_inline("Delete checked comments"), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
 		$mod_Del2 = htmlentities(translate_inline("Delete checked and ban (3 days)"), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
-		// The confirmation as data for assets/ui/behaviors.js (Phase 6 task 3); 1.1.2 escaped it for an inline confirm().
-		// Maintenance task 15: a plain question naming what happens, and Jim's default reason (2026-12-03), the same as
-		// moderate.php's own when no reason is sent.
-		$mod_Del_confirm_text = translate_inline("Delete the checked comments and ban their authors for 3 days, with the reason given?");
+		// Maintenance task 20: Delete and ban asks nothing (1.1.2 asked in the browser; tasks 3 and 15 kept the question):
+		// deleted comments can be restored for 180 days and the ban lifted. Maintenance task 15's default reason, the same
+		// as moderate.php's own when no reason is sent, stays.
 		$mod_reason = translate_inline("Reason:");
 		$mod_reason_desc = htmlentities(translate_inline(RESURRECTION_QUICK_BAN_REASON), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
 
 		output_notl("<form action='$scriptname?op=commentdelete&return=".URLEncode($_SERVER['REQUEST_URI'])."' method='POST'>",true);
 		rawoutput(resurrection_csrf_field());
 		output_notl("<input type='submit' class='button' value=\"$mod_Del1\">",true);
-		output_notl("<input type='submit' class='button' name='delnban' value=\"$mod_Del2\" ".resurrection_confirm_attribute($mod_Del_confirm_text).">",true);
+		output_notl("<input type='submit' class='button' name='delnban' value=\"$mod_Del2\">",true);
 		output_notl("`n".resurrection_label_for('reason0', "Reason:", true)." <input name='reason0'".resurrection_control_id('reason0')." size='60' value=\"$mod_reason_desc\" data-rz-copy-to='reason'>",true);
 	}
 
@@ -519,8 +539,10 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 	while (list($sec,$v)=resurrection_array_next($outputcomments)){
 		if ($sec!="x") {
 			if($needclose) modulehook("}collapse");
+			// A clan hall's heading names its clan, escaped (maintenance task 20; 1.1.2 showed "(clan-3)").
 			output_notl("`n<hr><a href='moderate.php?area=%s'>`b`^%s`0`b</a>`n",
-				$sec, isset($sections[$sec]) ? $sections[$sec] : "($sec)", true);
+				$sec, isset($sections[$sec]) ? $sections[$sec] : (str_starts_with((string)$sec, 'clan-')
+					? htmlspecialchars(resurrection_comment_section_name((string)$sec, $sections), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : "($sec)"), true);
 			addnav("", "moderate.php?area=$sec");
 			modulehook("collapse{",array("name"=>"com-".$sec));
 			$needclose = 1;
@@ -554,7 +576,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 	if ($moderating){
 		output_notl("`n");
 		rawoutput("<input type='submit' class='button' value=\"$mod_Del1\">");
-		rawoutput("<input type='submit' class='button' name='delnban' value=\"$mod_Del2\" ".resurrection_confirm_attribute($mod_Del_confirm_text).">");
+		rawoutput("<input type='submit' class='button' name='delnban' value=\"$mod_Del2\">");
 		output_notl("`n");
 		resurrection_label_open('reason');
 		output_notl("%s", $mod_reason);

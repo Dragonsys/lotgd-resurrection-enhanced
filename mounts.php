@@ -138,7 +138,6 @@ if ($op==""){
 	$act = translate_inline("Activate");
 	$first = translate_inline("Deactivate first to delete");
 
-	$conf = translate_inline("There are %s user(s) who own this mount, are you sure you wish to delete it?");
 	$linked = ($session['user']['superuser'] & SU_EDIT_USERS) == SU_EDIT_USERS;
 
 	rawoutput(resurrection_admin_table_open(translate_inline("Mounts by category, cheapest first"), [$name, $cost, $feat, $owners, $actions]));
@@ -214,8 +213,7 @@ if ($op==""){
 				. resurrection_admin_note($first));
 		} else {
 			rawoutput(resurrection_admin_post($act, "mounts.php?op=activate&id=$mid", resurrection_action_fields("mount-activate-$mid", resurrection_object_action_context('activate', $row)))
-				. resurrection_admin_post($del, "mounts.php?op=del&id=$mid", resurrection_action_fields("mount-del-$mid", resurrection_object_action_context('del', $row, ['owners'=>$mounts[$row['mountid']]])),
-					sprintf($conf, $mounts[$row['mountid']])));
+				. resurrection_admin_post($del, "mounts.php?op=del&id=$mid", resurrection_action_fields("mount-del-$mid", resurrection_object_action_context('del', $row, ['owners'=>$mounts[$row['mountid']]]))));
 		}
 		rawoutput(resurrection_admin_actions_close() . "</tr>");
 		$count++;

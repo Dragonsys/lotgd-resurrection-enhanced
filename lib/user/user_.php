@@ -10,7 +10,6 @@ if ($display == 1){
 	$shownpage = (int)$listpage;
 	$ed = translate_inline("Edit");
 	$del = translate_inline("Delete");
-	$conf = translate_inline("Are you sure you wish to delete this user?");
 	$ban = translate_inline("Ban");
 	$log = translate_inline("Debug log");
 	$columns = [];
@@ -57,13 +56,14 @@ if ($display == 1){
 		rawoutput("</td>" . resurrection_admin_cell($labels['emailaddress'], 'rz-cell-wrap'));
 		output_notl("%s", $row['emailaddress']);
 		rawoutput("</td>");
-		// Del is a protected POST bound to this account; GET never deletes.
+		// Del is a protected POST bound to this account; GET never deletes. Maintenance task 20: it asks on a page from the
+		// server first (lib/user/user_del.php), not in the browser.
 		// The links are tap targets on a phone (rz-tap-phone, Phase 6 task 18, N3); the Delete button already is.
 		rawoutput(resurrection_admin_actions($actions));
 		rawoutput("<a class='rz-tap-phone' href='user.php?op=edit&userid={$row['acctid']}$m'>$ed</a>");
 		rawoutput("<a class='rz-tap-phone' href='user.php?op=setupban&userid={$row['acctid']}'>$ban</a>");
 		rawoutput("<a class='rz-tap-phone' href='user.php?op=debuglog&userid={$row['acctid']}'>$log</a>");
-		rawoutput("<form method='POST' action='user.php?op=del&userid={$row['acctid']}'" . resurrection_presentation('inline-form') . resurrection_confirm_attribute($conf) . ">" .
+		rawoutput("<form method='POST' action='user.php?op=del&userid={$row['acctid']}'" . resurrection_presentation('inline-form') . ">" .
 			resurrection_action_fields('user-delete-' . (int)$row['acctid'], resurrection_user_delete_context($row)) .
 			"<button type='submit' class='button'>" . htmlspecialchars($del, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</button></form>");
 		rawoutput(resurrection_admin_actions_close());

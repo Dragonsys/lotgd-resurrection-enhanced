@@ -46,6 +46,21 @@ function resurrection_tool_context(array $values): string {
 }
 
 /**
+ * A news line as plain text, as the Daily News shows it (news.php): its text with its arguments, translated in its own
+ * schema, colour codes removed; a line whose arguments fail their schema is its stored text. Maintenance task 20: the
+ * delete's question names the line.
+ * @param array<string, mixed> $row
+ */
+function resurrection_news_line_text(array $row): string {
+    try { $arguments = \Resurrection\Security\NewsArguments::read((string)$row['arguments']); }
+    catch (DomainException $error) { return full_sanitize((string)$row['newstext']); }
+    tlschema((string)$row['tlschema']);
+    $text = (string)$row['arguments'] > '' ? (string)sprintf_translate((string)$row['newstext'], ...array_values($arguments)) : (string)translate_inline((string)$row['newstext']);
+    tlschema();
+    return full_sanitize($text);
+}
+
+/**
  * The news line a Del button was shown for. The delete is bound to the whole stored row.
  * @param array<string, mixed> $row
  */

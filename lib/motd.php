@@ -71,18 +71,17 @@ function motd_admin($id, $poll=false) {
 	if ($session['user']['superuser'] & SU_POST_MOTD) {
 		$ed = translate_inline("Edit");
 		$del = translate_inline("Del");
-		$confirm = translate_inline("Are you sure you want to delete this item?");
-		// Phase 5 task 11: the item's controls as a row of secondary buttons; the confirmation through
-		// assets/ui/showform.js (data-rz-confirm) instead of an inline handler. The same link and the same POST.
-		// (1.1.2's "[ Edit | Del ]" line, with Del as the same protected POST, was kept for the 1.1.2 skins until Phase 5
-		// task 15. 1.1.2's Del link deleted on GET.)
+		// Phase 5 task 11: the item's controls as a row of secondary buttons. The same link and the same POST. (1.1.2's
+		// "[ Edit | Del ]" line, with Del as the same protected POST, was kept for the 1.1.2 skins until Phase 5 task 15.
+		// 1.1.2's Del link deleted on GET.) Maintenance task 20: Del asks on a page from the server (motd_del()), no longer
+		// in the browser.
 		rawoutput("<div class='rz-motd-admin'>");
 		if (!$poll) rawoutput("<a href='motd.php?op=add&id=$id' class='button'>" . htmlspecialchars($ed, ENT_QUOTES, 'UTF-8') . "</a>");
 		$row = resurrection_motd_row((int)$id);
 		if ($row !== null) {
 			rawoutput("<form action='motd.php?op=del&id=".(int)$id."' method='POST' class='rz-inline'>".
 				resurrection_action_fields('motd-del-'.(int)$id, resurrection_motd_context($row)).
-				"<button type='submit' class='button' data-rz-confirm=\"".htmlspecialchars($confirm, ENT_QUOTES, 'UTF-8')."\">".htmlspecialchars($del, ENT_QUOTES, 'UTF-8')."</button></form>");
+				"<button type='submit' class='button'>".htmlspecialchars($del, ENT_QUOTES, 'UTF-8')."</button></form>");
 		}
 		rawoutput("</div>" . resurrection_form_script());
 	}
@@ -418,11 +417,20 @@ function motd_del($id) {
 	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); exit('Use the Del button.'); }
 	try {
 		$id = resurrection_motd_id($id);
-		resurrection_motd_fields([]);
+		resurrection_motd_fields(['confirmed']);
 		$row = resurrection_motd_row($id);
 		if ($row === null) throw new OutOfBoundsException('Unknown item.');
 	} catch (Throwable $error) { resurrection_motd_failure($error); }
 	resurrection_consume_action('motd-del-'.$id, resurrection_motd_context($row));
+	// Maintenance task 20: Del asks on a page from the server first, in the popup (its intent, spent above, is issued again
+	// for the answer); Cancel goes back to the Message of the day.
+	require_once __DIR__ . '/admin_table.php';
+	$poll = (int)$row['motdtype'] === 1;
+	resurrection_staff_question("motd.php?op=del&id=$id", 'Message of the day', $poll ? translate_inline("Delete this poll?") : translate_inline("Delete this message?"),
+		sprintf_translate("%s (%s)", full_sanitize((string)$row['motdtitle']), (string)$row['motddate']),
+		[$poll ? translate_inline("It is deleted for good, with its choices: players no longer see it or its results in the Message of the day.")
+			: translate_inline("It is deleted for good: players no longer see it in the Message of the day.")],
+		$poll ? translate_inline("Delete the poll") : translate_inline("Delete the message"), "motd.php", ['motd-del-'.$id, resurrection_motd_context($row)], [], true);
 	resurrection_motd_transaction(function () use ($id, $row) {
 		$locked = resurrection_motd_row($id, true);
 		if ($locked === null || resurrection_motd_context($locked) !== resurrection_motd_context($row)) throw new DomainException('Item changed.');

@@ -616,7 +616,8 @@ class RecordsAdminHttpTests(unittest.TestCase):
         elsewhere = self.count('SELECT COUNT(*) AS n FROM untranslated')
         browser, page = self.staff_page(['untranslated.php'], TRANSLATOR)
         words = text(content(page))
-        self.assertIn('Nothing waits for translation in your language (en).', words)
+        # Maintenance task 20: the language by its name (the account chose English, en).
+        self.assertIn('Nothing waits for translation in your language, English.', words)
         self.assertIn('The game ships in English. Texts wait here only once the game runs in another language and collects the texts it shows that have no translation in it.', words)
         self.assertIn(f'{elsewhere:,} text waits in another language.' if elsewhere == 1 else f'{elsewhere:,} texts wait in other languages.', words)
         self.assertNotIn('Congratulations', words)

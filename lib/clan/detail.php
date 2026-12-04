@@ -11,7 +11,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 	if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'){
 		if (!$moderator) resurrection_clan_refuse(403, 'Only moderators may change clan details.', ['Return to the clan', 'clan.php?detail=' . $detail]);
 		try {
-			resurrection_clan_fields(['clanname','clanshort','block','unblock']);
+			resurrection_clan_fields(['clanname','clanshort','block','unblock','confirmed']);
 			$clanname = \Resurrection\Http\Input::string($_POST, 'clanname');
 			$clanshort = \Resurrection\Http\Input::string($_POST, 'clanshort');
 			$block = \Resurrection\Http\Input::string($_POST, 'block') !== '';
@@ -37,6 +37,18 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 			$context = resurrection_clan_text_context($row1, $session['user']);
 			resurrection_consume_action('clan-detail', $context);
 			$blockdesc = translate_inline("Description blocked for inappropriate usage.");
+			if ($block) {
+				// Maintenance task 20: Block asks on a page from the server first, because the description is replaced
+				// and not kept; the answer carries the form's names and the same intent, issued again.
+				require_once("lib/admin_table.php");
+				if (!array_key_exists('confirmed', $_POST)) page_header("Clan Membership for %s &lt;%s&gt;", full_sanitize($row1['clanname']), full_sanitize($row1['clanshort']));
+				$lines = [sprintf_translate('Its description is replaced by "%s" and is not kept: unblocking leaves it empty.', $blockdesc)];
+				if ($changed) $lines[] = sprintf_translate('The new names, %s <%s>, are saved with it.', $clanname, $clanshort);
+				resurrection_staff_question("clan.php?detail=$detail", "Clans", translate_inline("Block this clan's public description?"),
+					sprintf_translate('%s <%s>', full_sanitize((string)$row1['clanname']), full_sanitize((string)$row1['clanshort'])), $lines,
+					translate_inline("Save & Block public description"), "clan.php?detail=$detail", ['clan-detail', $context],
+					['clanname' => $clanname, 'clanshort' => $clanshort, 'block' => (string)$_POST['block']]);
+			}
 			try {
 				$result = resurrection_clan_mutation(function () use ($detail, $context, $changed, $clanname, $clanshort, $block, $unblock, $blockdesc) {
 					global $session;

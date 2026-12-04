@@ -228,7 +228,8 @@ helper returns markup for `rawoutput()`; a value from the database goes through 
 - `resurrection_admin_row()` and `resurrection_admin_cell()`: a row in the game's zebra, and a cell named for its column,
   which is the label a phone shows above the value. `resurrection_admin_group()` heads a group of rows.
 - `resurrection_admin_actions()` and `resurrection_admin_actions_close()` around the row's actions:
-  `resurrection_admin_link()` for a link, `resurrection_admin_post()` for a POST button with the fields its page checks,
+  `resurrection_admin_link()` for a link, `resurrection_admin_post()` for a POST button with the fields its page checks
+  (since maintenance task 20 it never asks in the browser: a one-way action asks in its handler, "Asking first" below),
   and `resurrection_admin_note()` where an action is missing, saying why ("Deactivate first to delete").
 - `resurrection_admin_empty()` for an empty list, `resurrection_admin_table_close()`, and `resurrection_admin_pager()`
   for a long list.
@@ -245,7 +246,7 @@ function mymodule_lanterns(array $rows){
 		rawoutput(resurrection_admin_row($i) . resurrection_admin_cell("Name"));
 		output_notl("%s", $row['name']);
 		rawoutput("</td>" . resurrection_admin_actions("Actions")
-			. resurrection_admin_post("Delete", $url, resurrection_action_fields("mymodule-del-" . (int)$row['id'], (string)$row['name']), "Delete this lantern?")
+			. resurrection_admin_post("Delete", $url, resurrection_action_fields("mymodule-del-" . (int)$row['id'], (string)$row['name']))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());
@@ -254,17 +255,34 @@ function mymodule_lanterns(array $rows){
 
 ### Asking first
 
-An action that cannot be undone asks first. There are two ways, and they are not the same:
+A staff action that cannot be undone asks first, on a page from the server, and nowhere else (maintenance task 20; the
+rule is in `docs/UI-DESIGN-SPEC.md`, "Staff screens"). An action that can be set back asks nothing.
 
-- **In the browser:** `resurrection_admin_post()`'s last argument, or `resurrection_confirm_attribute()` on a button or
-  link, shows the browser's own dialog (`data-rz-confirm`). With JavaScript off there is no dialog, and the action
-  runs without asking.
-- **On a page from the server**, as the Modules page, Rebuild Sites, the title reset and the dangerous Game Settings
-  do: the first POST, with the list's own one-use intent, changes nothing and draws the question, naming everything
-  that changes and, where something is lost, what. Its button posts a form with a new one-use intent
-  (`resurrection_action_fields()`), bound to what the question showed, and only that answer, checked with
-  `resurrection_consume_action()`, does the work; Cancel is a link back. Use this for anything that deletes data or
-  cannot be put back: it asks with JavaScript off, and a stale or replayed answer is refused (409).
+Its handler checks the request (its CSRF token, and its one-use intent with `resurrection_consume_action()`) and then,
+before it changes anything, calls `resurrection_staff_question()`. The first press shows the question and ends the
+page, having changed nothing: the question names the thing and what is lost, its button posts the same address again
+with `confirmed=1`, a fresh token and a fresh one-use intent bound to what the question showed, and Cancel is a link
+back. Only that answer returns from the call, and the handler goes on to do the work. It asks with JavaScript off, and a
+stale or replayed answer is refused (409), as the Modules page, Rebuild Sites, the title reset, the dangerous Game
+Settings and every Delete on the game's own staff lists do.
+
+```php
+<?php
+function mymodule_delete(int $id){
+	require_once("lib/admin_table.php");
+	$rows = db_query("SELECT name FROM " . db_prefix("mymodule_lanterns") . " WHERE id=?", true, [$id]);
+	if (count($rows) !== 1) return;
+	$name = (string)$rows[0]['name'];
+	resurrection_consume_action("mymodule-del-" . $id, $name);
+	resurrection_staff_question("runmodule.php?module=mymodule&op=editor&sub=del&id=$id&admin=true", "Lantern Editor",
+		"Delete this lantern?", $name, ["It is deleted for good."], "Delete the lantern",
+		"runmodule.php?module=mymodule&op=editor&admin=true", ["mymodule-del-" . $id, $name]);
+	db_query("DELETE FROM " . db_prefix("mymodule_lanterns") . " WHERE id=?", true, [$id]);
+}
+```
+
+The browser's own dialog (`resurrection_confirm_attribute()`, `data-rz-confirm`) is not a question for a staff action:
+with JavaScript off there is no dialog, and the action runs without asking.
 
 ### The hooks staff pages call
 

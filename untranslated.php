@@ -49,13 +49,28 @@ function resurrection_untranslated_save(string $scope, string $language, string 
 }
 
 /**
- * Maintenance task 17: the empty state in plain words. Nothing waits for translation in the translator's language; the
+ * Maintenance task 20: a language by its name, not its code. The names are those players choose from in Preferences (the
+ * serverlanguages setting, "code,name" pairs); a code the list does not hold shows as it is. An account that never chose
+ * a language has none stored ('') and plays in the game's default language (defaultlanguage). 1.1.2 showed the code.
+ */
+function resurrection_untranslated_language_name(string $code): string {
+	$list = explode(',', (string)getsetting('serverlanguages', 'en,English'));
+	$names = [];
+	for ($i = 0; $i + 1 < count($list); $i += 2) $names[trim($list[$i])] = trim($list[$i + 1]);
+	if ($code !== '') return $names[$code] ?? $code;
+	$default = (string)getsetting('defaultlanguage', 'en');
+	return sprintf_translate("%s (the game's default)", $names[$default] ?? ($default === 'en' ? 'English' : $default));
+}
+
+/**
+ * Maintenance task 17: the empty state in plain words. Nothing waits for translation in the translator's language (by its
+ * name since maintenance task 20); the
  * game ships in English, so a server in English has nothing to translate; texts waiting in other languages are counted,
  * with where the language is chosen. 1.1.2 said "Congratulations!!!" or "Please change your language".
  */
 function resurrection_untranslated_empty(string $language, int $elsewhere): void {
 	$h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-	$out = "<div class='rz-untranslated-empty'><p><strong>" . $h(sprintf(translate_inline("Nothing waits for translation in your language (%s)."), $language === '' ? 'en' : $language)) . "</strong></p>"
+	$out = "<div class='rz-untranslated-empty'><p><strong>" . $h(sprintf(translate_inline("Nothing waits for translation in your language, %s."), resurrection_untranslated_language_name($language))) . "</strong></p>"
 		. "<p>" . $h(translate_inline("The game ships in English. Texts wait here only once the game runs in another language and collects the texts it shows that have no translation in it.")) . "</p>";
 	if ($elsewhere > 0) {
 		$out .= "<p>" . $h(sprintf($elsewhere === 1 ? translate_inline("%s text waits in another language. To translate it, choose that language in Preferences.") : translate_inline("%s texts wait in other languages. To translate them, choose that language in Preferences."), number_format($elsewhere))) . "</p>";
@@ -170,7 +185,7 @@ if ($op == "list") {
 			rawoutput(resurrection_action_fields('untranslated-step2', resurrection_tool_context([(string)$row['language'], (string)$row['namespace'], (string)$row['intext']])));
 			output("`^`cThere are `&%s`^ untranslated texts in the database.`c`n`n", $count['count']);
 			// Maintenance task 17: the text and its translation side by side, without 1.1.2's layout table.
-			rawoutput("<dl class='rz-untranslated-meta'><dt>" . htmlentities(translate_inline("Target Language:"), ENT_QUOTES, $charset) . "</dt><dd>" . htmlentities($row['language'], ENT_QUOTES, $charset) . "</dd>"
+			rawoutput("<dl class='rz-untranslated-meta'><dt>" . htmlentities(translate_inline("Target Language:"), ENT_QUOTES, $charset) . "</dt><dd>" . htmlentities(resurrection_untranslated_language_name((string)$row['language']), ENT_QUOTES, $charset) . "</dd>"
 				. "<dt>" . htmlentities(translate_inline("Namespace:"), ENT_QUOTES, $charset) . "</dt><dd>" . htmlentities($row['namespace'], ENT_QUOTES, $charset) . "</dd></dl>");
 			// Escaped, and read-only: the translation is saved for the text shown. 1.1.2 printed the stored text as HTML
 			// and its hidden `id` (a column the table does not have) was an undefined value.

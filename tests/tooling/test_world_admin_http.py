@@ -476,7 +476,8 @@ class WorldAdminHttpTests(unittest.TestCase):
         """TESTS 6: a mount's Owners cell names the first five owners by login, each a link to its account, then "and N
         more" (c9c1152: a count linked to the xml address); the xml address still answers with every owner; an active
         mount's row says it must be deactivated before it can be deleted (no Delete button); once deactivated, its Delete
-        asks first and deletes it by POST with its token, and a GET of the address deletes nothing."""
+        asks first and deletes it by POST with its token, and a GET of the address deletes nothing. Maintenance task 20: it
+        asks on a page from the server, naming what each owner gets back (5386b90 asked in the browser)."""
         mid = self.mount(f'Owned {MARKER}')
         owners = self.synthetic_accounts(7)
         self.query('UPDATE accounts SET hashorse=? WHERE acctid IN (' + ','.join('?' * len(owners)) + ')', [mid, *owners])
@@ -504,17 +505,21 @@ class WorldAdminHttpTests(unittest.TestCase):
         self.assertEqual(0, int(self.row('mounts', 'mountid', mid)[0]['mountactive']))
         page = self.again(browser, page, ['mounts.php'])
         rows = [r for r in one_table(self, page)['rows'] if MARKER in cell_text(r['Name'])]
-        delete = re.search(r'<form method=\'POST\' action="mounts\.php\?op=del&amp;id=' + str(mid) + r'">(.*?)<button type=\'submit\' data-rz-confirm="([^"]*)">Delete</button></form>',
+        delete = re.search(r'<form method=\'POST\' action="mounts\.php\?op=del&amp;id=' + str(mid) + r'">(.*?)<button type=\'submit\'>Delete</button></form>',
                            rows[0]['Actions'], re.S)
         self.assertIsNotNone(delete)
         self.assertIn('name="action_token"', delete.group(1))
-        self.assertEqual('There are 7 user(s) who own this mount, are you sure you wish to delete it?', html.unescape(delete.group(2)))
+        self.assertNotIn('data-rz-confirm', rows[0]['Actions'])
         self.assertNotIn('Deactivate first to delete', text(rows[0]['Actions']))
         # A GET of the delete address deletes nothing.
         status, headers, body = browser.request(f'mounts.php?op=del&id={mid}')
         self.assertEqual(1, len(self.row('mounts', 'mountid', mid)))
         self.assertNotEqual(200, status)
         browser, page = self.staff_page(['mounts.php'])
+        path, status, page = self.submit(browser, page, lambda a: a == f'mounts.php?op=del&id={mid}')
+        self.assertEqual(200, status)
+        self.assertIn('Each of its 7 owners loses it and gets its full price back: 1 gem and 100 gold to the bank.', text(page))
+        self.assertEqual(1, len(self.row('mounts', 'mountid', mid)))
         path, status, page = self.submit(browser, page, lambda a: a == f'mounts.php?op=del&id={mid}')
         self.assertEqual(200, status)
         self.assertEqual([], self.row('mounts', 'mountid', mid))
@@ -524,7 +529,8 @@ class WorldAdminHttpTests(unittest.TestCase):
 
     def test_the_drink_editor_says_hard_alcohol_and_asks_before_a_delete(self):
         """TESTS 7: the drink editor's list names its column "Hard alcohol" (c9c1152: "Hard Alchohol?"), as its form does;
-        every Delete asks first and is a POST with its token, as it was."""
+        every Delete asks first and is a POST with its token, as it was. Maintenance task 20: it asks on a page from the
+        server (test_staff_questions_http.py), not in the browser."""
         browser, page = self.staff_page(['runmodule.php?module=drinks&act=editor&admin=true'])
         found = one_table(self, page)
         self.assertEqual('Drinks at the inn, by ID', found['caption'])
@@ -533,11 +539,11 @@ class WorldAdminHttpTests(unittest.TestCase):
         self.assertTrue(found['rows'])
         for row in found['rows']:
             delete = re.search(r"<form method='POST' action=\"runmodule\.php\?module=drinks&amp;act=editor&amp;op=del&amp;drinkid=[0-9]+&amp;admin=true\">(.*?)"
-                               r"<button type='submit' data-rz-confirm=\"([^\"]*)\">Delete</button></form>", row['Actions'], re.S)
+                               r"<button type='submit'>Delete</button></form>", row['Actions'], re.S)
             self.assertIsNotNone(delete, row['Actions'])
             self.assertRegex(delete.group(1), r"name=[\"']csrf_token[\"']")
             self.assertRegex(delete.group(1), r"name=[\"']action_token[\"']")
-            self.assertEqual('Are you sure you wish to delete this drink?', html.unescape(delete.group(2)))
+            self.assertNotIn('data-rz-confirm', row['Actions'])
         drink = int(self.query('SELECT drinkid FROM drinks ORDER BY drinkid LIMIT 1')[0]['drinkid'])
         path, status, form = self.press(browser, page, f'runmodule.php?module=drinks&act=editor&op=edit&drinkid={drink}&admin=true')
         self.assertEqual(200, status)
@@ -641,7 +647,8 @@ class WorldAdminHttpTests(unittest.TestCase):
 
     def test_plain_names_on_staff_home_the_account_page_and_add_a_ban(self):
         """TESTS 9 (4e, 4f, 4g, 4h): Staff home's petitions line says "Marked In progress." (the status's name); an account's
-        page names its third button for what it does, "Allow sign-in without confirmation" (its field and question kept);
+        page names its third button for what it does, "Allow sign-in without confirmation" (its field kept; its question,
+        a browser dialog at 5386b90, is on a page from the server since maintenance task 20);
         Add a ban for an account with no browser ID says it has none instead of listing every such account (c9c1152's "same
         browser ID ()" list), and its IP heading is "Accounts with a similar IP address" (c9c1152: "Similar IP's")."""
         browser, staff = self.staff_page([])
@@ -652,8 +659,8 @@ class WorldAdminHttpTests(unittest.TestCase):
         path, status, page = self.submit(browser, page, lambda a: a.startswith('user.php?op=search'), {'q': f'{MARKER}-000'})
         path, status, page = self.press(browser, page, f'user.php?op=edit&userid={none}')
         self.assertEqual(200, status)
-        self.assertRegex(page, r"<button type='submit' class='button' name='clearvalidation' value='Allow sign-in without confirmation' "
-                               r"data-rz-confirm=\"Let this account sign in without confirming its email address by mail\?\">Allow sign-in without confirmation</button>")
+        self.assertIn("<button type='submit' class='button' name='clearvalidation' value='Allow sign-in without confirmation'>"
+                      "Allow sign-in without confirmation</button>", page)
         self.assertNotIn('Mark Email As Valid', page)
         path, status, page = self.press(browser, page, f'user.php?op=setupban&userid={none}')
         self.assertEqual(200, status)

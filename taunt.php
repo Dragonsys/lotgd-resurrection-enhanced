@@ -53,7 +53,14 @@ if ($op=="edit"){
 	rawoutput("<input type='submit' class='button' value='$save'>");
 	rawoutput("</form>");
 }else if($op=="del"){
-	resurrection_content_delete("taunts", "tauntid", "tauntid", "taunt", "the taunt editor");
+	// Maintenance task 20: Delete asks on a page from the server first.
+	require_once("lib/admin_table.php");
+	resurrection_content_delete("taunts", "tauntid", "tauntid", "taunt", "the taunt editor", static function (array $row, array $intent): void {
+		$tid = (int)$row['tauntid'];
+		resurrection_staff_question("taunt.php?op=del&tauntid=$tid", "Taunts", translate_inline("Delete this taunt?"), full_sanitize((string)$row['taunt']),
+			[translate_inline("It is deleted for good: the monsters no longer say it when they kill a player.")],
+			translate_inline("Delete the taunt"), "taunt.php", $intent);
+	});
 	$op = "";
 	httpset("op", "");
 }else if($op=="save"){
@@ -64,14 +71,14 @@ if ($op=="edit"){
 if ($op == "") {
 	$sql = "SELECT * FROM " . db_prefix("taunts");
 	$result = db_query($sql);
-	// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column; Delete asks first.
+	// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column; Delete asks on a page from
+	// the server first (maintenance task 20).
 	require_once("lib/admin_table.php");
 	$t = translate_inline("Taunt");
 	$auth = translate_inline("Author");
 	$actions = translate_inline("Actions");
 	$edit = translate_inline("Edit");
 	$del = translate_inline("Delete");
-	$conf = translate_inline("Are you sure you wish to delete this taunt?");
 	rawoutput(resurrection_admin_table_open(translate_inline("Taunts the monsters say when they kill a player"), [$t, $auth, $actions]));
 	$number=db_num_rows($result);
 	if ($number == 0) rawoutput(resurrection_admin_empty(translate_inline("No taunt."), 3));
@@ -83,7 +90,7 @@ if ($op == "") {
 		rawoutput("</td>" . resurrection_admin_cell($auth, 'rz-cell-wrap'));
 		output_notl("%s", $row['editor']);
 		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "taunt.php?op=edit&tauntid=$id")
-			. resurrection_admin_post($del, "taunt.php?op=del&tauntid=$id", resurrection_action_fields("taunt-del-$id", resurrection_content_context('del', $row)), $conf)
+			. resurrection_admin_post($del, "taunt.php?op=del&tauntid=$id", resurrection_action_fields("taunt-del-$id", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
 	addnav("","taunt.php?c=".httpget('c'));

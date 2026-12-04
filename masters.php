@@ -24,7 +24,16 @@ require_once("lib/superusernav.php");
 superusernav();
 
 if ($op == "del") {
-	resurrection_content_delete("masters", "creatureid", "id", "master", "the masters editor");
+	// Maintenance task 20: Delete asks on a page from the server first.
+	require_once("lib/admin_table.php");
+	resurrection_content_delete("masters", "creatureid", "id", "master", "the masters editor", static function (array $row, array $intent): void {
+		$mid = (int)$row['creatureid'];
+		resurrection_staff_question("masters.php?op=del&id=$mid", "Masters", translate_inline("Delete this master?"),
+			sprintf_translate("%s (level %s, ID %s)", full_sanitize(stripslashes((string)$row['creaturename'])), $row['creaturelevel'], $mid),
+			[translate_inline("It is deleted for good, with its weapon and its lines."),
+			translate_inline("If it is the only master at its level, players of that level find no master to challenge until another is added.")],
+			translate_inline("Delete the master"), "masters.php", $intent);
+	});
 	output("`^Master deleted.`0");
 	$op = "";
 } elseif ($op == "save") {
@@ -94,12 +103,12 @@ if ($op == "") {
 	addnav("Refresh list", "masters.php");
 	addnav("Add master", "masters.php?op=edit&id=0");
 	$res = db_query("SELECT * FROM ".db_prefix("masters")." ORDER BY creaturelevel", true);
-	// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column; Delete asks first.
+	// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column; Delete asks on a page from
+	// the server first (maintenance task 20).
 	require_once("lib/admin_table.php");
 	$actions = translate_inline("Actions");
 	$edit = translate_inline("Edit");
 	$del = translate_inline("Delete");
-	$delconfirm = translate_inline("Are you sure you wish to delete this master.");
 	$name = translate_inline("Name");
 	$level = translate_inline ("Level");
 	$lose = translate_inline("Speech when the player loses");
@@ -120,7 +129,7 @@ if ($op == "") {
 		rawoutput("</td>" . resurrection_admin_cell($lose));
 		output_notl("`^%s`0",stripslashes($row['creaturewin']));
 		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "masters.php?op=edit&id=$id")
-			. resurrection_admin_post($del, "masters.php?op=del&id=$id", resurrection_action_fields("master-del-$id", resurrection_content_context('del', $row)), $delconfirm)
+			. resurrection_admin_post($del, "masters.php?op=del&id=$id", resurrection_action_fields("master-del-$id", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());

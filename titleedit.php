@@ -48,14 +48,23 @@ if ($op=="save") {
 	}
 	$op = "";
 } elseif ($op == "delete") {
-	resurrection_content_delete("titles", "titleid", "id", "title", "the title editor");
+	// Maintenance task 20: Delete asks on a page from the server first.
+	require_once("lib/admin_table.php");
+	resurrection_content_delete("titles", "titleid", "id", "title", "the title editor", static function (array $row, array $intent): void {
+		$tid = (int)$row['titleid'];
+		resurrection_staff_question("titleedit.php?op=delete&id=$tid", "Titles", translate_inline("Delete this title?"),
+			sprintf_translate("%s / %s (%s dragon kills)", full_sanitize((string)$row['male']), full_sanitize((string)$row['female']), $row['dk']),
+			[translate_inline("It is deleted for good. Players who hold it keep it until their title next changes; from then on the game picks among the titles left.")],
+			translate_inline("Delete the title"), "titleedit.php", $intent);
+	});
 	output("`^Title deleted.`0");
 	$op = "";
 }
 
 if ($op == ""){
 	$sql = "SELECT * FROM ".db_prefix("titles")." ORDER BY dk, titleid";
-	// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column; Delete asks first.
+	// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column; Delete asks on a page from
+	// the server first (maintenance task 20).
 	// The page's title is its entry's (Titles); 1.1.2 also printed "-=Title Editor=-" over the list.
 	require_once("lib/admin_table.php");
 	$dks = translate_inline("Dragon kills");
@@ -64,7 +73,6 @@ if ($op == ""){
 	$actions = translate_inline("Actions");
 	$edit = translate_inline("Edit");
 	$del = translate_inline("Delete");
-	$delconfirm = translate_inline("Are you sure you wish to delete this title?");
 	$result = db_query($sql);
 	rawoutput(resurrection_admin_table_open(translate_inline("Titles, by dragon kills"), [$dks, $mtit, $ftit, $actions]));
 	if (db_num_rows($result) == 0) rawoutput(resurrection_admin_empty(translate_inline("No title."), 4));
@@ -78,7 +86,7 @@ if ($op == ""){
 		rawoutput("</td>" . resurrection_admin_cell($ftit, 'rz-cell-wrap'));
 		output_notl("`6%s`0",$row['female']);
 		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "titleedit.php?op=edit&id=$id")
-			. resurrection_admin_post($del, "titleedit.php?op=delete&id=$id", resurrection_action_fields("title-del-$id", resurrection_content_context('del', $row)), $delconfirm)
+			. resurrection_admin_post($del, "titleedit.php?op=delete&id=$id", resurrection_action_fields("title-del-$id", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 		$i++;
 	}

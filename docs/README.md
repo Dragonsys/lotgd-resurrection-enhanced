@@ -403,6 +403,11 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   `0010-mail-from-name`, the version commit, the tag message and the stand-in release cut; the tests (each new one
   failing at `13a8da3`), the local runs and the items found and not changed; maintenance task 18's acceptance recorded
   (2026-12-04).
+- [MAINT20-20261204.md](MAINT20-20261204.md): maintenance task 20, the server questions for one-way staff actions:
+  every action with its question, button and Cancel, the actions that ask nothing, clan hall names in moderation, Dag's
+  and Referring sites' controls, the language in Untranslated texts, the release notes' size, the tests that left a
+  stale page record and the new-day title checked; the tests (each new one failing at `5386b90`), the local runs and
+  the items found and not changed; maintenance task 19's acceptance and Jim's decisions recorded (2026-12-04).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of

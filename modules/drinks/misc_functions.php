@@ -101,6 +101,15 @@ function drinks_editor(){
 		"buffeffectmsg"=>"Effect message (see below)",
 	);
 	if($op=="del"){
+		// Maintenance task 20: Delete asks on a page from the server first (its intent, spent above, is issued again for
+		// the answer); a drink deleted meanwhile is gone, and nothing is asked.
+		require_once 'lib/admin_table.php';
+		$drink = db_query('SELECT name FROM ' . db_prefix('drinks') . ' WHERE drinkid=?',true,[$drinkid]);
+		if (count($drink) !== 1) drinks_editor_refuse(404, 'That drink no longer exists. Nothing was changed.');
+		resurrection_staff_question("runmodule.php?module=drinks&act=editor&op=del&drinkid=$drinkid&admin=true", 'Drink Editor', translate_inline("Delete this drink?"),
+			sprintf_translate("%s (ID %s)", full_sanitize((string)$drink[0]['name']), $drinkid),
+			[translate_inline("It is deleted for good, with its settings for modules: the inn no longer serves it.")],
+			translate_inline("Delete the drink"), "runmodule.php?module=drinks&act=editor&admin=true", ['drinks-editor-del-'.$drinkid, (string)$drinkid]);
 		resurrection_player_mutation(function () use ($drinkid) {
             db_query('DELETE FROM ' . db_prefix('module_objprefs') . ' WHERE objtype=? AND objid=?',true,['drinks',$drinkid]);
             db_query('DELETE FROM ' . db_prefix('drinks') . ' WHERE drinkid=?',true,[$drinkid]);
@@ -149,7 +158,8 @@ function drinks_editor(){
 	}
 	if ($op==""){
 		// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column. Delete was already
-		// a POST with its one-use token (drinks-editor-del-ID, spent before the page is drawn); it now asks first.
+		// a POST with its one-use token (drinks-editor-del-ID, spent before the page is drawn); it now asks first, on a
+		// page from the server since maintenance task 20.
 		require_once("lib/admin_table.php");
 		$id = translate_inline("ID");
 		$nm = translate_inline("Name");
@@ -159,7 +169,6 @@ function drinks_editor(){
 		$edit = translate_inline("Edit");
 		$deac = translate_inline("Deactivate");
 		$act = translate_inline("Activate");
-		$conf = translate_inline("Are you sure you wish to delete this drink?");
 		$del = translate_inline("Delete");
 		rawoutput(resurrection_admin_table_open(translate_inline("Drinks at the inn, by ID"), [$id, $nm, $dkn, $hard, $actions]));
 		$sql = "SELECT drinkid,active,name,drunkeness,harddrink FROM " . db_prefix("drinks") . " ORDER BY drinkid";
@@ -182,7 +191,7 @@ function drinks_editor(){
 			} else {
 				rawoutput(drinks_editor_action('activate',$drink,$act));
 			}
-			rawoutput(drinks_editor_action('del',$drink,$del,$conf));
+			rawoutput(drinks_editor_action('del',$drink,$del));
 			rawoutput(resurrection_admin_actions_close() . "</tr>");
 		}
 		rawoutput(resurrection_admin_table_close());
@@ -248,9 +257,12 @@ function drinks_editor(){
 	page_footer();
 }
 
-/** A row's protected action (activate, deactivate, delete): its POST form, bound to the drink; $confirm asks first. */
-function drinks_editor_action(string $op,int $id,string $label,string $confirm=''): string {
+/**
+ * A row's protected action (activate, deactivate, delete): its POST form, bound to the drink. Delete asks on a page from
+ * the server first (maintenance task 20).
+ */
+function drinks_editor_action(string $op,int $id,string $label): string {
     $url='runmodule.php?module=drinks&act=editor&op='.$op.'&drinkid='.$id.'&admin=true';
-    return resurrection_admin_post($label,$url,resurrection_action_fields('drinks-editor-'.$op.'-'.$id,(string)$id),$confirm);
+    return resurrection_admin_post($label,$url,resurrection_action_fields('drinks-editor-'.$op.'-'.$id,(string)$id));
 }
 ?>

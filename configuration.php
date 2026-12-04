@@ -15,6 +15,26 @@ try {
         $secret = null;
         if ($op !== 'webcron') {
             resurrection_require_post();
+            if ($op === 'webcron_new' || $op === 'webcron_off') {
+                // Maintenance task 20: a new address and Turn off ask on a page from the server first (their browser
+                // question until then), because the address in use stops working at once; Turn on does not ask.
+                require_once 'lib/admin_table.php';
+                if (!array_key_exists('confirmed', $_POST)) {
+                    header('Cache-Control: no-store');
+                    page_header('Web maintenance');
+                    require_once 'lib/superusernav.php';
+                    superusernav();
+                    require_once 'lib/game_settings.php';
+                    resurrection_settings_pages_navs();
+                }
+                $status = resurrection_webcron_status();
+                $lines = ['The address in use stops working at once: a scheduler that fetches it gets nothing, and the game\'s daily maintenance does not run from it.'];
+                $lines[] = $op === 'webcron_new' ? 'The new address is shown once, on the next page. Put it in your scheduler.'
+                    : 'Turning web maintenance on again makes a new address. Daily maintenance needs the command (php cron.php) or that address.';
+                resurrection_staff_question("configuration.php?op=$op", 'Web maintenance', $op === 'webcron_new' ? 'Make a new maintenance address?' : 'Turn off web maintenance?',
+                    'The web maintenance address made ' . resurrection_webcron_when($status['made']), $lines,
+                    $op === 'webcron_new' ? 'Make a new address' : 'Turn off web maintenance', 'configuration.php?op=webcron');
+            }
             if ($op === 'webcron_off') { resurrection_webcron_disable(); gamelog('Turned off web maintenance', 'settings'); }
             else { $secret = resurrection_webcron_enable(); gamelog($op === 'webcron_on' ? 'Turned on web maintenance' : 'Made a new web maintenance address', 'settings'); }
         }

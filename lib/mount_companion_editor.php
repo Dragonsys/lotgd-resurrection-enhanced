@@ -350,16 +350,23 @@ function resurrection_mount_owners(int $id, bool $lock = false): int {
  * @param callable(array<string, mixed>, bool): array<string, mixed> $extra the acting state the context includes, given the
  *     row and whether it is the locked recheck
  * @param callable(array<string, mixed>): mixed $action
+ * @param (callable(array<string, mixed>, array{0: string, 1: string}): void)|null $ask a one-way action's question
+ *     (maintenance task 20): given the row and the intent to issue again, it asks on a page from the server
+ *     (resurrection_staff_question()) once the intent is spent, and returns only with the answer
  */
-function resurrection_object_action(string $table, string $column, string $kind, string $op, int $id, string $page, callable $extra, callable $action): mixed {
+function resurrection_object_action(string $table, string $column, string $kind, string $op, int $id, string $page, callable $extra, callable $action, ?callable $ask = null): mixed {
     resurrection_content_require_form($page);
     try {
-        resurrection_content_fields([]);
+        resurrection_content_fields($ask === null ? [] : ['confirmed']);
         $row = resurrection_content_row($table, $column, $id);
         if ($row === null) throw new OutOfBoundsException('Not found.');
         $context = resurrection_object_action_context($op, $row, $extra($row, false));
     } catch (Throwable $error) { resurrection_content_failure($error, $page); }
     resurrection_consume_action("$kind-$op-$id", $context);
+    if ($ask !== null) {
+        require_once __DIR__ . '/admin_table.php';
+        $ask($row, ["$kind-$op-$id", $context]);
+    }
     try {
         $result = resurrection_player_mutation(function () use ($table, $column, $op, $id, $context, $extra, $action) {
             $locked = resurrection_content_row($table, $column, $id, true);
@@ -384,7 +391,7 @@ function resurrection_object_set_active(string $table, string $column, string $k
  * cleared, the mount and its object preferences deleted, all in one locked transaction. Only an inactive mount has a
  * delete form, and the form names the number of owners, so it is bound to that count too. The acting superuser, if an
  * owner, is refunded through the session so the page's own save keeps it. Owners keep the mount's buff until it wears
- * off or the next New Day, as in 1.1.2.
+ * off or the next New Day, as in 1.1.2. Maintenance task 20: it asks on a page from the server first, saying so.
  */
 function resurrection_mount_delete(int $id): void {
     resurrection_object_action('mounts', 'mountid', 'mount', 'del', $id, 'the mount editor',
@@ -403,17 +410,40 @@ function resurrection_mount_delete(int $id): void {
             }
             db_query('DELETE FROM ' . db_prefix('mounts') . ' WHERE mountid=?', true, [$id]);
             db_query('DELETE FROM ' . db_prefix('module_objprefs') . ' WHERE objtype=? AND objid=?', true, ['mounts', $id]);
+        },
+        static function (array $row, array $intent) use ($id): void {
+            $owners = resurrection_mount_owners($id);
+            $lines = [translate_inline("It is deleted for good, with its settings for modules.")];
+            $gems = (int)$row['mountcostgems'];
+            $price = sprintf_translate("%s and %s gold to the bank", $gems === 1 ? translate_inline("1 gem") : sprintf_translate("%s gems", number_format($gems)),
+                number_format((int)$row['mountcostgold']));
+            $lines[] = $owners === 0 ? translate_inline("Nobody owns it.")
+                : ($owners === 1 ? sprintf_translate("Its 1 owner loses it and gets its full price back: %s.", $price)
+                    : sprintf_translate("Each of its %s owners loses it and gets its full price back: %s.", number_format($owners), $price));
+            if ($owners > 0) $lines[] = translate_inline("An owner keeps the mount's buff until it wears off or the next new day.");
+            resurrection_staff_question("mounts.php?op=del&id=$id", "Mounts", translate_inline("Delete this mount?"),
+                sprintf_translate("%s (%s)", full_sanitize((string)$row['mountname']), full_sanitize((string)$row['mountcategory'])),
+                $lines, translate_inline("Delete the mount"), "mounts.php", $intent);
         });
     massinvalidate("objpref-mounts-$id");
 }
 
-/** Delete an inactive companion and its object preferences. Companions players hold are theirs, as in 1.1.2. */
+/**
+ * Delete an inactive companion and its object preferences. Companions players hold are theirs, as in 1.1.2.
+ * Maintenance task 20: it asks on a page from the server first, saying so.
+ */
 function resurrection_companion_delete(int $id): void {
     resurrection_object_action('companions', 'companionid', 'companion', 'del', $id, 'the companion editor', static fn () => [],
         static function (array $row) use ($id) {
             if ((int)$row['companionactive'] !== 0) throw new DomainException('Deactivate the companion first.');
             db_query('DELETE FROM ' . db_prefix('companions') . ' WHERE companionid=?', true, [$id]);
             db_query('DELETE FROM ' . db_prefix('module_objprefs') . ' WHERE objtype=? AND objid=?', true, ['companions', $id]);
+        },
+        static function (array $row, array $intent) use ($id): void {
+            resurrection_staff_question("companions.php?op=del&id=$id", "Companions", translate_inline("Delete this companion?"),
+                sprintf_translate("%s (%s)", full_sanitize((string)$row['name']), full_sanitize((string)$row['category'])),
+                [translate_inline("It is deleted for good, with its settings for modules: nobody can hire it again. Players who have it as a companion now keep it.")],
+                translate_inline("Delete the companion"), "companions.php", $intent);
         });
     massinvalidate("objpref-companions-$id");
 }

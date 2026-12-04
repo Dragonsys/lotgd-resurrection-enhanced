@@ -313,7 +313,9 @@ final class PopupAdminRenderTest extends TestCase
             self::assertStringContainsString('RzStaff', (string)$article->querySelector('.rz-motd-meta .rz-motd-author')?->textContent, $title);
             self::assertStringContainsString($text, (string)$article->querySelector('.rz-motd-body')?->textContent, $title);
             self::assertNotNull($article->querySelector('.rz-motd-admin a.button[href^="motd.php?op=add&id="]'), $title);
-            self::assertNotNull($article->querySelector('.rz-motd-admin button[data-rz-confirm]'), $title);
+            // Maintenance task 20: Delete asks on a page from the server (lib/motd.php), not in the browser.
+            self::assertNotNull($article->querySelector('.rz-motd-admin form[action^="motd.php?op=del&id="] > button'), $title);
+            self::assertNull($article->querySelector('[data-rz-confirm]'), $title);
         }
         self::assertNotNull($items['Popup render fixture: the bridge is open']->querySelector('.rz-motd-body br'), 'the body keeps its line breaks');
         self::assertArrayHasKey('Poll: Popup render fixture: the caravan', $items);
@@ -447,16 +449,19 @@ final class PopupAdminRenderTest extends TestCase
         $creatures = $this->document($this->page('creatures.php'));
         // Maintenance task 16: the creatures and titles are staff lists (lib/admin_table.php). The Edit link and the
         // Delete button beside it sit in the row's Actions cell, where the staff list's phone rule makes each one a
-        // 44 x 44 tap target (Phase 6 task 18's fix, N3, kept; test_ui_forms checks the rule), and the Delete asks first.
+        // 44 x 44 tap target (Phase 6 task 18's fix, N3, kept; test_ui_forms checks the rule), and the Delete asks first:
+        // since maintenance task 20 on a page from the server, not in the browser.
         $table = $creatures->querySelector('.rz-content table.rz-admin-table');
         self::assertNotNull($table);
         self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > a[href^="creatures.php?op=edit&creatureid="]'));
-        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > form[action^="creatures.php?op=del&creatureid="] > button[data-rz-confirm]'));
+        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > form[action^="creatures.php?op=del&creatureid="] > button'));
+        self::assertNull($table->querySelector('[data-rz-confirm]'));
         $titles = $this->document($this->page('titleedit.php'));
         $table = $titles->querySelector('.rz-content table.rz-admin-table');
         self::assertNotNull($table);
         self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > a[href^="titleedit.php?op=edit&id="]'));
-        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > form[action^="titleedit.php?op=delete&id="] > button[data-rz-confirm]'));
+        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > form[action^="titleedit.php?op=delete&id="] > button'));
+        self::assertNull($table->querySelector('[data-rz-confirm]'));
         $edit = $this->document($this->page('creatures.php?op=edit&creatureid={creature}'));
         self::assertNotNull($edit->querySelector('.rz-content form[action="creatures.php?op=save"] table.rz-showform'));
 

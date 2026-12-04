@@ -31,12 +31,21 @@ if ($op=="keepalive"){
 	require_once("lib/admin_tools.php");
 	require_once("lib/return_links.php");
 	check_su_access(SU_EDIT_COMMENTS);
-	resurrection_tool_post();
+	resurrection_tool_post(['confirmed']);
 	$newsid = filter_var(httpget('newsid'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1, 'max_range'=>4294967295]]);
 	if ($newsid === false) { http_response_code(400); exit('Invalid request.'); }
 	$rows = db_query("SELECT * FROM " . db_prefix("news") . " WHERE newsid=?", true, [$newsid]);
 	if (count($rows) !== 1) { http_response_code(404); exit('This news line no longer exists.'); }
 	resurrection_consume_action('news-delete-' . $newsid, resurrection_news_delete_context($rows[0]));
+	// Maintenance task 20: Del asks on a page from the server first (its intent, spent above, is issued again for the
+	// answer); Cancel goes back to the news page it was pressed on.
+	if (!array_key_exists('confirmed', $_POST)) page_header("Daily News");
+	require_once("lib/admin_table.php");
+	$return = resurrection_news_return(httpget('return'));
+	resurrection_staff_question("superuser.php?op=newsdelete&newsid=$newsid&return=" . URLEncode((string)httpget('return')), "Daily News", translate_inline("Delete this news line?"),
+		sprintf_translate("%s (%s)", resurrection_news_line_text($rows[0]), (string)$rows[0]['newsdate']),
+		[translate_inline("It is deleted for good: nobody sees it in the Daily News again.")],
+		translate_inline("Delete the news line"), $return, ['news-delete-' . $newsid, resurrection_news_delete_context($rows[0])]);
 	resurrection_tool_transaction(function () use ($newsid, $rows) {
 		$locked = db_query("SELECT * FROM " . db_prefix("news") . " WHERE newsid=? FOR UPDATE", true, [$newsid]);
 		if (count($locked) !== 1 || resurrection_news_delete_context($locked[0]) !== resurrection_news_delete_context($rows[0])) throw new DomainException('News changed.');

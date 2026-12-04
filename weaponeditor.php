@@ -54,7 +54,16 @@ if($op=="edit" || $op=="add"){
 	showform($weaponarray,$row);
 	rawoutput("</form>");
 }else if($op=="del"){
-	resurrection_content_delete("weapons", "weaponid", "id", "weapon", "the weapon editor");
+	// Maintenance task 20: Delete asks on a page from the server first; Cancel goes back to its dragon kills.
+	require_once("lib/admin_table.php");
+	resurrection_content_delete("weapons", "weaponid", "id", "weapon", "the weapon editor", static function (array $row, array $intent) use ($weaponlevel): void {
+		$rid = (int)$row['weaponid'];
+		resurrection_staff_question("weaponeditor.php?op=del&id=$rid&level=$weaponlevel", "Weapons", translate_inline("Delete this weapon?"),
+			sprintf_translate("%s (damage %s, %s dragon kills, cost %s)", full_sanitize((string)$row['weaponname']), $row['damage'], $row['level'], $row['value']),
+			[translate_inline("It is deleted for good: the shop no longer sells it. Players who own it keep it."),
+			translate_inline("To sell it again, add it anew.")],
+			translate_inline("Delete the weapon"), "weaponeditor.php?level=" . (int)$row['level'], $intent);
+	});
 	$op = "";
 	httpset("op", $op);
 }else if($op=="save"){
@@ -64,7 +73,8 @@ if($op=="edit" || $op=="add"){
 }
 if ($op==""){
 	// Maintenance task 16: 1.1.2's "Weapons for N DKs" links are one filter on the page, each with its count;
-	// level=N still works. A staff list (lib/admin_table.php), its actions named in one column; Delete asks first.
+	// level=N still works. A staff list (lib/admin_table.php), its actions named in one column; Delete asks on a
+	// page from the server first (maintenance task 20).
 	require_once("lib/admin_table.php");
 	$sql = "SELECT max(level+1) AS level FROM " . db_prefix("weapons");
 	$res = db_query($sql);
@@ -85,7 +95,6 @@ if ($op==""){
 	$actions = translate_inline("Actions");
 	$edit = translate_inline("Edit");
 	$del = translate_inline("Delete");
-	$delconfirm = translate_inline("Are you sure you wish to delete this weapon?");
 	$number=db_num_rows($result);
 	rawoutput(resurrection_admin_summary($weaponlevel == 1 ? sprintf_translate("%s weapons for 1 dragon kill.", $number) : sprintf_translate("%s weapons for %s dragon kills.", $number, $weaponlevel)));
 	rawoutput(resurrection_admin_table_open($weaponlevel == 1 ? translate_inline("Weapons for 1 dragon kill, by damage") : sprintf_translate("Weapons for %s dragon kills, by damage", $weaponlevel),
@@ -103,7 +112,7 @@ if ($op==""){
 		rawoutput("</td>" . resurrection_admin_cell($level));
 		output_notl("%s", $row['level']);
 		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "weaponeditor.php?op=edit&id=$rowid&level=$weaponlevel")
-			. resurrection_admin_post($del, "weaponeditor.php?op=del&id=$rowid&level=$weaponlevel", resurrection_action_fields("weapon-del-$rowid", resurrection_content_context('del', $row)), $delconfirm)
+			. resurrection_admin_post($del, "weaponeditor.php?op=del&id=$rowid&level=$weaponlevel", resurrection_action_fields("weapon-del-$rowid", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());

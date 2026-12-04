@@ -45,8 +45,9 @@ rawoutput("<input name='reason'".resurrection_control_id('ban-reason')." size=50
 if ($sent !== null) rawoutput(" <span id='ban-reason-refused' class='rz-set-refused'>" . $esc(translate_inline("Not saved: write a reason.")) . "</span>");
 output_notl("`n");
 $pban = translate_inline("Post ban");
-$conf = translate_inline("Are you sure you wish to issue a permanent ban?");
-rawoutput("<input type='submit' class='button' value='$pban'".resurrection_confirm_attribute($conf)." data-rz-confirm-when-zero='duration'>");
+// Maintenance task 20: a ban can be lifted (Bans), so Post ban asks nothing, permanent or not (1.1.2 asked in the browser
+// for a permanent one).
+rawoutput("<input type='submit' class='button' value='$pban'>");
 rawoutput("</form>");
 addnav("","user.php?op=saveban");
 if ($row['name']!=""){

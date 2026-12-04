@@ -215,15 +215,16 @@ function resurrection_webcron_render(#[\SensitiveParameter] ?string $secret): vo
     $paths = ['cli' => 'the command (cron.php)', 'web' => 'the web address'];
     rawoutput('<dt>Last maintenance</dt><dd>' . ($last === null ? 'none recorded' : $h(resurrection_webcron_when($last['time']) . ', by ' . $paths[$last['path']] . ': ' . $results[$last['result']])) . '</dd>');
     rawoutput('</dl>');
-    $form = static function (string $op, string $label, string $confirm = '') use ($h): void {
+    // Maintenance task 20: a new address and Turn off ask on a page from the server (configuration.php), not in the browser.
+    $form = static function (string $op, string $label) use ($h): void {
         $url = 'configuration.php?op=' . $op;
         addnav('', $url);
-        rawoutput('<form class="rz-inline" action="' . $h($url) . '" method="POST"' . ($confirm === '' ? '' : ' data-rz-confirm="' . $h($confirm) . '"') . '>' . resurrection_csrf_field() . '<button type="submit" class="button">' . $h($label) . '</button></form> ');
+        rawoutput('<form class="rz-inline" action="' . $h($url) . '" method="POST">' . resurrection_csrf_field() . '<button type="submit" class="button">' . $h($label) . '</button></form> ');
     };
     rawoutput('<div class="rz-webcron-actions">');
     if ($status['enabled']) {
-        $form('webcron_new', 'Make a new address', 'Make a new maintenance address? The old one stops working at once.');
-        $form('webcron_off', 'Turn off web maintenance', 'Turn off web maintenance? The address stops working at once.');
+        $form('webcron_new', 'Make a new address');
+        $form('webcron_off', 'Turn off web maintenance');
     } else {
         $form('webcron_on', 'Turn on web maintenance');
     }

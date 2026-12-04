@@ -81,13 +81,58 @@ function resurrection_admin_link(string $label, string $href): string {
 }
 
 /**
- * A POST button among a row's actions: its form carries $fields (the CSRF and intent fields the page's write checks);
- * a non-empty $confirm asks first (data-rz-confirm, assets/ui/behaviors.js). The action is offered to the navigation check.
+ * A POST button among a row's actions: its form carries $fields (the CSRF and intent fields the page's write checks).
+ * The action is offered to the navigation check. Maintenance task 20: it no longer asks in the browser (its fourth
+ * argument, a data-rz-confirm question, is gone); a one-way action asks on a page from the server instead, through
+ * resurrection_staff_question() in its handler.
  */
-function resurrection_admin_post(string $label, string $url, string $fields, string $confirm = ''): string {
+function resurrection_admin_post(string $label, string $url, string $fields): string {
     addnav('', $url);
-    return "<form method='POST' action=\"" . resurrection_admin_text($url) . "\">" . $fields . "<button type='submit'"
-        . ($confirm !== '' ? resurrection_confirm_attribute($confirm) : '') . ">" . resurrection_admin_text($label) . "</button></form>";
+    return "<form method='POST' action=\"" . resurrection_admin_text($url) . "\">" . $fields . "<button type='submit'>"
+        . resurrection_admin_text($label) . "</button></form>";
+}
+
+/**
+ * Maintenance task 20 (docs/MAINT20-20261204.md; docs/UI-DESIGN-SPEC.md, "Staff screens"): a one-way staff action asks
+ * on a page from the server, and nowhere else. The action's handler calls this once it has checked the request (its CSRF
+ * token, and its one-use intent, spent, where the action has one) and before it changes anything.
+ *
+ * - The answer to the question, the same POST with confirmed=1, returns here, and the action goes on.
+ * - Any other request (the first press of the button) shows the question and ends the page: nothing has changed. The
+ *   question names the thing ($thing) and says what is lost ($lines, plain text, a paragraph each). Its button, named for
+ *   what it does ($button), posts back to $url with $hidden (the action's own fields, as the button posted them), a fresh
+ *   CSRF token, a fresh one-use intent for the same action and state where the action has one ($intent, [scope,
+ *   context]), and confirmed=1; Cancel, beside it, is a link back to $back, where the staff member was.
+ * - A confirmed value other than 1 is refused (400), with the way back, before anything changes.
+ *
+ * $title is the page's title for the refusal; $popup draws the question in a popup's frame (the Message of the day).
+ * @param list<string> $lines
+ * @param array{0: string, 1: string}|null $intent
+ * @param array<string, string> $hidden
+ */
+function resurrection_staff_question(string $url, string $title, string $question, string $thing, array $lines, string $button, string $back,
+    ?array $intent = null, array $hidden = [], bool $popup = false): void {
+    if (array_key_exists('confirmed', $_POST)) {
+        if ($_POST['confirmed'] === '1') return;
+        $way = [translate_inline('Go back'), $back];
+        if ($popup) resurrection_refuse_popup(400, 'Invalid request.', $title, 'That answer is not one the question offered. Nothing was changed.', $way);
+        resurrection_refuse_page(400, 'Invalid request.', $title, 'That answer is not one the question offered. Nothing was changed.', $way);
+    }
+    addnav('', $url);
+    addnav('', $back);
+    $fields = $intent === null ? resurrection_csrf_field() : resurrection_action_fields($intent[0], $intent[1]);
+    foreach ($hidden as $name => $value) {
+        $fields .= "<input type='hidden' name=\"" . resurrection_admin_text($name) . "\" value=\"" . resurrection_admin_text($value) . "\">";
+    }
+    $out = "<section class='rz-module-confirm rz-staff-question' aria-labelledby='rz-staff-question-title'><h2 id='rz-staff-question-title'>"
+        . resurrection_admin_text($question) . "</h2><p class='rz-module-confirm-name'><strong>" . resurrection_admin_text($thing) . "</strong></p>";
+    foreach ($lines as $line) $out .= "<p>" . resurrection_admin_text($line) . "</p>";
+    $out .= "<form action=\"" . resurrection_admin_text($url) . "\" method='POST' class='rz-module-confirm-form'>" . $fields
+        . "<input type='hidden' name='confirmed' value='1'><button type='submit' class='button'>" . resurrection_admin_text($button) . "</button> "
+        . "<a class='button' href=\"" . resurrection_admin_text($back) . "\">" . resurrection_admin_text(translate_inline('Cancel')) . "</a></form></section>";
+    rawoutput($out);
+    if ($popup) popup_footer();
+    page_footer();
 }
 
 /** Why a row has no button for an action (an active mount cannot be deleted): said in the row, in words. */

@@ -14,7 +14,8 @@ function resurrection_petition_status_fields(int $id, int $status): string {
 
 /**
  * A row's status controls (maintenance task 15), for the list and for a petition's page: a choice of the statuses,
- * named in words and showing the current one, with Set status, and Close, which asks first. Both are POST forms to the
+ * named in words and showing the current one, with Set status, and Close (which asked first in the browser until
+ * maintenance task 20; it asks nothing now, since a closed petition can be set back to any status). Both are POST forms to the
  * same address with the same intent, bound to the petition's current status, and send the status in `setstat` as before.
  * Closed is in the choice only on a closed petition, and Close only on an open one; choosing the current status changes
  * nothing, as in 1.1.2.
@@ -34,8 +35,7 @@ function resurrection_petition_status_controls(int $id, int $current): string {
     $out .= "</select><button type='submit' class='button'>" . resurrection_admin_text(translate_inline('Set status')) . "</button></form>";
     if ($current !== RESURRECTION_PETITION_CLOSED) {
         $out .= "<form method='POST' action='" . $action . "' class='rz-inline'>" . $fields
-            . "<button type='submit' class='button' name='setstat' value='" . RESURRECTION_PETITION_CLOSED . "'"
-            . resurrection_confirm_attribute(sprintf_translate('Close petition %s? Daily maintenance deletes it, with its staff notes, 7 days after it closes.', $id)) . ">"
+            . "<button type='submit' class='button' name='setstat' value='" . RESURRECTION_PETITION_CLOSED . "'>"
             . resurrection_admin_text(translate_inline('Close')) . "</button></form>";
     }
     return $out;

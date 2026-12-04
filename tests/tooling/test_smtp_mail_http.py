@@ -38,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
+import page_record  # noqa: E402
 from smtp_server import SmtpTestServer  # noqa: E402
 from test_anonymous_sessions_http import Links  # noqa: E402
 from test_game_settings_http import BrowserForms  # noqa: E402
@@ -108,7 +109,9 @@ class SmtpMailHttpTests(unittest.TestCase):
         cls.admin = int(cls.query('SELECT acctid FROM accounts WHERE login=?', [ADMIN])[0]['acctid'])
         cls.saved_settings = {row['setting']: row['value'] for row in cls.query(
             'SELECT setting,value FROM settings WHERE setting IN (' + ','.join('?' * len(SETTINGS)) + ')', list(SETTINGS))}
-        cls.saved_admin = cls.query('SELECT emailaddress,emailverified,superuser,allowednavs,restorepage FROM accounts WHERE acctid=?', [cls.admin])[0]
+        cls.saved_admin = cls.query('SELECT emailaddress,emailverified,superuser FROM accounts WHERE acctid=?', [cls.admin])[0]
+        # Maintenance task 20: the whole page record goes back at the end (page_record.py), the kept page with its links.
+        cls.saved_record = page_record.keep(cls.query, cls.admin)
         cls.first_log = int(cls.query('SELECT COALESCE(MAX(logid),0) AS n FROM gamelog')[0]['n'])
         cls.first_mail = int(cls.query('SELECT COALESCE(MAX(messageid),0) AS n FROM mail')[0]['n'])
         if cls.query('SELECT tokenid FROM account_tokens') or cls.query('SELECT eventid FROM account_mail_log'):
@@ -124,8 +127,9 @@ class SmtpMailHttpTests(unittest.TestCase):
                 if name in cls.saved_settings:
                     cls.query('INSERT INTO settings (setting,value) VALUES (?,?)', [name, cls.saved_settings[name]])
             saved = cls.saved_admin
-            cls.query('UPDATE accounts SET emailaddress=?,emailverified=?,superuser=?,allowednavs=?,restorepage=? WHERE acctid=?',
-                      [saved['emailaddress'], saved['emailverified'], saved['superuser'], saved['allowednavs'], saved['restorepage'], cls.admin])
+            cls.query('UPDATE accounts SET emailaddress=?,emailverified=?,superuser=? WHERE acctid=?',
+                      [saved['emailaddress'], saved['emailverified'], saved['superuser'], cls.admin])
+            page_record.put_back(cls.query, cls.admin, cls.saved_record)
             cls.query('DELETE FROM mail WHERE messageid>?', [cls.first_mail])
             cls.query("DELETE FROM gamelog WHERE logid>? AND category IN ('account mail','settings')", [cls.first_log])
             cls.query('DELETE FROM account_tokens')
@@ -498,11 +502,9 @@ class SmtpMailHttpTests(unittest.TestCase):
         """The administrator signs in through the home page's form and opens Game Settings by its links: past a new
         day's pages by their Continue link and through the village when the page offers no Grotto, then the Grotto's
         link, then Game Settings'. (browser, Game Settings' body)"""
-        # The fixture first: the administrator's navigation as an account created at the village holds it. Earlier tests
-        # in a shard restore the stored links and return page but not the kept page (accounts_output), so a sign-in
-        # could replay a kept page whose links the stored ones no longer hold (badnav.php), a state no browser makes.
-        self.query("UPDATE accounts SET allowednavs='a:0:{}', restorepage='village.php' WHERE acctid=?", [self.admin])
-        self.query("UPDATE accounts_output SET output='' WHERE acctid=?", [self.admin])
+        # The fixture first: the administrator in the village with nothing kept (page_record.py, maintenance task 20; task
+        # 19 cleaned the record here alone), whatever an earlier test in the shard left.
+        page_record.start_in_village(self.query, self.admin)
         browser = self.client()
         status, _, home = browser.request('home.php')
         self.assertEqual(200, status)

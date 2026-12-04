@@ -69,8 +69,9 @@ if ($op=="search" || $op== ""){
 		$display = 1;
 	}
 } elseif ($op == "del") {
-	// The list's Delete answers with the list again (below), so its search box stays with it.
-	resurrection_account_search_form('', $m);
+	// The list's Delete answers with the list again (below), so its search box stays with it. Maintenance task 20: its
+	// first press shows only the question (lib/user/user_del.php).
+	if (array_key_exists('confirmed', $_POST)) resurrection_account_search_form('', $m);
 } else {
 	resurrection_account_back_link();
 }

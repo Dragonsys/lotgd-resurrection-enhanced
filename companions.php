@@ -106,7 +106,6 @@ if ($op==""){
 	$deac = translate_inline("Deactivate");
 	$act = translate_inline("Activate");
 	$first = translate_inline("Deactivate first to delete");
-	$conf = translate_inline("Are you sure you wish to delete this companion?");
 
 	rawoutput(resurrection_admin_table_open(translate_inline("Companions by category, then name"), [$name, $cost, $actions]));
 	$cat = null;
@@ -132,7 +131,8 @@ if ($op==""){
 		rawoutput("</td>" . resurrection_admin_cell($cost));
 		output("`%%s gems`0, `^%s gold`0",$row['companioncostgems'], $row['companioncostgold']);
 		rawoutput("</td>");
-		// The 1.1.2 links, as protected forms bound to the companion as listed. Delete asks first; an active companion
+		// The 1.1.2 links, as protected forms bound to the companion as listed. Delete asks on a page from the server first
+		// (maintenance task 20); an active companion
 		// says in its row that it must be deactivated first.
 		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "companions.php?op=edit&id=$cid"));
 		if ($row['companionactive']) {
@@ -140,7 +140,7 @@ if ($op==""){
 				. resurrection_admin_note($first));
 		} else {
 			rawoutput(resurrection_admin_post($act, "companions.php?op=activate&id=$cid", resurrection_action_fields("companion-activate-$cid", resurrection_object_action_context('activate', $row)))
-				. resurrection_admin_post($del, "companions.php?op=del&id=$cid", resurrection_action_fields("companion-del-$cid", resurrection_object_action_context('del', $row)), $conf));
+				. resurrection_admin_post($del, "companions.php?op=del&id=$cid", resurrection_action_fields("companion-del-$cid", resurrection_object_action_context('del', $row))));
 		}
 		rawoutput(resurrection_admin_post($take, "companions.php?op=take&id=$cid", resurrection_action_fields("companion-take-$cid", resurrection_object_action_context('take', $row, resurrection_companion_take_state()))));
 		rawoutput(resurrection_admin_actions_close() . "</tr>");

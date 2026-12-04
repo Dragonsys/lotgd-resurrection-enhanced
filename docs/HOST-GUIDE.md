@@ -1071,6 +1071,17 @@ today's comments) and the game log's last ten lines. Its This page has **Staff c
 | Records | Game log (`gamelog.php`), Stats (`stats.php`), Referring sites (`referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |
 | Records | Moderation audit (`moderate.php?op=audit`) | Moderation audit: see and restore deleted comments | Restoring a comment takes it out of the audit |
 
+A staff action that cannot be undone asks first, on a page from the server: the first press changes nothing and shows
+a question that names what it acts on and says what is lost, with the button that does it and Cancel. It asks the
+same with JavaScript off. This covers every Delete (an account's, with the list of what deleting a character removes
+and keeps from section 7; a creature, master, weapon, piece of armor, mount, companion, title, taunt, drink, Message
+of the day item or news line), Grant New Day, Fix Broken Navs, Allow sign-in without confirmation, Lift ban, Block on
+a bio or a clan's description, Close and Clean up in the bounty editor, a new web maintenance address and Turn off,
+and, as before, Modules' Deactivate and Uninstall, Rebuild Sites, the title reset and the settings marked Asks first.
+What can be set back asks nothing: a petition's Close (set its status again), deleting comments in Moderation, with
+or without a ban (restore them from the Moderation audit; lift the ban), entering a ban, Unblock, and turning web
+maintenance on. On the moderation pages a clan hall's comments are named by the clan ("Clan hall: " and its name).
+
 Two flags reach further than a page. "Megauser: may set and clear every flag here and always has Accounts; runs the
 web upgrade; sees the update notice and fight scripts" is for the server's owner. "Creatures' fight scripts (the A.I.
 field in the creature editor)" lets its holder write the scripts creatures run in fights. "Developer tools in play:

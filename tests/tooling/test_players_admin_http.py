@@ -45,7 +45,6 @@ import test_staff_shell_http as shell  # noqa: E402
 MEGA, EDITOR, PLAYER = 'PlayersMega', 'PlayersEditor', 'PlayersPlayer'
 MARKER = 'pl15-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
 QUICK_BAN = "Banned for 3 days for comments that broke the game's rules."
-QUICK_BAN_CONFIRM = 'Delete the checked comments and ban their authors for 3 days, with the reason given?'
 
 # The flags the editor offers, each with its label (docs/MAINT15-20261203.md, the flag table); * marks the flags that
 # keep an account out of the Hall of Fame.
@@ -466,8 +465,9 @@ class PlayersAdminHttpTests(unittest.TestCase):
     def test_the_three_buttons_say_what_they_do_and_mark_email_as_valid_asks_first(self):
         """TESTS 3: Grant New Day, Fix Broken Navs and Mark Email As Valid each have one line saying what they do; Mark
         Email As Valid asks first (it lets the account in without the confirmation mail); the other two do not.
-        Maintenance task 16 (4g) named the third for what it does, "Allow sign-in without confirmation"; its line, its
-        confirmation and its field (clearvalidation) are unchanged."""
+        Maintenance task 16 (4g) named the third for what it does, "Allow sign-in without confirmation"; its line and its
+        field (clearvalidation) are unchanged. Maintenance task 20: none of the three asks in the browser; each asks on a
+        page from the server (test_staff_questions_http.py)."""
         target = self.synthetic_accounts(1)[0]
         browser, page = self.edit_page(MEGA, target)
         found = re.findall(r"<li><button type='submit' class='button' name='(\w+)' value='[^']*'(?: data-rz-confirm=\"([^\"]*)\")?>([^<]*)</button> "
@@ -475,7 +475,7 @@ class PlayersAdminHttpTests(unittest.TestCase):
         self.assertEqual([
             ('newday', '', 'Grant New Day', 'Starts a new game day for this account on its next page: its turns and daily events reset.'),
             ('fixnavs', '', 'Fix Broken Navs', "Clears the account's saved navigation and the page it was on, for a player stuck on a page with no way out."),
-            ('clearvalidation', 'Let this account sign in without confirming its email address by mail?', 'Allow sign-in without confirmation',
+            ('clearvalidation', '', 'Allow sign-in without confirmation',
              'Lets the account sign in without following its confirmation mail. The address is not marked confirmed, so notices are still not sent to it.'),
         ], [tuple(html.unescape(v) for v in row) for row in found])
         # The account has never been seen on a page: no empty "Last Page Viewed" frame.
@@ -535,7 +535,9 @@ class PlayersAdminHttpTests(unittest.TestCase):
 
     def test_affects_names_the_matched_accounts_and_lift_ban_asks_first(self):
         """TESTS 5: Affects names the accounts a ban matches, each linking to its account, the first five by login and a
-        count of the rest (affade2: "Click to show users"); Lift ban asks first and lifts the ban by POST."""
+        count of the rest (affade2: "Click to show users"); Lift ban asks first and lifts the ban by POST. Maintenance task
+        20: it asks on a page from the server, naming how many accounts the ban matches (5386b90 asked in the browser), and
+        only the answer lifts the ban."""
         ids = self.synthetic_accounts(7, lastip='198.18.15.9')
         self.query("INSERT INTO bans (ipfilter,uniqueid,banexpire,banreason,banner,lasthit) VALUES ('198.18.15.','',"
                    "NULL,?,'PlayersMega',NOW())", [f'{MARKER} range'])
@@ -546,8 +548,8 @@ class PlayersAdminHttpTests(unittest.TestCase):
         self.assertEqual([(f'user.php?op=edit&userid={a}', names[a]) for a in ids[:5]], links)
         self.assertIn('and 2 more', cell_text(row['Affects']))
         self.assertNotIn('Click to show users', page)
-        lift = re.search(r'<button class="button" type="submit" data-rz-confirm="([^"]*)">\s*Lift ban\s*</button>', row['Actions'])
-        self.assertEqual('Lift this ban? The accounts it matches can sign in again at once.', html.unescape(lift.group(1)))
+        self.assertRegex(row['Actions'], r'<button class="button" type="submit">\s*Lift ban\s*</button>')
+        self.assertNotIn('data-rz-confirm', row['Actions'])
         status, _, refused = browser.request('user.php?op=delban')
         self.assertNotEqual(200, status)
         self.assertEqual(1, self.count("SELECT COUNT(*) AS n FROM bans WHERE ipfilter='198.18.15.'"))
@@ -555,6 +557,14 @@ class PlayersAdminHttpTests(unittest.TestCase):
         self.assertEqual(1, len(forms))
         fields = dict(re.findall(r'name="([^"]+)" value="([^"]*)"', forms[0]))
         hops = self.follow(browser, 'user.php?op=delban', list(fields.items()))
+        self.assertEqual(200, hops[-1][1])
+        question = text(hops[-1][3])
+        self.assertIn('Lift this ban?', question)
+        self.assertIn('It matches 7 accounts, which can sign in again at once.', question)
+        self.assertEqual(1, self.count("SELECT COUNT(*) AS n FROM bans WHERE ipfilter='198.18.15.'"))
+        action, fields = self.form(hops[-1][3], lambda a: a == 'user.php?op=delban')
+        self.assertEqual('1', fields['confirmed'])
+        hops = self.follow(browser, action, list(fields.items()))
         self.assertEqual(200, hops[-1][1])
         self.assertEqual(0, self.count("SELECT COUNT(*) AS n FROM bans WHERE ipfilter='198.18.15.'"))
 
@@ -586,7 +596,8 @@ class PlayersAdminHttpTests(unittest.TestCase):
 
     def test_every_status_can_be_set_from_the_list_by_name(self):
         """TESTS 7: from the list, a petition is set to each status in turn by its name: the choice holds every status but
-        Closed, the current one chosen, and Close (which asks first) closes it; a closed petition's choice reopens it."""
+        Closed, the current one chosen, and Close closes it; a closed petition's choice reopens it. Maintenance task 20:
+        Close asks nothing (5386b90 asked in the browser), since a closed petition can be set back."""
         pid = self.petition()
         browser, page = self.staff_page(MEGA, 'viewpetition.php')
         action = f'viewpetition.php?op=setstat&id={pid}'
@@ -599,8 +610,8 @@ class PlayersAdminHttpTests(unittest.TestCase):
                 self.assertEqual([s for s in STATUSES if s != 'Closed' or current == 'Closed'], [label for _, _, label in options])
                 self.assertEqual([current], [label for _, chosen, label in options if chosen])
                 if name == 'Closed':
-                    close = re.search(r"<button type='submit' class='button' name='setstat' value='2' data-rz-confirm=\"([^\"]*)\">Close</button>", row['Actions'])
-                    self.assertEqual(f'Close petition {pid}? Daily maintenance deletes it, with its staff notes, 7 days after it closes.', html.unescape(close.group(1)))
+                    self.assertIn("<button type='submit' class='button' name='setstat' value='2'>Close</button>", row['Actions'])
+                    self.assertNotIn('data-rz-confirm', row['Actions'])
                     forms = re.findall(r"<form method='POST' action='" + re.escape(action) + r"' class='rz-inline'>(.*?)</form>", row['Actions'], re.S)
                     fields = dict(re.findall(r'name="([^"]+)" value="([^"]*)"', forms[0]))
                     hops = self.follow(browser, action, list(fields.items()) + [('setstat', '2')])
@@ -678,15 +689,16 @@ class PlayersAdminHttpTests(unittest.TestCase):
         self.assertNotIn('&amp;lt;', form)
 
     def test_the_quick_ban_gives_jims_reason_and_asks_a_plain_question(self):
-        """TESTS 8: "Delete checked and ban (3 days)" shows Jim's reason in both reason fields and asks a plain question;
-        sent with no reason at all, moderate.php's own fallback is the same reason."""
+        """TESTS 8: "Delete checked and ban (3 days)" shows Jim's reason in both reason fields; sent with no reason at all,
+        moderate.php's own fallback is the same reason. Maintenance task 20 (Jim's decision of 2026-12-04): it asks
+        nothing, as a ban can be lifted and the comments restored (5386b90 asked a plain question in the browser)."""
         cid = self.comment(f'Rude words {MARKER}')
         browser, page = self.staff_page(MEGA, 'moderate.php')
         action, fields = self.form(page, lambda a: a.startswith('moderate.php?op=commentdelete'))
         self.assertEqual((QUICK_BAN, QUICK_BAN), (fields['reason0'], fields['reason']))
-        buttons = re.findall(r"<input type='submit' class='button' name='delnban' value=\"([^\"]*)\"\s+data-rz-confirm=\"([^\"]*)\">", page)
-        self.assertEqual(2, len(buttons))
-        self.assertEqual({('Delete checked and ban (3 days)', QUICK_BAN_CONFIRM)}, {tuple(html.unescape(v) for v in b) for b in buttons})
+        buttons = re.findall(r"<input type='submit' class='button' name='delnban' value=\"([^\"]*)\">", page)
+        self.assertEqual(['Delete checked and ban (3 days)'] * 2, [html.unescape(b) for b in buttons])
+        self.assertNotIn('data-rz-confirm', page)
         path, status, page = self.submit(browser, page, lambda a: a.startswith('moderate.php?op=commentdelete'), drop=('reason', 'reason0'),
                                          extra=[(f'comment[{cid}]', 'on'), ('delnban', 'Delete checked and ban (3 days)')])
         self.assertEqual(200, status)

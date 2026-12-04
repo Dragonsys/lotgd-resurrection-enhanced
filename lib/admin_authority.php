@@ -87,11 +87,21 @@ function resurrection_bio_form(string $op, array $row, string $label): void {
 function resurrection_bio_moderate(string $op, int $id): void {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); exit('Use the bio moderation form.'); }
     try {
-        resurrection_admin_fields();
-        $row = resurrection_admin_account($id, 'acctid,bio,biotime');
+        resurrection_admin_fields($op === 'block' ? ['confirmed'] : []);
+        $row = resurrection_admin_account($id, 'acctid,name,bio,biotime');
         if ($row === null) throw new OutOfBoundsException('Account not found.');
     } catch (Throwable $error) { resurrection_admin_failure($error, 'the bio list'); }
     resurrection_consume_action('bio-moderation-' . $id, resurrection_bio_context($op, $row));
+    if ($op === 'block') {
+        // Maintenance task 20: Block asks on a page from the server first, because the bio's text is replaced and the
+        // player is mailed; Unblock (which only lets the player write a bio again) does not ask.
+        if (!array_key_exists('confirmed', $_POST)) page_header('Bios');
+        require_once __DIR__ . '/admin_table.php';
+        resurrection_staff_question("bios.php?op=block&userid=$id", 'Bios', translate_inline('Block this bio?'), full_sanitize((string)$row['name']),
+            [sprintf_translate('Its text, "%s", is replaced by "Blocked for inappropriate usage" and is not kept: unblocking leaves the bio empty.', full_sanitize((string)$row['bio'])),
+                translate_inline('The player is sent a mail saying so, and cannot write a bio until it is unblocked.')],
+            translate_inline('Block the bio'), 'bios.php', ['bio-moderation-' . $id, resurrection_bio_context($op, $row)]);
+    }
     try {
         resurrection_admin_mutation(function () use ($op, $id, $row) {
             global $session;

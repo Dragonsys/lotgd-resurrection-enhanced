@@ -53,7 +53,16 @@ if($op=="edit" || $op=="add"){
 	showform($armorarray,$row);
 	rawoutput("</form>");
 }else if($op=="del"){
-	resurrection_content_delete("armor", "armorid", "id", "armor", "the armor editor");
+	// Maintenance task 20: Delete asks on a page from the server first; Cancel goes back to its dragon kills.
+	require_once("lib/admin_table.php");
+	resurrection_content_delete("armor", "armorid", "id", "armor", "the armor editor", static function (array $row, array $intent) use ($armorlevel): void {
+		$rid = (int)$row['armorid'];
+		resurrection_staff_question("armoreditor.php?op=del&id=$rid&level=$armorlevel", "Armor", translate_inline("Delete this piece of armor?"),
+			sprintf_translate("%s (defense %s, %s dragon kills, cost %s)", full_sanitize((string)$row['armorname']), $row['defense'], $row['level'], $row['value']),
+			[translate_inline("It is deleted for good: the shop no longer sells it. Players who own it keep it."),
+			translate_inline("To sell it again, add it anew.")],
+			translate_inline("Delete the piece of armor"), "armoreditor.php?level=" . (int)$row['level'], $intent);
+	});
 	$op = "";
 	httpset("op", $op);
 }else if($op=="save"){
@@ -63,7 +72,8 @@ if($op=="edit" || $op=="add"){
 }
 if ($op==""){
 	// Maintenance task 16: 1.1.2's "Armor for N DKs" links are one filter on the page, each with its count;
-	// level=N still works. A staff list (lib/admin_table.php), its actions named in one column; Delete asks first.
+	// level=N still works. A staff list (lib/admin_table.php), its actions named in one column; Delete asks on a
+	// page from the server first (maintenance task 20).
 	require_once("lib/admin_table.php");
 	$sql = "SELECT max(level+1) AS level FROM " . db_prefix("armor");
 	$res = db_query($sql);
@@ -84,7 +94,6 @@ if ($op==""){
 	$actions = translate_inline("Actions");
 	$edit = translate_inline("Edit");
 	$del = translate_inline("Delete");
-	$delconfirm = translate_inline("Are you sure you wish to delete this armor?");
 	$number=db_num_rows($result);
 	rawoutput(resurrection_admin_summary($armorlevel == 1 ? sprintf_translate("%s pieces of armor for 1 dragon kill.", $number) : sprintf_translate("%s pieces of armor for %s dragon kills.", $number, $armorlevel)));
 	rawoutput(resurrection_admin_table_open($armorlevel == 1 ? translate_inline("Armor for 1 dragon kill, by defense") : sprintf_translate("Armor for %s dragon kills, by defense", $armorlevel),
@@ -102,7 +111,7 @@ if ($op==""){
 		rawoutput("</td>" . resurrection_admin_cell($level));
 		output_notl("%s", $row['level']);
 		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "armoreditor.php?op=edit&id=$rowid&level=$armorlevel")
-			. resurrection_admin_post($del, "armoreditor.php?op=del&id=$rowid&level=$armorlevel", resurrection_action_fields("armor-del-$rowid", resurrection_content_context('del', $row)), $delconfirm)
+			. resurrection_admin_post($del, "armoreditor.php?op=del&id=$rowid&level=$armorlevel", resurrection_action_fields("armor-del-$rowid", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());

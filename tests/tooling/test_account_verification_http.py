@@ -27,6 +27,7 @@ from php_runtime import supported_php  # noqa: E402
 from doc_urls import host_guide_url  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
+import page_record  # noqa: E402
 from test_account_mail_http import (ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, EXPIRED, INLINE, LINK, SENDER, SENDER_NAME, SERVER_URL,  # noqa: E402
                                     Client, sender, text)
 
@@ -87,7 +88,9 @@ class AccountVerificationHttpTests(unittest.TestCase):
         cls.admin = int(cls.query('SELECT acctid FROM accounts WHERE login=?', [ADMIN])[0]['acctid'])
         cls.saved_settings = {row['setting']: row['value'] for row in cls.query(
             'SELECT setting,value FROM settings WHERE setting IN (' + ','.join('?' * len(SETTINGS)) + ')', list(SETTINGS))}
-        cls.saved_admin = cls.query('SELECT emailaddress,emailverified,restorepage,allowednavs,superuser FROM accounts WHERE acctid=?', [cls.admin])[0]
+        cls.saved_admin = cls.query('SELECT emailaddress,emailverified,superuser FROM accounts WHERE acctid=?', [cls.admin])[0]
+        # Maintenance task 20: the whole page record goes back at the end (page_record.py), the kept page with its links.
+        cls.saved_record = page_record.keep(cls.query, cls.admin)
         cls.first_log = int(cls.query('SELECT COALESCE(MAX(logid),0) AS n FROM gamelog')[0]['n'])
         cls.first_mail = int(cls.query('SELECT COALESCE(MAX(messageid),0) AS n FROM mail')[0]['n'])
         cls.hash = cls.php_eval("echo password_hash(" + json.dumps(PASSWORD) + ", PASSWORD_BCRYPT, ['cost' => 4]);")
@@ -102,9 +105,9 @@ class AccountVerificationHttpTests(unittest.TestCase):
                 cls.query('DELETE FROM settings WHERE setting=?', [name])
                 if name in cls.saved_settings:
                     cls.query('INSERT INTO settings (setting,value) VALUES (?,?)', [name, cls.saved_settings[name]])
-            cls.query('UPDATE accounts SET emailaddress=?,emailverified=?,restorepage=?,allowednavs=?,superuser=? WHERE acctid=?',
-                      [cls.saved_admin['emailaddress'], cls.saved_admin['emailverified'], cls.saved_admin['restorepage'], cls.saved_admin['allowednavs'],
-                       cls.saved_admin['superuser'], cls.admin])
+            cls.query('UPDATE accounts SET emailaddress=?,emailverified=?,superuser=? WHERE acctid=?',
+                      [cls.saved_admin['emailaddress'], cls.saved_admin['emailverified'], cls.saved_admin['superuser'], cls.admin])
+            page_record.put_back(cls.query, cls.admin, cls.saved_record)
             cls.query('DELETE FROM mail WHERE messageid>?', [cls.first_mail])
             cls.query("DELETE FROM gamelog WHERE logid>? AND category IN ('account mail','settings','char expiration','maintenance')", [cls.first_log])
             cls.query('DELETE FROM account_tokens')

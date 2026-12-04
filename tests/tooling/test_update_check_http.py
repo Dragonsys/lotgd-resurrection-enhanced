@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
+import page_record  # noqa: E402
 from release_server import ReleaseTestServer, json_answer  # noqa: E402
 from test_account_mail_http import ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, INLINE, Client, text  # noqa: E402
 
@@ -52,8 +53,6 @@ MARKUP = '<script>alert("' + MARK + '")</script><img src=x onerror=alert(1)><b>'
 SETTINGS = ('update_check', 'update_check_last', 'maintenance_day', 'maintenance_last_run', 'webcron_enabled', 'webcron_secret_hash',
             'webcron_secret_made', 'webcron_last_attempt')
 STAFF = 16  # SU_EDIT_COMMENTS: the Grotto, but not Game Settings
-# The kept navigation of a player who last pressed the village's link: the sign-in's own redirect to the village is one.
-VILLAGE_NAV = 'a:1:{s:11:"village.php";b:1;}'
 # Maintenance task 13: Game Settings is the Settings page, its staff navigation entry.
 OFF_NOTICE = ('The update check is off: this server does not ask for new releases. The Settings page can turn it on (Check for new '
               'releases once a day, under Server and mail).')
@@ -129,10 +128,11 @@ class UpdateCheckHttpTests(unittest.TestCase):
             'SELECT setting,value FROM settings WHERE setting IN (' + ','.join('?' * len(SETTINGS)) + ')', list(SETTINGS))}
         cls.admin = int(cls.query('SELECT acctid FROM accounts WHERE login=?', [ADMIN])[0]['acctid'])
         cls.first_log = int(cls.query('SELECT COALESCE(MAX(logid),0) AS n FROM gamelog')[0]['n'])
-        cls.admin_fields = ('superuser', 'restorepage', 'allowednavs', 'alive', 'hitpoints', 'race', 'specialty', 'location', 'lasthit', 'laston')
+        cls.admin_fields = ('superuser', 'alive', 'hitpoints', 'race', 'specialty', 'location', 'lasthit', 'laston')
         cls.saved_admin = cls.query('SELECT ' + ','.join(cls.admin_fields) + ' FROM accounts WHERE acctid=?', [cls.admin])[0]
-        # The kept page goes back with the navigation it belongs to: an earlier test in a shard may leave either.
-        cls.saved_output = cls.query('SELECT output FROM accounts_output WHERE acctid=?', [cls.admin])
+        # The kept page goes back with the navigation it belongs to: an earlier test in a shard may leave either. Since
+        # maintenance task 20 through page_record.py, which the other classes that put the administrator back use too.
+        cls.saved_record = page_record.keep(cls.query, cls.admin)
         # The administrator as a staff member who plays: alive, seen today, in the village (setUp()).
         cls.query("UPDATE accounts SET alive=1,hitpoints=GREATEST(hitpoints,10),race=IF(race='','Human',race),"
                   "specialty=IF(specialty='','DA',specialty),location='Degolburg',lasthit=UTC_TIMESTAMP(),laston=UTC_TIMESTAMP() WHERE acctid=?", [cls.admin])
@@ -151,9 +151,7 @@ class UpdateCheckHttpTests(unittest.TestCase):
             saved = cls.saved_admin
             cls.query('UPDATE accounts SET ' + ','.join(f'{field}=?' for field in cls.admin_fields) + ' WHERE acctid=?',
                       [saved[field] for field in cls.admin_fields] + [cls.admin])
-            cls.query('DELETE FROM accounts_output WHERE acctid=?', [cls.admin])
-            for row in cls.saved_output:
-                cls.query('INSERT INTO accounts_output (acctid,output) VALUES (?,?)', [cls.admin, row['output']])
+            page_record.put_back(cls.query, cls.admin, cls.saved_record)
             for acctid in cls.made:
                 cls.query('DELETE FROM accounts_output WHERE acctid=?', [acctid])
                 cls.query('DELETE FROM accounts WHERE acctid=?', [acctid])
@@ -175,8 +173,9 @@ class UpdateCheckHttpTests(unittest.TestCase):
         self.setting('update_check_last', None)
         self.write_config()
         # Every sign-in starts in the village, whatever page an earlier test (in this class or before it in a shard) left
-        # each account on: the sign-in's redirect to the village is then a link the account may follow.
-        self.query('UPDATE accounts SET restorepage=?,allowednavs=? WHERE acctid IN (?,?,?)', ['village.php', VILLAGE_NAV, self.admin, self.player, self.staff])
+        # each account on: the sign-in's redirect to the village is then a link the account may follow. Since maintenance
+        # task 20 the kept page is cleared with it (page_record.py).
+        page_record.start_in_village(self.query, self.admin, self.player, self.staff)
         self.mark = len(self.error_log.read_text(errors='replace'))
         Recording.pages = []
 

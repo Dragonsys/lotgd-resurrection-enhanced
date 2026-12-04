@@ -129,7 +129,8 @@ if ($op==""){
 	$unmod = translate_inline("Restore");
 	// Maintenance task 16: each comment's section by the name the overview gives it (commentarylocs(): the game's own
 	// sections, and each active module's through its moderate hook, such as the Dark Horse tavern's name); a section with
-	// no name there (a clan hall, or a module that is off) keeps its key, as 1.1.2 showed every one.
+	// no name there (a module that is off) keeps its key, as 1.1.2 showed every one. A clan hall is named by its clan
+	// since maintenance task 20 (resurrection_comment_section_name()).
 	$sectionnames = commentarylocs();
 	rawoutput("<form action='moderate.php?op=audit&subop=undelete' method='POST'>" . resurrection_csrf_field());
 	addnav("","moderate.php?op=audit&subop=undelete");
@@ -160,7 +161,7 @@ if ($op==""){
 		rawoutput("</td>");
 		rawoutput(resurrection_admin_cell($com));
 		if ($comment !== null) {
-		output_notl("`0(%s`0)", $sectionnames[$comment['section']] ?? $comment['section']);
+		output_notl("`0(%s`0)", resurrection_comment_section_name((string)$comment['section'], $sectionnames));
 
 		// PHP 5 showed nothing for the founder's rank (31), which has no colour here.
 		if (($comment['clanrank'] ?? 0)>0)

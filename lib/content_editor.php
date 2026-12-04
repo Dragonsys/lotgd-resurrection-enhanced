@@ -144,15 +144,18 @@ function resurrection_substitution_help(string $intro, string $other): void {
 /**
  * Delete one row through its protected form: the row (its ID in the URL's $key) must still be the one the form showed.
  */
-function resurrection_content_delete(string $table, string $column, string $key, string $scope, string $page): void {
+function resurrection_content_delete(string $table, string $column, string $key, string $scope, string $page, callable $ask): void {
     resurrection_content_require_form($page);
     try {
-        resurrection_content_fields([]);
+        resurrection_content_fields(['confirmed']);
         $id = resurrection_content_id($_GET, $key);
         $row = resurrection_content_row($table, $column, $id);
         if ($row === null) throw new OutOfBoundsException('Row not found.');
     } catch (Throwable $error) { resurrection_content_failure($error, $page); }
     resurrection_consume_action($scope . '-del-' . $id, resurrection_content_context('del', $row));
+    // Maintenance task 20: a delete asks on a page from the server first (resurrection_staff_question(), through the
+    // page's $ask, given the row and the intent to issue again); only the answer goes on.
+    $ask($row, [$scope . '-del-' . $id, resurrection_content_context('del', $row)]);
     try {
         resurrection_player_mutation(function () use ($table, $column, $id, $row) {
             $locked = resurrection_content_row($table, $column, $id, true);

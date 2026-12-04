@@ -120,7 +120,10 @@ DATA = re.compile(r'\A(?:gamelog\.php\?(?:cat|start)=|creatures\.php\?level=|mod
 # the same way (Jim's brief: the landing page and Totals & Averages are not two entries for one page): each is a chip with
 # the same name, Top Referers and Logon Graph at the same address, Totals & Averages at the landing page's own address,
 # stats.php (stats.php?op=stats still opens it).
-FILTERED = re.compile(r'\A(?:user\.php\?op=removeban&duration=|stats\.php\?op=)')
+# Maintenance task 20 moved Referring sites' three sort links ("Sort by Count", "Sort by URL", "Sort by Time"; Jim's brief:
+# the order is a control on the page) into the page the same way: each is a chip at the same address, named for the order
+# it shows (RENAMED); the Refresh link, referers.php?sort=, stays in This page.
+FILTERED = re.compile(r'\A(?:user\.php\?op=removeban&duration=|stats\.php\?op=|referers\.php\?sort=.)')
 FILTER_ALL = {'user.php?op=removeban&duration=forever': ('user.php?op=removeban', 'All'), 'stats.php?op=stats': ('stats.php', 'Totals and averages')}
 # Pages the record reached at an address no link offers since maintenance task 17, reached at the address that shows them
 # now (the old address still opens the same page): Stats' totals, the landing page, and the Game log's first page, whose
@@ -140,7 +143,16 @@ RENAMED = {('moderate.php?area=superuser', 'Grotto'): 'Staff chat',
            # Maintenance task 18 (Jim's brief: Stats' choices named as the rest of the game names them; Jim chose "Top
            # referring players" on 2026-12-04, as that view lists the players who referred others). Same addresses.
            ('stats.php?op=referers', 'Top Referers'): 'Top referring players',
-           ('stats.php?op=graph', 'Logon Graph'): 'Last sign-ins by day'}
+           ('stats.php?op=graph', 'Logon Graph'): 'Last sign-ins by day',
+           # Maintenance task 20 (Jim's brief: Referring sites' sort links become a control on the page): the chips at
+           # the addresses the links had, named for the order each shows.
+           ('referers.php?sort=count+DESC', 'Sort by Count'): 'Most visits first',
+           ('referers.php?sort=uri', 'Sort by URL'): 'By site and address',
+           ('referers.php?sort=last+DESC', 'Sort by Time'): 'Most recently seen first'}
+# Maintenance task 20 (Jim's brief: Dag's view links become a control on the page): View All, View Open and View Closed
+# Bounties, at the addresses b2780d0's links had, are the chips of the bounty lists' Show control on every page of Dag's
+# Bounty Lists.
+DAG_VIEWS = re.compile(r'\Arunmodule\.php\?module=dag&manage=true&op=viewbounties&type=[123]&sort=1&dir=1&admin=true\Z')
 
 ITEM = (r'<a href="(?P<href>[^"]*)"(?P<pre>[^>]*?)class="rz-navitem nav"(?P<post>[^>]*)><span class="rz-key" aria-hidden="true">'
         r'(?P<key>[^<]*)</span><span class="rz-navlabel">(?P<label>.*?)</span></a>')
@@ -550,7 +562,10 @@ class StaffShellHttpTests(unittest.TestCase):
         """TESTS 1: every page of MAINT8A's inventory an administrator reached by links at b2780d0, reached the same way
         now, is in the shell: no character panel, only the entries the account's flags allow, the page's own entry marked
         and its title, and the footer byte for byte a player page's (the time lines aside). The administrator lacks the
-        translator flag, as the installer's does: a translator reaches the rest, Untranslated texts, the same way."""
+        translator flag, as the installer's does: a translator reaches the rest, Untranslated texts, the same way.
+        Maintenance task 20 (TESTS 3): no page asks in the browser (data-rz-confirm, assets/ui/behaviors.js): a one-way
+        staff action asks on a page from the server (test_staff_questions_http.py). At 5386b90 the content editors' Delete
+        buttons, among others, asked in the browser."""
         browser, village, home = self.staff_home(ADMIN)
         pages = self.fixture('admin')
         self.assertGreater(len(pages), 50)
@@ -559,6 +574,7 @@ class StaffShellHttpTests(unittest.TestCase):
             shown = self.reach(browser, shown, page['path'])
             with self.subTest(page=address):
                 self.assertShell(shown[1], ADMIN, address, village)
+                self.assertNotIn('data-rz-confirm', shown[1])
         # The translator: Staff home, Untranslated texts and its namespace list, each reached by its links, in the shell.
         # The entries keep b2780d0's hotkeys for a translator (the Grotto's U?Untranslated Texts, M?Return to the Mundane;
         # Staff home takes G, Return to the Grotto's). Since maintenance task 14 Staff home's own link, Staff chat, is
@@ -747,7 +763,8 @@ class StaffShellHttpTests(unittest.TestCase):
 
     def test_module_admin_pages_render_in_the_shell_with_their_own_links(self):
         """TESTS 7: Dag's bounty lists and the drink editor, the module admin pages that call superusernav(), are entries
-        under World's Module editors and render in the shell, their own links in This page with b2780d0's hotkeys."""
+        under World's Module editors and render in the shell, their own links in This page with b2780d0's hotkeys. Since
+        maintenance task 20 Dag's three view links are its Show control's chips, at the same addresses."""
         browser, village, home = self.staff_home(ADMIN)
         recorded = self.fixture('admin')
         body = home
@@ -759,7 +776,11 @@ class StaffShellHttpTests(unittest.TestCase):
                 self.assertShell(body, ADMIN, link, village)
                 own = [[n['address'], n['key'], n['label']] for n in page_links(body, self.ids)]
                 self.assertTrue(own)
-                self.assertEqual([n for n in recorded[link]['navs'] if (n[0], n[2]) not in FOLDED], own)
+                self.assertEqual([n for n in recorded[link]['navs'] if (n[0], n[2]) not in FOLDED and not DAG_VIEWS.match(n[0])], own)
+                chips = [html.unescape(href) for href, _ in CHIP.findall(body)]
+                for address, key, label in recorded[link]['navs']:
+                    if DAG_VIEWS.match(address):
+                        self.assertIn(address, chips, label)
 
 
 # The class's database connection: one PHP process that runs each JSON line [sql, parameters] it is sent and answers with

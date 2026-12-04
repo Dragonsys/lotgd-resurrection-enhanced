@@ -51,9 +51,9 @@ $sort = httpget('sort');
 if ($sort === false) $sort = "";
 if (!is_string($sort) || !isset($orders[$sort])) { http_response_code(400); exit('Invalid sort.'); }
 addnav("Refresh","referers.php?sort=".URLEncode($sort)."");
-addnav("C?Sort by Count","referers.php?sort=count".($sort=="count DESC"?"":"+DESC"));
-addnav("U?Sort by URL","referers.php?sort=uri".($sort=="uri"?"+DESC":""));
-addnav("T?Sort by Time","referers.php?sort=last".($sort=="last DESC"?"":"+DESC"));
+// Maintenance task 20: the order is a control on the page (below), as on every other staff list, with each of the six
+// orders named in words; 1.1.2's Sort by Count, URL and Time links here each switched the direction of their order. The
+// addresses are the links' own.
 
 addnav("Rebuild Sites","referers.php?op=rebuild");
 
@@ -73,14 +73,19 @@ if ($op=="rebuild" && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 		. "<button type='submit' class='button'>" . resurrection_admin_text(translate_inline("Rebuild Sites")) . "</button> <a class='button' href='referers.php'>" . resurrection_admin_text(translate_inline("Cancel")) . "</a></form></section>");
 	page_footer();
 }
+$words = [''=>translate_inline('most visits first'), 'count DESC'=>translate_inline('most visits first'), 'count'=>translate_inline('fewest visits first'),
+	'uri'=>translate_inline('by site and address'), 'uri DESC'=>translate_inline('by site and address, Z to A'), 'last'=>translate_inline('least recently seen first'), 'last DESC'=>translate_inline('most recently seen first')];
+$chips = [];
+foreach (['count DESC', 'count', 'last DESC', 'last', 'uri', 'uri DESC'] as $order) {
+	$chips[] = [ucfirst($words[$order]), "referers.php?sort=" . URLEncode($order), $order === ($sort === '' ? 'count DESC' : $sort)];
+}
+rawoutput(resurrection_admin_filter(translate_inline("Order of the referring sites"), translate_inline("Order:"), $chips));
 if ($op=="rebuild") rawoutput("<p class='rz-settings-notice' role='status'>" . resurrection_admin_text(sprintf(translate_inline("The sites of %s stored addresses were rebuilt."), number_format($stored))) . "</p>");
 rawoutput(resurrection_admin_summary(translate_inline("Each site groups the addresses that sent players here, up to 25 a site, with when each was last seen; addresses not seen for a week are counted, not listed.") . " " . $rebuildline));
 [$order, $siteorder] = $orders[$sort];
 $sql = "SELECT SUM(count) AS count, MAX(last) AS last,site FROM " . db_prefix("referers") . " GROUP BY site ORDER BY $order LIMIT 100";
 $none = translate_inline("`iNone`i");
 $notset = translate_inline("`iNot set`i");
-$words = [''=>translate_inline('most visits first'), 'count DESC'=>translate_inline('most visits first'), 'count'=>translate_inline('fewest visits first'),
-	'uri'=>translate_inline('by site and address'), 'uri DESC'=>translate_inline('by site and address, Z to A'), 'last'=>translate_inline('least recently seen first'), 'last DESC'=>translate_inline('most recently seen first')];
 $labels = [translate_inline("Count"), translate_inline("Last seen"), translate_inline("Address"), translate_inline("Destination"), translate_inline("IP")];
 rawoutput(resurrection_admin_table_open(sprintf(translate_inline("Referring sites, up to 100, %s"), $words[$sort]), $labels, 'rz-referers'));
 $result = db_query($sql);

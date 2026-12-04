@@ -64,7 +64,16 @@ if ($op == "save"){
 	// Drop back into the editor for the saved creature.
 	$op = "edit";
 }elseif ($op=="del"){
-	resurrection_content_delete("creatures", "creatureid", "creatureid", "creature", "the creature editor");
+	// Maintenance task 20: Delete asks on a page from the server first; Cancel goes back to the creature's level.
+	require_once("lib/admin_table.php");
+	resurrection_content_delete("creatures", "creatureid", "creatureid", "creature", "the creature editor", static function (array $row, array $intent) use ($level): void {
+		$cid = (int)$row['creatureid'];
+		resurrection_staff_question("creatures.php?op=del&creatureid=$cid&level=$level", "Creatures", translate_inline("Delete this creature?"),
+			sprintf_translate("%s (level %s, ID %s)", full_sanitize((string)$row['creaturename']), $row['creaturelevel'], $cid),
+			[translate_inline("It is deleted for good, with its weapon and its messages. Players stop meeting it in the forest; a fight with it already under way ends as usual."),
+			translate_inline("To have it in the game again, add it anew.")],
+			translate_inline("Delete the creature"), "creatures.php?level=" . (int)$row['creaturelevel'], $intent);
+	});
 	output("Creature deleted`n`n");
 	$op="";
 }
@@ -108,7 +117,6 @@ if ($op=="" || $op=="search"){
 	$author = translate_inline("Author");
 	$actions = translate_inline("Actions");
 	$edit = translate_inline("Edit");
-	$confirm = translate_inline("Are you sure you wish to delete this creature?");
 	$del = translate_inline("Delete");
 
 	$count = count($rows);
@@ -140,9 +148,10 @@ if ($op=="" || $op=="search"){
 		rawoutput("</td>" . resurrection_admin_cell($author, 'rz-cell-wrap'));
 		output_notl("%s", $row['createdby']);
 		rawoutput("</td>");
-		// Edit, and Delete: the same protected POST, bound to the creature as listed; it asks first.
+		// Edit, and Delete: the same protected POST, bound to the creature as listed; it asks on a page from the server first
+		// (maintenance task 20).
 		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "creatures.php?op=edit&creatureid=$cid")
-			. resurrection_admin_post($del, "creatures.php?op=del&creatureid=$cid&level=$clevel", resurrection_action_fields("creature-del-$cid", resurrection_content_context('del', $row)), $confirm)
+			. resurrection_admin_post($del, "creatures.php?op=del&creatureid=$cid&level=$clevel", resurrection_action_fields("creature-del-$cid", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());

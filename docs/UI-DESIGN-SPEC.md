@@ -677,9 +677,11 @@ tables"). Every address, op, field name, token and flag check is as before; the 
   box and Search in one row (full width on a phone). An account's other pages (edit, ban, debug log) have a "Back to
   Accounts" link in its place. The list opens on every account, most recently on first, 50 a page; a search pages
   through every match. Columns: Account ID, Login, Name, Level, Last on, Page hits, Last IP, Browser ID, Email (each
-  heading a sort that keeps the search and the page), then Actions: Edit, Ban, Debug log, Delete (asks first).
+  heading a sort that keeps the search and the page), then Actions: Edit, Ban, Debug log, Delete (asks first, on a
+  page from the server since maintenance task 20, below).
 - **An account's page.** Grant New Day, Fix Broken Navs and Allow sign-in without confirmation (Mark Email As Valid
-  until maintenance task 16) each have one `--muted` line under them saying what they do; the third asks first. Last Page Viewed shows only when the account has a page. The
+  until maintenance task 16) each have one `--muted` line under them saying what they do; each asks first on a page
+  from the server (task 15: the third only, in the browser). Last Page Viewed shows only when the account has a page. The
   Superuser Flags tab offers only the flags that guard something, in the navigation's groups (Every flag, Players,
   World, Game and Records, Staff and testing), each named by what it opens; a group heading is a row of its own. Its
   help states the rule the save applies; a flag the editor cannot change is greyed out.
@@ -687,21 +689,26 @@ tables"). Every address, op, field name, token and flag check is as before; the 
   All: every ban in force by sign-in's rule, soonest ending first and permanent last. Columns: Banned (the IP prefix
   or browser ID, named), Reason, Ends ("Through Dec 05, 2026 (in 2 days)", "Never (permanent)"), Affects (the matched
   accounts by name, each a link to the account: the first five by login, then "and N more"), Banned by, Last refused, Actions
-  (Lift ban, asks first).
+  (Lift ban, asks first on a page from the server since maintenance task 20).
 - **Add a ban** (`user.php?op=setupban`). The reason box starts empty; a blank reason is refused in words above the
-  form and beside the box ("Not saved: write a reason."), with every value sent kept. The length starts at 14 days; 0 (permanent) asks first. A plain line says what an IP
+  form and beside the box ("Not saved: write a reason."), with every value sent kept. The length starts at 14 days; 0 (permanent) asked first in the browser until maintenance task 20 (a ban can be
+  lifted, so it asks nothing). A plain line says what an IP
   prefix and a browser ID match. The similar accounts are admin tables (Name, Last IP, Browser ID, Last on), one for the
   browser ID and one for each start of the IP, each captioned with what it matched.
 - **Petitions** (`viewpetition.php`). Columns: Number, From, Sent, Staff notes, Last updated by, Updated, Actions
   (View, then the status controls), grouped by status in words. The status controls are a labelled select of every
-  status but Closed with Set status, and Close (asks first), both POST forms bound to the status shown. Under the list,
+  status but Closed with Set status, and Close (it asks nothing since maintenance task 20: Set status opens it again),
+  both POST forms bound to the status shown. Under the list,
   "What each status means": a definition list of each status and a plain line. A petition's page: its record (number,
   from, sent, status, last updated) as a definition list, the status controls, then "What was sent", each stored field
   under its plain label, escaped once, then the staff notes as before.
 - **Moderation** (`moderate.php`). The overview shows 25 comments a page, older pages behind Previous, then "Post as
   staff" and the post form after them. The staff section is named Staff chat. The quick ban's reason box starts with
-  "Banned for 3 days for comments that broke the game's rules." and its button asks first. The audit is an admin table
-  (Restore, Moderator, When, Comment).
+  "Banned for 3 days for comments that broke the game's rules." and its button asked first in the browser until
+  maintenance task 20 (the comments can be restored from the audit and the ban lifted, so it asks nothing). The audit is
+  an admin table (Restore, Moderator, When, Comment). Since maintenance task 20 a clan hall's comments are named by the
+  clan, as text, on every moderation page and in the audit: "Clan hall: Order of the Ember", or "Clan hall of a clan
+  that no longer exists (clan 3)".
 - **Bios** (`bios.php`). Two plain headings ("Player bios, latest first", "Blocked bios"), each list a list
   (`ul.rz-bios`) with Block or Unblock as a named button, and a `--muted` line in words when a list is empty.
 
@@ -715,11 +722,15 @@ table (below, "Admin tables"). Every address, op, field name, token and flag che
   masters, by level"), Weapons and Armor ("Weapons for N dragon kills, by damage", "Armor for N dragon kills, by
   defense"), Mounts ("Mounts by category, cheapest first": Name, Cost, Features, Owners, Actions), Companions, Titles
   ("Titles, by dragon kills"), Taunts, Dag's bounty lists and the Drink Editor ("Drinks at the inn, by ID"). Actions
-  are named: Edit, Delete, Activate, Deactivate, Give, Take, Close. Each Delete and Close asks first.
+  are named: Edit, Delete, Activate, Deactivate, Give, Take, Close. Each Delete and Dag's Close ask first, on a page
+  from the server since maintenance task 20 ("Staff screens: the pattern", "Asking first").
 - **Filters on the page.** Creatures has its search ("Find creatures by name, weapon, death message or author") and the
   level filter ("Level (creatures):", a chip a level naming its count); Weapons and Armor have the dragon kill filter
   ("Dragon kills (weapons):", "Dragon kills (pieces of armor):"), 0 to one past the highest. A `--muted` line over each
-  list gives its count.
+  list gives its count. Since maintenance task 20 Dag's bounty lists have "Show:" (All bounties, Open bounties, Closed
+  bounties) on every page of the lists and, on a list, "Order by:" (the columns the list shows) and "Direction:"
+  (Descending, Ascending), each chip at 1.1.2's address; the list's caption names its order ("Open bounties, by amount,
+  descending").
 - **The codes help** (Masters, Taunts; `lib/content_editor.php`, `div.rz-codes`). A plain line saying where the codes
   work and that case matters, then a definition list: each code in `code` (`--accent`), what it gives beside it; on a
   phone the meaning goes under its code. The pronouns are named by what `lib/substitute.php` gives (%s him or her, %o
@@ -780,11 +791,15 @@ table (below, "Admin tables"). Every address, op, field name, token and flag che
   is the part after `http://` or `https://` up to the first slash; both schemes since maintenance task 18); the list
   (Count, Last seen, Address, Destination, IP) is grouped by site ("example.org: 7 visits, last seen 2 days 7 hours
   ago"), each age in words. Rebuild Sites opens a question page in the same box ("Rebuild the sites of 3 stored
-  addresses?"), its button and Cancel.
+  addresses?"), its button and Cancel. Since maintenance task 20 "Order:" over the list holds the six orders by name
+  (Most visits first, chosen by default; Fewest visits first; Most recently seen first; Least recently seen first; By
+  site and address; By site and address, Z to A), at the addresses of 1.1.2's three Sort links.
 - **Untranslated texts** (`untranslated.php`). The T links switch first (below); a namespace's texts are a list (Text,
   Actions: Translate); the text and its translation sit one above the other with no layout table (`dl.rz-untranslated-
   meta`, `div.rz-untranslated-pair`). With nothing waiting, a panel (`div.rz-untranslated-empty`) says so in the
-  translator's language, that the game ships in English, and how many texts wait in other languages.
+  translator's language, that the game ships in English, and how many texts wait in other languages. Since maintenance
+  task 20 the language is named as players choose it in Preferences ("English", "Français"), and "English (the game's
+  default)" for an account that never chose one.
 - **The T links switch** (`form.rz-translator-switch`, `lib/translator_switch.php`). A panel with the state in words
   ("T links are off." / "T links are on.") and one button, "Turn T links on" or "Turn T links off", 44px on a phone. It
   is on Untranslated texts and, in a "Translation" section, on a translator's Staff home, which names what the flag
@@ -820,15 +835,26 @@ module's admin page (`MODULE-AUTHOR-GUIDE.md`, section 3), builds to.
 - **Row actions** ("Admin tables", "One Actions column, last"). One Actions column, last: named buttons and links,
   never bracketed text or a bare icon; a POST for anything that changes data, with its CSRF and one-use intent fields;
   a `--muted` note where an action is missing, saying why.
-- **Asking first.** An action that cannot be undone asks first. Two forms: the browser's dialog (`data-rz-confirm`:
-  Lift ban, Close, Allow sign-in without confirmation, every Delete on the lists), which JavaScript off skips; and a
-  question page from the server (`section.rz-module-confirm` and its kin: the `--accent` box, a heading that asks, what
-  changes and what is lost in plain lines with counts, then the button that does it, named for what it does, and
-  Cancel, side by side), which asks with JavaScript off. The server's question is used for Modules' Deactivate and
-  Uninstall, from a row or the list's bulk buttons, Rebuild Sites, the title reset, and Game Settings' dangerous
-  settings (its confirmation page, each change old to new). A question names every thing it acts on: the bulk
-  question lists each module chosen (`ul.rz-module-mass-names` for Deactivate; one `section.rz-module-mass-item` a
-  module, its name an `h3`, for Uninstall, each with its own losses).
+- **Asking first** (maintenance task 20, Jim's rule of 2026-12-04). Every staff action that cannot be undone asks
+  first on a page from the server, never in a browser dialog: the press shows a question and changes nothing, so it
+  asks with JavaScript off. The question (`section.rz-module-confirm` and its kin, `section.rz-staff-question` from
+  `resurrection_staff_question()` in `lib/admin_table.php`): the `--accent` box, a heading that asks ("Delete this
+  account?"), the thing it acts on named in bold, what changes and what is lost in plain lines with counts where they
+  are cheap, then the button that does it, named for what it does ("Delete the account"), and Cancel, a link back to
+  where the staff member was, side by side, 44px on a phone. The answer posts back to the same address with the
+  action's own fields, a fresh CSRF token, a fresh one-use intent for the same action and state, and `confirmed=1`; a
+  used intent is refused, and nothing changes until the answer. It is used for: every Delete on the content lists
+  (Creatures, Masters, Weapons, Armor, Titles, Taunts, Mounts, Companions, the Drink Editor), the Message of the day's
+  Del (in its window), the Daily News' Del, an account's Delete (with `HOST-GUIDE.md`, section 7's account of what is
+  deleted and kept), Grant New Day, Fix Broken Navs and Allow sign-in without confirmation, Lift ban, Dag's Close and
+  Clean up, Block on a bio and on a clan's description, web maintenance's new address and Turn off; and, from earlier
+  tasks, Modules' Deactivate and Uninstall (from a row or the list's bulk buttons), Rebuild Sites, the title reset, and
+  Game Settings' dangerous settings (its confirmation page, each change old to new). A question names every thing it
+  acts on: the bulk question lists each module chosen (`ul.rz-module-mass-names` for Deactivate; one
+  `section.rz-module-mass-item` a module, its name an `h3`, for Uninstall, each with its own losses). An action that
+  can be set back asks nothing: a petition's Close (Set status opens it again), Moderation's Delete checked comments
+  and Delete checked and ban (Restore in the audit; Lift ban), a ban of any length, Unblock, a mount's or companion's
+  Activate and Deactivate, web maintenance's Turn on. No staff page carries `data-rz-confirm`.
 - **Phone cards** ("Admin tables", "On a phone"). At 600px and below each row is a card, each value under its
   column's name; actions, chips, page links and linked names are `--touch-target` tall; nothing is wider than the
   screen at 390px.
@@ -862,7 +888,8 @@ keep Write current. They need no script: each tab is a page.
 ### MoTD items
 
 - Each item is an `article.rz-motd`, a 1px `--border` line under each but the last. Its title in Cinzel
-  (`--font-display`, `--size-heading`); for staff, Edit and Del as secondary buttons (Del asks first, `data-rz-confirm`);
+  (`--font-display`, `--size-heading`); for staff, Edit and Del as secondary buttons (Del asks first, on a page from the server in
+  the window since maintenance task 20);
   the author and the date on a `--muted` line, `--size-small`, a middle dot between; the body in Alegreya
   (`--font-story`), its line breaks kept.
 - A poll is the same item with "Poll:" in `--accent` before its title. Its question is the legend of a fieldset; each
@@ -892,8 +919,8 @@ keep Write current. They need no script: each tab is a page.
 - **One Actions column, last.** A row's actions are named buttons and links ("Edit", "Lift ban", "View", "Set
   status", "Close"), never bracketed text or a bare icon, in one wrapping row (`.rz-actions`): outlined controls 32px
   tall on a desktop, `--panel` fill, `--input-border` outline, `--accent` on hover. An action that cannot be undone
-  asks first (`data-rz-confirm`, as the MoTD's Del): Lift ban, Close, Allow sign-in without confirmation, and every
-  Delete. Where a row has no button for an action, a `--muted` note in `--size-small` says why, in words, where the
+  asks first, on a page from the server (since maintenance task 20; "Staff screens: the pattern", "Asking first"):
+  Lift ban, Dag's Close, the three actions on an account's page, and every Delete. Where a row has no button for an action, a `--muted` note in `--size-small` says why, in words, where the
   button would be (`span.rz-action-note`: a mount or companion in use, "Deactivate first to delete"); a note about a
   value sits under it in its cell the same way (`span.rz-cell-note`).
 - **A line over the list** (`.rz-admin-summary`, `--muted`) gives the count in words and which rows are shown.

@@ -28,6 +28,49 @@ function dag_manage_refuse(int $status, string $message): never {
     resurrection_refuse_page($status, $message, "Dag's Bounty Lists", $message, ['Return to the bounty lists', 'runmodule.php?module=dag&manage=true&admin=true']);
 }
 
+/** The bounty lists' orders (maintenance task 20): the sort number the addresses carry, and its name. */
+function dag_bounty_orders(): array {
+    return [1 => translate_inline("ID"), 2 => translate_inline("amount"), 3 => translate_inline("target"), 4 => translate_inline("setter"),
+        5 => translate_inline("set date"), 6 => translate_inline("status"), 7 => translate_inline("winner"), 8 => translate_inline("win date")];
+}
+
+/**
+ * The bounty lists' view, a control on every page of Dag's Bounty Lists (maintenance task 20; 1.1.2's View All, View Open
+ * and View Closed Bounties links in the navigation): All, Open and Closed, at their old addresses (sort 1, dir 1) or with
+ * the order the list shows.
+ */
+function dag_bounty_view_control(string $type, string $sort, string $dir): string {
+    $sort = in_array($sort, ['1','2','3','4','5','6','7','8'], true) ? $sort : '1';
+    $dir = $dir === '2' ? '2' : '1';
+    $chips = [];
+    // PHP makes the keys integers, so the view is compared as a string.
+    foreach (['1' => "All bounties", '2' => "Open bounties", '3' => "Closed bounties"] as $view => $name) {
+        $chips[] = [translate_inline($name), "runmodule.php?module=dag&manage=true&op=viewbounties&type=$view&sort=$sort&dir=$dir&admin=true", $type === (string)$view];
+    }
+    return resurrection_admin_filter(translate_inline("Bounty lists"), translate_inline("Show:"), $chips);
+}
+
+/**
+ * A bounty list's order, controls on the page (maintenance task 20; 1.1.2's "Sorting" links in the navigation, each named
+ * for the direction it would switch to): the column, among those the view shows (Status only on All, Winner and Win date
+ * not on Open), and the direction. Each keeps the view and the other half of the order. The addresses are 1.1.2's.
+ */
+function dag_bounty_order_controls(string $type, string $sort, string $dir): string {
+    $sort = in_array($sort, ['1','2','3','4','5','6','7','8'], true) ? (int)$sort : 1;
+    $dir = $dir === '2' ? 2 : 1;
+    $base = "runmodule.php?module=dag&manage=true&op=viewbounties&type=$type";
+    $chips = [];
+    foreach (dag_bounty_orders() as $column => $name) {
+        if (($column === 6 && $type !== '1') || ($column >= 7 && $type === '2')) continue;
+        $chips[] = [ucfirst($name), "$base&sort=$column&dir=$dir&admin=true", $column === $sort];
+    }
+    $out = resurrection_admin_filter(translate_inline("Order of the bounties"), translate_inline("Order by:"), $chips);
+    $out .= resurrection_admin_filter(translate_inline("Direction of the order"), translate_inline("Direction:"), [
+        [translate_inline("Descending"), "$base&sort=$sort&dir=1&admin=true", $dir === 1],
+        [translate_inline("Ascending"), "$base&sort=$sort&dir=2&admin=true", $dir === 2]]);
+    return $out;
+}
+
 function dag_manage(){
     global $session;
     require_once 'modules/dag/security.php';
@@ -51,21 +94,49 @@ function dag_manage(){
 	superusernav();
 
 	// Add some bounty expiration for closed bounties
-    if (httpget('op') === 'cleanup') {
-        db_query('DELETE FROM ' . db_prefix('bounty') . ' WHERE status=1 AND windate<?',true,
-            [date('Y-m-d H:i:s',strtotime('-'.((int)getsetting('expirecontent',180)/10).' days'))]);
-    }
     $cleanup = 'runmodule.php?module=dag&manage=true&op=cleanup';
-    addnav('',$cleanup);
-    // Maintenance task 16: it deletes, so it asks first.
     require_once 'lib/admin_table.php';
-    rawoutput('<form method="POST" action="'.$cleanup.'">'.resurrection_action_fields('dag-admin-cleanup',(string)$session['user']['acctid']).'<button class="button"'
-        .resurrection_confirm_attribute(translate_inline("Delete every closed bounty won more than a tenth of the content expiry ago? This cannot be undone.")).'>Clean up closed bounties</button></form>');
+    if (httpget('op') === 'cleanup') {
+        $cutoff = date('Y-m-d H:i:s',strtotime('-'.((int)getsetting('expirecontent',180)/10).' days'));
+        // Maintenance task 20: it deletes, so it asks on a page from the server first, with the count (its intent, spent
+        // above, is issued again for the answer).
+        $old = (int)(db_query('SELECT COUNT(*) AS n FROM ' . db_prefix('bounty') . ' WHERE status=1 AND windate<?',true,[$cutoff])[0]['n'] ?? 0);
+        resurrection_staff_question($cleanup, "Dag's Bounty Lists", translate_inline("Clean up closed bounties?"),
+            $old === 1 ? sprintf_translate("1 closed bounty, won before %s", $cutoff) : sprintf_translate("%s closed bounties, won before %s", number_format($old), $cutoff),
+            [translate_inline("Every bounty closed more than a tenth of the content expiry ago is deleted for good, with its amount, setter, target and winner. Open bounties are kept.")],
+            translate_inline("Delete the closed bounties"), 'runmodule.php?module=dag&manage=true&admin=true', ['dag-admin-cleanup',(string)$session['user']['acctid']]);
+        db_query('DELETE FROM ' . db_prefix('bounty') . ' WHERE status=1 AND windate<?',true,[$cutoff]);
+    }
+    if (httpget('op') === 'closebounty') {
+        try { $bountyid = \Resurrection\Http\Input::integer($_GET,'id',0,1); }
+        catch (InvalidArgumentException $error) { dag_manage_refuse(400, 'Invalid bounty ID. Nothing was changed.'); }
+        if ($bountyid < 1 || $bountyid > 2147483647) dag_manage_refuse(400, 'Invalid bounty ID. Nothing was changed.');
+        resurrection_consume_action('dag-admin-close-'.$bountyid,(string)$session['user']['acctid']);
+        $bounty = db_query('SELECT bountyid,amount,target,status FROM '.db_prefix('bounty').' WHERE bountyid=?',true,[$bountyid]);
+        if (count($bounty) !== 1) {
+            dag_manage_refuse(404, 'Bounty not found. Nothing was changed.');
+        }
+        // Maintenance task 20: Close asks on a page from the server first (the list's browser question until then), before
+        // the page's lists and forms, as Clean up does.
+        if ((int)$bounty[0]['status'] === 0) {
+            $target = db_query('SELECT name FROM '.db_prefix('accounts').' WHERE acctid=?',true,[(int)$bounty[0]['target']]);
+            $view = in_array((string)httpget('type'), ['1','2','3'], true) ? '&type='.httpget('type').'&sort='.(in_array((string)httpget('sort'), ['1','2','3','4','5','6','7','8'], true) ? httpget('sort') : '1')
+                .'&dir='.(httpget('dir') === '2' ? '2' : '1') : '';
+            resurrection_staff_question("runmodule.php?module=dag&manage=true&op=closebounty&id=$bountyid&admin=true$view", "Dag's Bounty Lists", translate_inline("Close this bounty with no winner?"),
+                sprintf_translate("Bounty %s: %s gold on %s", $bountyid, number_format((int)$bounty[0]['amount']),
+                    $target ? full_sanitize((string)$target[0]['name']) : sprintf_translate("a deleted character (account %s)", (int)$bounty[0]['target'])),
+                [translate_inline("Nobody collects its gold, and a closed bounty cannot be opened again.")],
+                translate_inline("Close the bounty"), 'runmodule.php?module=dag&manage=true&op=viewbounties' . ($view !== '' ? $view : '&type=2&sort=1&dir=1') . '&admin=true', ['dag-admin-close-'.$bountyid,(string)$session['user']['acctid']]);
+        }
+    }
+    addnav('',$cleanup);
+    // Maintenance task 20: the three lists (1.1.2's View All, View Open and View Closed Bounties links in the navigation) are
+    // a control at the top of every page here, at the same addresses.
+    rawoutput(dag_bounty_view_control(httpget('op') === 'viewbounties' ? (string)httpget('type') : '', (string)httpget('sort'), (string)httpget('dir')));
+    // Maintenance task 16: it deletes, so it asks first; on a page from the server since maintenance task 20.
+    rawoutput('<form method="POST" action="'.$cleanup.'">'.resurrection_action_fields('dag-admin-cleanup',(string)$session['user']['acctid']).'<button class="button">Clean up closed bounties</button></form>');
 
 	addnav("Actions");
-	addnav("A?View All Bounties","runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=1&dir=1&admin=true");
-	addnav("O?View Open Bounties","runmodule.php?module=dag&manage=true&op=viewbounties&type=2&sort=1&dir=1&admin=true");
-	addnav("C?View Closed Bounties","runmodule.php?module=dag&manage=true&op=viewbounties&type=3&sort=1&dir=1&admin=true");
 	addnav("R?Refresh List","runmodule.php?module=dag&manage=true&admin=true");
 
 	rawoutput("<form action='runmodule.php?module=dag&manage=true&op=viewbounties&type=search&admin=true' method='POST'>");
@@ -253,93 +324,10 @@ function dag_manage(){
         $sort = httpget('sort');
         $dir = httpget('dir');
         $t=''; $s=' ORDER BY bountyid'; $d=' DESC';
-		output("`c`bThe Bounty List`b`c`n");
-		if ($type == 1) {
-			output("`c`bViewing: `3All Bounties`b`c");
-		}elseif ($type == 2) {
-			output("`c`bViewing: `3Open Bounties`b`c");
-		}elseif ($type == 3) {
-			output("`c`bViewing: `3Closed Bounties`b`c");
-		}
-		addnav("Sorting");
-
-		if (($sort == 1) && ($dir == 1)) {
-			addnav("1?By BountyID - Asc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=1&dir=2&admin=true");
-			output("`c`bSorting By: `3BountyID - Desc`b`c`n`n");
-		}elseif (($sort == 1) && ($dir == 2)) {
-			addnav("1?By BountyID - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=1&dir=1&admin=true");
-			output("`c`bSorting By: `3BountyID - Asc`b`c`n`n");
-		}else {
-			addnav("1?By BountyID - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=1&dir=1&admin=true");
-		}
-		if (($sort == 2) && ($dir == 1)) {
-			addnav("2?By Amount - Asc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=2&dir=2&admin=true");
-			output("`c`bSorting By: `3Amount - Desc`b`c`n`n");
-		}elseif (($sort == 2) && ($dir == 2)) {
-			addnav("2?By Amount - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=2&dir=1&admin=true");
-			output("`c`bSorting By: `3Amount - Asc`b`c`n`n");
-		}else {
-			addnav("2?By Amount - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=2&dir=1&admin=true");
-		}
-		if (($sort == 3) && ($dir == 1)) {
-			addnav("3?By Target - Asc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=3&dir=2&admin=true");
-			output("`c`bSorting By: `3Target - Desc`b`c`n`n");
-		}elseif (($sort == 3) && ($dir == 2)) {
-			addnav("3?By Target - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=3&dir=1&admin=true");
-			output("`c`bSorting By: `3Target - Asc`b`c`n`n");
-		}else {
-			addnav("3?By Target - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=3&dir=1&admin=true");
-		}
-		if (($sort == 4) && ($dir == 1)) {
-			addnav("4?By Setter - Asc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=4&dir=2&admin=true");
-			output("`c`bSorting By: `3Setter - Desc`b`c`n`n");
-		}elseif (($sort == 4) && ($dir == 2)) {
-			addnav("4?By Setter - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=4&dir=1&admin=true");
-			output("`c`bSorting By: `3Setter - Asc`b`c`n`n");
-		}else {
-			addnav("4?By Setter - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=4&dir=1&admin=true");
-		}
-		if (($sort == 5) && ($dir == 1)) {
-			addnav("5?By Set Date - Asc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=5&dir=2&admin=true");
-			output("`c`bSorting By: `3Set Date - Desc`b`c`n`n");
-		}elseif (($sort == 5) && ($dir == 2)) {
-			addnav("5?By Set Date - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=5&dir=1&admin=true");
-			output("`c`bSorting By: `3Set Date - Asc`b`c`n`n");
-		}else {
-			addnav("5?By Set Date - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=5&dir=1&admin=true");
-		}
-		if ($type == 1) {
-			if (($sort == 6) && ($dir == 1)) {
-				addnav("6?By Status - Asc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=6&dir=2&admin=true");
-				output("`c`bSorting By: `3Status - Desc`b`c`n`n");
-			}elseif (($sort == 6) && ($dir == 2)) {
-				addnav("6?By Status - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=6&dir=1&admin=true");
-				output("`c`bSorting By: `3Status - Asc`b`c`n`n");
-			}else {
-				addnav("6?By Status - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=6&dir=1&admin=true");
-			}
-		}
-		if (($type == 1) || ($type == 3)) {
-			if (($sort == 7) && ($dir == 1)) {
-				addnav("7?By Winner - Asc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=7&dir=2&admin=true");
-				output("`c`bSorting By: `3Winner - Desc`b`c`n`n");
-			}elseif (($sort == 7) && ($dir == 2)) {
-				addnav("7?By Winner - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=7&dir=1&admin=true");
-				output("`c`bSorting By: `3Winner - Asc`b`c`n`n");
-			}else {
-				addnav("7?By Winner - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=7&dir=1&admin=true");
-			}
-
-			if (($sort == 8) && ($dir == 1)) {
-				addnav("8?By Win Date - Asc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=8&dir=2&admin=true");
-				output("`c`bSorting By: `3Win Date - Desc`b`c`n`n");
-			}elseif (($sort == 8) && ($dir == 2)) {
-				addnav("8?By Win Date - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=8&dir=1&admin=true");
-				output("`c`bSorting By: `3Win Date - Asc`b`c`n`n");
-			}else {
-				addnav("8?By Win Date - Desc","runmodule.php?module=dag&manage=true&op=viewbounties&type=".$type."&sort=8&dir=1&admin=true");
-			}
-		}
+		// Maintenance task 20: the view and the order are controls on the page (dag_bounty_view_control(), dag_bounty_order_controls()), as on every other
+		// staff list; 1.1.2's "Sorting" links in the navigation, with "Viewing:" and "Sorting By:" lines over the list, went.
+		// The addresses are the links' own; Dag's pages keep forced navigation, as 1.1.2's did.
+		if (in_array((string)$type, ['1','2','3'], true)) rawoutput(dag_bounty_order_controls((string)$type, (string)$sort, (string)$dir));
 		addnav("Return to Bounty Home","runmodule.php?module=dag&manage=true&op=bounties&admin=true");
 		switch ($type) {
 			case 1:
@@ -454,6 +442,7 @@ function dag_manage(){
 		$wdate = translate_inline("Win date and time");
 		$ops = translate_inline("Actions");
 		$caption = $type == 2 ? translate_inline("Open bounties") : ($type == 3 ? translate_inline("Closed bounties") : ($type == 'search' ? translate_inline("Bounties found") : translate_inline("Every bounty")));
+		if (in_array((string)$type, ['1','2','3'], true)) $caption = sprintf_translate("%s, by %s, %s", $caption, dag_bounty_orders()[in_array((string)$sort, ['1','2','3','4','5','6','7','8'], true) ? (int)$sort : 1], $dir == 2 ? translate_inline("ascending") : translate_inline("descending"));
 		rawoutput(resurrection_admin_table_open($caption, [$id, $amt, $targ, $set, $sdate, $stat, $win, $wdate, $ops]));
 		if (db_num_rows($result) == 0) rawoutput(resurrection_admin_empty(translate_inline("No bounty."), 9));
 		for($i=0;$i<db_num_rows($result);$i++){
@@ -507,9 +496,10 @@ function dag_manage(){
 			output_notl("`^%s`0", $row['status']?$row['windate']:"");
 			rawoutput("</td>" . resurrection_admin_actions($ops));
 			if ($row['status'] == 0) {
+				// Maintenance task 20: the address is 1.1.2's; Close asks on a page from the server (dag_manage()'s start), whose
+				// Cancel goes back to Open bounties.
 				$link = "runmodule.php?module=dag&manage=true&op=closebounty&id={$row['bountyid']}&admin=true";
-				rawoutput(resurrection_admin_post(translate_inline("Close"), $link, resurrection_action_fields('dag-admin-close-'.(int)$row['bountyid'],(string)$session['user']['acctid']),
-					translate_inline("Close this bounty with no winner? Nobody collects it.")));
+				rawoutput(resurrection_admin_post(translate_inline("Close"), $link, resurrection_action_fields('dag-admin-close-'.(int)$row['bountyid'],(string)$session['user']['acctid'])));
 			} else {
 				rawoutput(resurrection_admin_note(translate_inline("Closed")));
 			}
@@ -518,13 +508,6 @@ function dag_manage(){
 		rawoutput(resurrection_admin_table_close());
 	} else if ($op == "closebounty") {
 		$windate = date("Y-m-d H:i:s");
-		try { $bountyid = \Resurrection\Http\Input::integer($_GET,'id',0,1); }
-        catch (InvalidArgumentException $error) { dag_manage_refuse(400, 'Invalid bounty ID. Nothing was changed.'); }
-        if ($bountyid < 1 || $bountyid > 2147483647) dag_manage_refuse(400, 'Invalid bounty ID. Nothing was changed.');
-        resurrection_consume_action('dag-admin-close-'.$bountyid,(string)$session['user']['acctid']);
-        if (count(db_query('SELECT bountyid FROM '.db_prefix('bounty').' WHERE bountyid=?',true,[$bountyid])) !== 1) {
-            dag_manage_refuse(404, 'Bounty not found. Nothing was changed.');
-        }
         db_query('UPDATE ' . db_prefix('bounty') . ' SET status=1,winner=0,windate=? WHERE bountyid=? AND status=0',true,[$windate,$bountyid]);
 		output("Bounty closed.");
 	// ***END ADD***
