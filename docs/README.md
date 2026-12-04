@@ -422,7 +422,12 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   the new documents (how it was built, the changelog, the architecture), every living document checked against the
   code, six small fixes, the `1.1.0-rc.3` notes, tag message and stand-in release cut; the case study's numbers and
   sources, the catches and mistakes confirmed or dropped; the tests (each new one failing at `8750686`), the local runs
-  and the items found and not changed; maintenance task 21's acceptance and Jim's decisions recorded (2026-12-04).
+  and the items found and not changed; maintenance task 21's acceptance and Jim's decisions recorded (2026-12-04); with
+  its acceptance, recorded in maintenance task 22b (2026-12-04).
+- [MAINT22B-20261204.md](MAINT22B-20261204.md): maintenance task 22b, the "Debug output" staff flag's fix in the
+  module hook comment, every page crawled with the flag on and the pages it stopped at `e9faf7c`, the `1.1.0-rc.3`
+  notes, checklist and stand-in release cut at this commit; the tests (each new one failing at `e9faf7c`), the local
+  runs and the items found and not changed; maintenance task 22's acceptance and Jim's decisions recorded (2026-12-04).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of

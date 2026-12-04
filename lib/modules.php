@@ -338,6 +338,33 @@ function mass_module_prepare($hooknames){
 }
 
 /**
+ * One value as modulehook()'s debug comment writes it (the "Debug output" staff flag, SU_DEBUG_OUTPUT): an array as
+ * array(N), an object as object(Class), null as "null", a boolean as "true" or "false", a number or a string as
+ * itself; text cut to 25 characters, as 1.1.2 cut it, then escaped with htmlentities(), so that no value can end
+ * the HTML comment early ("-->" is written "--&gt;").
+ *
+ * Maintenance task 22b: 1.1.2 passed every value that was not an array or an object to substr(), and PHP 8 refuses
+ * a null there, which stopped every page that raises a hook with a null argument (Accounts and Bans: user.php's
+ * clanranks hook) with a 500 for the staff member with the flag.
+ *
+ * @param mixed  $val     The value
+ * @param string $charset The game's character set (the charset setting)
+ * @return string Text safe inside an HTML comment
+ */
+function resurrection_hook_comment_value($val, $charset){
+	if (is_array($val)) return "array(".count($val).")";
+	if (is_object($val)) return "object(".get_class($val).")";
+	if ($val === null) return "null";
+	if (is_bool($val)) return $val ? "true" : "false";
+	if (is_scalar($val)) {
+		$text = (string)$val;
+	} else {
+		$text = get_debug_type($val);
+	}
+	return htmlentities(substr($text, 0, 25), ENT_COMPAT, $charset);
+}
+
+/**
  * An event that should be triggered
  *
  * @param string $hookname The name of the event to raise
@@ -367,21 +394,17 @@ function modulehook($hookname, $args=false, $allowinactive=false, $only=false){
 		debug("Args parameter to modulehook $hookname from $where is not an array.");
 	}
 	if ($session['user']['superuser'] & SU_DEBUG_OUTPUT && !isset($hookcomment[$hookname])){
-		rawoutput("<!--Module Hook: $hookname; allow inactive: ".($allowinactive?"true":"false")."; only this module: ".($only!==false?$only:"any module"));
+		// Maintenance task 22b: every value is written by resurrection_hook_comment_value(), so a null, a boolean or a
+		// number no longer stops the page (PHP 8 refuses substr(null)), and no value can end the comment early.
+		$charset = getsetting("charset", "ISO-8859-1");
+		rawoutput("<!--Module Hook: ".resurrection_hook_comment_value($hookname, $charset)."; allow inactive: ".($allowinactive?"true":"false")."; only this module: ".($only!==false?resurrection_hook_comment_value($only, $charset):"any module"));
 		if (!is_array($args)) {
-			$arg = $args . " (NOT AN ARRAY!)";
+			$arg = resurrection_hook_comment_value($args, $charset) . " (NOT AN ARRAY!)";
 			rawoutput("  arg: $arg");
 		} else {
 			reset($args);
 			while (list($key,$val)=resurrection_array_next($args)){
-				$arg = $key." = ";
-				if (is_array($val)){
-					$arg.="array(".count($val).")";
-				}elseif (is_object($val)){
-					$arg.="object(".get_class($val).")";
-				}else{
-					$arg.=htmlentities(substr($val,0,25), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
-				}
+				$arg = resurrection_hook_comment_value($key, $charset)." = ".resurrection_hook_comment_value($val, $charset);
 				rawoutput("  arg: $arg");
 			}
 		}

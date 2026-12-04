@@ -14,14 +14,23 @@ DKIM and DMARC passing, and account mail's confirmation, verification and passwo
 thing: the mail's From header carried only the address, so a mail program showed the bare address where a sender's
 name belongs. This build adds that name (maintenance task 19). Jim placed three more tasks before its cut (his
 decisions of 2026-12-04): every action that cannot be undone, a staff member's or a player's, asks on a page from the
-server (maintenance tasks 20 and 21); the account editor in plain words (task 21); and the in-game About and License
-pages, with six small fixes (task 22). It is a candidate for hosts and players to try, not the release: run it on a
+server (maintenance tasks 20 and 21); the account editor in plain words (task 21); the in-game About and License
+pages, with six small fixes (task 22); and the "Debug output" staff flag's fix (task 22b). It is a candidate for hosts and players to try, not the release: run it on a
 test server, or on a server whose backup you have taken and can restore.
 
 ## What changed since 1.1.0-rc.2
 
 Newest first. Every address, form field and token stays as it was, but for the one field a question's answer adds,
 `confirmed`, the account editor's beta field, which is gone, and the list that Dag's Close now carries in its address.
+
+### The Debug output staff flag no longer stops pages (maintenance task 22b)
+
+- **With the "Debug output" staff flag on, every page opens.** The flag writes a note on each module hook into the
+  page's source, one line for each value the hook is given, and a value with nothing in it stopped the page with an
+  error: Accounts and Bans, the bio of a character in no clan, and a forest fight. A staff member with the flag could
+  not open Accounts to turn it off. Every value is now written as text (an empty one as `null`, a yes or no as `true`
+  or `false`), cut to 25 characters, and none can end the note early. Every staff page and every page a player
+  reaches from the village was opened with the flag on.
 
 ### The About and License pages, and six small fixes (maintenance task 22)
 
@@ -90,7 +99,7 @@ steps are done, the game shows "Upgrade Needed".
 
 - **From `1.1.0-rc.2`:** one step runs:
   - `0010-mail-from-name`: adds the setting `mailfromname`, "Legend of the Green Dragon". A value already stored is
-    kept. No other row changes. Maintenance tasks 20 to 22 change nothing in the database.
+    kept. No other row changes. Maintenance tasks 20 to 22b change nothing in the database.
 - **From `1.1.0-rc.1`:** three steps run, in order: `0008-game-settings-cleanup`, `0009-instantexp-stored-as-shown`
   (the `1.1.0-rc.2` notes, "Upgrading", say what each does), then `0010-mail-from-name`.
 - **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** seven steps run, in order: `0004-anonymous-form-secret`,
@@ -142,7 +151,8 @@ Then maintenance task 23, the `1.1.0` version commit.
 ## Known issues
 
 Carried from `1.1.0-rc.2` (its notes, "Known issues"), all still true but the first of its list: since maintenance
-tasks 20 and 21, no action asks only in the browser.
+tasks 20 and 21, no action asks only in the browser. The one maintenance task 22 found, the "Debug output" staff flag
+stopping Accounts and Bans, is fixed in this build (maintenance task 22b, above).
 
 - **Referring sites holds what browsers send.** A browser following a link from another site usually sends only that
   site's address (`https://example.org/`), not the page, so the list shows sites, each with its home address. A site
@@ -158,13 +168,6 @@ tasks 20 and 21, no action asks only in the browser.
   editor says it is available nowhere. Choose a place there to offer it.
 - **Local play's update check** starts off; turn it on in Settings only if the local game can reach GitHub.
 - **Mail is best effort:** a message that cannot be handed to the transport is logged, and the game goes on.
-
-New in this build:
-
-- **With the "Debug output" staff flag on, the Accounts and Bans pages stop with an error.** The flag makes the game
-  write a note on each module hook into the page's source, and the note cannot print the empty value that a hook on
-  those pages is given. A staff member with the flag cannot open Accounts to turn it off; another staff account can.
-  Found in maintenance task 22, not changed there.
 
 ## Licenses and credits
 

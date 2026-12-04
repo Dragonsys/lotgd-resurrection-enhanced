@@ -16,15 +16,26 @@ Three test builds were made from this page, each with its own notes:
   `docs/RELEASE-NOTES-1.1.0-rc.2.md`. Jim cut it on 2026-12-04; his server test passed the same day, upgraded from
   `1.1.0-rc.1`, and SMTP passed through a real mail service there (Before 1.1.0, below). That test found that the
   mail's From header carried only the address.
-- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22:
-  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22's commit, on Jim's go, for his server test
-  and his retest of one test mail's From header.
+- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22b:
+  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22b's commit, on Jim's go, for his server
+  test and his retest of one test mail's From header.
 
 ## What changed since 1.0.0
 
 Each task is summarized here, newest first. The full record of every change from 1.1.2, with the old behavior, the new
 behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md#maintenance-after-100), one section per task;
 each task's own record holds its evidence. Both are linked under each task.
+
+### The Debug output staff flag no longer stops pages (maintenance task 22b)
+
+- **With the "Debug output" staff flag on, every page opens.** The flag's note on each module hook, in the page's
+  source, stopped the page on an empty value (Accounts and Bans, the bio of a character in no clan, a forest fight).
+  Every value is now written as text, an empty one as `null`, and none can end the note early. Every staff page and
+  every page one press from the village was opened with the flag on.
+- **What stays the same:** the hooks and what they are given. Nothing in the database changes.
+
+More: [the task's record](MAINT22B-20261204.md) and
+[its changes](CHANGES-FROM-1.1.2.md#maintenance-task-22b-the-debug-output-staff-flag-no-longer-stops-pages).
 
 ### The About and License pages, and six small fixes (maintenance task 22)
 
@@ -461,8 +472,6 @@ New in this release:
   the setting is now called Game address (Settings, Server and mail). The setup checklist says when it is not
   set. Found in maintenance task 11, not changed: the text of the game's mail is outside that task.
 - **Local play's update check** starts off; turn it on in Settings only if the local game can reach GitHub.
-- **The "Debug output" staff flag stops Accounts and Bans** with an error (found in maintenance task 22); another
-  staff account can turn the flag off.
 
 In the staff pages, found by the admin area survey (maintenance task 8a, `docs/MAINT8A-20261201.md`), each placed in a
 step of the admin area overhaul:

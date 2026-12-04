@@ -997,3 +997,15 @@ answer to its question. Nothing in the database changes, so there is no upgrade 
 | The account editor's page build time | "Sum of page gen times", the stored seconds as a bare number (such as 52.389142036438) | "Page build time", in readable units ("52.4 seconds", "6 minutes 39 seconds"), as Stats shows its totals | Readable, as the staff pages' other times are | `lib/user/user_edit.php`, `lib/dhms.php` (`resurrection_readable_duration()`); `test_account_editor_http.py::test_the_page_build_time_shows_in_readable_units` |
 | A clan's page, the membership line | `This is the current clan membership of Name < Short >` | `... of Name <Short>`, as the page's title writes it | One way to write the short name on one page | `lib/clan/detail.php`; `test_player_questions_http.py::test_the_clan_page_body_shows_the_short_name_in_its_brackets` |
 | `index.php` with no query | Sent the visitor to `home.php?`; where the web server sets no query string (PHP's built-in server), PHP wrote a warning for the missing value | The same redirect, with no warning | A runtime warning on every such visit (found in maintenance task 21) | `index.php`; `test_anonymous_sessions_http.py::test_index_with_no_query_sends_the_visitor_home_and_logs_nothing` |
+
+### Maintenance task 22b: the Debug output staff flag no longer stops pages
+
+Maintenance task 22 is accepted at `e9faf7c` (`docs/MAINT22-20261204.md`, "Acceptance"). On Jim's brief of 2026-12-04
+(`docs/MAINT22B-20261204.md`) the comment `modulehook()` writes for a staff member with the "Debug output" flag
+(`SU_DEBUG_OUTPUT`) writes every value as text; it was task 22's "found, not changed" item 1. Which hooks run, what they
+are given and what they return stay as they are. Nothing in the database changes, so there is no upgrade step. The
+version stays `1.1.0-rc.3`.
+
+| What | 1.1.2 | Resurrection | Why | Record |
+|---|---|---|---|---|
+| The comment on each module hook for a staff member with the Debug output flag (`modulehook()`) | Each argument that was not an array or an object went through `substr($val, 0, 25)` and `htmlentities()`; on the PHP of its day a null or `false` printed nothing and `true` printed `1`. The hook's name, an argument's key and the `only` module were written as they were | Each value is written by `resurrection_hook_comment_value()`: an array as `array(N)` and an object as `object(Class)`, as before; a null as `null`, a boolean as `true` or `false`; a number or a string as itself, cut to 25 characters and escaped as before. The hook's name, each key and the `only` module are escaped the same way, so no value can end the comment early (`-->` is written `--&gt;`) | PHP 8.1 and later refuse a null in `substr()`, and the game's error handler stops the page: Accounts and Bans (the `clanranks` hook's `clanid`), the bio of any character in no clan (`biotop`'s `clanname`) and a forest fight (`creatureencounter`'s `creaturewin`) answered 500 for anyone with the flag, so a staff member with it could not open Accounts to turn it off | `lib/modules.php`; `ModuleHookDebugCommentTest.php`, `test_debug_output_http.py` |
