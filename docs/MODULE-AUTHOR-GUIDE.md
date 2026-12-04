@@ -255,8 +255,10 @@ function mymodule_lanterns(array $rows){
 
 ### Asking first
 
-A staff action that cannot be undone asks first, on a page from the server, and nowhere else (maintenance task 20; the
-rule is in `docs/UI-DESIGN-SPEC.md`, "Staff screens"). An action that can be set back asks nothing.
+An action that cannot be undone asks first, on a page from the server, and nowhere else; an action that can be set back
+asks nothing. The rule is in `docs/UI-DESIGN-SPEC.md`, "Asking first": maintenance task 20 made it every staff page's,
+and maintenance task 21 the whole game's, a player's own actions too (deleting one's character in Preferences, a clan
+leader removing a member).
 
 Its handler checks the request (its CSRF token, and its one-use intent with `resurrection_consume_action()`) and then,
 before it changes anything, calls `resurrection_staff_question()`. The first press shows the question and ends the
@@ -281,8 +283,10 @@ function mymodule_delete(int $id){
 }
 ```
 
-The browser's own dialog (`resurrection_confirm_attribute()`, `data-rz-confirm`) is not a question for a staff action:
-with JavaScript off there is no dialog, and the action runs without asking.
+The question's helper is named for the staff pages it was made for, and a player's page uses it the same way. There is
+no question in the browser any more: 1.0.0's browser dialog (the data-rz-confirm attribute and its PHP helper) was
+removed in maintenance task 21, because with JavaScript off there was no dialog and the action ran without asking. A
+module that used it calls `resurrection_staff_question()` instead.
 
 ### The hooks staff pages call
 
@@ -332,7 +336,6 @@ modules included, for each of these.
 
 | What | Attribute | Helper |
 | --- | --- | --- |
-| Ask before a link, button or form goes ahead | `data-rz-confirm` | `resurrection_confirm_attribute()` |
 | Open a link as a popup window | `data-rz-popup` | `resurrection_popup_attributes()` |
 | Give a field the focus when the page loads | `data-rz-focus` | `resurrection_focus_marker()` |
 | Send a form when its select changes | `data-rz-autosubmit` | |

@@ -408,6 +408,11 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   and Referring sites' controls, the language in Untranslated texts, the release notes' size, the tests that left a
   stale page record and the new-day title checked; the tests (each new one failing at `5386b90`), the local runs and
   the items found and not changed; maintenance task 19's acceptance and Jim's decisions recorded (2026-12-04).
+- [MAINT21-20261204.md](MAINT21-20261204.md): maintenance task 21, the account editor: every field with its 1.1.2
+  label, new label, help, type and whether it posts, the tabs, what each stored value shows, the player questions and
+  the browser question's removal, task 20's leftovers, the shard durations and the serialized-state recount; the tests
+  (each new one failing at `cc15216`), the local runs and the items found and not changed; maintenance task 20's
+  acceptance recorded (2026-12-04).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of

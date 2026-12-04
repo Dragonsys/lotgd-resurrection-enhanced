@@ -171,14 +171,6 @@ function resurrection_attribute_value(string $value): string {
 }
 
 /**
- * A confirmation, as 1.1.2's onclick="return confirm('...')" and onsubmit asked it: the link, button or form asks
- * first, with this text, and a "no" stops it (assets/ui/behaviors.js).
- */
-function resurrection_confirm_attribute(string $text): string {
-	return ' data-rz-confirm="' . resurrection_attribute_value($text) . '"';
-}
-
-/**
  * A link that opens as popup() opens it: in a window named after the page, of this size (assets/ui/behaviors.js).
  * $desktop opens it so only on a desktop with a mouse, as the header controls do (resurrection_header_control()).
  * Double quotes, as the other data attributes: the header control's link then never ends in '> before its icon.

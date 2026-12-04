@@ -330,7 +330,7 @@ column at the left on a computer, and on a phone the Menu at the top of the page
 1.1.2's Grotto); then Players (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day),
 World (the content editors, Nasty words and the modules' editors), Game (Settings, Modules, Web maintenance, Account
 mail, Untranslated texts) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
-whose flags allow it; and last Back to the game. An account's flags are on its Superuser Flags tab in Accounts, each
+whose flags allow it; and last Back to the game. An account's flags are on its Staff flags tab in Accounts, each
 named by what it opens (since 1.1.0: the Settings flag is 1.1.2's Edit Game Configurations, the Accounts flag its Edit
 Users, the Moderation flag its Moderate Comments; the full list, with the flags that open nothing and are not offered,
 is in `docs/MAINT15-20261203.md`). Settings is under Game. Its settings are in ten groups, listed at the
@@ -1038,7 +1038,7 @@ if you turned that cache on. How long these are kept, and who can read them, is 
 ## 16. What staff find where
 
 Every staff page is in the staff navigation, under one of four headings, and each opens only for an account whose
-flags allow it. You grant flags in Accounts: open the account, then its Superuser Flags tab, where each flag is named
+flags allow it. You grant flags in Accounts: open the account, then its Staff flags tab, where each flag is named
 by what it opens (below, as the tab names them). Only a megauser can grant every flag. Grant each to someone who will
 use it: a flag opens everything its line names.
 
@@ -1048,7 +1048,7 @@ flags open its page: the health tiles (the Settings flag), what waits for staff 
 today's comments) and the game log's last ten lines. Its This page has **Staff chat**, the staff's own comment section.
 **Back to the game** returns to the village.
 
-| Heading | Page | The flag that opens it (as the Superuser Flags tab names it) | What it records |
+| Heading | Page | The flag that opens it (as the Staff flags tab names it) | What it records |
 |---|---|---|---|
 | Players | Accounts (`user.php`) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | A debug log line for each change to an account: a new password, the flags, the name and every other field. Deleting an account: a Daily News line and a debug log line |
 | Players | Bans (`user.php?op=removeban`) | the same | Entering a ban: a debug log line with the address or ID, the end and the reason. Lifting a ban: nothing |
@@ -1081,6 +1081,21 @@ and, as before, Modules' Deactivate and Uninstall, Rebuild Sites, the title rese
 What can be set back asks nothing: a petition's Close (set its status again), deleting comments in Moderation, with
 or without a ban (restore them from the Moderation audit; lift the ban), entering a ban, Unblock, and turning web
 maintenance on. On the moderation pages a clan hall's comments are named by the clan ("Clan hall: " and its name).
+The overview leaves the clan halls' and the petitions' comments out, and says so: each clan hall has its own page, and
+a petition's comments are on the petition.
+
+A player's own actions that cannot be undone ask the same way: deleting their character in Preferences (while
+**Players may delete their own character** is on; the question says what is deleted and kept, as section 7 does) and a
+clan leader's or officer's Remove From Clan (the question names the member). No page of the game asks in the browser.
+
+An account's page in Accounts has ten tabs: Account, Character, Stats, While dead, Gold and gear, Daily and personal,
+Clan, Staff flags, Records and stored values, and Companions and fight. Each field is named in plain words, with a line
+of help under the name where what it does is not plain, and a yes or no field is a Yes and a No to choose. The values
+the game keeps in a stored form (the links the player may follow, dragon points spent, buffs, preferences, contributor
+point purchases, companions and the fight in progress) show as lines of text and cannot be changed there; a value that
+cannot be read shows as "Unreadable" with its size. Beside the email address, a line says whether the player has
+confirmed it. A save stores only the fields you changed, with a debug log line for each; a save with nothing changed
+stores and logs nothing.
 
 Two flags reach further than a page. "Megauser: may set and clear every flag here and always has Accounts; runs the
 web upgrade; sees the update notice and fight scripts" is for the server's owner. "Creatures' fight scripts (the A.I.

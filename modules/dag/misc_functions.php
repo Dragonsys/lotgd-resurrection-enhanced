@@ -496,9 +496,11 @@ function dag_manage(){
 			output_notl("`^%s`0", $row['status']?$row['windate']:"");
 			rawoutput("</td>" . resurrection_admin_actions($ops));
 			if ($row['status'] == 0) {
-				// Maintenance task 20: the address is 1.1.2's; Close asks on a page from the server (dag_manage()'s start), whose
-				// Cancel goes back to Open bounties.
-				$link = "runmodule.php?module=dag&manage=true&op=closebounty&id={$row['bountyid']}&admin=true";
+				// Maintenance task 20: Close asks on a page from the server (dag_manage()'s start). Maintenance task 21: the
+				// address carries the list it is on (All, Open or Closed, with its order), so the question's Cancel goes back to
+				// that list; 1.1.2's address, without it (a search's list too), still works and goes back to Open bounties.
+				$link = "runmodule.php?module=dag&manage=true&op=closebounty&id={$row['bountyid']}&admin=true"
+					. (in_array((string)$type, ['1','2','3'], true) ? '&type='.$type.'&sort='.(in_array((string)$sort, ['1','2','3','4','5','6','7','8'], true) ? $sort : '1').'&dir='.($dir === '2' ? '2' : '1') : '');
 				rawoutput(resurrection_admin_post(translate_inline("Close"), $link, resurrection_action_fields('dag-admin-close-'.(int)$row['bountyid'],(string)$session['user']['acctid'])));
 			} else {
 				rawoutput(resurrection_admin_note(translate_inline("Closed")));

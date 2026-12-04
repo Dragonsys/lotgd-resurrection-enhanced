@@ -14,8 +14,8 @@
   Resize: a resizeable textarea's + and - buttons (data-rz-resize, data-rz-step) change its rows, between 4 and 49
   as 1.1.2's increase() did.
 
-  Confirm: a submit button with data-rz-confirm asks first, and the form is not sent unless the player agrees. Since
-  Phase 6 task 3 assets/ui/behaviors.js, on every page, does that for every link, button and form that carries it.
+  Confirm: nothing here asks in the browser. Phase 6 task 3 moved a button's question to assets/ui/behaviors.js, and
+  maintenance task 21 removed it there: an action that cannot be undone asks on a page from the server.
 
   Check all (Phase 5 task 11, the mail inbox): a button with data-rz-checkall ticks every checkbox of that name in its
   form, as 1.1.2's inline Check All did.

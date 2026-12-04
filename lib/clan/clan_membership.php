@@ -6,7 +6,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 		// The legacy setrank/whoacctid/remove GET links only display; changes are the protected POST below.
 		if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 			try {
-				resurrection_clan_fields(['clanaction']);
+				resurrection_clan_fields(['clanaction', 'confirmed']);
 				$target = \Resurrection\Http\Input::integer($_GET, 'member', 0, 1);
 				$action = \Resurrection\Http\Input::choice($_POST, 'clanaction', ['promote','demote','stepdown','remove'], '');
 				if ($target === 0 || $action === '') throw new InvalidArgumentException('Invalid member action.');
@@ -14,6 +14,21 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 				$member = resurrection_clan_account($target);
 				if ($actor === null || $member === null) throw new DomainException('Member unavailable.');
 				resurrection_consume_action('clan-member-'.$target, resurrection_clan_context($ranks, $actor, $member));
+				if ($action === 'remove') {
+					// Maintenance task 21: removing a member cannot be undone (they must apply again), so it asks on a page
+					// from the server first, naming the member (1.1.2 asked in the browser). The answer posts the same
+					// field back with the same intent, issued again; Cancel returns to the membership list. Promote and Demote
+					// can be set back and ask nothing; Step down as founder asks nothing too, as before (docs/MAINT21-20261204.md,
+					// "Found, not changed").
+					if (!isset(resurrection_clan_rank_actions($ranks, $actor, $member)['remove'])) throw new DomainException('Not permitted.');
+					require_once("lib/admin_table.php");
+					resurrection_staff_question("clan.php?op=membership&member=$target", 'Clan Halls', translate_inline('Remove this member from your clan?'),
+						full_sanitize((string)$member['name']), [
+							translate_inline('They leave the clan at once and lose their rank. Their unread application notices to the officers are deleted.'),
+							translate_inline('This cannot be undone: to come back they must apply again, and an officer must accept them.'),
+						], translate_inline('Remove From Clan'), 'clan.php?op=membership',
+						['clan-member-'.$target, resurrection_clan_context($ranks, $actor, $member)], ['clanaction' => 'remove']);
+				}
 				resurrection_clan_mutation(function () use ($target, $action, $ranks, $apply_short, $claninfo) {
 					global $session;
 					// Authority comes only from the locked actor and target rows.
@@ -54,7 +69,6 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 		$demote = translate_inline("Demote");
 		$stepdown = translate_inline("`\$Step down as founder");
 		$remove = translate_inline("Remove From Clan");
-		$confirm = translate_inline("Are you sure you wish to remove this member from your clan?");
 		rawoutput("<tr class='trhead'><td>$rank</td><td>$name</td><td>$lev</td><td>$dk</td><td>$jd</td><td>$lo</td>".($session['user']['clanrank']>CLAN_MEMBER?"<td>$ops</td>":"")."</tr>",true);
 		$i=0;
 		$tot = 0;
@@ -94,7 +108,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 				else $buttons .= htmlspecialchars(full_sanitize($demote), ENT_QUOTES, 'UTF-8');
 				$buttons .= " | ";
 				$buttons .= isset($allowed['remove'])
-					? '<button class="button" name="clanaction" value="remove"'.resurrection_confirm_attribute(full_sanitize($confirm)).'>'.htmlspecialchars(full_sanitize($remove), ENT_QUOTES, 'UTF-8').'</button>'
+					? resurrection_clan_button($remove, 'clanaction', 'remove')
 					: htmlspecialchars(full_sanitize($remove), ENT_QUOTES, 'UTF-8');
 				$buttons .= " ]";
 				if ($allowed !== [] && $actor !== null) {

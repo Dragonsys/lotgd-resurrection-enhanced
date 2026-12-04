@@ -450,7 +450,8 @@ class StaffQuestionsHttpTests(unittest.TestCase):
         browser, page = self.staff_page(['runmodule.php?module=dag&manage=true&admin=true',
                                          'runmodule.php?module=dag&manage=true&op=viewbounties&type=2&sort=1&dir=1&admin=true'])
         status = lambda: self.query('SELECT status FROM bounty WHERE bountyid=?', [bounty])[0]['status']
-        self.asks(browser, page, f'runmodule.php?module=dag&manage=true&op=closebounty&id={bounty}&admin=true',
+        # Maintenance task 21: the Close address carries the list it is on, so the question's Cancel goes back to it.
+        self.asks(browser, page, f'runmodule.php?module=dag&manage=true&op=closebounty&id={bounty}&admin=true&type=2&sort=1&dir=1',
                   'Close this bounty with no winner?', status, thing=f'Bounty {bounty}: 250 gold on Farmboy {MARKER}-000',
                   lines=['Nobody collects its gold, and a closed bounty cannot be opened again.'])
         self.assertEqual('1', status())

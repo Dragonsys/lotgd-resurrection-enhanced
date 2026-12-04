@@ -458,6 +458,16 @@ img.rz-stats-bar { display: inline-block; vertical-align: middle; height: 8px; m
 /* The flag editor's group headings (a 0 entry in a showform() bitfield). */
 .rz-bitfield-group { display: block; margin: 14px 0 4px; color: var(--accent); font-weight: var(--weight-ui-bold); }
 .rz-bitfield-group:first-of-type { margin-top: 4px; }
+/*
+  Maintenance task 21, the account editor: a label's line of help under it; a yes/no field's two choices, each a
+  44 px tap target, wrapping on a phone; a stored value, as text that wraps anywhere, so a long link or value never
+  makes the page wider than the screen.
+*/
+.rz-form-help { display: block; max-width: 60ch; margin: 2px 0 0; color: var(--muted); font-size: var(--size-small); font-weight: normal; }
+.rz-yesno { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
+.rz-yesno > label { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch-target); }
+.rz-stored-value { margin: 0; overflow-wrap: anywhere; }
+ul.rz-stored-value { padding-left: 20px; }
 /* A labelled value list (a petition's fields). */
 .rz-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 8px 0 16px; }
 .rz-fields dt { color: var(--muted); font-weight: var(--weight-ui-bold); }

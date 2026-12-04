@@ -22,7 +22,12 @@ require_once("lib/admin_tools.php");
 
 $op = httpget('op');
 // Bound below: 1.1.2 pasted the language preference, the namespace and the texts into its SQL.
-$language = (string)($session['user']['prefs']['language'] ?? '');
+// Maintenance task 21: an account that never chose a language plays in the game's default language (defaultlanguage),
+// and the texts it collects wait under that code (lib/translator.php), so the lists look that language up. 1.1.2, and
+// this page until task 21, looked up '', which no text has: on a game whose default is not English such a translator saw
+// nothing waiting. $chosen is the account's own choice, for the language's name ("(the game's default)").
+$chosen = (string)($session['user']['prefs']['language'] ?? '');
+$language = $chosen !== '' ? $chosen : (string)getsetting('defaultlanguage', 'en');
 $charset = getsetting("charset", "ISO-8859-1");
 
 /** The collected text a translation form is for, or null when it is no longer untranslated. */
@@ -201,10 +206,10 @@ if ($op == "list") {
 			addnav("", "untranslated.php?op=step2");
 			addnav("", "untranslated.php");
 		} else {
-			resurrection_untranslated_empty($language, (int)$count['count']);
+			resurrection_untranslated_empty($chosen, (int)$count['count']);
 		}
 	} else {
-		resurrection_untranslated_empty($language, 0);
+		resurrection_untranslated_empty($chosen, 0);
 	} // end if
 } // end list if
 addnav("R?Restart Translator", "untranslated.php");

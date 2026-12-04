@@ -65,6 +65,13 @@ if (httpget("subop")==""){
 	// A NULL clan join date shows as an empty field, as it did when 1.1.2 stored the zero date.
 	$row['clanjoindate'] = $row['clanjoindate'] ?? '';
 	$showformargs = modulehook("modifyuserview", array("userinfo"=>$userinfo, "user"=>$row));
+	// Maintenance task 21: what the read-only rows show, from the stored row (the hook still sees the stored values):
+	// the stored values decoded as text (lib/account_stored_values.php), whether the address is confirmed, and the
+	// referral reward as Yes or No. None of them posts.
+	require_once __DIR__ . '/../account_stored_values.php';
+	$showformargs['user'] = resurrection_account_stored_values($row) + $showformargs['user'];
+	$showformargs['user']['emailconfirmed'] = resurrection_account_email_status($row);
+	$showformargs['user']['refererawarded'] = translate_inline((int)$row['refererawarded'] ? 'Yes' : 'No');
 	$info = showform($showformargs['userinfo'],$showformargs['user']);
 	rawoutput("</form>");
 	// Maintenance task 15: only when the account has a stored page to show (1.1.2 drew an empty frame otherwise).

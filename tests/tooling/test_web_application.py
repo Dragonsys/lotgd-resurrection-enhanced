@@ -6411,7 +6411,10 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             apply_short='`@Clan App: `&%s`0';self.assertEqual(0,f['notices'](off,[apply_short,name]))
             q('INSERT INTO mail (msgfrom,msgto,subject,body,sent,seen) VALUES (0,?,?,?,NOW(),0)',[off,'a:2:{i:0;s:%d:"%s";i:1;s:%d:"%s";}'%(len(apply_short.encode()),apply_short,len(name.encode()),name),'x'])
             self.assertEqual(1,f['notices'](off,[apply_short,name]))
-            self.assertEqual(200,request(url(mem),{**form(mem),'clanaction':'remove'})[0]);self.assertEqual(('0','0',True),member(mem));self.assertEqual(0,f['notices'](off,[apply_short,name]))
+            # Maintenance task 21: Remove asks on a page from the server first; the press changes nothing, the answer removes.
+            kept=member(mem);status,body=request(url(mem),{**form(mem),'clanaction':'remove'});self.assertEqual(200,status);self.assertIn('Remove this member from your clan?',body)
+            self.assertEqual(kept,member(mem));self.assertEqual(1,f['notices'](off,[apply_short,name]))
+            self.assertEqual(200,request(url(mem),{**self._security_fields(body,url(mem)),'clanaction':'remove','confirmed':'1'})[0]);self.assertEqual(('0','0',True),member(mem));self.assertEqual(0,f['notices'](off,[apply_short,name]))
             # Members see no operations; the target of another clan never changed.
             place(player,a,10,3);f['login']();status,body=request('clan.php?op=membership');self.assertEqual(200,status);self.assertNotIn('clanaction',body)
             self.assertEqual(before[3],member(other))
@@ -7526,7 +7529,9 @@ function MODULE_dohook($hook,$args) { if ($hook==='donation_adjustments') { $arg
             q('UPDATE accounts SET '+','.join(k+'=?' for k in original if k!='acctid')+' WHERE acctid=?',[*[v for k,v in original.items() if k!='acctid'],player])
 
     def _user_editor_form(self, body, action):
-        # The fields a browser submits for one form: checked, enabled boxes; each select's chosen option.
+        # The fields a browser submits for one form: checked, enabled boxes and radio buttons; each select's chosen
+        # option. (Maintenance task 21: the account editor's yes or no fields became radio buttons; a browser posts only
+        # the checked one, so an unchecked radio button is left out like an unchecked box.)
         class Forms(HTMLParser):
             def __init__(self): super().__init__();self.forms=[];self.current=None;self.select=None;self.textarea=None
             def handle_starttag(self,tag,attrs):
@@ -7534,7 +7539,7 @@ function MODULE_dohook($hook,$args) { if ($hook==='donation_adjustments') { $arg
                 if tag=='form': self.current=[html.unescape(a.get('action','')),[]];return
                 if self.current is None or 'disabled' in a: return
                 if tag=='input' and 'name' in a and a.get('type','text').lower() not in ('submit','button'):
-                    if a.get('type','').lower()=='checkbox' and 'checked' not in a: return
+                    if a.get('type','').lower() in ('checkbox','radio') and 'checked' not in a: return
                     self.current[1].append((a['name'],a.get('value') or ''))
                 elif tag=='select': self.select=[a['name'],None,None]
                 elif tag=='option' and self.select is not None:
@@ -10048,12 +10053,18 @@ function MODULE_dohook($hook,$args) {
             setting('selfdelete',1);status,body=call('prefs.php');fields=self._security_fields(body,suicide)
             self.assertEqual(403,call(suicide)[0]);self.assertEqual(409,call(suicide,{'csrf_token':fields['csrf_token']})[0])
             self.assertEqual(400,call(suicide,{**fields,'extra':'1'})[0]);self.assertEqual(whole,traces(me))
+            # Maintenance task 21: the press asks on a page from the server and changes nothing; its answer (the same intent,
+            # issued again, and confirmed=1) is what deletes.
+            def answer():
+                status,body=call('prefs.php');fields=self._security_fields(body,suicide)
+                status,body=call(suicide,fields);self.assertEqual(200,status,body[:2000]);self.assertIn('Delete your character?',body);self.assertEqual(whole,traces(me))
+                return {**self._security_fields(body,suicide),'confirmed':'1'}
             # A veto and a failure at the last step each leave the account and everything it owns intact.
-            setting('fixture_delete_mode','veto');status,body=call('prefs.php');fields=self._security_fields(body,suicide)
+            setting('fixture_delete_mode','veto');fields=answer()
             status,body=call(suicide,fields);self.assertEqual(409,status);self.assertIn('not deleted',body);self.assertEqual(whole,traces(me));self.assertEqual(0,count())
-            setting('fixture_delete_mode','ok');block(me);status,body=call('prefs.php');fields=self._security_fields(body,suicide)
+            setting('fixture_delete_mode','ok');block(me);fields=answer()
             status,body=call(suicide,fields);self.assertEqual(500,status);self.assertIn('Nothing was changed',body);self.assertEqual(whole,traces(me));self.assertEqual(0,count())
-            block();status,body=call('prefs.php');fields=self._security_fields(body,suicide)
+            block();fields=answer()
             status,body=call(suicide,fields);self.assertEqual(303,status,body[:2000]);self.assertEqual(gone,traces(me));self.assertEqual(1,count())
             self.assertEqual(1,len(q("SELECT * FROM news WHERE newstext='`#%s quietly passed from this world.' AND accountid=? AND arguments LIKE ?",[me,f'%DelFixtureSuicide{me}%'])))
             # The session ended with the account: a replay is not a logged-in request.
@@ -10330,7 +10341,10 @@ function MODULE_dohook($hook,$args) {
                 status,path,prefs=b.follow(village,'prefs.php'); self.assertEqual(200,status,prefs[:1500])
                 action=f"prefs.php?op=suicide&userid={d['who']}"
                 self.assertEqual(d['whole'],d['records']())
+                # Maintenance task 21: the press asks on a page from the server and changes nothing; the answer deletes.
                 status,path,body=b.post(action,self._security_fields(prefs,action))
+                self.assertEqual(200,status,body[:1500]); self.assertIn('Delete your character?',body); self.assertEqual(d['whole'],d['records']())
+                status,path,body=b.post(action,{**self._security_fields(body,action),'confirmed':'1'})
                 self.assertEqual(['index.php','home.php?'],b.chain[:2],body[:1500]); self.assertEqual(200,status,body[:1500])
                 self.assertEqual(d['treated'],d['records']())
             finally:
@@ -11426,7 +11440,8 @@ function MODULE_run() {
                 self.assertEqual(400,call(base+'&op=closebounty&id='+ident,form)[0])
             self.assertEqual(409,call(base+'&op=closebounty&id=999999',form)[0])
             # Issue a legitimate close form, then remove its record before submission.
-            self.query('UPDATE bounty SET status=0 WHERE bountyid=?',[bounty['bountyid']]); _,body=call(listing); form=self._security_fields(body,close)
+            # The list's Close carries the list it is on (maintenance task 21); its fields serve 1.1.2's address too.
+            self.query('UPDATE bounty SET status=0 WHERE bountyid=?',[bounty['bountyid']]); _,body=call(listing); form=self._security_fields(body,close+'&type=1&sort=1&dir=1')
             self.query('DELETE FROM bounty WHERE bountyid=?',[bounty['bountyid']]); self.assertEqual(404,call(close,form)[0])
             self.query("INSERT INTO bounty(amount,target,setter,setdate,status,windate) VALUES (250,?,0,'2020-01-01 00:00:00',1,'2020-01-01 00:00:00')",[target['acctid']])
             # The list's fields with the answer to Clean up's question (maintenance task 20).

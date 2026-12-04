@@ -250,7 +250,10 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 	global $emptypost;
     if (!is_string($section) || !preg_match('/\A[A-Za-z0-9_-]{1,20}\z/', $section)) { throw new InvalidArgumentException('Invalid commentary section.'); }
     if ($section === '__all__' && (empty($session['loggedin']) || !($session['user']['superuser'] & SU_EDIT_COMMENTS))) { throw new DomainException('Comment moderation is not authorized.'); }
-    $sectionWhere = $section === '__all__' ? '1=1' : 'section=?';
+    // Maintenance task 21: the overview (__all__) leaves out the clan halls' and the petitions' comments in its query, as
+    // it always left them out of its list (each is on its own page), so a page of it lists its full page size and its
+    // counts (new comments, the first unseen page) count only what it lists. 1.1.2 counted them and hid them.
+    $sectionWhere = $section === '__all__' ? "section NOT LIKE 'clan-%' AND section NOT LIKE 'pet-%'" : 'section=?';
     $sectionParameters = $section === '__all__' ? [] : [$section];
     $limit = max(1, min(100, (int)$limit));
 

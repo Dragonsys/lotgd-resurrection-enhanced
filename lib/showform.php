@@ -104,12 +104,20 @@ function showform($layout,$row,$nosave=false,$keypref=false,$primary=false){
 			if (isset($row[$key]))
 				$returnvalues[$key] = $row[$key];
 			// One control: its label is a <label for>. A group (checkboxes, radios) labels each choice instead.
-			$single = !in_array($info[1], array("checklist", "checkpretrans", "radio", "radiopretrans", "bitfield", "bitfieldpretrans", "hidden", "viewonly"), true)
+			$single = !in_array($info[1], array("checklist", "checkpretrans", "radio", "radiopretrans", "bitfield", "bitfieldpretrans", "hidden", "viewonly", "viewlist"), true)
+				&& !($info[1] == "bool" && trim((string)($info[2] ?? "")) == "radio")
 				&& !array_key_exists($info[1], $extensions);
 			$id = $info[1] == "textarearesizeable" ? "textarea$key" : showform_control_id($showform_id, $keyout);
+			// Maintenance task 21: a label may end in its line of help (<span class='rz-form-help'>, escaped text, the account
+			// editor's labels), shown under the label and outside it, so the control is named by the label alone.
+			$help = "";
+			if (preg_match("#\\A(.*?)(<span class='rz-form-help'>[^<]*</span>)\\z#s", (string)$info[0], $parts)) {
+				$info[0] = $parts[1];
+				$help = $parts[2];
+			}
 			rawoutput("<tr class='".($i%2?'trlight':'trdark')."'><td valign='top'>".($single ? "<label for='$id'>" : ""));
 			output_notl("%s", $info[0],true);
-			rawoutput(($single ? "</label>" : "")."</td><td valign='top'>");
+			rawoutput(($single ? "</label>" : "").$help."</td><td valign='top'>");
 			$i++;
 		}
 		switch ($info[1]){
@@ -332,6 +340,17 @@ function showform($layout,$row,$nosave=false,$keypref=false,$primary=false){
 			// A missing value (a new account's preferences) read as null in 1.1.2, under its notice-free
 			// error level: "No" is selected. PHP 8 warns, and the error handler makes warnings fatal.
 			$current = $row[$key] ?? null;
+			if (trim((string)($info[2] ?? "")) == "radio") {
+				// Maintenance task 21 (the account editor): "Label,bool,radio" is a Yes and a No to choose from, posting the
+				// same 1 and 0 as the select. A stored value that is neither checks neither, and then nothing is posted.
+				// The group is named by the row's label (without its line of help, taken off above), as plain text.
+				$group = htmlspecialchars(trim(html_entity_decode(strip_tags(full_sanitize((string)$info[0])), ENT_QUOTES | ENT_HTML5, 'UTF-8')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+				rawoutput("<span class='rz-yesno' role='radiogroup' aria-label=\"$group\">");
+				rawoutput("<label><input type='radio' name='$keyout' value='1'".($current !== null && $current==1?" checked":"")."> $yes</label>");
+				rawoutput("<label><input type='radio' name='$keyout' value='0'".($current===null || $current==0?" checked":"")."> $no</label>");
+				rawoutput("</span>");
+				break;
+			}
 			rawoutput("<select name='$keyout' id='$id'>");
 			rawoutput("<option value='0'".($current==0?" selected":"").">$no</option>");
 			rawoutput("<option value='1'".($current==1?" selected":"").">$yes</option>");
@@ -344,6 +363,21 @@ function showform($layout,$row,$nosave=false,$keypref=false,$primary=false){
 			unset($returnvalues[$key]);
 			if (isset($row[$key]))
 				output_notl(dump_item($row[$key], true),true);
+			break;
+		case "viewlist":
+			// Maintenance task 21 (the account editor's stored values): read-only plain text, one line or a list of lines,
+			// each escaped and shown as written (no colour codes, no markup). Never a field that posts.
+			unset($returnvalues[$key]);
+			$lines = $row[$key] ?? array();
+			if (!is_array($lines)) $lines = array((string)$lines);
+			$escape = static fn($line) => htmlspecialchars((string)$line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			if (count($lines) == 1) {
+				rawoutput("<p class='rz-stored-value'>" . $escape(reset($lines)) . "</p>");
+			} elseif (count($lines) > 1) {
+				rawoutput("<ul class='rz-stored-value'>");
+				foreach ($lines as $line) rawoutput("<li>" . $escape($line) . "</li>");
+				rawoutput("</ul>");
+			}
 			break;
 		case "textarearesizeable":
 			$resize=true;

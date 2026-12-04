@@ -25,6 +25,27 @@ Each task is summarized here, newest first. The full record of every change from
 behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md#maintenance-after-100), one section per task;
 each task's own record holds its evidence. Both are linked under each task.
 
+### The account editor in plain words; a player's one-way actions ask first (maintenance task 21)
+
+- **An account's page in Accounts says what each field is.** Ten tabs in plain words (Account, Character, Stats, While
+  dead, Gold and gear, Daily and personal, Clan, Staff flags, Records and stored values, Companions and fight), each
+  label plain, with a line of help where the field is not plain; a yes or no field is a Yes and a No to choose.
+- **The stored values are shown as text,** decoded by the game's own readers and read-only: the links the player may
+  follow ("5 links"), dragon points, buffs with their rounds left, preferences, companions with their hitpoints and the
+  fight in progress ("Forest Troll, level 4 (forest fight)"). One that cannot be read shows "Unreadable" and its size.
+  Beside the address, whether the player confirmed it. 1.1.2's beta field, which did nothing, is gone.
+- **Deleting your own character and removing a clan member ask on a page from the server,** saying what is lost, as
+  the staff's one-way actions do since task 20. No page asks in the browser any more. For module authors:
+  `resurrection_confirm_attribute()` is gone; use `resurrection_staff_question()`.
+- **Smaller fixes:** a clan page's title shows its short name, "<Ember>"; "Updating clan names" only when a name
+  changed; the moderation overview lists a full page; Untranslated texts reads the game's default language for an
+  account that never chose one; Dag's Cancel goes back to the list Close was pressed on.
+- **What stays the same:** every address, form field and token, and a save stores only what you changed. Nothing in
+  the database changes, and no upgrade step runs.
+
+More: [the task's record](MAINT21-20261204.md) and
+[its changes](CHANGES-FROM-1.1.2.md#maintenance-task-21-the-account-editor-in-plain-words-and-a-players-one-way-actions-ask-on-a-page-from-the-server).
+
 ### One-way staff actions ask on a page from the server (maintenance task 20)
 
 - **Every staff action that cannot be undone asks first, on a page from the server,** as Modules' Uninstall does, and
@@ -360,7 +381,7 @@ A value already stored is kept by every step: a banner, a list or a name you wro
    and Sign-ups each say their state in words.
 5. **Settings:** the ten groups, the find box and the setup checklist. Change one setting and save: only that one is
    stored, with a game log line. "Sender name for game mail" reads "Legend of the Green Dragon" or the name you stored.
-6. **The staff flags:** each staff account's Superuser Flags tab names its flags by what they open, and the account
+6. **The staff flags:** each staff account's Staff flags tab names its flags by what they open, and the account
    still has every flag it had.
 7. **A question from the server:** on Bans, press a ban's Lift ban. The next page asks, naming the ban and the accounts
    it matches; press Cancel, and the ban is still listed.

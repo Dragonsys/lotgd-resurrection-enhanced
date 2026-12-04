@@ -235,7 +235,9 @@ final class FormsRenderTest extends TestCase
             }
         }
         self::assertSame(1, substr_count($page, '<script src="' . \Resurrection\Ui\AssetUrl::versioned('assets/ui/showform.js') . '" defer></script>'));
-        self::assertNotNull($document->querySelector('.rz-content input.rz-button-danger[data-rz-confirm]'));
+        // Maintenance task 21: the delete button asks nothing in the browser; the press asks on a page from the server.
+        self::assertNotNull($document->querySelector('.rz-content input.rz-button-danger'));
+        self::assertNull($document->querySelector('[data-rz-confirm]'));
     }
 
     /** One GET as the player (or signed out), the account's allowed navs and clock set so the page is the one asked for. */

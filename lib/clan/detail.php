@@ -41,7 +41,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 				// Maintenance task 20: Block asks on a page from the server first, because the description is replaced
 				// and not kept; the answer carries the form's names and the same intent, issued again.
 				require_once("lib/admin_table.php");
-				if (!array_key_exists('confirmed', $_POST)) page_header("Clan Membership for %s &lt;%s&gt;", full_sanitize($row1['clanname']), full_sanitize($row1['clanshort']));
+				if (!array_key_exists('confirmed', $_POST)) page_header("Clan Membership for %s <%s>", full_sanitize($row1['clanname']), full_sanitize($row1['clanshort']));
 				$lines = [sprintf_translate('Its description is replaced by "%s" and is not kept: unblocking leaves it empty.', $blockdesc)];
 				if ($changed) $lines[] = sprintf_translate('The new names, %s <%s>, are saved with it.', $clanname, $clanshort);
 				resurrection_staff_question("clan.php?detail=$detail", "Clans", translate_inline("Block this clan's public description?"),
@@ -77,7 +77,8 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 				output_notl($e[$result['error']], $registrar, $result['error'] === 3 ? $clanname : $clanshort);
 				output_notl("`n");
 			}else{
-				if ($rename) output("Updating clan names`n");
+				// Maintenance task 21: only when a name changed (1.1.2 said it on every save of the form).
+				if ($changed) output("Updating clan names`n");
 				if ($block) output("Blocking public description`n");
 				elseif ($unblock) output("UNblocking public description`n");
 			}
@@ -120,7 +121,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 	output_notl($clandesc);
 	if ($clandesc != "") output ("`n`n");
 	output("`0This is the current clan membership of %s < %s >:`n",$row1['clanname'],$row1['clanshort']);
-	page_header("Clan Membership for %s &lt;%s&gt;", full_sanitize($row1['clanname']), full_sanitize($row1['clanshort']));
+	// Maintenance task 21: the title is text, escaped once by page_header() (lib/pageparts.php), so the short name's
+	// brackets are written as they are; 1.1.2's "&lt;%s&gt;" showed as a literal "&lt;".
+	page_header("Clan Membership for %s <%s>", full_sanitize($row1['clanname']), full_sanitize($row1['clanshort']));
 	addnav("Clan Options");
 	$rank = translate_inline("Rank");
 	$name = translate_inline("Name");

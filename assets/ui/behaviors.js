@@ -3,10 +3,11 @@
 
   Every page and popup loads this file. It does what 1.1.2's inline scripts and inline event handlers (onclick,
   onchange, onsubmit, onkeyup) did, so the pages pass a Content Security Policy that runs only the game's own files.
-  The markup carries data attributes instead, and this file reads them:
+  The markup carries data attributes instead, and this file reads them. Nothing here asks in the browser: since
+  maintenance task 21 an action that cannot be undone asks on a page from the server, and one that can be undone does
+  not ask (docs/UI-DESIGN-SPEC.md), so the browser question that 1.1.2's confirm calls became in Phase 6 task 3 (two
+  data attributes on a link, button or form, read here) is gone.
 
-  - data-rz-confirm="text": a link, a button or a form asks first; a "no" stops the click or the submit.
-    data-rz-confirm-when-zero="id" asks only while the field with that id holds 0 (the ban form's permanent ban).
   - data-rz-popup="WxH": the link opens as popup() opened it, a window named after the page with everything but
     letters and digits removed (popup_window()). data-rz-popup-media="desktop" does that only on a desktop with a
     mouse (the header controls); anywhere else, or if the window is blocked, the link is followed.
@@ -66,17 +67,6 @@
 
   document.addEventListener('click', function (e) {
     var target = e.target;
-
-    var asking = closest(target, 'a[data-rz-confirm], button[data-rz-confirm], input[data-rz-confirm]');
-    if (asking) {
-      var field = byId(asking.getAttribute('data-rz-confirm-when-zero'));
-      var ask = !asking.hasAttribute('data-rz-confirm-when-zero') || (field && field.value == 0);
-      if (ask && !window.confirm(asking.getAttribute('data-rz-confirm'))) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        return;
-      }
-    }
 
     var link = closest(target, 'a[data-rz-popup]');
     if (link) {
@@ -173,11 +163,6 @@
 
   document.addEventListener('submit', function (e) {
     var form = e.target;
-    if (form && form.nodeName === 'FORM' && form.hasAttribute('data-rz-confirm')
-        && !window.confirm(form.getAttribute('data-rz-confirm'))) {
-      e.preventDefault();
-      return;
-    }
     if (form && form.nodeName === 'FORM' && form.hasAttribute('data-rz-busy')) {
       if (form.hasAttribute('data-rz-busy-sent')) { e.preventDefault(); return; }
       form.setAttribute('data-rz-busy-sent', '1');

@@ -234,11 +234,13 @@ class TabsTest(unittest.TestCase):
         for unsafe in ('eval(', 'innerHTML', 'document.write', 'new Function', 'http:', 'https:', 'import '):
             self.assertNotIn(unsafe, script, unsafe)
         # A button's confirmation moved to assets/ui/behaviors.js, on every page, with every other confirmation (Phase 6
-        # task 3), so a button is asked once.
+        # task 3), so a button is asked once. Maintenance task 21 removed it there too: an action that cannot be undone
+        # asks on a page from the server, and no script asks in the browser.
         self.assertNotIn('data-rz-confirm', script.split('*/', 1)[1])
-        behaviors = (ROOT / 'assets' / 'ui' / 'behaviors.js').read_text()
-        self.assertIn("closest(target, 'a[data-rz-confirm], button[data-rz-confirm], input[data-rz-confirm]')", behaviors)
-        self.assertIn("!window.confirm(asking.getAttribute('data-rz-confirm'))", behaviors)
+        for name in ('behaviors.js', 'showform.js'):
+            code = (ROOT / 'assets' / 'ui' / name).read_text()
+            for asking in ('data-rz-confirm', 'confirm(', 'alert(', 'prompt('):
+                self.assertNotIn(asking, code.split('*/', 1)[1], (name, asking))
 
 
 class StylesheetTest(unittest.TestCase):

@@ -17,7 +17,7 @@ function resurrection_user_editor_schema(array $userinfo): array {
         if (is_array($declaration)) $declaration = $declaration[0];
         $parts = explode(',', (string)$declaration);
         $type = trim($parts[1] ?? '');
-        if ($type === 'viewonly') continue;
+        if ($type === 'viewonly' || $type === 'viewlist') continue;
         $field = ['type' => $type, 'options' => [], 'mask' => 0];
         if ($type === '' || $type === 'hidden') {
             $field['type'] = 'text';
@@ -178,13 +178,13 @@ function resurrection_user_editor_hidden_flags(): int {
 }
 
 /**
- * The Superuser Flags tab's field: the rule the editor applies (resurrection_user_editor_superuser(), unchanged from
+ * The Staff flags tab's field (Superuser Flags until maintenance task 21): the rule the editor applies (resurrection_user_editor_superuser(), unchanged from
  * 1.1.2), the offered flags in their groups (a 0 entry is a group heading, lib/showform.php) and what * means. The
  * mask is 1.1.2's: the flags this editor can change; the others show greyed out.
  */
 function resurrection_user_editor_flag_field(int $editor): string {
     $comma = static fn(string $text): string => str_replace(',', '&#44;', htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-    $help = 'Superuser flags'
+    $help = $comma(translate_inline('Staff flags'))
         . "<br/><i>" . $comma(translate_inline('You can turn a flag on or off only if you hold it yourself, or if it is one that anyone with this page may set (the New Day link, debug output and the staff warning in mail). A megauser can set every flag. The others are greyed out, and a save leaves them as they are.')) . "</i>"
         . "<br/><i>" . $comma(translate_inline('* An account that holds a flag marked * is left out of the Hall of Fame and never expires.')) . "</i>";
     $declaration = $help . ',bitfield,' . ($editor | SU_ANYONE_CAN_SET | ($editor & SU_MEGAUSER ? 0xFFFFFFFF : 0));
@@ -195,6 +195,130 @@ function resurrection_user_editor_flag_field(int $editor): string {
         }
     }
     return $declaration;
+}
+
+/**
+ * A label for the account editor's showform() layout (maintenance task 21): the label and its one line of help, each
+ * translated, escaped and with its commas written as &#44; (the declaration is comma separated). showform() shows the
+ * help under the label, outside the <label> element. `$after` is already escaped text that follows the label (the
+ * name of the overlord of death, a setting).
+ */
+function resurrection_user_editor_label(string $label, ?string $help = null, string $after = ''): string {
+    $text = static fn(string $words): string => str_replace(',', '&#44;', htmlspecialchars(translate_inline($words), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    return $text($label) . $after . ($help === null ? '' : "<span class='rz-form-help'>" . $text($help) . '</span>');
+}
+
+/**
+ * The account editor's tabs and fields (maintenance task 21; the table, with 1.1.2's labels, is in
+ * docs/MAINT21-20261204.md). Every field that posted in 1.1.2 posts under the same name with the same values; the beta
+ * field is gone (its column stays, and a save refuses it); "Specialty", a tab of one field, sits on Stats beside Race.
+ * Each help line was checked against what the code does with the field. The stored values (and the other fields no one
+ * edits) are "viewlist" rows: text, never a field that posts. user_edit.php fills in what they show.
+ *
+ * @param int $editor the staff member's flags
+ * @param string $mounts the mount choices ("0,None,id,name..."), $specialties the specialty choices, $ranks the clan ranks
+ * @return array<array-key, mixed> the showform() layout
+ */
+function resurrection_user_editor_layout(int $editor, string $mounts, string $specialties, string $ranks): array {
+    $l = 'resurrection_user_editor_label';
+    $overlord = ' ' . str_replace(',', '&#44;', htmlspecialchars((string)getsetting('deathoverlord', '`$Ramius'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '`0';
+    return [
+        $l('Account') . ',title',
+        'acctid' => $l('Account ID') . ',viewlist',
+        'login' => $l('Login name', 'The name the player signs in with.'),
+        'newpassword' => $l('New password', 'Leave it empty to keep the password. A new password signs the account out of every session.') . ',password',
+        'emailaddress' => $l('Email address', 'A new address here starts unconfirmed.'),
+        'emailconfirmed' => $l('Address confirmed') . ',viewlist',
+        'locked' => $l('Locked', 'Yes: the account cannot sign in, is signed out on its next page, and is left out of the player lists, mail, bank transfers and player fights.') . ',bool,radio',
+        'banoverride' => $l('Never stopped by a ban', 'Yes: a ban on the address or computer the account uses does not stop it. An account with a staff flag (other than the New Day link, debug output or never expires) is never stopped either.') . ',bool,radio',
+        'referer' => $l('Referred by', 'The account ID of the player who referred this one; 0 for nobody. Only staff with the Contributor points flag can change it.')
+            . (($editor & SU_EDIT_DONATIONS) ? ',int' : ',viewlist'),
+        'refererawarded' => $l('Referral reward given', 'Yes once the referring player has had their referral points: when this character first reached the referral level or killed the dragon.') . ',viewlist',
+
+        $l('Character') . ',title',
+        'name' => $l('Character name', 'The name alone. Its title is added in front of it.'),
+        'title' => $l('Dragon kill title', 'Given at each dragon kill. It stands in front of the name while there is no custom title.') . (getsetting('edittitles', 1) ? '' : ',hidden'),
+        'ctitle' => $l('Custom title', 'When set, it stands in front of the name instead of the dragon kill title.'),
+        'sex' => $l('Sex') . ',enum,0,Male,1,Female',
+        'age' => $l('Age in days', 'One more each new day; back to 0 at each dragon kill.') . ',int',
+        'dragonkills' => $l('Dragon kills') . ',int',
+        'dragonage' => $l('Age at the last dragon kill', 'The age in days the character had when it last killed the dragon. The Hall of Fame shows it.') . ',int',
+        'bestdragonage' => $l('Fewest days to a dragon kill', 'The lowest age at any dragon kill; the Hall of Fame ranks by it. 0 until the first kill.') . ',int',
+        'pk' => $l('Has attacked another player', 'A new character is safe from other players for its first days and its first experience (the PvP immunity settings), but only while this is No.') . ',bool,radio',
+        'bio' => $l('Bio', 'The text on the character\'s bio page.'),
+
+        $l('Stats') . ',title',
+        'level' => $l('Level') . ',int',
+        'race' => $l('Race', 'Human, Elf, Dwarf or Troll. Empty makes the player choose one at their next new day.'),
+        'specialty' => $l('Specialty', 'Undecided makes the player choose one at their next new day.') . ',enumpretrans,' . $specialties,
+        'experience' => $l('Experience') . ',int',
+        'hitpoints' => $l('Hitpoints', 'The character\'s hitpoints now.') . ',int',
+        'maxhitpoints' => $l('Maximum hitpoints') . ',int',
+        'turns' => $l('Turns left today', 'Forest fights the character can still take today. Each new day sets them again.') . ',int',
+        'playerfights' => $l('Player fights left today', 'Each new day sets them again.') . ',int',
+        'attack' => $l('Attack', 'Includes the damage of the weapon.') . ',int',
+        'defense' => $l('Defense', 'Includes the defense of the armor.') . ',int',
+        'spirits' => $l('Spirits', 'Shown on the stats panel only. Each new day draws it again and adds it to that day\'s turns; a resurrection sets Resurrected.')
+            . ',enum,-6,Resurrected,-2,Very Low,-1,Low,0,Normal,1,High,2,Very High',
+        'resurrections' => $l('Resurrections', 'How many times the character has been resurrected.') . ',int',
+        'location' => $l('Location', 'The name of the place the character is in.'),
+
+        $l('While dead') . ',title',
+        'deathpower' => $l('Favor with', 'Earned in graveyard fights. 100 buys a resurrection, 25 a haunting, and restoring soul points costs some.', $overlord) . ',int',
+        'gravefights' => $l('Torments left today', 'Graveyard fights left today. Each new day sets them again.') . ',int',
+        'soulpoints' => $l('Soul points', 'Hitpoints while dead, for graveyard fights. Each new day sets them to 50 + 5 × level.') . ',int',
+
+        $l('Gold and gear') . ',title',
+        'gems' => $l('Gems') . ',int',
+        'gold' => $l('Gold in hand') . ',int',
+        'goldinbank' => $l('Gold in the bank', 'Below 0 is a debt to the bank.') . ',int',
+        'transferredtoday' => $l('Transfers received today', 'Bank transfers this character has received today. At the daily limit it can receive no more; back to 0 each new day.') . ',int',
+        'amountouttoday' => $l('Gold sent today', 'Gold this character has sent by bank transfer today, against its daily limit (level × the transfer setting). Back to 0 each new day.') . ',int',
+        'weapon' => $l('Weapon'),
+        'weapondmg' => $l('Weapon damage') . ',int',
+        'weaponvalue' => $l('Weapon price', 'What the character paid; the trade-in at the shop is based on it.') . ',int',
+        'armor' => $l('Armor'),
+        'armordef' => $l('Armor defense') . ',int',
+        'armorvalue' => $l('Armor price', 'What the character paid; the trade-in at the shop is based on it.') . ',int',
+
+        $l('Daily and personal') . ',title',
+        'charm' => $l('Charm') . ',int',
+        'seendragon' => $l('Has sought the dragon today', 'Yes once the character (at level 15) has gone to seek the Green Dragon today; it cannot go again until the next new day.') . ',bool,radio',
+        'seenmaster' => $l('Has challenged the master today', 'Yes once the character has challenged its master at the training ground today; a win sets it back to No. While it is Yes, the character cannot challenge again until the next new day.') . ',bool,radio',
+        'hashorse' => $l('Mount') . ',enumpretrans,' . $mounts,
+        'fedmount' => $l('Mount fed today', 'Yes once the mount has been fed at the stables today.') . ',bool,radio',
+        'boughtroomtoday' => $l('Paid for an inn room today', 'Yes once the character has paid for a room today; another room that day costs nothing.') . ',bool,radio',
+        'marriedto' => $l('Married to', '0: not married. 4294967295: the inn\'s barmaid (for a male character) or bard. Any other number: the account ID of the player character they married. Only a megauser can change it.')
+            . (($editor & SU_MEGAUSER) ? ',int' : ',viewlist'),
+
+        $l('Clan') . ',title',
+        'clanid' => $l('Clan') . ',enumpretrans,0,' . translate_inline('None'),
+        'clanrank' => $l('Rank') . ',enum,' . $ranks,
+        'clanjoindate' => $l('Joined on', 'The date and time, as YYYY-MM-DD HH:MM:SS; empty when not in a clan.'),
+
+        $l('Staff flags') . ',title',
+        // Maintenance task 15: only the flags something checks, named by what they open now.
+        'superuser' => resurrection_user_editor_flag_field($editor),
+
+        $l('Records and stored values') . ',title',
+        'regdate' => $l('Signed up on') . ',viewlist',
+        'laston' => $l('Last on (server time)') . ',viewlist',
+        'lasthit' => $l('Last new day (UTC)') . ',viewlist',
+        'lastmotd' => $l('Last message of the day read', 'The date of the newest message of the day the player has seen.') . ',viewlist',
+        'lastip' => $l('Last IP address') . ',viewlist',
+        'uniqueid' => $l('Computer ID', 'The ID the game\'s cookie gave the player\'s browser; a ban can match it.') . ',viewlist',
+        'gentime' => $l('Page build time', 'Seconds the server has spent building this account\'s pages.') . ',viewlist',
+        'gentimecount' => $l('Pages viewed') . ',viewlist',
+        'allowednavs' => $l('Allowed links', 'The links the player may follow from the page they are on.') . ',viewlist',
+        'dragonpoints' => $l('Dragon points spent') . ',viewlist',
+        'bufflist' => $l('Buffs') . ',viewlist',
+        'prefs' => $l('Preferences') . ',viewlist',
+        'donationconfig' => $l('Contributor point purchases', 'Kept for modules; nothing in the shipped game writes it.') . ',viewlist',
+
+        $l('Companions and fight') . ',title',
+        'companions' => $l('Companions') . ',viewlist',
+        'badguy' => $l('Fight in progress') . ',viewlist',
+    ];
 }
 
 /** The posted flags with each hidden flag as the account already has it, so a save never changes a hidden bit. */

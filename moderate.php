@@ -81,6 +81,8 @@ if ($op==""){
 	$talklabel = resurrection_label_for('inputinsertcommentary', "Comment");
 	if ($area==""){
 		// Maintenance task 15: moderation first, then the form to post as staff, and the comments a page at a time.
+		// Maintenance task 21: the line says which comments the list leaves out, and where they are.
+		rawoutput("<p class='rz-admin-summary'>" . htmlspecialchars(translate_inline("Clan hall comments are not in this list: each clan hall has its own page (Clan Halls, in this page's navigation, for staff who moderate them). Petition comments are on each petition."), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</p>");
 		commentdisplay("", "__all__","X",RESURRECTION_MODERATION_PAGE_SIZE);
 		rawoutput("<h3 class='rz-moderate-post'>" . htmlspecialchars(translate_inline("Post as staff"), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</h3>");
 		rawoutput($talklabel);

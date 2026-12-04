@@ -112,103 +112,10 @@ foreach($ranks as $rankid => $rankname) {
 	if ($rankstring != "") $rankstring .= ",";
 	$rankstring .= $rankid.",".sanitize($rankname);
 }
-$userinfo = array(
-	"Account info,title",
-	"acctid"=>"User id,viewonly",
-	"login"=>"Login",
-	"newpassword"=>"New Password,password",
-	"emailaddress"=>"Email Address",
-	"locked"=>"Account Locked,bool",
-	"banoverride"=>"Override Bans for this account,bool",
-	"referer"=>"ID of player who referred this player," .
-		(($session['user']['superuser'] & SU_EDIT_DONATIONS) ? "int" : "viewonly"),
-	"refererawarded"=>"Has the referring player been awarded points,viewonly",
-
-	"Basic user info,title",
-	"name"=>"Character Name (Do NOT include ANY title information)",
-	"title"=>"Dragonkill Title (prepended to name if Custom Title unset)" . (getsetting("edittitles",1) ? "" : ",hidden"),
-	"ctitle"=>"Custom Title (prepended to name if set)",
-	"sex"=>"Sex,enum,0,Male,1,Female",
-	"age"=>"Days since level 1,int",
-	"dragonkills"=>"How many times has slain the dragon,int",
-	"dragonage"=>"How old when last killed dragon,int",
-	"bestdragonage"=>"Youngest days when killed dragon,int",
-	"pk"=>"Has user attacked in pvp?,bool",
-	"bio"=>"Bio",
-
-	"Stats,title",
-	"level"=>"Level,int",
-	"race"=>"Race",
-	"experience"=>"Experience,int",
-	"hitpoints"=>"Current Hitpoints,int",
-	"maxhitpoints"=>"Max Hitpoints,int",
-	"turns"=>"Turns left,int",
-	"playerfights"=>"Playerfights left,int",
-	"attack"=>"Attack (includes weapon damage),int",
-	"defense"=>"Defense (includes armor defense),int",
-	"spirits"=>"Spirits (display only),enum,-6,Resurrected,-2,Very Low,-1,Low,0,Normal,1,High,2,Very High",
-	"resurrections"=>"Resurrections,int",
-	"location"=>"Where is the user currently",
-
-	"Specialty,title",
-	"specialty"=>"Specialty,enumpretrans,". $enum,
-
-	"Grave Fights,title",
-	"deathpower"=>array("Favor with %s`0,int", getsetting("deathoverlord", '`$Ramius')),
-	"gravefights"=>"Grave fights left,int",
-	"soulpoints"=>"Soulpoints (HP while dead),int",
-
-	"Gear,title",
-	"gems"=>"Gems,int",
-	"gold"=>"Gold in hand,int",
-	"goldinbank"=>"Gold in bank,int",
-	"transferredtoday"=>"Number of transfers today,int",
-	"amountouttoday"=>"Total value of transfers from player today,int",
-	"weapon"=>"Weapon Name",
-	"weapondmg"=>"Damage of weapon,int",
-	"weaponvalue"=>"Purchase cost of weapon,int",
-	"armor"=>"Armor Name",
-	"armordef"=>"Armor defense,int",
-	"armorvalue"=>"Purchase cost of armor,int",
-
-	"Special,title",
-	"charm"=>"Charm,int",
-	"seendragon"=>"Saw dragon today,bool",
-	"seenmaster"=>"Seen master,bool",
-	"hashorse"=>"Mount,enumpretrans,".$mounts,
-	"fedmount"=>"Fed mount today,bool",
-	"boughtroomtoday"=>"Bought a room today,bool",
-	"marriedto"=>"Is married to the player with AcctID," .
-		(($session['user']['superuser'] & SU_MEGAUSER) ? "int" : "viewonly"),
-
-	"Clan Info,title",
-	"clanid"=>"Clan,enumpretrans,0,".translate_inline("None"),
-	"clanrank"=>"Clan Rank,enum,$rankstring",
-	"clanjoindate"=>"Clan Join Date",
-
-	"Superuser Flags,title",
-	// Maintenance task 15: only the flags something checks, named by what they open now (lib/user_editor.php).
-	"superuser"=>resurrection_user_editor_flag_field((int)$session['user']['superuser']),
-
-	"Misc Info,title",
-	"regdate"=>"Registered on,viewonly",
-	"beta"=>"Willing to participate in beta,bool",
-	"laston"=>"Last On (local time),viewonly",
-	"lasthit"=>"Last New Day (time is in GMT not local),viewonly",
-	"lastmotd"=>"Last MOTD date (local time),viewonly",
-	"lastip"=>"Last IP,viewonly",
-	"uniqueid"=>"Unique ID,viewonly",
-	"gentime"=>"Sum of page gen times,viewonly",
-	"gentimecount"=>"Page hits,viewonly",
-	"allowednavs"=>"Allowed Navs,viewonly",
-	"dragonpoints"=>"Dragon points spent,viewonly",
-	"bufflist"=>"Buff List,viewonly",
-	"prefs"=>"Preferences,viewonly",
-	"donationconfig"=>"Donation buys,viewonly",
-	"Battle Info,title",
-	"companions"=>"List of companions,viewonly",
-	"badguy"=>"Last Badguy,viewonly"
-);
+// Maintenance task 21: the account editor's tabs and fields in plain words, each with its line of help where it is not
+// obvious (lib/user_editor.php; the table, with 1.1.2's labels, is in docs/MAINT21-20261204.md). Every field posts under
+// its 1.1.2 name; the beta field is gone, and the stored values are shown decoded, as text.
+$userinfo = resurrection_user_editor_layout((int)$session['user']['superuser'], $mounts, $enum, $rankstring);
 
 $sql = "SELECT clanid,clanname,clanshort FROM " . db_prefix("clans") ." ORDER BY clanshort";
 $result = db_query($sql);

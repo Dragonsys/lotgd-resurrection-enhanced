@@ -56,8 +56,19 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 	$userid = (int)$session['user']['acctid'];
 	require_once("lib/admin_authority.php");
 	// One-use intent bound to this account; the cleanup, the account row and the news line commit together.
-	if (array_diff(array_keys($_POST), ['csrf_token', 'action_token']) !== []) resurrection_prefs_refuse(400, 'Invalid request.');
+	if (array_diff(array_keys($_POST), ['csrf_token', 'action_token', 'confirmed']) !== []) resurrection_prefs_refuse(400, 'Invalid request.');
 	resurrection_consume_action('prefs-suicide', resurrection_suicide_context($session['user']));
+	// Maintenance task 21: deleting one's own character cannot be undone, so it asks on a page from the server first (1.1.2
+	// asked in the browser). The question says what is deleted and what is kept, as docs/HOST-GUIDE.md section 7 ("What
+	// deleting a character removes") states it; its answer carries the same intent, issued again. Cancel returns here.
+	require_once("lib/admin_table.php");
+	resurrection_staff_question("prefs.php?op=suicide&userid=$userid", 'Preferences', translate_inline('Delete your character?'),
+		sprintf_translate('%s, level %s, %s dragon kills', full_sanitize((string)$session['user']['name']), (int)$session['user']['level'], (int)$session['user']['dragonkills']), [
+			translate_inline('Deleted: your account and what exists only about you: your saved page, comments, mail sent and received, news lines, module preferences, account mail links, debug log lines, poll votes, your petitions with the staff\'s discussion of them, and your account mail log rows older than a day.'),
+			translate_inline('Kept without you: what other players and staff rely on. A comment kept for the moderation history shows "Deleted character" as its author. Debug log lines about another account, petitions you closed, clan and Message of the day texts you wrote and game log lines stay, with your account taken out.'),
+			translate_inline('Kept as they are: bans, and the Daily News line that records the deletion and names you.'),
+			translate_inline('This cannot be undone: you are signed out, and the character cannot be brought back.'),
+		], translate_inline('Delete Character'), 'prefs.php', ['prefs-suicide', resurrection_suicide_context($session['user'])]);
 	try {
 		resurrection_admin_mutation(function () use ($userid) {
 			global $session;
@@ -317,11 +328,10 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 	if ($session['user']['alive'] && getsetting("selfdelete",0)!=0) {
 		rawoutput("<form action='prefs.php?op=suicide&userid={$session['user']['acctid']}' method='POST'>" . resurrection_action_fields('prefs-suicide', resurrection_suicide_context($session['user'])));
 		$deltext = translate_inline("Delete Character");
-		$conf = translate_inline("Are you sure you wish to delete your character?");
 		rawoutput("<table class='noborder' width='100%'><tr><td width='100%'></td><td".resurrection_presentation('danger-cell')." align='right'>");
-		// No inline handler: assets/ui/showform.js asks for the confirmation (Phase 5 task 9; 1.1.2's onClick confirm
-		// was kept for the 1.1.2 skins until Phase 5 task 15).
-		rawoutput("<input type='submit' class='button rz-button-danger' value='$deltext' data-rz-confirm=\"".htmlspecialchars($conf, ENT_QUOTES, 'UTF-8')."\">".resurrection_form_script());
+		// Maintenance task 21: the press asks on a page from the server (above), not in the browser (Phase 5 task 9 asked
+		// in assets/ui/behaviors.js; 1.1.2 with an onClick confirm).
+		rawoutput("<input type='submit' class='button rz-button-danger' value='$deltext'>".resurrection_form_script());
 		rawoutput("</td></tr></table>");
 		rawoutput("</form>");
 		addnav("","prefs.php?op=suicide&userid={$session['user']['acctid']}");

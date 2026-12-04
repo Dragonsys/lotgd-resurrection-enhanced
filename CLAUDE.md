@@ -15,7 +15,7 @@ The admin area overhaul (Jim's decisions of 2026-12-01; `ROADMAP.md`, "1.1.0"): 
 - The staff shell's footer is the game's own footer, made by the same code and passing the same checks: the credits and license block, the View PHP Source link, the attribution line and the safe frame.
 - Retiring a dead settings row comes with an upgrade step, so a fresh install and an upgraded one hold the same data.
 - The dangerous settings (ten in Jim's decision; nine since maintenance task 12 took `permacollect` off the form) are confirmed on a page from the server, never a browser dialog, that shows each change as old to new and what it will do, with counts where they are cheap.
-- Every staff action that cannot be undone asks on a page from the server (`resurrection_staff_question()`), never a browser dialog; an action that can be set back asks nothing (Jim, 2026-12-04; maintenance task 20, `docs/UI-DESIGN-SPEC.md`, "Staff screens: the pattern").
+- Every action that cannot be undone, a staff member's or a player's, asks on a page from the server (`resurrection_staff_question()`), never a browser dialog; an action that can be set back asks nothing (Jim, 2026-12-04; maintenance task 20 for staff actions, task 21 for the player's own and the browser question's removal; `docs/UI-DESIGN-SPEC.md`, "Staff screens: the pattern").
 - The pronoun help is fixed in its text, never in the codes: existing taunts and master lines depend on the codes.
 - The settings search works with JavaScript off (every group shown) and within the content security policy.
 - Direction C's queue and player case files are a candidate for a later release, not `1.1.0`.
@@ -238,7 +238,7 @@ Modern core runs per leg: one `checks` job, five `http` shard jobs, and one `res
 
 ## Serialized state
 
-Inventory (94 / 48 / 39 / 54 / 1 at `5bdba80`; 91 / 44 / 38 / 52 / 1 at `c00f2d1`; 94 / 45 / 38 / 55 / 1 from `54e22e6`, recounted at the merge gate; see `docs/SERIALIZED-STATE-AUDIT.md`): 84 sites, 43 files, 38 serialize writers/checks, 45 ScalarState reads, 1 centralized unserialize, recounted at maintenance task 18 (2026-12-04) at `09a380e`. It was 83 / 43 / 38 / 44 / 1 after `src/Security/PaymentInfo.php` was removed with `paylog.php` (2026-10-24; 84 / 44 / 38 / 45 / 1 after `lib/mail.php` was removed), until Phase 6 task 26 (`8ab8888`) added one ScalarState read in `lib/newday_daily.php`.
+Inventory (94 / 48 / 39 / 54 / 1 at `5bdba80`; 91 / 44 / 38 / 52 / 1 at `c00f2d1`; 94 / 45 / 38 / 55 / 1 from `54e22e6`, recounted at the merge gate; see `docs/SERIALIZED-STATE-AUDIT.md`): 85 sites, 44 files, 38 serialize writers/checks, 46 ScalarState reads, 1 centralized unserialize, recounted at maintenance task 21 (2026-12-04), which added one ScalarState read in `lib/account_stored_values.php` (the account editor's stored values). It was 84 / 43 / 38 / 45 / 1, recounted at maintenance task 18 (2026-12-04) at `09a380e`; 83 / 43 / 38 / 44 / 1 after `src/Security/PaymentInfo.php` was removed with `paylog.php` (2026-10-24; 84 / 44 / 38 / 45 / 1 after `lib/mail.php` was removed), until Phase 6 task 26 (`8ab8888`) added one ScalarState read in `lib/newday_daily.php`.
 
 Recompute only if serialized-state source changes. Never change counts by assumption.
 

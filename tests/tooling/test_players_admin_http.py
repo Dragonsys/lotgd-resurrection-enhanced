@@ -409,8 +409,9 @@ class PlayersAdminHttpTests(unittest.TestCase):
         return boxes
 
     def test_the_flag_editor_offers_only_flags_that_guard_something_by_their_new_names(self):
-        """TESTS 2: the Superuser Flags tab offers exactly the flags on the evidence doc's offered list, each labelled by
-        what it opens now, in groups; none on its "not offered" list; and its help states the rule the code applies."""
+        """TESTS 2: the Staff flags tab (Superuser Flags until maintenance task 21) offers exactly the flags on the
+        evidence doc's offered list, each labelled by what it opens now, in groups; none on its "not offered" list; and
+        its help states the rule the code applies."""
         target = self.synthetic_accounts(1)[0]
         browser, page = self.edit_page(MEGA, target)
         boxes = self.flag_boxes(page)

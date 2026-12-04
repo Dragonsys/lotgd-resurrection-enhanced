@@ -814,3 +814,17 @@ tracked PHP outside `tests/`, `scripts/`, `lab/` and `vendor/`, comments exclude
 The added read is the new day's read of the player's stored fight (`badguy`) in `lib/newday_daily.php`, through the
 same centralized reader, with its class, size, depth, node, cycle, incomplete-object and canonical-completeness limits unchanged.
 Maintenance tasks 1 to 18 added and removed no other site. **No site is OPEN.**
+
+## Recount at maintenance task 21, 2026-12-04
+
+Maintenance task 21 (`MAINT21-20261204.md`, section 9) shows an account's stored values in the account editor as
+read-only text. The values with a reader of their own are read by it (`NavigationState`, `PreferenceState`,
+`BuffState`, `CompanionState`, `DragonPointState`); the two without one, `donationconfig` (which nothing shipped writes)
+and `badguy` (whose schema depends on the fight), are read by one new `ScalarState::read()` in
+`lib/account_stored_values.php` (`resurrection_account_stored_decode()`). The value is only shown, never written back,
+and a value the reader refuses is shown as "Unreadable" with its size. The same token method (`MAINT18-20261204.md`,
+section 9) gives 84 / 43 / 38 / 45 / 1 at `cc15216` and, with this change:
+
+**85 sites / 44 files / 38 serialize writers-checks / 46 ScalarState reads / one centralized unserialize**.
+
+The two site lists differ by that one line. ScalarState's limits are unchanged. **No site is OPEN.**

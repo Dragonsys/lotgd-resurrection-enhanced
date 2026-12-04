@@ -682,9 +682,23 @@ tables"). Every address, op, field name, token and flag check is as before; the 
 - **An account's page.** Grant New Day, Fix Broken Navs and Allow sign-in without confirmation (Mark Email As Valid
   until maintenance task 16) each have one `--muted` line under them saying what they do; each asks first on a page
   from the server (task 15: the third only, in the browser). Last Page Viewed shows only when the account has a page. The
-  Superuser Flags tab offers only the flags that guard something, in the navigation's groups (Every flag, Players,
-  World, Game and Records, Staff and testing), each named by what it opens; a group heading is a row of its own. Its
-  help states the rule the save applies; a flag the editor cannot change is greyed out.
+  Superuser Flags tab (Staff flags since maintenance task 21) offers only the flags that guard something, in the
+  navigation's groups (Every flag, Players, World, Game and Records, Staff and testing), each named by what it opens; a
+  group heading is a row of its own. Its help states the rule the save applies; a flag the editor cannot change is
+  greyed out.
+- **The account editor** (`user.php?op=edit`, maintenance task 21; the field table, with 1.1.2's labels, is in
+  `MAINT21-20261204.md`). Ten tabs in plain words: Account, Character, Stats, While dead, Gold and gear, Daily and
+  personal, Clan, Staff flags, Records and stored values, Companions and fight (1.1.2's eleven, its one-field Specialty
+  tab on Stats beside Race). Each label is plain words, and a field that is not obvious has one `--muted` line of help
+  under its label (`.rz-form-help`, outside the `label`, so the control is named by the label alone). A yes/no field is
+  a Yes and a No to choose from (`span.rz-yesno`, `role="radiogroup"`, each choice `--touch-target` tall), posting 1 or
+  0 as the select did. The stored values (allowed links, dragon points, buffs, preferences, contributor purchases,
+  companions, the fight in progress) are shown decoded, as text (`.rz-stored-value`, a line or a list that wraps
+  anywhere): "5 links", each buff by name with its rounds left, each preference as name and value, each companion by
+  name with its hitpoints, the foe by name and level; a value that does not decode says "Unreadable" with its size,
+  never its text. None of them, and none of the other read-only rows (the account ID, the dates, the IP and computer
+  ID, whether the address is confirmed, the referral reward), is a field that posts. Every field that posts keeps its
+  1.1.2 name and values; 1.1.2's beta field is gone. At 390px the tabs wrap and each row stacks, label over control.
 - **Bans** (`user.php?op=removeban`). The span filter (All, then 1 week to 4 years) over the list; the list opens on
   All: every ban in force by sign-in's rule, soonest ending first and permanent last. Columns: Banned (the IP prefix
   or browser ID, named), Reason, Ends ("Through Dec 05, 2026 (in 2 days)", "Never (permanent)"), Affects (the matched
@@ -835,9 +849,10 @@ module's admin page (`MODULE-AUTHOR-GUIDE.md`, section 3), builds to.
 - **Row actions** ("Admin tables", "One Actions column, last"). One Actions column, last: named buttons and links,
   never bracketed text or a bare icon; a POST for anything that changes data, with its CSRF and one-use intent fields;
   a `--muted` note where an action is missing, saying why.
-- **Asking first** (maintenance task 20, Jim's rule of 2026-12-04). Every staff action that cannot be undone asks
-  first on a page from the server, never in a browser dialog: the press shows a question and changes nothing, so it
-  asks with JavaScript off. The question (`section.rz-module-confirm` and its kin, `section.rz-staff-question` from
+- **Asking first** (maintenance task 20, Jim's rule of 2026-12-04; the whole game's since maintenance task 21). Every
+  action that cannot be undone, a staff member's or a player's, asks first on a page from the server, never in a
+  browser dialog: the press shows a question and changes nothing, so it asks with JavaScript off. An action that can be
+  undone does not ask. The question (`section.rz-module-confirm` and its kin, `section.rz-staff-question` from
   `resurrection_staff_question()` in `lib/admin_table.php`): the `--accent` box, a heading that asks ("Delete this
   account?"), the thing it acts on named in bold, what changes and what is lost in plain lines with counts where they
   are cheap, then the button that does it, named for what it does ("Delete the account"), and Cancel, a link back to
@@ -849,12 +864,15 @@ module's admin page (`MODULE-AUTHOR-GUIDE.md`, section 3), builds to.
   deleted and kept), Grant New Day, Fix Broken Navs and Allow sign-in without confirmation, Lift ban, Dag's Close and
   Clean up, Block on a bio and on a clan's description, web maintenance's new address and Turn off; and, from earlier
   tasks, Modules' Deactivate and Uninstall (from a row or the list's bulk buttons), Rebuild Sites, the title reset, and
-  Game Settings' dangerous settings (its confirmation page, each change old to new). A question names every thing it
-  acts on: the bulk question lists each module chosen (`ul.rz-module-mass-names` for Deactivate; one
+  Game Settings' dangerous settings (its confirmation page, each change old to new). The player's own (maintenance task
+  21): deleting one's character in Preferences (while `selfdelete` is on; the question says what is deleted and kept,
+  as `HOST-GUIDE.md`, section 7 has it), and a clan leader's Remove From Clan (naming the member). A question names
+  every thing it acts on: the bulk question lists each module chosen (`ul.rz-module-mass-names` for Deactivate; one
   `section.rz-module-mass-item` a module, its name an `h3`, for Uninstall, each with its own losses). An action that
   can be set back asks nothing: a petition's Close (Set status opens it again), Moderation's Delete checked comments
   and Delete checked and ban (Restore in the audit; Lift ban), a ban of any length, Unblock, a mount's or companion's
-  Activate and Deactivate, web maintenance's Turn on. No staff page carries `data-rz-confirm`.
+  Activate and Deactivate, web maintenance's Turn on; a clan's Promote and Demote. No page asks in the browser:
+  maintenance task 21 removed the browser question (data-rz-confirm, in `assets/ui/behaviors.js`).
 - **Phone cards** ("Admin tables", "On a phone"). At 600px and below each row is a card, each value under its
   column's name; actions, chips, page links and linked names are `--touch-target` tall; nothing is wider than the
   screen at 390px.
