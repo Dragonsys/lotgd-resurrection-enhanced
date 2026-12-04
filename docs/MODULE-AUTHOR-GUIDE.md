@@ -382,7 +382,9 @@ allowance.
 **Email** (maintenance task 6). A module that sends an email sends it through `resurrection_send_email()`
 (`lib/systemmail.php`), the game's one send function, which `systemmail()` uses for a player's new-mail notice. It
 checks both addresses and the subject, sets the fixed headers and sends through the transport the host chose in the
-configuration file: PHP's `mail()` or SMTP. Never call `mail()` yourself or open a connection of your own: such mail
+configuration file: PHP's `mail()` or SMTP. Since maintenance task 19, `From` names the sender beside the address: the
+host's "Sender name for game mail" (`mailfromname`), unless a fifth argument names another (`''` sends the address
+alone); a CR, LF or NUL in it sends nothing. Never call `mail()` yourself or open a connection of your own: such mail
 would skip the host's transport and the address checks, and `tests/unit/MailMessageTest.php::testNoPlayerValueInHeaders`
 and `tests/unit/MailSmtpTest.php::testTheSmtpClientAndTheUpdateCheckAreTheGamesOnlyNetworkConnections` fail on it. The
 function returns true only when the transport accepted the message; mail is best effort, so treat false as "not sent"

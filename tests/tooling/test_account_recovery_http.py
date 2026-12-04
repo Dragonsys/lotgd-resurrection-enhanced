@@ -27,8 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
-from test_account_mail_http import (ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, EXPIRED, INLINE, LINK, SENDER, SERVER_URL,  # noqa: E402
-                                    Client, text)
+from test_account_mail_http import (ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, EXPIRED, INLINE, LINK, SENDER, SENDER_NAME, SERVER_URL,  # noqa: E402
+                                    Client, sender, text)
 
 PASSWORD = 'Synthetic recovery password'
 ANSWER = ('If an account matches and can receive mail here, a message with a link is on its way. It works for 30 minutes. '
@@ -388,7 +388,7 @@ class AccountRecoveryHttpTests(unittest.TestCase):
         forged = {'Host': 'evil.example.net:8443', 'X-Forwarded-Host': 'evil.example.net', 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '203.0.113.9'}
         token = self.link('RoundTripPlayer', forged)
         message = self.mail.messages()[-1]
-        self.assertEqual(('roundtripplayer@example.org', SENDER, 'Choose a new password'), (message['To'], message['From'], message['Subject']))
+        self.assertEqual(('roundtripplayer@example.org', (SENDER_NAME, SENDER), 'Choose a new password'), (message['To'], sender(message['From']), message['Subject']))
         raw = self.mail.raw()[-1]
         for bad in ['evil', '8443', '203.0.113.9', '127.0.0.1']:
             self.assertNotIn(bad, raw)

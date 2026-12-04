@@ -10049,7 +10049,7 @@ function MODULE_dohook($hook,$args) {
                 mails=capture.read_text().split('\n=====\n')[:-1];self.assertEqual(2,len(mails))
                 for mail in mails:
                     self.assertIn('Subject: LoGD Character Expiration',mail);self.assertIn('is about to expire.  If you wish to keep this character, you should log on to him or her soon!',mail)
-                    self.assertIn('From: postmaster@localhost.com',mail)
+                    self.assertIn('From: "Legend of the Green Dragon" <postmaster@localhost.com>',mail)
                 # The retry: the failed account and the no-longer-vetoed one complete, the run is recorded, and only the
                 # unsent warning is sent again.
                 block();d['setting']('fixture_delete_veto','');q("UPDATE accounts SET emailaddress='retry@example.invalid' WHERE acctid=?",[kept['warnfail']])
@@ -10712,7 +10712,7 @@ function MODULE_run() {
                 petition('Petition notice accepted')
                 self.assertEqual([f'http://127.0.0.1:{port}/game/'],stored());self.assertEqual(before,len(notices()))
                 self.assertEqual(1,len(mails()));mail=mails()[0]
-                for part in ['To: admin@example.invalid',f'Subject: New LoGD Petition at http://127.0.0.1:{port}/game/','From: admin@example.invalid',
+                for part in ['To: admin@example.invalid',f'Subject: New LoGD Petition at http://127.0.0.1:{port}/game/','From: "Legend of the Green Dragon" <admin@example.invalid>',
                              f'Server: http://127.0.0.1:{port}/game/','Petition notice accepted']:
                     self.assertIn(part,mail)
                 # Refused: the same player text and the row, and a log line naming the petition.

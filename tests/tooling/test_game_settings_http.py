@@ -1336,6 +1336,61 @@ class GameSettingsHttpTests(unittest.TestCase):
         self.assertIn('padding-left: 12px;', changed)
         self.assertEqual(re.sub(r'var\(--[a-z]+\)', 'COLOUR', changed), re.sub(r'var\(--[a-z]+\)', 'COLOUR', marked))
 
+    # Maintenance task 19 -------------------------------------------------------------------------------------------
+
+    def test_the_sender_name_is_in_server_and_mail_with_its_help(self):
+        """TESTS 4 (task 19): the sender name for game mail is in Server and mail, right after the sender address, with
+        its label, its help and its key, a field of one line that takes at most 64 characters, showing the name a fresh
+        install stores. At 13a8da3 there was no such setting."""
+        self.settings({'mailfromname': 'Legend of the Green Dragon'})
+        browser, body = self.open_settings()
+        rows = self.rows(body)
+        self.assertEqual('server', rows['mailfromname'][0])
+        server = self.groups(body)['server'][1]
+        order = re.findall(r'id="rz-row-([A-Za-z0-9_]+)"', server)
+        self.assertEqual('mailfromname', order[order.index('gameadminemail') + 1])
+        _, match = rows['mailfromname']
+        self.assertEqual('Sender name for game mail', html.unescape(match.group(3)))
+        badges, help_line, control = self.row(body, 'mailfromname')
+        self.assertEqual('', badges)
+        self.assertEqual('The name mail clients show beside the From address, in every mail the game sends. Blank sends the address alone, as before.'
+                         ' At most 64 characters on one line: a save refuses a line break or any other control character. Default: Legend of the Green Dragon.', help_line)
+        self.assertRegex(control, r'\A<input name="mailfromname" value="Legend of the Green Dragon" id="rz-set-mailfromname" aria-describedby="rz-help-mailfromname" maxlength="64">\Z')
+        self.assertEqual('Legend of the Green Dragon', self.values(body)['mailfromname'])
+
+    def test_a_sender_name_with_a_line_break_or_65_characters_is_refused_keeping_the_other_edits(self):
+        """TESTS 4 (task 19): a sender name with a line break, or one of 65 characters, saved beside two ordinary edits, is
+        refused with one line; nothing is stored or logged, and the form comes back with every value sent, the name marked
+        Not saved. 64 characters save. At 13a8da3 Game Settings had no such setting, and the save was refused as an
+        undeclared field."""
+        self.settings({'mailfromname': 'Legend of the Green Dragon'})
+        browser, body = self.open_settings()
+        shown = self.values(body)
+        edits = {'motditems': str(int(shown['motditems']) + 1), 'turns': str(int(shown['turns']) + 1)}
+        long = ('The Green Dragon of the Northern Wood and the Southern Marshes, too')[:65]
+        self.assertEqual(65, len(long))
+        cases = [("Legend of the\nGreen Dragon", 'Not saved: "Sender name for game mail" must be one line of text, with no line break or other control character. Nothing was changed.'),
+                 ("Legend of the Green Dragon\r\nBcc: other@example.org", 'Not saved: "Sender name for game mail" must be one line of text, with no line break or other control character. Nothing was changed.'),
+                 (long, f'Not saved: "Sender name for game mail" can be at most 64 characters long, and "{long}" has 65. Nothing was changed.')]
+        for value, line in cases:
+            with self.subTest(sent=value):
+                before, marker = self.stored(), self.log_marker()
+                hops = self.press(browser, body, SAVE, {**edits, 'mailfromname': value})
+                self.assertEqual((400, SAVE), (hops[-1][1], hops[-1][0]))
+                refused = hops[-1][3]
+                self.assertEqual([php_escape(line)], REFUSED.findall(refused))
+                # Nothing stored or logged, and the form shows every value sent: the two edits kept, the name marked.
+                self.unchanged(refused, before, marker, {**shown, **edits, 'mailfromname': value})
+                self.assertEqual(['mailfromname'], self.marked(refused))
+                self.assertEqual('Not saved', self.row(refused, 'mailfromname')[0])
+                body = self.reload(browser, refused)
+        marker = self.log_marker()
+        hops = self.press(browser, body, SAVE, {**edits, 'mailfromname': long[:64]})
+        self.assertEqual((200, SAVE), (hops[-1][1], hops[-1][0]))
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual(long[:64], self.stored()['mailfromname'])
+        self.assertIn(LOG.format(key='mailfromname', old='Legend of the Green Dragon', new=long[:64]), self.logged(marker))
+
 
 if __name__ == '__main__':
     unittest.main()

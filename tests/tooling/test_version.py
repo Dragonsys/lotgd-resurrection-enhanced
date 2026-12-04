@@ -47,7 +47,7 @@ def current():
 class VersionTests(unittest.TestCase):
     def test_code_project_and_docs_agree_on_a_valid_version(self):
         self.assertEqual([], problems(*current()))
-        self.assertEqual('1.1.0-rc.2', CODE.search(current()[0]).group(1))
+        self.assertEqual('1.1.0-rc.3', CODE.search(current()[0]).group(1))
 
     def test_a_disagreement_or_an_invalid_version_fails(self):
         code, project, doc = current()
@@ -87,6 +87,7 @@ class VersionTests(unittest.TestCase):
         # Phase 6 task 34: main after the v1.0.0 tag is 1.0.1-dev, still "released" (bug fixes only). Maintenance task 4:
         # 1.1.0-dev (Jim's decision of 2026-11-30: there is no 1.0.1), still "released". Maintenance task 9: 1.1.0-rc.1,
         # the first test build of 1.1.0, "release-candidate". Maintenance task 18: 1.1.0-rc.2, the second, the same.
+        # Maintenance task 19: 1.1.0-rc.3, the third, the same.
         spec = importlib.util.spec_from_file_location('validate_project', ROOT / 'scripts' / 'validate-project.py')
         validator = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(validator)
@@ -96,12 +97,14 @@ class VersionTests(unittest.TestCase):
         for version, phase in [('1.0.0', 'released'), ('2.3.4', 'released'), ('1.0.0-rc.1', 'release-candidate'),
                                ('1.0.0-rc.12', 'release-candidate'), ('1.0.1-dev', 'released'), ('1.1.0-dev', 'released'),
                                ('1.1.0-dev', 'release-candidate'),
-                               ('1.1.0-rc.1', 'release-candidate'), ('1.1.0-rc.2', 'release-candidate')]:
+                               ('1.1.0-rc.1', 'release-candidate'), ('1.1.0-rc.2', 'release-candidate'),
+                               ('1.1.0-rc.3', 'release-candidate')]:
             with self.subTest(f'{version} {phase}'):
                 self.assertIsNone(validator.phase_problem(version, phase))
         for version, phase in [('1.0.0', 'release-candidate'), ('1.0.0-rc.6', 'released'), ('1.0.0', 'release'),
                                ('1.0.0', 'modern-core-engineering-in-progress'), ('1.0.1-dev', ''),
-                               ('1.0.0', None), ('1.1.0-rc.1', 'released'), ('1.1.0-rc.2', 'released')]:
+                               ('1.0.0', None), ('1.1.0-rc.1', 'released'), ('1.1.0-rc.2', 'released'),
+                               ('1.1.0-rc.3', 'released')]:
             with self.subTest(f'{version} {phase}'):
                 self.assertIsNotNone(validator.phase_problem(version, phase))
 

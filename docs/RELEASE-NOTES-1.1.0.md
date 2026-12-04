@@ -11,13 +11,39 @@ The first test build, `1.1.0-rc.1`, was made from this page in maintenance task 
 2 to 7 and before the admin area overhaul: its notes are `docs/RELEASE-NOTES-1.1.0-rc.1.md`. Jim cut it on 2026-12-01,
 and his server test of it passed the same day, on PHP 8.4 with MariaDB 10.11. Before `1.1.0` (Jim's decision of
 2026-12-01), SMTP mail is tested against a real mail service, and the update check's daily result is seen on a server.
-The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12); SMTP remains.
+The update check's was seen on Jim's server on 2026-12-02 (maintenance task 12), and SMTP was tested on a real mail
+service on 2026-12-04, on `1.1.0-rc.2` (below).
 
 The second test build, `1.1.0-rc.2`, was made from this page in maintenance task 18 (2026-12-04), with maintenance
-tasks 10 to 18, the admin area overhaul among them: its notes are `docs/RELEASE-NOTES-1.1.0-rc.2.md`. It is cut on
-Jim's go, for his server test and the SMTP test before `1.1.0`.
+tasks 10 to 18, the admin area overhaul among them: its notes are `docs/RELEASE-NOTES-1.1.0-rc.2.md`. Jim cut it on
+2026-12-04, and his server test of it passed the same day, upgraded from `1.1.0-rc.1` on PHP 8.4 with MariaDB 10.11.
+On that server he tested SMTP through a real mail service (a relay on port 587 with STARTTLS): the test mail arrived
+with SPF, DKIM and DMARC passing, and account mail's confirmation, verification and password recovery all worked. The
+test found that the mail's From header carried only the address, with no name beside it.
+
+The third test build, `1.1.0-rc.3`, was made from this page in maintenance task 19 (2026-12-04), with the sender name
+that test asked for (Jim's decision of 2026-12-04): its notes are `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut on
+Jim's go, for his retest of one test mail's From header before `1.1.0`.
 
 ## What changed since 1.0.0
+
+### The sender name in mail (maintenance task 19)
+
+- **Every mail the game sends names its sender,** beside the address: `From: "Legend of the Green Dragon"
+  <game@example.org>`, where it sent the address alone (`From: game@example.org`), as 1.1.2 did. A mail program shows
+  the name in the inbox in place of the bare address. It holds for both transports, PHP's `mail()` and SMTP, and for
+  every mail: account mail (the test mail, address confirmation, verification and password recovery), the new-mail
+  notices, the character expiry warning and the petition mail.
+- **The name is a setting,** "Sender name for game mail" (`mailfromname`), in Settings, Server and mail, under Sender
+  address for game mail, with its help. Its default is "Legend of the Green Dragon"; a blank name sends the address
+  alone, exactly as before. It takes at most 64 characters on one line: a save refuses a line break or any other
+  control character, and a refused value comes back with the other changes kept, nothing stored. A name outside plain
+  ASCII (accents, other scripts) is sent as RFC 2047 encoded words, so every mail program shows it as written.
+- **What stays the same:** the address itself (Sender address for game mail, `gameadminemail`), the checks on it
+  (account mail refuses the shipped default), and the SMTP envelope's sender (`MAIL FROM`), which stays the bare
+  address. A line break in the name, an address or the subject still sends nothing.
+- **Upgrade step `0010-mail-from-name`** stores the default name on an upgraded install where no name is stored; a
+  stored name is kept. A fresh install stores it itself.
 
 ### Bulk module actions ask first, referring sites over https, and the host's lists (maintenance task 18)
 
@@ -400,8 +426,12 @@ Jim's go, for his server test and the SMTP test before `1.1.0`.
   `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS` and the optional `SMTP_CAFILE`. Nothing in the database
   changes, and no upgrade step is needed. TLS needs PHP's `openssl` extension. After any change, send a new test mail
   from the Account mail page and confirm it: account mail stays on when the transport changes.
-- **The upgrade from `1.0.0` runs six steps,** `0004-anonymous-form-secret`, `0005-abuse-limits`,
-  `0006-plain-login-banner`, `0007-update-check`, `0008-game-settings-cleanup` and `0009-instantexp-stored-as-shown`.
+- **Mail names its sender** (maintenance task 19): "Legend of the Green Dragon" by default, beside the sender
+  address. Set your game's own name in Settings, Server and mail, "Sender name for game mail", or empty it to send the
+  address alone (the host guide, section 11).
+- **The upgrade from `1.0.0` runs seven steps,** `0004-anonymous-form-secret`, `0005-abuse-limits`,
+  `0006-plain-login-banner`, `0007-update-check`, `0008-game-settings-cleanup`, `0009-instantexp-stored-as-shown` and
+  `0010-mail-from-name`.
   The first makes the install's secret for the visitors' form tokens: 32 random bytes, in the setting
   `anon_form_secret`. It is not on the Settings page, and the game never shows or logs it. The second adds the five
   limit settings with their defaults (`signup_hourly`, `comment_post_limit`, `comment_post_window`, `mail_send_limit`,
@@ -411,7 +441,8 @@ Jim's go, for his server test and the SMTP test before `1.1.0`.
   (`show_notices`, `notify_on_warn`, `notify_on_error`, `notify_address`, `notify_every`, `newdaycron`, `dictionary` and
   `defaultsuperuser`), stores `charset` as `UTF-8`, and sets the languages players can choose to English alone only
   where the list is still 1.1.2's six-language default, exactly; a list you wrote is kept. The sixth stores `instantexp`
-  as `0` where it is stored empty, and changes no other value. A fresh install makes its own.
+  as `0` where it is stored empty, and changes no other value. The seventh adds the setting `mailfromname`, "Legend of
+  the Green Dragon"; a value already stored is kept. A fresh install makes its own.
 - **The host checklist** is the host guide's section 14 (maintenance task 18): TLS and the proxy, with
   Strict-Transport-Security, sessions and cookies, internal files, isolation and the database privileges, backup with
   a tested restore, monitoring, daily maintenance, your part of abuse control, mail, logs, staff, what runs, and the
@@ -446,13 +477,15 @@ into a new folder beside the old one, then run `php scripts/upgrade.php --dry-ru
 `php scripts/upgrade.php --backup-confirmed`, or the upgrade on `setup.php` with a new token file. Until the steps are
 done, the game shows "Upgrade Needed".
 
-- **From `1.1.0-rc.1`:** two steps run, in order: `0008-game-settings-cleanup` and `0009-instantexp-stored-as-shown`.
-- **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** six steps run, in order: `0004-anonymous-form-secret`,
-  `0005-abuse-limits`, `0006-plain-login-banner`, `0007-update-check`, `0008-game-settings-cleanup` and
-  `0009-instantexp-stored-as-shown`.
-- **From `1.0.0-rc.1`:** eight steps run, in order: `0002-signin-limits`, `0003-utf8-seed-text`,
+- **From `1.1.0-rc.2`:** one step runs: `0010-mail-from-name`.
+- **From `1.1.0-rc.1`:** three steps run, in order: `0008-game-settings-cleanup`, `0009-instantexp-stored-as-shown` and
+  `0010-mail-from-name`.
+- **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** seven steps run, in order: `0004-anonymous-form-secret`,
+  `0005-abuse-limits`, `0006-plain-login-banner`, `0007-update-check`, `0008-game-settings-cleanup`,
+  `0009-instantexp-stored-as-shown` and `0010-mail-from-name`.
+- **From `1.0.0-rc.1`:** nine steps run, in order: `0002-signin-limits`, `0003-utf8-seed-text`,
   `0004-anonymous-form-secret`, `0005-abuse-limits`, `0006-plain-login-banner`, `0007-update-check`,
-  `0008-game-settings-cleanup` and `0009-instantexp-stored-as-shown`.
+  `0008-game-settings-cleanup`, `0009-instantexp-stored-as-shown` and `0010-mail-from-name`.
 
 ## Known issues
 

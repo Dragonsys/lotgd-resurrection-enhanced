@@ -18,7 +18,7 @@ trait AccountMailFixture
     private array $savedAccount = [];
     private ?string $capture = null;
 
-    private const array FIXTURE_SETTINGS = ['serverurl', 'gameadminemail', 'account_mail', 'account_mail_proof', 'account_mail_pending', 'account_mail_hourly'];
+    private const array FIXTURE_SETTINGS = ['serverurl', 'gameadminemail', 'mailfromname', 'account_mail', 'account_mail_proof', 'account_mail_pending', 'account_mail_hourly'];
 
     private static function loadAccountMail(): void
     {

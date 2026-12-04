@@ -37,9 +37,18 @@ ERROR = re.compile(r'(?i)fatal error|runtime error|warning:|notice:|deprecated:|
 INLINE = re.compile(r'<script(?![^>]*\bsrc=)|<style|\sstyle=|\son[a-z]+=|javascript:', re.I)
 ADMIN, ADMIN_PASSWORD = 'FixtureAdmin', 'Synthetic administrator password'
 SERVER_URL, SENDER, ADDRESS = 'https://game.example.org/', 'game@example.org', 'fixtureadmin@example.org'
+# The sender name a fresh install stores, which every mail carries beside the sender address (maintenance task 19).
+SENDER_NAME = 'Legend of the Green Dragon'
 EXPIRED = 'This link has expired or was already used. Ask for a new one.'
 LINK = re.compile(r'https://game\.example\.org/account\.php\?op=open&t=([A-Za-z0-9_-]{43})')
 SETTINGS = ('serverurl', 'gameadminemail', 'account_mail', 'account_mail_proof', 'account_mail_pending', 'account_mail_hourly')
+
+
+def sender(header):
+    """A parsed From header (email.policy.default) as (the name, the address): it must hold exactly one address."""
+    addresses = header.addresses
+    assert len(addresses) == 1, str(header)
+    return addresses[0].display_name, addresses[0].addr_spec
 
 
 def text(body):
@@ -243,7 +252,7 @@ class AccountMailHttpTests(unittest.TestCase):
         token = LINK.search(self.mail.raw()[-1]).group(1)
         # Its message: to the admin's own address, from the sender, the link from serverurl only.
         message = self.mail.messages()[-1]
-        self.assertEqual((ADDRESS, SENDER, 'Test mail from the game', 'auto-generated'), (message['To'], message['From'], message['Subject'], message['Auto-Submitted']))
+        self.assertEqual((ADDRESS, (SENDER_NAME, SENDER), 'Test mail from the game', 'auto-generated'), (message['To'], sender(message['From']), message['Subject'], message['Auto-Submitted']))
         self.assertEqual(1, message.get_content().count('https://game.example.org/account.php?op=open&t=' + token))
         self.assertIn('Last test mail ', text(sent))
         self.assertIn('handed to the mail transport', text(sent))

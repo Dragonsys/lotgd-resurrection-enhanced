@@ -84,8 +84,10 @@ final class MailTransport
     /**
      * Send one message through SMTP. True only when the server accepted it. A failure writes one line to the PHP error
      * log: the stage, the server's reply code and a fixed reason; never the password, the message or its links.
+     * $fromName is the sender name the From header carries (maintenance task 19; '' for the bare address). The envelope,
+     * MAIL FROM, is always the bare address $from.
      */
-    public static function send(string $from, string $to, string $subject, #[\SensitiveParameter] string $body): bool
+    public static function send(string $from, string $to, string $subject, #[\SensitiveParameter] string $body, string $fromName = ''): bool
     {
         $settings = self::$smtp;
         if (!$settings instanceof SmtpSettings) {
@@ -107,10 +109,10 @@ final class MailTransport
             }
         }
         try {
-            SmtpClient::send($settings, $from, $to, SmtpMessage::build($from, $to, $subject, $body), $start, $deadline);
+            SmtpClient::send($settings, $from, $to, SmtpMessage::build($from, $to, $subject, $body, null, null, $fromName), $start, $deadline);
             return true;
         } catch (\InvalidArgumentException) {
-            error_log((new SmtpFailure('send', null, 'a line break in an address or the subject'))->line());
+            error_log((new SmtpFailure('send', null, 'a line break in an address, the sender name or the subject'))->line());
             return false;
         } catch (SmtpFailure $failure) {
             if ($failure->stage !== 'send' || $failure->timedOut) self::$stopped = $failure->stage;

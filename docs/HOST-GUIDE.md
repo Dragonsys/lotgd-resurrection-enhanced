@@ -358,6 +358,9 @@ changes. The modules' settings are under **Module settings** in This page, close
 - **Sender address for game mail** (`gameadminemail`, under Server and mail): a real address you read. It is the
   sender of the game's mail and receives petition notices when **Mail each new petition to the sender address**
   (`emailpetitions`) is on.
+- **Sender name for game mail** (`mailfromname`, under Server and mail, since 1.1.0): the name a mail program shows
+  beside the sender address, "Legend of the Green Dragon" by default. Set your game's own name, or leave it blank to
+  send the address alone (section 11).
 - **Source code address** (`sourceurl`, under Server and mail): the "View PHP Source" link in every footer. The
   default points at the project's public repository, which holds this project's unchanged source. `LICENSE.txt` says,
   in its own words, that "if you put this game on a web server and allow people 'outside of a normal circle of family
@@ -650,6 +653,15 @@ of two transports, which the configuration file chooses (section 4):
 Either way the sender is Settings' **Sender address for game mail** (`gameadminemail`): a real address on the
 site's own domain, and with SMTP an address that the SMTP login may send from. Mail from an address that does not
 match the site's domain often lands in spam.
+
+Beside the address, every mail names its sender: Settings' **Sender name for game mail** (`mailfromname`, under Server
+and mail; since 1.1.0, maintenance task 19). A mail program shows that name in the inbox in place of the bare address:
+`From: "Legend of the Green Dragon" <game@example.org>` with the default. Set your game's own name; leave it blank and
+mail carries the address alone (`From: game@example.org`), as every version before 1.1.0 sent it. The name takes at
+most 64 characters on one line, and a save refuses a line break or any other control character. A name outside plain
+ASCII, with accents or in another script, is sent encoded (RFC 2047), and mail programs show it as written. The name
+is only shown: with SMTP the envelope sender (`MAIL FROM`) stays the address alone, and SPF, DKIM and DMARC check the
+address and its domain, never the name.
 
 Mail is best effort. When a message cannot be handed to the transport, the game goes on:
 

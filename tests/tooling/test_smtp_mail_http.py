@@ -7,6 +7,12 @@ this machine works without TLS or a login, and nothing else does; a server that 
 connect time and no more. The password is in no page, kept page, debug output, session, table or log line, on any of
 these paths.
 
+Maintenance task 19 (docs/MAINT19-20261204.md) adds the sender name: the test mail from the Account mail page carries
+Game Settings' mailfromname beside the From address while the envelope (MAIL FROM) stays the bare address, and a blank
+name saved on Game Settings sends the bare address again. Those two tests take the staff member's path: they sign in
+through the home page's form, press the Grotto's, Game Settings' and the Account mail page's links and the pages' own
+buttons, and follow every redirect by its Location header. Each fails at 13a8da3 and passes with the task.
+
 Nothing leaves the machine: the SMTP servers listen on 127.0.0.1 (and on 127.0.0.2, which a plain connection may not
 go to), and the game server's mail() goes to a capture that must stay empty while SMTP is configured. The server runs
 on a symlinked copy of the tree with its own configuration file, which the tests rewrite as a host edits it (opcache
@@ -25,6 +31,7 @@ import sys
 import tempfile
 import time
 import unittest
+import urllib.parse
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -32,15 +39,17 @@ from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 from smtp_server import SmtpTestServer  # noqa: E402
-from test_account_mail_http import (ADDRESS, ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, INLINE, LINK, SENDER,  # noqa: E402
-                                    SERVER_URL, Client, text)
+from test_anonymous_sessions_http import Links  # noqa: E402
+from test_game_settings_http import BrowserForms  # noqa: E402
+from test_account_mail_http import (ADDRESS, ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, INLINE, LINK, SENDER, SENDER_NAME,  # noqa: E402
+                                    SERVER_URL, Client, sender, text)
 
 SMTP_USER = 'game-mailer'
 SMTP_PASSWORD = 'Synthetic SMTP password 7c2e'
 PLAYER_PASSWORD = 'Synthetic SMTP player password'
 NEW_PASSWORD = 'Synthetic SMTP new password'
 CSRF = re.compile(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})')
-SETTINGS = ('serverurl', 'gameadminemail', 'account_mail', 'account_mail_proof', 'account_mail_pending', 'account_mail_hourly',
+SETTINGS = ('serverurl', 'gameadminemail', 'mailfromname', 'account_mail', 'account_mail_proof', 'account_mail_pending', 'account_mail_hourly',
             'account_mail_staff', 'requirevalidemail', 'allowcreation', 'blockdupeemail', 'requireemail', 'signup_hourly')
 REFUSED = 'The mail transport refused the test mail. Nothing was sent.'
 LOG_LINE = re.compile(r'\A\[[^\]]+\] (.*)\Z')
@@ -191,7 +200,7 @@ class SmtpMailHttpTests(unittest.TestCase):
 
     def ready(self):
         """A game that can send a test mail and has none confirmed; account mail off; sign-ups open."""
-        for name, value in [('serverurl', SERVER_URL), ('gameadminemail', SENDER), ('account_mail', '0'), ('account_mail_proof', None),
+        for name, value in [('serverurl', SERVER_URL), ('gameadminemail', SENDER), ('mailfromname', SENDER_NAME), ('account_mail', '0'), ('account_mail_proof', None),
                             ('account_mail_pending', None), ('account_mail_hourly', '100'), ('account_mail_staff', '1'), ('requirevalidemail', '0'),
                             ('allowcreation', '1'), ('blockdupeemail', '0'), ('requireemail', '0'), ('signup_hourly', '5')]:
             self.setting(name, value)
@@ -256,7 +265,7 @@ class SmtpMailHttpTests(unittest.TestCase):
         self.assertIsNone(re.search(rb'(?<!\r)\n|\r(?!\n)', data))
         self.assertLessEqual(max(len(line) for line in data.split(b'\r\n')), 78)
         parsed = email.message_from_bytes(message['message'], policy=email.policy.default)
-        self.assertEqual((to, SENDER, subject, 'auto-generated'), (parsed['To'], parsed['From'], parsed['Subject'], parsed['Auto-Submitted']))
+        self.assertEqual((to, (SENDER_NAME, SENDER), subject, 'auto-generated'), (parsed['To'], sender(parsed['From']), parsed['Subject'], parsed['Auto-Submitted']))
         self.assertEqual(('text/plain', 'utf-8'), (parsed.get_content_type(), parsed.get_content_charset()))
         self.assertTrue(parsed['Message-ID'].endswith('@example.org>'))
         self.assertIsNotNone(parsed['Date'].datetime)
@@ -451,6 +460,148 @@ class SmtpMailHttpTests(unittest.TestCase):
         self.assertIn('refused by the mail transport', text(body))
         self.assertEqual([], self.mail.raw())
         self.assertNoPassword()
+
+    # Maintenance task 19: the sender name --------------------------------------------------------------------------
+
+    def follow(self, browser, path, data=None):
+        """The request, then every redirect by its Location header, as a browser follows them: [(path, status, headers, body)]."""
+        hops = []
+        origin = f'http://127.0.0.1:{self.port}/'
+        while True:
+            status, headers, body = browser.request(path, data)
+            hops.append((path, status, headers, body))
+            if status not in (301, 302, 303, 307, 308):
+                self.assertNotRegex(body, ERROR, path)
+                return hops
+            self.assertLess(len(hops), 10, [hop[:2] for hop in hops])
+            absolute = urllib.parse.urljoin(origin + path, headers['Location'])
+            self.assertTrue(absolute.startswith(origin), absolute)
+            path, data = absolute[len(origin):], None
+
+    def form(self, body, action):
+        """The fields a browser submits with the one form that posts to `action`: {name: value}."""
+        forms = BrowserForms()
+        forms.feed(body)
+        found = [fields for target, fields in forms.forms if target == action]
+        self.assertEqual(1, len(found), f'one form posting to {action}: ' + str([target for target, _ in forms.forms]))
+        return dict(found[0])
+
+    def link(self, body, path):
+        """The page's own link to `path` (a nav link carries only the game's c= counter after it)."""
+        parser = Links()
+        parser.feed(body)
+        found = next((address for address in parser.found if re.fullmatch(re.escape(path) + r'(?:[?&]c=[0-9A-Za-z-]+)?', address)), None)
+        self.assertIsNotNone(found, 'no link to ' + path + ': ' + text(body)[:800])
+        return found
+
+    def staff_path(self):
+        """The administrator signs in through the home page's form and opens Game Settings by its links: past a new
+        day's pages by their Continue link and through the village when the page offers no Grotto, then the Grotto's
+        link, then Game Settings'. (browser, Game Settings' body)"""
+        # The fixture first: the administrator's navigation as an account created at the village holds it. Earlier tests
+        # in a shard restore the stored links and return page but not the kept page (accounts_output), so a sign-in
+        # could replay a kept page whose links the stored ones no longer hold (badnav.php), a state no browser makes.
+        self.query("UPDATE accounts SET allowednavs='a:0:{}', restorepage='village.php' WHERE acctid=?", [self.admin])
+        self.query("UPDATE accounts_output SET output='' WHERE acctid=?", [self.admin])
+        browser = self.client()
+        status, _, home = browser.request('home.php')
+        self.assertEqual(200, status)
+        hops = self.follow(browser, 'login.php', {**self.form(home, 'login.php'), 'name': ADMIN, 'password': ADMIN_PASSWORD})
+        self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
+        body = hops[-1][3]
+        for _ in range(6):
+            if 'href="superuser.php' in body:
+                break
+            parser = Links()
+            parser.feed(body)
+            forms = BrowserForms()
+            forms.feed(body)
+            onward = next((address for address in parser.found if address.startswith(('village.php', 'newday.php'))), None)
+            # A new day's choice with nothing to choose (no race or specialty module active) is a form with one button.
+            choice = next(((target, dict(fields)) for target, fields in forms.forms if target.startswith('newday.php')), None)
+            self.assertTrue(onward or choice, 'no way on to the village: ' + text(body)[:800])
+            hops = self.follow(browser, onward) if onward else self.follow(browser, *choice)
+            self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
+            body = hops[-1][3]
+        hops = self.follow(browser, self.link(body, 'superuser.php'))
+        self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
+        hops = self.follow(browser, self.link(hops[-1][3], 'configuration.php'))
+        self.assertEqual((200, 'configuration.php'), (hops[-1][1], hops[-1][0].split('?')[0]))
+        self.assertIn('<h2 id="rz-settings-setup-title">Setup checklist</h2>', hops[-1][3])
+        return browser, hops[-1][3]
+
+    def press_test_mail(self, browser, body):
+        """From Game Settings, the Account mail page's link, then its Send a test mail button: the page after it."""
+        hops = self.follow(browser, self.link(body, 'configuration.php?op=accountmail'))
+        self.assertPage(hops[-1][1], hops[-1][2], hops[-1][3])
+        self.assertEqual('configuration.php?op=accountmail', hops[-1][0].split('&c=')[0])
+        hops = self.follow(browser, 'configuration.php?op=accountmail_test', self.form(hops[-1][3], 'configuration.php?op=accountmail_test'))
+        self.assertPage(hops[-1][1], hops[-1][2], hops[-1][3])
+        self.assertIn('The test mail was handed to the mail transport.', text(hops[-1][3]))
+        return hops[-1][3]
+
+    @staticmethod
+    def raw_from(message):
+        """The From header of a message as the SMTP server took it, its folded lines joined: the raw bytes, as text."""
+        head = message['message'].split(b'\r\n\r\n', 1)[0]
+        lines = re.findall(rb'^From: [^\r\n]*(?:\r\n[ \t][^\r\n]*)*', head, re.M)
+        assert len(lines) == 1, head
+        return lines[0].replace(b'\r\n', b'').decode('ascii')
+
+    def test_the_test_mail_carries_the_sender_name_and_mail_from_stays_the_address(self):
+        """TESTS 3: the Account mail page's test mail, through the stand-in SMTP server, arrives with the sender name in
+        From ("Legend of the Green Dragon" <game@example.org>, the name a fresh install stores) while the envelope's MAIL
+        FROM is the bare address. At 13a8da3 From was the bare address."""
+        with SmtpTestServer('starttls', self.certs / 'localhost.pem', self.certs / 'localhost.key', users={SMTP_USER: SMTP_PASSWORD}) as smtp:
+            self.smtp_config('starttls', smtp.port)
+            browser, body = self.staff_path()
+            self.press_test_mail(browser, body)
+            message = self.received(smtp, 1)[0]
+            self.opened(message, ADDRESS, 'Test mail from the game', 'starttls')
+            self.assertEqual('From: "Legend of the Green Dragon" <game@example.org>', self.raw_from(message))
+            self.assertEqual(SENDER, message['from'])
+            self.assertIn('MAIL FROM:<game@example.org>', smtp.commands)
+            self.assertEqual([], [command for command in smtp.commands if 'Legend' in command], 'the name is in no command')
+        self.assertEqual([], self.mail.raw())
+        self.assertEqual([], self.logged())
+
+    def test_a_blank_sender_name_saved_sends_the_bare_address(self):
+        """TESTS 4: on Game Settings the sender name is in Server and mail, and a blank name saved there is stored and
+        logged; the test mail sent after it carries the bare address in From, as before this task, and MAIL FROM is the
+        same address. A UTF-8 name saved next arrives as encoded words that a mail program reads as the name. At 13a8da3
+        Game Settings had no such setting."""
+        with SmtpTestServer('starttls', self.certs / 'localhost.pem', self.certs / 'localhost.key', users={SMTP_USER: SMTP_PASSWORD}) as smtp:
+            self.smtp_config('starttls', smtp.port)
+            browser, body = self.staff_path()
+            fields = self.form(body, 'configuration.php?op=save')
+            self.assertEqual(SENDER_NAME, fields['mailfromname'])
+            first = int(self.query('SELECT COALESCE(MAX(logid),0) AS n FROM gamelog')[0]['n'])
+            hops = self.follow(browser, 'configuration.php?op=save', {**fields, 'mailfromname': ''})
+            self.assertPage(hops[-1][1], hops[-1][2], hops[-1][3])
+            self.assertIn('Settings saved.', text(hops[-1][3]))
+            self.assertEqual([{'value': ''}], self.query("SELECT value FROM settings WHERE setting='mailfromname'"))
+            self.assertEqual(['`@Changed core setting `^mailfromname`@ from `#Legend of the Green Dragon`@ to `&`0'],
+                             [row['message'] for row in self.query("SELECT message FROM gamelog WHERE logid>? AND category='settings' ORDER BY logid", [first])])
+            page = self.press_test_mail(browser, hops[-1][3])
+            message = self.received(smtp, 1)[0]
+            self.assertEqual('From: game@example.org', self.raw_from(message))
+            parsed = email.message_from_bytes(message['message'], policy=email.policy.default)
+            self.assertEqual(('', SENDER), sender(parsed['From']))
+            self.assertEqual(SENDER, message['from'])
+            # A name outside ASCII, saved the same way: encoded words, read back as the name; the envelope unchanged.
+            name = 'Légende du Dragon Vert · 緑の竜'
+            hops = self.follow(browser, self.link(page, 'configuration.php'))
+            hops = self.follow(browser, 'configuration.php?op=save', {**self.form(hops[-1][3], 'configuration.php?op=save'), 'mailfromname': name})
+            self.assertIn('Settings saved.', text(hops[-1][3]))
+            self.press_test_mail(browser, hops[-1][3])
+            message = self.received(smtp, 2)[1]
+            self.assertRegex(self.raw_from(message), r'\AFrom: =\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=( =\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=)* <game@example\.org>\Z')
+            self.assertLessEqual(max(len(line) for line in message['data'].split(b'\r\n')), 78)
+            parsed = email.message_from_bytes(message['message'], policy=email.policy.default)
+            self.assertEqual((name, SENDER), sender(parsed['From']))
+            self.assertEqual(SENDER, message['from'])
+        self.assertEqual([], self.mail.raw())
+        self.assertEqual([], self.logged())
 
 
 if __name__ == '__main__':

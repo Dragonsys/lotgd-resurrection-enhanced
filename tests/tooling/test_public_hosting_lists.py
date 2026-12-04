@@ -7,7 +7,8 @@ on their own server (docs/HOST-GUIDE.md, section 14). These checks keep that tru
 - every living document that speaks of the gates points to those two lists and keeps no list of its own (the gap
   list's D1), and states the restriction as it stands: not certified for public game hosting, no independent security
   review (J2), `public_game_hosting_approved` false;
-- the living release notes and the newest test build's notes carry a Status section (D5);
+- the living release notes and the test builds' notes since 1.1.0-rc.2 carry a Status section (D5; rc.3's added in
+  maintenance task 19);
 - the staff guide (section 16, D10) names each staff page with the section, the address and the flag label the code
   gives it (lib/staff_shell.php, lib/user_editor.php);
 - the personal data list (section 15, D8) names only tables the game makes, and every table it names is one.
@@ -24,7 +25,8 @@ GATES = "## Public hosting: the project's gates"
 # The living documents that speak of the public hosting gates. Records (dated evidence docs, earlier release notes)
 # stay as written.
 LIVING = ['README.md', 'SECURITY.md', 'ROADMAP.md', 'docs/MODERN-INSTALLATION.md', 'docs/README.md',
-          'docs/RELEASE-NOTES-1.1.0.md', 'docs/RELEASE-NOTES-1.1.0-rc.2.md', 'docs/HOST-GUIDE.md']
+          'docs/RELEASE-NOTES-1.1.0.md', 'docs/RELEASE-NOTES-1.1.0-rc.2.md', 'docs/RELEASE-NOTES-1.1.0-rc.3.md',
+          'docs/HOST-GUIDE.md']
 
 
 def read(path):
@@ -72,7 +74,7 @@ class PublicHostingListsTests(unittest.TestCase):
     def test_the_restriction_stands_and_is_stated(self):
         self.assertIs(False, json.loads(read('project.json'))['public_game_hosting_approved'])
         for path in ['README.md', 'SECURITY.md', 'docs/SECURITY-STATUS.md', 'docs/HOST-GUIDE.md',
-                     'docs/RELEASE-NOTES-1.1.0.md', 'docs/RELEASE-NOTES-1.1.0-rc.2.md']:
+                     'docs/RELEASE-NOTES-1.1.0.md', 'docs/RELEASE-NOTES-1.1.0-rc.2.md', 'docs/RELEASE-NOTES-1.1.0-rc.3.md']:
             with self.subTest(path):
                 text = flat(read(path)).lower()
                 self.assertIn('not certified for public game hosting', text)
@@ -96,7 +98,7 @@ class PublicHostingListsTests(unittest.TestCase):
         self.assertNotRegex(gates, r'- \[ \] (Production TLS|Isolation|Backup|Monitoring|A supervised)')
 
     def test_the_release_notes_state_the_restriction_in_a_status_section(self):
-        for path in ['docs/RELEASE-NOTES-1.1.0.md', 'docs/RELEASE-NOTES-1.1.0-rc.2.md']:
+        for path in ['docs/RELEASE-NOTES-1.1.0.md', 'docs/RELEASE-NOTES-1.1.0-rc.2.md', 'docs/RELEASE-NOTES-1.1.0-rc.3.md']:
             with self.subTest(path):
                 status = flat(section(read(path), '## Status'))
                 self.assertIn('**No independent security review** has been done.', status)

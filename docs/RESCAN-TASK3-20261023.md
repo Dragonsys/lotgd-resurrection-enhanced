@@ -575,6 +575,7 @@ are not listed.
 | `upgrades/0007-update-check.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the `update_check` row and adds it, on, when it is missing; the name and the value are bound). |
 | `upgrades/0008-game-settings-cleanup.php` | `$settings` | 7 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (the step deletes eight literal setting names where present, stores `charset` as `UTF-8`, and replaces `serverlanguages` only where it still holds the old default list, byte for byte; the names and values are literals or bound). |
 | `upgrades/0009-instantexp-stored-as-shown.php` | `db_identifier(db_prefix('settings'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 12: the step stores `0` in the `instantexp` row only where its value is empty; the setting name and both values are literals). |
+| `upgrades/0010-mail-from-name.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 19: the step looks for the `mailfromname` row and adds it, as the game's name, when it is missing; the name and the value are bound). |
 <!-- /sql-sweep-table -->
 
 ## Acceptance, 2026-10-23
@@ -850,3 +851,12 @@ Modules' installed list sorts by category by default, A to Z first, so its direc
 choice; the category list's spacing changed (`$order ? "ASC" : "DESC"`), and `db_identifier($sortby)` has two sites. No
 request value reaches the SQL text of any of these files. Stats' referers list now binds each referrer's `acctid`, so
 `stats.php` `$row['acctid']` is off the list. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-04 (Maintenance task 19)
+
+Maintenance task 19 (the sender name in mail) adds upgrade step `upgrades/0010-mail-from-name.php`, and `SqlSweepTest`
+failed in the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed":
+`upgrades/0010-mail-from-name.php` `db_identifier(db_prefix('settings'))`). It is the fixed table name through the
+configured prefix and `db_identifier()`, at the step's two sites, as in step 0007: a SELECT that looks for the
+`mailfromname` row and an INSERT that adds it when it is missing, both with the setting name and the value bound. No
+request value reaches the SQL text. The test and its matching are unchanged.

@@ -308,6 +308,9 @@ final class MailSmtpTest extends TestCase
     public function testWithoutSmtpMailIsCalledExactlyAsBefore(): void
     {
         $this->connectAccountMail();
+        // With the sender name blank (maintenance task 19), From is the bare address, as it always was; the name beside it
+        // is MailSenderNameTest's.
+        self::settings(['mailfromname' => '']);
         $send = 'var_export(resurrection_send_email("player@example.org", "Prüfung", "Zeile ü\n.dot line\n", "game@example.org"));'
             . ' echo "|", \Resurrection\Mail\MailTransport::smtp() ? "smtp" : "mail", "|", \Resurrection\Mail\MailTransport::describe();';
         $cases = [
@@ -343,13 +346,19 @@ final class MailSmtpTest extends TestCase
             self::assertFalse(resurrection_send_email($to, $subject, "Body\n", 'game@example.org'));
             self::assertFalse(MailTransport::send('game@example.org', $to, $subject, "Body\n"));
         }
+        // The sender name (maintenance task 19): a CR, LF or NUL in it is refused the same way, by both.
+        $names = ["Legend\r\nBcc: other@example.org", "Legend\nBcc: other@example.org", "Legend\r", "Legend\0"];
+        foreach ($names as $name) {
+            self::assertFalse(resurrection_send_email('player@example.org', 'Subject', "Body\n", 'game@example.org', $name));
+            self::assertFalse(MailTransport::send('game@example.org', 'player@example.org', 'Subject', "Body\n", $name));
+        }
         // An address the client will not put in a command: refused before connecting, too.
         foreach (['player@example.org>', '<player@example.org', 'player @example.org'] as $to) {
             self::assertFalse(MailTransport::send('game@example.org', $to, 'Subject', "Body\n"));
         }
         self::assertNoConnection($listener);
         $this->assertLogged(array_merge(
-            array_fill(0, count($cases), 'Resurrection: SMTP mail was not sent: the send stage failed (reply none): a line break in an address or the subject.'),
+            array_fill(0, count($cases) + count($names), 'Resurrection: SMTP mail was not sent: the send stage failed (reply none): a line break in an address, the sender name or the subject.'),
             array_fill(0, 3, 'Resurrection: SMTP mail was not sent: the send stage failed (reply none): an address the client will not send.')));
     }
 

@@ -27,6 +27,9 @@ function resurrection_core_layout(): array {
 		// 1.1.2 listed the server URL under LoGDnet Setup, which is removed with LoGDnet. Mail and links still use it.
 		"serverurl"=>"Game address",
 		"gameadminemail"=>"Sender address for game mail",
+		// Maintenance task 19: the name mail programs show beside that address (lib/systemmail.php,
+		// resurrection_mail_from_name()); at most 64 characters on one line (lib/game_settings.php).
+		"mailfromname"=>"Sender name for game mail",
 		"emailpetitions"=>"Mail each new petition to the sender address,bool",
 		"sourceurl"=>"Source code address|https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection",
 		"impressum"=>"About the operator,textarea",
@@ -242,8 +245,9 @@ function resurrection_core_layout(): array {
  */
 function resurrection_core_defaults(): array {
 	return [
-		// Server and mail. No row for serverurl reads as no address (lib/server_url.php); none for update_check as on.
-		'serverurl' => '', 'gameadminemail' => 'postmaster@localhost.com', 'emailpetitions' => '0',
+		// Server and mail. No row for serverurl reads as no address (lib/server_url.php); none for update_check as on;
+		// none for mailfromname as the game's name (lib/systemmail.php, resurrection_mail_from_name()).
+		'serverurl' => '', 'gameadminemail' => 'postmaster@localhost.com', 'mailfromname' => 'Legend of the Green Dragon', 'emailpetitions' => '0',
 		'sourceurl' => 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', 'impressum' => '', 'update_check' => '1',
 		'account_mail_hourly' => '100', 'account_mail_staff' => '1',
 		// Sign-in and security

@@ -27,8 +27,8 @@ from php_runtime import supported_php  # noqa: E402
 from doc_urls import host_guide_url  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
-from test_account_mail_http import (ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, EXPIRED, INLINE, LINK, SENDER, SERVER_URL,  # noqa: E402
-                                    Client, text)
+from test_account_mail_http import (ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, EXPIRED, INLINE, LINK, SENDER, SENDER_NAME, SERVER_URL,  # noqa: E402
+                                    Client, sender, text)
 
 PASSWORD = 'Synthetic verification password'
 SETTINGS = ('serverurl', 'gameadminemail', 'account_mail', 'account_mail_proof', 'account_mail_pending', 'account_mail_hourly',
@@ -273,7 +273,7 @@ class AccountVerificationHttpTests(unittest.TestCase):
         self.wait_for_mail(1)
         messages = self.mail.messages()
         self.assertEqual(1, len(messages))
-        self.assertEqual(('verifysignup@example.org', SENDER, 'Confirm your email address'), (messages[0]['To'], messages[0]['From'], messages[0]['Subject']))
+        self.assertEqual(('verifysignup@example.org', (SENDER_NAME, SENDER), 'Confirm your email address'), (messages[0]['To'], sender(messages[0]['From']), messages[0]['Subject']))
         self.assertIn('An account named VerifySignup was made with this address at https://game.example.org/.', self.mail.raw()[0])
         first = LINK.search(self.mail.raw()[0]).group(1)
         # A wrong password gets the usual refusal; the right one, "Confirm your email address first".

@@ -36,6 +36,9 @@ final class GameSettingsDefaultsTest extends TestCase
         'sourceurl' => ['https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', [
             'lib/source_link.php' => "if (!isset(\$settings['sourceurl'])) return RESURRECTION_SOURCE_URL;"]],
         'update_check' => ['1', ['lib/update_check.php' => "return resurrection_update_check_setting('update_check') !== '0';"]],
+        // Maintenance task 19: the sender name, read as stored, or the game's name with no row.
+        // (MailSenderNameTest checks that RESURRECTION_MAIL_FROM_NAME is this name.)
+        'mailfromname' => ['Legend of the Green Dragon', ['lib/systemmail.php' => "if (!isset(\$settings['mailfromname'])) return RESURRECTION_MAIL_FROM_NAME;"]],
         'signin_fail_pair' => ['5', ['lib/signin_throttle.php' => "\$defaults = ['signin_fail_pair' => 5, 'signin_fail_address' => 20, 'signin_fail_account' => 50];"]],
         'signin_fail_address' => ['20', ['lib/signin_throttle.php' => "\$defaults = ['signin_fail_pair' => 5, 'signin_fail_address' => 20, 'signin_fail_account' => 50];"]],
         'signin_fail_account' => ['50', ['lib/signin_throttle.php' => "\$defaults = ['signin_fail_pair' => 5, 'signin_fail_address' => 20, 'signin_fail_account' => 50];"]],

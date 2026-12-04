@@ -23,6 +23,8 @@ $default_settings = array(
 	"expirenewacct"=>10,
 	"expireoldacct"=>45,
 	"gameadminemail"=>"postmaster@localhost.com",
+	// Maintenance task 19: the sender name beside that address in every mail (upgrades/0010-mail-from-name.php).
+	"mailfromname"=>"Legend of the Green Dragon",
 	"allowcreation"=>1,
 	"spaceinname"=>0,
 	"blockdupeemail"=>0,

@@ -61,7 +61,18 @@ For `1.1.0-rc.2` (Jim's merged plan of 2026-12-03, in his brief for maintenance 
 task and `1.1.0-rc.2`; the cut waits for his "start it"): section 0 is below, section 1 is made in maintenance task 18
 (`docs/MAINT18-20261204.md`), which also writes `1.1.0-rc.2`'s tag message in section 3 and runs the release cut
 workflow against a stand-in `origin` and a stand-in `gh`. It is a test build: a pre-release, not marked Latest, and the
-latest release stays `1.0.0`. Sections 2 to 4 follow on Jim's go. `1.1.0-rc.1`'s records stay as history.
+latest release stays `1.0.0`. Sections 2 to 4 are done (recorded in maintenance task 19, `docs/MAINT18-20261204.md`,
+"Acceptance and the 1.1.0-rc.2 cut"): CI accepted the version commit `13a8da3`, and the release cut workflow, run on
+Jim's "start it" (2026-12-04) with task 18's inputs, made the tag `v1.1.0-rc.2`, built the package and published the
+pre-release (run 47306870539). Jim's server test of it passed on 2026-12-04, upgraded from `1.1.0-rc.1` on PHP 8.4 with
+MariaDB 10.11, and so did his SMTP test on a real mail service, which found that the From header carried no sender
+name. `1.1.0-rc.1`'s records stay as history.
+
+For `1.1.0-rc.3` (Jim's decision of 2026-12-04, in his brief for maintenance task 19: the sender name in mail before
+`1.1.0`, then a third test build; the cut waits for his "start it"): section 0 is below, section 1 is made in
+maintenance task 19 (`docs/MAINT19-20261204.md`), which also writes `1.1.0-rc.3`'s tag message in section 3 and builds
+the package as the release cut workflow does. It is a test build: a pre-release, not marked Latest, and the latest
+release stays `1.0.0`. Sections 2 to 4 follow on Jim's go. `1.1.0-rc.2`'s records stay as history.
 
 A cut happens only on the maintainer's explicit go (Jim). Every step that tags, publishes or attaches anything waits for
 that go, and a session never does them on its own. The steps are in order; a step that fails stops the cut.
@@ -197,7 +208,23 @@ For `1.1.0-rc.2`:
       against `ROADMAP.md` at `09a380e` and the "found, not changed" lists of tasks 10 to 17. They say a `1.1.0-rc.1`
       database runs steps 0008 and 0009, a `1.0.0` or rc.2 to rc.5 one 0004 to 0009, and a `1.0.0-rc.1` one 0002 to
       0009; and "Before 1.1.0": SMTP on a real mail service.
-- [ ] Jim says "start it" for `1.1.0-rc.2`, after CI accepts the version commit.
+- [x] Jim says "start it" for `1.1.0-rc.2`, after CI accepts the version commit. CI accepted `13a8da3` (section 2),
+      and Jim said "start it" on 2026-12-04 (release cut run 47306870539, dispatched 09:28:40Z; recorded in maintenance
+      task 19).
+
+For `1.1.0-rc.3`:
+
+- [x] The version is named: Jim's decision of 2026-12-04, after his SMTP test on `1.1.0-rc.2` found no sender name in
+      the From header, is to add it before `1.1.0` and then cut `1.1.0-rc.3`; his brief for maintenance task 19 asks
+      for the version commit, with no tag, release or cut.
+- [x] Every task before the cut is accepted: maintenance task 18 at `13a8da3` (Modern core 47245153319, all 21 jobs;
+      Baseline integrity 47245153336), recorded in maintenance task 19.
+- [x] The release notes (`docs/RELEASE-NOTES-1.1.0-rc.3.md`, built from the living draft
+      `docs/RELEASE-NOTES-1.1.0.md`) list every open item a host or player can hit, checked in maintenance task 19
+      against `ROADMAP.md` at `13a8da3` and `1.1.0-rc.2`'s known issues, all carried. They say a `1.1.0-rc.2` database
+      runs step 0010, a `1.1.0-rc.1` one 0008 to 0010, a `1.0.0` or rc.2 to rc.5 one 0004 to 0010, and a `1.0.0-rc.1`
+      one 0002 to 0010; and "Before 1.1.0": Jim's retest of one test mail's From header.
+- [ ] Jim says "start it" for `1.1.0-rc.3`, after CI accepts the version commit.
 
 ## 1. The version commit
 
@@ -205,7 +232,7 @@ One commit on `main`, made from the expected starting SHA, that changes the vers
 
 - `src/Version.php`: `CURRENT` to the new version (`'1.0.0-rc.1'`; `'1.0.0-rc.2'` in task 21; `'1.0.0-rc.3'` in
   task 23; `'1.0.0-rc.4'` in task 25; `'1.0.0-rc.5'` in task 29; `'1.0.0'` in task 33; `'1.1.0-rc.1'` in maintenance
-  task 9; `'1.1.0-rc.2'` in maintenance task 18).
+  task 9; `'1.1.0-rc.2'` in maintenance task 18; `'1.1.0-rc.3'` in maintenance task 19).
 - `project.json`: `version` to the same, and `phase` to what the version is: `release-candidate` for a test build,
   `released` for a release (`scripts/validate-project.py` defines both since task 33).
 - `docs/VERSIONING.md`: the "Current version:" line to the same, and "No such tag exists yet" to what will be true
@@ -236,13 +263,14 @@ Checks before pushing it (each must pass; record the output in the cut's evidenc
       release's notes, and GitHub's answer for a release carries them; the update check (maintenance task 7) reads
       that answer and refuses one larger than 64 KB, which notes of about 58 KB would reach, so every server's check
       would then fail at the response stage (maintenance task 7, "Found, not changed", item 4). Added in maintenance
-      task 9; `1.1.0-rc.1`'s notes are 22,909 bytes, `1.1.0-rc.2`'s 14,175 bytes.
+      task 9; `1.1.0-rc.1`'s notes are 22,909 bytes, `1.1.0-rc.2`'s 14,175 bytes, `1.1.0-rc.3`'s 9,422 bytes.
 
 Push with a normal, non-force `git push`. No tag yet.
 
 For `1.0.0-rc.2` these checks ran in Phase 6 task 21, for `1.0.0-rc.3` in Phase 6 task 23, for `1.0.0-rc.4` in
 Phase 6 task 25, for `1.0.0-rc.5` in Phase 6 task 29, for `1.0.0` in Phase 6 task 33, for `1.1.0-rc.1` in
-maintenance task 9, and for `1.1.0-rc.2` in maintenance task 18; their output is in each task's evidence doc.
+maintenance task 9, for `1.1.0-rc.2` in maintenance task 18, and for `1.1.0-rc.3` in maintenance task 19; their
+output is in each task's evidence doc.
 
 ## 2. CI acceptance of the version commit
 
@@ -291,20 +319,52 @@ upgrade's report:
 
 Record each line's release on every leg.
 
+- [x] For `1.1.0-rc.2`: both on maintenance task 18's version commit, `13a8da3`: Modern core 47245153319, all 21 jobs,
+      each on its first attempt (PHP 8.4 with MariaDB 10.11: checks 2:51, shards 11:36, 10:24, 10:51, 10:17, 13:57,
+      result 0:04; PHP 8.4 with MariaDB 11.4: checks 3:59, shards 19:32, 15:43, 18:03, 16:27, 14:05, result 0:03; PHP
+      8.5 with MySQL 8.4: checks 4:34, shards 13:23, 20:37, 17:05, 14:43, 12:11, result 0:06; the slowest 20:37; the run
+      took 21:17, 01:38:23Z to 01:59:40Z). On every leg the release upgrade check installed `v1.1.0-rc.1`, `v1.0.0` and
+      `HEAD`, each "upgraded to 13a8da3, and the same schema and data as a fresh install (41 tables)". Baseline
+      integrity 47245153336 (recorded in maintenance task 19).
+
 A run that a later push cancelled is not acceptance, and no earlier commit's run stands in for it. A failed run stays on
 record. If anything fails, fix it in a new commit and start this section again on that commit; the tag goes on the
 commit CI accepted.
 
 ## 3. The tag (only on Jim's go)
 
-An annotated tag on the accepted version commit, named `v<version>` (`v1.1.0-rc.2` for this cut). It matches the release
+An annotated tag on the accepted version commit, named `v<version>` (`v1.1.0-rc.3` for this cut). It matches the release
 tag pattern the release upgrade check reads (`scripts/release-upgrade-check.py`, `vMAJOR.MINOR.PATCH` or
 `vMAJOR.MINOR.PATCH-rc.N`), so from the next commit on every Modern core run installs it and upgrades it to the commit
 under test; while it is a test build, the run also installs the latest full release and upgrades it (maintenance task
 10).
 
-The tag message for `1.1.0-rc.2`, exactly. The release cut workflow takes the first fenced block after this section's
+The tag message for `1.1.0-rc.3`, exactly. The release cut workflow takes the first fenced block after this section's
 heading, so this block stays first:
+
+```
+Legend of the Green Dragon - Resurrection 1.1.0-rc.3
+
+The third test build of Resurrection 1.1.0: a candidate for hosts and players to try. It is not the release, it has
+had no independent security review, and it is not certified for public game hosting.
+
+Based on Legend of the Green Dragon 1.1.2 DragonPrime Edition by Eric Stevens and JT Traub and the DragonPrime
+Development Team. Licensed under CC BY-NC-SA 2.0 (LICENSE.txt). Resurrection's changes: Phoenix 2:33 LLC (NOTICE).
+
+Fresh installs, or an upgrade from 1.1.0-rc.2 (step 0010), 1.1.0-rc.1 (steps 0008 to 0010), 1.0.0 or 1.0.0-rc.2 to
+1.0.0-rc.5 (steps 0004 to 0010) or 1.0.0-rc.1 (steps 0002 to 0010); no 1.1.2 database is upgraded. New since
+1.1.0-rc.2: every mail the game sends names its sender beside the address, "Legend of the Green Dragon" by default, a
+setting in Settings, Server and mail. Known issues, among them mail best effort and some staff actions asking only in
+the browser: docs/RELEASE-NOTES-1.1.0-rc.3.md. Hosting: docs/HOST-GUIDE.md.
+```
+
+(Written in maintenance task 19, 2026-12-04, in rc.2's shape. Each line checked against the code and the documents at
+the version commit in its evidence doc, `docs/MAINT19-20261204.md`, with the message's byte count and SHA-256.)
+
+- [ ] For `1.1.0-rc.3`: the tag, made by the release cut workflow on Jim's "start it", on maintenance task 19's version
+      commit once CI accepts it, with the message above byte for byte.
+
+History: the tag message for `1.1.0-rc.2`, exactly as tagged:
 
 ```
 Legend of the Green Dragon - Resurrection 1.1.0-rc.2
@@ -324,10 +384,15 @@ real mail service before 1.1.0: docs/RELEASE-NOTES-1.1.0-rc.2.md. Hosting: docs/
 ```
 
 (Written in maintenance task 18, 2026-12-04, in rc.1's shape. Each line checked against the code and the documents at
-the version commit in its evidence doc, `docs/MAINT18-20261204.md`, with the message's byte count and SHA-256.)
+the version commit in its evidence doc, `docs/MAINT18-20261204.md`, with the message's byte count and SHA-256. Moved
+here byte for byte in maintenance task 19.)
 
-- [ ] For `1.1.0-rc.2`: the tag, made by the release cut workflow on Jim's "start it", on maintenance task 18's version
-      commit once CI accepts it, with the message above byte for byte.
+- [x] For `1.1.0-rc.2`: the tag, made by the release cut workflow on Jim's "start it", on maintenance task 18's version
+      commit once CI accepts it, with the message above byte for byte. Made on Jim's "start it" (2026-12-04) by release
+      cut run 47306870539: `v1.1.0-rc.2`, tag object `b382629ab9584d7aeae467ed79973a372da847a4`, annotated, by
+      github-actions[bot] (2026-12-04T09:28:54Z), on `13a8da3fb790afdc71ffe11b19546aca21525282`; its message is the
+      block above, 1,156 bytes, SHA-256 `fe7fd21d…7a29`, unsigned as the earlier tags are (recorded in maintenance task
+      19).
 
 History: the tag message for `1.1.0-rc.1`, exactly as tagged:
 
@@ -585,6 +650,19 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
       `legend-of-the-green-dragon-resurrection-1.1.0-rc.1.zip`, 4,092,853 bytes, is `sha256:a7de1325…8ace`, the same as
       task 9's builds; the zip downloaded back through the REST API has that SHA-256, as its `.sha256` says (recorded
       in maintenance task 10).
+- [x] For `1.1.0-rc.2`: the same, by the release cut workflow from the tag, published as a pre-release, not a draft and
+      not marked Latest. Maintenance task 18 built the version commit's package twice (its SHA-256 is the workflow's
+      `package_sha256` input), installed it fresh and upgraded the `v1.1.0-rc.1` and `v1.0.0` installs to it.
+- [x] Done for `1.1.0-rc.2` by release cut run 47306870539 (2026-12-04T09:28Z, on Jim's "start it" of 2026-12-04):
+      https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases/tag/v1.1.0-rc.2, "Legend of the
+      Green Dragon - Resurrection 1.1.0-rc.2", a pre-release, not a draft and not Latest (published
+      2026-12-04T09:28:59Z), and `/releases/latest` still returns `v1.0.0`. The workflow's build,
+      `legend-of-the-green-dragon-resurrection-1.1.0-rc.2.zip`, 4,404,993 bytes, is `sha256:4379357e…40c5`, the same as
+      task 18's builds; the zip downloaded back is byte-identical, and its `.sha256` asset matches (recorded in
+      maintenance task 19).
+- [x] For `1.1.0-rc.3`: maintenance task 19 built the version commit's package twice (its SHA-256 is the workflow's
+      `package_sha256` input), installed it fresh and upgraded the `v1.1.0-rc.2`, `v1.1.0-rc.1` and `v1.0.0` installs
+      to it. The cut itself follows on Jim's "start it".
 
 ## 5. After the tag
 
@@ -636,3 +714,6 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
 - [x] Record the tag, the accepted runs and the package's SHA-256 in `ROADMAP.md` and `docs/MAINT9-20261201.md`. Done in
       maintenance task 10: `ROADMAP.md`, `docs/MAINT9-20261201.md` ("Acceptance and the 1.1.0-rc.1 cut") and
       `docs/MAINT10-20261202.md`.
+- [ ] For `1.1.0-rc.2`: the next commit's Modern core installs `v1.1.0-rc.2` and upgrades it, then the latest full
+      release, `v1.0.0`, as for `1.1.0-rc.1`. Maintenance task 19's commit is that next commit; its upgrade from
+      `v1.1.0-rc.2` runs step 0010. `main` keeps `1.1.0-rc.2` until that commit sets `1.1.0-rc.3`, and never goes back.

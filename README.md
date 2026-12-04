@@ -105,9 +105,9 @@ server the Internet can reach.
   real server. Download it from the
   [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases). What is in it, how
   to upgrade and the known issues: the [release notes for 1.0.0](docs/RELEASE-NOTES-1.0.0.md).
-- **Version:** `main` is `1.1.0-rc.2`, the second test build of `1.1.0`: a candidate for hosts and players to try on
+- **Version:** `main` is `1.1.0-rc.3`, the third test build of `1.1.0`: a candidate for hosts and players to try on
   a test server, not the release. It has had no independent security review and is not certified for public game
-  hosting. What it holds: its [release notes](docs/RELEASE-NOTES-1.1.0-rc.2.md). A server should run a release, not
+  hosting. What it holds: its [release notes](docs/RELEASE-NOTES-1.1.0-rc.3.md). A server should run a release, not
   `main`. What `1.1.0` holds so far: its [draft release notes](docs/RELEASE-NOTES-1.1.0.md).
 - **Not certified for public game hosting.** Resurrection has had no independent security review. What stands between
   a server and a public game is in two lists: the project's gates, met or open with their evidence

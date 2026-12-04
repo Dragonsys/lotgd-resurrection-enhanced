@@ -396,8 +396,16 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   each closed; the personal data list and the staff guide; HSTS in the sample server rules; the serialized-state
   recount; the code loose ends from task 17; the version commit, the tag message and the stand-in release cut; the
   tests (each new one failing at `09a380e`), the local runs and the items found and not changed; maintenance task 17's
-  acceptance recorded (2026-12-04).
+  acceptance recorded (2026-12-04); with its acceptance, the `1.1.0-rc.2` cut, Jim's server test and the SMTP test on a
+  real mail service, recorded in maintenance task 19 (2026-12-04).
+- [MAINT19-20261204.md](MAINT19-20261204.md): maintenance task 19, the sender name in mail and `1.1.0-rc.3`: the From
+  header in both transports (the raw header of each case), the setting and its refusals, upgrade step
+  `0010-mail-from-name`, the version commit, the tag message and the stand-in release cut; the tests (each new one
+  failing at `13a8da3`), the local runs and the items found and not changed; maintenance task 18's acceptance recorded
+  (2026-12-04).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of
+  `1.1.0` (2026-12-04).
+- [RELEASE-NOTES-1.1.0-rc.3.md](RELEASE-NOTES-1.1.0-rc.3.md): the notes for `1.1.0-rc.3`, the third test build of
   `1.1.0` (2026-12-04).

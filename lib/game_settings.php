@@ -39,6 +39,13 @@ const RESURRECTION_GAME_SETTINGS_MAINTENANCE_RECENT = 86400;
  */
 const RESURRECTION_LOCATION_LENGTH = 25;
 
+/**
+ * The most characters the sender name for game mail (mailfromname, Maintenance task 19) holds. A mail program shows it
+ * beside the From address, so it is a short name on one line: a save refuses a longer one, and a line break, a NUL or any
+ * other control character. Each character takes up to four bytes, so the setting takes up to 256 bytes.
+ */
+const RESURRECTION_MAIL_FROM_NAME_LENGTH = 64;
+
 /** The code of a save's refusal that Game Settings shows on the form (a smallest value above its largest). */
 const RESURRECTION_GAME_SETTINGS_REFUSED = 4002;
 
@@ -71,6 +78,7 @@ function resurrection_game_settings_help(): array {
         // Server and mail
         'serverurl' => 'The address players use to reach the game, such as https://game.example.org/. It is the only source of the links in the mail the game sends (account mail, new-mail notices, petition mail and the expiry warning): the address a browser sends is never used for them. Referral links use it too. Account mail needs it to start with https://. A save refuses an address the game cannot build links from. A fresh install stores the address it was installed from.',
         'gameadminemail' => 'The From address of every mail the game sends: account mail, new-mail notices, the expiry warning and petition mail, which also goes to this address. Use an address on your own domain that your mail service may send from. Account mail refuses the shipped default, postmaster@localhost.com.',
+        'mailfromname' => 'The name mail clients show beside the From address, in every mail the game sends. Blank sends the address alone, as before. At most 64 characters on one line: a save refuses a line break or any other control character. Default: Legend of the Green Dragon.',
         'emailpetitions' => 'Yes: each new petition is also mailed to the sender address above. Staff see every petition under Petitions either way. Default: No.',
         'sourceurl' => 'The View PHP Source link at the foot of every page opens this address. Only http:// and https:// addresses are accepted. Point this at your own complete modified source if you change the game; LICENSE.txt has the terms for a changed game\'s source. Default: the project\'s own repository.',
         'impressum' => 'Shown on the About page under the game\'s own text: who runs this server and how to reach them, such as a name and an address. Color codes and new lines work. Up to 4096 bytes; empty shows nothing.',
@@ -374,7 +382,7 @@ function resurrection_game_settings_display(array $descriptor, string $value): s
 
 /** Whether a setting's control is a text box of several lines (a text longer than a line takes). */
 function resurrection_game_settings_textbox(array $descriptor): bool {
-    return $descriptor['type'] === 'string' && ($descriptor['length'] ?? 255) > 255;
+    return $descriptor['type'] === 'string' && !isset($descriptor['chars']) && ($descriptor['length'] ?? 255) > 255;
 }
 
 /**
@@ -385,8 +393,11 @@ function resurrection_game_settings_textbox(array $descriptor): bool {
  * @return array{0: string, 1: string}|null [the mark, the line]
  */
 function resurrection_game_settings_problem(array $descriptor, string $value): ?array {
+    if (!empty($descriptor['oneline']) && preg_match('/\p{Cc}/u', $value) !== 0) {
+        return ['Not a valid value', 'The stored name holds a line break or another control character. It is kept until you save another.'];
+    }
     if (isset($descriptor['chars']) && mb_strlen($value, 'UTF-8') > $descriptor['chars']) {
-        return ['Too long', 'The stored name is longer than the ' . $descriptor['chars'] . ' characters a stored location holds. It is kept until you save another.'];
+        return ['Too long', 'The stored name is longer than the ' . $descriptor['chars'] . ' characters ' . (!empty($descriptor['oneline']) ? 'this setting takes' : 'a stored location holds') . '. It is kept until you save another.'];
     }
     try {
         \Resurrection\Http\SettingDescriptor::value($descriptor, $value);
@@ -589,7 +600,8 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
 /**
  * Game Settings' settings as the layout declares them (Maintenance task 12), each with the default the game's own code
  * reads it with (resurrection_core_defaults()), so that a setting with no stored row shows the value the game uses; the
- * village's and the inn's names hold at most RESURRECTION_LOCATION_LENGTH characters.
+ * village's and the inn's names hold at most RESURRECTION_LOCATION_LENGTH characters, and the sender name for game mail
+ * (Maintenance task 19) at most RESURRECTION_MAIL_FROM_NAME_LENGTH, on one line.
  * @param array<int|string, mixed> $layout
  * @return array<string, array<string, mixed>>
  */
@@ -600,6 +612,10 @@ function resurrection_game_settings_schema(array $layout): array {
     }
     foreach (['villagename', 'innname'] as $key) {
         if (isset($schema[$key])) $schema[$key]['chars'] = RESURRECTION_LOCATION_LENGTH;
+    }
+    // Maintenance task 19: the sender name, one line of at most RESURRECTION_MAIL_FROM_NAME_LENGTH characters.
+    if (isset($schema['mailfromname'])) {
+        $schema['mailfromname'] = ['chars' => RESURRECTION_MAIL_FROM_NAME_LENGTH, 'oneline' => true, 'length' => 4 * RESURRECTION_MAIL_FROM_NAME_LENGTH] + $schema['mailfromname'];
     }
     return $schema;
 }
@@ -697,10 +713,12 @@ function resurrection_game_settings_submitted(array $schema, array $shown, array
 
 /**
  * Why a change cannot be saved, in one line for the top of the form, or null (Maintenance task 12). In the form's order:
- * a bounded number outside its range (Phase 6 task 8), a village or inn name longer than a stored location holds, or a
- * game address the game cannot build mail links from. The form then shows the values sent, the refused setting marked
- * (Maintenance task 14; until then the settings as they are stored). Any other value the declaration refuses (a choice not offered, a word where a number goes)
- * is refused as a malformed save is, with the plain 400 configuration.php gives.
+ * a bounded number outside its range (Phase 6 task 8), a village or inn name longer than a stored location holds, a
+ * game address the game cannot build mail links from, or (Maintenance task 19) a sender name for game mail that holds a
+ * line break or other control character or is longer than RESURRECTION_MAIL_FROM_NAME_LENGTH characters. The form then
+ * shows the values sent, the refused setting marked (Maintenance task 14; until then the settings as they are stored).
+ * Any other value the declaration refuses (a choice not offered, a word where a number goes) is refused as a malformed
+ * save is, with the plain 400 configuration.php gives.
  * @param array<string, array<string, mixed>> $schema
  * @param array<string, string> $changes
  */
@@ -708,6 +726,16 @@ function resurrection_game_settings_refusal(array $schema, array $changes): ?str
     require_once __DIR__ . '/server_url.php';
     foreach ($changes as $key => $value) {
         $descriptor = $schema[$key];
+        // Maintenance task 19: the sender name for game mail is one line (no control character, invalid UTF-8 neither) of
+        // at most RESURRECTION_MAIL_FROM_NAME_LENGTH characters; checked first, so that every such name is refused here.
+        if (!empty($descriptor['oneline'])) {
+            if (preg_match('/\p{Cc}/u', $value) !== 0) {
+                return 'Not saved: "' . $descriptor['label'] . '" must be one line of text, with no line break or other control character. Nothing was changed.';
+            }
+            if (mb_strlen($value, 'UTF-8') > $descriptor['chars']) {
+                return 'Not saved: "' . $descriptor['label'] . '" can be at most ' . $descriptor['chars'] . ' characters long, and "' . $value . '" has ' . mb_strlen($value, 'UTF-8') . '. Nothing was changed.';
+            }
+        }
         try {
             \Resurrection\Http\SettingDescriptor::value($descriptor, $value);
         } catch (InvalidArgumentException $error) {
