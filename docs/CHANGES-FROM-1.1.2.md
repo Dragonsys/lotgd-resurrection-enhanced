@@ -1112,3 +1112,13 @@ changes, so no upgrade step. The version stays `1.1.0`.
 
 What stands between `main` and the `v1.1.0` tag now: this commit's CI acceptance; then Jim runs the release cut workflow,
 which makes the tag, the package and the full GitHub release marked Latest (`docs/RC-CUT-CHECKLIST.md`, sections 2 to 5).
+
+### Maintenance task 24: after the `v1.1.0` tag
+
+Maintenance task 23b is accepted at `91b7b3d` (Modern core 47572342057, all 21 jobs; Baseline integrity 47572342113;
+`docs/MAINT23B-20261205.md`, "Acceptance"), and Jim cut `1.1.0` there on 2026-12-05 (release cut run 47575140154): the
+tag `v1.1.0` and the full GitHub release marked Latest (`docs/MAINT23-1.1.0-VERSION-20261205.md`, "Acceptance and the
+1.1.0 cut"). The first commit after the tag sets the version to `1.1.1-dev` (`docs/VERSIONING.md`), so the footer and
+the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition", and the pages link the
+documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
+Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).

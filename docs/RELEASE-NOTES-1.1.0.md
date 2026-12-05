@@ -522,3 +522,4 @@ credit". `NOTICE` quotes section 4(d) in full and adds no term of its own.
   `commercial_use_approved` stays `false`, as the license is noncommercial.
 - **A full release,** marked Latest, after `1.0.0`; its test builds stay pre-releases. `1.1.0` adds only the tasks Jim
   named, with no new gameplay or art.
+- **Released** on 2026-12-05, the latest release (tag `v1.1.0`).

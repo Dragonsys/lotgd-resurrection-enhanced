@@ -258,9 +258,9 @@ class AboutPagesHttpTests(unittest.TestCase):
 
     def test_the_license_page_leads_with_the_licenses_today_then_keeps_mightyes_explanation(self):
         """License Info: "The licenses today" first, its five lines exactly as written, LICENSE.txt, NOTICE and
-        assets/LICENSE linked at the tag of the running version, and the line that it is not legal advice; then "The
-        1.1.2 authors' explanation" and MightyE's text, its code the historical tag's string for string and each string
-        shown in order. At 8750686 the page was MightyE's text alone."""
+        assets/LICENSE linked at the tag of the running version (at main for a -dev version), and the line that it is
+        not legal advice; then "The 1.1.2 authors' explanation" and MightyE's text, its code the historical tag's string
+        for string and each string shown in order. At 8750686 the page was MightyE's text alone."""
         content = self.visit('about.php', 'about.php?op=license')
         self.assertEqual(LICENSE_HEADINGS, headings(content)[:2])
         found = re.search(r"<section class='rz-about-section' aria-labelledby='rz-license-today'><h2 id='rz-license-today'>The licenses today</h2>"
@@ -269,9 +269,9 @@ class AboutPagesHttpTests(unittest.TestCase):
         items, read, advice = found.groups()
         self.assertEqual(LICENSE_LINES, [plain(item) for item in re.findall(r'<li>(.*?)</li>', items, re.S)])
         self.assertEqual('Read them in full, as they stand for this version: LICENSE.txt, NOTICE and assets/LICENSE.', plain(read))
-        version = doc_urls.version()
-        self.assertFalse(version.endswith('-dev'))
-        self.assertEqual([(f'{doc_urls.REPOSITORY}/blob/v{version}/{name}', name) for name in LICENSE_FILES],
+        # At the running version's tag; a -dev version, never tagged, at main (Version::docRef(), as every document
+        # link). Maintenance task 22 wrote this at 1.1.0-rc.3 and pinned the tag; maintenance task 24 set 1.1.1-dev.
+        self.assertEqual([(f'{doc_urls.REPOSITORY}/blob/{doc_urls.doc_ref()}/{name}', name) for name in LICENSE_FILES],
                          re.findall(r'<a href="([^"]*)">([^<]*)</a>', read))
         for name in LICENSE_FILES:
             self.assertTrue((ROOT / name).is_file(), name)

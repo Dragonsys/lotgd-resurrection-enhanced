@@ -123,20 +123,20 @@ server the Internet can reach.
 
 ## Status
 
-- **Version:** `main` is `1.1.0`, the release after `1.0.0` (there is no `1.0.1`), after three test builds; the third,
-  `1.1.0-rc.3` (2026-12-05), passed Jim Lunsford's test on a real server. What is in it, how to upgrade and the known
-  issues: the [release notes for 1.1.0](docs/RELEASE-NOTES-1.1.0.md). It is cut as a release once CI accepts its
-  version commit and Jim gives the word; until then the latest release is `1.0.0` (2026-11-21), from the
-  [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases), with its
-  [release notes](docs/RELEASE-NOTES-1.0.0.md). A server should run a release, not `main`.
+- **Released:** `1.1.0`, the latest release, on 2026-12-05, the release after `1.0.0` (2026-11-21; there is no
+  `1.0.1`), after three test builds; the third, `1.1.0-rc.3` (2026-12-05), passed Jim Lunsford's test on a real
+  server. Download it from the
+  [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases). What is in it, how
+  to upgrade and the known issues: the [release notes for 1.1.0](docs/RELEASE-NOTES-1.1.0.md).
+- **Version:** `main` is `1.1.1-dev`, the work toward the next release. A server should run a release, not `main`.
 - **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md).
   Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game
   to the public. **No independent security review** has been done. The two lists: the project's gates, each met with
   its evidence ([security status](docs/SECURITY-STATUS.md#public-hosting-the-projects-gates)), and the host checklist
   ([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)).
 - **Play it:** the live game is at [legendofthegreendragon.com](https://legendofthegreendragon.com/).
-- **Named tasks only:** `1.1.0` adds only the tasks Jim Lunsford names, with no new gameplay or art
-  ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- **Bug fixes and named tasks only:** after `1.1.0` the project takes bug fixes and only the tasks Jim Lunsford names,
+  with no new gameplay or art ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Documents
 

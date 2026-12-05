@@ -299,9 +299,10 @@ For `1.1.0`:
       the "found, not changed" list of task 22f. They say a `1.1.0-rc.3` database runs no step, a `1.1.0-rc.2` one step
       0010, a `1.1.0-rc.1` one 0008 to 0010, a `1.0.0` or rc.2 to rc.5 one 0004 to 0010, and a `1.0.0-rc.1` one 0002 to
       0010; "Before 1.1.0" is done; and their Status is the public hosting status in Jim's words.
-- [ ] Jim says "start it" for `1.1.0`, after CI accepts maintenance task 23b's commit, the one it is cut from (Jim's
+- [x] Jim says "start it" for `1.1.0`, after CI accepts maintenance task 23b's commit, the one it is cut from (Jim's
       brief for maintenance task 23b, 2026-12-05: the tag message and the package's `INSTALL.txt` carry the status
-      without Markdown, so the cut moves from task 23's version commit, `075fb1b`, to task 23b's).
+      without Markdown, so the cut moves from task 23's version commit, `075fb1b`, to task 23b's). He did on
+      2026-12-05, after CI accepted `91b7b3d` (recorded in maintenance task 24).
 
 ## 1. The version commit
 
@@ -432,7 +433,7 @@ Record each line's release on every leg.
       run took 22:50, 15:30:47Z to 15:53:37Z). On every leg the release upgrade check installed `v1.1.0-rc.2`,
       `v1.0.0` and `HEAD`, each "upgraded to 29161f1, and the same schema and data as a fresh install (41 tables)".
       Baseline integrity 47536621839 (recorded in maintenance task 23).
-- [ ] For `1.1.0`: both on maintenance task 23b's commit, the one it is cut from (Jim's brief for maintenance task
+- [x] For `1.1.0`: both on maintenance task 23b's commit, the one it is cut from (Jim's brief for maintenance task
       23b, 2026-12-05), all 21 Modern core jobs and Baseline integrity. On every leg the release upgrade check installs
       `v1.1.0-rc.3`, then the latest full release, `v1.0.0`, then `HEAD`. Maintenance task 23's version commit,
       `075fb1b`, was accepted: Modern core 47562262049, all 21 jobs, each on its first attempt (PHP 8.4 with MariaDB
@@ -441,7 +442,14 @@ Record each line's release on every leg.
       13:04, 12:03, 17:10, result 0:04; the slowest 21:20, over the 21-minute guideline, which is not part of
       acceptance; the run took 21:28, 19:54:23Z to 20:15:51Z). On every leg the release upgrade check installed
       `v1.1.0-rc.3`, `v1.0.0` and `HEAD`, each "upgraded to 075fb1b, and the same schema and data as a fresh install
-      (41 tables)". Baseline integrity 47562262147 (recorded in maintenance task 23b).
+      (41 tables)". Baseline integrity 47562262147 (recorded in maintenance task 23b). Done: Modern core 47572342057 on
+      `91b7b3d`, all 21 jobs, each on its first attempt (PHP 8.4 with MariaDB 10.11: checks 2:52, shards 12:05, 18:30,
+      20:32, 13:18, 10:56, result 0:03; PHP 8.4 with MariaDB 11.4: checks 2:51, shards 13:22, 12:15, 14:59, 15:41,
+      15:02, result 0:03; PHP 8.5 with MySQL 8.4: checks 3:48, shards 18:11, 20:11, 20:15, 13:43, 11:26, result 0:03;
+      the slowest 20:32; the run took 27:43, 21:38:33Z to 22:06:16Z, with jobs waiting for runners). On every leg the
+      release upgrade check installed `v1.1.0-rc.3`, `v1.0.0` and `HEAD`, each "upgraded to 91b7b3d, and the same
+      schema and data as a fresh install (41 tables)". Baseline integrity 47572342113 (recorded in maintenance task
+      24).
 
 A run that a later push cancelled is not acceptance, and no earlier commit's run stands in for it. A failed run stays on
 record. If anything fails, fix it in a new commit and start this section again on that commit; the tag goes on the
@@ -492,8 +500,12 @@ maintenance task 23b, 2026-12-05, the status is the same words in the same order
 `9ba8716ccbb1808755c21ac3245fb75a16706f28f4360f546e0436430ed03f2c` by the release cut workflow's recipe
 (`docs/MAINT23B-20261205.md`).)
 
-- [ ] For `1.1.0`: the tag, made by the release cut workflow on Jim's "start it", on maintenance task 23b's commit
-      once CI accepts it (not task 23's version commit, `075fb1b`), with the message above byte for byte.
+- [x] For `1.1.0`: the tag, made by the release cut workflow on Jim's "start it", on maintenance task 23b's commit
+      once CI accepts it (not task 23's version commit, `075fb1b`), with the message above byte for byte. Made on
+      2026-12-05 by release cut run 47575140154 on Jim's "start it": `v1.1.0`, tag object
+      `f132925cf201e264e8abc3db57187b02365e55dd`, annotated, by github-actions[bot] (2026-12-05T22:08:25Z), on
+      `91b7b3d4584a4d30e5ef6cb5d721b512e5298311`; its message, read from the tag object, is the block above, 1,532
+      bytes, SHA-256 `9ba8716c…3f2c`, with no `*` (recorded in maintenance task 24).
 
 History: the tag message for `1.1.0-rc.3`, exactly as tagged:
 
@@ -857,7 +869,7 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
       `legend-of-the-green-dragon-resurrection-1.1.0-rc.3.zip`, 4,506,276 bytes, is `sha256:90544c09…5f3d`, the same as
       task 22f's builds; the zip downloaded back is byte-identical, and its `.sha256` asset, 121 bytes, matches
       (recorded in maintenance task 23).
-- [ ] For `1.1.0`: the same, by the release cut workflow from the tag, published as the full GitHub release marked
+- [x] For `1.1.0`: the same, by the release cut workflow from the tag, published as the full GitHub release marked
       Latest, not a pre-release and not a draft (the workflow checks all three, and that `/releases/latest` returns
       `v1.1.0`). Maintenance task 23 built the version commit's package twice and once from a clean clone of the commit
       (its SHA-256 is the workflow's `package_sha256` input), installed it fresh and upgraded the `v1.1.0-rc.3`,
@@ -865,7 +877,14 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
       (`docs/MAINT23-1.1.0-VERSION-20261205.md`). Maintenance task 23b did the same for its own commit, the one
       `1.1.0` is cut from: its package is the workflow's `package_sha256` input, and its `INSTALL.txt` carries the
       status in the same words with no Markdown (`docs/MAINT23B-20261205.md`).
-
+- [x] Done for `1.1.0` by release cut run 47575140154 (2026-12-05T22:08:15Z, on Jim's "start it" of 2026-12-05):
+      https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases/tag/v1.1.0, "Legend of the Green
+      Dragon - Resurrection 1.1.0", a full release, not a pre-release and not a draft (published 2026-12-05T22:08:29Z),
+      and `/releases/latest` returns `v1.1.0`. Its body is `docs/RELEASE-NOTES-1.1.0.md` at the tag, 39,919 bytes. The
+      workflow's build, `legend-of-the-green-dragon-resurrection-1.1.0.zip`, 4,516,277 bytes, is
+      `sha256:251e0bd8…7094`, the same as task 23b's builds; the zip downloaded back is byte-identical to a build from
+      a clean checkout of `91b7b3d`, and its `.sha256` asset, 116 bytes, matches. `v1.0.0` stays a full release, no
+      longer Latest, and the test builds stay pre-releases (recorded in maintenance task 24).
 ## 5. After the tag
 
 - [x] The next commit's Modern core shows the release upgrade check installing `v1.0.0-rc.1` and upgrading it, instead
@@ -932,8 +951,19 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
       install (41 tables)" (recorded in maintenance task 23b).
 - [ ] For `1.1.0`: the next commit's Modern core installs `v1.1.0` and upgrades it. `v1.1.0` is a full release, so the
       newest tag is the latest full release and the check prints one release line, then the `--release-ref HEAD` line
-      (`scripts/release-upgrade-check.py`, `choose_releases()`). That commit also gives `CHANGELOG.md`'s `1.1.0` entry
-      the tag's date in place of "not yet cut", as above. After `v1.1.0`, the first commit on `main` sets the next
-      number with `-dev` (`docs/VERSIONING.md`, "After the release's tag"), in a task Jim names.
-- [ ] For `1.1.0`: record the tag, the accepted runs and the package's SHA-256 in `ROADMAP.md` and
-      `docs/MAINT23B-20261205.md`, the evidence doc of the commit it is cut from, in the task after the cut.
+      (`scripts/release-upgrade-check.py`, `choose_releases()`). Maintenance task 24's commit is that next commit: on
+      every leg its `checks` job prints "Release upgrade check: v1.1.0 installed, upgraded to <commit>, and the same
+      schema and data as a fresh install (41 tables)", then "Release upgrade check: HEAD installed, upgraded to
+      <commit>, …" (both shown locally in maintenance task 24, `docs/MAINT24-20261205.md`). Its Modern core run is the
+      check, recorded in the task after it.
+- [x] For `1.1.0`: that commit also gives `CHANGELOG.md`'s `1.1.0` entry the tag's date in place of "not yet cut", as
+      above: 2026-12-05, the tag's date in UTC. Done in maintenance task 24.
+- [x] After `v1.1.0`, the first commit on `main` sets the next number with `-dev` (`docs/VERSIONING.md`, "After the
+      release's tag"), in a task Jim names. For `1.1.0` that is `1.1.1-dev`, in maintenance task 24 (Jim's brief of
+      2026-12-05: bug fixes and named tasks only, as after `1.0.0`); `project.json`'s phase stays `released` and its
+      public hosting flag stays true. Done in maintenance task 24 (2026-12-05).
+- [x] For `1.1.0`: record the tag, the accepted runs and the package's SHA-256 in `ROADMAP.md` and
+      `docs/MAINT23B-20261205.md`, the evidence doc of the commit it is cut from, in the task after the cut. Done in
+      maintenance task 24: `ROADMAP.md`, `docs/MAINT23B-20261205.md` ("Acceptance"),
+      `docs/MAINT23-1.1.0-VERSION-20261205.md` ("Acceptance and the 1.1.0 cut", the cut recorded in its version
+      commit's record, as `1.0.0`'s was) and `docs/MAINT24-20261205.md`.

@@ -18,9 +18,9 @@ in the living documents resolve.
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
 - [RELEASE-NOTES-1.0.0.md](RELEASE-NOTES-1.0.0.md): the first release, `1.0.0`, released on 2026-11-21: what
   Resurrection is, what changed from 1.1.2 and since rc.5, how to install and upgrade, and the known issues.
-- [RELEASE-NOTES-1.1.0.md](RELEASE-NOTES-1.1.0.md): the notes for `1.1.0`, the release after `1.0.0` (there is no
-  `1.0.1`), set by its version commit on 2026-12-05: what changed since `1.0.0`, how to upgrade from `1.0.0` and from
-  the test builds, the known issues and the public hosting status.
+- [RELEASE-NOTES-1.1.0.md](RELEASE-NOTES-1.1.0.md): the notes for `1.1.0`, the latest release, released on
+  2026-12-05, the release after `1.0.0` (there is no `1.0.1`): what changed since `1.0.0`, how to upgrade from `1.0.0`
+  and from the test builds, the known issues and the public hosting status.
 - [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md): every deliberate change from LoGD 1.1.2 that a player, administrator
   or host can notice: the old behavior, the new behavior and why.
 - [HOW-IT-WAS-BUILT.md](HOW-IT-WAS-BUILT.md): who did what and when, by the Git history; how a task ran; the numbers
@@ -463,12 +463,19 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   every record left as written; the live game linked; an unused delete form removed; the shard timings before and
   after; the case study, changelog and notes brought to `1.1.0`; the tag message and the stand-in release cut; the
   tests (each new one failing at `29161f1`), the local runs and the items found and not changed (2026-12-05); with its
-  acceptance recorded in maintenance task 23b (2026-12-05).
+  acceptance recorded in maintenance task 23b, and the `1.1.0` cut, made at task 23b's commit, in maintenance task 24
+  (2026-12-05).
 - [MAINT23B-20261205.md](MAINT23B-20261205.md): maintenance task 23b, Jim's status wording without Markdown in the
   plain-text places (`1.1.0`'s tag message and the package's `INSTALL.txt`) before the `1.1.0` cut, before and after;
   the tap-target selector that matched nothing removed; the shard table's entries before and after; the tag message,
   the notes and the stand-in release cut at this commit, the one `1.1.0` is cut from; the tests (each changed one
-  failing at `075fb1b`), the local runs and the items found and not changed (2026-12-05).
+  failing at `075fb1b`), the local runs and the items found and not changed (2026-12-05); with its acceptance recorded
+  in maintenance task 24 (2026-12-05).
+- [MAINT24-20261205.md](MAINT24-20261205.md): maintenance task 24, after the `v1.1.0` tag: task 23b's acceptance and
+  the `1.1.0` cut recorded, each checked through the API and the zip downloaded back; the changelog's `1.1.0` entry
+  dated; `main` to `1.1.1-dev`; each living line that said `1.1.0` waited for its cut, old and new; the release upgrade
+  check's lines with `v1.1.0` installed; the tests (each changed one failing at `91b7b3d` with the tag), the local runs
+  and the items found and not changed (2026-12-05).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of

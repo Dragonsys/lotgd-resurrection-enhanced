@@ -21,12 +21,13 @@ administrator resets passwords in Accounts (in the staff navigation, under Playe
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
 public. **No independent security review** has been done.
 
-**Opening your game to the public is yours to decide.** Resurrection is a showcase project, released at `1.0.0`, with
-`1.1.0` its next release. Two lists say what stands between a server and a public game: the project's gates, which its
-code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`, "Public hosting: the
-project's gates"), and the host checklist, which you complete on your own server ([section 14](#14-the-host-checklist)).
-What the game keeps about its players is in [section 15](#15-personal-data-the-game-keeps), and what each staff page
-opens and records in [section 16](#16-what-staff-find-where).
+**Opening your game to the public is yours to decide.** Resurrection is a showcase project, released at `1.0.0` and
+at `1.1.0`, the latest release (2026-12-05). Two lists say what stands between a server and a public game: the
+project's gates, which its code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`,
+"Public hosting: the project's gates"), and the host checklist, which you complete on your own server
+([section 14](#14-the-host-checklist)). What the game keeps about its players is in
+[section 15](#15-personal-data-the-game-keeps), and what each staff page opens and records in
+[section 16](#16-what-staff-find-where).
 
 ## 1. What you need
 

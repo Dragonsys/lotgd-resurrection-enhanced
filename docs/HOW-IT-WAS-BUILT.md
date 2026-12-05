@@ -60,10 +60,11 @@ git log --oneline --merges 29161f1 | wc -l                                      
 | Phase 6 | 2026-11-06 to 2026-11-21 | 37 tasks: 1 to 34, with 5 split into 5a and 5b and 13 into 13a, 13b and 13c | [ROADMAP.md](../ROADMAP.md), "Phase 6"; [docs/README.md](README.md) |
 | Maintenance | from 2026-11-30 | 28 tasks before `1.1.0`'s version commit: 1 to 22, 8a and 22b to 22f; that commit is task 23 | [ROADMAP.md](../ROADMAP.md), "Maintenance after 1.0.0" and "1.1.0" |
 
-Test builds and releases: ten tags. Five test builds of `1.0.0` (`v1.0.0-rc.1` on 2026-11-13 to `v1.0.0-rc.5` on
-2026-11-19), the release `v1.0.0` on 2026-11-21, and three test builds of `1.1.0` (`v1.1.0-rc.1` on 2026-12-02 UTC,
-`v1.1.0-rc.2` on 2026-12-04, `v1.1.0-rc.3` on 2026-12-05), each made by the release cut workflow on Jim's word (9 runs,
-all successful); the tenth tag is `historical-source-1.1.2` (`git tag -l`). [CHANGELOG.md](../CHANGELOG.md) lists them.
+Test builds and releases: eleven tags. Five test builds of `1.0.0` (`v1.0.0-rc.1` on 2026-11-13 to `v1.0.0-rc.5` on
+2026-11-19), the release `v1.0.0` on 2026-11-21, three test builds of `1.1.0` (`v1.1.0-rc.1` on 2026-12-02 UTC,
+`v1.1.0-rc.2` on 2026-12-04, `v1.1.0-rc.3` on 2026-12-05) and the release `v1.1.0` on 2026-12-05, each made by the
+release cut workflow on Jim's word (10 runs, all successful); the eleventh tag is `historical-source-1.1.2`
+(`git tag -l`). [CHANGELOG.md](../CHANGELOG.md) lists them.
 
 From the third test build to `1.1.0`, the maintenance tasks went:
 
@@ -86,6 +87,10 @@ From the third test build to `1.1.0`, the maintenance tasks went:
   (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own
   server before opening a game to the public. **No independent security review** has been done.
   [MAINT23-1.1.0-VERSION-20261205.md](MAINT23-1.1.0-VERSION-20261205.md)
+- **Task 23b** (2026-12-05) put the same words, with no Markdown, in the two plain-text places, the tag message and the
+  package's `INSTALL.txt`, since a tag message is permanent once cut. CI accepted its commit, and Jim cut `1.1.0` there
+  the same day, 2026-12-05: the tag `v1.1.0` and a full release, marked Latest. The commit after the tag, task 24, set
+  `main` to `1.1.1-dev`. [MAINT23B-20261205.md](MAINT23B-20261205.md), [MAINT24-20261205.md](MAINT24-20261205.md)
 
 ## How a task ran
 

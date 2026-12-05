@@ -6,12 +6,13 @@ checks read the files and Git's own history and tags, with no PHP, database or n
 
 - the README's sections stand in the brief's order, with the credits, the provenance and the warning never to host the
   historical source, and the maintainer section in Jim's words; its Status section states the version, the public
-  hosting status in Jim's words (maintenance task 23) and the live game's link;
+  hosting status in Jim's words (maintenance task 23) and the live game's link, and names the newest full release tag
+  as the latest release, with its date (maintenance task 24, after the v1.1.0 tag);
 - the README and the case study credit the AI tools by the Git history, and neither says Jim wrote code;
 - the case study's commit table is the Git history at 29161f1 (maintenance task 23 brought it to 1.1.0; task 22 wrote
   it at 8750686), every commit it names is there on its date, and its counts of PHP and art are the trees';
 - the changelog has one entry per release tag, dated as the tag in UTC, and the version in progress, each linking its
-  notes;
+  notes; a -dev version, never tagged and with no notes of its own, has none (maintenance task 24);
 - every name the architecture page sets in code type is in the code.
 
 Links are checked by test_doc_links.py, and the credit's wording by test_credit_wording.py.
@@ -196,6 +197,16 @@ def package_module():
     return module
 
 
+def release_tags():
+    """Every release and test build tag, without its v, with its date in UTC: {'1.1.0': '2026-12-05', ...}."""
+    tags = {}
+    for line in git('tag', '-l', 'v*', '--format=%(refname:short) %(creatordate:unix)').splitlines():
+        name, stamp = line.split()
+        if re.fullmatch(r'v\d+\.\d+\.\d+(?:-rc\.\d+)?', name):
+            tags[name[1:]] = datetime.datetime.fromtimestamp(int(stamp), datetime.timezone.utc).date().isoformat()
+    return tags
+
+
 def version_key(version):
     major, minor, patch, rc = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?', version).groups()
     return int(major), int(minor), int(patch), 0 if rc else 1, int(rc or 0)
@@ -212,9 +223,17 @@ class ProjectDocumentsTest(unittest.TestCase):
         self.assertEqual([], [kept for kept in README_KEEPS if kept not in text])
         # The Status section is the one place the version and the public hosting status are stated, so a version
         # commit changes it alone (maintenance task 22's DO 3). Since the 1.1.0 version commit (maintenance task 23)
-        # the status is Jim's wording, word for word, and the section links the live game.
+        # the status is Jim's wording, word for word, and the section links the live game. Since the first commit after
+        # the v1.1.0 tag (maintenance task 24) it names the newest full release tag as the latest release, with the
+        # tag's date and its notes, and main's own version, and no longer says what holds "until then".
         status = flat(section(readme, 'Status'))
-        self.assertIn('`main` is `1.1.0`', status)
+        releases = {version: day for version, day in release_tags().items() if '-' not in version}
+        latest = max(releases, key=version_key)
+        self.assertIn(f'- **Released:** `{latest}`, the latest release, on {releases[latest]}', status)
+        self.assertIn(f'[release notes for {latest}](docs/RELEASE-NOTES-{latest}.md)', status)
+        current = re.search(r"CURRENT = '([^']+)'", read('src/Version.php')).group(1)
+        self.assertIn(f'- **Version:** `main` is `{current}`', status)
+        self.assertNotIn('until then', status.lower())
         self.assertIn(f'- {WORDING}', status)
         self.assertIn(f'- **Play it:** the live game is at {LIVE_GAME}.', status)
         others = flat('\n'.join(body for heading, body in sections(readme) if heading != 'Status'))
@@ -321,16 +340,13 @@ class ProjectDocumentsTest(unittest.TestCase):
     def test_the_changelog_has_every_build_dated_as_its_tag(self):
         changelog = read('CHANGELOG.md')
         headings = [heading for heading, _ in sections(changelog)]
-        tags = {}
-        for line in git('tag', '-l', 'v*', '--format=%(refname:short) %(creatordate:unix)').splitlines():
-            name, stamp = line.split()
-            if re.fullmatch(r'v\d+\.\d+\.\d+(?:-rc\.\d+)?', name):
-                day = datetime.datetime.fromtimestamp(int(stamp), datetime.timezone.utc).date().isoformat()
-                tags[name[1:]] = day
+        tags = release_tags()
         self.assertGreaterEqual(len(tags), 8)
         current = re.search(r"CURRENT = '([^']+)'", read('src/Version.php')).group(1)
         expected = {version: f'{version} ({day})' for version, day in tags.items()}
-        if current not in tags:
+        # A -dev version is never tagged and has no notes of its own (docs/VERSIONING.md), so it has no entry: the
+        # changelog then lists exactly the tags (maintenance task 24, main at 1.1.1-dev after the v1.1.0 tag).
+        if current not in tags and not current.endswith('-dev'):
             expected[current] = f'{current} (not yet cut)'
             release = current.split('-')[0]
             if release != current and release not in tags:

@@ -120,9 +120,12 @@ def living(path, text=None):
 
 
 def records(paths):
-    """The records among files: the dated evidence and lists in docs/ and the release notes of a version that has a
-    tag. They are kept as written: a later task only appends to them."""
-    tagged = {name[1:] for name in git('tag', '-l', 'v*').split()}
+    """The records among files: the dated evidence and lists in docs/ and the release notes of a version tagged by the
+    lift (its tag on BEFORE_LIFT or an earlier commit). They are kept as written: a later task only appends to them.
+    A version tagged after the lift was living at the lift: maintenance task 23 made the 1.1.0 notes state the lift,
+    and v1.1.0 was cut after it, so counting it here would compare those notes with their text before the lift, which
+    no commit after the v1.1.0 tag could pass (maintenance task 24)."""
+    tagged = {name[1:] for name in git('tag', '-l', 'v*', '--merged', BEFORE_LIFT).split()}
     return [path for path in paths if re.fullmatch(r'docs/[^/]+-\d{8}\.md', path) or
             (re.fullmatch(r'docs/RELEASE-NOTES-(.+)\.md', path) and
              re.fullmatch(r'docs/RELEASE-NOTES-(.+)\.md', path).group(1) in tagged)]
@@ -215,11 +218,12 @@ class PublicHostingListsTests(unittest.TestCase):
         self.assertNotIn('not certified', flat(read('README.md')).lower())
 
     def test_project_json_approves_hosting_from_1_1_0_and_never_commercial_use(self):
-        # Hosting approved by the maintainer as of 1.1.0; commercial use never, the license being noncommercial.
+        # Hosting approved by the maintainer as of 1.1.0; commercial use never, the license being noncommercial. main is
+        # 1.1.1-dev since maintenance task 24, the first commit after the v1.1.0 tag, and stays approved.
         meta = json.loads(read('project.json'))
         self.assertIs(True, meta['public_game_hosting_approved'])
         self.assertIs(False, meta['commercial_use_approved'])
-        self.assertEqual('1.1.0', meta['version'])
+        self.assertEqual('1.1.1-dev', meta['version'])
 
     def test_the_validator_holds_both_flags(self):
         meta = json.loads(read('project.json'))
@@ -227,8 +231,9 @@ class PublicHostingListsTests(unittest.TestCase):
         self.assertEqual('1.1.0', check.HOSTING_APPROVED_FROM)
         self.assertIsNone(check.approval_problem(meta['version'], meta['public_game_hosting_approved'],
                                                  meta['commercial_use_approved']))
-        for version, hosting, commercial in [('1.1.0', True, False), ('1.1.1', True, False), ('1.2.0-dev', True, False),
-                                             ('1.2.0-rc.1', True, False), ('1.10.0', True, False), ('2.0.0', True, False),
+        for version, hosting, commercial in [('1.1.0', True, False), ('1.1.1-dev', True, False), ('1.1.1', True, False),
+                                             ('1.2.0-dev', True, False), ('1.2.0-rc.1', True, False), ('1.10.0', True, False),
+                                             ('2.0.0', True, False),
                                              ('1.1.0-rc.3', False, False), ('1.1.0-dev', False, False),
                                              ('1.0.0', False, False), ('0.9.9', False, False)]:
             with self.subTest(f'{version} {hosting} {commercial}'):

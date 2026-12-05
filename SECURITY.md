@@ -17,14 +17,13 @@ Say which version you tested (every page's footer shows it), what you did, what 
 only on a game you run yourself: [local play](docs/MODERN-INSTALLATION.md#play-locally) sets one up on your own
 computer. Never include a real password, real player data or anyone else's information.
 
-`1.0.0` was released on 2026-11-21. Since then the project takes bug fixes, and `1.1.0`, which adds only the tasks
-Jim Lunsford names (his decision of 2026-11-30: there is no `1.0.1`). Fixes come in the next release. `main` is
-`1.1.0`, the release after `1.0.0`, at its version commit: it is cut once CI accepts that commit and Jim gives the word,
-and until then the latest release is `1.0.0`.
+`1.0.0` was released on 2026-11-21, and `1.1.0`, which added only the tasks Jim Lunsford named (his decision of
+2026-11-30: there is no `1.0.1`), on 2026-12-05. The project takes bug fixes and the tasks Jim names. Fixes come in the
+next release. `main` is `1.1.1-dev`, the work toward it.
 
 ## Scope
 
-In scope: the code on `main` and in the latest release (today `1.0.0`). That is the game's pages, its libraries and the
+In scope: the code on `main` and in the latest release (today `1.1.0`). That is the game's pages, its libraries and the
 24 bundled modules; the install and upgrade commands and `setup.php`; web maintenance (`webcron.php`); account mail;
 and the release package.
 
@@ -49,7 +48,8 @@ Each security control, its evidence in the tests and what is left over are in
 ([security status, "Public hosting: the project's gates"](docs/SECURITY-STATUS.md#public-hosting-the-projects-gates)),
 and the host checklist that each host completes on their own server
 ([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)). Every project gate is met, and on Jim's decision
-of 2026-12-05 the restriction is lifted in `1.1.0`'s version commit (maintenance task 23): `project.json` sets
+of 2026-12-05 the restriction is lifted in `1.1.0`'s version commit (maintenance task 23), in effect with the `1.1.0`
+release of 2026-12-05: `project.json` sets
 `public_game_hosting_approved` to `true`, and `commercial_use_approved` stays `false`, as the license is noncommercial.
 The independent security review stays undone (Jim's decision J2), and hosting is approved without it. The status, in
 the maintainer's words:

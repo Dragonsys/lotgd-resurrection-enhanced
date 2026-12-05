@@ -6,9 +6,9 @@ public. **No independent security review** has been done.
 
 `project.json` sets `public_game_hosting_approved` to `true` from `1.1.0` (Jim's decision of 2026-12-05, maintenance
 task 23), and `commercial_use_approved` stays `false`: the license is noncommercial. Resurrection is a showcase project,
-released at `1.0.0` and reopened for `1.1.0` (Jim, 2026-11-30). What stands between a server and a public game is in
-two lists (Jim's decision J1 of 2026-11-30): the project's gates, below, and the host checklist that each host completes
-on their own server (`HOST-GUIDE.md`, section 14).
+released at `1.0.0`, reopened for `1.1.0` (Jim, 2026-11-30) and released at `1.1.0` on 2026-12-05. What stands between
+a server and a public game is in two lists (Jim's decision J1 of 2026-11-30): the project's gates, below, and the host
+checklist that each host completes on their own server (`HOST-GUIDE.md`, section 14).
 
 **The rule.** This is a living record: one current row per area. A task that changes a security control updates that
 control's row in the same commit (its status, the control, the evidence and what is left over), and the public hosting
@@ -92,11 +92,12 @@ its own.
 
 Met: done in the code or the documents, with the evidence named, and tested in CI where a test can check it. Every
 gate is met, and on Jim's decision of 2026-12-05 the restriction is lifted as of `1.1.0` (maintenance task 23,
-`MAINT23-1.1.0-VERSION-20261205.md`): `project.json` sets `public_game_hosting_approved` to `true`, and
-`scripts/validate-project.py` holds it true from `1.1.0` and `commercial_use_approved` false. The independent security
-review is not a gate: it stays open, under "Open" below (Jim's decision J2), and hosting is approved without it. The
-places the wording changed are in `PUBLIC-HOSTING-GAP-LIST-20261130.md`, section 7, with the lift appended there. The
-status, word for word wherever it is stated:
+`MAINT23-1.1.0-VERSION-20261205.md`), in effect with the `1.1.0` release of 2026-12-05: `project.json` sets
+`public_game_hosting_approved` to `true`, and `scripts/validate-project.py` holds it true from `1.1.0` and
+`commercial_use_approved` false. The independent security review is not a gate: it stays open, under "Open" below
+(Jim's decision J2), and hosting is approved without it. The places the wording changed are in
+`PUBLIC-HOSTING-GAP-LIST-20261130.md`, section 7, with the lift appended there. The status, word for word wherever it
+is stated:
 
 **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
@@ -159,7 +160,9 @@ The decision:
   `public_game_hosting_approved` true from `1.1.0`, in the `1.1.0` version commit (maintenance task 23,
   `MAINT23-1.1.0-VERSION-20261205.md`; `test_public_hosting_lists.py`, `test_release_package.py`). In those two
   plain-text places, where Markdown is not rendered, the same words in the same order with no Markdown, since
-  maintenance task 23b (`MAINT23B-20261205.md`).
+  maintenance task 23b (`MAINT23B-20261205.md`). In effect with the `1.1.0` release, cut on 2026-12-05 at task 23b's
+  commit: the tag `v1.1.0`, its message and its package's `INSTALL.txt` carry the status, plain (recorded in
+  maintenance task 24, `MAINT23-1.1.0-VERSION-20261205.md`, "Acceptance and the 1.1.0 cut").
 
 Open, and not a gate:
 

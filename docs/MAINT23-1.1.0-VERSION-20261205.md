@@ -590,3 +590,39 @@ section 5).
   `docs/RC-CUT-CHECKLIST.md`, section 3, and the package's `INSTALL.txt` (section 17, item 4, above). A tag message is
   permanent once cut, so this is fixed before the `1.1.0` cut, in maintenance task 23b (`docs/MAINT23B-20261205.md`).
   `1.1.0` is cut at task 23b's commit, not at `075fb1b`.
+
+## Acceptance and the 1.1.0 cut (recorded in maintenance task 24, 2026-12-05)
+
+- **Accepted** at maintenance task 23b's commit, `91b7b3d`, the one `1.1.0` is cut from: Modern core 47572342057
+  passed all 21 jobs, every one on its first attempt (slowest 20:32, PHP 8.4 / MariaDB 10.11 `http (3)`; the run took
+  27:43, 21:38:33Z to 22:06:16Z, with jobs waiting for runners), and Baseline integrity 47572342113 passed. On all
+  three legs, the release upgrade check gave three lines: `v1.1.0-rc.3`, `v1.0.0` and `HEAD` installed, each "upgraded
+  to 91b7b3d, and the same schema and data as a fresh install (41 tables)". Each job's time is in
+  `docs/MAINT23B-20261205.md`, "Acceptance".
+- **The cut,** on Jim's "start it" (2026-12-05): the command chat dispatched the release cut workflow at 22:08:14Z, run
+  47575140154 (`workflow_dispatch` on `main` at `91b7b3d`, 22:08:15Z to 22:08:35Z), success. Its log shows "1.1.0 is a
+  release", the message's `sha256sum -c` OK, "Tag object: f132925cf201e264e8abc3db57187b02365e55dd", the two builds'
+  matching JSON (800 files, 4,516,277 bytes, SHA-256 `251e0bd8…7094`) and the release's address.
+  - **The tag** `v1.1.0`: tag object `f132925cf201e264e8abc3db57187b02365e55dd`, annotated, tagger
+    github-actions[bot] (2026-12-05T22:08:25Z), on the commit `91b7b3d4584a4d30e5ef6cb5d721b512e5298311`. Its message,
+    read from the tag object, is 1,532 bytes, SHA-256 `9ba8716c…3f2c`, with no `*`: the cut checklist's section 3 block
+    at `91b7b3d`, byte for byte, the value `docs/MAINT23B-20261205.md` recorded.
+  - **The release** "Legend of the Green Dragon - Resurrection 1.1.0" (release 470693867, published
+    2026-12-05T22:08:29Z by github-actions[bot]): a full release, not a pre-release and not a draft; `GET
+    /releases/latest` returns `v1.1.0`. Its body is `docs/RELEASE-NOTES-1.1.0.md` at the tag, 39,919 bytes, equal to
+    the file.
+  - **The assets:** `legend-of-the-green-dragon-resurrection-1.1.0.zip`, 4,516,277 bytes, digest
+    `sha256:251e0bd807df6a8b93e426f1f22c2799f15c6b3a17367c35597aa3479f077094`, and its `.sha256`, 116 bytes. Downloaded
+    through the REST API (`Accept: application/octet-stream`) into an empty folder: the zip's SHA-256 is that value,
+    `sha256sum -c` passes against the `.sha256`, it holds 800 files, and `cmp` finds the zip and its `.sha256`
+    identical to the package this session built twice from a clean clone of `91b7b3d`, the command chat's figures.
+    Its `INSTALL.txt` states the public hosting status in Jim's words, plain, with no `**`.
+  - **The other tags and releases are unchanged:** `v1.0.0` stays a full release (tag object `d096f193`), no longer
+    marked Latest. The three test builds of `1.1.0` stay pre-releases, not drafts (`v1.1.0-rc.1` `341cc6ff`,
+    `v1.1.0-rc.2` `b382629a`, `v1.1.0-rc.3` `ceece1b8`), as do `v1.0.0-rc.1` to `v1.0.0-rc.5`.
+    `historical-source-1.1.2` is still tag object `51cab4fb…` on `bdc29df…`. The remote holds 11 tags and 10
+    releases.
+- Checked in maintenance task 24 through the REST API: the two runs, every job's time from its start and end, the
+  upgrade check lines in the three `checks` job logs, the cut job's log, the tag object, the release and its assets, and
+  `/releases/latest`. All match the brief's figures, but for the number of jobs that waited for runners (six, not five;
+  `docs/MAINT23B-20261205.md`, "Acceptance").
