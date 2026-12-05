@@ -34,7 +34,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from php_runtime import supported_php  # noqa: E402
+from php_runtime import supported_php, PHP_STRICT, php_json, php_line, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ADMIN, ERROR, LINK, SENDER, SERVER_URL, text  # noqa: E402
@@ -245,10 +245,8 @@ class AnonymousSessionsHttpTests(unittest.TestCase):
 
     @classmethod
     def php_eval(cls, code):
-        result = subprocess.run([cls.php, '-r', code], capture_output=True, text=True, timeout=60)
-        if result.returncode != 0:
-            raise AssertionError(result.stderr)
-        return result.stdout
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], capture_output=True, text=True, timeout=60)
+        return php_output(result, 'php_eval')
 
     @classmethod
     def batch(cls, statements):
@@ -258,11 +256,9 @@ class AnonymousSessionsHttpTests(unittest.TestCase):
                 " foreach (json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR) as [$sql,$parameters]) {"
                 " $rows=db_query($sql,true,$parameters); $out[]=is_array($rows)?$rows:[]; }"
                 " echo json_encode($out,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);")
-        result = subprocess.run([cls.php, '-r', code], input=json.dumps([[sql, list(parameters)] for sql, parameters in statements]),
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], input=json.dumps([[sql, list(parameters)] for sql, parameters in statements]),
                                 capture_output=True, text=True, timeout=120, env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(cls.config)))
-        if result.returncode != 0:
-            raise AssertionError('Fixture query failed: ' + result.stderr[-1000:] + result.stdout[-1000:])
-        return json.loads(result.stdout)
+        return php_json(result, 'Fixture query')
 
     @classmethod
     def query(cls, sql, parameters=()):
@@ -890,12 +886,12 @@ class AnonymousSessionsHttpTests(unittest.TestCase):
         # maintenance lock, so the command loads the game, finds maintenance running and runs nothing.
         folder = Path(self.work.name) / 'cron-sessions'
         folder.mkdir(exist_ok=True)
-        holder = subprocess.Popen([self.php, '-r', "chdir(getenv('ROOT')); define('RESURRECTION_ENTRY', true); require 'lib/dbwrapper_pdo.php';"
+        holder = subprocess.Popen([self.php, '-r', PHP_STRICT + "chdir(getenv('ROOT')); define('RESURRECTION_ENTRY', true); require 'lib/dbwrapper_pdo.php';"
                                    " require 'lib/maintenance.php'; require getenv('CONFIG'); db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME);"
                                    " echo db_query('SELECT GET_LOCK(?,0) AS a', true, [resurrection_maintenance_lock_name()])[0]['a'], \"\\n\"; fgets(STDIN);"],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(self.config)))
         try:
-            self.assertEqual('1', holder.stdout.readline().strip())
+            self.assertEqual('1', php_line(holder, 'The maintenance lock holder').strip())
             environment = {k: v for k, v in os.environ.items() if k != 'LOGD_DBCONNECT'}
             result = subprocess.run([self.php, '-d', 'session.save_path=' + str(folder), '-d', 'sendmail_path=/bin/false', 'cron.php'], cwd=self.tree,
                                     env=environment, capture_output=True, text=True, timeout=60)

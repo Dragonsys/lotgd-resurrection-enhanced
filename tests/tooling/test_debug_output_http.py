@@ -40,7 +40,7 @@ import urllib.parse
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from php_runtime import supported_php  # noqa: E402
+from php_runtime import supported_php, PHP_STRICT, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -174,10 +174,8 @@ class DebugOutputHttpTests(unittest.TestCase):
 
     @classmethod
     def php_eval(cls, code):
-        result = subprocess.run([cls.php, '-r', code], capture_output=True, text=True, timeout=60, env=dict(os.environ, ROOT=str(ROOT)))
-        if result.returncode != 0:
-            raise AssertionError(result.stderr)
-        return result.stdout
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], capture_output=True, text=True, timeout=60, env=dict(os.environ, ROOT=str(ROOT)))
+        return php_output(result, 'php_eval')
 
     @classmethod
     def query(cls, sql, parameters=()):

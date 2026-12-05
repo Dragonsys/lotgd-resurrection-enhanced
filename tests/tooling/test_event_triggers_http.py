@@ -40,7 +40,7 @@ import urllib.parse
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from php_runtime import supported_php  # noqa: E402
+from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -93,12 +93,23 @@ function rzslowfixture_runevent($type, $link) {
 }
 """
 # The game's own draw for an account in a place, as module_events() draws: module_collect_events() without inactive
-# modules, in the class's tree (its modules/ holds the test-only ones), on the test database. {module: normalized chance}.
+# modules, in the class's tree (its modules/ holds the test-only ones), on the test database, with the data cache in the
+# folder CACHE names when it names one. {module: normalized chance}. Any PHP message stops it, naming the message, as the
+# game's own error handler does (maintenance task 22f: on CI's PHP, display_errors=1, a deprecation printed before the
+# JSON made it unreadable). The request is the place's page, as common.php sets it up (php_generic_environment()): the
+# translator reads its address.
 DRAW = r"""
+set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
+    throw new ErrorException($message, 0, $severity, $file, $line);
+});
 chdir(getenv('TREE')); define('RESURRECTION_ENTRY', true); require 'src/autoload.php'; require getenv('CONFIG');
 foreach (['constants', 'dbwrapper_pdo', 'datacache', 'settings', 'modules', 'output', 'translator', 'sanitize', 'holiday_texts', 'http',
-          'datetime', 'e_rand', 'buffs', 'tempstat', 'pageparts', 'debuglog', 'addnews', 'arrayutil'] as $library) require_once "lib/$library.php";
-$GLOBALS['DB_PREFIX'] = ''; $GLOBALS['DB_USEDATACACHE'] = 0; $GLOBALS['settings'] = null;
+          'datetime', 'e_rand', 'buffs', 'tempstat', 'pageparts', 'debuglog', 'addnews', 'arrayutil', 'php_generic_environment'] as $library)
+    require_once "lib/$library.php";
+$_SERVER['SCRIPT_NAME'] = $_SERVER['REQUEST_URI'] = '/' . getenv('SCRIPT');
+php_generic_environment();
+$GLOBALS['DB_PREFIX'] = ''; $GLOBALS['settings'] = null;
+$GLOBALS['DB_USEDATACACHE'] = getenv('CACHE') ? 1 : 0; $GLOBALS['DB_DATACACHEPATH'] = (string)getenv('CACHE');
 db_connect($DB_HOST, $DB_USER, $DB_PASS); db_select_db($DB_NAME);
 $user = db_query('SELECT * FROM accounts WHERE acctid=?', true, [(int)getenv('ACCTID')])[0];
 $user['prefs'] = []; $user['loggedin'] = true;
@@ -236,6 +247,7 @@ class EventTriggersHttpTests(unittest.TestCase):
             arguments = [cls.php, '-d', 'display_errors=0', '-d', 'log_errors=1', '-d', 'error_log=' + str(cls.error_log), '-d', 'error_reporting=-1',
                          '-d', 'session.save_path=' + str(cls.sessions), '-d', 'session.gc_probability=0', *cls.mail.args()]
             environment = {k: v for k, v in os.environ.items() if k != 'LOGD_DBCONNECT'}
+            cls.arguments, cls.environment = arguments, environment
             cls.server, cls.port = start_php_server(arguments, cls.tree, cls.tree, environment, work / 'server.out')
         except BaseException:
             cls.cleanup()
@@ -275,10 +287,8 @@ class EventTriggersHttpTests(unittest.TestCase):
 
     @classmethod
     def php_eval(cls, code):
-        result = subprocess.run([cls.php, '-r', code], capture_output=True, text=True, timeout=60, env=dict(os.environ, ROOT=str(ROOT)))
-        if result.returncode != 0:
-            raise AssertionError(result.stderr)
-        return result.stdout
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], capture_output=True, text=True, timeout=60, env=dict(os.environ, ROOT=str(ROOT)))
+        return php_output(result, 'php_eval')
 
     @classmethod
     def query(cls, sql, parameters=()):
@@ -320,8 +330,8 @@ class EventTriggersHttpTests(unittest.TestCase):
 
     # The player's path ----------------------------------------------------------------------------------------------
 
-    def local(self, base, location):
-        origin = f'http://127.0.0.1:{self.port}/'
+    def local(self, base, location, port=None):
+        origin = f'http://127.0.0.1:{port or self.port}/'
         absolute = urllib.parse.urljoin(origin + base, location)
         self.assertTrue(absolute.startswith(origin), absolute)
         return absolute[len(origin):]
@@ -335,7 +345,7 @@ class EventTriggersHttpTests(unittest.TestCase):
                 return path, status, body
             hops += 1
             self.assertLess(hops, 10, path)
-            path, data, method = self.local(path, headers['Location']), None, None
+            path, data, method = self.local(path, headers['Location'], browser.port), None, None
 
     def log_lines(self, start):
         with self.error_log.open(errors='replace') as log:
@@ -356,15 +366,15 @@ class EventTriggersHttpTests(unittest.TestCase):
             return self.press(browser, address, fields, 'POST')
         return self.press(browser, address)
 
-    def sign_in(self, login, alive=True):
+    def sign_in(self, login, alive=True, port=None):
         """Signs `login` in through the home page's form and presses on to the village (the Shades for the dead) by the
-        links the game offers: (browser, path, body)."""
+        links the game offers, on the class's server or the one at `port`: (browser, path, body)."""
         acctid = self.accounts[login]
         if alive:
             self.query("UPDATE accounts SET alive=1, hitpoints=10, specialinc='', specialmisc='', restorepage='village.php' WHERE acctid=?", [acctid])
         self.query("UPDATE accounts SET allowednavs='a:0:{}', loggedin=0, laston=NOW(), lasthit=NOW() WHERE acctid=?", [acctid])
         self.query("UPDATE accounts_output SET output='' WHERE acctid=?", [acctid])
-        browser = Browser(self.port)
+        browser = Browser(port or self.port)
         status, _, home = browser.request('home.php')
         self.assertEqual(200, status)
         forms = Forms()
@@ -391,12 +401,69 @@ class EventTriggersHttpTests(unittest.TestCase):
         self.assertEqual(script, path.split('?')[0])
         return path, body
 
-    def draw(self, login, place):
-        """The game's own draw for `login` in `place` (DRAW): {module: normalized chance}."""
+    def draw(self, login, place, cache=None):
+        """The game's own draw for `login` in `place` (DRAW), with the data cache in `cache` when given: {module:
+        normalized chance}. A PHP message, a failure or anything but the JSON fails the test with DRAW's stdout and stderr."""
         result = subprocess.run([self.php, '-r', DRAW], capture_output=True, text=True, timeout=60,
-                                env=dict(os.environ, TREE=str(self.tree), CONFIG=str(self.config), ACCTID=str(self.accounts[login]), PLACE=place))
-        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
-        return json.loads(result.stdout)
+                                env=dict(os.environ, TREE=str(self.tree), CONFIG=str(self.config), ACCTID=str(self.accounts[login]), PLACE=place,
+                                         SCRIPT=PLACES[place], CACHE=str(cache or '')))
+        return php_json(result, 'DRAW')
+
+    def cached_server(self):
+        """A second server on the class's tree, sessions and error log, whose configuration file turns the data cache on
+        (DB_USEDATACACHE, as a host sets it), with the cache in a folder of its own: (cache folder, port). Stopped and
+        removed when the test ends."""
+        work = Path(self.work.name)
+        cache = work / 'datacache'
+        cache.mkdir()
+        os.chmod(cache, 0o777)
+        config = work / 'dbconnect-cached.php'
+        config.write_text(self.config.read_text().replace('$DB_USEDATACACHE = 0;', '$DB_USEDATACACHE = 1;')
+                          .replace("$DB_DATACACHEPATH = '';", '$DB_DATACACHEPATH = ' + json.dumps(str(cache)) + ';'))
+        self.assertIn('$DB_USEDATACACHE = 1;', config.read_text())
+        tree = work / 'tree-cached'
+        tree.mkdir()
+        for entry in self.tree.iterdir():
+            if entry.name != 'dbconnect.php':
+                os.symlink(entry, tree / entry.name)
+        os.symlink(config, tree / 'dbconnect.php')
+        os.chmod(tree, 0o755)
+        server, port = start_php_server(self.arguments, tree, tree, self.environment, work / 'server-cached.out')
+
+        def stop():
+            server.terminate()
+            server.wait(timeout=10)
+        self.addCleanup(stop)
+        return cache, port
+
+    @staticmethod
+    def cached_events(cache, name):
+        """The modules whose event rows the data cache entry `name` holds (a serialized array of module_event_hooks rows,
+        lib/datacache.php), sorted; None when there is no such entry."""
+        entry = Path(cache) / ('datacache_' + name)
+        if not entry.exists():
+            return None
+        return sorted(re.findall(r's:10:"modulename";s:[0-9]+:"([^"]*)"', entry.read_text(errors='replace')))
+
+    def search_forest(self, port):
+        """The player's draw: PLAYER signs in on the server at `port`, presses Forest, then Look for Something to Kill
+        and its button (a POST, the form the page offers). The forest's chance of a special event is 100 for the test, so
+        the search draws (module_events(), lib/forest_encounter.php): (path, body)."""
+        self.query("UPDATE accounts SET badguy='', turns=10 WHERE acctid=?", [self.accounts[PLAYER]])
+        browser, path, body = self.sign_in(PLAYER, port=port)
+        path, body = self.go(browser, body, 'forest.php')
+        search = [href for href in offered(body) if bare(href) == 'forest.php?op=search']
+        self.assertTrue(search, text(body)[:400])
+        path, status, body, errors = self.press(browser, search[0])
+        self.assertEqual((200, []), (status, errors), text(body)[:300])
+        forms = Forms()
+        forms.feed(body)
+        form = [dict(fields) for action, fields in forms.forms if action == 'forest.php?op=search']
+        self.assertEqual(1, len(form), text(body)[:400])
+        path, status, body, errors = self.press(browser, 'forest.php?op=search', form[0], 'POST')
+        self.assertEqual((200, []), (status, errors), text(body)[:300])
+        self.assertNotRegex(body, PHP_ERROR)
+        return path, body
 
     def stored(self, login):
         acctid = self.accounts[login]
@@ -688,6 +755,59 @@ class EventTriggersHttpTests(unittest.TestCase):
         page = self.press_control(browser, triggers[FIXTURE])
         self.assertStarted(page, FIXTURE)
         self.assertIn('The fixture event begins in forest.', text(page[2]))
+
+    def test_with_the_data_cache_on_the_list_and_the_draw_keep_their_own_events(self):
+        """TESTS 2 (maintenance task 22f): with the data cache on, a developer's trigger list and the game's draw each
+        keep their own events, whichever runs first. Two forest events' modules are off (darkhorse, findgold), and the
+        forest's chance of a special event is 100, so a player's search draws. The draw first: the player searches the
+        forest, and the draw's cache entry holds the active events only; then the staff member with the Developer and
+        Manage modules flags opens the forest, and the list shows every event, the two turned off marked so, from an
+        entry of its own. The list first, in a cleared cache: the list is shown, then the player searches, and the draw's
+        entry still holds the active events only, as the game's own draw with that cache gives them. At 19f355c both
+        read one entry, "event-forest", for 15 minutes (module_collect_events(), lib/modules.php): after the draw the list
+        left out the turned-off events, and after the list the draw's rows held them, which the draw then skipped
+        (injectmodule() starts no inactive module)."""
+        off = ['darkhorse', 'findgold']
+        for name in off:
+            self.query('UPDATE modules SET active=0 WHERE modulename=?', [name])
+            self.addCleanup(self.query, 'UPDATE modules SET active=1 WHERE modulename=?', [name])
+        found = self.query("SELECT value FROM settings WHERE setting='forestchance'")
+        self.query("INSERT INTO settings (setting,value) VALUES ('forestchance','100') ON DUPLICATE KEY UPDATE value='100'")
+        if found:
+            self.addCleanup(self.query, "UPDATE settings SET value=? WHERE setting='forestchance'", [found[0]['value']])
+        else:
+            self.addCleanup(self.query, "DELETE FROM settings WHERE setting='forestchance'")
+        self.addCleanup(self.query, "UPDATE accounts SET badguy='', specialinc='', specialmisc='' WHERE acctid=?", [self.accounts[PLAYER]])
+        active = sorted(set(FOREST_EVENTS) - set(off))
+        cache, port = self.cached_server()
+
+        # The draw first, then the list.
+        self.search_forest(port)
+        self.assertEqual(active, self.cached_events(cache, 'event-forest'))
+        browser, path, body = self.sign_in(MANAGER, port=port)
+        path, body = self.go(browser, body, 'forest.php')
+        triggers = dict(self.place_triggers(body, 'forest'))
+        self.assertEqual(sorted(FOREST_EVENTS), sorted(triggers))
+        for name in off:
+            with self.subTest(after_the_draw=name):
+                self.assertEqual(('OFF', 'Turned off', None, None), triggers[name])
+        self.assertEqual(sorted(FOREST_EVENTS), self.cached_events(cache, 'eventlist-forest'))
+        self.assertEqual(active, self.cached_events(cache, 'event-forest'))
+
+        # The list first, in a cleared cache, then the draw.
+        for entry in cache.iterdir():
+            entry.unlink()
+        path, body = self.go(browser, body, 'village.php')
+        path, body = self.go(browser, body, 'forest.php')
+        triggers = dict(self.place_triggers(body, 'forest'))
+        self.assertEqual(sorted(FOREST_EVENTS), sorted(triggers))
+        self.assertEqual(sorted(FOREST_EVENTS), self.cached_events(cache, 'eventlist-forest'))
+        self.search_forest(port)
+        self.assertEqual(active, self.cached_events(cache, 'event-forest'))
+        draw = self.draw(PLAYER, 'forest', cache)
+        self.assertEqual(active, sorted(draw))
+        self.assertAlmostEqual(100, sum(draw.values()), delta=0.01)
+
 
 if __name__ == '__main__':
     unittest.main()

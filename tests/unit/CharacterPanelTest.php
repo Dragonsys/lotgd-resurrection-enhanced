@@ -115,7 +115,9 @@ final class CharacterPanelTest extends TestCase
      */
     public function testTheFillIsAWholePercentClassThatTheStylesheetDraws(): void
     {
-        $code = 'require "lib/pageparts.php"; echo json_encode([resurrection_charpanel_percent(0, 70), resurrection_charpanel_percent(1, 1000),'
+        // Any PHP message ends the child with an error that names it (maintenance task 22f).
+        $code = 'set_error_handler(static function (int $s, string $m, string $f, int $l): never { throw new ErrorException($m, 0, $s, $f, $l); });'
+            . ' require "lib/pageparts.php"; echo json_encode([resurrection_charpanel_percent(0, 70), resurrection_charpanel_percent(1, 1000),'
             . ' resurrection_charpanel_percent(5025, 6641), resurrection_charpanel_percent(40, 85), resurrection_charpanel_percent(999, 1000),'
             . ' resurrection_charpanel_percent(70, 70), resurrection_charpanel_percent(92, 70), resurrection_charpanel_percent(-4, 70),'
             . ' resurrection_charpanel_percent(5, 0), resurrection_fill_percent(0.5), resurrection_fill_percent(99.5)]);';
@@ -123,8 +125,8 @@ final class CharacterPanelTest extends TestCase
         self::assertIsResource($process);
         $out = (string)stream_get_contents($pipes[1]);
         $err = (string)stream_get_contents($pipes[2]);
-        self::assertSame(0, proc_close($process), $err);
-        self::assertSame(['0', '1', '76', '47', '99', '100', '100', '0', '0', '1', '99'], json_decode($out, true));
+        self::assertSame([0, ''], [proc_close($process), $err], $err . $out);
+        self::assertSame(['0', '1', '76', '47', '99', '100', '100', '0', '0', '1', '99'], json_decode($out, true), $out);
         $css = (string)file_get_contents(self::ROOT . '/assets/ui/resurrection.css');
         for ($n = 0; $n <= 100; $n++) {
             self::assertStringContainsString(".rz-fill-$n { width: $n%; }", $css);

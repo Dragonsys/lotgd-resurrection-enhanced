@@ -24,7 +24,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from php_runtime import supported_php  # noqa: E402
+from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 import page_record  # noqa: E402
@@ -179,10 +179,8 @@ class AccountRecoveryHttpTests(unittest.TestCase):
 
     @classmethod
     def php_eval(cls, code):
-        result = subprocess.run([cls.php, '-r', code], capture_output=True, text=True, timeout=60)
-        if result.returncode != 0:
-            raise AssertionError(result.stderr)
-        return result.stdout
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], capture_output=True, text=True, timeout=60)
+        return php_output(result, 'php_eval')
 
     @classmethod
     def query(cls, sql, parameters=()):
@@ -190,11 +188,9 @@ class AccountRecoveryHttpTests(unittest.TestCase):
                 " db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME);"
                 " $input=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);"
                 " $rows=db_query($input[0],true,$input[1]); echo json_encode(is_array($rows)?$rows:[],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);")
-        result = subprocess.run([cls.php, '-r', code], input=json.dumps([sql, list(parameters)]), capture_output=True, text=True,
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], input=json.dumps([sql, list(parameters)]), capture_output=True, text=True,
                                 timeout=60, env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(cls.config)))
-        if result.returncode != 0:
-            raise AssertionError('Fixture query failed: ' + result.stderr[-1000:] + result.stdout[-1000:])
-        return json.loads(result.stdout)
+        return php_json(result, 'Fixture query')
 
     def query_search(self, needles):
         """Every table and column whose stored text holds one of the needles: {needle: ['table.column', ...]}."""
@@ -203,10 +199,9 @@ class AccountRecoveryHttpTests(unittest.TestCase):
                 " foreach (db_query('SHOW TABLES') as $t) { $t=(string)array_values($t)[0]; foreach (db_query('SELECT * FROM '.db_identifier($t)) as $row) {"
                 " foreach ($row as $column=>$value) { foreach ($needles as $n) { if (is_string($value) && str_contains($value,$n)) $found[$n][]=$t.'.'.$column; } } } }"
                 " echo json_encode((object)$found);")
-        result = subprocess.run([self.php, '-r', code], input=json.dumps(needles), capture_output=True, text=True, timeout=120,
+        result = subprocess.run([self.php, '-r', PHP_STRICT + code], input=json.dumps(needles), capture_output=True, text=True, timeout=120,
                                 env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(self.config)))
-        self.assertEqual(0, result.returncode, result.stderr[-2000:])
-        return json.loads(result.stdout or '{}')
+        return php_json(result, 'query_search')
 
     def setting(self, name, value):
         self.query('DELETE FROM settings WHERE setting=?', [name])

@@ -35,7 +35,7 @@ ICON_LINKS = ['<link rel="icon" href="favicon.ico" sizes="any">', '<link rel="ic
               '<link rel="apple-touch-icon" href="apple-touch-icon.png">']  # Phase 6 task 17 (R5): in every frame's head
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from asset_urls import asset_url  # noqa: E402
-from php_runtime import supported_php  # noqa: E402
+from php_runtime import supported_php, PHP_STRICT, php_json  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 
@@ -154,11 +154,9 @@ class SetupPageTests(unittest.TestCase):
                 " db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME);"
                 " $input=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);"
                 " $rows=db_query($input[0],true,$input[1]); echo json_encode(is_array($rows)?$rows:[],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);")
-        result = subprocess.run([self.php, '-r', code], input=json.dumps([sql, list(parameters)]), capture_output=True, text=True,
+        result = subprocess.run([self.php, '-r', PHP_STRICT + code], input=json.dumps([sql, list(parameters)]), capture_output=True, text=True,
                                 timeout=60, env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(self.db_config)))
-        if result.returncode != 0:
-            raise AssertionError('Fixture query failed: ' + result.stderr[-1000:] + result.stdout[-1000:])
-        return json.loads(result.stdout)
+        return php_json(result, 'Fixture query')
 
     def tables(self):
         return sorted(list(row.values())[0] for row in self.query('SHOW TABLES'))
@@ -170,10 +168,9 @@ class SetupPageTests(unittest.TestCase):
                 " foreach (db_query('SHOW TABLES') as $t) { $t=(string)array_values($t)[0]; foreach (db_query('SELECT * FROM '.db_identifier($t)) as $row) {"
                 " foreach ($row as $column=>$value) { foreach ($needles as $n) { if (is_string($value) && str_contains($value,$n)) $found[$n][]=$t.'.'.$column; } } } }"
                 " echo json_encode($found);")
-        result = subprocess.run([self.php, '-r', code], input=json.dumps(needles), capture_output=True, text=True, timeout=120,
+        result = subprocess.run([self.php, '-r', PHP_STRICT + code], input=json.dumps(needles), capture_output=True, text=True, timeout=120,
                                 env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(self.db_config)))
-        self.assertEqual(0, result.returncode, result.stderr[-2000:])
-        return json.loads(result.stdout or '{}') or {}
+        return php_json(result, 'search_db') or {}
 
     def install_with_command(self, modules='none'):
         """A completed install through the command, with Admin as the first administrator (SU_MEGAUSER)."""

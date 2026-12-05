@@ -268,10 +268,9 @@ class ModuleAuthorGuideTests(unittest.TestCase):
                 calls |= {name for name in re.findall(r'(?<![\w:>$\\])([A-Za-z_]\w*)\s*\(', block)
                           if name not in own and name not in CONSTRUCTS and name.lower() not in CONSTRUCTS}
         unknown = sorted(name for name in calls - functions if not name[0].isupper())
-        result = subprocess.run([php, '-n', '-r', 'foreach (array_slice($argv, 1) as $f) if (!function_exists($f)) echo $f, "\\n";',
+        result = subprocess.run([php, '-n', '-r', php_runtime.PHP_STRICT + 'foreach (array_slice($argv, 1) as $f) if (!function_exists($f)) echo $f, "\\n";',
                                  '--', *unknown], capture_output=True, text=True, timeout=60)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.split(), [], 'functions the examples call that neither the game nor PHP has')
+        self.assertEqual(php_runtime.php_output(result, 'function_exists').split(), [], 'functions the examples call that neither the game nor PHP has')
 
 
 if __name__ == '__main__':

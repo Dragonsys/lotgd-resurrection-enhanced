@@ -551,9 +551,11 @@ function mymodule_lanterns_of(int $acctid){
   `drinks` modules do. `synctable()` changes a table only where it differs from your descriptor, each column read as the
   server reports it, so a call on a table that already matches changes nothing, on MariaDB and MySQL alike (maintenance
   task 22e; until then each call altered every column declared NOT NULL, and on MySQL 8.4 every integer declared with a
-  width, and a NOT NULL `enum` you made with capitals got its values in lower case, the stored ones with them). The
-  game writes an `enum`'s or a `set`'s values in lower case when it makes or changes a column. Name each key
-  `key-<name>`, as 1.1.2 asked.
+  width, and a NOT NULL `enum` you made with capitals got its values in lower case, the stored ones with them). An
+  `enum`'s or a `set`'s values keep the case you write them in, when the game makes, reads or changes a column
+  (maintenance task 22f; until then it wrote them in lower case, so a stored `Mage` read back as `mage`). A table the
+  game made in lower case before then is changed once, at your next `synctable()`, to your descriptor's values, each
+  stored value with them. Name each key `key-<name>`, as 1.1.2 asked.
 
 ## 8. Versions and upgrades
 

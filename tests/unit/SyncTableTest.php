@@ -13,6 +13,10 @@ use PHPUnit\Framework\TestCase;
  * its own SQL, an enum's values in capitals, is left as it is: the game writes them in lower case, and at 73df037 the
  * enum's column, NOT NULL, differed, so the ALTER wrote its values in lower case and a row's 'Mage' became 'mage'.
  *
+ * Maintenance task 22f: an enum's or a set's values keep their case. At 19f355c descriptor_sanitize_type() lowered the
+ * whole type, as 1.1.2's did, so synctable() made enum('Warrior','Mage') as enum('warrior','mage') and a stored "Mage"
+ * read back as "mage"; and it compared the values without case, so a table it had made so stayed so.
+ *
  * Each sync is counted by the server itself: Com_alter_table, the session's count of ALTER TABLE statements.
  *
  * Sorts after FreshInstallTest, as the other tests on the disposable database; its tables are its own and dropped after.
@@ -232,9 +236,9 @@ final class SyncTableTest extends TestCase
     }
 
     /**
-     * A table a module made with its own SQL, its enum's and set's values in capitals (the game writes them in lower
-     * case, descriptor_sanitize_type(), 1.1.2's): synctable() with the same descriptor changes nothing, and the values
-     * stored stay as they are.
+     * A table a module made with its own SQL, its enum's and set's values in capitals (until maintenance task 22f the
+     * game wrote them in lower case, descriptor_sanitize_type(), 1.1.2's): synctable() with the same descriptor changes
+     * nothing, and the values stored stay as they are.
      */
     public function testATableMadeWithItsOwnSqlKeepsItsValuesCase(): void
     {
@@ -256,6 +260,74 @@ final class SyncTableTest extends TestCase
         self::assertSame([['Mage', 'Red,Blue']], array_map(static fn (array $row): array => [$row['kind'], $row['colors']], $rows));
     }
 
+    /**
+     * Maintenance task 22f: an enum and a set column whose values are in mixed case keep it through create, describe and
+     * sync. synctable() makes the table with the descriptor's values as written, the server reports them so, a second
+     * sync runs no ALTER, and a stored "Mage" reads back as "Mage". At 19f355c the table was made with
+     * enum('warrior','mage') and set('red','blue'), and "Mage" read back as "mage".
+     */
+    public function testEnumAndSetValuesKeepTheirCaseThroughCreateDescribeAndSync(): void
+    {
+        $table = db_identifier(self::TABLE);
+        $descriptor = [
+            'id' => ['name' => 'id', 'type' => 'int unsigned', 'extra' => 'auto_increment'],
+            'kind' => ['name' => 'kind', 'type' => "enum('Warrior','Mage','DarkKnight')", 'default' => 'Warrior'],
+            'colors' => ['name' => 'colors', 'type' => "SET('Red','Blue','SkyBlue')", 'null' => true],
+            'key-PRIMARY' => ['name' => 'PRIMARY', 'type' => 'primary key', 'columns' => 'id'],
+        ];
+        [$returned, $alters, $lines] = self::sync($descriptor);
+        self::assertSame([null, 0], [$returned, $alters]);
+        self::assertStringContainsString("enum('Warrior','Mage','DarkKnight') NOT NULL DEFAULT 'Warrior'", $lines);
+        self::assertStringContainsString("set('Red','Blue','SkyBlue')", $lines);
+        $columns = self::described();
+        self::assertSame(["enum('Warrior','Mage','DarkKnight')", "set('Red','Blue','SkyBlue')", 'Warrior'],
+            [$columns['kind']['Type'], $columns['colors']['Type'], $columns['kind']['Default']]);
+        $existing = table_create_descriptor(self::TABLE);
+        self::assertSame(["enum('Warrior','Mage','DarkKnight')", "set('Red','Blue','SkyBlue')"], [$existing['kind']['type'], $existing['colors']['type']]);
+
+        db_query("INSERT INTO $table (`kind`, `colors`) VALUES (?, ?), (?, ?)", true, ['Mage', 'Red,SkyBlue', 'darkknight', 'blue']);
+        $stored = static fn (): array => array_map(static fn (array $row): array => [$row['kind'], $row['colors']],
+            db_query("SELECT `kind`, `colors` FROM $table ORDER BY `id`", true));
+        // As stored, and a value written in another case reads back as the member it matched.
+        self::assertSame([['Mage', 'Red,SkyBlue'], ['DarkKnight', 'Blue']], $stored());
+
+        // The same descriptor again, and again: nothing differs.
+        foreach ([1, 2] as $again) {
+            [$returned, $alters, $lines] = self::sync($descriptor);
+            self::assertSame([null, 0, ''], [$returned, $alters, $lines], "sync $again: " . strip_tags(html_entity_decode($lines)));
+        }
+        self::assertSame($columns, self::described());
+        self::assertSame([['Mage', 'Red,SkyBlue'], ['DarkKnight', 'Blue']], $stored());
+    }
+
+    /**
+     * Maintenance task 22f: a table the game made before then, its values in lower case as 1.1.2 wrote them, is changed
+     * once to the descriptor's values, and each stored value reads back as the member it matches. At 19f355c the values
+     * were compared without case, so the table stayed in lower case and "Mage" read back as "mage".
+     */
+    public function testATableMadeInLowerCaseTakesTheDescriptorsValuesOnce(): void
+    {
+        $table = db_identifier(self::TABLE);
+        db_query("CREATE TABLE $table (`id` int unsigned NOT NULL AUTO_INCREMENT, `kind` enum('warrior','mage') NOT NULL DEFAULT 'warrior',"
+            . " `colors` set('red','blue') DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        db_query("INSERT INTO $table (`kind`, `colors`) VALUES ('mage', 'red,blue'), ('warrior', NULL)");
+        $descriptor = [
+            'id' => ['name' => 'id', 'type' => 'int unsigned', 'extra' => 'auto_increment'],
+            'kind' => ['name' => 'kind', 'type' => "enum('Warrior','Mage')", 'default' => 'Warrior'],
+            'colors' => ['name' => 'colors', 'type' => "set('Red','Blue')", 'null' => true],
+            'key-PRIMARY' => ['name' => 'PRIMARY', 'type' => 'primary key', 'columns' => 'id'],
+        ];
+        [$returned, $alters, $lines] = self::sync($descriptor);
+        self::assertSame([2, 1], [$returned, $alters], strip_tags(html_entity_decode($lines)));
+        $columns = self::described();
+        self::assertSame(["enum('Warrior','Mage')", "set('Red','Blue')", 'Warrior'],
+            [$columns['kind']['Type'], $columns['colors']['Type'], $columns['kind']['Default']]);
+        $rows = db_query("SELECT `kind`, `colors` FROM $table ORDER BY `id`", true);
+        self::assertSame([['Mage', 'Red,Blue'], ['Warrior', null]], array_map(static fn (array $row): array => [$row['kind'], $row['colors']], $rows));
+        [$returned, $alters, $lines] = self::sync($descriptor);
+        self::assertSame([null, 0, ''], [$returned, $alters, $lines], strip_tags(html_entity_decode($lines)));
+    }
+
     public function testTheServersReportsAreReadAsTheServerWritesThem(): void
     {
         // A text column's default as each server reports it: MySQL 8.4's expression (charset, quoted, each quote and
@@ -273,10 +345,13 @@ final class SyncTableTest extends TestCase
         // The same column, as each server reports it.
         foreach ([['int', 'int(11)'], ['int unsigned', 'int(10) unsigned'], ['int(11) unsigned', 'INT(11) UNSIGNED'], ['tinyint(1)', 'bool'],
                   ['bigint', 'bigint(20)'], ['int', 'integer'], ["enum('a','b')", "enum('a', 'b')"], ['decimal(10,2)', 'decimal(10, 2)'],
-                  ["enum('Warrior','Mage')", "enum('Warrior','Mage')"], ["enum('warrior','mage')", "enum('Warrior','Mage')"],
+                  ["enum('Warrior','Mage')", "enum('Warrior','Mage')"], ["enum('Warrior','Mage')", "ENUM('Warrior', 'Mage')"],
                   ["set('Red','Blue')", "set('Red','Blue')"]] as [$reported, $wanted]) {
             self::assertTrue(descriptor_matches($column($reported), $column($wanted)), "$reported is $wanted");
         }
+        // The type's words in lower case, an enum's or a set's values as written (maintenance task 22f).
+        self::assertSame(["enum('Warrior','Mage') not null", "set('Red','Blue')", 'primary key', 'unique key', 'key'],
+            array_map('descriptor_sanitize_type', ["ENUM('Warrior','Mage') NOT NULL", "Set('Red','Blue')", 'PRIMARY INDEX', 'Unique Index', 'INDEX']));
         self::assertTrue(descriptor_matches($column('decimal(10,2)', ['default' => '0.00']), $column('decimal(10,2)', ['default' => 0])));
         self::assertTrue(descriptor_matches($column("enum('a','b')", ['default' => 'a']), $column("enum('a','b')", ['default' => 'A'])));
         self::assertTrue(descriptor_matches($column('int', ['extra' => 'auto_increment']), $column('int(11)', ['extra' => 'AUTO_INCREMENT'])));
@@ -286,6 +361,8 @@ final class SyncTableTest extends TestCase
                   [$column('varchar(20)'), $column('varchar(40)')], [$column('varchar(20)', ['null' => true]), $column('varchar(20)')],
                   [$column('varchar(20)'), $column('varchar(20)', ['default' => ''])], [$column('varchar(20)', ['default' => 'a']), $column('varchar(20)', ['default' => 'A'])],
                   [$column('int', ['default' => '1']), $column('int', ['default' => '2'])], [$column("enum('a','b')"), $column("enum('a','c')")],
+                  // An enum's or a set's values in another case (maintenance task 22f; at 19f355c these read as the same).
+                  [$column("enum('warrior','mage')"), $column("enum('Warrior','Mage')")], [$column("set('red','blue')"), $column("set('Red','Blue')")],
                   [$column('int'), $column('int', ['extra' => 'auto_increment'])]] as [$reported, $wanted]) {
             self::assertFalse(descriptor_matches($reported, $wanted), json_encode([$reported, $wanted]) ?: '');
         }

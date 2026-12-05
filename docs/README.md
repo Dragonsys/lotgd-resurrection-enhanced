@@ -446,7 +446,13 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   server reports it on all three databases, a debug list's markup closed inside each value, the `1.1.0-rc.3` notes,
   checklist and stand-in release cut at this commit; each cause read in 1.1.2's code, the tests (each new one failing at
   `73df037`), the local runs and the items found and not changed; maintenance task 22d's acceptance and Jim's decision
-  recorded (2026-12-05).
+  recorded (2026-12-05); with its CI result, not accepted, recorded in maintenance task 22f (2026-12-05).
+- [MAINT22F-20261205.md](MAINT22F-20261205.md): maintenance task 22f, task 22e's CI failure found in its test's own
+  helper (`DRAW`'s stdout as CI's PHP printed it) and every test that reads a PHP subprocess's output checked, the game's
+  draw and a developer's trigger list in their own data cache entries, an `enum`'s or a `set`'s values kept in their
+  case on all three databases, the `1.1.0-rc.3` notes, checklist and stand-in release cut at this commit; the tests
+  (each new one failing at `19f355c`), the local runs with CI's ini values and the items found and not changed; task
+  22e's CI result and Jim's rule recorded (2026-12-05).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of

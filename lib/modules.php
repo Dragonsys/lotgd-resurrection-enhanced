@@ -919,7 +919,8 @@ function module_addeventhook($type, $chance){
 	debug("Adding an event hook on $type events for $mostrecentmodule");
 	db_query("DELETE FROM " . db_prefix("module_event_hooks") . " WHERE modulename=? AND event_type=?", true, [(string)$mostrecentmodule, (string)$type]);
 	db_query("INSERT INTO " . db_prefix("module_event_hooks") . " (event_type,modulename,event_chance) VALUES (?,?,?)", true, [(string)$type, (string)$mostrecentmodule, (string)$chance]);
-	invalidatedatacache("event-".$type);
+	invalidatedatacache(resurrection_event_cache_name($type, false));
+	invalidatedatacache(resurrection_event_cache_name($type, true));
 }
 
 function module_drophook($hookname,$functioncall=false){
@@ -996,6 +997,16 @@ function module_sem_release(){
 	db_query($sql);
 }
 
+/**
+ * The data cache entry that holds a place's event rows (maintenance task 22f): the draw's, active modules only, as
+ * 1.1.2 named it, "event-<place>"; the trigger list's, inactive modules too, "eventlist-<place>". Another prefix, not
+ * a suffix, so that no place's name can make one entry the other's.
+ */
+function resurrection_event_cache_name($type, $allowinactive=false): string
+{
+	return ($allowinactive ? "eventlist-" : "event-") . $type;
+}
+
 function module_collect_events($type, $allowinactive=false)
 {
 	global $session, $playermount;
@@ -1005,7 +1016,10 @@ function module_collect_events($type, $allowinactive=false)
 	if (!$allowinactive) $active = " active=1 AND";
 
 	$sql = "SELECT " . db_prefix("module_event_hooks") . ".* FROM " . db_prefix("module_event_hooks") . " INNER JOIN " . db_prefix("modules") . " ON ". db_prefix("modules") . ".modulename = " . db_prefix("module_event_hooks") . ".modulename WHERE $active event_type=? ORDER BY RAND(".e_rand().")";
-	$result = db_query_cached($sql,"event-".$type, 900, [(string)$type]);
+	// The draw's rows and the trigger list's are two cache entries (maintenance task 22f): 1.1.2 kept both under
+	// "event-<place>", so with the data cache on, whichever ran first served the other for 15 minutes, and after a
+	// player's draw a developer's list left out the turned-off events.
+	$result = db_query_cached($sql,resurrection_event_cache_name($type, $allowinactive), 900, [(string)$type]);
 	while ($row = db_fetch_assoc($result)){
         if (!injectmodule($row['modulename'], $allowinactive)) continue;
         $chance = resurrection_event_chance($row['modulename'], $row['event_chance']);
@@ -1244,7 +1258,7 @@ function resurrection_invalidate_module_runtime($module) {
     $GLOBALS['injected_modules'] = [0 => [], 1 => []];
     $GLOBALS['modulehook_queries'] = [];
     $GLOBALS['module_preload'] = [];
-    foreach (['hook-', 'event-', 'moduleprepare', 'inject-'] as $prefix) {
+    foreach (['hook-', 'event-', 'eventlist-', 'moduleprepare', 'inject-'] as $prefix) {
         foreach (array_keys($GLOBALS['datacache'] ?? []) as $key) {
             if (str_starts_with($key, $prefix)) invalidatedatacache($key);
         }

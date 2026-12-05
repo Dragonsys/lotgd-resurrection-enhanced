@@ -16,8 +16,8 @@ Three test builds were made from this page, each with its own notes:
   `docs/RELEASE-NOTES-1.1.0-rc.2.md`. Jim cut it on 2026-12-04; his server test passed the same day, upgraded from
   `1.1.0-rc.1`, and SMTP passed through a real mail service there (Before 1.1.0, below). That test found that the
   mail's From header carried only the address.
-- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22e:
-  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22e's commit, on Jim's go, for his server
+- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22f:
+  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22f's commit, on Jim's go, for his server
   test and his retest of one test mail's From header.
 
 ## What changed since 1.0.0
@@ -26,13 +26,21 @@ Each task is summarized here, newest first. The full record of every change from
 behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md#maintenance-after-100), one section per task;
 each task's own record holds its evidence. Both are linked under each task.
 
+### The trigger list with the data cache on, and `enum` values (maintenance task 22f)
+
+- **With the 1.1.2 data cache on, the trigger list always shows the turned-off events,** from a cache entry of its own.
+- **A module's `enum` or `set` column keeps its values' case;** 1.1.2 wrote them in lower case.
+- **What stays the same:** nothing in the game's own tables changes.
+
+More: [the task's record](MAINT22F-20261205.md) and
+[its changes](CHANGES-FROM-1.1.2.md#maintenance-task-22f-the-trigger-list-with-the-data-cache-on-and-enum-and-set-values).
+
 ### Turned-off events in the trigger list, `synctable()`, debug lists (maintenance task 22e)
 
 - **The trigger list marks every turned-off event "Turned off", with no button,** for staff who also manage modules, and
-  refuses a form that names one; 1.1.2's half-working start of an inactive event goes (turn its module on to test it).
-  Its Normalized Chance is the game's own draw, a dash for a turned-off event.
+  refuses a form that names one; to test an event, turn its module on. Its Normalized Chance is the game's own draw.
 - **A module's `synctable()` changes a table only where it differs from the module's description,** on MariaDB and MySQL
-  alike, naming each column in backticks; a debug list closes each value's colors inside it.
+  alike; a debug list closes each value's colors inside it.
 - **What stays the same:** the event checks run first, and nothing is escaped less. Nothing in the database changes.
 
 More: [the task's record](MAINT22E-20261205.md) and
@@ -42,8 +50,7 @@ More: [the task's record](MAINT22E-20261205.md) and
 
 - **With Debug output, a debug line shows its colors and line breaks, not their codes;** a module's table lines keep
   their backticks, and a saved preference's line shows the value as text.
-- **The trigger list sits each row beside its button,** and marks an inactive secured event "Turned off" (every inactive
-  event since task 22e).
+- **The trigger list sits each row beside its button,** and marks an inactive secured event "Turned off".
 - **What stays the same:** the event checks and the refusal, and nothing is escaped less. Nothing in the database
   changes.
 
@@ -53,9 +60,9 @@ More: [the task's record](MAINT22D-20261205.md) and
 ### A developer's event triggers start their events (maintenance task 22c)
 
 - **The staff flag "Developer tools in play" can force an event again.** Its "Special event triggers" in the five
-  places with events were 1.1.2's links, refused since the game started events only from a form (before `1.0.0`);
-  each is now a button sending the form. The list's third heading reads "Normalized Chance", and with Debug output a
-  slow event's line no longer stops the page.
+  places with events were 1.1.2's links, refused since the game started events only from a form; each is now a button
+  sending the form. The list's third heading reads "Normalized Chance", and with Debug output a slow event's line no
+  longer stops the page.
 - **What stays the same:** the event checks (a form, its token, the flag). Nothing in the database changes.
 
 More: [the task's record](MAINT22C-20261205.md) and
@@ -65,8 +72,7 @@ More: [the task's record](MAINT22C-20261205.md) and
 
 - **With the "Debug output" staff flag on, every page opens.** The flag's note on each module hook, in the page's
   source, stopped the page on an empty value (Accounts and Bans, the bio of a character in no clan, a forest fight).
-  Every value is now written as text, an empty one as `null`, and none can end the note early. Every staff page and
-  every page one press from the village was opened with the flag on.
+  Every value is now written as text, an empty one as `null`, and none can end the note early.
 - **What stays the same:** the hooks and what they are given. Nothing in the database changes.
 
 More: [the task's record](MAINT22B-20261204.md) and

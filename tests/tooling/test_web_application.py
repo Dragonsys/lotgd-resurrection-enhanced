@@ -27,11 +27,20 @@ from asset_urls import asset_url  # noqa: E402
 from doc_urls import host_guide_url  # noqa: E402
 from loopback_server import wait_until_ready  # noqa: E402
 import mail_capture  # noqa: E402
+from php_runtime import PHP_STRICT, php_json, php_line, php_output  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 # The game's Content Security Policy as Phase 6 task 3 set it (src/Http/SecurityHeaders.php sends it).
 CSP_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; "
               "base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
+
+def php_run(code, *arguments, stdin=None, label='PHP child', options=(), timeout=120):
+    """Fixture PHP, `php -r` with PHP_STRICT first, from ROOT (maintenance task 22f): its stdout, read by php_output(), so
+    that any PHP message is a failure that names it, with both streams."""
+    result = subprocess.run([shutil.which('php'), *options, '-r', PHP_STRICT + code, *arguments], input=stdin, cwd=ROOT,
+                            capture_output=True, text=True, timeout=timeout)
+    return php_output(result, label)
+
 
 def years_from_now(years=10):
     """A time this many years after now, as the game stores times (UTC): a "not yet" that never runs out. Until Phase 5
@@ -77,12 +86,19 @@ class WebApplicationTests(unittest.TestCase):
         cls.mail_transport = tempfile.TemporaryDirectory(prefix='resurrection-mail-')
         cls.mail_capture = Path(cls.mail_transport.name) / 'capture.jsonl'
         cls.mail_program = Path(cls.mail_transport.name) / 'sendmail'
+        # Its PHP starts with PHP_STRICT, and a PHP failure or message is recorded as the capture's error, with both
+        # streams, which captures() raises (maintenance task 22f).
         cls.mail_program.write_text('#!' + sys.executable + '\n' + """import sys,json,subprocess,os
 from pathlib import Path
 payload=sys.stdin.read()
-code="require 'dbconnect.php';require 'lib/dbwrapper_pdo.php';db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);echo json_encode(db_query('SELECT messageid,subject,body FROM mail ORDER BY messageid'));"
+code=""" + json.dumps(PHP_STRICT) + """+"require 'dbconnect.php';require 'lib/dbwrapper_pdo.php';db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);echo json_encode(db_query('SELECT messageid,subject,body FROM mail ORDER BY messageid'));"
 result=subprocess.run([os.environ['MAIL_FIXTURE_PHP'],'-r',code],capture_output=True,text=True)
-with Path(__file__).with_name('capture.jsonl').open('a') as f:f.write(json.dumps({'payload':payload,'rows':json.loads(result.stdout)})+'\\n')
+try:
+    if result.returncode!=0 or result.stderr!='':raise ValueError('PHP failed')
+    record={'payload':payload,'rows':json.loads(result.stdout)}
+except ValueError:
+    record={'payload':payload,'error':'The mail fixture could not read the mail table: exit %d\\nstdout:\\n%s\\nstderr:\\n%s'%(result.returncode,result.stdout[-4000:],result.stderr[-4000:])}
+with Path(__file__).with_name('capture.jsonl').open('a') as f:f.write(json.dumps(record)+'\\n')
 sys.exit(1)
 """)
         cls.mail_program.chmod(0o700)
@@ -130,14 +146,19 @@ sys.exit(1)
             raise AssertionError('Pages printed what the Content Security Policy refuses (%d of %d pages): %s'
                                  % (sum(1 for page in pages if page['found']), len(pages), json.dumps(bad, indent=1)[:6000]))
 
+    def _mail_captures(self):
+        """What the sendmail fixture recorded, each call's payload and the mail rows it read; a record of its PHP failing
+        fails the test with that PHP's streams (maintenance task 22f)."""
+        records = [json.loads(x) for x in self.mail_capture.read_text().splitlines()] if self.mail_capture.exists() else []
+        for record in records:
+            if 'error' in record:
+                raise AssertionError(record['error'])
+        return records
+
     @staticmethod
     def query(sql, parameters=()):
         code = "require 'dbconnect.php'; require 'lib/dbwrapper_pdo.php'; db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME); $input=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR); echo json_encode(db_query($input[0],true,$input[1]),JSON_THROW_ON_ERROR);"
-        result = subprocess.run([shutil.which('php'), '-r', code], input=json.dumps([sql, parameters]), cwd=ROOT,
-                                capture_output=True, text=True, timeout=20)
-        if result.returncode != 0:
-            raise AssertionError('Fixture database operation failed')
-        return json.loads(result.stdout)
+        return json.loads(php_run(code, stdin=json.dumps([sql, parameters]), label='Fixture database operation', timeout=20))
 
     def _forget_signups(self):
         """Maintenance task 4 (J3): every sign-up is counted in account_mail_log for an hour, and one address may make
@@ -202,10 +223,10 @@ function resurrectionmaintenancefixture_dohook($hook, $args) {
             setting('fixture_maint_mode', 'ok')
             finished = run()
             self.assertEqual(0, finished.returncode, finished.stderr)
-            self.assertEqual('complete', json.loads(finished.stdout)['maintenance'])
+            self.assertEqual('complete', php_json(finished, 'cron.php', stderr=False)['maintenance'])
             self.assertEqual('1', self.query('SELECT value FROM settings WHERE setting=?', ['fixture_maint_count'])[0]['value'])
             duplicate = run()
-            self.assertEqual('already-complete', json.loads(duplicate.stdout)['maintenance'])
+            self.assertEqual('already-complete', php_json(duplicate, 'cron.php', stderr=False)['maintenance'])
             self.assertEqual('1', self.query('SELECT value FROM settings WHERE setting=?', ['fixture_maint_count'])[0]['value'])
             self.query('DELETE FROM settings WHERE setting=? OR setting LIKE ?', ['maintenance_day', 'mh:%'])
             setting('fixture_maint_mode', 'slow')
@@ -238,10 +259,10 @@ function resurrectionmaintenancefixture_dohook($hook, $args) {
     def test_cli_maintenance_is_once_per_game_day(self):
         first = subprocess.run([shutil.which('php'), 'cron.php'], cwd=ROOT, capture_output=True, text=True, timeout=60)
         self.assertEqual(0, first.returncode, first.stderr)
-        self.assertEqual('complete', json.loads(first.stdout)['maintenance'])
+        self.assertEqual('complete', php_json(first, 'cron.php', stderr=False)['maintenance'])
         second = subprocess.run([shutil.which('php'), 'cron.php'], cwd=ROOT, capture_output=True, text=True, timeout=60)
         self.assertEqual(0, second.returncode, second.stderr)
-        self.assertEqual('already-complete', json.loads(second.stdout)['maintenance'])
+        self.assertEqual('already-complete', php_json(second, 'cron.php', stderr=False)['maintenance'])
 
     # Phase 6 task 5a: web maintenance (webcron.php; docs/PHASE6-TASK4-WEB-OPS-DESIGN-20261106.md, section 4).
     WEBCRON_SETTINGS = ('webcron_enabled', 'webcron_secret_hash', 'webcron_secret_made', 'webcron_last_attempt',
@@ -428,7 +449,7 @@ function resurrectionmaintenancefixture_dohook($hook, $args) {
             # The command first: the address finds the day done.
             done = cron()
             self.assertEqual(0, done.returncode, done.stderr)
-            self.assertEqual('complete', json.loads(done.stdout)['maintenance'])
+            self.assertEqual('complete', php_json(done, 'cron.php', stderr=False)['maintenance'])
             self.assertEqual(('cli', 'complete'), self._webcron_last_run())
             self.assertWebcronOk(self._webcron(secret))
             self.assertEqual(runs + 1, self._webcron_runs())
@@ -439,18 +460,18 @@ function resurrectionmaintenancefixture_dohook($hook, $args) {
             self.assertEqual(('web', 'complete'), self._webcron_last_run())
             again = cron()
             self.assertEqual(0, again.returncode, again.stderr)
-            self.assertEqual('already-complete', json.loads(again.stdout)['maintenance'])
+            self.assertEqual('already-complete', php_json(again, 'cron.php', stderr=False)['maintenance'])
             self.assertEqual(('cli', 'already-complete'), self._webcron_last_run())
             self.assertEqual(runs + 2, self._webcron_runs())
             # One maintenance lock: while another holds it (here a process standing in for a run or an upgrade), the
             # address answers OK and records locked, and the command refuses; neither runs.
             self.query("UPDATE settings SET value='' WHERE setting='maintenance_day'")
             lock = 'resurrection-maintenance-' + hashlib.sha256(b'resurrection_test').hexdigest()[:32]
-            holder = subprocess.Popen([shutil.which('php'), '-r', "require 'dbconnect.php'; require 'lib/dbwrapper_pdo.php'; db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME);"
+            holder = subprocess.Popen([shutil.which('php'), '-r', PHP_STRICT + "require 'dbconnect.php'; require 'lib/dbwrapper_pdo.php'; db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME);"
                                        " echo db_query('SELECT GET_LOCK(?,0) AS l', true, [$argv[1]])[0]['l'], \"\\n\"; fgets(STDIN);", lock],
                                       cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
             try:
-                self.assertEqual('1', holder.stdout.readline().strip())
+                self.assertEqual('1', php_line(holder, 'The maintenance lock holder').strip())
                 self._webcron_retry()
                 self.assertWebcronOk(self._webcron(secret))
                 self.assertEqual(('web', 'locked'), self._webcron_last_run())
@@ -629,9 +650,7 @@ function resurrectionwebcronfixture_dohook($hook, $args) {
                 " $dir=session_save_path() ?: sys_get_temp_dir(); foreach (glob($dir.'/sess_*') ?: [] as $file) { $data=@file_get_contents($file);"
                 " foreach ($needles as $n) { if (is_string($data) && str_contains($data,$n)) $found[]='session '.basename($file); } }"
                 " echo json_encode(array_values(array_unique($found)));")
-        result = subprocess.run([shutil.which('php'), '-r', code], input=json.dumps(needles), cwd=ROOT, capture_output=True, text=True, timeout=120)
-        self.assertEqual(0, result.returncode, result.stderr[-2000:])
-        found = json.loads(result.stdout)
+        found = json.loads(php_run(code, stdin=json.dumps(needles), label='_stored_anywhere'))
         self.server_log.seek(0)
         if any(n in self.server_log.read() for n in needles):
             found.append('server error output')
@@ -946,7 +965,7 @@ function resurrectionrandomfixture_dohook($hook,$args) { mt_srand((int)getsettin
         call=self._security_client(); url='newday.php?continue=1'
         def encode(value):
             payload=base64.b64encode(json.dumps(value).encode()).decode()
-            return subprocess.check_output([shutil.which('php'),'-r',"echo serialize(json_decode(base64_decode('"+payload+"'),true));"],text=True)
+            return php_run("echo serialize(json_decode(base64_decode('"+payload+"'),true));")
         def prepare(kills=1,points=None,**extra):
             values=dict(dragonkills=kills,dragonpoints=encode([] if points is None else points),race='Horrible Gelatinous Blob',
                 specialty='',specialinc='',alive=1,hitpoints=100,maxhitpoints=100,attack=10,defense=20,bufflist='a:0:{}',
@@ -1122,9 +1141,9 @@ function resurrectiondpointfixture_dohook($hook,$args) {
         code="""require 'dbconnect.php'; require 'lib/dbwrapper_pdo.php'; db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME);
 $db=$dbinfo['connection'];$db->beginTransaction();db_query('SELECT acctid FROM accounts WHERE acctid=? FOR UPDATE',true,[(int)$argv[1]]);
 echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_THROW_ON_ERROR);db_query($change[0],true,$change[1]);$db->commit();"""
-        writer=subprocess.Popen([shutil.which('php'),'-r',code,str(f['player'])],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        writer=subprocess.Popen([shutil.which('php'),'-r',PHP_STRICT+code,str(f['player'])],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         try:
-            self.assertEqual('locked\n',writer.stdout.readline())
+            self.assertEqual('locked',php_line(writer,'The account lock writer'))
             with ThreadPoolExecutor(max_workers=1) as pool:
                 future=pool.submit(f['call'],f['url'],data)
                 waiting=False
@@ -1984,11 +2003,10 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         def buffs():
             value=self.query('SELECT bufflist FROM accounts WHERE acctid=?',[player])[0]['bufflist']
             code="require 'vendor/autoload.php'; echo json_encode(\\Resurrection\\Security\\ScalarState::read(stream_get_contents(STDIN)),JSON_THROW_ON_ERROR);"
-            result=subprocess.run([shutil.which('php'),'-r',code],input=value,text=True,capture_output=True,cwd=ROOT,check=True)
-            return json.loads(result.stdout)
+            return json.loads(php_run(code,stdin=value))
         def stored(value):
             code='echo serialize(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR));'
-            data=subprocess.run([shutil.which('php'),'-r',code],input=json.dumps(value),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+            data=php_run(code,stdin=json.dumps(value))
             self.query('UPDATE accounts SET bufflist=? WHERE acctid=?',[data,player])
         def buy():
             status,body=request(base); self.assertEqual(200,status,body[:1500])
@@ -2028,7 +2046,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             enemy=self.query('SELECT * FROM creatures ORDER BY creatureid LIMIT 1')[0]
             enemy.update(creaturehealth=1000000,creatureattack=1,creaturedefense=1,creaturelevel=1,playerstarthp=10000,diddamage=0)
             combat={'enemies':[enemy],'options':{'type':'forest'}}
-            encoded=subprocess.run([shutil.which('php'),'-r','echo serialize(json_decode(stream_get_contents(STDIN),true));'],input=json.dumps(combat),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+            encoded=php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(combat))
             self.query("UPDATE accounts SET badguy=?,hitpoints=10000,maxhitpoints=10000,attack=1,defense=100,specialinc='' WHERE acctid=?",[encoded,player])
             for remaining in range(5,-1,-1):
                 status,body=self._ordinary_attack(request); self.assertEqual(200,status,body[:1500])
@@ -2062,7 +2080,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         call=self._security_client(); url='forest.php?op=specialty'
         def request(path,data=None): self._security_allow(player,path); return call(path,data)
         def encode(value):
-            return subprocess.run([shutil.which('php'),'-r','echo serialize(json_decode(stream_get_contents(STDIN),true));'],input=json.dumps(value),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+            return php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(value))
         enemy=self.query('SELECT * FROM creatures ORDER BY creatureid LIMIT 1')[0]
         enemy.update(creaturehealth=1000000,creatureattack=1,creaturedefense=1,creaturelevel=10,playerstarthp=10000,diddamage=0)
         combat={'enemies':[enemy],'options':{'type':'forest'}}
@@ -2080,7 +2098,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         def form(level='1'):
             status,body=request(url); self.assertEqual(200,status,body[:1800]); return self._security_fields(self._first_form(body,url))|{'level':level}
         def decoded(encoded):
-            return json.loads(subprocess.run([shutil.which('php'),'-r',"require 'src/Security/ScalarState.php'; echo json_encode(\\Resurrection\\Security\\ScalarState::read(stream_get_contents(STDIN)),JSON_THROW_ON_ERROR);"],input=encoded,text=True,capture_output=True,cwd=ROOT,check=True).stdout)
+            return json.loads(php_run("require 'src/Security/ScalarState.php'; echo json_encode(\\Resurrection\\Security\\ScalarState::read(stream_get_contents(STDIN)),JSON_THROW_ON_ERROR);",stdin=encoded))
         def rejected(data,expected=409):
             before=state(); status,body=request(url,data); self.assertEqual(expected,status,body[:2000]); self.assertEqual(before,state())
         try:
@@ -2289,9 +2307,9 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
             self._security_allow(player,path)
             return call(path,data,fixture='specialty-accounting')
         def encode(value):
-            return subprocess.run([shutil.which('php'),'-r','echo serialize(json_decode(stream_get_contents(STDIN),true));'],input=json.dumps(value),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+            return php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(value))
         def decode(value):
-            return json.loads(subprocess.run([shutil.which('php'),'-r',"require 'src/Security/ScalarState.php'; echo json_encode(\\Resurrection\\Security\\ScalarState::read(stream_get_contents(STDIN)),JSON_THROW_ON_ERROR);"],input=value,text=True,capture_output=True,cwd=ROOT,check=True).stdout)
+            return json.loads(php_run("require 'src/Security/ScalarState.php'; echo json_encode(\\Resurrection\\Security\\ScalarState::read(stream_get_contents(STDIN)),JSON_THROW_ON_ERROR);",stdin=value))
         enemy=self.query('SELECT * FROM creatures ORDER BY creatureid LIMIT 1')[0]
         enemy.update(creaturename='Accounting Target',creaturehealth=100000,creatureattack=120,creaturedefense=80,creaturelevel=10,playerstarthp=500,diddamage=0)
         if route=='dragon':
@@ -4855,11 +4873,11 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
         call=self._security_client()
         def request(url,form=None,fixture=None): self._security_allow(player,url); return call(url,form,fixture=fixture)
         def encode(value):
-            return subprocess.run([shutil.which('php'),'-r','echo serialize(json_decode(stream_get_contents(STDIN),true));'],input=json.dumps(value),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+            return php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(value))
         def companions():
             encoded=self.query('SELECT companions FROM accounts WHERE acctid=?',[player])[0]['companions']
             code="require 'src/Security/ScalarState.php'; echo json_encode(\\Resurrection\\Security\\ScalarState::read(stream_get_contents(STDIN)),JSON_THROW_ON_ERROR);"
-            return json.loads(subprocess.run([shutil.which('php'),'-r',code],input=encoded,text=True,capture_output=True,cwd=ROOT,check=True).stdout)
+            return json.loads(php_run(code,stdin=encoded))
         def snapshot():
             return self.query('SELECT gold,gems,experience,hitpoints,badguy,companions,bufflist FROM accounts WHERE acctid=?',[player]) + self.query("SELECT setting,value FROM module_userprefs WHERE userid=? AND modulename='specialtydarkarts' ORDER BY setting",[player])
         try:
@@ -4974,7 +4992,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 self.assertEqual(200,request(save,form)[0]); self.assertEqual(409,request(save,form)[0])
                 self.query('UPDATE accounts SET superuser=0 WHERE acctid=?',[player]); call=self._security_client()
                 enemy={'creaturename':'Synthetic Green Dragon','creatureweapon':'Padded stick','creaturelevel':18,'creatureattack':1,'creaturedefense':1,'creaturehealth':1,'diddamage':0,'type':'dragon'}
-                encoded=subprocess.run([shutil.which('php'),'-r','echo serialize(json_decode(stream_get_contents(STDIN),true));'],input=json.dumps(enemy),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+                encoded=php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(enemy))
                 self.query('UPDATE accounts SET badguy=? WHERE acctid=?',[encoded,player])
                 # Exercise the real battle with a deterministic roll, not a probabilistic victory.
                 with self._seeded_module_actions('header-dragon') as seed:
@@ -5017,7 +5035,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 self.assertEqual('165',self.query('SELECT maxhitpoints FROM accounts WHERE acctid=?',[player])[0]['maxhitpoints'])
                 self.assertEqual('15',self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[player,'cedrikspotions','extrahps'])[0]['value'])
                 enemy={'creaturename':'Synthetic Green Dragon','creatureweapon':'Padded stick','creaturelevel':18,'creatureattack':1,'creaturedefense':1,'creaturehealth':1,'diddamage':0,'type':'dragon'}
-                encoded=subprocess.run([shutil.which('php'),'-r','echo serialize(json_decode(stream_get_contents(STDIN),true));'],input=json.dumps(enemy),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+                encoded=php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(enemy))
                 self.query('UPDATE accounts SET badguy=? WHERE acctid=?',[encoded,player])
                 # Exercise the real battle with a deterministic roll, not a probabilistic victory.
                 with self._seeded_module_actions('header-dragon') as seed:
@@ -5206,7 +5224,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 {k:{key:value for key,value in v.items() if key not in ['fields_calculated','tempstats_calculated']} for k,v in decoded.items()})
 
     def _normal_day_decode(self, value):
-        return json.loads(subprocess.check_output([shutil.which('php'),'-r','echo json_encode(unserialize(stream_get_contents(STDIN),["allowed_classes"=>false]));'],input=value,text=True))
+        return json.loads(php_run('echo json_encode(unserialize(stream_get_contents(STDIN),["allowed_classes"=>false]));',stdin=value))
 
     def test_normal_newday_stale_replay_transport_and_corruption(self):
         with self._normal_day_fixture() as f:
@@ -5265,10 +5283,10 @@ db_query('UPDATE accounts SET age=age+1,lastnewday=? WHERE acctid=?',true,[$argv
             # this fixture, then restore yesterday before the competing lock test.
             self.assertEqual(200,f['request'](data=form)[0]);day=f['state']()[0]['lastnewday'];f['prepare']();form=f['form']()
             self._security_allow(player,f['url'])
-            process=subprocess.Popen([shutil.which('php'),'-r',code,str(player),day],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            process=subprocess.Popen([shutil.which('php'),'-r',PHP_STRICT+code,str(player),day],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
             results=[];thread=None
             try:
-                self.assertEqual('LOCKED',process.stdout.readline().strip())
+                self.assertEqual('LOCKED',php_line(process,'The account lock holder').strip())
                 thread=threading.Thread(target=lambda: results.append(f['call'](f['url'],form)));thread.start()
                 waiting=False
                 for _ in range(100):
@@ -5343,9 +5361,7 @@ function resurrectiondailyfixture_dohook($hook,$args){
 require 'lib/datacache.php';require 'lib/settings.php';require 'lib/datetime.php';
 db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);
 echo json_encode(gmdate('Y-m-d',gametime()),JSON_THROW_ON_ERROR);"""
-        result = subprocess.run([shutil.which('php'), '-r', code], cwd=ROOT,
-                                capture_output=True, text=True, timeout=20, check=True)
-        return json.loads(result.stdout)
+        return json.loads(php_run(code, label='The game day', timeout=20))
 
     # A shard must finish inside one game day. The CI job timeout bounds a shard's run.
     GAME_CLOCK_MINIMUM_HEADROOM = 3600
@@ -5365,9 +5381,7 @@ if ($argv[1]==='pin') {
 }
 $now=gametime();
 echo json_encode(['day'=>gmdate('Y-m-d',$now),'headroom'=>intdiv(86400-$now%86400,$days),'length'=>intdiv(86400,$days)],JSON_THROW_ON_ERROR);"""
-        result = subprocess.run([shutil.which('php'), '-r', code, 'pin' if pin else 'read'], cwd=ROOT,
-                                capture_output=True, text=True, timeout=20, check=True)
-        return json.loads(result.stdout)
+        return json.loads(php_run(code, 'pin' if pin else 'read', label='The game clock', timeout=20))
 
     @classmethod
     def _pin_game_clock(cls):
@@ -5613,10 +5627,10 @@ function resurrectionramiusfixture_dohook($hook,$args){
             code="""require 'dbconnect.php';require 'lib/dbwrapper_pdo.php';db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);
 $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query('SELECT acctid FROM accounts WHERE acctid=? FOR UPDATE',true,[(int)$argv[1]]);echo "LOCKED\\n";flush();fgets(STDIN);
 db_query('UPDATE accounts SET deathpower=114 WHERE acctid=?',true,[(int)$argv[1]]);$db->commit();"""
-            self._security_allow(player,f['url']);process=subprocess.Popen([shutil.which('php'),'-r',code,str(player)],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            self._security_allow(player,f['url']);process=subprocess.Popen([shutil.which('php'),'-r',PHP_STRICT+code,str(player)],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
             results=[];thread=None
             try:
-                self.assertEqual('LOCKED',process.stdout.readline().strip());thread=threading.Thread(target=lambda:results.append(f['call'](f['url'],form)));thread.start()
+                self.assertEqual('LOCKED',php_line(process,'The account lock holder').strip());thread=threading.Thread(target=lambda:results.append(f['call'](f['url'],form)));thread.start()
                 waiting=False
                 for _ in range(100):
                     rows=self.query("SELECT INFO FROM information_schema.PROCESSLIST WHERE INFO LIKE '%accounts%FOR UPDATE%'")
@@ -5655,7 +5669,7 @@ db_query('UPDATE accounts SET deathpower=114 WHERE acctid=?',true,[(int)$argv[1]
                 # Clone only this disposable authenticated fixture session so PHP's
                 # session-file mutex cannot hide a missing database revalidation.
                 second=self._security_client(login=None,port=port);clone_id=os.urandom(16).hex()
-                session_path=Path(subprocess.check_output([shutil.which('php'),'-r','echo session_save_path();'],text=True))
+                session_path=Path(php_run('echo session_save_path();'))
                 original_id=next(c.value for c in f['call'].cookiejar if c.name=='PHPSESSID')
                 clone_path=session_path/('sess_'+clone_id)
                 shutil.copyfile(session_path/('sess_'+original_id),clone_path)
@@ -5667,10 +5681,10 @@ db_query('UPDATE accounts SET deathpower=114 WHERE acctid=?',true,[(int)$argv[1]
                 before=f['state']();self._security_allow(f['player'],f['url'])
                 code="""require 'dbconnect.php';require 'lib/dbwrapper_pdo.php';db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);
 $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query('SELECT acctid FROM accounts WHERE acctid=? FOR UPDATE',true,[(int)$argv[1]]);echo "LOCKED\\n";flush();fgets(STDIN);$db->commit();"""
-                process=subprocess.Popen([shutil.which('php'),'-r',code,str(f['player'])],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+                process=subprocess.Popen([shutil.which('php'),'-r',PHP_STRICT+code,str(f['player'])],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
                 results=[];threads=[]
                 try:
-                    self.assertEqual('LOCKED',process.stdout.readline().strip())
+                    self.assertEqual('LOCKED',php_line(process,'The account lock holder').strip())
                     for client,form in [(f['call'],first_form),(second,second_form)]:
                         thread=threading.Thread(target=lambda client=client,form=form:results.append(client(f['url'],form)));threads.append(thread);thread.start()
                     waiting=False
@@ -5803,7 +5817,7 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query('SELECT ac
         with self._mail_fixture() as f:
             c=f['client'];send='mail.php?op=send';actor=f['actor'];target=f['targets'][0]
             self.assertEqual(409,c('mail.php?op=write',{'to':'MailAlpha','from':'Ramius'})[0])
-            gm=int(subprocess.check_output([shutil.which('php'),'-r',"require 'lib/constants.php';echo SU_IS_GAMEMASTER;"],cwd=ROOT,text=True))
+            gm=int(php_run("require 'lib/constants.php';echo SU_IS_GAMEMASTER;"))
             self.query('UPDATE accounts SET superuser=? WHERE acctid=?',[gm,actor])
             for label in ['System','`^System','0','1','99999999999999999999','1notSystem']:
                 self.assertEqual(409,c('mail.php?op=write',{'to':'MailAlpha','from':label})[0])
@@ -5836,7 +5850,7 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query('SELECT ac
             c=f['client'];send='mail.php?op=send';target=f['targets'][0];actor=f['actor']
             self.query('INSERT INTO mail(msgfrom,msgto,subject,body,sent) VALUES (?,?,?,?,NOW())',[str(target),actor,'Source','Unchanged original'])
             source=int(self.query('SELECT MAX(messageid) AS id FROM mail')[0]['id'])
-            gm=int(subprocess.check_output([shutil.which('php'),'-r',"require 'lib/constants.php';echo SU_IS_GAMEMASTER;"],cwd=ROOT,text=True))
+            gm=int(php_run("require 'lib/constants.php';echo SU_IS_GAMEMASTER;"))
             try:
                 for mode in ['normal','reply','gm']:
                     self.query('UPDATE accounts SET superuser=? WHERE acctid=?',[gm if mode=='gm' else 0,actor])
@@ -5867,10 +5881,10 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query('SELECT ac
                 second_form=self._security_fields(body,'mail.php?op=send')|{'to':'MailAlpha','subject':'Concurrent second','body':'Body'}
                 code="""require 'dbconnect.php';require 'lib/dbwrapper_pdo.php';db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);
 $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query('SELECT acctid FROM accounts WHERE acctid=? FOR UPDATE',true,[(int)$argv[1]]);echo "LOCKED\n";flush();fgets(STDIN);$db->commit();"""
-                barrier=subprocess.Popen([shutil.which('php'),'-r',code,str(target)],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+                barrier=subprocess.Popen([shutil.which('php'),'-r',PHP_STRICT+code,str(target)],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
                 results=[];threads=[]
                 try:
-                    self.assertEqual('LOCKED',barrier.stdout.readline().strip())
+                    self.assertEqual('LOCKED',php_line(barrier,'The account lock barrier').strip())
                     for client,form in [(f['client'],first_form),(second,second_form)]:
                         thread=threading.Thread(target=lambda client=client,form=form:results.append(client('mail.php?op=send',form)));threads.append(thread);thread.start()
                     waiting=False
@@ -5893,7 +5907,7 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query('SELECT ac
     def test_player_mail_notifications_commit_failure_preferences_and_display(self):
         with self._mail_fixture() as f:
             c=f['client'];target=f['targets'][0];send='mail.php?op=send'
-            def captures():return [json.loads(x) for x in self.mail_capture.read_text().splitlines()] if self.mail_capture.exists() else []
+            def captures():return self._mail_captures()
             def prefs(email,system,emailaddress='recipient@example.invalid'):
                 encoded='a:3:{s:11:"emailonmail";b:'+str(int(email))+';s:10:"systemmail";b:'+str(int(system))+';s:10:"dirtyemail";b:1;}'
                 self.query('UPDATE accounts SET prefs=?,emailaddress=? WHERE acctid=?',[encoded,emailaddress,target])
@@ -5933,15 +5947,15 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query('SELECT ac
         import threading
         with self._mail_fixture() as f:
             actor=f['actor'];c=f['client']
-            gm=int(subprocess.check_output([shutil.which('php'),'-r',"require 'lib/constants.php';echo SU_IS_GAMEMASTER;"],cwd=ROOT,text=True))
+            gm=int(php_run("require 'lib/constants.php';echo SU_IS_GAMEMASTER;"))
             self.query('UPDATE accounts SET superuser=? WHERE acctid=?',[gm,actor])
             form,_=f['form']('mail.php?op=write',{'to':'MailAlpha','from':'Ramius'})
             code="""require 'dbconnect.php';require 'lib/dbwrapper_pdo.php';db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);
 $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query('SELECT acctid FROM accounts WHERE acctid=? FOR UPDATE',true,[(int)$argv[1]]);echo "LOCKED\n";flush();fgets(STDIN);db_query('UPDATE accounts SET superuser=0 WHERE acctid=?',true,[(int)$argv[1]]);$db->commit();"""
-            barrier=subprocess.Popen([shutil.which('php'),'-r',code,str(actor)],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            barrier=subprocess.Popen([shutil.which('php'),'-r',PHP_STRICT+code,str(actor)],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
             results=[];thread=threading.Thread(target=lambda:results.append(c('mail.php?op=send',form)))
             try:
-                self.assertEqual('LOCKED',barrier.stdout.readline().strip());thread.start();waiting=False
+                self.assertEqual('LOCKED',php_line(barrier,'The account lock barrier').strip());thread.start();waiting=False
                 for _ in range(100):
                     rows=self.query("SELECT INFO FROM information_schema.PROCESSLIST WHERE INFO LIKE '%accounts%FOR UPDATE%'")
                     if any('WHERE acctid=' in (r['INFO'] or '') and 'SELECT INFO' not in (r['INFO'] or '') for r in rows):waiting=True;break
@@ -5959,7 +5973,7 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query('SELECT ac
     def test_player_mail_system_helper_notifications_and_missing_recipients(self):
         with self._mail_fixture() as f:
             target=f['targets'][0]
-            def captures():return [json.loads(x) for x in self.mail_capture.read_text().splitlines()] if self.mail_capture.exists() else []
+            def captures():return self._mail_captures()
             code="""require 'dbconnect.php';require 'lib/dbwrapper_pdo.php';db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);
 require 'lib/constants.php';require 'lib/datacache.php';require 'lib/settings.php';require 'lib/output.php';require 'lib/translator.php';require 'lib/systemmail.php';
 $session=['user'=>['acctid'=>1,'superuser'=>0,'prefs'=>[]]];$output='';$translation_is_enabled=false;translator_setup();
@@ -6911,9 +6925,9 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
 $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query($argv[1],true,[(int)$argv[2]]);echo "HELD\\n";flush();fgets(STDIN);$db->commit();"""
             for key,change in [('pony','UPDATE mounts SET mountactive=0 WHERE mountid=?'),('doomed','DELETE FROM mounts WHERE mountid=?')]:
                 fields=form(f"stables.php?op=buymount&id={ids[key]}",buy(key));results=[];thread=None
-                process=subprocess.Popen([shutil.which('php'),'-r',holder,change,str(ids[key])],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+                process=subprocess.Popen([shutil.which('php'),'-r',PHP_STRICT+holder,change,str(ids[key])],cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
                 try:
-                    self.assertEqual('HELD',process.stdout.readline().strip())
+                    self.assertEqual('HELD',php_line(process,'The mount row holder').strip())
                     self._security_allow(player,buy(key));q('UPDATE accounts SET lastnewday=? WHERE acctid=?',[self._current_game_day(),player])
                     thread=threading.Thread(target=lambda key=key,fields=fields:results.append(client(buy(key),fields)));thread.start()
                     for _ in range(150):
@@ -8013,7 +8027,7 @@ function MODULE_dohook($hook,$args) {
         client=self._security_client()
         state=lambda:q('SELECT allowednavs,restorepage,badguy FROM accounts WHERE acctid=?',[player])
         def encode(value):
-            return subprocess.run([shutil.which('php'),'-r','echo serialize(json_decode(stream_get_contents(STDIN),true));'],input=json.dumps(value),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+            return php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(value))
         try:
             q("UPDATE accounts SET lastnewday=?,alive=1,hitpoints=500,maxhitpoints=1000,turns=10,badguy='',specialinc='',companions='a:0:{}',bufflist='a:0:{}' WHERE acctid=?",
               [self._current_game_day(),player])
@@ -8087,7 +8101,7 @@ function MODULE_dohook($hook,$args) {
         # Stored values that fail their schemas lock a player out; the repair page shows only those and repairs each alone.
         with self._user_editor_fixture() as f:
             q,target,player,request,login,row=(f[k] for k in ['q','target','player','request','login','row'])
-            encode=lambda value:subprocess.run([shutil.which('php'),'-r','echo serialize(json_decode(stream_get_contents(STDIN),true));'],input=json.dumps(value),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+            encode=lambda value:php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(value))
             page=lambda who=target:f'user.php?op=repair&userid={who}'
             repair=lambda field,who=target:f'user.php?op=repair&userid={who}&field={field}'
             offered=lambda body:sorted(set(re.findall(r'op=repair&userid=\d+&field=([a-z]+)',html.unescape(body))))
@@ -8615,7 +8629,7 @@ function MODULE_dohook($hook,$args) {
 
     def test_creature_and_master_editor_authority_http(self):
         saved={table:self.query(f'SELECT * FROM {table}') for table in ['creatures','masters']}
-        stats=lambda level:json.loads(subprocess.run([shutil.which('php'),'-r',f"require 'lib/creatures.php'; echo json_encode(creature_stats({level}));"],text=True,capture_output=True,cwd=ROOT,check=True).stdout)
+        stats=lambda level:json.loads(php_run(f"require 'lib/creatures.php'; echo json_encode(creature_stats({level}));"))
         text=lambda body:re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>','',body)))
         try:
             with self._content_editor_fixture() as f:
@@ -8775,7 +8789,7 @@ function MODULE_dohook($hook,$args) {
             server.terminate();server.wait(timeout=20);prepend.close();cache.cleanup()
 
     def test_mount_and_companion_editor_authority_http(self):
-        q=self.query;php=lambda code,value:subprocess.run([shutil.which('php'),'-r',code],input=json.dumps(value),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+        q=self.query;php=lambda code,value:php_run(code,stdin=json.dumps(value))
         ser=lambda value:php('echo serialize(json_decode(stream_get_contents(STDIN),true));',value)
         unser=lambda value:json.loads(php("require 'vendor/autoload.php'; echo json_encode(\\Resurrection\\Security\\ScalarState::read(json_decode(stream_get_contents(STDIN))));",value))
         text=lambda body:re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>','',body)))
@@ -9151,8 +9165,8 @@ function MODULE_dohook($hook,$args) {
         # A defeat news row stores its taunt as a sub-format. One stored before the taunt editor refused a stray %, or with
         # a % PHP 5 skipped, made news.php and bio.php fatal on PHP 8; they now get PHP 5's sprintf result.
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']);created=[]
-        serialize=lambda value:subprocess.run([shutil.which('php'),'-r','echo serialize(json_decode(stream_get_contents(STDIN),true));'],input=json.dumps(value),text=True,capture_output=True,cwd=ROOT,check=True).stdout
-        today=subprocess.run([shutil.which('php'),'-r',"echo date('Y-m-d');"],text=True,capture_output=True,check=True).stdout
+        serialize=lambda value:php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(value))
+        today=php_run("echo date('Y-m-d');")
         try:
             # Written when bio.php failed for a character without a mount (closed in content editors part 3); the mount stays.
             target=int(self._security_target('NewsTarget'));created.append(target)
@@ -9178,15 +9192,14 @@ function MODULE_dohook($hook,$args) {
 
     def _php_serialize(self, value):
         # JSON objects become PHP maps; LF only, so a stored length is never folded.
-        return subprocess.run([shutil.which('php'),'-r','echo serialize(json_decode(stream_get_contents(STDIN),true));'],
-            input=json.dumps(value),text=True,capture_output=True,cwd=ROOT,check=True).stdout
+        return php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(value))
 
     def test_news_and_bio_skip_malformed_arguments_http(self):
         # news.arguments is a list of scalars or one-level taunt envelopes. A stored row that fails is skipped on both pages
         # (a comment moderator keeps its Del link on news.php); the rows around it, and a 1.1.2 stray-% taunt, still render.
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']);created=[]
         original=q('SELECT superuser FROM accounts WHERE acctid=?',[player])[0]['superuser'];serialize=self._php_serialize
-        today=subprocess.run([shutil.which('php'),'-r',"echo date('Y-m-d');"],text=True,capture_output=True,check=True).stdout
+        today=php_run("echo date('Y-m-d');")
         try:
             target=int(self._security_target('NewsArgumentTarget'));created.append(target)
             q('UPDATE accounts SET hashorse=(SELECT MIN(mountid) FROM mounts) WHERE acctid=?',[target])
@@ -9439,7 +9452,7 @@ function MODULE_dohook($hook,$args) {
         # delete returns only to the news page. The keepalive stays a GET: it writes only the admin's own laston.
         with self._admin_tool_session() as s:
             q,login,request,csrf,navs=(s[k] for k in ['q','login','request','csrf','navs'])
-            today=subprocess.run([shutil.which('php'),'-r',"echo date('Y-m-d');"],text=True,capture_output=True,check=True).stdout
+            today=php_run("echo date('Y-m-d');")
             def add(text):
                 q("INSERT INTO news (newstext,newsdate,accountid,arguments,tlschema) VALUES (?,?,0,'','news')",[text,today])
                 return int(q('SELECT MAX(newsid) AS n FROM news')[0]['n'])
@@ -9693,7 +9706,7 @@ function MODULE_dohook($hook,$args) {
         # notice says so and is still sent, as the petition notice does.
         with self._mail_fixture() as f:
             q=self.query;target=f['targets'][0];saved=q("SELECT value FROM settings WHERE setting='serverurl'")
-            captures=lambda:[json.loads(x) for x in self.mail_capture.read_text().splitlines()] if self.mail_capture.exists() else []
+            captures=lambda:self._mail_captures()
             code="""require 'dbconnect.php';require 'lib/dbwrapper_pdo.php';db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);
 require 'lib/constants.php';require 'lib/datacache.php';require 'lib/settings.php';require 'lib/output.php';require 'lib/translator.php';require 'lib/systemmail.php';
 $session=['user'=>['acctid'=>1,'superuser'=>0,'prefs'=>[]]];$output='';$translation_is_enabled=false;translator_setup();
@@ -10108,7 +10121,7 @@ function MODULE_dohook($hook,$args) {
                 d['setting']('fixture_delete_veto',veto);block(fail);before=len(logs())
                 # One run: a vetoed and a failed account are kept whole and counted; the rest are deleted; the run is
                 # not recorded, so it is retried. Warning email: sentnotice only where the transport accepted it.
-                result=run();self.assertEqual(0,result.returncode,result.stderr);self.assertEqual('complete',json.loads(result.stdout)['maintenance'])
+                result=run();self.assertEqual(0,result.returncode,result.stderr);self.assertEqual('complete',php_json(result,'cron.php',stderr=False)['maintenance'])
                 for who in [old,new,trash]: self.assertEqual(gone,traces(who),who)
                 for who in [*kept.values(),veto,fail]: self.assertEqual(whole,traces(who),who)
                 self.assertEqual(3,count());self.assertEqual('2000-01-01 00:00:00',expiry())
@@ -10410,7 +10423,7 @@ function MODULE_dohook($hook,$args) {
                 before=len(expiry())
                 q('DELETE FROM settings WHERE setting=? OR setting LIKE ?',['maintenance_day','mh:%'])
                 result=subprocess.run([shutil.which('php'),'-d','sendmail_path=/bin/false','cron.php'],cwd=ROOT,capture_output=True,text=True,timeout=120)
-                self.assertEqual(0,result.returncode,result.stderr); self.assertEqual('complete',json.loads(result.stdout)['maintenance'])
+                self.assertEqual(0,result.returncode,result.stderr); self.assertEqual('complete',php_json(result,'cron.php',stderr=False)['maintenance'])
                 self.assertEqual(d['treated'],d['records']())
                 self.assertEqual(before+1,len(expiry()),expiry())
         finally:
@@ -10446,7 +10459,7 @@ function MODULE_dohook($hook,$args) {
             before=len(logs())
             q('DELETE FROM settings WHERE setting=? OR setting LIKE ?',['maintenance_day','mh:%'])
             result=subprocess.run([shutil.which('php'),'-d','sendmail_path=/bin/false','cron.php'],cwd=ROOT,capture_output=True,text=True,timeout=120)
-            self.assertEqual(0,result.returncode,result.stderr); self.assertEqual('complete',json.loads(result.stdout)['maintenance'])
+            self.assertEqual(0,result.returncode,result.stderr); self.assertEqual('complete',php_json(result,'cron.php',stderr=False)['maintenance'])
             like=marker+' %'
             self.assertEqual([f'{marker} new'],[r['uri'] for r in q('SELECT uri FROM referers WHERE uri LIKE ?',[like])])
             self.assertEqual([f'{marker} new'],[r['newstext'] for r in q('SELECT newstext FROM news WHERE newstext LIKE ?',[like])])
@@ -10695,7 +10708,7 @@ function MODULE_run() {
             q(f'CREATE TABLE {hold} (id INT PRIMARY KEY) ENGINE=InnoDB');q(f'INSERT INTO {hold} VALUES (1)')
             q('CREATE VIEW fixture_optimize_view AS SELECT id FROM '+hold);q('CREATE TABLE `fixture-optimize-name` (id INT) ENGINE=InnoDB')
             tables=len(q('SHOW TABLES'));setting('lastdboptimize','2000-01-01 00:00:00');before=len(logs())
-            result=run();self.assertEqual(0,result.returncode,result.stderr);self.assertEqual('complete',json.loads(result.stdout)['maintenance'])
+            result=run();self.assertEqual(0,result.returncode,result.stderr);self.assertEqual('complete',php_json(result,'cron.php',stderr=False)['maintenance'])
             entries=logs()[before:];self.assertEqual(1,len(entries),entries);entry=entries[0]
             self.assertTrue(entry.startswith(f'Optimized tables: {tables-2} of {tables} completed in '),entry)
             self.assertIn(innodb,entry);self.assertRegex(entry,r'": [^\n]*\baccounts\b')
@@ -10719,11 +10732,11 @@ function MODULE_run() {
             self.assertEqual(before+2,len(logs()));self.assertEqual('2000-01-01 00:00:00',marker())
             # A second scheduler while the first is optimizing is refused: an open transaction on the first table holds
             # the first run inside OPTIMIZE TABLE until it is released; the tables are optimized and logged once.
-            holder=subprocess.Popen([shutil.which('php'),'-r',"require 'dbconnect.php';require 'lib/dbwrapper_pdo.php';db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);$GLOBALS['dbinfo']['connection']->beginTransaction();db_query('SELECT * FROM "+hold+"');echo \"held\\n\";stream_get_contents(STDIN);$GLOBALS['dbinfo']['connection']->rollBack();"],
+            holder=subprocess.Popen([shutil.which('php'),'-r',PHP_STRICT+"require 'dbconnect.php';require 'lib/dbwrapper_pdo.php';db_connect($DB_HOST,$DB_USER,$DB_PASS);db_select_db($DB_NAME);$GLOBALS['dbinfo']['connection']->beginTransaction();db_query('SELECT * FROM "+hold+"');echo \"held\\n\";stream_get_contents(STDIN);$GLOBALS['dbinfo']['connection']->rollBack();"],
                 cwd=ROOT,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
             first=None
             try:
-                self.assertEqual('held',holder.stdout.readline().strip())
+                self.assertEqual('held',php_line(holder,'The table holder').strip())
                 first=subprocess.Popen(cron(),cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
                 for _ in range(600):
                     if first.poll() is not None or q("SELECT ID FROM information_schema.PROCESSLIST WHERE INFO LIKE ? AND STATE LIKE '%metadata lock%'",[f'OPTIMIZE TABLE `{hold}`%']): break
@@ -12586,7 +12599,7 @@ function MODULE_run() {
         The MoTD popup's talk is counted with the rest and refused in the popup's own frame. A game master's /game post
         (the game's own comment, author 0) and a moderator (SU_EDIT_COMMENTS) are not limited."""
         said=lambda body: re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>','',body)))
-        gm=int(subprocess.check_output([shutil.which('php'),'-r',"require 'lib/constants.php';echo SU_IS_GAMEMASTER;"],cwd=ROOT,text=True))
+        gm=int(php_run("require 'lib/constants.php';echo SU_IS_GAMEMASTER;"))
         window=self.query("SELECT value FROM settings WHERE setting='comment_post_window'")
         self.assertEqual([{'value':'60'}],window,'the installed default')
         with self._yard_fixture('CommentLimit') as f:
@@ -13627,9 +13640,7 @@ function MODULE_run() {
         # FreshInstallTest proves the default install activates exactly resurrection_recommended_modules(); this plays
         # that module state as a brand-new player: create, log in, first New Day onboarding, village, forest.
         code = "require 'lib/installer/bundled_modules.php'; echo json_encode([resurrection_bundled_modules(), resurrection_recommended_modules()]);"
-        result = subprocess.run([shutil.which('php'), '-r', code], cwd=ROOT, capture_output=True, text=True, timeout=20)
-        self.assertEqual(0, result.returncode, result.stderr)
-        bundled, recommended = json.loads(result.stdout)
+        bundled, recommended = json.loads(php_run(code, label='The bundled modules', timeout=20))
         self.assertEqual(['game_fivesix'], [module for module in bundled if module not in recommended])
         saved = self.query('SELECT modulename,active FROM modules')
         login, password = 'FreshPlayer', 'Synthetic fresh player password'

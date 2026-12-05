@@ -23,7 +23,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from php_runtime import supported_php  # noqa: E402
+from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import Client, text  # noqa: E402
@@ -113,10 +113,8 @@ class SignInThrottleHttpTests(unittest.TestCase):
 
     @classmethod
     def php_eval(cls, code):
-        result = subprocess.run([cls.php, '-r', code], capture_output=True, text=True, timeout=60)
-        if result.returncode != 0:
-            raise AssertionError(result.stderr)
-        return result.stdout
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], capture_output=True, text=True, timeout=60)
+        return php_output(result, 'php_eval')
 
     @classmethod
     def query(cls, sql, parameters=()):
@@ -124,11 +122,9 @@ class SignInThrottleHttpTests(unittest.TestCase):
                 " db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME);"
                 " $input=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);"
                 " $rows=db_query($input[0],true,$input[1]); echo json_encode(is_array($rows)?$rows:[],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);")
-        result = subprocess.run([cls.php, '-r', code], input=json.dumps([sql, list(parameters)]), capture_output=True, text=True,
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], input=json.dumps([sql, list(parameters)]), capture_output=True, text=True,
                                 timeout=60, env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(cls.config)))
-        if result.returncode != 0:
-            raise AssertionError('Fixture query failed: ' + result.stderr[-1000:] + result.stdout[-1000:])
-        return json.loads(result.stdout)
+        return php_json(result, 'Fixture query')
 
     def setting(self, name, value):
         self.query('INSERT INTO settings (setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=?', [name, value, value])

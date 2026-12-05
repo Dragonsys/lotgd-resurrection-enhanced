@@ -497,7 +497,14 @@ final class MailSmtpTest extends TestCase
      */
     private function peer(float $delay = 0.0, int $rcpt = 250, bool $drip = false): array
     {
+        // Any PHP message the peer does not silence with @ ends it with an error on stderr that names it, so the port line
+        // and the JSON on stdout are only the peer's (maintenance task 22f; with -n, PHP's own default prints a message
+        // on stdout, where the port would be read as 0).
         $code = <<<'PHP'
+            set_error_handler(static function (int $s, string $m, string $f, int $l): bool {
+                if ((error_reporting() & $s) === 0) return false;
+                throw new ErrorException($m, 0, $s, $f, $l);
+            });
             [$delay, $rcpt, $drip] = json_decode($argv[1], true);
             $server = stream_socket_server('tcp://127.0.0.1:0');
             echo substr((string)strrchr((string)stream_socket_get_name($server, false), ':'), 1), "\n";
@@ -524,7 +531,7 @@ final class MailSmtpTest extends TestCase
             }
             echo json_encode($seen);
             PHP;
-        $process = proc_open([PHP_BINARY, '-n', '-r', $code, json_encode([$delay, $rcpt, $drip])], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $process = proc_open([PHP_BINARY, '-n', '-d', 'display_errors=stderr', '-r', $code, json_encode([$delay, $rcpt, $drip])], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         self::assertIsResource($process);
         $this->peers[] = [$process, $pipes];
         $port = (int)fgets($pipes[1]);

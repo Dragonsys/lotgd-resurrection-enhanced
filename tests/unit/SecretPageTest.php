@@ -11,16 +11,21 @@ use PHPUnit\Framework\TestCase;
  */
 final class SecretPageTest extends TestCase
 {
-    /** Runs PHP code after loading lib/pageparts.php's helpers; returns its standard output. */
+    /**
+     * Runs PHP code after loading lib/pageparts.php's helpers; returns its standard output. Any PHP message ends the child
+     * with an error that names it, as the game's own handler does, and fails here with both streams shown (maintenance
+     * task 22f).
+     */
     private static function page(string $code): string
     {
-        $script = "define('RESURRECTION_ENTRY', true); chdir(" . var_export(dirname(__DIR__, 2), true) . ");"
+        $script = "set_error_handler(static function (int \$s, string \$m, string \$f, int \$l): never { throw new ErrorException(\$m, 0, \$s, \$f, \$l); });"
+            . " define('RESURRECTION_ENTRY', true); chdir(" . var_export(dirname(__DIR__, 2), true) . ");"
             . " require 'lib/names.php'; ob_start(); foreach (['constants','datacache','settings','modules','output','sanitize','translator','pageparts'] as \$l) require_once 'lib/'.\$l.'.php'; ob_end_clean();"
             . " \$GLOBALS['output'] = ''; " . $code;
         $process = proc_open([PHP_BINARY, '-r', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         $out = (string)stream_get_contents($pipes[1]); fclose($pipes[1]);
         $err = (string)stream_get_contents($pipes[2]); fclose($pipes[2]);
-        self::assertSame(0, proc_close($process), $err . $out);
+        self::assertSame([0, ''], [proc_close($process), $err], $err . $out);
         return $out;
     }
 

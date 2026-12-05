@@ -18,7 +18,7 @@ The third test build of `1.1.0`: the sender's name in mail; every action that ca
 player's, asks first on a page from the server; the account editor in plain words; the About and License pages and the
 documents; the "Debug output" staff flag no longer stops pages, and its lines show their colors, not their codes; a
 developer's event triggers start their events again, each row beside its button. Its version was set on 2026-12-04,
-and it is cut at maintenance task 22e's commit. Notes:
+and it is cut at maintenance task 22f's commit. Notes:
 [docs/RELEASE-NOTES-1.1.0-rc.3.md](docs/RELEASE-NOTES-1.1.0-rc.3.md).
 
 ## 1.1.0-rc.2 (2026-12-04)

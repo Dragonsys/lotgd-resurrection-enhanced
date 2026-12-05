@@ -309,11 +309,12 @@ function descriptor_unquote(string $quoted): string {
  * describes ($wanted), each read as the server writes it (maintenance task 22e). A key is compared by its SQL, as
  * before. A column is the same when its type, its nullability, its default and its extra are:
  *
- * - The type without case, spaces or a display width either side leaves out: MySQL 8.4 reports no display width for an
- *   integer (int(11) is int) but tinyint(1)'s, MariaDB reports one for every integer, int for int(11). `integer` is int
- *   and `bool` or `boolean` is tinyint(1), as the server writes them. An enum's or a set's values without case: the
- *   game writes them in lower case (descriptor_sanitize_type(), 1.1.2's), so a table made another way with capitals
- *   is not changed for their case alone, nor the values stored in it.
+ * - The type without the case of its words, spaces or a display width either side leaves out: MySQL 8.4 reports no
+ *   display width for an integer (int(11) is int) but tinyint(1)'s, MariaDB reports one for every integer, int for
+ *   int(11). `integer` is int and `bool` or `boolean` is tinyint(1), as the server writes them. An enum's or a set's
+ *   values with their case (maintenance task 22f): the game writes them as the descriptor does, so a table it made in
+ *   lower case before then, as 1.1.2 did, is changed once to the descriptor's values, and the server reads each stored
+ *   value as the member it matches, without case ('mage' becomes 'Mage').
  * - A NOT NULL column is one the descriptor does not mark null.
  * - A default is there on both sides or on neither, the same value: a number's as a number (a decimal(10,2)'s 0 is
  *   reported 0.00), an enum's or a set's without case (the server stores the value it matches), any other exactly.
@@ -333,7 +334,9 @@ function descriptor_matches(array $reported, array $wanted): bool {
 	$integer = '/\A(tinyint|smallint|mediumint|int|bigint)(?:\(([0-9]+)\))?(.*)\z/s';
 	if (preg_match($integer, $reportedType, $r) && preg_match($integer, $wantedType, $w)) {
 		if ($r[1] !== $w[1] || $r[3] !== $w[3] || ($r[2] !== '' && $w[2] !== '' && (int)$r[2] !== (int)$w[2])) return false;
-	} elseif (mb_strtolower($reportedType) !== mb_strtolower($wantedType)) {
+	} elseif ($reportedType !== $wantedType) {
+		// Each word in lower case already, and an enum's or a set's values compared with their case (maintenance task
+		// 22f): the server keeps them as written, and so does the game since then.
 		return false;
 	}
 	if (!empty($reported['null']) !== !empty($wanted['null'])) return false;
@@ -351,6 +354,16 @@ function descriptor_matches(array $reported, array $wanted): bool {
 		}
 	}
 	return descriptor_extra_words((string)($reported['extra'] ?? '')) === descriptor_extra_words((string)($wanted['extra'] ?? ''));
+}
+
+/** A type with its words in lower case and its quoted values, an enum's or a set's, as written (maintenance task 22f). */
+function descriptor_lower_outside_quotes(string $type): string {
+	$parts = preg_split("/('(?:[^'\\\\]|\\\\.|'')*')/s", $type, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$type];
+	$lowered = '';
+	foreach ($parts as $index => $part) {
+		$lowered .= $index % 2 === 1 ? $part : strtolower($part);
+	}
+	return $lowered;
 }
 
 /**
@@ -395,7 +408,10 @@ function descriptor_number(string $number): string {
 }
 
 function descriptor_sanitize_type($type){
-	$type = strtolower($type);
+	// Lower case outside quotes only (maintenance task 22f): 1.1.2 lowered the whole type, so an enum's or a set's
+	// values were written in lower case, enum('Warrior','Mage') made as enum('warrior','mage'), and a stored "Mage"
+	// read back as "mage".
+	$type = descriptor_lower_outside_quotes((string)$type);
 	$changes = array(
 		"primary index"=>"primary key",
 		"primary"=>"primary key",

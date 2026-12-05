@@ -122,30 +122,44 @@ def database():
             'DB_USEDATACACHE': 0, 'DB_DATACACHEPATH': ''}
 
 
-def run(command, cwd, what, environment=None):
+# The first statement of the PHP this check runs with `php -r` (maintenance task 22f): any PHP message stops it with an
+# ErrorException that names it, as the game's own error handler does. On CI's PHP (display_errors=1) a message would
+# otherwise be printed before the JSON the check reads.
+PHP_STRICT = ('set_error_handler(static function (int $severity, string $message, string $file, int $line): never {'
+              ' throw new ErrorException($message, 0, $severity, $file, $line); }); ')
+
+
+def run(command, cwd, what, environment=None, json_output=False):
+    """The command's stdout, or with json_output its JSON; a failure, or anything but JSON, stops the check with both
+    of its streams."""
     result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=600,
                             env={**os.environ, **(environment or {})})
     if result.returncode != 0:
         raise SystemExit(f'Release upgrade check failed: {what} exited {result.returncode}.\n{result.stdout}{result.stderr}')
-    return result.stdout
+    if not json_output:
+        return result.stdout
+    try:
+        return json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise SystemExit(f'Release upgrade check failed: {what} printed no JSON ({error}).\n{result.stdout}{result.stderr}') from None
 
 
 def tables(config):
-    code = ("require 'lib/dbwrapper_pdo.php'; require $argv[1]; db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME);"
+    code = (PHP_STRICT + "require 'lib/dbwrapper_pdo.php'; require $argv[1]; db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME);"
             " echo json_encode(array_map(static fn ($r) => array_values($r)[0], db_query('SHOW TABLES')));")
-    return json.loads(run([php(), '-r', code, str(config)], ROOT, 'listing the tables'))
+    return run([php(), '-r', code, str(config)], ROOT, 'listing the tables', json_output=True)
 
 
 def clear(config):
     """Drop every table of the disposable resurrection_test database (database() refused any other)."""
-    code = ("require 'lib/dbwrapper_pdo.php'; require $argv[1]; if ($DB_NAME !== 'resurrection_test') exit(2);"
+    code = (PHP_STRICT + "require 'lib/dbwrapper_pdo.php'; require $argv[1]; if ($DB_NAME !== 'resurrection_test') exit(2);"
             " db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME); db_query('SET FOREIGN_KEY_CHECKS=0');"
             " foreach (db_query('SHOW TABLES') as $r) db_query('DROP TABLE ' . db_identifier(array_values($r)[0]));")
     run([php(), '-r', code, str(config)], ROOT, 'clearing the test database')
 
 
 def snapshot(config):
-    return json.loads(run([php(), 'tests/support/database_snapshot.php', '--normalized', str(config)], ROOT, 'the snapshot'))
+    return run([php(), 'tests/support/database_snapshot.php', '--normalized', str(config)], ROOT, 'the snapshot', json_output=True)
 
 
 def differences(upgraded, fresh):

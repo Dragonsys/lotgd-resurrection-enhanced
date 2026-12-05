@@ -23,7 +23,7 @@ SETUP = LOCAL / 'setup.sh'
 WRAPPER = ROOT / 'scripts' / 'local-play.py'
 UPDATE_CHECK_OFF = LOCAL / 'update-check-off.php'
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from php_runtime import supported_php  # noqa: E402
+from php_runtime import supported_php, PHP_STRICT, php_json  # noqa: E402
 
 
 def load_wrapper():
@@ -234,9 +234,9 @@ class LocalPlayTests(unittest.TestCase):
                  "if(getenv('V')!==''){$p->prepare(\"INSERT INTO settings (setting,value) VALUES ('update_check',?) ON DUPLICATE KEY UPDATE value=?\")->execute([getenv('V'),getenv('V')]);}"
                  "echo json_encode($p->query(\"SELECT value FROM settings WHERE setting='update_check'\")->fetchAll(PDO::FETCH_COLUMN));")
         def setting(value=''):
-            result = subprocess.run([php, '-r', query], capture_output=True, text=True, check=True, timeout=60,
+            result = subprocess.run([php, '-r', PHP_STRICT + query], capture_output=True, text=True, timeout=60,
                                     env=dict(os.environ, H=host, U=user, P=password, V=value))
-            return json.loads(result.stdout)
+            return php_json(result, 'The update_check setting')
         found = setting()
         try:
             self.assertEqual(['1'], setting('1'))

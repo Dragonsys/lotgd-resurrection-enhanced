@@ -42,7 +42,7 @@ import urllib.parse
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from php_runtime import supported_php  # noqa: E402
+from php_runtime import supported_php, PHP_STRICT, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ADMIN as FIXTURE_ADMIN, ERROR, text  # noqa: E402
@@ -354,10 +354,8 @@ class StaffShellHttpTests(unittest.TestCase):
 
     @classmethod
     def php_eval(cls, code):
-        result = subprocess.run([cls.php, '-r', code], capture_output=True, text=True, timeout=60, env=dict(os.environ, ROOT=str(ROOT)))
-        if result.returncode != 0:
-            raise AssertionError(result.stderr)
-        return result.stdout
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], capture_output=True, text=True, timeout=60, env=dict(os.environ, ROOT=str(ROOT)))
+        return php_output(result, 'php_eval')
 
     @classmethod
     def query(cls, sql, parameters=()):
@@ -785,9 +783,19 @@ class StaffShellHttpTests(unittest.TestCase):
 
 # The class's database connection: one PHP process that runs each JSON line [sql, parameters] it is sent and answers with
 # the rows as one JSON line ({"error": ...} on a failure), on the game's own database layer and configuration file.
+# One line of JSON in, one line of JSON out: the rows, or {"error": message}. Any PHP message is an error that names it
+# (maintenance task 22f: on CI's PHP, display_errors=1, a message would otherwise be printed before the answer's line).
 DB_LOOP = r"""
-chdir(getenv('ROOT')); define('RESURRECTION_ENTRY', true); require 'lib/dbwrapper_pdo.php'; require getenv('CONFIG');
-db_connect($DB_HOST, $DB_USER, $DB_PASS); db_select_db($DB_NAME);
+set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
+    throw new ErrorException($message, 0, $severity, $file, $line);
+});
+try {
+    chdir(getenv('ROOT')); define('RESURRECTION_ENTRY', true); require 'lib/dbwrapper_pdo.php'; require getenv('CONFIG');
+    db_connect($DB_HOST, $DB_USER, $DB_PASS); db_select_db($DB_NAME);
+} catch (Throwable $error) {
+    echo json_encode(['error' => 'the database helper could not start: ' . $error->getMessage()]), "\n";
+    exit(1);
+}
 while (($line = fgets(STDIN)) !== false) {
     try {
         [$sql, $parameters] = json_decode($line, true, 512, JSON_THROW_ON_ERROR);

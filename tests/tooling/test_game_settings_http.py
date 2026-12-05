@@ -39,7 +39,7 @@ import urllib.parse
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from php_runtime import supported_php  # noqa: E402
+from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ADMIN, ERROR, INLINE, SENDER, SERVER_URL, text  # noqa: E402
@@ -197,10 +197,8 @@ class GameSettingsHttpTests(unittest.TestCase):
 
     @classmethod
     def php_eval(cls, code):
-        result = subprocess.run([cls.php, '-r', code], capture_output=True, text=True, timeout=60, env=dict(os.environ, ROOT=str(ROOT)))
-        if result.returncode != 0:
-            raise AssertionError(result.stderr)
-        return result.stdout
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], capture_output=True, text=True, timeout=60, env=dict(os.environ, ROOT=str(ROOT)))
+        return php_output(result, 'php_eval')
 
     @classmethod
     def batch(cls, statements):
@@ -210,11 +208,9 @@ class GameSettingsHttpTests(unittest.TestCase):
                 " foreach (json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR) as [$sql,$parameters]) {"
                 " $rows=db_query($sql,true,$parameters); $out[]=is_array($rows)?$rows:[]; }"
                 " echo json_encode($out,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);")
-        result = subprocess.run([cls.php, '-r', code], input=json.dumps([[sql, list(parameters)] for sql, parameters in statements]),
+        result = subprocess.run([cls.php, '-r', PHP_STRICT + code], input=json.dumps([[sql, list(parameters)] for sql, parameters in statements]),
                                 capture_output=True, text=True, timeout=120, env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(cls.config)))
-        if result.returncode != 0:
-            raise AssertionError('Fixture query failed: ' + result.stderr[-1000:] + result.stdout[-1000:])
-        return json.loads(result.stdout)
+        return php_json(result, 'Fixture query')
 
     @classmethod
     def query(cls, sql, parameters=()):

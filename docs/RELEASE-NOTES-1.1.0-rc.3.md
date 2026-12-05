@@ -16,15 +16,30 @@ belongs. This build adds that name (maintenance task 19). Jim placed more tasks 
 2026-12-04 and 2026-12-05): every action that cannot be undone, a staff member's or a player's, asks on a page from the
 server (maintenance tasks 20 and 21); the account editor in plain words (task 21); the in-game About and License pages,
 with six small fixes (task 22); the "Debug output" staff flag's fix (task 22b); the developer's event triggers (task
-22c); the debug lines' color codes and the trigger list's layout (task 22d); and the trigger list's turned-off events
-and chances, a module's table check and debug lists (task 22e). It is a candidate for hosts and players to try, not the
-release: run it on a test server, or on a server whose backup you have taken and can restore.
+22c); the debug lines' color codes and the trigger list's layout (task 22d); the trigger list's turned-off events and
+chances, a module's table check and debug lists (task 22e); and, with known bugs fixed before `1.1.0`, the trigger list
+with the data cache on and a module table's `enum` and `set` values (task 22f). It is a candidate for hosts and players
+to try, not the release: run it on a test server, or on a server whose backup you have taken and can restore.
 
 ## What changed since 1.1.0-rc.2
 
 Newest first. Every address, form field and token stays as it was, but for the one field a question's answer adds,
 `confirmed`, the account editor's beta field, which is gone, the list that Dag's Close now carries in its address, and
 the form token an event trigger now sends.
+
+### The trigger list with the data cache on, and `enum` and `set` values (maintenance task 22f)
+
+- **With the 1.1.2 data cache on, a developer's trigger list always shows the turned-off events.** The game's draw and
+  the list keep a place's events in two cache entries: the draw's holds the active modules' events, as before, and the
+  list's holds the turned-off ones too. They shared one entry for 15 minutes, so after a player's draw the list left out
+  the turned-off events until it ran out. The host checklist still says to keep the data cache off.
+- **A module's table keeps an `enum`'s or a `set`'s values as the module writes them.** `enum('Warrior','Mage')` is
+  made as written, not as `enum('warrior','mage')`, so a value stored as `Mage` reads back as `Mage`, and a second table
+  check changes nothing. A table made before this build, its values in lower case where the module writes capitals, is
+  changed once, at the module's next table check, to the values as the module writes them, with each stored value
+  (`mage` becomes `Mage`). No table that the game or a module shipped with it makes has such a column.
+- **Tests only:** task 22e's run in CI stopped on its new test's own helper, which read PHP's messages as its data. A
+  test now fails on any PHP message its own PHP process prints, and names it. Nothing in the game changed for that.
 
 ### Turned-off events and chances in the trigger list, `synctable()`, debug lists (maintenance task 22e)
 
@@ -144,7 +159,7 @@ steps are done, the game shows "Upgrade Needed".
 
 - **From `1.1.0-rc.2`:** one step runs:
   - `0010-mail-from-name`: adds the setting `mailfromname`, "Legend of the Green Dragon". A value already stored is
-    kept. No other row changes. Maintenance tasks 20 to 22e change nothing in the database.
+    kept. No other row changes. Maintenance tasks 20 to 22f change nothing in the game's own tables.
 - **From `1.1.0-rc.1`:** three steps run, in order: `0008-game-settings-cleanup`, `0009-instantexp-stored-as-shown`
   (the `1.1.0-rc.2` notes, "Upgrading", say what each does), then `0010-mail-from-name`.
 - **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** seven steps run, in order: `0004-anonymous-form-secret`,
@@ -199,7 +214,8 @@ Carried from `1.1.0-rc.2` (its notes, "Known issues"), all still true but the fi
 20 and 21, no action asks only in the browser. The one maintenance task 22 found, the "Debug output" staff flag stopping
 Accounts and Bans, is fixed in this build (maintenance task 22b, above), and so are the three that task 22d listed
 here: `synctable()`'s needless changes, the trigger list's Normalized Chance and a turned-off event's first page
-(maintenance task 22e, above).
+(maintenance task 22e, above), and the two that task 22e listed here: the trigger list with the data cache on, and an
+`enum`'s or a `set`'s values in lower case (maintenance task 22f, above).
 
 - **Referring sites holds what browsers send.** A browser following a link from another site usually sends only that
   site's address (`https://example.org/`), not the page, so the list shows sites, each with its home address. A site
@@ -215,15 +231,6 @@ here: `synctable()`'s needless changes, the trigger list's Normalized Chance and
   editor says it is available nowhere. Choose a place there to offer it.
 - **Local play's update check** starts off; turn it on in Settings only if the local game can reach GitHub.
 - **Mail is best effort:** a message that cannot be handed to the transport is logged, and the game goes on.
-
-Found in maintenance task 22e and not changed, each as 1.1.2's code does it:
-
-- **With the 1.1.2 data cache on** (the host checklist says to keep it off), a developer's trigger list and the game's
-  draw keep a place's events under one name for 15 minutes, so after a player's draw the list leaves out the turned-off
-  events until that runs out. The draw is right either way.
-- **A module's table check writes an `enum` or `set` column's values in lower case:** `enum('Warrior','Mage')` is made
-  as `enum('warrior','mage')`, so a value stored as `Mage` reads back as `mage`. No table that the game or a module
-  shipped with it makes has such a column.
 
 ## Licenses and credits
 

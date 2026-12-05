@@ -64,7 +64,7 @@ final class SceneRenderTest extends TestCase
             $player = (int)$this->php($tree, 'require_once "lib/accounts.php"; $id = resurrection_create_account("SceneRender", "Synthetic scene render player password");'
                 . ' db_query("UPDATE accounts SET loggedin=1, laston=?, lasthit=? WHERE acctid=?", true, [date("Y-m-d H:i:s"), date("Y-m-d H:i:s", time() + 60), $id]); echo $id;');
             self::assertGreaterThan(0, $player);
-            $version = (int)$this->php($tree, 'echo db_fetch_assoc(db_query("SELECT authversion FROM accounts WHERE acctid=?", true, [' . $player . ']))["authversion"];');
+            $version = (int)$this->php($tree, 'echo db_query("SELECT authversion FROM accounts WHERE acctid=?", true, [' . $player . '])[0]["authversion"];');
             $session = ['acctid' => $player, 'authversion' => $version];
 
             // The inn: its scene, named by the inn's setting.
@@ -181,10 +181,13 @@ final class SceneRenderTest extends TestCase
      */
     private function php(string $tree, string $code, bool $assert = true): string
     {
-        $preamble = 'require "dbconnect.php"; ob_start(); foreach (["dbwrapper_pdo", "constants", "datacache", "settings", "installer/fresh_install"] as $l) require "lib/" . $l . ".php";'
+        // Any PHP message ends the child with an error that names it, as the game's own handler does, and fails here with
+        // both streams shown (maintenance task 22f: with CI's display_errors=1 a message is printed before the output).
+        $preamble = 'set_error_handler(static function (int $s, string $m, string $f, int $l): never { throw new ErrorException($m, 0, $s, $f, $l); });'
+            . ' require "dbconnect.php"; ob_start(); foreach (["dbwrapper_pdo", "constants", "datacache", "settings", "installer/fresh_install"] as $l) require "lib/" . $l . ".php";'
             . ' ob_end_clean(); $DB_USEDATACACHE = 0; db_connect($DB_HOST, $DB_USER, $DB_PASS) && db_select_db($DB_NAME) or exit(2);';
         [$exit, $out, $err] = $this->process([PHP_BINARY, '-r', $preamble . ' ' . $code], $tree);
-        if ($assert) { self::assertSame(0, $exit, $err . $out); }
+        if ($assert) { self::assertSame([0, ''], [$exit, $err], $err . $out); }
         return $exit === 0 && $err === '' ? $out : "exit $exit: $err$out";
     }
 
