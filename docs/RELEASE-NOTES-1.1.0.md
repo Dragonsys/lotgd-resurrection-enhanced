@@ -1,6 +1,6 @@
 # Release notes: Legend of the Green Dragon - Resurrection 1.1.0
 
-2026-12-05, its version commit (maintenance task 23). Cut by `docs/RC-CUT-CHECKLIST.md` on the maintainer's go; the
+2026-12-05, its version commit (maintenance task 23); cut at task 23b's commit. Cut by `docs/RC-CUT-CHECKLIST.md` on the maintainer's go; the
 tag is `v1.1.0`. The release after `1.0.0`, after three test builds, each tested by Jim on a real server; there is no
 `1.0.1` (Jim's decision of 2026-11-30). It holds the fixes made since `1.0.0` and only the tasks Jim named
 (`ROADMAP.md`, "1.1.0"), with no new gameplay or art. Its public hosting status is under "Status", below. Read with

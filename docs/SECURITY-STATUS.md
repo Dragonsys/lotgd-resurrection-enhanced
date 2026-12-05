@@ -43,7 +43,8 @@ evaluation" was updated at maintenance task 22 (2026-12-04, `MAINT22-20261204.md
 brackets); the row "Modules" was updated at maintenance task 22e (2026-12-05, `MAINT22E-20261205.md`: a developer's
 trigger that names a turned-off event is refused); the banner, the gates and their rule were updated at maintenance task
 23 (2026-12-05, `MAINT23-1.1.0-VERSION-20261205.md`: the lift of the public hosting restriction, on Jim's decision of
-2026-12-05), with no control changed.
+2026-12-05), with no control changed; the lift's gate item was updated at maintenance task 23b (2026-12-05,
+`MAINT23B-20261205.md`: the status without Markdown in the two plain-text places), with no control changed.
 Status words:
 
 - **IN PLACE**: the control is in the code and CI tests it.
@@ -156,7 +157,9 @@ The decision:
   the status is stated, and `commercial_use_approved` kept false.
 - [x] The lift: the wording in every living document, the package's `INSTALL.txt` and `1.1.0`'s tag message, and
   `public_game_hosting_approved` true from `1.1.0`, in the `1.1.0` version commit (maintenance task 23,
-  `MAINT23-1.1.0-VERSION-20261205.md`; `test_public_hosting_lists.py`, `test_release_package.py`).
+  `MAINT23-1.1.0-VERSION-20261205.md`; `test_public_hosting_lists.py`, `test_release_package.py`). In those two
+  plain-text places, where Markdown is not rendered, the same words in the same order with no Markdown, since
+  maintenance task 23b (`MAINT23B-20261205.md`).
 
 Open, and not a gate:
 

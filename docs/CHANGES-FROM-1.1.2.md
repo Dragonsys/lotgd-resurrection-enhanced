@@ -1095,3 +1095,20 @@ stored row changes, so no upgrade step (`docs/MAINT23-1.1.0-VERSION-20261205.md`
 
 What stands between `main` and the `v1.1.0` tag now: this commit's CI acceptance; then Jim runs the release cut workflow,
 which makes the tag, the package and the full GitHub release marked Latest (`docs/RC-CUT-CHECKLIST.md`, sections 2 to 5).
+
+### Maintenance task 23b: the status wording without Markdown in the plain-text places
+
+Maintenance task 23 is accepted at `075fb1b` (Modern core 47562262049, all 21 jobs; Baseline integrity 47562262147;
+`docs/MAINT23-1.1.0-VERSION-20261205.md`, "Acceptance"). On Jim's brief of 2026-12-05 (`docs/MAINT23B-20261205.md`), the
+two plain-text places that state the public hosting status, where Markdown is not rendered, carry Jim's words without
+their asterisks, before the `1.1.0` cut, since a tag message is permanent once cut; `1.1.0` is cut at this commit, not
+at `075fb1b`. The tap-target rule's selector that matched nothing is removed. No game behavior changes; no stored row
+changes, so no upgrade step. The version stays `1.1.0`.
+
+| What | 1.1.2 | Resurrection | Why | Record |
+|---|---|---|---|---|
+| The public hosting status in the plain-text places | None: 1.1.2 made no such statement | At maintenance task 23's commit, the package's `INSTALL.txt` and `1.1.0`'s tag message carried the wording with its two pairs of `**`, which a reader of plain text sees as they are. Now the same words in the same order with no Markdown: "Public hosting: approved by the maintainer as of 1.1.0. Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. No independent security review has been done." Every Markdown place keeps the bold | Jim's brief for maintenance task 23b: task 23's brief gave the wording with Markdown bold and asked for it word for word wherever the status is stated (task 23's "found, not changed" item 4) | `docs/package/INSTALL.txt`, `docs/RC-CUT-CHECKLIST.md`; `test_public_hosting_lists.py`, `test_release_package.py` |
+| The phone tap-target rule's selectors (`assets/ui/resurrection.css`) | None: 1.1.2 had no such rule | `.rz-content button.rz-tap-phone` is no longer among them: maintenance task 23 removed the delete form that was the one code to put the class on a button, so it matched nothing. The links that carry the class (`user.php`'s Edit, Ban and Log) keep their rule; no page changes, only the stylesheet's version in its address | Task 23's "found, not changed" item 1 | `assets/ui/resurrection.css`; `test_ui_forms.py` |
+
+What stands between `main` and the `v1.1.0` tag now: this commit's CI acceptance; then Jim runs the release cut workflow,
+which makes the tag, the package and the full GitHub release marked Latest (`docs/RC-CUT-CHECKLIST.md`, sections 2 to 5).

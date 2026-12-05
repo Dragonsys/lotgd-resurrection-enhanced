@@ -462,7 +462,13 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   commit with the lift of the public hosting restriction: every place the status wording changed, old and new, and
   every record left as written; the live game linked; an unused delete form removed; the shard timings before and
   after; the case study, changelog and notes brought to `1.1.0`; the tag message and the stand-in release cut; the
-  tests (each new one failing at `29161f1`), the local runs and the items found and not changed (2026-12-05).
+  tests (each new one failing at `29161f1`), the local runs and the items found and not changed (2026-12-05); with its
+  acceptance recorded in maintenance task 23b (2026-12-05).
+- [MAINT23B-20261205.md](MAINT23B-20261205.md): maintenance task 23b, Jim's status wording without Markdown in the
+  plain-text places (`1.1.0`'s tag message and the package's `INSTALL.txt`) before the `1.1.0` cut, before and after;
+  the tap-target selector that matched nothing removed; the shard table's entries before and after; the tag message,
+  the notes and the stand-in release cut at this commit, the one `1.1.0` is cut from; the tests (each changed one
+  failing at `075fb1b`), the local runs and the items found and not changed (2026-12-05).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of

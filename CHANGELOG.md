@@ -11,7 +11,7 @@ entry links its release notes, which say in full what changed, how to upgrade an
 The release after `1.0.0`, after three test builds; there is no `1.0.1`. It holds the fixes made since `1.0.0`, the
 limits on sign-ups, comments and player mail, SMTP mail with a sender name, the update notice for staff, the rebuilt
 staff area, and every action that cannot be undone asking first on a page from the server, with no new gameplay or art.
-Its version was set on 2026-12-05; it is cut on Jim's word once CI accepts that commit. Notes:
+Its version was set on 2026-12-05; it is cut at maintenance task 23b's commit, on Jim's word once CI accepts it. Notes:
 [docs/RELEASE-NOTES-1.1.0.md](docs/RELEASE-NOTES-1.1.0.md). Its public hosting status:
 
 **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each

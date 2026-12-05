@@ -38,11 +38,18 @@ GATES = "## Public hosting: the project's gates"
 LIVING = ['README.md', 'SECURITY.md', 'ROADMAP.md', 'docs/MODERN-INSTALLATION.md', 'docs/README.md',
           'docs/RELEASE-NOTES-1.1.0.md', 'docs/RELEASE-NOTES-1.1.0-rc.2.md', 'docs/RELEASE-NOTES-1.1.0-rc.3.md',
           'docs/HOST-GUIDE.md']
-# Jim's status wording (his decisions of 2026-12-05, maintenance task 23), word for word wherever the status is stated,
-# with its asterisks in the plain-text places too (the package's INSTALL.txt, the tag message).
+# Jim's status wording (his decisions of 2026-12-05, maintenance task 23), word for word wherever the status is stated.
 WORDING = ('**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met '
            '(docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their '
            'own server before opening a game to the public. **No independent security review** has been done.')
+# The same words in the same order with no Markdown, for the plain-text places, where Markdown is not rendered: the
+# package's INSTALL.txt and the tag message (Jim's brief for maintenance task 23b, 2026-12-05). Task 23 put the
+# asterisks there too, and a reader saw them as they are.
+PLAIN = ('Public hosting: approved by the maintainer as of 1.1.0. Every project gate is met '
+         '(docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their '
+         'own server before opening a game to the public. No independent security review has been done.')
+# The plain-text files that state the status (the tag message is checked where the checklist holds it).
+PLAIN_TEXT = ['docs/package/INSTALL.txt']
 # The status as it stood until then, in the words the documents used; no living file says any of them now.
 OLD = ['not certified for public game hosting', 'keeps `public_game_hosting_approved` at `false`',
        'public hosting is not approved']
@@ -154,9 +161,23 @@ class PublicHostingListsTests(unittest.TestCase):
 
     def test_every_living_place_states_the_status_in_jims_words(self):
         # Maintenance task 23 (Jim's decisions of 2026-12-05): the wording, word for word, wherever the status is stated.
+        # The plain-text places state it in the same words with no Markdown (maintenance task 23b), and no other place
+        # does: the words are Jim's and only the asterisks go.
+        self.assertEqual(WORDING.replace('**', ''), PLAIN)
         for path in STATED:
             with self.subTest(path):
-                self.assertTrue(WORDING in flat(living(path)), f"{path} does not state the status in Jim's words")
+                if path in PLAIN_TEXT:
+                    self.assertTrue(PLAIN in flat(read(path)), f"{path} does not state the status in Jim's words")
+                    self.assertNotIn('**', read(path))
+                else:
+                    self.assertTrue(WORDING in flat(living(path)), f"{path} does not state the status in Jim's words")
+        # Every file that states the status and is not Markdown is one of the plain-text places (the tests' own
+        # constants aside).
+        paths = git('ls-files', '-co', '--exclude-standard').splitlines()
+        plain = [path for path in paths if not path.endswith('.md') and not path.startswith('tests/') and
+                 (ROOT / path).is_file() and 'approved by the maintainer as of 1.1.0' in
+                 flat((ROOT / path).read_text(encoding='utf-8', errors='replace')).replace('*', '')]
+        self.assertEqual(PLAIN_TEXT, plain)
         # Where each states it: the banners of the security pages, the host guide's top and its section 14, the README's
         # and the 1.1.0 notes' Status, the roadmap's "Public hosting" and the checklist's version commit step.
         for path in ['SECURITY.md', 'docs/SECURITY-STATUS.md']:
@@ -310,7 +331,9 @@ class PublicHostingListsTests(unittest.TestCase):
         checklist = read(CHECKLIST)
         message = tag_message(checklist)
         self.assertEqual('Legend of the Green Dragon - Resurrection 1.1.0', message.splitlines()[0])
-        self.assertIn(WORDING, flat(message))
+        # Plain text: Jim's words with no Markdown (maintenance task 23b), as in the package's INSTALL.txt.
+        self.assertIn(PLAIN, flat(message))
+        self.assertNotIn('**', message)
         self.assertTrue(message.isascii())
         self.assertLessEqual(max(len(line) for line in message.splitlines()), 120)
         third = checklist[checklist.index('## 3. The tag'):checklist.index('## 4. ')]

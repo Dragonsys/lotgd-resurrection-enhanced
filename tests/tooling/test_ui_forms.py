@@ -402,7 +402,7 @@ class PhoneTablesTest(unittest.TestCase):
         """Phase 6 task 18 (N3, N8): the staff tables' sort headers and Edit, Ban and Log links, and translator mode's T
         links, are at least 44 x 44 on a phone. The browser check measures them at 390 (docs/PHASE6-TASK18-20261114.md);
         the about pages' own markup stays 1.1.2's (test_license_text)."""
-        rule = self.phone_rule('.rz-content tr.trhead a, .rz-content a.rz-tap-phone, .rz-content button.rz-tap-phone, a.t, a.thot')
+        rule = self.phone_rule('.rz-content tr.trhead a, .rz-content a.rz-tap-phone, a.t, a.thot')
         for value in ('display: inline-flex;', 'min-width: var(--touch-target);', 'min-height: var(--touch-target);'):
             self.assertIn(value, rule, value)
         self.assertNotRegex(self.outside, r'\.rz-tap-phone\b')
@@ -435,6 +435,15 @@ class PhoneTablesTest(unittest.TestCase):
         self.assertGreater(len(tracked), 300)
         self.assertEqual([], [path for path in tracked if (ROOT / path).is_file() and
                               'content_delete_form' in (ROOT / path).read_text(encoding='utf-8', errors='replace')])
+        # Maintenance task 23b (task 23's "found, not changed" item 1): with that form gone no code puts the class on a
+        # button, so the rule names only the links that carry it. No selector of the stylesheet, outside its comments,
+        # names a button with the class, and no PHP file puts it on one.
+        css = re.sub(r'/\*.*?\*/', '', (ROOT / 'assets' / 'ui' / 'resurrection.css').read_text(), flags=re.S)
+        self.assertIn('a.rz-tap-phone', css)
+        self.assertNotRegex(css, r'button\.rz-tap-phone\b')
+        self.assertEqual([], [path for path in tracked if (ROOT / path).is_file() and
+                              re.search(r'<button[^>]*rz-tap-phone',
+                                        (ROOT / path).read_text(encoding='utf-8', errors='replace'))])
         # The T link's class is the translator's (lib/translator.php), the same on every page, the about pages among them.
         self.assertIn('class=\'t".', (ROOT / 'lib' / 'translator.php').read_text())
 

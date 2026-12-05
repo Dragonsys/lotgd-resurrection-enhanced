@@ -565,3 +565,28 @@ commit: the `1.1.0` cut with the inputs of the report's item 7 (version `1.1.0`,
 package's SHA-256), by the release cut workflow, as the full GitHub release marked Latest. The first commit after the
 `v1.1.0` tag gives `CHANGELOG.md`'s `1.1.0` entry the tag's date and records the cut (`docs/RC-CUT-CHECKLIST.md`,
 section 5).
+
+## Acceptance (recorded in maintenance task 23b, 2026-12-05)
+
+- **Accepted** at `075fb1b`: Modern core 47562262049 passed all 21 jobs, every one on its first attempt.
+  - PHP 8.4 / MariaDB 10.11: `checks` 2:57; `http` 1 to 5: 11:22, 12:33, 19:02, 21:20, 11:17; `result` 0:02.
+  - PHP 8.4 / MariaDB 11.4: `checks` 2:53; `http` 1 to 5: 18:20, 20:15, 11:12, 12:19, 14:56; `result` 0:05.
+  - PHP 8.5 / MySQL 8.4: `checks` 3:18; `http` 1 to 5: 12:59, 18:04, 13:04, 12:03, 17:10; `result` 0:04.
+  - The slowest job was 21:20 (PHP 8.4 / MariaDB 10.11 `http (4)`), against the refresh's projected 17:22 (section 5):
+    runner variance, and the 21-minute guideline is not part of acceptance. The run took 21:28, 19:54:23Z to
+    20:15:51Z.
+  - On all three legs, the release upgrade check gave three lines: `v1.1.0-rc.3`, `v1.0.0` and `HEAD` installed, each
+    "upgraded to 075fb1b, and the same schema and data as a fresh install (41 tables)".
+  - Baseline integrity 47562262147 passed.
+- **Checked by the command chat** at `075fb1b`:
+  - it recomputed the tag message (1,540 bytes, SHA-256
+    `531309ee837fc65c8839e1dbefffeabf3a4652dc1f35f9fe7ef2128407ee23aa`);
+  - it rebuilt the package from a clean checkout (4,516,352 bytes, 800 files, SHA-256
+    `4be3fe5c1efb67075dc0551e528f313c5352182907cfddb2d5d49412a2764a40`), both matching section 12 and section 9;
+  - it read the wording in the 15 living files that carry it, and `scripts/validate-project.py`'s approval rule;
+  - it found the old wording only in records and in earlier tag messages.
+- **The command chat's error:** task 23's brief gave Jim's wording with Markdown bold and asked for it word for word
+  wherever the status is stated. So the plain-text places show literal `**`: the `1.1.0` tag message in
+  `docs/RC-CUT-CHECKLIST.md`, section 3, and the package's `INSTALL.txt` (section 17, item 4, above). A tag message is
+  permanent once cut, so this is fixed before the `1.1.0` cut, in maintenance task 23b (`docs/MAINT23B-20261205.md`).
+  `1.1.0` is cut at task 23b's commit, not at `075fb1b`.
