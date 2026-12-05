@@ -24,15 +24,20 @@ function handle_event($location, $baseLink=false, $needHeader=false)
 	$skipdesc = false;
 
 	tlschema("events");
-	$allowinactive = false;
 	$eventhandler = httpget('eventhandler');
 	if (($session['user']['superuser'] & SU_DEVELOPER) && $eventhandler!=""){
         resurrection_require_post();
+		$array = preg_split("/[:-]/", $eventhandler);
+        // A trigger starts only an active event (maintenance task 22e). 1.1.2 let it load an inactive module for the
+        // first page alone: the event's next link found the module off and showed nothing. An inactive event's trigger
+        // is refused as an inactive secured event's is below, with the same way out; to try an event, a developer
+        // turns its module on.
+        if ($array[0] == "module" && !is_module_active((string)($array[1] ?? ''))) {
+            resurrection_refuse_page(403, 'Event unavailable.', 'Something Special!', 'Event unavailable.');
+        }
         // The trigger starts the event at its entrance (maintenance task 22c): a secured event's is its confirmation,
         // as a GET of its place shows it (resurrection_run_event()).
         resurrection_event_trigger(true);
-        $allowinactive = true;
-		$array = preg_split("/[:-]/", $eventhandler);
 		if ($array[0] == "module") {
 			$session['user']['specialinc'] = "module:" . $array[1];
 		} else {
@@ -70,7 +75,9 @@ function handle_event($location, $baseLink=false, $needHeader=false)
                 }
             }
             $starttime = getmicrotime();
-			module_do_event($location, $array[1], $allowinactive,$baseLink);
+			// Only an active module's event runs, a trigger's as the game's own (maintenance task 22e; 1.1.2 passed
+			// $allowinactive, true for a trigger).
+			module_do_event($location, $array[1], false, $baseLink);
 			$endtime = getmicrotime();
 			if (($endtime - $starttime >= 1.00 && ($session['user']['superuser'] & SU_DEBUG_OUTPUT))){
 				// The place and the event's module (maintenance task 22c): 1.1.2's line named $hookname and $row, which

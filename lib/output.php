@@ -117,11 +117,12 @@ function debug($text, $force=false){
 	set_block_new_output(false);
 	if ($force || $session['user']['superuser'] & SU_DEBUG_OUTPUT){
 		if (is_array($text)){
-			require_once("lib/dump_item.php");
-			$text = appoencode(dump_item($text),true);
+			// An array is dump_item()'s lines, each key and value written as a text is (maintenance task 22e): 1.1.2
+			// wrote appoencode() of them, which left a value's colour open past the line and moved the page's open codes.
+			$text = resurrection_debug_dump($text);
 		} else {
-			// The colour and line codes become markup (maintenance task 22d): 1.1.2 wrote the text as it was, so a
-			// line's "`n" showed as two characters.
+			// The colour and line codes become markup, closed inside the line (maintenance task 22d): 1.1.2 wrote a text
+			// as it was, so a line's "`n" showed as two characters.
 			$text = resurrection_debug_html($text);
 		}
 		rawoutput("<div class='debug'>$text</div>");
@@ -176,6 +177,28 @@ function resurrection_debug_html($text){
 	}, $html);
 	while ($open) $html .= '</' . array_pop($open) . '>';
 	return $html . $tail;
+}
+
+/**
+ * An array for debug() (maintenance task 22e): the lines dump_item() writes, "array(2) {", then each entry as
+ * 'key' = 'value' on its own line in an indented block, then "}", a nested array the same way inside its entry. Each
+ * key and value is written as a debug text is (resurrection_debug_html()), so its markup is closed inside it and the
+ * list keeps its shape. 1.1.2 wrote appoencode() of dump_item()'s whole text, which left a value's colour open past the
+ * line and moved the page's open codes; closing them once for the whole line would instead close the list's indented
+ * block where a later value changes colour. A value that is not an array is read as dump_item() reads it: a stored
+ * array's serialized text is shown as that array.
+ *
+ * @param mixed $item
+ * @return string
+ */
+function resurrection_debug_dump($item){
+	$list = is_array($item) ? $item : \Resurrection\Security\ScalarState::read($item);
+	if (!is_array($list)) return resurrection_debug_html($item);
+	$out = "array(" . count($list) . ") {" . resurrection_presentation("indent");
+	foreach ($list as $key => $value) {
+		$out .= "'" . resurrection_debug_html($key) . "' = '" . resurrection_debug_dump($value) . "'<br>\n";
+	}
+	return $out . "</div>}";
 }
 
 /**

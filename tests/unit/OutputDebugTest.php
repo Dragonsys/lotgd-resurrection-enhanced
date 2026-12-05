@@ -8,10 +8,11 @@ use PHPUnit\Framework\TestCase;
  * renders them. At a7f5775 it wrote the text as it came, 1.1.2's way, so a staff member with the "Debug output" flag saw
  * the codes themselves: the dragon's lines (lib/dragon_outcomes.php) ended in "`0`n", the slow-event line (lib/events.php)
  * in "`n". A caller's own markup still renders (lib/tabledescriptor.php's <b> and <br>), nothing is escaped that was not
- * before (1.1.2 escaped nothing here), an array is written as before, and nothing is written for an account without the
- * flag unless the caller forces it.
+ * before (1.1.2 escaped nothing here), and nothing is written for an account without the flag unless the caller forces
+ * it. An array is dump_item()'s lines, each key and value written as a text is since maintenance task 22e: its markup
+ * is closed inside each value.
  *
- * Sorts after FreshInstallTest: the second test synchronizes a table on the installed database.
+ * Sorts after FreshInstallTest: the last test synchronizes a table on the installed database.
  */
 final class OutputDebugTest extends TestCase
 {
@@ -92,7 +93,7 @@ final class OutputDebugTest extends TestCase
             $this->written($changed));
         self::assertSame("<div class='debug'>a < b & \"c\" &amp; 'd'</div>\n", $this->written("a < b & \"c\" &amp; 'd'"));
 
-        // An array is written as before: dump_item(), its codes rendered by appoencode().
+        // An array without codes is written as before: dump_item()'s lines, its line codes rendered as appoencode() renders them.
         self::assertSame("<div class='debug'>array(2) {<div class='rz-indent'>'a' = '1'<br>\n'b' = 'x'<br>\n</div>}</div>\n",
             $this->written(['a' => 1, 'b' => 'x']));
 
@@ -114,6 +115,50 @@ final class OutputDebugTest extends TestCase
         self::assertTrue($GLOBALS['block_new_output']);
     }
 
+    /**
+     * Maintenance task 22e: an array is dump_item()'s lines, each key and value written as a text is. At 73df037 the whole
+     * went through appoencode() alone, as in 1.1.2, so a value's colour or "`c" stayed open past the line (the rest of the
+     * page in its colour, or centred), and appoencode()'s state of the page's open codes moved.
+     */
+    public function testDebugClosesAnArraysMarkupInsideEachValue(): void
+    {
+        $GLOBALS['nestedtags'] = ['font' => true];
+        // A colour in a value is closed at the end of the value, inside its quotes.
+        self::assertSame("<div class='debug'>array(2) {<div class='rz-indent'>'name' = '<span class='colLtGreen'>Green</span>'<br>\n"
+            . "'plain' = 'x'<br>\n</div>}</div>\n", $this->written(['name' => '`@Green', 'plain' => 'x']));
+        self::assertSame(['font' => true], $GLOBALS['nestedtags']);
+
+        // Nested arrays, a centred value, two colours, bold and "`w": each value's markup closes inside it, so the list
+        // keeps its shape (each indented block closes after its own entries), and "`w" is written as it is, never the
+        // weapon's name.
+        $line = $this->written(['name' => '`@Green', 'nested' => ['title' => '`cCentred `$red', 'more' => ['deep' => '`bbold']],
+            'weapon' => '`w', 'plain' => 'x']);
+        self::assertSame("<div class='debug'>array(4) {<div class='rz-indent'>'name' = '<span class='colLtGreen'>Green</span>'<br>\n"
+            . "'nested' = 'array(2) {<div class='rz-indent'>'title' = '<div class='rz-center'>Centred <span class='colLtRed'>red</span></div>'<br>\n"
+            . "'more' = 'array(1) {<div class='rz-indent'>'deep' = '<b>bold</b>'<br>\n</div>}'<br>\n"
+            . "</div>}'<br>\n"
+            . "'weapon' = '`w'<br>\n'plain' = 'x'<br>\n</div>}</div>\n", $line);
+        // No tag is left open: each tag the line opens it closes, the last opened first, and it closes none it did not open.
+        $open = [];
+        preg_match_all('#<(/?)(div|span|b|i|em)\b[^>]*>#i', $line, $tags, PREG_SET_ORDER);
+        foreach ($tags as $tag) {
+            if ($tag[1] === '') {
+                $open[] = strtolower($tag[2]);
+                continue;
+            }
+            self::assertSame(strtolower($tag[2]), array_pop($open), $line);
+        }
+        self::assertSame([], $open, $line);
+        self::assertStringNotContainsString('Sword', $line);
+        // The page's own open codes are left as they were.
+        self::assertSame(['font' => true], $GLOBALS['nestedtags']);
+
+        // A stored array's text is shown as that array, as dump_item() shows it, its values written the same way.
+        self::assertSame("<div class='debug'>array(1) {<div class='rz-indent'>'stored' = 'array(1) {<div class='rz-indent'>"
+            . "'a' = '<span class='colLtGreen'>x</span>'<br>\n</div>}'<br>\n</div>}</div>\n",
+            $this->written(['stored' => serialize(['a' => '`@x'])]));
+    }
+
     public function testSynctablesLinesKeepTheirBackticks(): void
     {
         if (!getenv('RESURRECTION_TEST_DB_HOST')) self::markTestSkipped('Requires disposable installed database.');
@@ -131,8 +176,8 @@ final class OutputDebugTest extends TestCase
         $GLOBALS['block_new_output'] = true;
         $table = 'rz_maint22d_debug';
         db_query('DROP TABLE IF EXISTS ' . db_identifier($table));
-        // Text columns, whose types read back the same on every server (MySQL 8.4 writes no display width for an int), each
-        // nullable, as DESCRIBE's Null column reads to synctable() (see docs/MAINT22D-20261205.md).
+        // Text columns, nullable. At 73df037 synctable() read every column as nullable, and on MySQL 8.4 every int(N) as
+        // changed; since maintenance task 22e it compares each as the server reports it (tests/unit/SyncTableTest.php).
         $descriptor = [
             'bounty' => ['name' => 'bounty', 'type' => 'varchar(20)', 'null' => true],
             'amount' => ['name' => 'amount', 'type' => 'varchar(10)', 'null' => true],
@@ -145,12 +190,13 @@ final class OutputDebugTest extends TestCase
             self::assertTrue(db_table_exists($table));
             self::assertSame("<div class='debug'>CREATE TABLE &#0096;{$table}&#0096; (\n&#0096;bounty&#0096; varchar(20) ,\n&#0096;amount&#0096; varchar(10) )"
                 . " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci</div>\n", $created);
-            // A changed column: its Old and New line, then the ALTER TABLE line, which nl2br() breaks.
+            // A changed column: its Old and New line, then the ALTER TABLE line, which nl2br() breaks. Since maintenance task
+            // 22e its names are in backticks too (tests/unit/SyncTableTest.php).
             $descriptor['amount']['type'] = 'varchar(40)';
             $GLOBALS['output'] = '';
             self::assertSame(1, synctable($table, $descriptor));
             self::assertSame("<div class='debug'>Old: &#0096;amount&#0096; varchar(10) <br>New:&#0096;amount&#0096; varchar(40) </div>\n"
-                . "<div class='debug'>ALTER TABLE {$table} <br />\nCHANGE amount &#0096;amount&#0096; varchar(40) </div>\n", $GLOBALS['output']);
+                . "<div class='debug'>ALTER TABLE &#0096;{$table}&#0096; <br />\nCHANGE &#0096;amount&#0096; &#0096;amount&#0096; varchar(40) </div>\n", $GLOBALS['output']);
             // The same descriptor again: no change, and no line.
             $GLOBALS['output'] = '';
             self::assertNull(synctable($table, $descriptor));

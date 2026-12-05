@@ -828,3 +828,18 @@ section 9) gives 84 / 43 / 38 / 45 / 1 at `cc15216` and, with this change:
 **85 sites / 44 files / 38 serialize writers-checks / 46 ScalarState reads / one centralized unserialize**.
 
 The two site lists differ by that one line. ScalarState's limits are unchanged. **No site is OPEN.**
+
+## Recount at maintenance task 22e, 2026-12-05
+
+Maintenance task 22e (`MAINT22E-20261205.md`, sections 4 and 5) writes an array passed to `debug()` with each key and
+value closed inside itself (`resurrection_debug_dump()`, `lib/output.php`). 1.1.2's path, `dump_item()`, reads a value
+that is a stored array's serialized text as that array; the new function reads it the same way, by one new
+`ScalarState::read()` in `lib/output.php`, so the list shows as before. The value is only shown to staff with the
+Debug output flag, never written back, and an object is never made. `dump_item()` and its two reads are unchanged, for
+its other callers. The same token method (`MAINT18-20261204.md`, section 9) gives 85 / 44 / 38 / 46 / 1 at `73df037`
+and, with this change:
+
+**86 sites / 44 files / 38 serialize writers-checks / 47 ScalarState reads / one centralized unserialize**.
+
+The two site lists differ by that one line (`lib/output.php` already held sites, so the file count is unchanged).
+ScalarState's limits are unchanged. **No site is OPEN.**

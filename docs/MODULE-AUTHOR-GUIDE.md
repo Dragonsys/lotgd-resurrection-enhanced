@@ -99,6 +99,10 @@ shows in the editors as available nowhere, with the place named, and a save keep
   field) must not hold `<word>`, a word in angle brackets such as an HTML tag. Since maintenance task 22 such a text
   keeps its text as written and no longer stops the player's pages, and one debug log line names the buff; a number
   field holding an expression the game cannot read is refused by `apply_buff()` (`\Resurrection\Game\BuffState`).
+- **No inactive event from a developer's trigger.** 1.1.2's "Special event triggers" started any event in the list, an
+  inactive module's too, though only its first page ran. Since maintenance task 22e a trigger starts only an active
+  module's event: an inactive one is listed "Turned off" with no button, and a form that names it is refused, 403. Turn
+  your module on to test its event from the list.
 - **The email address is not saved from the session.** Since Phase 6 task 13c `saveuser()` never writes
   `emailaddress`, `emailverified` or `emailvalidation`: a module that sets `$session['user']['emailaddress']` changes
   nothing in the database. A player changes the address in Preferences (with the current password, and while account
@@ -544,7 +548,12 @@ function mymodule_lanterns_of(int $acctid){
 - `tests/unit/SqlSweepTest.php::testEveryValueInterpolatedIntoSqlIsOnTheReviewedList` scans every shipped PHP file,
   modules included, and fails on any value written into SQL text that is not on that list.
 - Create your tables in `_install()` with `synctable()` or after checking `db_table_exists()`, as the bundled `dag` and
-  `drinks` modules do.
+  `drinks` modules do. `synctable()` changes a table only where it differs from your descriptor, each column read as the
+  server reports it, so a call on a table that already matches changes nothing, on MariaDB and MySQL alike (maintenance
+  task 22e; until then each call altered every column declared NOT NULL, and on MySQL 8.4 every integer declared with a
+  width, and a NOT NULL `enum` you made with capitals got its values in lower case, the stored ones with them). The
+  game writes an `enum`'s or a `set`'s values in lower case when it makes or changes a column. Name each key
+  `key-<name>`, as 1.1.2 asked.
 
 ## 8. Versions and upgrades
 

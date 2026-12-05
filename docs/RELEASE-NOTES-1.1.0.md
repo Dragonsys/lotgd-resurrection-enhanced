@@ -16,8 +16,8 @@ Three test builds were made from this page, each with its own notes:
   `docs/RELEASE-NOTES-1.1.0-rc.2.md`. Jim cut it on 2026-12-04; his server test passed the same day, upgraded from
   `1.1.0-rc.1`, and SMTP passed through a real mail service there (Before 1.1.0, below). That test found that the
   mail's From header carried only the address.
-- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22d:
-  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22d's commit, on Jim's go, for his server
+- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22e:
+  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22e's commit, on Jim's go, for his server
   test and his retest of one test mail's From header.
 
 ## What changed since 1.0.0
@@ -26,13 +26,24 @@ Each task is summarized here, newest first. The full record of every change from
 behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md#maintenance-after-100), one section per task;
 each task's own record holds its evidence. Both are linked under each task.
 
+### Turned-off events in the trigger list, `synctable()`, debug lists (maintenance task 22e)
+
+- **The trigger list marks every turned-off event "Turned off", with no button,** for staff who also manage modules, and
+  refuses a form that names one; 1.1.2's half-working start of an inactive event goes (turn its module on to test it).
+  Its Normalized Chance is the game's own draw, a dash for a turned-off event.
+- **A module's `synctable()` changes a table only where it differs from the module's description,** on MariaDB and MySQL
+  alike, naming each column in backticks; a debug list closes each value's colors inside it.
+- **What stays the same:** the event checks run first, and nothing is escaped less. Nothing in the database changes.
+
+More: [the task's record](MAINT22E-20261205.md) and
+[its changes](CHANGES-FROM-1.1.2.md#maintenance-task-22e-every-turned-off-event-in-the-trigger-list-its-chances-synctable-debug-lists).
+
 ### Debug lines read as text, and the trigger list (maintenance task 22d)
 
-- **With Debug output, a debug line shows its colors and line breaks, not their codes** (the dragon's lines and a slow
-  event's ended in `` `n ``); a module's table lines keep their backticks, and a saved preference's line shows the
-  value as text.
-- **The trigger list sits each row beside its button,** and for staff who also manage modules marks an inactive
-  secured event "Turned off", with no button. An inactive event of another kind keeps its button.
+- **With Debug output, a debug line shows its colors and line breaks, not their codes;** a module's table lines keep
+  their backticks, and a saved preference's line shows the value as text.
+- **The trigger list sits each row beside its button,** and marks an inactive secured event "Turned off" (every inactive
+  event since task 22e).
 - **What stays the same:** the event checks and the refusal, and nothing is escaped less. Nothing in the database
   changes.
 
@@ -101,11 +112,9 @@ More: [the task's record](MAINT21-20261204.md) and
 ### One-way staff actions ask on a page from the server (maintenance task 20)
 
 - **Every staff action that cannot be undone asks first, on a page from the server,** as Modules' Uninstall does, and
-  never in a browser dialog, which a page with scripts off skips: deleting an account, Grant New Day, Fix Broken Navs,
-  Allow sign-in without confirmation, Lift ban, blocking a bio or a clan's public description, Web maintenance's new
-  address and Turn off, every Delete on the World lists, the Message of the day and the news, and Dag's Close and Clean
-  up. The question names what it acts on and what is lost, with counts where they are cheap; Cancel is a link back.
-  Deleting an account says what is deleted and what is kept, as the host guide's section 7 does.
+  never in a browser dialog, which a page with scripts off skips: deleting an account, Grant New Day, Lift ban, every
+  Delete on the World lists, Dag's Close and the rest, each listed in the task's record. The question names what it acts
+  on and what is lost, with counts where they are cheap; Cancel is a link back.
 - **What can be set back asks nothing:** a petition's Close (set its status again), a ban of any length (Lift ban),
   and moderation's Delete checked comments and Delete checked and ban (the audit restores comments). Their browser
   questions are gone.
@@ -152,17 +161,12 @@ More: [the task's record](MAINT18-20261204.md) and
 
 ### Modules, the game log, stats, referring sites and the translator (maintenance task 17)
 
-- **Modules opens on every installed module,** grouped by category, with a filter on the page naming each category's
-  count, and named buttons on each row. **Deactivate and Uninstall ask first;** Uninstall's question says exactly what
-  is deleted for good, with counts (Dag's deletes every bounty), and Deactivate keeps everything.
-- **A module's settings page names the module** and links back to Modules; module settings are one closed "Module
-  settings (N)" list under This page.
-- **The game log** has a filter by category, a find in the entries' text and a date range, 50 entries a page; an
-  entry no account wrote says "The game", one by a deleted account says so. Its old addresses still work.
-- **Stats reads in units** ("28.1 seconds", "6.28 MB"), with its views as a filter. **Referring sites** gives ages in
-  words, and Rebuild Sites asks first.
-- **The translator's T links show only when turned on,** with a switch on Untranslated texts and Staff home; it is off
-  at each sign-in.
+- **Modules opens on every installed module,** grouped by category with a filter, and named buttons on each row.
+  **Deactivate and Uninstall ask first;** Uninstall's question says what is deleted for good, with counts, and
+  Deactivate keeps everything. A module's settings page names the module and links back to Modules.
+- **The game log** filters by category, text and dates, 50 entries a page; its old addresses still work. **Stats** reads
+  in units, **Referring sites** gives ages in words, and Rebuild Sites asks first.
+- **The translator's T links show only when turned on;** they are off at each sign-in.
 - **Plainer text** on the Message of the day forms, the title reset (now asking first) and the mount form. Nothing in
   the database changes.
 
@@ -250,9 +254,8 @@ More: [the task's record](MAINT12-20261202.md) and
   changes. Without JavaScript every group shows, with Save buttons.
 - **A setup checklist at the top:** https, the sender address, daily maintenance, the Content Security Policy, the
   source code address, account mail and the update check, each "Passing" or "Needs attention" with a link.
-- **The dangerous settings ask first** (nine since task 12): the Content Security Policy, the village's name, the game
-  days per real day, the start of the game day and the five that delete data. The next page shows each change from
-  old to new and what it will do, with counts. Renaming the village also moves the mounts sold only there.
+- **The dangerous settings ask first** (nine since task 12), among them the Content Security Policy, the village's name
+  and the five that delete data: the next page shows each change from old to new and what it will do, with counts.
 - **On the form:** Graveyard fights per day and the seconds a player is safe after an attack. **Off it:** the two beta
   switches and the character set (always UTF-8). The settings' names changed; each key and value is the same, mapped
   in the task's record. Upgrade step `0008-game-settings-cleanup` deletes eight rows nothing reads.

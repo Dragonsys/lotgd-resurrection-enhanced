@@ -11,19 +11,41 @@ and the `1.0.0` notes, `docs/RELEASE-NOTES-1.0.0.md`: everything there still hol
 `1.1.0-rc.2` passed Jim's server test on 2026-12-04, upgraded from `1.1.0-rc.1` on PHP 8.4 with MariaDB 10.11. On the
 same server SMTP was tested through a real mail service, the last test before `1.1.0`: the test mail arrived with SPF,
 DKIM and DMARC passing, and account mail's confirmation, verification and password recovery worked. The test found one
-thing: the mail's From header carried only the address, so a mail program showed the bare address where a sender's
-name belongs. This build adds that name (maintenance task 19). Jim placed more tasks before its cut (his decisions of
-2026-12-04): every action that cannot be undone, a staff member's or a player's, asks on a page from the server
-(maintenance tasks 20 and 21); the account editor in plain words (task 21); the in-game About and License pages, with
-six small fixes (task 22); the "Debug output" staff flag's fix (task 22b); the developer's event triggers (task 22c);
-and the debug lines' color codes and the trigger list's layout (task 22d). It is a candidate for hosts and players to
-try, not the release: run it on a test server, or on a server whose backup you have taken and can restore.
+thing: the mail's From header carried only the address, so a mail program showed the bare address where a sender's name
+belongs. This build adds that name (maintenance task 19). Jim placed more tasks before its cut (his decisions of
+2026-12-04 and 2026-12-05): every action that cannot be undone, a staff member's or a player's, asks on a page from the
+server (maintenance tasks 20 and 21); the account editor in plain words (task 21); the in-game About and License pages,
+with six small fixes (task 22); the "Debug output" staff flag's fix (task 22b); the developer's event triggers (task
+22c); the debug lines' color codes and the trigger list's layout (task 22d); and the trigger list's turned-off events
+and chances, a module's table check and debug lists (task 22e). It is a candidate for hosts and players to try, not the
+release: run it on a test server, or on a server whose backup you have taken and can restore.
 
 ## What changed since 1.1.0-rc.2
 
 Newest first. Every address, form field and token stays as it was, but for the one field a question's answer adds,
 `confirmed`, the account editor's beta field, which is gone, the list that Dag's Close now carries in its address, and
 the form token an event trigger now sends.
+
+### Turned-off events and chances in the trigger list, `synctable()`, debug lists (maintenance task 22e)
+
+- **Every turned-off event in a developer's trigger list reads "Turned off", with no button.** For a staff member who
+  also manages modules, the list holds the events of modules that are turned off. Each now shows its name and "Turned
+  off", secured or not, as the seven secured forest events have since task 22d, and a form that names one is refused:
+  "Event unavailable.", with the way back to the village. Until now such a trigger ran only the event's first page, as
+  in 1.1.2: its next link found the module off. To test an event, turn its module on.
+- **The list's Normalized Chance is the game's own draw.** It is worked out over the active events only, as the draw is,
+  so the active events' chances add up to 100: in a forest of eight events of equal chance with two turned off, each
+  active event reads 16.667, its chance in play, where the list read 12.5. A turned-off event's Normalized Chance is a
+  dash; its Raw Chance reads as before.
+- **A module's table check, `synctable()`, changes a table only where it differs from the module's description of it.**
+  It read every existing column as allowing NULL, and on MySQL 8.4 an integer column declared with a width, such as
+  `int(11)`, as changed, so each call altered those columns to the definitions they already had, and an `enum` column
+  a module made with capitals to its values in lower case, the stored values with them. It now reads NULL, a default,
+  an integer's type and an `enum`'s values as each server reports them, on MariaDB and MySQL alike: a second call
+  changes nothing, and a real difference is still made. Its changes name each column and key in backticks, so a column named with a word
+  the server reserves, such as `order`, can be changed. No module shipped with the game calls it.
+- **With the "Debug output" staff flag, a debug list of values closes each value's colors inside it,** as a line of text
+  does since task 22d: a value's color no longer runs on into the page, and the list keeps its indented shape.
 
 ### Debug lines read as text, and the trigger list (maintenance task 22d)
 
@@ -34,7 +56,7 @@ the form token an event trigger now sends.
 - **A developer's trigger list sits each row's name and chances beside its button,** in all five places. For a staff
   member who also manages modules, an inactive secured event (one of the seven forest events that ask first) is listed
   with "Turned off" and no button: the game does not run it, and still refuses a form that names it. An inactive event
-  of another kind keeps its button, as before.
+  of another kind kept its button until task 22e (above).
 
 ### A developer's event triggers start their events (maintenance task 22c)
 
@@ -122,7 +144,7 @@ steps are done, the game shows "Upgrade Needed".
 
 - **From `1.1.0-rc.2`:** one step runs:
   - `0010-mail-from-name`: adds the setting `mailfromname`, "Legend of the Green Dragon". A value already stored is
-    kept. No other row changes. Maintenance tasks 20 to 22d change nothing in the database.
+    kept. No other row changes. Maintenance tasks 20 to 22e change nothing in the database.
 - **From `1.1.0-rc.1`:** three steps run, in order: `0008-game-settings-cleanup`, `0009-instantexp-stored-as-shown`
   (the `1.1.0-rc.2` notes, "Upgrading", say what each does), then `0010-mail-from-name`.
 - **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** seven steps run, in order: `0004-anonymous-form-secret`,
@@ -173,9 +195,11 @@ Then maintenance task 23, the `1.1.0` version commit.
 
 ## Known issues
 
-Carried from `1.1.0-rc.2` (its notes, "Known issues"), all still true but the first of its list: since maintenance
-tasks 20 and 21, no action asks only in the browser. The one maintenance task 22 found, the "Debug output" staff flag
-stopping Accounts and Bans, is fixed in this build (maintenance task 22b, above).
+Carried from `1.1.0-rc.2` (its notes, "Known issues"), all still true but the first of its list: since maintenance tasks
+20 and 21, no action asks only in the browser. The one maintenance task 22 found, the "Debug output" staff flag stopping
+Accounts and Bans, is fixed in this build (maintenance task 22b, above), and so are the three that task 22d listed
+here: `synctable()`'s needless changes, the trigger list's Normalized Chance and a turned-off event's first page
+(maintenance task 22e, above).
 
 - **Referring sites holds what browsers send.** A browser following a link from another site usually sends only that
   site's address (`https://example.org/`), not the page, so the list shows sites, each with its home address. A site
@@ -192,15 +216,14 @@ stopping Accounts and Bans, is fixed in this build (maintenance task 22b, above)
 - **Local play's update check** starts off; turn it on in Settings only if the local game can reach GitHub.
 - **Mail is best effort:** a message that cannot be handed to the transport is logged, and the game goes on.
 
-Found in maintenance task 22d and not changed, each as 1.1.2's code does it:
+Found in maintenance task 22e and not changed, each as 1.1.2's code does it:
 
-- **A module's table check, `synctable()`, reads every existing column as allowing NULL,** so each call alters a
-  column declared without it to the same definition, and on MySQL 8.4 an integer column declared with a width, such as
-  `int(11)`; nothing in the table changes. No module shipped with the game calls it.
-- **The trigger list's Normalized Chance counts the inactive events** it lists for staff who also manage modules, so
-  it reads lower than the game's own draw, which counts active events only.
-- **An inactive event started from the trigger list runs its first page only:** its next link finds the module off
-  and shows "Something Special!" with nothing under it.
+- **With the 1.1.2 data cache on** (the host checklist says to keep it off), a developer's trigger list and the game's
+  draw keep a place's events under one name for 15 minutes, so after a player's draw the list leaves out the turned-off
+  events until that runs out. The draw is right either way.
+- **A module's table check writes an `enum` or `set` column's values in lower case:** `enum('Warrior','Mage')` is made
+  as `enum('warrior','mage')`, so a value stored as `Mage` reads back as `mage`. No table that the game or a module
+  shipped with it makes has such a column.
 
 ## Licenses and credits
 

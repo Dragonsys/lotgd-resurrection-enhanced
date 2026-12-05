@@ -490,10 +490,10 @@ are not listed.
 | `lib/stables_authority.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/stored_state_repair.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/stored_state_repair.php` | `db_identifier($field)` | 1 | server | `$field` is one of the six repair field names (`RESURRECTION_REPAIR_FIELDS` keys), checked before any query. |
-| `lib/tabledescriptor.php` | `$existing[$key]['name']` | 1 | server | A column or key name read from the table's own `SHOW COLUMNS`/`SHOW KEYS` during installation. |
-| `lib/tabledescriptor.php` | `$tablename` | 3 | server | A table name from the fixed descriptors (`lib/all_tables.php`) during installation. |
-| `lib/tabledescriptor.php` | `$val['name']` | 2 | server | A column or key name read from the table's own `SHOW COLUMNS`/`SHOW KEYS` during installation. |
-| `lib/tabledescriptor.php` | `db_identifier($tablename)` | 1 | server | `db_identifier()` of a table name from the fixed descriptors. |
+| `lib/tabledescriptor.php` | `$tablename` | 2 | server | A table name from the fixed descriptors (`lib/all_tables.php`) during installation. |
+| `lib/tabledescriptor.php` | `db_identifier($existing[$key]['name'])` | 1 | server | `db_identifier()` of a column or key name read from the table's own `SHOW COLUMNS`/`SHOW KEYS` (maintenance task 22e; before it, the name unquoted). |
+| `lib/tabledescriptor.php` | `db_identifier($tablename)` | 2 | server | `db_identifier()` of a table name from the fixed descriptors (`synctable()`'s ALTER since maintenance task 22e). |
+| `lib/tabledescriptor.php` | `db_identifier($val['name'])` | 2 | server | `db_identifier()` of a column or key name read from the table's own `SHOW COLUMNS`/`SHOW KEYS` (maintenance task 22e; before it, the name unquoted). |
 | `lib/tabledescriptor.php` | `join(",\n",$changes)` | 1 | server | Column definitions built from the fixed descriptors during installation. |
 | `lib/taunt.php` | `e_rand()` | 2 | server | Integer from the game's random number generator. |
 | `lib/titles.php` | `$useref` | 1 | server | Empty or the fixed `AND ref=?`; the ref is bound. |

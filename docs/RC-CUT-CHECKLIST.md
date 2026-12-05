@@ -84,7 +84,10 @@ work in it: task 22c brings the notes and the checklist up to that commit and bu
 (`docs/MAINT22C-20261205.md`), and sections 2 to 4 apply to that commit. On Jim's decision of 2026-12-05 (his brief for
 maintenance task 22d) it is cut at maintenance task 22d's commit instead, so that the three items task 22c found and did
 not change are fixed in it: task 22d brings the notes and the checklist up to that commit and builds its package
-(`docs/MAINT22D-20261205.md`), and sections 2 to 4 apply to that commit.
+(`docs/MAINT22D-20261205.md`), and sections 2 to 4 apply to that commit. On Jim's decision of 2026-12-05 (his brief for
+maintenance task 22e) it is cut at maintenance task 22e's commit instead, so that the four items task 22d found and did
+not change are fixed in it: task 22e brings the notes and the checklist up to that commit and builds its package
+(`docs/MAINT22E-20261205.md`), and sections 2 to 4 apply to that commit.
 
 A cut happens only on the maintainer's explicit go (Jim). Every step that tags, publishes or attaches anything waits for
 that go, and a session never does them on its own. The steps are in order; a step that fails stops the cut.
@@ -238,7 +241,8 @@ For `1.1.0-rc.3`:
       maintenance task 22c's commit, task 22b too: at `9499a4f` (Modern core 47443190499, all 21 jobs; Baseline
       integrity 47443190457), recorded in maintenance task 22c. For the cut at maintenance task 22d's commit, task 22c
       too: at `a7f5775` (Modern core 47462869085, all 21 jobs; Baseline integrity 47462869007), recorded in
-      maintenance task 22d.
+      maintenance task 22d. For the cut at maintenance task 22e's commit, task 22d too: at `73df037` (Modern core
+      47513367767, all 21 jobs; Baseline integrity 47513367734), recorded in maintenance task 22e.
 - [x] The release notes (`docs/RELEASE-NOTES-1.1.0-rc.3.md`, built from the living draft
       `docs/RELEASE-NOTES-1.1.0.md`) list every open item a host or player can hit, checked in maintenance task 19
       against `ROADMAP.md` at `13a8da3` and `1.1.0-rc.2`'s known issues, all carried. They say a `1.1.0-rc.2` database
@@ -252,8 +256,10 @@ For `1.1.0-rc.3`:
       Brought up to date again in maintenance task 22c, at its commit: task 22c added to what changed; the upgrade
       steps and the known issues are the same. Brought up to date again in maintenance task 22d, at its commit: task
       22d added to what changed, and the three items it found and did not change added to the known issues; the
-      upgrade steps are the same.
-- [ ] Jim says "start it" for `1.1.0-rc.3`, after CI accepts maintenance task 22d's commit.
+      upgrade steps are the same. Brought up to date again in maintenance task 22e, at its commit: task 22e added to
+      what changed, the three items task 22d found taken out of the known issues, as they are fixed, and the two items
+      task 22e found and did not change added; the upgrade steps are the same.
+- [ ] Jim says "start it" for `1.1.0-rc.3`, after CI accepts maintenance task 22e's commit.
 
 ## 1. The version commit
 
@@ -294,15 +300,17 @@ Checks before pushing it (each must pass; record the output in the cut's evidenc
       would then fail at the response stage (maintenance task 7, "Found, not changed", item 4). Added in maintenance
       task 9; `1.1.0-rc.1`'s notes are 22,909 bytes, `1.1.0-rc.2`'s 14,175 bytes, `1.1.0-rc.3`'s 9,422 bytes at its
       version commit, 14,976 bytes as maintenance task 22 brought them up to date, 15,463 bytes as maintenance task
-      22b did, 16,389 bytes as maintenance task 22c did, and 18,060 bytes as maintenance task 22d did.
+      22b did, 16,389 bytes as maintenance task 22c did, 18,060 bytes as maintenance task 22d did, and 20,385 bytes
+      as maintenance task 22e did.
 
 Push with a normal, non-force `git push`. No tag yet.
 
 For `1.0.0-rc.2` these checks ran in Phase 6 task 21, for `1.0.0-rc.3` in Phase 6 task 23, for `1.0.0-rc.4` in
 Phase 6 task 25, for `1.0.0-rc.5` in Phase 6 task 29, for `1.0.0` in Phase 6 task 33, for `1.1.0-rc.1` in
 maintenance task 9, for `1.1.0-rc.2` in maintenance task 18, and for `1.1.0-rc.3` in maintenance task 19, again at
-maintenance task 22's commit, again at maintenance task 22b's commit, again at maintenance task 22c's commit, and
-again at maintenance task 22d's commit, the one it is cut from; their output is in each task's evidence doc.
+maintenance task 22's commit, again at maintenance task 22b's commit, again at maintenance task 22c's commit, again
+at maintenance task 22d's commit, and again at maintenance task 22e's commit, the one it is cut from; their output is
+in each task's evidence doc.
 
 ## 2. CI acceptance of the version commit
 
@@ -359,11 +367,12 @@ Record each line's release on every leg.
       `HEAD`, each "upgraded to 13a8da3, and the same schema and data as a fresh install (41 tables)". Baseline
       integrity 47245153336 (recorded in maintenance task 19).
 
-- [ ] For `1.1.0-rc.3`: both on maintenance task 22d's commit, the one it is cut from (Jim's decisions of
+- [ ] For `1.1.0-rc.3`: both on maintenance task 22e's commit, the one it is cut from (Jim's decisions of
       2026-12-04 and 2026-12-05); `5386b90`, its version commit, was accepted too (Modern core 47350464119, Baseline
       integrity 47350464200), and so were maintenance task 22's `e9faf7c` (Modern core 47429800420, Baseline integrity
-      47429800488), maintenance task 22b's `9499a4f` (Modern core 47443190499, Baseline integrity 47443190457) and
-      maintenance task 22c's `a7f5775` (Modern core 47462869085, Baseline integrity 47462869007).
+      47429800488), maintenance task 22b's `9499a4f` (Modern core 47443190499, Baseline integrity 47443190457),
+      maintenance task 22c's `a7f5775` (Modern core 47462869085, Baseline integrity 47462869007) and maintenance task
+      22d's `73df037` (Modern core 47513367767, Baseline integrity 47513367734).
 
 A run that a later push cancelled is not acceptance, and no earlier commit's run stands in for it. A failed run stays on
 record. If anything fails, fix it in a new commit and start this section again on that commit; the tag goes on the
@@ -413,9 +422,13 @@ every line still holds, so the message is unchanged, 1,251 bytes with SHA-256
 task 22d's commit. Checked again in maintenance task 22d, 2026-12-05, at its commit, the one the build is cut from:
 every line still holds, so the message is unchanged, 1,251 bytes with SHA-256
 `6235449c6631ded6c422262debcfad9b7beb1bd733ef134196a291cc82901875` by the release cut workflow's recipe
-(`docs/MAINT22D-20261205.md`).)
+(`docs/MAINT22D-20261205.md`). Not used at that commit: on Jim's decision of 2026-12-05 the build is cut at maintenance
+task 22e's commit. Checked again in maintenance task 22e, 2026-12-05, at its commit, the one the build is cut from:
+every line still holds, so the message is unchanged, 1,251 bytes with SHA-256
+`6235449c6631ded6c422262debcfad9b7beb1bd733ef134196a291cc82901875` by the release cut workflow's recipe
+(`docs/MAINT22E-20261205.md`).)
 
-- [ ] For `1.1.0-rc.3`: the tag, made by the release cut workflow on Jim's "start it", on maintenance task 22d's
+- [ ] For `1.1.0-rc.3`: the tag, made by the release cut workflow on Jim's "start it", on maintenance task 22e's
       commit once CI accepts it, with the message above byte for byte.
 
 History: the tag message for `1.1.0-rc.2`, exactly as tagged:
@@ -717,9 +730,9 @@ release cut workflow (`.github/workflows/release-cut.yml`) builds the same packa
 - [x] For `1.1.0-rc.3`: maintenance task 19 built the version commit's package twice (its SHA-256 is the workflow's
       `package_sha256` input), installed it fresh and upgraded the `v1.1.0-rc.2`, `v1.1.0-rc.1` and `v1.0.0` installs
       to it. The cut itself follows on Jim's "start it". Maintenance tasks 22, 22b and 22c did the same for their own
-      commits (`docs/MAINT22-20261204.md`, `docs/MAINT22B-20261204.md`, `docs/MAINT22C-20261205.md`), and maintenance
-      task 22d for its own, the one the build is cut from: its package is the workflow's `package_sha256` input
-      (`docs/MAINT22D-20261205.md`).
+      commits (`docs/MAINT22-20261204.md`, `docs/MAINT22B-20261204.md`, `docs/MAINT22C-20261205.md`,
+      `docs/MAINT22D-20261205.md`), and maintenance task 22e for its own, the one the build is cut from: its package is
+      the workflow's `package_sha256` input (`docs/MAINT22E-20261205.md`).
 
 ## 5. After the tag
 

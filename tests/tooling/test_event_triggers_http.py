@@ -10,7 +10,9 @@ variables that do not exist there, so an event that took a second or more answer
 Since maintenance task 22d (docs/MAINT22D-20261205.md) the slow-event line's "`n" is a line break (debug() writes a
 line's codes as markup), and for a staff member who also manages modules, whose list holds the events of inactive
 modules, an inactive secured event is named as turned off with no button: handle_event() refuses it, 403 "Event
-unavailable.", as before.
+unavailable.", as before. Since maintenance task 22e (docs/MAINT22E-20261205.md) every inactive event is: its row is
+marked turned off with no button and a dash for its normalized chance, handle_event() refuses a trigger naming any of
+them, and an active event's normalized chance is the game's own draw, over active events only.
 
 These tests take the real path: the accounts sign in through the home page's form, press the actual links and the
 buttons of the forms the pages offer, and follow every redirect by its Location header. Before each trigger the account
@@ -90,6 +92,26 @@ function rzslowfixture_runevent($type, $link) {
     $session['user']['specialinc'] = '';
 }
 """
+# The game's own draw for an account in a place, as module_events() draws: module_collect_events() without inactive
+# modules, in the class's tree (its modules/ holds the test-only ones), on the test database. {module: normalized chance}.
+DRAW = r"""
+chdir(getenv('TREE')); define('RESURRECTION_ENTRY', true); require 'src/autoload.php'; require getenv('CONFIG');
+foreach (['constants', 'dbwrapper_pdo', 'datacache', 'settings', 'modules', 'output', 'translator', 'sanitize', 'holiday_texts', 'http',
+          'datetime', 'e_rand', 'buffs', 'tempstat', 'pageparts', 'debuglog', 'addnews', 'arrayutil'] as $library) require_once "lib/$library.php";
+$GLOBALS['DB_PREFIX'] = ''; $GLOBALS['DB_USEDATACACHE'] = 0; $GLOBALS['settings'] = null;
+db_connect($DB_HOST, $DB_USER, $DB_PASS); db_select_db($DB_NAME);
+$user = db_query('SELECT * FROM accounts WHERE acctid=?', true, [(int)getenv('ACCTID')])[0];
+$user['prefs'] = []; $user['loggedin'] = true;
+$GLOBALS['session'] = ['loggedin' => true, 'user' => $user, 'bufflist' => [], 'allowednavs' => []];
+foreach (['module_settings', 'module_prefs', 'modulehook_queries', 'module_preload', 'navschema', 'navbysection', 'translation_namespace_stack',
+          'blocked_modules', 'unblocked_modules', 'playermount', 'companions'] as $name) $GLOBALS[$name] = [];
+$GLOBALS['block_all_modules'] = false; $GLOBALS['injected_modules'] = [0 => [], 1 => []];
+$GLOBALS['translation_namespace'] = ''; $GLOBALS['navsection'] = ''; $GLOBALS['output'] = '';
+translator_setup();
+$draw = [];
+foreach (module_collect_events(getenv('PLACE')) as $event) $draw[$event['modulename']] = $event['normchance'];
+echo json_encode($draw);
+"""
 # Each place: its script and the address of the link to it the game offers (the graveyard from the Shades).
 PLACES = {'forest': 'forest.php', 'village': 'village.php', 'gardens': 'gardens.php', 'graveyard': 'graveyard.php', 'inn': 'inn.php'}
 # A real error page or PHP's own message (display_errors is off, so these come only from the game's own error page).
@@ -145,6 +167,16 @@ def trigger_table(body):
             name = cell[:note.start()] if note else cell
             triggers.append((text(name).strip(), ('OFF', text(note.group(1)).strip() if note else '', None, None)))
     return headers, triggers
+
+
+def trigger_chances(body):
+    """The triggers table's chances: {name: (raw chance, normalized chance)}, each as the page writes it."""
+    headers, triggers = trigger_table(body)
+    start = body.index('<table', body.index('Special event triggers:'))
+    table = body[start:body.index('</table>', start)]
+    rows = re.findall(r'<tr[^>]*>(.*?)</tr>', table, re.S)[1:]
+    cells = [[text(cell).strip() for cell in re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)] for row in rows]
+    return {name: (row[1], row[2]) for (name, _), row in zip(triggers, cells)}
 
 
 class EventTriggersHttpTests(unittest.TestCase):
@@ -274,12 +306,12 @@ class EventTriggersHttpTests(unittest.TestCase):
         cls.query("INSERT INTO accounts_output (acctid,output) VALUES (?,'')", [acctid])
         return acctid
 
-    def install_fixture(self, name, places, active=1):
-        """A test-only module's rows: installed, on (or off), its event in `places` with chance 0; removed when the test
-        ends."""
+    def install_fixture(self, name, places, active=1, chance='return 0;'):
+        """A test-only module's rows: installed, on (or off), its event in `places` with chance 0 (or `chance`); removed
+        when the test ends."""
         self.query('INSERT INTO modules (modulename,active,version) VALUES (?,?,?)', [name, active, '1.0'])
         for place in places:
-            self.query('INSERT INTO module_event_hooks (event_type,modulename,event_chance) VALUES (?,?,?)', [place, name, 'return 0;'])
+            self.query('INSERT INTO module_event_hooks (event_type,modulename,event_chance) VALUES (?,?,?)', [place, name, chance])
 
         def remove():
             self.query('DELETE FROM module_event_hooks WHERE modulename=?', [name])
@@ -358,6 +390,13 @@ class EventTriggersHttpTests(unittest.TestCase):
         self.assertEqual((200, []), (status, errors), text(body)[:400])
         self.assertEqual(script, path.split('?')[0])
         return path, body
+
+    def draw(self, login, place):
+        """The game's own draw for `login` in `place` (DRAW): {module: normalized chance}."""
+        result = subprocess.run([self.php, '-r', DRAW], capture_output=True, text=True, timeout=60,
+                                env=dict(os.environ, TREE=str(self.tree), CONFIG=str(self.config), ACCTID=str(self.accounts[login]), PLACE=place))
+        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+        return json.loads(result.stdout)
 
     def stored(self, login):
         acctid = self.accounts[login]
@@ -581,16 +620,21 @@ class EventTriggersHttpTests(unittest.TestCase):
             self.assertNotIn('`', line)
         self.assertEqual('', self.pending(SLOWDEV))
 
-    def test_an_inactive_secured_event_is_turned_off_and_an_inactive_event_still_starts(self):
-        """TESTS 3 (maintenance task 22d): a staff member with the Developer and Manage modules flags, whose list holds the
+    def test_every_turned_off_event_is_marked_and_refused_and_the_chances_are_the_draws(self):
+        """TESTS 1 (maintenance task 22e): a staff member with the Developer and Manage modules flags, whose list holds the
         events of inactive modules too, opens the forest by its link with one secured event's module off (findgold) and
-        the fixture's module, whose event is not secured, off as well. findgold's row names it, marked turned off, with
-        no button; a POST naming it, with this page's form token, still answers 403 "Event unavailable." and spends
-        nothing. The fixture's row keeps its button, and its event starts. Every other event keeps its button. At a7f5775
-        findgold's row had a button, whose press answered that 403."""
-        self.install_fixture(FIXTURE, ['forest'], active=0)
-        self.query("UPDATE modules SET active=0 WHERE modulename='findgold'")
-        self.addCleanup(self.query, "UPDATE modules SET active=1 WHERE modulename='findgold'")
+        one whose event is not secured off (darkhorse). Each is listed by name, marked turned off, with no button and a
+        dash for its normalized chance; its raw chance is as before. A POST naming either, with this page's form token,
+        answers 403 "Event unavailable." with its way out, the village, and spends nothing. The active events'
+        normalized chances, the test-only event's 50 among the bundled events' 100, sum to 100 within rounding and are
+        the game's own draw, worked out by the game's code over active events. An active event still starts from its
+        button. At 73df037 darkhorse had a button and started; every normalized chance was worked out over every listed
+        event, the turned-off ones included (maintenance task 22d's test, which this one replaces, pinned the button)."""
+        self.install_fixture(FIXTURE, ['forest'], chance='return 50;')
+        off = ['darkhorse', 'findgold']
+        for name in off:
+            self.query('UPDATE modules SET active=0 WHERE modulename=?', [name])
+            self.addCleanup(self.query, 'UPDATE modules SET active=1 WHERE modulename=?', [name])
         browser, path, body = self.sign_in(MANAGER)
         self.assertEqual('village.php', path.split('?')[0], text(body)[:300])
         path, body = self.go(browser, body, 'forest.php')
@@ -598,31 +642,52 @@ class EventTriggersHttpTests(unittest.TestCase):
         triggers = self.place_triggers(body, 'forest')
         self.assertEqual(sorted(FOREST_EVENTS + [FIXTURE]), [name for name, _ in triggers])
         triggers = dict(triggers)
-        # findgold: its name, marked turned off, and no button or form in its row.
-        self.assertEqual(('OFF', 'Turned off', None, None), triggers['findgold'])
+        chances = trigger_chances(body)
         table = body[body.index('<table', body.index('Special event triggers:')):]
-        row = next(r for r in re.findall(r'<tr[^>]*>(.*?)</tr>', table[:table.index('</table>')], re.S) if 'findgold' in r)
-        self.assertNotRegex(row, r'<(?:button|form|a)\b')
-        # Every other event keeps its button: a POST form to its trigger's address.
-        for name, (method, address, fields, form_method) in triggers.items():
-            if name != 'findgold':
-                with self.subTest(form=name):
-                    self.assertEqual(('POST', 'POST', f'forest.php?eventhandler=module-{name}'), (method, form_method, address))
-        # A POST naming findgold, with the form token this page's forms carry: refused as before, nothing spent.
+        rows = re.findall(r'<tr[^>]*>(.*?)</tr>', table[:table.index('</table>')], re.S)
+        for name in off:
+            with self.subTest(turned_off=name):
+                # Its name, marked turned off, no button, form or link in its row, and a dash; its raw chance as before.
+                self.assertEqual(('OFF', 'Turned off', None, None), triggers[name])
+                row = next(r for r in rows if re.search(r'<td>' + name + r'\b', r))
+                self.assertNotRegex(row, r'<(?:button|form|a)\b')
+                self.assertEqual(('100', '-'), chances[name])
+        # Every active event keeps its button: a POST form to its trigger's address.
+        active = [name for name in triggers if name not in off]
+        for name in active:
+            with self.subTest(form=name):
+                method, address, fields, form_method = triggers[name]
+                self.assertEqual(('POST', 'POST', f'forest.php?eventhandler=module-{name}'), (method, form_method, address))
+        # The active events' normalized chances: over the active events only, as the game draws them.
+        normalized = {name: float(chances[name][1]) for name in active}
+        self.assertAlmostEqual(100, sum(normalized.values()), delta=0.01)
+        self.assertEqual({name: round(float(chances[name][0]) / 650 * 100, 3) for name in active}, normalized)
+        self.assertEqual(self.draw(MANAGER, 'forest'), normalized)
+        self.assertEqual(('50', 7.692), (chances[FIXTURE][0], normalized[FIXTURE]))
+
+        # A POST naming either, with the form token this page's forms carry: refused, with the village as its way out,
+        # nothing spent and no event pending.
         token = triggers[FIXTURE][2]['csrf_token']
-        before = self.query('SELECT gold, gems, turns FROM accounts WHERE acctid=?', [self.accounts[MANAGER]])[0]
-        self.reset(MANAGER, kept)
-        path, status, page, errors = self.press(browser, 'forest.php?eventhandler=module-findgold', {'csrf_token': token}, 'POST')
-        self.assertEqual((403, []), (status, errors), text(page)[:300])
-        self.assertIn('Event unavailable.', text(page))
-        self.assertNotRegex(page, PHP_ERROR)
-        self.assertEqual(before, self.query('SELECT gold, gems, turns FROM accounts WHERE acctid=?', [self.accounts[MANAGER]])[0])
-        # The inactive fixture's event: its button starts it.
+        before = self.query('SELECT gold, gems, turns, specialinc FROM accounts WHERE acctid=?', [self.accounts[MANAGER]])[0]
+        for name in off:
+            with self.subTest(refused=name):
+                self.reset(MANAGER, kept)
+                path, status, page, errors = self.press(browser, f'forest.php?eventhandler=module-{name}', {'csrf_token': token}, 'POST')
+                self.assertEqual((403, []), (status, errors), text(page)[:300])
+                self.assertIn('Event unavailable.', text(page))
+                self.assertNotIn('A cluster of trees nearby looks familiar', text(page))
+                self.assertNotIn('Continue this encounter?', text(page))
+                self.assertNotRegex(page, PHP_ERROR)
+                self.assertEqual(before, self.query('SELECT gold, gems, turns, specialinc FROM accounts WHERE acctid=?', [self.accounts[MANAGER]])[0])
+                way = [href for href in offered(page) if href.split('?')[0] == 'village.php']
+                self.assertTrue(way, text(page)[:400])
+                path, status, village, errors = self.press(browser, way[0])
+                self.assertEqual(('village.php', 200, []), (path.split('?')[0], status, errors), text(village)[:300])
+        # An active event: its button starts it.
         self.reset(MANAGER, kept)
         page = self.press_control(browser, triggers[FIXTURE])
         self.assertStarted(page, FIXTURE)
         self.assertIn('The fixture event begins in forest.', text(page[2]))
-
 
 if __name__ == '__main__':
     unittest.main()

@@ -1138,6 +1138,18 @@ function module_display_events($eventtype, $forcescript=false) {
 
 	usort($events, "event_sort");
 
+	// The game's own draw (maintenance task 22e): module_events() draws from module_collect_events() without inactive
+	// modules, so an active event's Normalized Chance is its chance there. 1.1.2 showed the chance over every listed
+	// event, so for staff who manage modules, whose list holds inactive modules' events too, it read 12.5 where the draw
+	// gave 16.667.
+	$draw = array();
+	$active = module_collect_events($eventtype);
+	if (is_array($active)) {
+		foreach ($active as $event) {
+			if (is_array($event) && isset($event['modulename'])) $draw[$event['modulename']] = $event['normchance'] ?? 0;
+		}
+	}
+
 	tlschema("events");
 	output("`n`nSpecial event triggers:`n");
 	$name = translate_inline("Name");
@@ -1150,7 +1162,6 @@ function module_display_events($eventtype, $forcescript=false) {
 	// The third header wrote the literal "nchance" in 1.1.2, not the translated $nchance (maintenance task 22c).
 	rawoutput("<td>$name</td><td>$rchance</td><td>$nchance</td>");
 	rawoutput("</tr>");
-	require_once __DIR__ . '/event_security.php';
 	$off = translate_inline("Turned off");
 	$i = 0;
 	foreach($events as $event) {
@@ -1169,10 +1180,12 @@ function module_display_events($eventtype, $forcescript=false) {
 		$rl2 = substr($rlink, $first+1);
 		$rl2 = str_replace("?", "&", $rl2);
 		$rlink = $rl1 . $rl2;
-		if (resurrection_secured_event($name) && !is_module_active($name)) {
-			// An inactive secured event never runs: handle_event() refuses it, 403 "Event unavailable." (Phase 6 task
-			// 27), so its row names it turned off, with no button (maintenance task 22d). The address stays allowed, so
-			// a POST that names it still gets that refusal. Only Manage modules lets the list hold an inactive module.
+		$on = (bool)is_module_active($name);
+		if (!$on) {
+			// An inactive event never runs from its trigger: handle_event() refuses it, 403 "Event unavailable." (a
+			// secured one since Phase 6 task 27, every one since maintenance task 22e), so its row names it turned off,
+			// with no button (maintenance task 22d for a secured one, 22e for every one). The address stays allowed, so a
+			// POST that names it still gets that refusal. Only Manage modules lets the list hold an inactive module.
 			rawoutput("<td>" . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . " <span class='rz-cell-note'>"
 				. htmlspecialchars($off, ENT_QUOTES, 'UTF-8') . "</span></td>");
 		} else {
@@ -1186,7 +1199,8 @@ function module_display_events($eventtype, $forcescript=false) {
 		}
 		addnav("", "$rlink");
 		rawoutput("<td>{$event['rawchance']}</td>");
-		rawoutput("<td>{$event['normchance']}</td>");
+		// A turned-off event has no chance in the draw: a dash (maintenance task 22e).
+		rawoutput("<td>" . ($on && array_key_exists($name, $draw) ? $draw[$name] : "-") . "</td>");
 		rawoutput("</tr>");
 	}
 	rawoutput("</table>");

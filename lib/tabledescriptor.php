@@ -70,21 +70,26 @@ function synctable($tablename,$descriptor,$nodrop=false){
 				//this is an existing column, let's make sure the
 				//descriptors match.
 				$oldsql = descriptor_createsql($existing[$key]);
-				if ($oldsql != $newsql){
+				// What the server reports against the descriptor, read as the server writes it (maintenance task 22e):
+				// 1.1.2 compared the two lines of SQL, and every column the descriptor made NOT NULL, an integer's display
+				// width MySQL 8.4 does not report and a default the server writes its own way differed on every call.
+				if (!descriptor_matches($existing[$key], $val)){
 					//this descriptor line has changed.  Change the
 					//table to suit.
 					debug("Old: " . prevent_colors($oldsql) . "<br>New:" . prevent_colors($newsql));
+					// Each name in backticks (maintenance task 22e), as table_create_from_descriptor() writes them: a column
+					// named with a reserved word (`rank` on MySQL 8.4) was created and then could not be changed.
 					if ($existing[$key]['type']=="key" ||
 							$existing[$key]['type']=="unique key"){
 						array_push($changes,
-								"DROP KEY {$existing[$key]['name']}");
+								"DROP KEY " . db_identifier($existing[$key]['name']));
 						array_push($changes,"ADD $newsql");
 					}elseif ($existing[$key]['type']=="primary key"){
 						array_push($changes,"DROP PRIMARY KEY");
 						array_push($changes,"ADD $newsql");
 					}else{
 						array_push($changes,
-								"CHANGE {$existing[$key]['name']} $newsql");
+								"CHANGE " . db_identifier($existing[$key]['name']) . " $newsql");
 					}
 				}//end if
 			}//end if
@@ -96,18 +101,18 @@ function synctable($tablename,$descriptor,$nodrop=false){
 			while (list($key,$val)=resurrection_array_next($existing)){
 				//This column no longer exists.
 				if ($val['type']=="key" || $val['type']=="unique key"){
-					$sql = "DROP KEY {$val['name']}";
+					$sql = "DROP KEY " . db_identifier($val['name']);
 				}elseif ($val['type']=="primary key"){
 					$sql = "DROP PRIMARY KEY";
 				}else{
-					$sql = "DROP {$val['name']}";
+					$sql = "DROP " . db_identifier($val['name']);
 				}
 				array_push($changes,$sql);
 			}//end while
 		}
 		if (count($changes)>0) {
 			//we have changes to do!  Woohoo!
-			$sql = "ALTER TABLE $tablename \n".join(",\n",$changes);
+			$sql = "ALTER TABLE " . db_identifier($tablename) . " \n".join(",\n",$changes);
 			debug(nl2br(prevent_colors($sql)));
 			db_query($sql);
 			return count($changes);
@@ -173,11 +178,14 @@ function table_create_descriptor($tablename){
 		$item = array();
 		$item['name']=$row['Field'];
 		$item['type']=$row['Type'];
-		if ($row['Null']) $item['null'] = true;
-		// DESCRIBE gives NULL for a column without a default (maintenance task 22d): PHP 8 deprecates trim(null), and the
-		// game's error handler stops the page on it, so an existing table could not be compared.
-		if (trim((string)$row['Default'])!="") $item['default']=$row['Default'];
-		if (trim($row['Extra'])!=="") $item['extra']=$row['Extra'];
+		// DESCRIBE's Null is "YES" or "NO" (maintenance task 22e): 1.1.2 read any value as nullable, so every column
+		// declared NOT NULL differed from its descriptor on every call.
+		if ($row['Null'] === 'YES') $item['null'] = true;
+		// A default is the value the server reports, an empty one included; NULL is none (maintenance task 22e: 1.1.2
+		// dropped an empty default, and PHP 8 deprecates its trim(null), maintenance task 22d).
+		$default = descriptor_reported_default($row);
+		if ($default !== null) $item['default'] = $default;
+		if (trim((string)$row['Extra'])!=="") $item['extra']=$row['Extra'];
 		$descriptor[$item['name']] = $item;
 	}
 
@@ -265,6 +273,125 @@ function descriptor_createsql($input){
 			." ".$input['extra'];
 	}
 	return $return;
+}
+
+/**
+ * A column's default as DESCRIBE reports it, read back to its value (maintenance task 22e), or null for none. A text or
+ * blob column's default is the one descriptor_createsql() writes as an expression, ('...'): MySQL 8.4 reports it as
+ * the expression, a charset and the quoted string, each quote and backslash escaped, with DEFAULT_GENERATED in Extra
+ * (_utf8mb4\'it\\\'s\'); MariaDB reports it quoted ('it\'s'). Any other default is reported as its value.
+ *
+ * @param array<string, mixed> $row A row of DESCRIBE.
+ */
+function descriptor_reported_default(array $row): ?string {
+	if ($row['Default'] === null) return null;
+	$default = (string)$row['Default'];
+	if (stripos((string)$row['Extra'], 'DEFAULT_GENERATED') !== false) {
+		$default = (string)preg_replace('/\\\\(.)/s', '$1', $default);
+		if (preg_match("/\\A(?:_[A-Za-z0-9]+)?'(.*)'\\z/s", $default, $quoted)) return descriptor_unquote($quoted[1]);
+		return $default;
+	}
+	if (preg_match('/text|blob/', strtolower((string)$row['Type'])) && preg_match("/\\A'(.*)'\\z/s", $default, $quoted)) {
+		return descriptor_unquote($quoted[1]);
+	}
+	return $default;
+}
+
+/** The value of a string literal's text, its escapes read as the server reads them: \' and '' a quote, \\ a backslash. */
+function descriptor_unquote(string $quoted): string {
+	$escapes = ['0' => "\0", 'b' => "\x08", 'n' => "\n", 'r' => "\r", 't' => "\t", 'Z' => "\x1a"];
+	$quoted = str_replace("''", "'", $quoted);
+	return (string)preg_replace_callback('/\\\\(.)/s', static fn (array $escape): string => $escapes[$escape[1]] ?? $escape[1], $quoted);
+}
+
+/**
+ * Whether the column or key the server reports ($reported, from table_create_descriptor()) is the one the descriptor
+ * describes ($wanted), each read as the server writes it (maintenance task 22e). A key is compared by its SQL, as
+ * before. A column is the same when its type, its nullability, its default and its extra are:
+ *
+ * - The type without case, spaces or a display width either side leaves out: MySQL 8.4 reports no display width for an
+ *   integer (int(11) is int) but tinyint(1)'s, MariaDB reports one for every integer, int for int(11). `integer` is int
+ *   and `bool` or `boolean` is tinyint(1), as the server writes them. An enum's or a set's values without case: the
+ *   game writes them in lower case (descriptor_sanitize_type(), 1.1.2's), so a table made another way with capitals
+ *   is not changed for their case alone, nor the values stored in it.
+ * - A NOT NULL column is one the descriptor does not mark null.
+ * - A default is there on both sides or on neither, the same value: a number's as a number (a decimal(10,2)'s 0 is
+ *   reported 0.00), an enum's or a set's without case (the server stores the value it matches), any other exactly.
+ * - The extra without case or MySQL 8.4's DEFAULT_GENERATED, current_timestamp() as current_timestamp.
+ *
+ * @param array<string, mixed> $reported
+ * @param array<string, mixed> $wanted
+ */
+function descriptor_matches(array $reported, array $wanted): bool {
+	$keys = ['key', 'unique key', 'primary key'];
+	$type = descriptor_sanitize_type((string)$wanted['type']);
+	if (in_array($type, $keys, true) || in_array(descriptor_sanitize_type((string)$reported['type']), $keys, true)) {
+		return descriptor_createsql($reported) === descriptor_createsql($wanted);
+	}
+	$reportedType = descriptor_type_words((string)$reported['type']);
+	$wantedType = descriptor_type_words($type);
+	$integer = '/\A(tinyint|smallint|mediumint|int|bigint)(?:\(([0-9]+)\))?(.*)\z/s';
+	if (preg_match($integer, $reportedType, $r) && preg_match($integer, $wantedType, $w)) {
+		if ($r[1] !== $w[1] || $r[3] !== $w[3] || ($r[2] !== '' && $w[2] !== '' && (int)$r[2] !== (int)$w[2])) return false;
+	} elseif (mb_strtolower($reportedType) !== mb_strtolower($wantedType)) {
+		return false;
+	}
+	if (!empty($reported['null']) !== !empty($wanted['null'])) return false;
+	if (array_key_exists('default', $reported) !== array_key_exists('default', $wanted)) return false;
+	if (array_key_exists('default', $wanted)) {
+		$was = (string)$reported['default'];
+		$will = (string)$wanted['default'];
+		if (preg_match('/\A(tinyint|smallint|mediumint|int|bigint|decimal|numeric|float|double|real)\b/', $wantedType)
+				&& is_numeric($was) && is_numeric($will)) {
+			if (descriptor_number($was) !== descriptor_number($will)) return false;
+		} elseif (preg_match('/\A(enum|set)\(/', $wantedType)) {
+			if (mb_strtolower($was) !== mb_strtolower($will)) return false;
+		} elseif ($was !== $will) {
+			return false;
+		}
+	}
+	return descriptor_extra_words((string)($reported['extra'] ?? '')) === descriptor_extra_words((string)($wanted['extra'] ?? ''));
+}
+
+/**
+ * A column type as the server writes it: outside quotes in lower case, with single spaces, none inside the brackets or
+ * beside a comma, one after a closing bracket that a word follows.
+ */
+function descriptor_type_words(string $type): string {
+	$parts = preg_split("/('(?:[^'\\\\]|\\\\.|'')*')/s", $type, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$type];
+	$words = '';
+	foreach ($parts as $index => $part) {
+		if ($index % 2 === 1) {
+			$words .= $part;
+			continue;
+		}
+		$part = strtolower((string)preg_replace('/\s+/', ' ', $part));
+		$part = (string)preg_replace(['/\s*([(,])\s*/', '/\s*\)/', '/\)(?=[a-z])/'], ['$1', ')', ') '], $part);
+		$words .= $part;
+	}
+	$words = trim($words);
+	$words = (string)preg_replace('/\A(?:bool|boolean)\b/', 'tinyint(1)', $words);
+	return (string)preg_replace('/\Ainteger\b/', 'int', $words);
+}
+
+/** A column's extra as compared: lower case, single spaces, without DEFAULT_GENERATED. */
+function descriptor_extra_words(string $extra): string {
+	$extra = strtolower(trim((string)preg_replace('/\s+/', ' ', $extra)));
+	$extra = trim((string)preg_replace('/\bdefault_generated\b/', '', $extra));
+	return (string)preg_replace(['/current_timestamp\(\)/', '/\s+/'], ['current_timestamp', ' '], $extra);
+}
+
+/** A number written one way: no sign for zero, no leading zeros, no trailing zeros after the point. */
+function descriptor_number(string $number): string {
+	$number = trim($number);
+	$negative = str_starts_with($number, '-');
+	$number = ltrim($number, '+-');
+	if (stripos($number, 'e') !== false) return (string)(float)(($negative ? '-' : '') . $number);
+	[$whole, $fraction] = array_pad(explode('.', $number, 2), 2, '');
+	$whole = ltrim($whole, '0');
+	$fraction = rtrim($fraction, '0');
+	$number = ($whole === '' ? '0' : $whole) . ($fraction === '' ? '' : '.' . $fraction);
+	return ($negative && $number !== '0' ? '-' : '') . $number;
 }
 
 function descriptor_sanitize_type($type){

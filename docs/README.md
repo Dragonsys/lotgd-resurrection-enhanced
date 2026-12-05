@@ -439,7 +439,14 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   as markup, every `debug()` call checked and what it shows now, the trigger list's rows beside their buttons and an
   inactive secured event listed as turned off, the `1.1.0-rc.3` notes, checklist and stand-in release cut at this
   commit; the tests (each new one failing at `a7f5775`), the layout check, the local runs and the items found and not
-  changed; maintenance task 22c's acceptance and Jim's decision recorded (2026-12-05).
+  changed; maintenance task 22c's acceptance and Jim's decision recorded (2026-12-05); with its acceptance, recorded in
+  maintenance task 22e (2026-12-05).
+- [MAINT22E-20261205.md](MAINT22E-20261205.md): maintenance task 22e, every turned-off event in a developer's trigger
+  list marked and refused, the list's Normalized Chance from the game's draw, `synctable()` comparing each column as the
+  server reports it on all three databases, a debug list's markup closed inside each value, the `1.1.0-rc.3` notes,
+  checklist and stand-in release cut at this commit; each cause read in 1.1.2's code, the tests (each new one failing at
+  `73df037`), the local runs and the items found and not changed; maintenance task 22d's acceptance and Jim's decision
+  recorded (2026-12-05).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of
