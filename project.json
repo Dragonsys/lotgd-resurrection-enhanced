@@ -4,9 +4,9 @@
   "repository": "jimlunsford/legend-of-the-green-dragon-resurrection",
   "intended_visibility": "public",
   "default_branch": "main",
-  "phase": "release-candidate",
-  "version": "1.1.0-rc.3",
-  "public_game_hosting_approved": false,
+  "phase": "released",
+  "version": "1.1.0",
+  "public_game_hosting_approved": true,
   "commercial_use_approved": false,
   "baseline_tag": "historical-source-1.1.2",
   "archive_modules_imported": 0

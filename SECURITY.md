@@ -1,7 +1,8 @@
 # Security
 
-**NOT CERTIFIED FOR PUBLIC GAME HOSTING.** Resurrection has had no independent security review, and the project's
-public hosting gates are not all met (below).
+**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
+host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
+public. **No independent security review** has been done.
 
 ## Report a vulnerability
 
@@ -18,8 +19,8 @@ computer. Never include a real password, real player data or anyone else's infor
 
 `1.0.0` was released on 2026-11-21. Since then the project takes bug fixes, and `1.1.0`, which adds only the tasks
 Jim Lunsford names (his decision of 2026-11-30: there is no `1.0.1`). Fixes come in the next release. `main` is
-`1.1.0-rc.3`, the third test build of `1.1.0`: not the release, with no independent security review, and not certified
-for public game hosting.
+`1.1.0`, the release after `1.0.0`, at its version commit: it is cut once CI accepts that commit and Jim gives the word,
+and until then the latest release is `1.0.0`.
 
 ## Scope
 
@@ -37,16 +38,22 @@ Out of scope:
   [host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist).
 - **Modules that are not bundled.** Only the 24 bundled modules install
   ([docs/MODULE-POLICY.md](docs/MODULE-POLICY.md)).
-- **What is already recorded as open**: the project's open gates (below), and the "Left over" column of the security
-  status record.
+- **What is already recorded as open**: the independent security review, which has not been done (below), and the
+  "Left over" column of the security status record.
 
 ## Public hosting status
 
 Each security control, its evidence in the tests and what is left over are in
 [docs/SECURITY-STATUS.md](docs/SECURITY-STATUS.md). What stands between a server and a public game is in two lists
-(Jim's decision J1 of 2026-11-30): the project's gates, each met or open with its evidence
+(Jim's decision J1 of 2026-11-30): the project's gates, each with its evidence
 ([security status, "Public hosting: the project's gates"](docs/SECURITY-STATUS.md#public-hosting-the-projects-gates)),
 and the host checklist that each host completes on their own server
-([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)). Two of the project's gates are open: an
-independent security review, of which there has been none, and Jim's decision to lift the restriction. `project.json`
-keeps `public_game_hosting_approved` at `false`.
+([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)). Every project gate is met, and on Jim's decision
+of 2026-12-05 the restriction is lifted in `1.1.0`'s version commit (maintenance task 23): `project.json` sets
+`public_game_hosting_approved` to `true`, and `commercial_use_approved` stays `false`, as the license is noncommercial.
+The independent security review stays undone (Jim's decision J2), and hosting is approved without it. The status, in
+the maintainer's words:
+
+**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
+host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
+public. **No independent security review** has been done.

@@ -19,7 +19,8 @@ in the living documents resolve.
 - [RELEASE-NOTES-1.0.0.md](RELEASE-NOTES-1.0.0.md): the first release, `1.0.0`, released on 2026-11-21: what
   Resurrection is, what changed from 1.1.2 and since rc.5, how to install and upgrade, and the known issues.
 - [RELEASE-NOTES-1.1.0.md](RELEASE-NOTES-1.1.0.md): the notes for `1.1.0`, the release after `1.0.0` (there is no
-  `1.0.1`), a draft until its version commit: what changed since `1.0.0` so far, how to upgrade, and the known issues.
+  `1.0.1`), set by its version commit on 2026-12-05: what changed since `1.0.0`, how to upgrade from `1.0.0` and from
+  the test builds, the known issues and the public hosting status.
 - [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md): every deliberate change from LoGD 1.1.2 that a player, administrator
   or host can notice: the old behavior, the new behavior and why.
 - [HOW-IT-WAS-BUILT.md](HOW-IT-WAS-BUILT.md): who did what and when, by the Git history; how a task ran; the numbers
@@ -37,7 +38,10 @@ Living documents.
 - [VERSIONING.md](VERSIONING.md): the version number, test builds, releases and upgrades between them.
 - [RC-CUT-CHECKLIST.md](RC-CUT-CHECKLIST.md): how a test build or release is cut, with the record of each cut.
 - [SECURITY-STATUS.md](SECURITY-STATUS.md): each security control's current state, and the project's public hosting
-  gates (the host's own are the host checklist, `HOST-GUIDE.md`, section 14).
+  gates, each met (the host's own are the host checklist, `HOST-GUIDE.md`, section 14). The status, in the maintainer's
+  words: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met
+  (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server
+  before opening a game to the public. **No independent security review** has been done.
 - [MODULE-AUTHOR-GUIDE.md](MODULE-AUTHOR-GUIDE.md): the rules a module follows, for anyone writing or porting one.
 - [MODULE-POLICY.md](MODULE-POLICY.md): which modules ship, and what admitting another one takes.
 - [UI-DESIGN-SPEC.md](UI-DESIGN-SPEC.md): the interface's design contract: palette, type, layout, components, art and
@@ -452,10 +456,16 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   draw and a developer's trigger list in their own data cache entries, an `enum`'s or a `set`'s values kept in their
   case on all three databases, the `1.1.0-rc.3` notes, checklist and stand-in release cut at this commit; the tests
   (each new one failing at `19f355c`), the local runs with CI's ini values and the items found and not changed; task
-  22e's CI result and Jim's rule recorded (2026-12-05).
+  22e's CI result and Jim's rule recorded (2026-12-05); with its acceptance, the `1.1.0-rc.3` cut and Jim's server test
+  of it recorded in maintenance task 23 (2026-12-05).
+- [MAINT23-1.1.0-VERSION-20261205.md](MAINT23-1.1.0-VERSION-20261205.md): maintenance task 23, the `1.1.0` version
+  commit with the lift of the public hosting restriction: every place the status wording changed, old and new, and
+  every record left as written; the live game linked; an unused delete form removed; the shard timings before and
+  after; the case study, changelog and notes brought to `1.1.0`; the tag message and the stand-in release cut; the
+  tests (each new one failing at `29161f1`), the local runs and the items found and not changed (2026-12-05).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of
   `1.1.0` (2026-12-04).
 - [RELEASE-NOTES-1.1.0-rc.3.md](RELEASE-NOTES-1.1.0-rc.3.md): the notes for `1.1.0-rc.3`, the third test build of
-  `1.1.0` (2026-12-04).
+  `1.1.0` (its version set on 2026-12-04; cut on 2026-12-05).

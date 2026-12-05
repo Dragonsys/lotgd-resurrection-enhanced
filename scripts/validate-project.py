@@ -27,6 +27,34 @@ def phase_problem(version, phase):
         return 'A release (MAJOR.MINOR.PATCH) has the phase released'
     return None
 
+# The approval flags (maintenance task 23, Jim's decisions of 2026-12-05): public game hosting is approved by the
+# maintainer as of 1.1.0, so public_game_hosting_approved is true from 1.1.0 on and false before it; the license is
+# noncommercial, so commercial_use_approved stays false. Versions compare as docs/VERSIONING.md orders them (and
+# Version::compare() in src/Version.php): -dev before its test builds, the test builds in order, the release last.
+HOSTING_APPROVED_FROM = '1.1.0'
+
+def version_key(version):
+    """The version's place in the order, or None when it is not MAJOR.MINOR.PATCH, -dev or -rc.N."""
+    match = re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:(-dev)|-rc\.([1-9][0-9]*))?', str(version))
+    if not match:
+        return None
+    major, minor, patch, dev, rc = match.groups()
+    stage = (0, 0) if dev else (1, int(rc)) if rc else (2, 0)
+    return (int(major), int(minor), int(patch)) + stage
+
+def approval_problem(version, hosting, commercial):
+    """Why the approval flags do not fit the version, or None when they do."""
+    if commercial is not False:
+        return 'commercial_use_approved must stay false: the license is noncommercial'
+    key = version_key(version)
+    if key is None:
+        return 'Version must be MAJOR.MINOR.PATCH, -dev or -rc.N'
+    approved = key >= version_key(HOSTING_APPROVED_FROM)
+    if hosting is not approved:
+        return ('public_game_hosting_approved must be ' + ('true' if approved else 'false') + ' for ' + version +
+                ': public game hosting is approved by the maintainer as of ' + HOSTING_APPROVED_FROM)
+    return None
+
 def validate():
     meta = json.loads((ROOT / 'project.json').read_text())
     require(meta['schema_version'] == 1, 'Unsupported project metadata schema')
@@ -39,7 +67,8 @@ def validate():
     require(re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-dev|-rc\.[1-9][0-9]*)?', meta['version']) is not None, 'Version must be MAJOR.MINOR.PATCH, -dev or -rc.N')
     problem = phase_problem(meta['version'], meta['phase'])
     require(problem is None, problem)
-    require(meta['public_game_hosting_approved'] is False and meta['commercial_use_approved'] is False, 'Foundation approval flags must remain false')
+    problem = approval_problem(meta['version'], meta['public_game_hosting_approved'], meta['commercial_use_approved'])
+    require(problem is None, problem)
     require(meta['archive_modules_imported'] == 0, 'Foundation excludes extra archive modules')
     base = json.loads((ROOT / 'docs/provenance/baseline.json').read_text())
     require(base['commit'] == 'bdc29df9bc344774b41e0ad7cae7f6ed2f7512e2', 'Core source SHA mismatch')

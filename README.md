@@ -66,7 +66,7 @@ A notice for staff when a newer release exists, from a daily check. A rebuilt st
 navigation, a Staff home dashboard, Game Settings grouped by task with a search, the account editor in plain words,
 and the players', world and records pages as tables. Every action that cannot be undone, a staff member's or a
 player's, asks first on a page from the server. Evidence: the
-[draft release notes for 1.1.0](docs/RELEASE-NOTES-1.1.0.md) and the [changelog](CHANGELOG.md).
+[release notes for 1.1.0](docs/RELEASE-NOTES-1.1.0.md) and the [changelog](CHANGELOG.md).
 
 ## How it was built
 
@@ -77,8 +77,8 @@ documents and the art. By the Git history:
 - **ChatGPT (OpenAI)**, with OpenAI's Codex for the first four commits, from 2026-09-13 to 2026-10-13: the foundation,
   Phases 1 and 2, and Phase 3 to 2026-10-04 (129 commits).
 - **Claude (Anthropic)** from 2026-10-14, the first co-authored commit `a808579`, with [CLAUDE.md](CLAUDE.md), the
-  standing rules, added on 2026-10-15: the rest of Phase 3, Phases 4 to 6, the maintenance tasks and the art (130
-  commits to 2026-12-04).
+  standing rules, added on 2026-10-15: the rest of Phase 3, Phases 4 to 6, the maintenance tasks and the art (136
+  commits to 2026-12-05).
 
 Each task ran the same way. A planning chat wrote the brief with Jim: the commit to start from, the hard rules, the
 tests (each one failing before the change and passing after) and the report. A separate coding session did the work as
@@ -123,18 +123,18 @@ server the Internet can reach.
 
 ## Status
 
-- **Version:** `main` is `1.1.0-rc.3`, the third test build of `1.1.0`, which is in progress: a candidate for hosts
-  and players to try on a test server, not the release. What it holds: its
-  [release notes](docs/RELEASE-NOTES-1.1.0-rc.3.md); what `1.1.0` holds so far: its
-  [draft release notes](docs/RELEASE-NOTES-1.1.0.md). The latest release is `1.0.0` (2026-11-21), from the
+- **Version:** `main` is `1.1.0`, the release after `1.0.0` (there is no `1.0.1`), after three test builds; the third,
+  `1.1.0-rc.3` (2026-12-05), passed Jim Lunsford's test on a real server. What is in it, how to upgrade and the known
+  issues: the [release notes for 1.1.0](docs/RELEASE-NOTES-1.1.0.md). It is cut as a release once CI accepts its
+  version commit and Jim gives the word; until then the latest release is `1.0.0` (2026-11-21), from the
   [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases), with its
   [release notes](docs/RELEASE-NOTES-1.0.0.md). A server should run a release, not `main`.
-- **Not certified for public game hosting.** Resurrection has had no independent security review. What stands between
-  a server and a public game is in two lists: the project's gates, met or open with their evidence
-  ([security status](docs/SECURITY-STATUS.md#public-hosting-the-projects-gates)), and the host checklist that each
-  host completes on their own server ([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)). Jim's plan
-  lifts "not certified" in the `1.1.0` version commit, on his go; "no independent security review" stays
-  ([roadmap](ROADMAP.md#110)).
+- **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md).
+  Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game
+  to the public. **No independent security review** has been done. The two lists: the project's gates, each met with
+  its evidence ([security status](docs/SECURITY-STATUS.md#public-hosting-the-projects-gates)), and the host checklist
+  ([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)).
+- **Play it:** the live game is at [legendofthegreendragon.com](https://legendofthegreendragon.com/).
 - **Named tasks only:** `1.1.0` adds only the tasks Jim Lunsford names, with no new gameplay or art
   ([CONTRIBUTING.md](CONTRIBUTING.md)).
 

@@ -1,24 +1,20 @@
 # Release notes: Legend of the Green Dragon - Resurrection 1.1.0
 
-**Draft** (started in maintenance task 2, 2026-11-30, as the notes for `1.0.1`; moved here in maintenance task 4;
-shortened in maintenance task 20). `1.1.0` is the release after `1.0.0`: Jim's decision of 2026-11-30 reopened the
-project for it, and there is no `1.0.1`. It holds the fixes made since `1.0.0` and only the tasks Jim names
-(`ROADMAP.md`, "1.1.0"), with no new gameplay or art. Its version commit is a later task, which finishes this page: the
-date, what the later tasks change, and the release itself. Read with the 1.0.0 notes, `docs/RELEASE-NOTES-1.0.0.md`:
-everything there still holds unless this page says otherwise.
+2026-12-05, its version commit (maintenance task 23). Cut by `docs/RC-CUT-CHECKLIST.md` on the maintainer's go; the
+tag is `v1.1.0`. The release after `1.0.0`, after three test builds, each tested by Jim on a real server; there is no
+`1.0.1` (Jim's decision of 2026-11-30). It holds the fixes made since `1.0.0` and only the tasks Jim named
+(`ROADMAP.md`, "1.1.0"), with no new gameplay or art. Its public hosting status is under "Status", below. Read with
+the 1.0.0 notes, `docs/RELEASE-NOTES-1.0.0.md`: everything there still holds unless this page says otherwise.
 
-Three test builds were made from this page, each with its own notes:
+The test builds, each with its own notes:
 
-- **`1.1.0-rc.1`** (maintenance task 9, 2026-12-01), with tasks 2 to 7, before the admin area overhaul:
-  `docs/RELEASE-NOTES-1.1.0-rc.1.md`. Jim cut it on 2026-12-01; his server test passed the same day, on PHP 8.4 with
-  MariaDB 10.11.
-- **`1.1.0-rc.2`** (maintenance task 18, 2026-12-04), with tasks 10 to 18, the admin area overhaul among them:
-  `docs/RELEASE-NOTES-1.1.0-rc.2.md`. Jim cut it on 2026-12-04; his server test passed the same day, upgraded from
-  `1.1.0-rc.1`, and SMTP passed through a real mail service there (Before 1.1.0, below). That test found that the
-  mail's From header carried only the address.
-- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22f:
-  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22f's commit, on Jim's go, for his server
-  test and his retest of one test mail's From header.
+- **`1.1.0-rc.1`** (cut 2026-12-01), with tasks 2 to 7: `docs/RELEASE-NOTES-1.1.0-rc.1.md`. Jim's server test passed,
+  on PHP 8.4 with MariaDB 10.11.
+- **`1.1.0-rc.2`** (cut 2026-12-04), with tasks 10 to 18, the admin area overhaul among them:
+  `docs/RELEASE-NOTES-1.1.0-rc.2.md`. Jim's server test passed, upgraded from `1.1.0-rc.1`, and so did SMTP through a
+  real mail service, which found that mail's From header carried only the address.
+- **`1.1.0-rc.3`** (cut 2026-12-05), with the sender name and tasks 20 to 22f: `docs/RELEASE-NOTES-1.1.0-rc.3.md`.
+  Jim's server test passed, 27 checks, upgraded from `1.1.0-rc.2`, the sender name among them.
 
 ## What changed since 1.0.0
 
@@ -435,13 +431,12 @@ A value already stored is kept by every step: a banner, a list or a name you wro
 
 ## Before 1.1.0
 
-Jim's decision of 2026-12-01: before `1.1.0`, SMTP mail is tested against a real mail service, and the update check's
-daily result is seen on a server. Both are done: the update check's on Jim's server on 2026-12-02 (maintenance task
-12), and SMTP on 2026-12-04, on `1.1.0-rc.2`, through a relay on port 587 with STARTTLS: the test mail arrived with
-SPF, DKIM and DMARC passing, and account mail's confirmation, verification and password recovery all worked. **Jim's
-retest remains** (his decision of 2026-12-04): on `1.1.0-rc.3`, one test mail from the Account mail page, checking that
-its From header carries the sender name, with his server test of that build (`docs/RELEASE-NOTES-1.1.0-rc.3.md`,
-"Before 1.1.0"). Then the `1.1.0` version commit.
+Jim's decisions of 2026-12-01 and 2026-12-04: before `1.1.0`, SMTP mail is tested against a real mail service, the
+update check's daily result is seen on a server, and a test mail's From header carries the sender name. All three are
+done, on Jim's server: the update check's result on 2026-12-02 (maintenance task 12); SMTP on 2026-12-04, on
+`1.1.0-rc.2`, through a relay on port 587 with STARTTLS, the test mail arriving with SPF, DKIM and DMARC passing, and
+account mail's confirmation, verification and password recovery all working; and on 2026-12-05, on `1.1.0-rc.3`, a
+test mail from the Account mail page arriving from "Legend of the Green Dragon", with SPF, DKIM and DMARC passing.
 
 ## Known issues
 
@@ -497,7 +492,8 @@ step of the admin area overhaul:
   that sends no referrer at all is not recorded.
 - **The Dwarf race module's companion, the Grizzly Bear, is stored at the module's village, Qexelcrag,** as 1.1.2's
   module stored it, and without the Cities module that is no place, so no camp offers it. Since maintenance task 16 the
-  companion editor says it is available nowhere; choose a place there to offer it. No row is changed for you.
+  companion editor says it is available nowhere; choose a place there to offer it. No row is changed for you: it stays
+  where the 1.1.2 module puts it (Jim's decision of 2026-12-05).
 
 ## Licenses and credits
 
@@ -517,10 +513,12 @@ credit". `NOTICE` quotes section 4(d) in full and adds no term of its own.
 
 ## Status
 
-- **Not released yet.** `1.1.0` is the release after `1.0.0`; its test builds are pre-releases, and the latest release
-  stays `1.0.0` until `1.1.0` is cut.
-- **No independent security review** has been done.
-- **Not certified for public game hosting.** `project.json` keeps `public_game_hosting_approved` at `false`. What
-  stands between a server and a public game is in two lists: the project's gates, met or open with their evidence
-  (`docs/SECURITY-STATUS.md`, "Public hosting: the project's gates"), and the host checklist that each host completes
-  on their own server (the host guide, section 14).
+- **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md).
+  Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game
+  to the public. **No independent security review** has been done.
+- **The two lists:** the project's gates, each met with its evidence (`docs/SECURITY-STATUS.md`, "Public hosting: the
+  project's gates"), and the host checklist that each host completes on their own server (the host guide, section
+  14). `project.json` sets `public_game_hosting_approved` to `true` from `1.1.0` (Jim's decision of 2026-12-05);
+  `commercial_use_approved` stays `false`, as the license is noncommercial.
+- **A full release,** marked Latest, after `1.0.0`; its test builds stay pre-releases. `1.1.0` adds only the tasks Jim
+  named, with no new gameplay or art.

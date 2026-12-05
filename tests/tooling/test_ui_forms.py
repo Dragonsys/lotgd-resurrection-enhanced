@@ -15,6 +15,7 @@ in tests/unit/FormsRenderTest.php.
 from pathlib import Path
 import importlib.util
 import re
+import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -424,10 +425,16 @@ class PhoneTablesTest(unittest.TestCase):
             self.assertIn(value, actions, value)
         table = (ROOT / 'lib' / 'admin_table.php').read_text()
         self.assertIn("return resurrection_admin_cell($label, 'rz-row-actions') . \"<div class='rz-actions'>\";", table)
-        # The delete form's button carries the class when asked to, and only then (the other editors are unchanged).
-        editor = (ROOT / 'lib' / 'content_editor.php').read_text()
-        self.assertIn("\"<button type='submit'\" . ($tapPhone ? \" class='rz-link-button rz-tap-phone'\" : resurrection_presentation('link-button')) . \">\"", editor)
-        self.assertIn('string $label, string $confirm, bool $tapPhone = false): string {', editor)
+        # Maintenance task 23 (task 21's "found, not changed" items 5 and 6): the delete form that put the class on the
+        # editors' Del buttons, resurrection_content_delete_form() in lib/content_editor.php, had no caller since
+        # maintenance task 20 (each Delete asks on a page from the server, beside the staff list's own tap targets
+        # above). It is gone, and no PHP file names it.
+        self.assertNotIn('resurrection_content_delete_form', (ROOT / 'lib' / 'content_editor.php').read_text())
+        tracked = subprocess.run(['git', '-C', str(ROOT), 'ls-files', '-co', '--exclude-standard', '*.php'],
+                                 check=True, capture_output=True, text=True).stdout.split()
+        self.assertGreater(len(tracked), 300)
+        self.assertEqual([], [path for path in tracked if (ROOT / path).is_file() and
+                              'content_delete_form' in (ROOT / path).read_text(encoding='utf-8', errors='replace')])
         # The T link's class is the translator's (lib/translator.php), the same on every page, the about pages among them.
         self.assertIn('class=\'t".', (ROOT / 'lib' / 'translator.php').read_text())
 

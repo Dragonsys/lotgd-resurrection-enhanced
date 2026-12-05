@@ -452,3 +452,51 @@ Living documents:
 Not changed whatever is decided: `LICENSE.txt`, `README.txt` (byte-identical to 1.1.2), `NOTICE`, the `v1.0.0` and
 rc tag messages and their GitHub releases, and the warnings never to host the historical source (`README.md:97-99`,
 `SECURITY.md:30-32`, `lab/historical-1.1.2/`).
+
+## 8. The lift (appended in maintenance task 23, 2026-12-05)
+
+Jim decided on 2026-12-05, in his brief for maintenance task 23, to lift "not certified for public game hosting" in the
+`1.1.0` version commit, with this status wording, used word for word wherever the status is stated:
+
+**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
+host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
+public. **No independent security review** has been done.
+
+`commercial_use_approved` stays false: the license is noncommercial. The independent security review stays undone (J2).
+Sections 1 to 7 above stay as written. What maintenance task 23 changed at each place section 7 names
+(`MAINT23-1.1.0-VERSION-20261205.md` has each old and new wording):
+
+1. `project.json`: `public_game_hosting_approved` is `true`; `commercial_use_approved` stays `false`.
+2. `scripts/validate-project.py`: the rule that both flags stay false is replaced by `approval_problem()`: the hosting
+   flag is `true` from `1.1.0` and `false` before it, and the commercial flag is always `false`.
+3. `scripts/build-release-package.py`: the test build's line is gone. `INSTALL.txt` carries the status in Jim's words
+   for a release and a test build alike, from `docs/package/INSTALL.txt` (D6), and its build line says only what the
+   build is.
+4. `tests/tooling/test_release_package.py`: the wording in every build's `INSTALL.txt`, and the old line in none.
+5. `local/compose.yaml`: the comment points a host to the host guide and no longer says hosting is not approved. The
+   file stays for local use only.
+6. `README.md`: the Status section carries the wording and links the live game. "fit to host again" had already gone,
+   in maintenance task 22 (D7).
+7. `SECURITY.md`: the banner and "Public hosting status" carry the wording; the scope names the review as not done.
+8. `docs/SECURITY-STATUS.md`: the banner, the gate rule and its note, and the gates. Jim's decision and the lift are
+   met, with maintenance task 23 as their evidence; the independent review stays open and says hosting is approved
+   without it. "History (as recorded)" is unchanged.
+9. `ROADMAP.md`: "Public hosting" opens with the wording, and the plan has an item for this task and one for the cut.
+   Its opening line's "fit to host" is reworded (D7).
+10. `docs/HOST-GUIDE.md`: the top note and section 14's opening carry the wording; section 6's limits that are not the
+    game's point to the host checklist.
+11. There is no `1.0.1` (Jim, 2026-11-30). The `1.1.0` notes' Status section carries the wording (D5, met since
+    maintenance task 18). The `1.0.0` notes and the test builds' notes are records, the bodies of published releases,
+    and stay as written.
+12. `docs/MODERN-INSTALLATION.md`: line 3 carries the wording, line 7 sends a host to the host guide, and the last line
+    names the host checklist.
+13. `docs/RC-CUT-CHECKLIST.md`: section 1's version commit step carries the wording; `1.1.0`'s tag message, with the
+    wording, is the first block of section 3, and `1.1.0-rc.3`'s moved to its history byte for byte.
+14. `docs/CHANGES-FROM-1.1.2.md`: a new row for the lift (old wording, new wording, why). Line 356's row stays.
+15. `CLAUDE.md`: its status lines carry the wording. The sessions' own exclusion stays, as Jim's brief says: a session
+    never deploys or hosts, and Jim does all server work.
+16. `docs/README.md`: the index line carries the wording.
+
+Not changed: `LICENSE.txt`, `README.txt` and `NOTICE`; every tag, its message and its GitHub release; the warnings never
+to host the historical source (`README.md`, `SECURITY.md`, `lab/historical-1.1.2/`);
+`docs/BUNDLED-MODULE-CERTIFICATION.json`; and every record in `docs/`, this list's sections 1 to 7 among them.

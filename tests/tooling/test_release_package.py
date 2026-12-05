@@ -18,6 +18,7 @@ import unittest
 import zipfile
 
 import test_host_guide
+from test_public_hosting_lists import WORDING
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / 'scripts' / 'build-release-package.py'
@@ -105,12 +106,40 @@ class ReleasePackageTests(unittest.TestCase):
         ref = 'main' if VERSION.endswith('-dev') else f'v{VERSION}'
         self.assertIn(f'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/{ref}/docs/HOST-GUIDE.md', text)
         self.assertNotIn('-dev/docs/', text)
-        if '-rc.' in VERSION:
-            self.assertIn('A test build', text)
-            self.assertIn('not certified for public game hosting', text)
+        # What the build is, then the public hosting status in the maintainer's words, word for word, the same for a
+        # release and a test build (maintenance task 23, Jim's decisions of 2026-12-05; the gap list's D6).
+        self.assertEqual(self.expected_top(VERSION), text.split('\n\n', 2)[:2])
+        self.assertIn(WORDING, ' '.join(text.split()))
+        self.assertNotIn('not certified', text.lower())
         self.assertNotIn('@', text)  # every marker of docs/package/INSTALL.txt filled
         self.assertTrue(text.isascii())
         self.assertLessEqual(max(len(line) for line in text.splitlines()), 120)
+
+    @staticmethod
+    def expected_top(version):
+        """INSTALL.txt's first two paragraphs for a version: its name and what it is, then the status."""
+        if '-rc.' in version:
+            build = 'A test build: a candidate for hosts and players to try. It is not the release.'
+        elif version.endswith('-dev'):
+            build = 'A development build: not a release and not a test build.'
+        else:
+            build = 'A release of Legend of the Green Dragon - Resurrection.'
+        status = ('**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate\n'
+                  'is met (docs/SECURITY-STATUS.md). Each host completes the host checklist\n'
+                  '(docs/HOST-GUIDE.md, section 14) on their own server before opening a game to\n'
+                  'the public. **No independent security review** has been done.')
+        return [f'Legend of the Green Dragon - Resurrection {version}\n{build}', status]
+
+    def test_install_txt_states_the_status_for_a_release_and_a_test_build_alike(self):
+        # The status line is the same in every build the script makes; only the line above it says what the build is.
+        for version in ['1.1.0', '1.1.1', '1.2.0-rc.1', '1.2.0', '1.2.0-dev', '2.0.0-rc.12']:
+            with self.subTest(version):
+                text = self.package.install_text(ROOT, version).decode('utf-8')
+                self.assertEqual(self.expected_top(version), text.split('\n\n', 2)[:2])
+                self.assertIn(WORDING, ' '.join(text.split()))
+                self.assertNotIn('not certified', text.lower())
+                self.assertTrue(text.isascii())
+                self.assertLessEqual(max(len(line) for line in text.splitlines()), 120)
 
     def test_every_file_notice_names_is_in_the_package(self):
         notice = (ROOT / 'NOTICE').read_text(encoding='utf-8')

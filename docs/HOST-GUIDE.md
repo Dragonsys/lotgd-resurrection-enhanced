@@ -17,13 +17,16 @@ effort. Password recovery by email, email verification and confirmed address cha
 on, and account mail turns on only after the game has proved its mail arrives (section 11); until then an
 administrator resets passwords in Accounts (in the staff navigation, under Players).
 
-**Public hosting is yours to decide.** Resurrection is a showcase project, released at `1.0.0`, with `1.1.0` to
-follow. It is not certified for public game hosting, and it has had no independent security review. Two lists say what
-stands between a server and a public game: the project's gates, which its code and documents must meet, each marked met
-or open with its evidence (`docs/SECURITY-STATUS.md`, "Public hosting: the project's gates"), and the host checklist,
-which you complete on your own server ([section 14](#14-the-host-checklist)). What the game keeps about its players is
-in [section 15](#15-personal-data-the-game-keeps), and what each staff page opens and records in
-[section 16](#16-what-staff-find-where).
+**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
+host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
+public. **No independent security review** has been done.
+
+**Opening your game to the public is yours to decide.** Resurrection is a showcase project, released at `1.0.0`, with
+`1.1.0` its next release. Two lists say what stands between a server and a public game: the project's gates, which its
+code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`, "Public hosting: the
+project's gates"), and the host checklist, which you complete on your own server ([section 14](#14-the-host-checklist)).
+What the game keeps about its players is in [section 15](#15-personal-data-the-game-keeps), and what each staff page
+opens and records in [section 16](#16-what-staff-find-where).
 
 ## 1. What you need
 
@@ -418,8 +421,8 @@ changes. The modules' settings are under **Module settings** in This page, close
   twice in a row is dropped, a comment holds at most 200 characters, an inbox holds at most
   **Most messages in an inbox** (`inboxlimit`, 50 by default, 1 to 10,000) messages, a message holds at most
   **Longest player mail in bytes** (`mailsizelimit`, 1,024 by default, 1 to 65,535), and a network address or a player
-  may file at most 5 petitions a day. Anything beyond these, such as a CAPTCHA or limits at the web server, is yours (see the top of this
-  guide).
+  may file at most 5 petitions a day. Anything beyond these, such as a CAPTCHA or limits at the web server, is yours:
+  the host checklist's "Abuse control: your part" ([section 14](#14-the-host-checklist)).
 - **Check for new releases once a day** (`update_check`, under Server and mail): on by default. Once a day, daily
   maintenance asks the project's GitHub releases whether a newer release is out, and Staff home and Settings tell you
   (section 9, "The update check"). Set it to No and the game makes no connection for it.
@@ -911,9 +914,12 @@ site's PHP-FPM pool. Turn garbage collection on in the pool file, or delete the 
 
 ## 14. The host checklist
 
-Resurrection is not certified for public game hosting, and it has had no independent security review. What stands
-between a server and a public game is in two lists. The project's gates are what its code and documents must meet,
-each marked met or open with its evidence: `docs/SECURITY-STATUS.md`, "Public hosting: the project's gates". This
+**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
+host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
+public. **No independent security review** has been done.
+
+What stands between a server and a public game is in two lists. The project's gates are what its code and documents
+must meet, each marked met with its evidence: `docs/SECURITY-STATUS.md`, "Public hosting: the project's gates". This
 checklist is the other list: what you complete on your own server, because only you can. The project can describe each
 item; it cannot do it or check it for you. Work through it before you open the game to the public, and again after you
 move the game or change the server.

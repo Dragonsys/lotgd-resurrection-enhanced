@@ -6,19 +6,25 @@ entry links its release notes, which say in full what changed, how to upgrade an
 1.1.2 is in [docs/CHANGES-FROM-1.1.2.md](docs/CHANGES-FROM-1.1.2.md), and how versions work is in
 [docs/VERSIONING.md](docs/VERSIONING.md).
 
-## 1.1.0 (in progress)
+## 1.1.0 (not yet cut)
 
-The release after `1.0.0`; there is no `1.0.1`. It holds the fixes made since `1.0.0`, the limits on sign-ups, comments
-and player mail, SMTP mail, the update notice for staff and the rebuilt staff area, and no new gameplay or art. Draft
-notes: [docs/RELEASE-NOTES-1.1.0.md](docs/RELEASE-NOTES-1.1.0.md).
+The release after `1.0.0`, after three test builds; there is no `1.0.1`. It holds the fixes made since `1.0.0`, the
+limits on sign-ups, comments and player mail, SMTP mail with a sender name, the update notice for staff, the rebuilt
+staff area, and every action that cannot be undone asking first on a page from the server, with no new gameplay or art.
+Its version was set on 2026-12-05; it is cut on Jim's word once CI accepts that commit. Notes:
+[docs/RELEASE-NOTES-1.1.0.md](docs/RELEASE-NOTES-1.1.0.md). Its public hosting status:
 
-## 1.1.0-rc.3 (not yet cut)
+**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
+host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
+public. **No independent security review** has been done.
+
+## 1.1.0-rc.3 (2026-12-05)
 
 The third test build of `1.1.0`: the sender's name in mail; every action that cannot be undone, a staff member's or a
 player's, asks first on a page from the server; the account editor in plain words; the About and License pages and the
 documents; the "Debug output" staff flag no longer stops pages, and its lines show their colors, not their codes; a
 developer's event triggers start their events again, each row beside its button. Its version was set on 2026-12-04,
-and it is cut at maintenance task 22f's commit. Notes:
+and it was cut at maintenance task 22f's commit. Notes:
 [docs/RELEASE-NOTES-1.1.0-rc.3.md](docs/RELEASE-NOTES-1.1.0-rc.3.md).
 
 ## 1.1.0-rc.2 (2026-12-04)

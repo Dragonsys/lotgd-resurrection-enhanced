@@ -133,10 +133,15 @@ def doc_ref(current):
 def install_text(root, current):
     """INSTALL.txt: docs/package/INSTALL.txt with this version's names and the guide's address at its tag."""
     text = (root / INSTALL).read_text(encoding='utf-8')
-    test_build = '-rc.' in current
-    build = ('A test build: a candidate for hosts and players to try. It is not the release, it has had no independent\n'
-             'security review, and it is not certified for public game hosting.') if test_build else \
-            'A release of Legend of the Green Dragon - Resurrection.'
+    # What the version is; the public hosting status under it is the same for a release and a test build (maintenance
+    # task 23, the gap list's D6: in the maintainer's words, in docs/package/INSTALL.txt). A -dev version is neither,
+    # and the release cut workflow never builds one.
+    if '-rc.' in current:
+        build = 'A test build: a candidate for hosts and players to try. It is not the release.'
+    elif current.endswith('-dev'):
+        build = 'A development build: not a release and not a test build.'
+    else:
+        build = 'A release of Legend of the Green Dragon - Resurrection.'
     notes = f'RELEASE-NOTES-{current}.md'
     listed = f'  {notes}\n      what changed, and the known issues\n' if (root / 'docs' / notes).is_file() else ''
     for marker, value in [('@VERSION@', current), ('@BUILD@', build), ('@ZIP@', f'{NAME}-{current}.zip'),

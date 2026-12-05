@@ -1,6 +1,11 @@
 Legend of the Green Dragon - Resurrection @VERSION@
 @BUILD@
 
+**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate
+is met (docs/SECURITY-STATUS.md). Each host completes the host checklist
+(docs/HOST-GUIDE.md, section 14) on their own server before opening a game to
+the public. **No independent security review** has been done.
+
 1. Check the download
 
    The release page has the zip and its SHA-256 file:

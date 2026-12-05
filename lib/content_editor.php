@@ -108,19 +108,6 @@ function resurrection_content_form(string $url, string $scope, string $context, 
 }
 
 /**
- * The 1.1.2 "Del" link as a protected POST form bound to the row shown. $tapPhone adds rz-tap-phone, which makes the
- * button a whole 44 x 44 tap target on a phone (Phase 6 task 18 fix, N3: the Title and Creature Editors, beside their
- * Edit links). Nothing calls it since maintenance task 20 (each Delete asks on a page from the server). Maintenance
- * task 21: the browser question it carried is gone with assets/ui/behaviors.js's, so $confirm is no longer shown; the
- * signature is kept.
- */
-function resurrection_content_delete_form(string $url, string $scope, string $context, string $label, string $confirm, bool $tapPhone = false): string {
-    return resurrection_content_form($url, $scope, $context, resurrection_presentation('inline-form-flush')) .
-        "<button type='submit'" . ($tapPhone ? " class='rz-link-button rz-tap-phone'" : resurrection_presentation('link-button')) . ">" .
-        htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</button></form>';
-}
-
-/**
  * The codes a taunt or a master's speech may hold, each named by what lib/substitute.php gives (maintenance task 16):
  * %s gives "him" or "her" (the objective pronoun), %o "he" or "she" (the subjective) and %p "his" or "her" (the
  * possessive). 1.1.2's help named %s and %o the wrong way round; the codes, and every stored taunt and speech, stay as

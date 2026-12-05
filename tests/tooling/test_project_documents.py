@@ -5,10 +5,11 @@ Jim's decisions of 2026-12-04 (ROADMAP.md, "1.1.0"): the README credits who did 
 checks read the files and Git's own history and tags, with no PHP, database or network:
 
 - the README's sections stand in the brief's order, with the credits, the provenance and the warning never to host the
-  historical source, and the maintainer section in Jim's words;
+  historical source, and the maintainer section in Jim's words; its Status section states the version, the public
+  hosting status in Jim's words (maintenance task 23) and the live game's link;
 - the README and the case study credit the AI tools by the Git history, and neither says Jim wrote code;
-- the case study's commit table is the Git history at 8750686, every commit it names is there on its date, and its
-  counts of PHP and art are the trees';
+- the case study's commit table is the Git history at 29161f1 (maintenance task 23 brought it to 1.1.0; task 22 wrote
+  it at 8750686), every commit it names is there on its date, and its counts of PHP and art are the trees';
 - the changelog has one entry per release tag, dated as the tag in UTC, and the version in progress, each linking its
   notes;
 - every name the architecture page sets in code type is in the code.
@@ -24,8 +25,15 @@ import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-# The commit the case study counts at: the last one before maintenance task 22.
-AT = '8750686585a47b65736122ec7ef898d34487cb22'
+# The commit the case study counts at: the last one before maintenance task 23, the 1.1.0 version commit, which
+# brought it to 1.1.0 (maintenance task 22 wrote it, counted at 8750686, the last commit before that task).
+AT = '29161f1d44460a3e28e973fe0cc0a18751c943a6'
+# Jim's public hosting status (his decisions of 2026-12-05), word for word, and the live game the README links (his
+# decisions of 2026-12-04, maintenance task 22b).
+WORDING = ('**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met '
+           '(docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their '
+           'own server before opening a game to the public. **No independent security review** has been done.')
+LIVE_GAME = '[legendofthegreendragon.com](https://legendofthegreendragon.com/)'
 
 README_SECTIONS = ['Screenshots', 'Where it comes from', 'What changed from 1.1.2', 'How it was built', 'Run it',
                    'Status', 'Documents', 'Historical source and provenance', 'Licenses and credits',
@@ -81,7 +89,7 @@ NAMED = {
     '5c7397e': ('2026-09-13', 'Codex'), '7e57ed5': ('2026-10-04', 'Jim Lunsford'),
     'a808579': ('2026-10-14', 'Jim Lunsford'), '3517a6c': ('2026-10-15', 'Jim Lunsford'),
     'cbc0cf4': ('2026-10-15', 'Claude'), '281fcf0': ('2026-11-06', 'Jim Lunsford'),
-    '0d078df': ('2026-10-23', 'Jim Lunsford'), '8750686': ('2026-12-04', 'Claude'),
+    '0d078df': ('2026-10-23', 'Jim Lunsford'), '29161f1': ('2026-12-05', 'Claude'),
 }
 # The PHP functions of PHP itself that the architecture page names.
 PHP_FUNCTIONS = {'password_hash', 'eval', 'sprintf', 'mail'}
@@ -202,15 +210,18 @@ class ProjectDocumentsTest(unittest.TestCase):
         self.assertTrue(readme.startswith('# Legend of the Green Dragon - Resurrection\n\nResurrection is '))
         text = flat(readme)
         self.assertEqual([], [kept for kept in README_KEEPS if kept not in text])
-        # The Status section is the one place the version and the restriction are stated, so the 1.1.0 version
-        # commit changes it alone (the brief's DO 3).
+        # The Status section is the one place the version and the public hosting status are stated, so a version
+        # commit changes it alone (maintenance task 22's DO 3). Since the 1.1.0 version commit (maintenance task 23)
+        # the status is Jim's wording, word for word, and the section links the live game.
         status = flat(section(readme, 'Status'))
-        self.assertIn('`main` is `1.1.0-rc.3`', status)
-        self.assertIn('Not certified for public game hosting.', status)
-        self.assertIn('no independent security review', status)
+        self.assertIn('`main` is `1.1.0`', status)
+        self.assertIn(f'- {WORDING}', status)
+        self.assertIn(f'- **Play it:** the live game is at {LIVE_GAME}.', status)
         others = flat('\n'.join(body for heading, body in sections(readme) if heading != 'Status'))
         self.assertNotIn('1.1.0-rc.3', others)
-        self.assertNotIn('not certified', others.lower())
+        self.assertNotIn('approved by the maintainer', others)
+        self.assertNotIn('legendofthegreendragon.com', others)
+        self.assertNotIn('not certified', text.lower())
 
     def test_the_readme_credits_the_builders_by_the_git_history(self):
         built = flat(section(read('README.md'), 'How it was built'))

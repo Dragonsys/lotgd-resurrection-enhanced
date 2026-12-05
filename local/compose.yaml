@@ -1,7 +1,7 @@
 # Legend of the Green Dragon - Resurrection: a game on your own computer (Phase 4 task 3).
 #
 # LOCAL USE ONLY, not for hosting. PHP's built-in web server, no TLS, mail goes nowhere, and the game is published
-# only on 127.0.0.1. Public hosting is not approved (ROADMAP.md, "Public hosting").
+# only on 127.0.0.1. To run a game on a web server, follow the host guide (docs/HOST-GUIDE.md) instead.
 #
 # Use it through `python3 scripts/local-play.py up | stop | wipe | backup | upgrade` (docs/MODERN-INSTALLATION.md,
 # "Play locally"), which generates the credentials into the ignored .local-play/ directory before Compose reads them.
