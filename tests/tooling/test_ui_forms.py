@@ -307,6 +307,22 @@ class StylesheetTest(unittest.TestCase):
         self.assertIn('max-width: 100%;', scroll)
         self.assertIn('text-align: right;', self.rule('.rz-content td[align="right"], .rz-content th[align="right"]'))
 
+    def test_the_event_trigger_table_sits_its_cells_beside_the_button(self):
+        """Maintenance task 22d (TESTS 4, the part CI can check): a developer's "Special event triggers" table
+        (module_display_events(), lib/modules.php) is the event-triggers grid, whose cells sit in the middle of each row,
+        beside the row's 44px button; the game's other tables set theirs at the top. The rule wins over that one, and no
+        other rule names the table. tests/browser/event_triggers.py measures each row in all five places (the result in
+        docs/MAINT22D-20261205.md); tests/tooling/test_event_triggers_http.py checks the class in each."""
+        modules = (ROOT / 'lib' / 'modules.php').read_text()
+        start, end = function_body(modules, 'module_display_events')
+        self.assertIn('rawoutput("<table cellspacing=\'1\' cellpadding=\'2\' border=\'0\'".resurrection_presentation("event-triggers").">");',
+                      modules[start:end])
+        output = (ROOT / 'lib' / 'output.php').read_text()
+        self.assertIn('"event-triggers" => " class=\'rz-grid rz-event-triggers\'",', output)
+        self.assertEqual('vertical-align: middle;', self.rule('.rz-content table.rz-event-triggers td').strip())
+        self.assertIn('vertical-align: top;', self.rule('.rz-content td, .rz-content th'))
+        self.assertEqual(1, len(re.findall(r'rz-event-triggers', self.css)))
+
     def test_the_presentation_classes(self):
         output = (ROOT / 'lib' / 'output.php').read_text()
         start, end = function_body(output, 'resurrection_presentation')

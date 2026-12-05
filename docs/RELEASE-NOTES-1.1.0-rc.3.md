@@ -15,15 +15,26 @@ thing: the mail's From header carried only the address, so a mail program showed
 name belongs. This build adds that name (maintenance task 19). Jim placed more tasks before its cut (his decisions of
 2026-12-04): every action that cannot be undone, a staff member's or a player's, asks on a page from the server
 (maintenance tasks 20 and 21); the account editor in plain words (task 21); the in-game About and License pages, with
-six small fixes (task 22); the "Debug output" staff flag's fix (task 22b); and the developer's event triggers (task
-22c). It is a candidate for hosts and players to try, not the release: run it on a test server, or on a server whose
-backup you have taken and can restore.
+six small fixes (task 22); the "Debug output" staff flag's fix (task 22b); the developer's event triggers (task 22c);
+and the debug lines' color codes and the trigger list's layout (task 22d). It is a candidate for hosts and players to
+try, not the release: run it on a test server, or on a server whose backup you have taken and can restore.
 
 ## What changed since 1.1.0-rc.2
 
 Newest first. Every address, form field and token stays as it was, but for the one field a question's answer adds,
 `confirmed`, the account editor's beta field, which is gone, the list that Dag's Close now carries in its address, and
 the form token an event trigger now sends.
+
+### Debug lines read as text, and the trigger list (maintenance task 22d)
+
+- **With the "Debug output" staff flag, a debug line shows its colors and line breaks, not their codes.** The dragon's
+  four lines when you face it, and a slow event's line, ended in `` `n ``, the game's code for a line break; each now
+  ends its line. A module's table lines keep their SQL's backticks, and a saved preference's line shows the value as
+  text.
+- **A developer's trigger list sits each row's name and chances beside its button,** in all five places. For a staff
+  member who also manages modules, an inactive secured event (one of the seven forest events that ask first) is listed
+  with "Turned off" and no button: the game does not run it, and still refuses a form that names it. An inactive event
+  of another kind keeps its button, as before.
 
 ### A developer's event triggers start their events (maintenance task 22c)
 
@@ -111,7 +122,7 @@ steps are done, the game shows "Upgrade Needed".
 
 - **From `1.1.0-rc.2`:** one step runs:
   - `0010-mail-from-name`: adds the setting `mailfromname`, "Legend of the Green Dragon". A value already stored is
-    kept. No other row changes. Maintenance tasks 20 to 22c change nothing in the database.
+    kept. No other row changes. Maintenance tasks 20 to 22d change nothing in the database.
 - **From `1.1.0-rc.1`:** three steps run, in order: `0008-game-settings-cleanup`, `0009-instantexp-stored-as-shown`
   (the `1.1.0-rc.2` notes, "Upgrading", say what each does), then `0010-mail-from-name`.
 - **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** seven steps run, in order: `0004-anonymous-form-secret`,
@@ -180,6 +191,16 @@ stopping Accounts and Bans, is fixed in this build (maintenance task 22b, above)
   editor says it is available nowhere. Choose a place there to offer it.
 - **Local play's update check** starts off; turn it on in Settings only if the local game can reach GitHub.
 - **Mail is best effort:** a message that cannot be handed to the transport is logged, and the game goes on.
+
+Found in maintenance task 22d and not changed, each as 1.1.2's code does it:
+
+- **A module's table check, `synctable()`, reads every existing column as allowing NULL,** so each call alters a
+  column declared without it to the same definition, and on MySQL 8.4 an integer column declared with a width, such as
+  `int(11)`; nothing in the table changes. No module shipped with the game calls it.
+- **The trigger list's Normalized Chance counts the inactive events** it lists for staff who also manage modules, so
+  it reads lower than the game's own draw, which counts active events only.
+- **An inactive event started from the trigger list runs its first page only:** its next link finds the module off
+  and shows "Something Special!" with nothing under it.
 
 ## Licenses and credits
 

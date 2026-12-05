@@ -1143,11 +1143,15 @@ function module_display_events($eventtype, $forcescript=false) {
 	$name = translate_inline("Name");
 	$rchance = translate_inline("Raw Chance");
 	$nchance = translate_inline("Normalized Chance");
-	rawoutput("<table cellspacing='1' cellpadding='2' border='0'".resurrection_presentation("grid").">");
+	// Each row's cells sit in the middle of the row, beside its button (maintenance task 22d): 1.1.2's table cells were
+	// middle-aligned by the browser, and the game's tables align theirs to the top (assets/ui/resurrection.css).
+	rawoutput("<table cellspacing='1' cellpadding='2' border='0'".resurrection_presentation("event-triggers").">");
 	rawoutput("<tr class='trhead'>");
 	// The third header wrote the literal "nchance" in 1.1.2, not the translated $nchance (maintenance task 22c).
 	rawoutput("<td>$name</td><td>$rchance</td><td>$nchance</td>");
 	rawoutput("</tr>");
+	require_once __DIR__ . '/event_security.php';
+	$off = translate_inline("Turned off");
 	$i = 0;
 	foreach($events as $event) {
 		// Each event is an associative array of 'modulename',
@@ -1165,13 +1169,21 @@ function module_display_events($eventtype, $forcescript=false) {
 		$rl2 = substr($rlink, $first+1);
 		$rl2 = str_replace("?", "&", $rl2);
 		$rlink = $rl1 . $rl2;
-		// A POST form with this session's form token, the event's name on its button (maintenance task 22c):
-		// handle_event() starts an event only for that, since the event security work of 2026-09-13 (8ceeb3c), and
-		// 1.1.2's link, a GET, answered 403. The address is the link's, allowed under forced navigation as before.
-		rawoutput("<td><form method='POST' action='" . htmlspecialchars($rlink, ENT_QUOTES, 'UTF-8') . "'"
-			. resurrection_presentation("inline-form") . ">" . resurrection_csrf_field()
-			. "<button type='submit' class='" . resurrection_button_class() . "'>"
-			. htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . "</button></form></td>");
+		if (resurrection_secured_event($name) && !is_module_active($name)) {
+			// An inactive secured event never runs: handle_event() refuses it, 403 "Event unavailable." (Phase 6 task
+			// 27), so its row names it turned off, with no button (maintenance task 22d). The address stays allowed, so
+			// a POST that names it still gets that refusal. Only Manage modules lets the list hold an inactive module.
+			rawoutput("<td>" . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . " <span class='rz-cell-note'>"
+				. htmlspecialchars($off, ENT_QUOTES, 'UTF-8') . "</span></td>");
+		} else {
+			// A POST form with this session's form token, the event's name on its button (maintenance task 22c):
+			// handle_event() starts an event only for that, since the event security work of 2026-09-13 (8ceeb3c), and
+			// 1.1.2's link, a GET, answered 403. The address is the link's, allowed under forced navigation as before.
+			rawoutput("<td><form method='POST' action='" . htmlspecialchars($rlink, ENT_QUOTES, 'UTF-8') . "'"
+				. resurrection_presentation("inline-form") . ">" . resurrection_csrf_field()
+				. "<button type='submit' class='" . resurrection_button_class() . "'>"
+				. htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . "</button></form></td>");
+		}
 		addnav("", "$rlink");
 		rawoutput("<td>{$event['rawchance']}</td>");
 		rawoutput("<td>{$event['normchance']}</td>");

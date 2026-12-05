@@ -331,6 +331,11 @@ pre { max-width: 100%; overflow-x: auto; }
   background: transparent;
 }
 .rz-grid td, .rz-grid th, table[bgcolor="#999999"] td, table[bgcolor="#999999"] th { border: 1px solid var(--border); }
+/*
+  A developer's "Special event triggers" (maintenance task 22d): each row is as tall as its button, the game's 44px tap
+  target, and the chances sit in the middle beside it, as the name of an event that has no button does.
+*/
+.rz-content table.rz-event-triggers td { vertical-align: middle; }
 
 /*
   Staff lists (maintenance task 15; lib/admin_table.php; docs/UI-DESIGN-SPEC.md, "Admin tables"): a caption, a header

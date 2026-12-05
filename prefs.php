@@ -154,8 +154,11 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 			if (isset($nonsettings[$key]) && $nonsettings[$key]) continue;
 			if (isset($oldvalues[$key]) &&
 					$val == $oldvalues[$key]) continue;
+			// The posted name and value as text (maintenance task 22d): 1.1.2 wrote them into the debug line as they came,
+			// so a "<" typed in a value was read as markup there, and since debug() reads codes a backtick would start one.
+			debug("Setting " . prevent_colors(htmlspecialchars((string)$key, ENT_QUOTES, 'UTF-8')) . " to "
+				. prevent_colors(htmlspecialchars((string)$val, ENT_QUOTES, 'UTF-8')));
 			// If this is a module userpref handle and skip
-			debug("Setting $key to $val");
 			if (strstr($key, "___")) {
 				if (strpos($key, 'user_') === false && strpos($key, 'check_') === false) {
 					continue;

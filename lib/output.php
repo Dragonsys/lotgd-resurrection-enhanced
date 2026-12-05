@@ -119,10 +119,63 @@ function debug($text, $force=false){
 		if (is_array($text)){
 			require_once("lib/dump_item.php");
 			$text = appoencode(dump_item($text),true);
+		} else {
+			// The colour and line codes become markup (maintenance task 22d): 1.1.2 wrote the text as it was, so a
+			// line's "`n" showed as two characters.
+			$text = resurrection_debug_html($text);
 		}
 		rawoutput("<div class='debug'>$text</div>");
 	}
 	set_block_new_output($temp);
+}
+
+/**
+ * A debug line's text as HTML (maintenance task 22d). Its colour, format and line codes become markup, as output()
+ * renders them: "`n" is a line break, "`0" ends a colour, "`b" is bold. Everything else is written as it is, as 1.1.2
+ * wrote the whole line, so a caller's own markup still renders (lib/tabledescriptor.php's <b> and <br>) and nothing is
+ * escaped less than before: appoencode() in its trusted mode, which escapes nothing. Two codes are written as they are:
+ * "`w", which writes the player's weapon, not a colour or a line (debug() names no weapon, and the trusted mode would
+ * write the weapon's name unescaped); and a backtick that ends the text, which begins no code (appoencode() would read
+ * past the end of the text, which PHP 8 warns on and the game's error handler stops).
+ *
+ * The line's markup is closed inside it, so nothing runs on past the line, and the page's open-tag state is left as it
+ * was, as resurrection_nav_label() does: of the tags the codes write (div, span, b, i, em), one left open is closed at
+ * the end, the last opened first, and an end tag with none of its kind open is dropped (appoencode() closes "`c"'s div
+ * with a span when "`H" follows it, as 1.1.2 did).
+ *
+ * @param mixed $text
+ * @return string
+ */
+function resurrection_debug_html($text){
+	global $nestedtags;
+	$text = is_scalar($text) || $text === null || $text instanceof \Stringable ? (string)$text : '';
+	$tail = "";
+	// An odd run of backticks at the end ends in a lone one: the pairs before it are "``", each a backtick.
+	if (preg_match('/(?<!`)(?:``)*`\z/', $text)) {
+		$text = substr($text, 0, -1);
+		$tail = "`";
+	}
+	// Each code is a backtick and the character after it, read from the left as appoencode() reads them.
+	$text = (string)preg_replace_callback('/`./s', static fn (array $code): string => $code[0] === '`w' ? '``w' : $code[0], $text);
+	$outer = $nestedtags;
+	$nestedtags = array();
+	$html = appoencode($text, true);
+	$nestedtags = $outer;
+	$open = array();
+	$html = (string)preg_replace_callback('#<(/?)(div|span|b|i|em)\b[^>]*>#i', static function (array $tag) use (&$open): string {
+		$name = strtolower($tag[2]);
+		if ($tag[1] === '') {
+			$open[] = $name;
+			return $tag[0];
+		}
+		$at = array_search($name, array_reverse($open, true), true);
+		if ($at === false) return '';
+		$close = '';
+		while (count($open) > $at) $close .= '</' . array_pop($open) . '>';
+		return $close;
+	}, $html);
+	while ($open) $html .= '</' . array_pop($open) . '>';
+	return $html . $tail;
 }
 
 /**
@@ -288,6 +341,9 @@ function resurrection_presentation($key){
 		"grid" => " class='rz-grid'",
 		// A player-facing grid (the warrior list, Dag's bounty list) that fits a phone's width (Phase 6 task 9).
 		"grid-fit" => " class='rz-grid rz-fit'",
+		// A developer's "Special event triggers" (module_display_events()): a grid whose cells sit in the middle of each
+		// row, beside its button (maintenance task 22d).
+		"event-triggers" => " class='rz-grid rz-event-triggers'",
 		// A form inside a line of text or a table cell.
 		"inline-form" => " class='rz-inline'",
 		"inline-form-dq" => ' class="rz-inline"',

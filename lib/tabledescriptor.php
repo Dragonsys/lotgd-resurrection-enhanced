@@ -1,6 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/../src/Compatibility/array_cursor.php';
+require_once __DIR__ . '/sanitize.php';
 // translator ready
 // addnews ready
 // mail ready
@@ -22,7 +23,9 @@ function synctable($tablename,$descriptor,$nodrop=false){
 		//the table doesn't exist, so we create it and are done.
 		reset($descriptor);
 		$sql = table_create_from_descriptor($tablename,$descriptor);
-		debug($sql);
+		// The SQL's backticks quote its names (db_identifier()); since debug() turns codes into markup (maintenance task
+		// 22d), prevent_colors() keeps each one a backtick, as 1.1.2's debug line showed it.
+		debug(prevent_colors($sql));
 		if(!db_query($sql)) {
 			output("`\$Error:`^ %s`n", db_error());
 			rawoutput("<pre>".htmlentities($sql, ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."</pre>");
@@ -70,7 +73,7 @@ function synctable($tablename,$descriptor,$nodrop=false){
 				if ($oldsql != $newsql){
 					//this descriptor line has changed.  Change the
 					//table to suit.
-					debug("Old: $oldsql<br>New:$newsql");
+					debug("Old: " . prevent_colors($oldsql) . "<br>New:" . prevent_colors($newsql));
 					if ($existing[$key]['type']=="key" ||
 							$existing[$key]['type']=="unique key"){
 						array_push($changes,
@@ -105,7 +108,7 @@ function synctable($tablename,$descriptor,$nodrop=false){
 		if (count($changes)>0) {
 			//we have changes to do!  Woohoo!
 			$sql = "ALTER TABLE $tablename \n".join(",\n",$changes);
-			debug(nl2br($sql));
+			debug(nl2br(prevent_colors($sql)));
 			db_query($sql);
 			return count($changes);
 		}
@@ -171,7 +174,9 @@ function table_create_descriptor($tablename){
 		$item['name']=$row['Field'];
 		$item['type']=$row['Type'];
 		if ($row['Null']) $item['null'] = true;
-		if (trim($row['Default'])!="") $item['default']=$row['Default'];
+		// DESCRIBE gives NULL for a column without a default (maintenance task 22d): PHP 8 deprecates trim(null), and the
+		// game's error handler stops the page on it, so an existing table could not be compared.
+		if (trim((string)$row['Default'])!="") $item['default']=$row['Default'];
 		if (trim($row['Extra'])!=="") $item['extra']=$row['Extra'];
 		$descriptor[$item['name']] = $item;
 	}

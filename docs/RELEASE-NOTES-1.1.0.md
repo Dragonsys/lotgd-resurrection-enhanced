@@ -16,8 +16,8 @@ Three test builds were made from this page, each with its own notes:
   `docs/RELEASE-NOTES-1.1.0-rc.2.md`. Jim cut it on 2026-12-04; his server test passed the same day, upgraded from
   `1.1.0-rc.1`, and SMTP passed through a real mail service there (Before 1.1.0, below). That test found that the
   mail's From header carried only the address.
-- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22c:
-  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22c's commit, on Jim's go, for his server
+- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22d:
+  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22d's commit, on Jim's go, for his server
   test and his retest of one test mail's From header.
 
 ## What changed since 1.0.0
@@ -25,6 +25,19 @@ Three test builds were made from this page, each with its own notes:
 Each task is summarized here, newest first. The full record of every change from 1.1.2, with the old behavior, the new
 behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md#maintenance-after-100), one section per task;
 each task's own record holds its evidence. Both are linked under each task.
+
+### Debug lines read as text, and the trigger list (maintenance task 22d)
+
+- **With Debug output, a debug line shows its colors and line breaks, not their codes** (the dragon's lines and a slow
+  event's ended in `` `n ``); a module's table lines keep their backticks, and a saved preference's line shows the
+  value as text.
+- **The trigger list sits each row beside its button,** and for staff who also manage modules marks an inactive
+  secured event "Turned off", with no button. An inactive event of another kind keeps its button.
+- **What stays the same:** the event checks and the refusal, and nothing is escaped less. Nothing in the database
+  changes.
+
+More: [the task's record](MAINT22D-20261205.md) and
+[its changes](CHANGES-FROM-1.1.2.md#maintenance-task-22d-debug-lines-read-as-text-and-the-trigger-list).
 
 ### A developer's event triggers start their events (maintenance task 22c)
 
@@ -158,44 +171,33 @@ More: [the task's record](MAINT17-20261203.md) and
 
 ### The World pages: creatures, equipment, mounts and the other editors (maintenance task 16)
 
-- **Every World list is a table you can read on a phone:** Creatures, Masters, Weapons, Armor, Mounts, Companions,
-  Titles, Taunts, Dag's bounty lists and the Drink Editor, each with a caption, named columns and one Actions column of
-  named buttons. Each page's title is its name in the staff navigation.
-- **Creatures' levels and the weapon and armor dragon kills are a filter on the page,** each choice naming its count.
-  Their old addresses still work.
+- **Every World list is a table you can read on a phone,** from Creatures to the Drink Editor, with a caption, named
+  columns and one Actions column; each page's title is its name in the staff navigation. Creatures' levels and the
+  weapon and armor dragon kills are a filter, each choice naming its count; their old addresses still work.
 - **The Masters and Taunts help names the pronoun codes the right way round:** `%s` gives him or her, `%o` gives he or
-  she, as the game always substituted them. The codes and every text written with them are unchanged.
-- **The mount and companion editors offer only places this game has,** the village and everywhere; one stored at a
-  Cities-only place says "Available nowhere" until you choose another. Their forms are grouped, and one in use says
-  "Deactivate first to delete".
-- **Nasty words** keeps both lists closed with their counts, and has a Find; both work without JavaScript.
-- **Moderation:** Delete checked and ban is refused with an empty reason; a place's page shows 25 comments a page; each
-  comment names its place as the game does ("Dark Horse Tavern").
-- **Plainer names:** "Allow sign-in without confirmation" (it was "Mark Email As Valid"), the Add a ban page's labels,
-  the Message of the day window's buttons. Nothing in the database changes.
+  she. The codes and every text written with them are unchanged.
+- **The mount and companion editors offer only places this game has;** one stored at a Cities-only place says
+  "Available nowhere" until you choose another.
+- **Also:** Nasty words' lists closed with their counts and a Find, without JavaScript too; Delete checked and ban
+  refused with an empty reason; plainer names, such as "Allow sign-in without confirmation" (it was "Mark Email As
+  Valid"). Nothing in the database changes.
 
 More: [the task's record](MAINT16-20261203.md) and
 [its changes](CHANGES-FROM-1.1.2.md#maintenance-task-16-world-the-content-editors-and-the-players-follow-ups).
 
 ### Accounts, bans, petitions and moderation (maintenance task 15)
 
-- **Every list is a table you can read on a phone:** Accounts, Bans, Petitions and the moderation audit, each with a
-  caption, named columns and one Actions column; on a phone each row is a card, every target 44px.
-- **Accounts opens on every account, most recently on first,** 50 to a page, and a search pages through every match.
-  An account's page explains Grant New Day, Fix Broken Navs and the sign-in button.
-- **The flags are named by what they open,** in the staff navigation's groups. Two that open nothing leave the tab
-  (Edit Riddles, See PHP Notices); a save never changes a flag the page does not offer, and who may grant a flag is
-  unchanged. Every flag, with its 1.1.2 name, is in the task's record.
-- **Bans opens on every ban in force,** soonest ending first and permanent last, a ban holding through its whole end
-  date; the spans are a filter, and their old addresses work. Affects names the accounts a ban matches.
-- **Add a ban has no default reason** (Jim's decision of 2026-12-03; it was "Don't mess with me."), and a ban without
-  one is refused, with what you typed kept. The default length stays 14 days.
-- **Petitions name their statuses in words,** each settable from the list and the petition's page, and a petition's
-  page shows what was sent as labelled fields, as text.
-- **Moderation:** a comment's Ban link carries the comment into the reason escaped once (it was twice); Delete checked
-  and ban gives the reason "Banned for 3 days for comments that broke the game's rules." when you write none; the
-  overview shows 25 comments a page; the staff's own place is Staff chat. What stays the same: every address, action,
-  form field and token.
+- **Every list is a table you can read on a phone:** Accounts, Bans, Petitions and the moderation audit; on a phone
+  each row is a card, every target 44px.
+- **Accounts opens on every account, most recently on first,** 50 to a page; a search pages through every match.
+- **The flags are named by what they open,** in the staff navigation's groups; a save never changes a flag the page
+  does not offer, and who may grant a flag is unchanged. Every flag, with its 1.1.2 name, is in the task's record.
+- **Bans opens on every ban in force,** soonest ending first; Affects names the accounts a ban matches. **Add a ban
+  has no default reason** (Jim's decision of 2026-12-03; it was "Don't mess with me."), and a ban without one is
+  refused. The default length stays 14 days.
+- **Petitions name their statuses in words,** and a petition's page shows what was sent as text.
+- **Moderation:** a comment's Ban link carries the comment into the reason escaped once (it was twice); the staff's own
+  place is Staff chat. What stays the same: every address, action, form field and token.
 
 More: [the task's record](MAINT15-20261203.md) and
 [its changes](CHANGES-FROM-1.1.2.md#maintenance-task-15-players-the-accounts-bans-petitions-and-moderation-pages).

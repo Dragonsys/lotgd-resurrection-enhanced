@@ -7,6 +7,11 @@ trigger stayed 1.1.2's link, a GET, so every one answered 403 "Invalid form subm
 header also read "nchance", and the slow-event line handle_event() writes for a staff member with Debug output named two
 variables that do not exist there, so an event that took a second or more answered 500.
 
+Since maintenance task 22d (docs/MAINT22D-20261205.md) the slow-event line's "`n" is a line break (debug() writes a
+line's codes as markup), and for a staff member who also manages modules, whose list holds the events of inactive
+modules, an inactive secured event is named as turned off with no button: handle_event() refuses it, 403 "Event
+unavailable.", as before.
+
 These tests take the real path: the accounts sign in through the home page's form, press the actual links and the
 buttons of the forms the pages offer, and follow every redirect by its Location header. Before each trigger the account
 is reset as a player whose tab still shows the place would be: no event pending, and its kept navigation put back to
@@ -41,7 +46,7 @@ from test_anonymous_sessions_http import Browser, Forms  # noqa: E402
 from test_staff_shell_http import DB_LOOP  # noqa: E402
 
 PASSWORD = 'Synthetic event trigger password'
-DEVELOPER, SLOWDEV, PLAYER = 'TriggerDeveloper', 'TriggerSlowDeveloper', 'TriggerPlayer'
+DEVELOPER, SLOWDEV, PLAYER, MANAGER = 'TriggerDeveloper', 'TriggerSlowDeveloper', 'TriggerPlayer', 'TriggerModuleManager'
 # The bundled modules with a forest event: every installed module is on for the class, so each is listed.
 FOREST_EVENTS = ['crazyaudrey', 'darkhorse', 'fairy', 'findgem', 'findgold', 'foilwench', 'glowingstream', 'goldmine']
 # The secured events (resurrection_secured_event(), lib/event_security.php): each asks "Continue this encounter?" with an
@@ -112,7 +117,8 @@ def bare(href):
 
 def trigger_table(body):
     """The "Special event triggers" table: (headers, [(name, control)]). A control is ('POST', action, fields, method) for
-    a form and ('GET', href, None, None) for a link."""
+    a form, ('GET', href, None, None) for a link, and ('OFF', note, None, None) for a row with neither, an event turned
+    off (maintenance task 22d): its name, and the note beside it."""
     at = body.find('Special event triggers:')
     if at < 0:
         return None, []
@@ -131,9 +137,13 @@ def trigger_table(body):
             button = re.search(r'<button\b[^>]*>(.*?)</button>', form.group(2), re.S)
             triggers.append((text(button.group(1)).strip() if button else '',
                              ('POST', attributes.get('action', ''), dict(fields.forms[0][1]), attributes.get('method', '').upper())))
-        else:
+        elif re.search(r'<a\s', cell):
             link = re.search(r"""<a\s[^>]*href=['"]([^'"]+)['"][^>]*>(.*?)</a>""", cell, re.S)
             triggers.append((text(link.group(2)).strip(), ('GET', html.unescape(link.group(1)), None, None)))
+        else:
+            note = re.search(r"<span class='rz-cell-note'>(.*?)</span>", cell, re.S)
+            name = cell[:note.start()] if note else cell
+            triggers.append((text(name).strip(), ('OFF', text(note.group(1)).strip() if note else '', None, None)))
     return headers, triggers
 
 
@@ -189,7 +199,7 @@ class EventTriggersHttpTests(unittest.TestCase):
             cls.query('UPDATE modules SET active=1')
             cls.accounts = {}
             for login, flags in ((DEVELOPER, cls.flags['SU_DEVELOPER']), (SLOWDEV, cls.flags['SU_DEVELOPER'] | cls.flags['SU_DEBUG_OUTPUT']),
-                                 (PLAYER, 0)):
+                                 (PLAYER, 0), (MANAGER, cls.flags['SU_DEVELOPER'] | cls.flags['SU_MANAGE_MODULES'])):
                 cls.accounts[login] = cls.make_account(login, flags)
             arguments = [cls.php, '-d', 'display_errors=0', '-d', 'log_errors=1', '-d', 'error_log=' + str(cls.error_log), '-d', 'error_reporting=-1',
                          '-d', 'session.save_path=' + str(cls.sessions), '-d', 'session.gc_probability=0', *cls.mail.args()]
@@ -264,9 +274,10 @@ class EventTriggersHttpTests(unittest.TestCase):
         cls.query("INSERT INTO accounts_output (acctid,output) VALUES (?,'')", [acctid])
         return acctid
 
-    def install_fixture(self, name, places):
-        """A test-only module's rows: installed, on, its event in `places` with chance 0; removed when the test ends."""
-        self.query('INSERT INTO modules (modulename,active,version) VALUES (?,1,?)', [name, '1.0'])
+    def install_fixture(self, name, places, active=1):
+        """A test-only module's rows: installed, on (or off), its event in `places` with chance 0; removed when the test
+        ends."""
+        self.query('INSERT INTO modules (modulename,active,version) VALUES (?,?,?)', [name, active, '1.0'])
         for place in places:
             self.query('INSERT INTO module_event_hooks (event_type,modulename,event_chance) VALUES (?,?,?)', [place, name, 'return 0;'])
 
@@ -386,10 +397,15 @@ class EventTriggersHttpTests(unittest.TestCase):
         return found[0]
 
     def place_triggers(self, body, place):
-        """The place's triggers, its table's headers checked (a subtest, so that the triggers are pressed either way)."""
+        """The place's triggers, its table's headers and its class checked (a subtest, so that the triggers are pressed
+        either way): since maintenance task 22d the table is the event-triggers grid, whose cells sit in the middle of each
+        row, beside its button (tests/tooling/test_ui_forms.py checks the rule, tests/browser/event_triggers.py the rows)."""
         headers, triggers = trigger_table(body)
+        at = body.find('Special event triggers:')
+        table = re.search(r'<table\b[^>]*>', body[at:]) if at >= 0 else None
         with self.subTest(place=place, headers=headers):
             self.assertEqual(['Name', 'Raw Chance', 'Normalized Chance'], headers, place)
+            self.assertIn("class='rz-grid rz-event-triggers'", table.group(0) if table else '', place)
         return triggers
 
     # Tests ----------------------------------------------------------------------------------------------------------
@@ -543,8 +559,9 @@ class EventTriggersHttpTests(unittest.TestCase):
     def test_a_slow_event_writes_its_line_and_the_page_answers(self):
         """TESTS 3: a staff member with Debug output and the Developer flag starts an event that takes more than a second
         (SLOW, test-only) by its trigger: the page answers 200 with nothing in the PHP error log, and its debug output
-        holds the slow-event line, naming the place and the module. At 9499a4f the line named two variables that do not
-        exist there, and the page answered 500."""
+        holds the slow-event line, naming the place and the module, its "`n" a line break: no debug line holds a backtick.
+        At 9499a4f the line named two variables that do not exist there, and the page answered 500; at a7f5775 it ended in
+        the code itself (maintenance task 22d)."""
         self.install_fixture(SLOW, ['forest'])
         browser, path, body = self.sign_in(SLOWDEV)
         self.assertEqual('village.php', path.split('?')[0])
@@ -558,8 +575,53 @@ class EventTriggersHttpTests(unittest.TestCase):
         lines = re.findall(r"<div class='debug'>(.*?)</div>", body, re.S)
         slow = [line for line in lines if line.startswith('Slow Event (')]
         self.assertEqual(1, len(slow), lines)
-        self.assertRegex(slow[0], r'\ASlow Event \(1\.[0-9]+s\): forest - rzslowfixture`n\Z')
+        # Its "`n" is a line break (maintenance task 22d): at a7f5775 the line ended in the code itself.
+        self.assertRegex(slow[0], r'\ASlow Event \(1\.[0-9]+s\): forest - rzslowfixture<br>\n\Z')
+        for line in lines:
+            self.assertNotIn('`', line)
         self.assertEqual('', self.pending(SLOWDEV))
+
+    def test_an_inactive_secured_event_is_turned_off_and_an_inactive_event_still_starts(self):
+        """TESTS 3 (maintenance task 22d): a staff member with the Developer and Manage modules flags, whose list holds the
+        events of inactive modules too, opens the forest by its link with one secured event's module off (findgold) and
+        the fixture's module, whose event is not secured, off as well. findgold's row names it, marked turned off, with
+        no button; a POST naming it, with this page's form token, still answers 403 "Event unavailable." and spends
+        nothing. The fixture's row keeps its button, and its event starts. Every other event keeps its button. At a7f5775
+        findgold's row had a button, whose press answered that 403."""
+        self.install_fixture(FIXTURE, ['forest'], active=0)
+        self.query("UPDATE modules SET active=0 WHERE modulename='findgold'")
+        self.addCleanup(self.query, "UPDATE modules SET active=1 WHERE modulename='findgold'")
+        browser, path, body = self.sign_in(MANAGER)
+        self.assertEqual('village.php', path.split('?')[0], text(body)[:300])
+        path, body = self.go(browser, body, 'forest.php')
+        kept = self.stored(MANAGER)
+        triggers = self.place_triggers(body, 'forest')
+        self.assertEqual(sorted(FOREST_EVENTS + [FIXTURE]), [name for name, _ in triggers])
+        triggers = dict(triggers)
+        # findgold: its name, marked turned off, and no button or form in its row.
+        self.assertEqual(('OFF', 'Turned off', None, None), triggers['findgold'])
+        table = body[body.index('<table', body.index('Special event triggers:')):]
+        row = next(r for r in re.findall(r'<tr[^>]*>(.*?)</tr>', table[:table.index('</table>')], re.S) if 'findgold' in r)
+        self.assertNotRegex(row, r'<(?:button|form|a)\b')
+        # Every other event keeps its button: a POST form to its trigger's address.
+        for name, (method, address, fields, form_method) in triggers.items():
+            if name != 'findgold':
+                with self.subTest(form=name):
+                    self.assertEqual(('POST', 'POST', f'forest.php?eventhandler=module-{name}'), (method, form_method, address))
+        # A POST naming findgold, with the form token this page's forms carry: refused as before, nothing spent.
+        token = triggers[FIXTURE][2]['csrf_token']
+        before = self.query('SELECT gold, gems, turns FROM accounts WHERE acctid=?', [self.accounts[MANAGER]])[0]
+        self.reset(MANAGER, kept)
+        path, status, page, errors = self.press(browser, 'forest.php?eventhandler=module-findgold', {'csrf_token': token}, 'POST')
+        self.assertEqual((403, []), (status, errors), text(page)[:300])
+        self.assertIn('Event unavailable.', text(page))
+        self.assertNotRegex(page, PHP_ERROR)
+        self.assertEqual(before, self.query('SELECT gold, gems, turns FROM accounts WHERE acctid=?', [self.accounts[MANAGER]])[0])
+        # The inactive fixture's event: its button starts it.
+        self.reset(MANAGER, kept)
+        page = self.press_control(browser, triggers[FIXTURE])
+        self.assertStarted(page, FIXTURE)
+        self.assertIn('The fixture event begins in forest.', text(page[2]))
 
 
 if __name__ == '__main__':

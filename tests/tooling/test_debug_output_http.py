@@ -16,6 +16,11 @@ it (test_staff_shell_http.py's pattern). It never presses a link that changes so
 The staff account crawls every staff page reached from Staff home; both accounts open every page one press from the
 village, and the preferences and mail pages and every page their own links open.
 
+Since maintenance task 22d (docs/MAINT22D-20261205.md) debug() writes a line's colour and line codes as markup: a staff
+member with the flag kills the Green Dragon by the real path, and no debug line on its pages holds a backtick (at a7f5775
+the dragon's lines ended in "`0`n" and "`n"); and the line prefs.php writes for each changed preference shows the posted
+value as text.
+
 Every installed module is turned on for the class, so that their hooks run with the flag too; the class puts them
 back, and removes the accounts it made. As test_staff_shell_http.py, the server runs on a symlinked copy of the tree with
 its own configuration file, on the installed test database the shard's install left, with mail going to a capture.
@@ -43,7 +48,7 @@ from test_anonymous_sessions_http import Browser, Forms  # noqa: E402
 from test_staff_shell_http import DB_LOOP, STAFF  # noqa: E402
 
 PASSWORD = 'Synthetic debug output password'
-STAFFER, PLAYER = 'DebugOutputStaff', 'DebugOutputPlayer'
+STAFFER, PLAYER, SLAYER = 'DebugOutputStaff', 'DebugOutputPlayer', 'DebugOutputSlayer'
 # Links the crawl never presses: every one that changes something (an op= that saves, deletes, grants, starts a fight
 # or a new day, signs out), and the pages that are not the game's (the source viewer, the translator's tool). A
 # developer's "Special event triggers" (eventhandler=, SU_DEVELOPER) start an event, an action: since maintenance task 22c
@@ -126,7 +131,7 @@ class DebugOutputHttpTests(unittest.TestCase):
             cls.modules = {row['modulename']: row['active'] for row in cls.query('SELECT modulename,active FROM modules')}
             cls.query('UPDATE modules SET active=1')
             cls.accounts = {}
-            for login, flags in ((STAFFER, every), (PLAYER, cls.flags['SU_DEBUG_OUTPUT'])):
+            for login, flags in ((STAFFER, every), (PLAYER, cls.flags['SU_DEBUG_OUTPUT']), (SLAYER, every)):
                 cls.accounts[login] = cls.make_account(login, flags)
             arguments = [cls.php, '-d', 'display_errors=0', '-d', 'log_errors=1', '-d', 'error_log=' + str(cls.error_log), '-d', 'error_reporting=-1',
                          '-d', 'session.save_path=' + str(cls.sessions), '-d', 'session.gc_probability=0', *cls.mail.args()]
@@ -143,6 +148,7 @@ class DebugOutputHttpTests(unittest.TestCase):
                 statements = []
                 for acctid in getattr(cls, 'accounts', {}).values():
                     statements += [('DELETE FROM debuglog WHERE actor=? OR target=?', [acctid, acctid]),
+                                   ('DELETE FROM news WHERE accountid=?', [acctid]),
                                    ('DELETE FROM module_userprefs WHERE userid=?', [acctid]),
                                    ('DELETE FROM accounts_output WHERE acctid=?', [acctid]), ('DELETE FROM accounts WHERE acctid=?', [acctid])]
                 for name, active in getattr(cls, 'modules', {}).items():
@@ -399,6 +405,90 @@ class DebugOutputHttpTests(unittest.TestCase):
             else:
                 self.query("DELETE FROM settings WHERE setting='forestchance'")
             self.query("UPDATE accounts SET badguy='', specialinc='' WHERE acctid=?", [self.accounts[PLAYER]])
+
+    def form(self, body, action, without=()):
+        """The page's one form posting to `action` (none of whose fields is named in `without`): its fields."""
+        forms = Forms()
+        forms.feed(body)
+        found = [dict(fields) for at, fields in forms.forms if at == action and not set(without) & set(dict(fields))]
+        self.assertEqual(1, len(found), f'{action}: ' + text(body)[:600])
+        return found[0]
+
+    def assertNoCode(self, body, label):
+        """No debug line on the page holds a backtick: each code was written as markup."""
+        for line in re.findall(r"<div class='debug'>(.*?)</div>", body, re.S):
+            self.assertNotIn('`', line, label)
+
+    def test_a_staff_member_with_the_flag_kills_the_dragon_and_no_debug_line_shows_a_code(self):
+        """TESTS 2 (maintenance task 22d): a staff member with the flag, at level 15 and strong enough to win, presses
+        Forest, Seek Out the Green Dragon and its button, Enter the cave, Confront the Green Dragon, Fight until the dragon
+        falls, and Continue. Every page answers 200 with nothing in the PHP error log; the first page of the fight shows the
+        dragon's four debug lines (lib/dragon_outcomes.php), each ending in a line break, and no debug line on any page
+        holds a backtick. The dragon is slain: the account's dragon kills count 1. At a7f5775 the four lines ended in
+        "`0`n" and "`n"."""
+        acctid = self.accounts[SLAYER]
+        self.query("UPDATE accounts SET level=15, seendragon=0, dragonkills=0, alive=1, hitpoints=3000, maxhitpoints=150, attack=500, "
+                   "defense=500, turns=10, badguy='', specialinc='', specialmisc='' WHERE acctid=?", [acctid])
+        browser, village = self.sign_in(SLAYER)
+        forest = next(h for h, _ in offered(village) if kind(h) == 'forest.php?')
+        path, status, body, errors = self.press(browser, forest)
+        self.assertEqual((200, []), (status, errors))
+        seek = next(h for h, _ in offered(body) if kind(h) == 'forest.php?op=dragon')
+        path, status, body, errors = self.press(browser, seek)
+        self.assertEqual((200, []), (status, errors))
+        path, status, body, errors = self.press_form(browser, 'forest.php?op=dragon', self.form(body, 'forest.php?op=dragon'))
+        self.assertEqual((200, []), (status, errors), text(body)[:300])
+        cave = next(h for h, _ in offered(body) if kind(h) == 'dragon.php?')
+        path, status, body, errors = self.press(browser, cave)
+        self.assertEqual((200, []), (status, errors), text(body)[:300])
+        pages = [body]
+        path, status, body, errors = self.press_form(browser, 'dragon.php?op=begin', self.form(body, 'dragon.php?op=begin'))
+        self.assertEqual((200, []), (status, errors), text(body)[:300])
+        pages.append(body)
+        lines = re.findall(r"<div class='debug'>(.*?)</div>", body, re.S)
+        dragon = [line for line in lines if line.startswith('DEBUG: ')]
+        self.assertEqual(['DEBUG: 0 modification points total.<br>\n', 'DEBUG: +0 allocated to attack.<br>\n',
+                          'DEBUG: +0 allocated to defense.<br>\n', 'DEBUG: +0*5 to hitpoints.<br>\n'], dragon)
+        for _ in range(40):
+            if 'dragon.php?op=prologue1' in body:
+                break
+            path, status, body, errors = self.press_form(browser, 'dragon.php?op=fight', self.form(body, 'dragon.php?op=fight', ('auto',)))
+            self.assertEqual((200, []), (status, errors), text(body)[:300])
+            pages.append(body)
+        self.assertIn('The Green Dragon', text(body))
+        path, status, body, errors = self.press_form(browser, 'dragon.php?op=prologue1', self.form(body, 'dragon.php?op=prologue1'))
+        self.assertEqual((200, []), (status, errors), text(body)[:300])
+        pages.append(body)
+        self.assertIn('Victory!', text(body))
+        self.assertEqual(1, int(self.query('SELECT dragonkills FROM accounts WHERE acctid=?', [acctid])[0]['dragonkills']))
+        for number, page in enumerate(pages):
+            self.assertNotRegex(page, PHP_ERROR)
+            self.assertNoCode(page, f'page {number}')
+
+    def test_the_preferences_line_shows_a_posted_value_as_text(self):
+        """Maintenance task 22d: the debug line prefs.php writes for each changed preference shows the posted value as text.
+        A player with only the flag opens Preferences by the village's link and saves its form with a time format that
+        holds "<i>" and a color code: the page answers 200 with nothing in the PHP error log, and the line reads "Setting
+        timeformat to &lt;i&gt;&#0096;@[m/d h:ia]", each character as typed. At a7f5775 the value was written into the
+        page as markup, an italic left open, and the code stayed in the line as its two characters."""
+        acctid = self.accounts[PLAYER]
+        prefs = self.query('SELECT prefs FROM accounts WHERE acctid=?', [acctid])[0]['prefs']
+        try:
+            browser, village = self.sign_in(PLAYER)
+            href = next(h for h, _ in offered(village) if kind(h) == 'prefs.php?')
+            path, status, body, errors = self.press(browser, href)
+            self.assertEqual((200, []), (status, errors))
+            fields = self.form(body, 'prefs.php?op=save')
+            self.assertIn('timeformat', fields)
+            path, status, body, errors = self.press_form(browser, 'prefs.php?op=save', {**fields, 'timeformat': '<i>`@[m/d h:ia]'})
+            self.assertEqual((200, []), (status, errors), text(body)[:300])
+            self.assertIn('Settings Saved', text(body))
+            lines = re.findall(r"<div class='debug'>(.*?)</div>", body, re.S)
+            self.assertIn('Setting timeformat to &lt;i&gt;&#0096;@[m/d h:ia]', lines)
+            self.assertNotIn('<i>`@[m/d', body)
+            self.assertNoCode(body, 'prefs.php?op=save')
+        finally:
+            self.query('UPDATE accounts SET prefs=? WHERE acctid=?', [prefs, acctid])
 
 
 if __name__ == '__main__':
