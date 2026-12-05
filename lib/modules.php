@@ -1145,7 +1145,8 @@ function module_display_events($eventtype, $forcescript=false) {
 	$nchance = translate_inline("Normalized Chance");
 	rawoutput("<table cellspacing='1' cellpadding='2' border='0'".resurrection_presentation("grid").">");
 	rawoutput("<tr class='trhead'>");
-	rawoutput("<td>$name</td><td>$rchance</td><td>nchance</td>");
+	// The third header wrote the literal "nchance" in 1.1.2, not the translated $nchance (maintenance task 22c).
+	rawoutput("<td>$name</td><td>$rchance</td><td>$nchance</td>");
 	rawoutput("</tr>");
 	$i = 0;
 	foreach($events as $event) {
@@ -1164,7 +1165,13 @@ function module_display_events($eventtype, $forcescript=false) {
 		$rl2 = substr($rlink, $first+1);
 		$rl2 = str_replace("?", "&", $rl2);
 		$rlink = $rl1 . $rl2;
-		rawoutput("<td><a href='$rlink'>$name</a></td>");
+		// A POST form with this session's form token, the event's name on its button (maintenance task 22c):
+		// handle_event() starts an event only for that, since the event security work of 2026-09-13 (8ceeb3c), and
+		// 1.1.2's link, a GET, answered 403. The address is the link's, allowed under forced navigation as before.
+		rawoutput("<td><form method='POST' action='" . htmlspecialchars($rlink, ENT_QUOTES, 'UTF-8') . "'"
+			. resurrection_presentation("inline-form") . ">" . resurrection_csrf_field()
+			. "<button type='submit' class='" . resurrection_button_class() . "'>"
+			. htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . "</button></form></td>");
 		addnav("", "$rlink");
 		rawoutput("<td>{$event['rawchance']}</td>");
 		rawoutput("<td>{$event['normchance']}</td>");

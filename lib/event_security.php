@@ -6,6 +6,18 @@ function resurrection_secured_event(string $module): bool {
     return in_array($module,['crazyaudrey','fairy','findgem','findgold','foilwench','glowingstream','goldmine'],true);
 }
 
+/**
+ * Whether handle_event() accepted a developer's event trigger in this request (maintenance task 22c): a POST with this
+ * session's form token from a staff member with the Developer flag (`SU_DEVELOPER`), checked there. A trigger starts
+ * its event at the entrance, so a secured event shows its confirmation, as a GET of the place does, and spends nothing:
+ * its POST without an action token is not the event's action. handle_event() calls it with true after its check.
+ */
+function resurrection_event_trigger(bool $accepted = false): bool {
+    static $trigger = false;
+    if ($accepted) $trigger = true;
+    return $trigger;
+}
+
 /** Create only from server-selected module metadata or a persisted current event. */
 function resurrection_event_context(string $module,string $type): void {
     $_SESSION['event_action']=['module'=>$module,'type'=>$type,'generation'=>bin2hex(random_bytes(32))];
@@ -22,7 +34,10 @@ function resurrection_event_refuse(int $status, string $message, string $baseLin
         !empty($session['user']['alive']) && $baseLink === 'forest.php?' ? ['Return to the forest', 'forest.php'] : null);
 }
 
-/** Dispatch a single current-event action. GET only presents an explicit confirmation. */
+/**
+ * Dispatch a single current-event action. GET only presents an explicit confirmation, and so does a developer's trigger
+ * (resurrection_event_trigger(), maintenance task 22c).
+ */
 function resurrection_run_event(string $module,string $type,string $baseLink,callable $run): void {
     global $session;
     $operations=[
@@ -46,7 +61,7 @@ function resurrection_run_event(string $module,string $type,string $baseLink,cal
         try { $intent.=':'.hash('sha256',json_encode(goldmine_authority(),JSON_THROW_ON_ERROR)); }
         catch (DomainException $error) { resurrection_event_refuse(409, 'Invalid mine state.', $baseLink); }
     }
-    if (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST') {
+    if (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST' || resurrection_event_trigger()) {
         $session['user']['specialinc']='module:'.$module;
         output('Continue this encounter?');
         addnav('',$url);

@@ -16,8 +16,8 @@ Three test builds were made from this page, each with its own notes:
   `docs/RELEASE-NOTES-1.1.0-rc.2.md`. Jim cut it on 2026-12-04; his server test passed the same day, upgraded from
   `1.1.0-rc.1`, and SMTP passed through a real mail service there (Before 1.1.0, below). That test found that the
   mail's From header carried only the address.
-- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22b:
-  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22b's commit, on Jim's go, for his server
+- **`1.1.0-rc.3`** (maintenance task 19, 2026-12-04), with the sender name that test asked for and tasks 20 to 22c:
+  `docs/RELEASE-NOTES-1.1.0-rc.3.md`. It is cut once, at maintenance task 22c's commit, on Jim's go, for his server
   test and his retest of one test mail's From header.
 
 ## What changed since 1.0.0
@@ -25,6 +25,17 @@ Three test builds were made from this page, each with its own notes:
 Each task is summarized here, newest first. The full record of every change from 1.1.2, with the old behavior, the new
 behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md#maintenance-after-100), one section per task;
 each task's own record holds its evidence. Both are linked under each task.
+
+### A developer's event triggers start their events (maintenance task 22c)
+
+- **The staff flag "Developer tools in play" can force an event again.** Its "Special event triggers" in the five
+  places with events were 1.1.2's links, refused since the game started events only from a form (before `1.0.0`);
+  each is now a button sending the form. The list's third heading reads "Normalized Chance", and with Debug output a
+  slow event's line no longer stops the page.
+- **What stays the same:** the event checks (a form, its token, the flag). Nothing in the database changes.
+
+More: [the task's record](MAINT22C-20261205.md) and
+[its changes](CHANGES-FROM-1.1.2.md#maintenance-task-22c-a-developers-event-triggers-start-their-events).
 
 ### The Debug output staff flag no longer stops pages (maintenance task 22b)
 
@@ -59,9 +70,9 @@ More: [the task's record](MAINT22-20261204.md) and
   dead, Gold and gear, Daily and personal, Clan, Staff flags, Records and stored values, Companions and fight), each
   label plain, with a line of help where the field is not plain; a yes or no field is a Yes and a No to choose.
 - **The stored values are shown as text,** decoded by the game's own readers and read-only: the links the player may
-  follow ("5 links"), dragon points, buffs with their rounds left, preferences, companions with their hitpoints and the
-  fight in progress ("Forest Troll, level 4 (forest fight)"). One that cannot be read shows "Unreadable" and its size.
-  Beside the address, whether the player confirmed it. 1.1.2's beta field, which did nothing, is gone.
+  follow, dragon points, buffs, preferences, companions and the fight in progress. One that cannot be read shows
+  "Unreadable" and its size. Beside the address, whether the player confirmed it. 1.1.2's beta field, which did
+  nothing, is gone.
 - **Deleting your own character and removing a clan member ask on a page from the server,** saying what is lost, as
   the staff's one-way actions do since task 20. No page asks in the browser any more. For module authors:
   `resurrection_confirm_attribute()` is gone; use `resurrection_staff_question()`.
@@ -77,24 +88,19 @@ More: [the task's record](MAINT21-20261204.md) and
 ### One-way staff actions ask on a page from the server (maintenance task 20)
 
 - **Every staff action that cannot be undone asks first, on a page from the server,** as Modules' Uninstall does, and
-  never in a browser dialog: deleting an account, Grant New Day, Fix Broken Navs, Allow sign-in without confirmation,
-  Lift ban, blocking a bio or a clan's public description, Web maintenance's new address and Turn off, every Delete on
-  the World lists, the Message of the day and the news, and Dag's Close and Clean up. The question names what it acts
-  on and what is lost, with counts where they are cheap (Lift ban names how many accounts can sign in again); nothing
-  changes until its button is pressed, and Cancel is a link back. These asked only in the browser, which a page with
-  scripts off skips. Deleting an account says what is deleted, kept without the player and kept as it is, as the host
-  guide's section 7 does.
+  never in a browser dialog, which a page with scripts off skips: deleting an account, Grant New Day, Fix Broken Navs,
+  Allow sign-in without confirmation, Lift ban, blocking a bio or a clan's public description, Web maintenance's new
+  address and Turn off, every Delete on the World lists, the Message of the day and the news, and Dag's Close and Clean
+  up. The question names what it acts on and what is lost, with counts where they are cheap; Cancel is a link back.
+  Deleting an account says what is deleted and what is kept, as the host guide's section 7 does.
 - **What can be set back asks nothing:** a petition's Close (set its status again), a ban of any length (Lift ban),
   and moderation's Delete checked comments and Delete checked and ban (the audit restores comments). Their browser
   questions are gone.
-- **Moderation names a clan's hall:** "Clan hall: Order of the Ember", in the place's heading, each comment's place and
-  the audit, in place of its key (`clan-3`). A clan deleted since is "Clan hall of a clan that no longer exists (clan
-  3)", and a name holding markup shows it as text.
+- **Moderation names a clan's hall,** "Clan hall: Order of the Ember", in place of its key (`clan-3`); a clan deleted
+  since is "Clan hall of a clan that no longer exists (clan 3)".
 - **Dag's Bounty Lists and Referring sites choose their view and order on the page,** in place of links in the
-  navigation: Dag's Show (all, open or closed bounties), Order by and Direction, and Referring sites' Order. The old
-  addresses still work.
-- **Untranslated texts names your language** ("Nothing waits for translation in your language, English."), and
-  "English (the game's default)" for an account that never chose one.
+  navigation. The old addresses still work.
+- **Untranslated texts names your language,** "English (the game's default)" for an account that never chose one.
 - **What stays the same:** every address, action, form field and token but the answer's one hidden field,
   `confirmed`, and who may open each page. Nothing in the database changes, and no upgrade step runs.
 
@@ -159,10 +165,9 @@ More: [the task's record](MAINT17-20261203.md) and
   Their old addresses still work.
 - **The Masters and Taunts help names the pronoun codes the right way round:** `%s` gives him or her, `%o` gives he or
   she, as the game always substituted them. The codes and every text written with them are unchanged.
-- **The mount and companion editors offer only places this game has:** the village and everywhere. One stored at a
-  Cities-only place (Romar, Qexelcrag) says "Available nowhere" and keeps it until you choose another.
-- **The mount and companion forms are grouped,** "Player is invulnerable" is a Yes or No choice, and the mount list
-  names each mount's owners. A mount or companion in use says "Deactivate first to delete".
+- **The mount and companion editors offer only places this game has,** the village and everywhere; one stored at a
+  Cities-only place says "Available nowhere" until you choose another. Their forms are grouped, and one in use says
+  "Deactivate first to delete".
 - **Nasty words** keeps both lists closed with their counts, and has a Find; both work without JavaScript.
 - **Moderation:** Delete checked and ban is refused with an empty reason; a place's page shows 25 comments a page; each
   comment names its place as the game does ("Dark Horse Tavern").

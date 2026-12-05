@@ -46,8 +46,8 @@ PASSWORD = 'Synthetic debug output password'
 STAFFER, PLAYER = 'DebugOutputStaff', 'DebugOutputPlayer'
 # Links the crawl never presses: every one that changes something (an op= that saves, deletes, grants, starts a fight
 # or a new day, signs out), and the pages that are not the game's (the source viewer, the translator's tool). A
-# developer's "Special event triggers" (eventhandler=, SU_DEVELOPER) start an event, an action that asks for a POST: their
-# links are refused with 403, which is not the Debug output flag's (docs/MAINT22B-20261204.md, "Found, not changed").
+# developer's "Special event triggers" (eventhandler=, SU_DEVELOPER) start an event, an action: since maintenance task 22c
+# each is a form, which the crawl does not press, and test_event_triggers_http.py presses every one.
 SKIP = re.compile(r'op=(del|delete|save|saveban|delban|special|savemodule|lasthit|activate|deactivate|install|uninstall|mass|'
                   r'reinstall|webcron_|accountmail_|confirm|keepalive|newsdelete|repair|close|mark|status|addbounty|cleanup|'
                   r'closebounty|grant|rebuild|setstat|block|unblock|suicide|search|fight|run|buy|sell|deposit|withdraw|'

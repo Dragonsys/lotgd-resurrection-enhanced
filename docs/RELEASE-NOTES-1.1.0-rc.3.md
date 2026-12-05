@@ -12,16 +12,28 @@ and the `1.0.0` notes, `docs/RELEASE-NOTES-1.0.0.md`: everything there still hol
 same server SMTP was tested through a real mail service, the last test before `1.1.0`: the test mail arrived with SPF,
 DKIM and DMARC passing, and account mail's confirmation, verification and password recovery worked. The test found one
 thing: the mail's From header carried only the address, so a mail program showed the bare address where a sender's
-name belongs. This build adds that name (maintenance task 19). Jim placed three more tasks before its cut (his
-decisions of 2026-12-04): every action that cannot be undone, a staff member's or a player's, asks on a page from the
-server (maintenance tasks 20 and 21); the account editor in plain words (task 21); the in-game About and License
-pages, with six small fixes (task 22); and the "Debug output" staff flag's fix (task 22b). It is a candidate for hosts and players to try, not the release: run it on a
-test server, or on a server whose backup you have taken and can restore.
+name belongs. This build adds that name (maintenance task 19). Jim placed more tasks before its cut (his decisions of
+2026-12-04): every action that cannot be undone, a staff member's or a player's, asks on a page from the server
+(maintenance tasks 20 and 21); the account editor in plain words (task 21); the in-game About and License pages, with
+six small fixes (task 22); the "Debug output" staff flag's fix (task 22b); and the developer's event triggers (task
+22c). It is a candidate for hosts and players to try, not the release: run it on a test server, or on a server whose
+backup you have taken and can restore.
 
 ## What changed since 1.1.0-rc.2
 
 Newest first. Every address, form field and token stays as it was, but for the one field a question's answer adds,
-`confirmed`, the account editor's beta field, which is gone, and the list that Dag's Close now carries in its address.
+`confirmed`, the account editor's beta field, which is gone, the list that Dag's Close now carries in its address, and
+the form token an event trigger now sends.
+
+### A developer's event triggers start their events (maintenance task 22c)
+
+- **The staff flag "Developer tools in play" can force an event again.** With it, the forest, the village, the
+  gardens, the inn and the graveyard list their events under "Special event triggers", each to start that event for a
+  test. Each was 1.1.2's link, and the game has started an event only from a form since before `1.0.0`, so every one
+  was refused: "That action has expired. Nothing was changed." Each is now a button with the event's name, sending
+  the form; an event that asks first ("Continue this encounter?") asks, and nothing is spent until you go on. The
+  list's third heading reads "Normalized Chance", and with the "Debug output" flag an event that takes a second or more
+  no longer stops the page: its debug line names the place and the event.
 
 ### The Debug output staff flag no longer stops pages (maintenance task 22b)
 
@@ -99,7 +111,7 @@ steps are done, the game shows "Upgrade Needed".
 
 - **From `1.1.0-rc.2`:** one step runs:
   - `0010-mail-from-name`: adds the setting `mailfromname`, "Legend of the Green Dragon". A value already stored is
-    kept. No other row changes. Maintenance tasks 20 to 22b change nothing in the database.
+    kept. No other row changes. Maintenance tasks 20 to 22c change nothing in the database.
 - **From `1.1.0-rc.1`:** three steps run, in order: `0008-game-settings-cleanup`, `0009-instantexp-stored-as-shown`
   (the `1.1.0-rc.2` notes, "Upgrading", say what each does), then `0010-mail-from-name`.
 - **From `1.0.0`, or from `1.0.0-rc.2` to `1.0.0-rc.5`:** seven steps run, in order: `0004-anonymous-form-secret`,

@@ -17,15 +17,3 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: lib/arraytourl.php
-
-		-
-			message: '#^Undefined variable\: \$hookname$#'
-			identifier: variable.undefined
-			count: 1
-			path: lib/events.php
-
-		-
-			message: '#^Undefined variable\: \$row$#'
-			identifier: variable.undefined
-			count: 1
-			path: lib/events.php

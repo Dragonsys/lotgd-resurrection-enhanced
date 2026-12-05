@@ -28,6 +28,9 @@ function handle_event($location, $baseLink=false, $needHeader=false)
 	$eventhandler = httpget('eventhandler');
 	if (($session['user']['superuser'] & SU_DEVELOPER) && $eventhandler!=""){
         resurrection_require_post();
+        // The trigger starts the event at its entrance (maintenance task 22c): a secured event's is its confirmation,
+        // as a GET of its place shows it (resurrection_run_event()).
+        resurrection_event_trigger(true);
         $allowinactive = true;
 		$array = preg_split("/[:-]/", $eventhandler);
 		if ($array[0] == "module") {
@@ -70,7 +73,9 @@ function handle_event($location, $baseLink=false, $needHeader=false)
 			module_do_event($location, $array[1], $allowinactive,$baseLink);
 			$endtime = getmicrotime();
 			if (($endtime - $starttime >= 1.00 && ($session['user']['superuser'] & SU_DEBUG_OUTPUT))){
-				debug("Slow Event (".round($endtime-$starttime,2)."s): $hookname - {$row['modulename']}`n");
+				// The place and the event's module (maintenance task 22c): 1.1.2's line named $hookname and $row, which
+				// do not exist here, and the game's error handler stops the page on the warning.
+				debug("Slow Event (".round($endtime-$starttime,2)."s): " . htmlspecialchars("$location - {$array[1]}", ENT_QUOTES, 'UTF-8') . "`n");
 			}
 		}
 		if (checknavs()) {

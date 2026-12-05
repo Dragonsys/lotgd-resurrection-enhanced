@@ -1,0 +1,566 @@
+"""A developer's "Special event triggers" over HTTP (maintenance task 22c; docs/MAINT22C-20261205.md).
+
+With the Developer staff flag (SU_DEVELOPER), the forest, the village, the gardens, the graveyard and the inn list each
+module event under "Special event triggers" (module_display_events(), lib/modules.php). Since the event security work of
+2026-09-13 (8ceeb3c), handle_event() (lib/events.php) starts one only for a POST with this session's form token, but each
+trigger stayed 1.1.2's link, a GET, so every one answered 403 "Invalid form submission." At 9499a4f the table's third
+header also read "nchance", and the slow-event line handle_event() writes for a staff member with Debug output named two
+variables that do not exist there, so an event that took a second or more answered 500.
+
+These tests take the real path: the accounts sign in through the home page's form, press the actual links and the
+buttons of the forms the pages offer, and follow every redirect by its Location header. Before each trigger the account
+is reset as a player whose tab still shows the place would be: no event pending, and its kept navigation put back to
+what the place's page stored when it rendered (test_debug_output_http.py's pattern).
+
+No bundled module has an event outside the forest, so the village, the gardens, the graveyard and the inn list a
+test-only module's event (FIXTURE), and the slow event is another test-only module (SLOW). Both are written into the
+class's own copy of modules/ and its rows are removed after; neither is shipped. Every installed module is turned on
+for the class, so that the forest lists every bundled event; the class puts them back, and removes the accounts it made.
+As test_debug_output_http.py, the server runs on a symlinked copy of the tree with its own configuration file, on the
+installed test database the shard's install left, with mail going to a capture.
+"""
+import hashlib
+import html
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import urllib.parse
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from php_runtime import supported_php  # noqa: E402
+from loopback_server import start_php_server  # noqa: E402
+import mail_capture  # noqa: E402
+from test_account_mail_http import text  # noqa: E402
+from test_anonymous_sessions_http import Browser, Forms  # noqa: E402
+from test_staff_shell_http import DB_LOOP  # noqa: E402
+
+PASSWORD = 'Synthetic event trigger password'
+DEVELOPER, SLOWDEV, PLAYER = 'TriggerDeveloper', 'TriggerSlowDeveloper', 'TriggerPlayer'
+# The bundled modules with a forest event: every installed module is on for the class, so each is listed.
+FOREST_EVENTS = ['crazyaudrey', 'darkhorse', 'fairy', 'findgem', 'findgold', 'foilwench', 'glowingstream', 'goldmine']
+# The secured events (resurrection_secured_event(), lib/event_security.php): each asks "Continue this encounter?" with an
+# action token before its entrance runs. The choice that ends each one without a risk, where it offers choices.
+DECLINE = {'crazyaudrey': 'run', 'fairy': 'dont', 'foilwench': 'dont', 'glowingstream': 'nodrink', 'goldmine': 'no'}
+SECURED = ['crazyaudrey', 'fairy', 'findgem', 'findgold', 'foilwench', 'glowingstream', 'goldmine']
+# Test-only modules, never shipped: an event in the four places no bundled module has one, with a choice of its own;
+# and a forest event that takes more than a second. Each event's chance is 0, so none starts but by its trigger.
+FIXTURE, SLOW = 'rztriggerfixture', 'rzslowfixture'
+FIXTURE_PLACES = ['village', 'gardens', 'graveyard', 'inn']
+FIXTURE_CODE = """<?php
+// A test-only module (tests/tooling/test_event_triggers_http.py, maintenance task 22c); never shipped.
+function rztriggerfixture_getmoduleinfo() {
+    return ['name' => 'Event trigger fixture', 'version' => '1.0', 'author' => 'Tests', 'category' => 'Tests', 'download' => ''];
+}
+function rztriggerfixture_install() { return true; }
+function rztriggerfixture_uninstall() { return true; }
+function rztriggerfixture_runevent($type, $link) {
+    global $session;
+    if (httpget('op') === 'fixturechoice') {
+        output('The fixture event ends in %s.', $type);
+        $session['user']['specialinc'] = '';
+        return;
+    }
+    $session['user']['specialinc'] = 'module:rztriggerfixture';
+    output('The fixture event begins in %s.', $type);
+    addnav('Make the fixture choice', $link . 'op=fixturechoice');
+}
+"""
+SLOW_CODE = """<?php
+// A test-only module (tests/tooling/test_event_triggers_http.py, maintenance task 22c); never shipped.
+function rzslowfixture_getmoduleinfo() {
+    return ['name' => 'Slow event fixture', 'version' => '1.0', 'author' => 'Tests', 'category' => 'Tests', 'download' => ''];
+}
+function rzslowfixture_install() { return true; }
+function rzslowfixture_uninstall() { return true; }
+function rzslowfixture_runevent($type, $link) {
+    global $session;
+    usleep(1200000);
+    output('The slow fixture event took its time in %s.', $type);
+    $session['user']['specialinc'] = '';
+}
+"""
+# Each place: its script and the address of the link to it the game offers (the graveyard from the Shades).
+PLACES = {'forest': 'forest.php', 'village': 'village.php', 'gardens': 'gardens.php', 'graveyard': 'graveyard.php', 'inn': 'inn.php'}
+# A real error page or PHP's own message (display_errors is off, so these come only from the game's own error page).
+PHP_ERROR = re.compile(r'(?i)fatal error|uncaught|<b>(?:warning|notice|deprecated)</b>:')
+SPECIAL = 'Something Special!'
+
+
+def offered(body):
+    """The game's own links on a page, in order: each href, entities decoded, the c= counter dropped."""
+    found = []
+    for href in re.findall(r'<a\s[^>]*href=["\']([^"\']+)["\']', body):
+        href = html.unescape(href).lstrip('/')
+        if href.startswith(('#', 'http:', 'https:', 'mailto:', 'javascript:')) or not href.split('?')[0].endswith('.php'):
+            continue
+        found.append(href)
+    return found
+
+
+def bare(href):
+    """A link's address without the game's c= counter."""
+    script, _, query = href.partition('?')
+    parts = [part for part in query.split('&') if part and not re.fullmatch(r'c=[0-9]+-[0-9]{6}', part)]
+    return script + ('?' + '&'.join(parts) if parts else '')
+
+
+def trigger_table(body):
+    """The "Special event triggers" table: (headers, [(name, control)]). A control is ('POST', action, fields, method) for
+    a form and ('GET', href, None, None) for a link."""
+    at = body.find('Special event triggers:')
+    if at < 0:
+        return None, []
+    start = body.index('<table', at)
+    table = body[start:body.index('</table>', start)]
+    rows = re.findall(r'<tr[^>]*>(.*?)</tr>', table, re.S)
+    headers = [text(cell).strip() for cell in re.findall(r'<td[^>]*>(.*?)</td>', rows[0], re.S)]
+    triggers = []
+    for row in rows[1:]:
+        cell = re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)[0]
+        form = re.search(r'<form\b([^>]*)>(.*?)</form>', cell, re.S)
+        if form:
+            attributes = dict((name.lower(), html.unescape(value)) for name, value in re.findall(r"""(\w+)=['"]([^'"]*)['"]""", form.group(1)))
+            fields = Forms()
+            fields.feed(form.group(0))
+            button = re.search(r'<button\b[^>]*>(.*?)</button>', form.group(2), re.S)
+            triggers.append((text(button.group(1)).strip() if button else '',
+                             ('POST', attributes.get('action', ''), dict(fields.forms[0][1]), attributes.get('method', '').upper())))
+        else:
+            link = re.search(r"""<a\s[^>]*href=['"]([^'"]+)['"][^>]*>(.*?)</a>""", cell, re.S)
+            triggers.append((text(link.group(2)).strip(), ('GET', html.unescape(link.group(1)), None, None)))
+    return headers, triggers
+
+
+class EventTriggersHttpTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        host = os.environ.get('RESURRECTION_TEST_DB_HOST')
+        if not host:
+            raise unittest.SkipTest('Requires the disposable installed CI database')
+        if os.environ.get('RESURRECTION_TEST_DB_NAME') != 'resurrection_test':
+            raise RuntimeError('Refusing non-test database')
+        cls.php = supported_php()
+        cls.work = tempfile.TemporaryDirectory(prefix='resurrection-event-triggers-')
+        work = Path(cls.work.name)
+        cls.config = work / 'dbconnect.php'
+        cls.config.write_text("<?php\n$DB_HOST = " + json.dumps(host) + ";\n$DB_USER = " + json.dumps(os.environ['RESURRECTION_TEST_DB_USER'])
+                              + ";\n$DB_PASS = " + json.dumps(os.environ['RESURRECTION_TEST_DB_PASSWORD'])
+                              + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
+        cls.tree = work / 'tree'
+        cls.tree.mkdir()
+        for entry in ROOT.iterdir():
+            if entry.name not in {'dbconnect.php', '.git', 'modules', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
+                os.symlink(entry, cls.tree / entry.name)
+        os.symlink(cls.config, cls.tree / 'dbconnect.php')
+        # The class's own modules/: the tree's modules, and the two test-only ones beside them.
+        modules = cls.tree / 'modules'
+        modules.mkdir()
+        for entry in (ROOT / 'modules').iterdir():
+            os.symlink(entry, modules / entry.name)
+        (modules / (FIXTURE + '.php')).write_text(FIXTURE_CODE)
+        (modules / (SLOW + '.php')).write_text(SLOW_CODE)
+        os.chmod(modules, 0o755)
+        cls.sessions = work / 'sessions'
+        cls.sessions.mkdir()
+        cls.error_log = work / 'php-errors.log'
+        cls.error_log.touch()
+        for path in (work, cls.tree, cls.sessions):
+            os.chmod(path, 0o777 if path == cls.sessions else 0o755)
+        os.chmod(cls.error_log, 0o666)
+        cls.mail = mail_capture.MailCapture(exit_code=0)
+        cls.db = None
+        try:
+            cls.db = subprocess.Popen([cls.php, '-r', DB_LOOP], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1,
+                                      env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(cls.config)))
+            lines = cls.php_eval("require getenv('ROOT') . '/lib/constants.php'; foreach (get_defined_constants(true)['user'] as $n => $v)"
+                                 " if (str_starts_with($n, 'SU_') && is_int($v)) echo $n, '=', $v, ' ';").split()
+            cls.flags = {line.split('=')[0]: int(line.split('=')[1]) for line in lines}
+            cls.hash = cls.php_eval("echo password_hash(" + json.dumps(PASSWORD) + ", PASSWORD_BCRYPT, ['cost' => 4]);")
+            cls.modules = {row['modulename']: row['active'] for row in cls.query('SELECT modulename,active FROM modules')}
+            for name in (FIXTURE, SLOW):
+                cls.query('DELETE FROM module_event_hooks WHERE modulename=?', [name])
+                cls.query('DELETE FROM modules WHERE modulename=?', [name])
+            cls.query('UPDATE modules SET active=1')
+            cls.accounts = {}
+            for login, flags in ((DEVELOPER, cls.flags['SU_DEVELOPER']), (SLOWDEV, cls.flags['SU_DEVELOPER'] | cls.flags['SU_DEBUG_OUTPUT']),
+                                 (PLAYER, 0)):
+                cls.accounts[login] = cls.make_account(login, flags)
+            arguments = [cls.php, '-d', 'display_errors=0', '-d', 'log_errors=1', '-d', 'error_log=' + str(cls.error_log), '-d', 'error_reporting=-1',
+                         '-d', 'session.save_path=' + str(cls.sessions), '-d', 'session.gc_probability=0', *cls.mail.args()]
+            environment = {k: v for k, v in os.environ.items() if k != 'LOGD_DBCONNECT'}
+            cls.server, cls.port = start_php_server(arguments, cls.tree, cls.tree, environment, work / 'server.out')
+        except BaseException:
+            cls.cleanup()
+            raise
+
+    @classmethod
+    def cleanup(cls):
+        try:
+            if cls.db is not None and cls.db.poll() is None:
+                statements = []
+                for name in (FIXTURE, SLOW):
+                    statements += [('DELETE FROM module_event_hooks WHERE modulename=?', [name]), ('DELETE FROM modules WHERE modulename=?', [name])]
+                for acctid in getattr(cls, 'accounts', {}).values():
+                    statements += [('DELETE FROM debuglog WHERE actor=? OR target=?', [acctid, acctid]),
+                                   ('DELETE FROM module_userprefs WHERE userid=?', [acctid]),
+                                   ('DELETE FROM accounts_output WHERE acctid=?', [acctid]), ('DELETE FROM accounts WHERE acctid=?', [acctid])]
+                for name, active in getattr(cls, 'modules', {}).items():
+                    statements.append(('UPDATE modules SET active=? WHERE modulename=?', [active, name]))
+                for sql, parameters in statements:
+                    cls.query(sql, parameters)
+        finally:
+            if cls.db is not None:
+                cls.db.stdin.close()
+                cls.db.wait(timeout=10)
+            cls.mail.cleanup()
+            cls.work.cleanup()
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            cls.server.terminate()
+            cls.server.wait(timeout=10)
+        finally:
+            cls.cleanup()
+
+    # Fixtures -------------------------------------------------------------------------------------------------------
+
+    @classmethod
+    def php_eval(cls, code):
+        result = subprocess.run([cls.php, '-r', code], capture_output=True, text=True, timeout=60, env=dict(os.environ, ROOT=str(ROOT)))
+        if result.returncode != 0:
+            raise AssertionError(result.stderr)
+        return result.stdout
+
+    @classmethod
+    def query(cls, sql, parameters=()):
+        cls.db.stdin.write(json.dumps([sql, list(parameters)]) + '\n')
+        cls.db.stdin.flush()
+        answer = json.loads(cls.db.stdout.readline() or '{"error": "the database helper stopped"}')
+        if isinstance(answer, dict):
+            raise AssertionError('Fixture query failed: ' + answer['error'])
+        return answer
+
+    @classmethod
+    def make_account(cls, login, flags):
+        """An account with PASSWORD, seen now (no new day waits), at the village, alive, with a specialty (Foilwench asks
+        for one): its acctid."""
+        address = login.lower() + '@example.org'
+        values = {'login': login, 'name': 'Farmboy ' + login, 'password': cls.hash, 'superuser': flags, 'emailaddress': address,
+                  'emailverified': address, 'locked': 0, 'emailvalidation': '', 'lastip': '192.0.2.14', 'uniqueid': hashlib.md5(login.encode()).hexdigest(),
+                  'regdate': '2026-12-01 00:00:00', 'restorepage': 'village.php', 'badguy': '', 'companions': 'a:0:{}', 'allowednavs': 'a:0:{}',
+                  'specialmisc': '', 'bufflist': 'a:0:{}', 'dragonpoints': 'a:0:{}', 'prefs': 'a:0:{}', 'donationconfig': '', 'race': 'Human',
+                  'specialty': 'TS', 'turns': 10, 'gems': 0, 'gold': 0}
+        cls.query('DELETE FROM accounts WHERE login=?', [login])
+        columns = ','.join('`' + k + '`' for k in values)
+        cls.query('INSERT INTO accounts (' + columns + ',laston,lasthit,lastmotd) VALUES (' + ','.join('?' * len(values)) + ',NOW(),NOW(),NOW())', list(values.values()))
+        acctid = int(cls.query('SELECT acctid FROM accounts WHERE login=?', [login])[0]['acctid'])
+        cls.query("INSERT INTO accounts_output (acctid,output) VALUES (?,'')", [acctid])
+        return acctid
+
+    def install_fixture(self, name, places):
+        """A test-only module's rows: installed, on, its event in `places` with chance 0; removed when the test ends."""
+        self.query('INSERT INTO modules (modulename,active,version) VALUES (?,1,?)', [name, '1.0'])
+        for place in places:
+            self.query('INSERT INTO module_event_hooks (event_type,modulename,event_chance) VALUES (?,?,?)', [place, name, 'return 0;'])
+
+        def remove():
+            self.query('DELETE FROM module_event_hooks WHERE modulename=?', [name])
+            self.query('DELETE FROM modules WHERE modulename=?', [name])
+        self.addCleanup(remove)
+
+    # The player's path ----------------------------------------------------------------------------------------------
+
+    def local(self, base, location):
+        origin = f'http://127.0.0.1:{self.port}/'
+        absolute = urllib.parse.urljoin(origin + base, location)
+        self.assertTrue(absolute.startswith(origin), absolute)
+        return absolute[len(origin):]
+
+    def follow(self, browser, path, data=None, method=None):
+        """The request, then every redirect by its Location header: the final (path, status, body)."""
+        hops = 0
+        while True:
+            status, headers, body = browser.request(path, data, method)
+            if status not in (301, 302, 303, 307, 308):
+                return path, status, body
+            hops += 1
+            self.assertLess(hops, 10, path)
+            path, data, method = self.local(path, headers['Location']), None, None
+
+    def log_lines(self, start):
+        with self.error_log.open(errors='replace') as log:
+            log.seek(start)
+            return [line for line in log.read().splitlines() if line.strip()]
+
+    def press(self, browser, href, data=None, method=None):
+        """Presses a link (or submits a form's fields to its action): the final (path, status, body), and what the PHP
+        error log gained."""
+        start = self.error_log.stat().st_size
+        path, status, body = self.follow(browser, href, data, method)
+        return path, status, body, self.log_lines(start)
+
+    def press_control(self, browser, control):
+        """Presses a trigger as the page offers it: a form's button posts its fields, a link is a GET."""
+        method, address, fields, _ = control
+        if method == 'POST':
+            return self.press(browser, address, fields, 'POST')
+        return self.press(browser, address)
+
+    def sign_in(self, login, alive=True):
+        """Signs `login` in through the home page's form and presses on to the village (the Shades for the dead) by the
+        links the game offers: (browser, path, body)."""
+        acctid = self.accounts[login]
+        if alive:
+            self.query("UPDATE accounts SET alive=1, hitpoints=10, specialinc='', specialmisc='', restorepage='village.php' WHERE acctid=?", [acctid])
+        self.query("UPDATE accounts SET allowednavs='a:0:{}', loggedin=0, laston=NOW(), lasthit=NOW() WHERE acctid=?", [acctid])
+        self.query("UPDATE accounts_output SET output='' WHERE acctid=?", [acctid])
+        browser = Browser(self.port)
+        status, _, home = browser.request('home.php')
+        self.assertEqual(200, status)
+        forms = Forms()
+        forms.feed(home)
+        form = [dict(fields) for action, fields in forms.forms if action == 'login.php']
+        self.assertEqual(1, len(form))
+        path, status, body, errors = self.press(browser, 'login.php', {**form[0], 'name': login, 'password': PASSWORD})
+        self.assertEqual((200, []), (status, errors), path)
+        for _ in range(3):
+            if path.split('?')[0] in ('village.php', 'shades.php'):
+                return browser, path, body
+            way = [href for href in offered(body) if href.split('?')[0] in ('village.php', 'shades.php')]
+            self.assertTrue(way, 'the sign-in did not lead to the village: ' + text(body)[:500])
+            path, status, body, errors = self.press(browser, way[0])
+            self.assertEqual((200, []), (status, errors), path)
+        self.fail('the sign-in did not lead to the village')
+
+    def go(self, browser, body, script):
+        """Presses the page's link to `script`: (path, body)."""
+        links = [href for href in offered(body) if href.split('?')[0] == script and '?' not in bare(href)]
+        self.assertTrue(links, f'no link to {script} on the page: ' + text(body)[:400])
+        path, status, body, errors = self.press(browser, links[0])
+        self.assertEqual((200, []), (status, errors), text(body)[:400])
+        self.assertEqual(script, path.split('?')[0])
+        return path, body
+
+    def stored(self, login):
+        acctid = self.accounts[login]
+        row = self.query('SELECT a.allowednavs, a.restorepage, o.output FROM accounts a JOIN accounts_output o ON o.acctid=a.acctid WHERE a.acctid=?', [acctid])[0]
+        return row['allowednavs'], row['restorepage'], row['output']
+
+    def reset(self, login, kept):
+        """The account as a player whose tab still shows the place: no event pending, and its kept navigation as the
+        place's page stored it."""
+        acctid = self.accounts[login]
+        self.query("UPDATE accounts SET specialinc='', specialmisc='', badguy='', allowednavs=?, restorepage=?, laston=NOW(), lasthit=NOW() "
+                   'WHERE acctid=?', [kept[0], kept[1], acctid])
+        self.query('UPDATE accounts_output SET output=? WHERE acctid=?', [kept[2], acctid])
+
+    def pending(self, login):
+        return self.query('SELECT specialinc FROM accounts WHERE acctid=?', [self.accounts[login]])[0]['specialinc']
+
+    def assertStarted(self, page, label):
+        """The event began: 200, nothing in the PHP error log, the game's "Something Special!" and no refusal."""
+        path, status, body, errors = page
+        self.assertEqual(200, status, f'{label}: ' + text(body)[:300])
+        self.assertEqual([], errors, label)
+        self.assertIn(SPECIAL, text(body), label)
+        self.assertNotIn('Invalid form submission', body, label)
+        self.assertNotIn('That action has expired', text(body), label)
+        self.assertNotIn('Event unavailable', body, label)
+        self.assertNotRegex(body, PHP_ERROR)
+
+    def continue_form(self, body):
+        """The secured event's confirmation: its one form, "Continue", posting to the forest with an action token."""
+        forms = Forms()
+        forms.feed(body)
+        found = [(action, dict(fields)) for action, fields in forms.forms if action.startswith('forest.php?op=')]
+        self.assertEqual(1, len(found), text(body)[:400])
+        self.assertIn('action_token', found[0][1])
+        self.assertIn('Continue this encounter?', text(body))
+        return found[0]
+
+    def place_triggers(self, body, place):
+        """The place's triggers, its table's headers checked (a subtest, so that the triggers are pressed either way)."""
+        headers, triggers = trigger_table(body)
+        with self.subTest(place=place, headers=headers):
+            self.assertEqual(['Name', 'Raw Chance', 'Normalized Chance'], headers, place)
+        return triggers
+
+    # Tests ----------------------------------------------------------------------------------------------------------
+
+    def test_every_trigger_starts_its_event_in_all_five_places(self):
+        """TESTS 1: a staff account with the Developer flag opens each of the five places by its link and presses every
+        listed trigger through its form; each event starts ("Something Special!") without an error, and its own choices
+        work after it. The table's headers read Name, Raw Chance and Normalized Chance. At 9499a4f every trigger was a
+        link and each answered 403; the third header read "nchance"."""
+        self.install_fixture(FIXTURE, FIXTURE_PLACES)
+        browser, path, body = self.sign_in(DEVELOPER)
+        self.assertEqual('village.php', path.split('?')[0], text(body)[:300])
+        village, village_kept = body, self.stored(DEVELOPER)
+        record = []
+        for place in ('forest', 'village', 'gardens', 'inn', 'graveyard'):
+            script = PLACES[place]
+            if place == 'graveyard':
+                # The graveyard is the dead's: the developer dies, signs in again and goes there from the Shades.
+                self.query('UPDATE accounts SET alive=0, hitpoints=0, restorepage=? WHERE acctid=?', ['shades.php', self.accounts[DEVELOPER]])
+                browser, path, body = self.sign_in(DEVELOPER, alive=False)
+                self.assertEqual('shades.php', path.split('?')[0], text(body)[:300])
+                path, body = self.go(browser, body, script)
+            elif place == 'village':
+                self.reset(DEVELOPER, village_kept)
+                path, body = 'village.php', village
+            else:
+                self.reset(DEVELOPER, village_kept)
+                path, body = self.go(browser, village, script)
+            kept = self.stored(DEVELOPER)
+            triggers = self.place_triggers(body, place)
+            names = [name for name, _ in triggers]
+            self.assertEqual(FOREST_EVENTS if place == 'forest' else [FIXTURE], names, place)
+            for name, control in triggers:
+                with self.subTest(place=place, trigger=name):
+                    self.reset(DEVELOPER, kept)
+                    page = self.press_control(browser, control)
+                    self.assertStarted(page, f'{place}: {name}')
+                    record.append((place, name, control[0], page[1]))
+                    self.follow_the_event(browser, place, name, page)
+            # Every trigger is a POST form that carries this session's form token, its address the link's.
+            for name, (method, address, fields, form_method) in triggers:
+                with self.subTest(place=place, form=name):
+                    self.assertEqual(('POST', 'POST'), (method, form_method))
+                    self.assertEqual(f'{script}?eventhandler=module-{name}', address)
+                    self.assertEqual(['csrf_token'], sorted(fields))
+                    self.assertRegex(fields['csrf_token'], r'\A[0-9a-f]{64}\Z')
+            with self.subTest(place=place, links='eventhandler='):
+                self.assertNotIn('eventhandler=', ' '.join(offered(body)), place)
+        self.assertEqual(len(FOREST_EVENTS) + len(FIXTURE_PLACES), len(record))
+
+    def follow_the_event(self, browser, place, name, page):
+        """After a trigger: the event's own choices. A secured event's confirmation posts its entrance; its declining
+        choice, where it has choices, asks again and ends it. The Dark Horse's entrance offers its tavern; the fixture
+        offers its one choice."""
+        path, status, body, errors = page
+        login = DEVELOPER
+        if name in SECURED:
+            action, fields = self.continue_form(body)
+            self.assertEqual('forest.php?op=', action)
+            self.assertEqual(f'module:{name}', self.pending(login))
+            path, status, body, errors = self.press(browser, action, fields, 'POST')
+            self.assertEqual((200, []), (status, errors), f'{name}: ' + text(body)[:300])
+            self.assertNotRegex(body, PHP_ERROR)
+            if name in DECLINE:
+                decline = [href for href in offered(body) if bare(href) == f'forest.php?op={DECLINE[name]}']
+                self.assertEqual(1, len(decline), f'{name}: ' + text(body)[:600])
+                path, status, body, errors = self.press(browser, decline[0])
+                self.assertEqual((200, []), (status, errors))
+                action, fields = self.continue_form(body)
+                self.assertEqual(f'forest.php?op={DECLINE[name]}', action)
+                path, status, body, errors = self.press(browser, action, fields, 'POST')
+                self.assertEqual((200, []), (status, errors), f'{name}: ' + text(body)[:300])
+            self.assertEqual('', self.pending(login), name)
+            self.assertNotRegex(body, PHP_ERROR)
+        elif name == 'darkhorse':
+            self.assertIn('A cluster of trees nearby looks familiar', text(body))
+            tavern = [href for href in offered(body) if bare(href) == 'forest.php?op=tavern']
+            self.assertEqual(1, len(tavern))
+            path, status, body, errors = self.press(browser, tavern[0])
+            self.assertEqual((200, []), (status, errors))
+            self.assertIn('You stand near the entrance of the tavern', text(body))
+            self.assertEqual('module:darkhorse', self.pending(login))
+        else:
+            self.assertIn(f'The fixture event begins in {place}.', text(body))
+            self.assertEqual(f'module:{FIXTURE}', self.pending(login))
+            choice = [href for href in offered(body) if bare(href) == f'{PLACES[place]}?op=fixturechoice']
+            self.assertEqual(1, len(choice), text(body)[:400])
+            path, status, body, errors = self.press(browser, choice[0])
+            self.assertEqual((200, []), (status, errors), text(body)[:300])
+            self.assertIn(f'The fixture event ends in {place}.', text(body))
+            self.assertEqual('', self.pending(login))
+
+    def test_the_trigger_checks_hold(self):
+        """TESTS 2: the checks handle_event() makes stay as they were. On the developer's forest page, a GET to a trigger's
+        address answers 403, and so does a POST without the token or with another one: none starts the event, and each
+        answers in the game's frame ("That action has expired. Nothing was changed."). A player without the Developer
+        flag sees no triggers, and the same POST, with their own session's token, starts no event: refused by the
+        navigation check, and, with the address allowed, the forest as before. At 9499a4f the trigger the page offered
+        was a link, not this form."""
+        browser, path, body = self.sign_in(DEVELOPER)
+        self.assertEqual('village.php', path.split('?')[0], text(body)[:300])
+        path, body = self.go(browser, body, 'forest.php')
+        kept = self.stored(DEVELOPER)
+        triggers = dict(self.place_triggers(body, 'forest'))
+        method, address, fields, form_method = triggers['findgold']
+        self.assertEqual(('POST', 'POST', 'forest.php?eventhandler=module-findgold'), (method, form_method, address))
+        gold = self.query('SELECT gold FROM accounts WHERE acctid=?', [self.accounts[DEVELOPER]])[0]['gold']
+        for label, data, call in (('a GET', None, None), ('a POST without the token', {}, 'POST'),
+                                  ('a POST with another token', {'csrf_token': '0' * 64}, 'POST')):
+            with self.subTest(request=label):
+                self.reset(DEVELOPER, kept)
+                path, status, page, errors = self.press(browser, address, data, call)
+                # On a game page the refusal answers in the game's frame (resurrection_refuse_action(), Phase 6 task
+                # 22); its plain text elsewhere is "Invalid form submission.".
+                self.assertEqual(403, status, f'{label}: ' + text(page)[:300])
+                self.assertIn('That action has expired. Nothing was changed.', text(page))
+                self.assertNotIn(SPECIAL, text(page))
+                self.assertEqual('', self.pending(DEVELOPER))
+        self.assertEqual(gold, self.query('SELECT gold FROM accounts WHERE acctid=?', [self.accounts[DEVELOPER]])[0]['gold'])
+        # The form itself starts it.
+        self.reset(DEVELOPER, kept)
+        self.assertStarted(self.press(browser, address, fields, 'POST'), 'findgold')
+
+        # A player without the flag.
+        browser, path, village = self.sign_in(PLAYER)
+        self.assertEqual('village.php', path.split('?')[0])
+        forms = Forms()
+        forms.feed(village)
+        token = next(dict(fields)['csrf_token'] for _, fields in forms.forms if 'csrf_token' in dict(fields))
+        path, body = self.go(browser, village, 'forest.php')
+        self.assertNotIn('Special event triggers', text(body))
+        self.assertNotIn('eventhandler', body)
+        self.assertEqual((None, []), trigger_table(body))
+        kept = self.stored(PLAYER)
+        before = self.query('SELECT gold, gems, specialinc FROM accounts WHERE acctid=?', [self.accounts[PLAYER]])[0]
+        path, status, page, errors = self.press(browser, address, {'csrf_token': token}, 'POST')
+        self.assertEqual('badnav.php', path.split('?')[0])
+        self.assertEqual((200, []), (status, errors))
+        self.assertNotIn(SPECIAL, text(page))
+        self.assertEqual(before, self.query('SELECT gold, gems, specialinc FROM accounts WHERE acctid=?', [self.accounts[PLAYER]])[0])
+        # With the address allowed in the player's kept navigation, handle_event()'s own check: the forest as before.
+        allowed = self.php_eval('echo serialize(unserialize(' + json.dumps(kept[0]) + ', ["allowed_classes" => false]) + ['
+                                + json.dumps(address) + ' => true]);')
+        self.reset(PLAYER, (allowed, kept[1], kept[2]))
+        path, status, page, errors = self.press(browser, address, {'csrf_token': token}, 'POST')
+        self.assertEqual(('forest.php', 200, []), (path.split('?')[0], status, errors), text(page)[:300])
+        self.assertNotIn(SPECIAL, text(page))
+        self.assertIn('The Forest, home to evil creatures', text(page))
+        self.assertEqual(before, self.query('SELECT gold, gems, specialinc FROM accounts WHERE acctid=?', [self.accounts[PLAYER]])[0])
+
+    def test_a_slow_event_writes_its_line_and_the_page_answers(self):
+        """TESTS 3: a staff member with Debug output and the Developer flag starts an event that takes more than a second
+        (SLOW, test-only) by its trigger: the page answers 200 with nothing in the PHP error log, and its debug output
+        holds the slow-event line, naming the place and the module. At 9499a4f the line named two variables that do not
+        exist there, and the page answered 500."""
+        self.install_fixture(SLOW, ['forest'])
+        browser, path, body = self.sign_in(SLOWDEV)
+        self.assertEqual('village.php', path.split('?')[0])
+        path, body = self.go(browser, body, 'forest.php')
+        triggers = dict(self.place_triggers(body, 'forest'))
+        self.assertIn(SLOW, triggers)
+        page = self.press_control(browser, triggers[SLOW])
+        self.assertStarted(page, SLOW)
+        body = page[2]
+        self.assertIn('The slow fixture event took its time in forest.', text(body))
+        lines = re.findall(r"<div class='debug'>(.*?)</div>", body, re.S)
+        slow = [line for line in lines if line.startswith('Slow Event (')]
+        self.assertEqual(1, len(slow), lines)
+        self.assertRegex(slow[0], r'\ASlow Event \(1\.[0-9]+s\): forest - rzslowfixture`n\Z')
+        self.assertEqual('', self.pending(SLOWDEV))
+
+
+if __name__ == '__main__':
+    unittest.main()
