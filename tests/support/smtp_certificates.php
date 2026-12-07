@@ -13,9 +13,13 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $directory = rtrim((string)($argv[1] ?? ''), '/');
 if ($directory === '' || !is_dir($directory)) { fwrite(STDERR, "usage: php smtp_certificates.php DIRECTORY\n"); exit(2); }
 $config = $directory . '/openssl.cnf';
+// default_bits (maintenance task 25): some PHP builds (8.5.4 with OpenSSL 3.5.5, Ubuntu's) check a new key's length
+// against it even for an EC key, read 0 when the file names none, and refuse ("Private key length must be at least 384
+// bits, configured to 0"). The keys stay EC on prime256v1; the value only passes that check.
 file_put_contents($config, <<<'CNF'
 [req]
 distinguished_name = dn
+default_bits = 2048
 [dn]
 [ca]
 basicConstraints = critical, CA:TRUE
