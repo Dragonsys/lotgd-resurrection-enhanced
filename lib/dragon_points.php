@@ -16,7 +16,8 @@ function resurrection_dragon_point_schema(bool $lock = false): array {
         ['dkpointlabels','pdkpointrecalc']);
     foreach (['dkpointlabels','pdkpointrecalc'] as $name) $GLOBALS['modulehook_queries'][$name] = [];
     foreach ($hooks as $hook) $GLOBALS['modulehook_queries'][$hook['location']][] = $hook;
-    $GLOBALS['injected_modules'] = [];
+    // Both halves, as lib/modules.php starts it: module_status() reads each (maintenance task 25).
+    $GLOBALS['injected_modules'] = [0 => [], 1 => []];
     if ($lock && $hooks !== []) {
         // Extension declarations may depend on game settings, module settings or
         // this player's preferences. Refresh those sources from locked rows.

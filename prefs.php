@@ -24,22 +24,13 @@ foreach ($_POST as $key => $value) {
 }
 // Validate every module namespace before any preference or account write.
 // Visibility in showform is not permission to write an arbitrary internal preference.
-foreach ($_POST as $field => $value) {
-    if (strpos($field, '___') === false) continue;
-    $parts = explode('___', $field);
-    if (count($parts) !== 2 || !preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $parts[0]) ||
-        !preg_match('/\A(?:user_|check_)[A-Za-z0-9_]+\z/', $parts[1])) {
-        resurrection_prefs_refuse(400, 'Invalid preference namespace.');
-    }
-    [$prefModule, $prefName] = $parts;
-    if (!injectmodule($prefModule, false)) resurrection_prefs_refuse(403, 'Preference module unavailable.');
-    $prefInfo = get_module_info($prefModule);
-    if (!array_key_exists($prefName, $prefInfo['prefs'] ?? [])) {
-        resurrection_prefs_refuse(400, 'Unknown user preference.');
-    }
-    // None of the 24 bundled modules exposes user_/check_ preferences. Keep
-    // future modules fail-closed until their value descriptor has a typed parser.
-    resurrection_prefs_refuse(400, 'Unsupported user preference descriptor.');
+// Maintenance task 25: a module's user_ and check_ preferences save when their value fits the type the page showed
+// (lib/prefs_module.php); until then every posted one was refused, so no player could save them.
+require_once 'lib/prefs_module.php';
+try {
+    $modulePatch = resurrection_prefs_module_patch($_POST);
+} catch (DomainException $error) {
+    resurrection_prefs_refuse($error->getCode() === 403 ? 403 : 400, $error->getMessage());
 }
 // 1.1.2's Skin preference posted here and set the template cookie; the skins and the preference are gone (Phase 5
 // task 15). A page rendered before this change may still post the old field; it is never read (see below).
@@ -152,30 +143,18 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 		foreach($post as $key=>$val){
 			// If this is one we don't save, skip
 			if (isset($nonsettings[$key]) && $nonsettings[$key]) continue;
+			// A module's preference is saved below, from its checked value (maintenance task 25).
+			if (strstr((string)$key, "___")) continue;
 			if (isset($oldvalues[$key]) &&
 					$val == $oldvalues[$key]) continue;
 			// The posted name and value as text (maintenance task 22d): 1.1.2 wrote them into the debug line as they came,
 			// so a "<" typed in a value was read as markup there, and since debug() reads codes a backtick would start one.
 			debug("Setting " . prevent_colors(htmlspecialchars((string)$key, ENT_QUOTES, 'UTF-8')) . " to "
 				. prevent_colors(htmlspecialchars((string)$val, ENT_QUOTES, 'UTF-8')));
-			// If this is a module userpref handle and skip
-			if (strstr($key, "___")) {
-				if (strpos($key, 'user_') === false && strpos($key, 'check_') === false) {
-					continue;
-				}
-				$val = httppost($key);
-				$x = explode("___", $key);
-				$module = $x[0];
-				$key = $x[1];
-				modulehook("notifyuserprefchange",
-						array("name"=>$key,
-							"old"=>($oldvalues[$module."___".$key] ?? ''),
-							"new"=>$val));
-				set_module_pref($key, $val, $module);
-				continue;
-			}
 			$session['user']['prefs'][$key]=$candidate[$key];
 		}
+		// Each changed module preference, the notifyuserprefchange hook told first, as 1.1.2 did.
+		resurrection_prefs_module_save($modulePatch);
 		$bio = ($_POST['bio'] ?? '');
 		$bio = comment_sanitize($bio);
 		if ($bio!=comment_sanitize($session['user']['bio'])){
@@ -243,17 +222,8 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 			$isuser = preg_match("/^user_/", $key);
 			$ischeck = preg_match("/^check_/", $key);
 
-			if (is_array($val)) {
-				$v = $val[0];
-				$x = explode("|", $v);
-				$val[0] = $x[0];
-				$x[0] = $val;
-			} else {
-				$x = explode("|", $val);
-			}
-			
-			if(is_array($x[0])) $x[0] = call_user_func_array('sprintf', $x[0]);
-			//$type = split(",", $x[0]);
+			// The declaration as the save reads it (lib/prefs_module.php, maintenance task 25).
+			$x = resurrection_prefs_module_declaration($val);
 			$type = explode(",", $x[0]);
 			if (isset($type[1])) $type = trim($type[1]);
 			else $type = "string";
@@ -279,13 +249,11 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 			}
 			// If this is a check preference, we need to call the modulehook
 			// checkuserpref  (requested by cortalUX)
+			// The save asks the hook the same way (lib/prefs_module.php), so it accepts what is shown here and nothing else.
 			if ($ischeck) {
-				$args = modulehook("checkuserpref",
-						array("name"=>$key, "pref"=>$x[0], "default"=>$x[1]),
-						false, $module);
-				if (isset($args['allow']) && !$args['allow']) continue;
-				$x[0] = $args['pref'];
-				$x[1] = $args['default'];
+				$shown = resurrection_prefs_module_field($module, $key, $val);
+				if ($shown === null) continue;
+				$x = $shown;
 				$found = 1;
 			}
 
@@ -306,10 +274,11 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 			$foundmodules[]=$module;
 		}
 	}
-	if ($foundmodules!=array()) {
-		$sql = "SELECT * FROM " . db_prefix("module_userprefs") . " WHERE modulename IN ('".implode("','",$foundmodules)."') AND (setting LIKE 'user_%' OR setting LIKE 'check_%') AND userid='".$session['user']['acctid']."'";
-		$result1 = db_query($sql);
-		while($row1 = db_fetch_assoc($result1)) {
+	// The player's stored values, each module's and the account bound (maintenance task 25).
+	foreach ($foundmodules as $module) {
+		$rows = db_query("SELECT modulename,setting,value FROM " . db_prefix("module_userprefs") . " WHERE modulename=? AND (setting LIKE 'user_%' OR setting LIKE 'check_%') AND userid=?",
+			true, [$module, (int)$session['user']['acctid']]);
+		foreach ($rows as $row1) {
 			$mdata[$row1['modulename']."___".$row1['setting']] = $row1['value'];
 		}
 	}
