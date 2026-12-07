@@ -2,6 +2,7 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/player_mutation.php';
 require_once __DIR__ . '/installer/bundled_modules.php';
+require_once __DIR__ . '/module_compatibility.php';
 
 /** The module manager's single-module operations; "mass" applies one of them to the boxes ticked in a list. */
 const RESURRECTION_MODULE_OPS = ['install', 'uninstall', 'activate', 'deactivate', 'reinstall'];
@@ -30,12 +31,13 @@ function resurrection_module_state(string $module): ?array {
 }
 
 /**
- * Whether $op may run on the module in this state: an unknown or non-bundled name is a bad request (only an installed
- * module that is not bundled may still be deactivated), and the wrong install state for the operation is a conflict.
+ * Whether $op may run on the module in this state: a name that is neither bundled nor a compatible module whose files
+ * match (resurrection_module_admitted(), maintenance task 26) is a bad request (only an installed module that is neither
+ * may still be deactivated), and the wrong install state for the operation is a conflict.
  * @param array<string, mixed>|null $state
  */
 function resurrection_module_allowed(string $op, string $module, ?array $state): void {
-    if (!resurrection_module_bundled($module) && ($op !== 'deactivate' || $state === null)) throw new InvalidArgumentException('Not a bundled module.');
+    if (!resurrection_module_admitted($module) && ($op !== 'deactivate' || $state === null)) throw new InvalidArgumentException('Not an admitted module.');
     if (($op === 'install') !== ($state === null)) throw new DomainException('Module state changed.');
 }
 
@@ -49,7 +51,8 @@ function resurrection_module_context(string $op, string $target, array $states):
 }
 
 /**
- * The modules a mass form lists: an installed category's rows, or the bundled modules not installed.
+ * The modules a mass form lists: an installed category's rows, or the bundled and compatible modules not installed whose
+ * files are in the game folder (a compatible one only when they match).
  * @return array<string, array<string, mixed>|null>
  */
 function resurrection_module_list(string $cat): array {
@@ -60,8 +63,8 @@ function resurrection_module_list(string $cat): array {
         }
     } else {
         $installed = array_column(db_query('SELECT modulename FROM ' . db_prefix('modules')), 'modulename');
-        foreach (resurrection_bundled_modules() as $module) {
-            if (!in_array($module, $installed, true) && is_file('modules/' . $module . '.php')) $states[$module] = null;
+        foreach ([...resurrection_bundled_modules(), ...array_keys(resurrection_compatible_modules())] as $module) {
+            if (!in_array($module, $installed, true) && resurrection_module_admitted($module)) $states[$module] = null;
         }
     }
     ksort($states);
@@ -154,6 +157,13 @@ function resurrection_module_mass_allowed(string $op, array $modules, array $sho
  */
 function resurrection_module_run(string $op, string $module): bool {
     output("`2Performing `^%s`2 on `%%s`0`n", translate_inline($op), $module);
+    // Maintenance task 26: a compatible module installs only as the listed version its files matched, the one it
+    // declares (its files were checked before it was loaded, resurrection_module_allowed()).
+    if (($op === 'install' || $op === 'reinstall') && !resurrection_module_bundled($module)
+        && (string)(get_module_info($module)['version'] ?? '') !== resurrection_module_compatible($module)) {
+        output("`\$Module not installed: the version it declares is not the one on the compatible module list.`n");
+        return true;
+    }
     if ($op === 'install') {
         if (install_module($module)) {
             output("`^Module installed.  It is not yet active.`n");

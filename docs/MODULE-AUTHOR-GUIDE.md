@@ -10,11 +10,15 @@ asks of a module, with the helper to use.
 Words in `code font` are functions, hooks, classes, constants, settings or files exactly as the code names them
 (`tests/tooling/test_module_author_guide.py` checks that each one exists). `mymodule` stands for your module's name.
 
-**Only the 24 bundled modules install.** The Modules page installs a module only if it is in
-`resurrection_bundled_modules()` (`resurrection_module_bundled()`); any other installed module may only be deactivated.
-A module you write runs on a Resurrection server only after it is admitted into a release (section 9). Resurrection was
-finished at 1.0.0, and `1.1.0` adds only the tasks Jim Lunsford names, so it admits no new module
-(`docs/MODULE-POLICY.md`).
+**The 24 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
+`resurrection_bundled_modules()` (`resurrection_module_bundled()`), or it is on the compatible module list
+(`resurrection_compatible_modules()`) and every one of its PHP files is exactly as listed for a tested version
+(`resurrection_module_compatible()`, maintenance task 26 of this modified version); any other installed module may only
+be deactivated. A module you write runs on a Resurrection server only after it is admitted into a release (section 9).
+Resurrection was finished at 1.0.0, and `1.1.0` adds only the tasks Jim Lunsford names, so it admits no new module
+(`docs/MODULE-POLICY.md`). In this modified version a module converted and tested in Dragonsys/lotgd-modules is added
+to the compatible list by `scripts/build-compatible-modules.py`; a changed file, even at the same version number, is
+refused until the list is made again from the tested code.
 
 Module code is trusted PHP. It runs with the game's full rights over the database and the server, so these rules are
 what keeps a module from undoing the game's protections. They are not a sandbox.

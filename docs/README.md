@@ -476,6 +476,9 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   dated; `main` to `1.1.1-dev`; each living line that said `1.1.0` waited for its cut, old and new; the release upgrade
   check's lines with `v1.1.0` installed; the tests (each changed one failing at `91b7b3d` with the tag), the local runs
   and the items found and not changed (2026-12-05).
+- [MAINT26-20261207.md](MAINT26-20261207.md): maintenance task 26, compatible modules install: the compatible module
+  list made from the tested converted modules of Dragonsys/lotgd-modules, the fingerprint check before a module is
+  loaded, the tests (each new one failing at `ef29235`) and the local runs (2026-12-07).
 - [MAINT25-20261207.md](MAINT25-20261207.md): maintenance task 25, two core fixes found while converting other modules:
   the Dragon Point page with a hooked module that declares a requirement, and a module's `user_` and `check_`
   preferences saved from Preferences by their declared types; before and after, 1.1.2's behavior, the tests (each new

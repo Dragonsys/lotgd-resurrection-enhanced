@@ -128,7 +128,7 @@ The game does not use these. If one is uploaded by mistake, the server rules in 
   `composer install` in the site's folder.
 - `.git/`, `.github/`, `.gitignore`: the project's history and its own automation.
 - `tests/`, `lab/`, `local/`, `docs/`: tests, the historical lab, local play and the project's documents.
-- `scripts/art/`, `scripts/asset-versions.py`, `scripts/build-release-package.py`, `scripts/lint-php.py`, `scripts/local-play.py`,
+- `scripts/art/`, `scripts/asset-versions.py`, `scripts/build-compatible-modules.py`, `scripts/build-release-package.py`, `scripts/lint-php.py`, `scripts/local-play.py`,
   `scripts/release-upgrade-check.py`, `scripts/tooling-shards.py`, `scripts/validate-project.py`,
   `scripts/verify-historical-baseline.py`: the project's own tools (everything in the scripts folder but the two
   commands above).
@@ -995,7 +995,8 @@ move the game or change the server.
   only by you) and rotated. An access log holds the one-use links from account mail while they work (section 11).
 - [ ] **Staff.** Each staff flag granted on purpose, to someone who uses it (section 16); the login banner, the
   Message of the day and the sender address set; someone reads petitions.
-- [ ] **What runs.** Only the 24 bundled modules; Content Security Policy at Enforce (`csp_mode`, section 6); the
+- [ ] **What runs.** Only the 24 bundled modules, and any module from the compatible module list that you chose to
+  install (`docs/MODULE-POLICY.md`, "Compatible modules"); Content Security Policy at Enforce (`csp_mode`, section 6); the
   1.1.2 data cache off.
 - [ ] **The license.** The credits stay on every page, the source code address (`sourceurl`) points at the source
   your server runs, and you have read `LICENSE.txt` and `NOTICE` (section 6, "Source code address" and "The credits").
