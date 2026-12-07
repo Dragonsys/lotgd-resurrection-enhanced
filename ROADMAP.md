@@ -661,6 +661,9 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
   posted module preference ("Unsupported user preference descriptor."), so a module's `user_` and `check_`
   preferences showed and could not be saved; each is now checked against the type the page showed and saved
   (`lib/prefs_module.php`), and the page reads the player's stored values with the values bound.
+- [x] The test certificate helper (task 25's found item 4, the same day): `tests/support/smtp_certificates.php` names
+  `default_bits` in its OpenSSL configuration, so PHP builds that check it for an EC key (8.5.4 with OpenSSL 3.5.5)
+  make the SMTP and update check tests' certificates (`docs/MAINT25-20261207.md`, "Found item 4 fixed").
 
 ## Supported targets
 
