@@ -35,8 +35,9 @@ Out of scope:
 - **A host's own server**: its TLS, proxy, file permissions, database user, backups and monitoring. Each host
   completes these on their own server: the host checklist in the
   [host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist).
-- **Modules that are not bundled.** Only the 24 bundled modules install
-  ([docs/MODULE-POLICY.md](docs/MODULE-POLICY.md)).
+- **Modules that are not bundled.** Only the 24 bundled modules, and the modules on the compatible module list whose
+  files match a tested version, install ([docs/MODULE-POLICY.md](docs/MODULE-POLICY.md)); the compatible ones are not
+  certified as the 24 are.
 - **What is already recorded as open**: the independent security review, which has not been done (below), and the
   "Left over" column of the security status record.
 

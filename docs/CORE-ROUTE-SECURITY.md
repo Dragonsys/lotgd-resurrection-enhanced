@@ -820,7 +820,9 @@ are accepted.
   confirmation; repeated and stale forms are 409.
 - Only bundled modules install, activate, reinstall or uninstall; other files in
   `modules/` are listed as not installable and never loaded (1.1.2 loaded every file to
-  list it).
+  list it). Since maintenance task 26 (`docs/MAINT26-20261207.md`) a module on the
+  compatible module list whose files match a listed version is admitted too; its files
+  are checked before it is loaded.
 - A mass request is refused whole (400) if any entry is unknown, repeated, not in the
   list shown or not allowed for the operation.
 - Uninstall deactivates the module, runs its script, then deletes its entry, hooks,

@@ -8,7 +8,7 @@ The 24 modules bundled with LoGD 1.1.2, and no others.
 
 - All 24 are certified: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together ([`BUNDLED-MODULE-CERTIFICATION.md`](BUNDLED-MODULE-CERTIFICATION.md), 24 PASS, Phase 3).
 - A fresh install activates the 23 that 1.1.2's installer recommended. `game_fivesix`, the one bundled module not on that list, is installed and inactive; `--modules=none` installs all 24 inactive ([`PHASE4-TASK1B-FRESH-INSTALL-20261029.md`](PHASE4-TASK1B-FRESH-INSTALL-20261029.md)).
-- Only bundled modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, and any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced ([`MODULE-MANAGER-AUTHORITY-20261017.md`](MODULE-MANAGER-AUTHORITY-20261017.md)).
+- Bundled and compatible modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, or it is on the compatible module list and its files are exactly a listed version's (`resurrection_module_admitted()`, below); any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced ([`MODULE-MANAGER-AUTHORITY-20261017.md`](MODULE-MANAGER-AUTHORITY-20261017.md)).
 - Module code is trusted PHP: it runs with the game's full rights over the database and the server. The certification covers these 24 only.
 
 ## No other module is admitted
@@ -16,6 +16,15 @@ The 24 modules bundled with LoGD 1.1.2, and no others.
 Resurrection was finished at 1.0.0, and after it took bug fixes only (Jim's decision of 2026-11-13); `1.1.0`, for which Jim reopened it on 2026-11-30, adds only the tasks he names, and no module among them. So the 24 are final: no module is added to a release. Archive-only modules and the Cities module are never imported, and nothing comes from the separate module archive (`PROVENANCE.md`, "Module archive") to raise the module count: no advertising, mightyblogs, charrestore, TopWebGames or payment modules, remote integrations or developer utilities.
 
 A host may change their own copy under the license (`LICENSE.txt`). A module added to a copy that way has had none of the review below; whoever adds it takes that on.
+
+## Compatible modules (this repository, maintenance task 26)
+
+This repository, Dragonsys/lotgd-resurrection-enhanced, is a modified version (`README.md`). Since maintenance task 26 (2026-12-07, `docs/MAINT26-20261207.md`) its Modules page also installs the modules on its compatible module list, which ships with the game in `lib/compatible_modules.php`. None of them is bundled, none is certified as the 24 are, and none is added to a release of Resurrection.
+
+- **What is on the list.** The modules of Dragonsys/lotgd-modules that its index (`docs/README.md` there) marks as converted and tested for Resurrection, and that are not bundled: 211 at its commit `4dc7453`. Each is listed as the version it was tested at, with the commit, and with the SHA-256 of every PHP file it ships, by its path in the game folder (`modules/<name>.php`, `modules/lib/...`, `modules/<name>/...`; line ends read as LF).
+- **The check.** Before a module that is not bundled is listed as installable, installed, activated, reinstalled or uninstalled, `resurrection_module_compatible()` (`lib/module_compatibility.php`) reads its files, without loading them, and admits it only when every file of one listed version is there with its listed hash. A module that is not on the list shows "Not a bundled module, and not on the compatible module list"; one whose files differ from every listed version, even at the same version number, shows that its files are not those of the tested version, and neither is loaded. Installing also checks that the version the loaded module declares is the listed one.
+- **Making the list.** `scripts/build-compatible-modules.py` writes it from a clean checkout of Dragonsys/lotgd-modules; `--check` compares the shipped list with a checkout. A version already listed stays while its module is still on the tested list, so an earlier tested version can still be installed; `--replace` keeps only the checkout's.
+- **What it is not.** The check proves the files are the ones that were tested; it is not a sandbox, and a compatible module is trusted PHP with the game's full rights, as every module is. Once installed and active, a module runs on every request without its files being checked again: a file changed after that runs as changed, until the module is deactivated (it then cannot be activated again until its files match).
 
 ## What admitting a module would take
 

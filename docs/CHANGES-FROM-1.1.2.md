@@ -1123,6 +1123,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 26: compatible modules install (this modified version)
+
+The modules of Dragonsys/lotgd-modules that are converted and tested for Resurrection install from the Modules page
+when their files are exactly the tested ones (2026-12-07, `docs/MAINT26-20261207.md`). Asked for by this repository's
+maintainer; it is a change of this modified version, not of Resurrection. No stored row changes, so no upgrade step.
+The version stays `1.1.1-dev`.
+
+| What | 1.1.2 | Resurrection | Why | Record |
+|---|---|---|---|---|
+| Installing a module that is not bundled (`modules.php`, `lib/module_manager.php`) | Any module file in `modules/` could be installed | Until this task only the 24 bundled modules installed. Now a module on the compatible module list (`lib/compatible_modules.php`, made by `scripts/build-compatible-modules.py`) installs, activates, reinstalls and uninstalls too, when every PHP file of a listed version is in the game folder with its listed SHA-256 (`resurrection_module_compatible()`), checked before the module is loaded; installing also checks the version it declares. A module that is not listed, or whose files differ, is listed with the reason and never loaded | Hosts can run the modules converted and tested for Resurrection, and only the code that was tested | `lib/module_compatibility.php`, `lib/compatible_modules.php`, `scripts/build-compatible-modules.py`; `ModuleCompatibilityTest.php`, `test_compatible_modules_http.py` |
+
 ### Maintenance task 25: the Dragon Point page with a module's requirement, and a module's preferences in Preferences
 
 Two core defects, found while converting other modules for Resurrection and fixed on 2026-12-07

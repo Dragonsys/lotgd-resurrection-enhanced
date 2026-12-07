@@ -188,7 +188,8 @@ if ($view !== 'uninstalled') {
 			$group = $rowcat;
 			rawoutput(resurrection_admin_group($rowcat, count($columns)));
 		}
-		$bundled = resurrection_module_bundled($name);
+		// Bundled, or on the compatible list with matching files (maintenance task 26).
+		$bundled = resurrection_module_admitted($name);
 		rawoutput(resurrection_admin_row($i));
 		if ($view === 'category') {
 			rawoutput(resurrection_admin_cell($labels['Select']) . "<label><input type='checkbox' form='rz-module-mass' name='module[]'".resurrection_control_id("module-$name")." value='" . $h($name) . "'></label>".resurrection_label_for("module-$name", "Select module", false, $name) . "</td>");
@@ -224,7 +225,7 @@ if ($view !== 'uninstalled') {
 		} elseif ($bundled) {
 			$actions .= $now('activate', translate_inline('Activate'));
 		}
-		// A module that is not bundled can only be deactivated: running its code to uninstall or reinstall it is refused.
+		// A module that is neither can only be deactivated: running its code to uninstall or reinstall it is refused.
 		if ($bundled) {
 			$actions .= $now('reinstall', translate_inline('Reinstall'));
 			$actions .= resurrection_admin_link(translate_inline('Uninstall'), resurrection_module_confirm_url('uninstall', $name, $rowcat));
@@ -256,10 +257,12 @@ if ($view !== 'uninstalled') {
 	$sortkeys=array();
 	$invalidmodule = array("version"=>"", "author"=>"", "category"=>"", "download"=>"", "invalid"=>true);
 	foreach($uninstmodules as $shortname) {
-		// Only bundled modules are ever loaded. Any other file in modules/ (archive-only code, a stray library)
-		// is listed as not installable without running it; 1.1.2 ran every file here just to list it.
-		if (!resurrection_module_bundled($shortname)) {
-			$temp=array_merge($invalidmodule,array("name"=>$shortname.".php","note"=>translate_inline("Not a bundled module")));
+		// Only bundled modules, and compatible modules whose files match the list (maintenance task 26), are ever
+		// loaded. Any other file in modules/ (unlisted or changed code, a stray library) is listed as not installable
+		// without running it; 1.1.2 ran every file here just to list it.
+		$refusal = resurrection_module_refusal($shortname);
+		if ($refusal !== null) {
+			$temp=array_merge($invalidmodule,array("name"=>$shortname.".php","note"=>translate_inline($refusal)));
 		} else {
 			//test if the file is a valid module or a lib file/whatever that got in, maybe even malcode that does not have module form
 			$shortnamelower = strtolower($shortname);

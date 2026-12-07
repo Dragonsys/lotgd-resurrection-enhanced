@@ -664,6 +664,11 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
 - [x] The test certificate helper (task 25's found item 4, the same day): `tests/support/smtp_certificates.php` names
   `default_bits` in its OpenSSL configuration, so PHP builds that check it for an EC key (8.5.4 with OpenSSL 3.5.5)
   make the SMTP and update check tests' certificates (`docs/MAINT25-20261207.md`, "Found item 4 fixed").
+- [x] Maintenance task 26: compatible modules install (2026-12-07, `docs/MAINT26-20261207.md`). The Modules page
+  installs a module from the compatible module list (`lib/compatible_modules.php`: the 211 tested converted modules of
+  Dragonsys/lotgd-modules at `4dc7453`, each with its tested version and the SHA-256 of every PHP file), but only when
+  its files are exactly a listed version's, checked before it is loaded (`lib/module_compatibility.php`). The list is
+  made by `scripts/build-compatible-modules.py`.
 
 ## Supported targets
 
