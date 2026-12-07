@@ -6,6 +6,14 @@ rebuilt staff tools. The rules, creatures and text are 1.1.2's, and every delibe
 installs fresh from a shell or from the browser, upgrades with numbered steps, and is tested on three combinations of
 PHP and database on every change.
 
+> **This is a modified version.** This repository, Dragonsys/lotgd-resurrection-enhanced, is a modified version of
+> Legend of the Green Dragon - Resurrection by Phoenix 2:33 LLC
+> (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection), which is itself an adaptation of Legend of
+> the Green Dragon 1.1.2 DragonPrime Edition by Eric Stevens and JT Traub and the DragonPrime Development Team. It is
+> not endorsed by them. Its changes start after Resurrection `1.1.0`: they are listed in [ROADMAP.md](ROADMAP.md),
+> under "After 1.1.0", and recorded in `docs/` from maintenance task 25 on. It is under the same licenses as the work
+> it modifies ([Licenses and credits](#licenses-and-credits), below), and every original credit is kept.
+
 ## Screenshots
 
 | The village square | A forest encounter |
