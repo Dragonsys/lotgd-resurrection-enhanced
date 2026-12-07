@@ -90,6 +90,13 @@ shows in the editors as available nowhere, with the place named, and a save keep
   (`string`, `text`, `textarea`, `bool`, `int`, a bounded `int,LOW,HIGH`, `range`, `floatrange`, `amount`, `enum`,
   `enumpretrans`); `title`, `note`, `viewonly`, `invisible`, `hidden`, `bitfield` and `locked` are shown but never
   saved. Any other type is refused, so a module that declares one cannot be configured.
+- **A player's own preferences save from Preferences by the same types.** A preference whose name starts `user_`, or
+  `check_` while the `checkuserpref` hook allows it, shows on the player's Preferences page under the module's
+  `title` rows, as in 1.1.2. When the player saves, every posted one is checked against the type the page showed before
+  anything is written, and the whole save is refused if one does not fit; a changed value then tells
+  `notifyuserprefchange` and is stored with `set_module_pref()`. Since maintenance task 25 (`lib/prefs_module.php`);
+  before it the page refused every one, so a module that declared them could not have them saved. Any other
+  preference is not shown there; give it a page of the module's own (section 5's forms) if players must change it.
 - **No session for a visitor without its cookie.** 1.1.2 started a session for every request. Since maintenance task
   2 a request without the session cookie keeps nothing between pages unless something calls
   `resurrection_session_keep()` (section 5).

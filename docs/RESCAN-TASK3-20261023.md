@@ -550,8 +550,6 @@ are not listed.
 | `modules/specialtymysticpower.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
 | `modules/specialtythiefskills.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
 | `news.php` | `date("Y-m-d H:i:s",strtotime("-".getsetting("expirecontent",180)." days"))` | 1 | server | `date()` output. |
-| `prefs.php` | `$session['user']['acctid']` | 1 | server | Integer `acctid` of the signed-in account row. |
-| `prefs.php` | `implode("','",$foundmodules)` | 1 | server | Names of installed active modules read from the modules table (bundled file names; the module manager installs only bundled modules). |
 | `referers.php` | `$order` | 1 | server | From the fixed seven-entry sort table, chosen by the checked `sort`. |
 | `referers.php` | `$siteorder` | 1 | server | From the fixed seven-entry sort table, chosen by the checked `sort`. |
 | `referral.php` | `$session['user']['acctid']` | 1 | server | Integer `acctid` of the signed-in account row. |

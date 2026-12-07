@@ -476,6 +476,10 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   dated; `main` to `1.1.1-dev`; each living line that said `1.1.0` waited for its cut, old and new; the release upgrade
   check's lines with `v1.1.0` installed; the tests (each changed one failing at `91b7b3d` with the tag), the local runs
   and the items found and not changed (2026-12-05).
+- [MAINT25-20261207.md](MAINT25-20261207.md): maintenance task 25, two core fixes found while converting other modules:
+  the Dragon Point page with a hooked module that declares a requirement, and a module's `user_` and `check_`
+  preferences saved from Preferences by their declared types; before and after, 1.1.2's behavior, the tests (each new
+  one failing at `6d7b2f0`), the local runs and the items found and not changed (2026-12-07).
 - [RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md): the notes for `1.1.0-rc.1`, the first test build of
   `1.1.0` (2026-12-01).
 - [RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md): the notes for `1.1.0-rc.2`, the second test build of

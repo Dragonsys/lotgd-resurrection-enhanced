@@ -647,6 +647,21 @@ Jim's rule (2026-12-05, in his brief for maintenance task 23b; recorded in maint
 
 Jim confirmed the numbers of tasks 6 to 9 on 2026-11-30 (maintenance task 5's brief). His decision of 2026-12-01 replaced them from 8 on (above): the admin build tasks are numbered from 10 as he names them, and the numbers above follow the survey's order until his briefs say otherwise. His decision of 2026-12-01 in maintenance task 10's brief moved them on by one: CI coverage is 10, Game Settings 11, and the other admin build tasks follow from 12. His decision of 2026-12-02 in maintenance task 12's brief moved them on by one again: the Game Settings follow-ups are 12, the staff shell and navigation 13, and the other admin build tasks follow from 14. Maintenance task 14 is the dashboard (Jim's brief of 2026-12-02). His decision of 2026-12-03 in maintenance task 15's brief merged the rest by staff section: Players is 15, World 16, Game and Records 17, Docs and `1.1.0-rc.2` 18, then the `1.1.0` version commit; the docs task (J1) is part of 18. His decision of 2026-12-04 added maintenance task 19, the sender name in mail and `1.1.0-rc.3`, before the `1.1.0` version commit. His decisions of 2026-12-04 in maintenance task 20's brief added tasks 20 to 22 before the rc.3 cut, and made the `1.1.0` version commit task 23; his decisions of the same day in the briefs of tasks 22b and 22c added those two lettered tasks before the cut, and his decisions of 2026-12-05 in the briefs of tasks 22d, 22e and 22f added those three.
 
+## After 1.1.0
+
+`main` is `1.1.1-dev` since maintenance task 24: bug fixes and only the tasks named, with no new gameplay or art. A fix
+reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the maintainer's go.
+
+### Checklist
+
+- [x] Maintenance task 25: two core fixes found while converting other modules for Resurrection (2026-12-07,
+  `docs/MAINT25-20261207.md`). The Dragon Point page cleared the record of loaded modules to an empty array, so a
+  module hooked on `dkpointlabels` or `pdkpointrecalc` that declares a requirement stopped the page ("Undefined array
+  key 0" in `module_status()`); it now clears both halves, as `lib/modules.php` starts it. Preferences refused every
+  posted module preference ("Unsupported user preference descriptor."), so a module's `user_` and `check_`
+  preferences showed and could not be saved; each is now checked against the type the page showed and saved
+  (`lib/prefs_module.php`), and the page reads the player's stored values with the values bound.
+
 ## Supported targets
 
 - PHP 8.4 / MariaDB 11.4
