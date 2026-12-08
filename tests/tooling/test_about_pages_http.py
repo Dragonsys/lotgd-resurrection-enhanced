@@ -64,7 +64,7 @@ LICENSE_LINES = [
     "The fonts are under the SIL Open Font License 1.1.",
     "LICENSE.txt says that a server which lets people \"outside of a normal circle of family and its social acquaintances\" "
     "play the game must make any and all changes made to the game available on request, arrange a special license with the "
-    "authors, or remove the code. The Resurrection Enhanced link in the version line at the foot of every page opens the address this server gives "
+    "authors, or remove the code. The version line at the foot of every page, Resurrection Enhanced and its version, opens the address this server gives "
     "for its source (Source code address, in Settings, under Server and mail).",
 ]
 LICENSE_HEADINGS = ['The licenses today', "The 1.1.2 authors' explanation"]

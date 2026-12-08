@@ -18,8 +18,8 @@ final class Version
     public const string BASE = '1.1.2 Dragonprime Edition';
 
     /**
-     * This modified version's name (maintenance task 28): the footer shows it as the link to the source
-     * (lib/source_link.php), before detail().
+     * This modified version's name (maintenance task 28). The footer's version line shows it with the version, as the
+     * link to the source (display(), lib/source_link.php; maintenance task 29).
      */
     public const string NAME = 'Resurrection Enhanced';
 
@@ -32,16 +32,14 @@ final class Version
         return str_ends_with($version, '-dev') ? 'main' : 'v' . $version;
     }
 
-    /** What the footer shows after the name: the version and the game it is based on, by its number. */
-    public static function detail(): string
-    {
-        return self::CURRENT . ', based on LoGD ' . explode(' ', self::BASE)[0];
-    }
-
-    /** What the home page shows: the name, then detail(). */
+    /**
+     * What the footer's version line links and the home page shows: the name and the version (maintenance task 29). The
+     * game it is based on is credited by the original authors' copyright line on every page and on the About page
+     * ($logd_version, BASE).
+     */
     public static function display(): string
     {
-        return self::NAME . ' ' . self::detail();
+        return self::NAME . ' ' . self::CURRENT;
     }
 
     /**

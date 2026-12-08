@@ -64,7 +64,8 @@ legal ruling. What it did:
   disabled `source.php`. It now opens the `sourceurl` setting, by default the public repository
   (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection), with 1.1.2's text and position. The
   setting's description tells an operator who changes the game to point it at their own complete modified source.
-  Since maintenance task 28 the link is the version line's name, "Resurrection Enhanced", in place of "View PHP Source":
+  Since maintenance task 28 the link is the version line, in place of "View PHP Source" (since task 29 "Resurrection
+  Enhanced" and the version, linked whole):
   `LICENSE.txt` asks for the source on request and says it "doesn't have to be available via the online source display
   link".
   This supports, and does not replace, `LICENSE.txt`'s requirement that the complete modified source be given on

@@ -375,7 +375,8 @@ function page_footer($saveuser=true){
 	$header=str_replace("{script}",$script,$header);
 	//output view PHP source link
 	// 1.1.2 linked its source viewer, source.php, in a popup; it now links the public source (lib/source_link.php), as the
-	// version line's name since maintenance task 28 (the template puts {source} after "Version: ").
+	// version line since maintenance task 28 (the template puts {source} after "Version: "), its name and version since
+	// task 29.
 	require_once("lib/source_link.php");
 	$sourcelink = resurrection_source_link();
 	$footer=str_replace("{source}",$sourcelink,$footer);
@@ -383,9 +384,10 @@ function page_footer($saveuser=true){
 	//output version
 	// 1.1.2 showed "Version: $logd_version" here. Resurrection shows its own version and credits that base
 	// (src/Version.php; $logd_version stays the base, as the about page shows it). Since maintenance task 28 the
-	// template holds "Version: {source} {version}": the name is the source link, and {version} the rest.
-	require_once __DIR__ . '/../src/Version.php';
-	$footer=str_replace("{version}", \Resurrection\Version::detail(), $footer);
+	// template held "Version: {source} {version}", the name the source link and {version} the rest. Since task 29 it
+	// holds "Version: {source}{version}": {source} links the name and the version, so {version} is empty. 1.1.2's
+	// template check still requires the tag (lib/template.php), so a template keeps it.
+	$footer=str_replace("{version}", "", $footer);
 	// The footer's Credits link, only where about.php is a nav the page allows, and the time to the next new day
 	// (Phase 5 task 4).
 	$footer=str_replace("{credits}", creditslink(), $footer);

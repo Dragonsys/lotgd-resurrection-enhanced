@@ -534,7 +534,7 @@ class SetupPageTests(unittest.TestCase):
                 self.assertTrue(visited[-1][0].lstrip('/').startswith('village.php'), visited)
                 self.assertNotRegex(body, ERROR)
                 self.assertIn('forest.php', body)
-                self.assertIn('Version: Resurrection Enhanced ' + version + ', based on LoGD 1.1.2 ', text(body))
+                self.assertIn('Version: Resurrection Enhanced ' + version + ' Next new day', text(body))
                 for credit in [COPYRIGHT, ATTRIBUTION]:
                     self.assertIn(credit, body)
                 self.assertEqual('', served.log.read_text())

@@ -34,7 +34,7 @@ final class StaffShellTemplateTest extends TestCase
     private const string ROOT = __DIR__ . '/../..';
     private const string COPYRIGHT = 'Game Design and Code: Copyright &copy; 2002-2005, Eric Stevens & JT Traub, &copy; 2006-2007, Dragonprime Development Team';
     private const string LICENSE = "This work is licensed under a <a rel='license' href='http://creativecommons.org/licenses/by-nc-sa/2.0/' target='_blank'>Creative Commons License</a>";
-    private const string SOURCE = ">Resurrection Enhanced</a> ";
+    private const string SOURCE = ">Resurrection Enhanced " . \Resurrection\Version::CURRENT . "</a>";
     private const string VERSION = '<div class="rz-footer-meta">Version: <a href=';
     private const string ATTRIBUTION = '<p class="rz-attribution">A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a>'
         . ' Project by <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>';

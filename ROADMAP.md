@@ -679,6 +679,9 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
   The footer reads "Version: Resurrection Enhanced 1.1.1-dev, based on LoGD 1.1.2", the name linking the source in place
   of "View PHP Source"; the attribution line and the original credits stay. The game's icon is a green L, drawn by
   `scripts/art/build_favicon.py` itself.
+- [x] Maintenance task 29: the version line linked whole (2026-12-08, `docs/MAINT29-20261208.md`). The footer reads
+  "Version: Resurrection Enhanced 1.1.1-dev", the name and the version one link to the source, without "based on LoGD
+  1.1.2"; the original credits and the attribution line stay.
 
 ## Supported targets
 

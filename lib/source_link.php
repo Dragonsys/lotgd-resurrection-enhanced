@@ -3,8 +3,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 
 /**
  * The source link. 1.1.2's "View PHP Source" pointed at source.php, its own source viewer; Resurrection removed that
- * viewer, so the link points at the public source instead, and since maintenance task 28 it is the version line's
- * name, "Resurrection Enhanced" (Version::NAME), in place of a link of its own. LICENSE.txt's terms for public hosting include "make
+ * viewer, so the link points at the public source instead, and since maintenance task 28 it is the version line, in
+ * place of a link of its own: since task 29 the name and the version, "Resurrection Enhanced 1.1.1-dev"
+ * (Version::display()). LICENSE.txt's terms for public hosting include "make
  * any and ALL changes which you make to the game available on request (note this doesn't have to be available via
  * the online source display link ...)"; an operator who changes the game can set `sourceurl` to their own modified
  * source. This describes the link, not the license: read LICENSE.txt for its terms.
@@ -37,11 +38,11 @@ function resurrection_source_url(): string {
     return resurrection_valid_source_url((string)$settings['sourceurl']) ?? RESURRECTION_SOURCE_URL;
 }
 
-/** The template's {source} link: the version line's name (Version::NAME), the URL escaped. */
+/** The template's {source} link: the version line, name and version (Version::display()), the URL escaped. */
 function resurrection_source_link(): string {
     require_once __DIR__ . '/../src/Version.php';
     $url = htmlspecialchars(resurrection_source_url(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    return "<a href='$url' target='_blank' rel='noopener noreferrer'>" . \Resurrection\Version::NAME . "</a>";
+    return "<a href='$url' target='_blank' rel='noopener noreferrer'>" . \Resurrection\Version::display() . "</a>";
 }
 
 /**
