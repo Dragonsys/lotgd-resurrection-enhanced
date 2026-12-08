@@ -136,7 +136,7 @@ server the Internet can reach.
   server. Download it from the
   [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases). What is in it, how
   to upgrade and the known issues: the [release notes for 1.1.0](docs/RELEASE-NOTES-1.1.0.md).
-- **Version:** `main` is `1.1.1-dev`, the work toward the next release. A server should run a release, not `main`.
+- **Version:** `dev` is `1.5.0`, this modified version's first release, merged into `main` and tagged `v1.5.0` ([release notes for 1.5.0](docs/RELEASE-NOTES-1.5.0.md)); `main` gets only releases. A server should run a release, not `dev`.
 - **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md).
   Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game
   to the public. **No independent security review** has been done. The two lists: the project's gates, each met with

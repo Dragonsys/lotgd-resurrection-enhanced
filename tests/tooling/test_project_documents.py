@@ -232,7 +232,8 @@ class ProjectDocumentsTest(unittest.TestCase):
         self.assertIn(f'- **Released:** `{latest}`, the latest release, on {releases[latest]}', status)
         self.assertIn(f'[release notes for {latest}](docs/RELEASE-NOTES-{latest}.md)', status)
         current = re.search(r"CURRENT = '([^']+)'", read('src/Version.php')).group(1)
-        self.assertIn(f'- **Version:** `main` is `{current}`', status)
+        # Maintenance task 31: this modified version works on dev, which carries the -dev version.
+        self.assertIn(f'- **Version:** `dev` is `{current}`', status)
         self.assertNotIn('until then', status.lower())
         self.assertIn(f'- {WORDING}', status)
         self.assertIn(f'- **Play it:** the live game is at {LIVE_GAME}.', status)
