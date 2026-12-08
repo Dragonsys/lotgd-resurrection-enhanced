@@ -691,6 +691,9 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
   `1.5.0-dev`, and the owner's LAN test game is updated from `dev` after each merge.
 - [x] Maintenance task 32: the `1.5.0` release (2026-12-08, `docs/MAINT32-20261208.md`), the first of Resurrection
   Enhanced: its version commit on `release/1.5.0`, merged into `dev`, then `dev` into `main` and tagged `v1.5.0`.
+- [x] Maintenance task 33: after the `v1.5.0` tag (2026-12-08, `docs/MAINT33-20261208.md`). The cut recorded (pull
+  request #4 merged `dev` into `main` as `513a824`, tagged `v1.5.0`); `dev` made again from `main`, and set to
+  `1.5.1-dev`.
 
 ## Supported targets
 
