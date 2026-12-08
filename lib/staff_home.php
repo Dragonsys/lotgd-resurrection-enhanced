@@ -164,7 +164,7 @@ function resurrection_staff_home_update_tile(): array {
     } elseif ($last['result'] !== 'ok') {
         [$state, $ok, $lines] = ['Last check failed', 'attention', ['The check at ' . $last['time'] . ' UTC failed at the ' . $stages[(string)$last['stage']] . ' stage: ' . $last['reason'] . '.']];
     } elseif (\Resurrection\Version::compare((string)$last['latest'], \Resurrection\Version::CURRENT) > 0) {
-        [$state, $ok, $lines] = [$last['latest'] . ' available', 'attention', ['The check at ' . $last['time'] . ' UTC found Resurrection ' . $last['latest'] . '. This server runs ' . \Resurrection\Version::CURRENT . '.']];
+        [$state, $ok, $lines] = [$last['latest'] . ' available', 'attention', ['The check at ' . $last['time'] . ' UTC found ' . \Resurrection\Version::NAME . ' ' . $last['latest'] . '. This server runs ' . \Resurrection\Version::CURRENT . '.']];
     } else {
         [$state, $ok, $lines] = ['Up to date', 'ok', ['The check at ' . $last['time'] . ' UTC found ' . $last['latest'] . ' the latest release. This server runs ' . \Resurrection\Version::CURRENT . '.']];
     }

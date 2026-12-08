@@ -120,7 +120,7 @@ Then open http://127.0.0.1:8080/. This is for play and development only, not for
 ### Host it
 
 Download the release package from the
-[releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases), check its SHA-256,
+[releases page](https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases), check its SHA-256,
 and follow its `INSTALL.txt` and the [host guide](docs/HOST-GUIDE.md), from what you need to backups. A host with a
 shell installs with `php scripts/install.php`; a host with only a panel uses `setup.php` in the browser
 ([host guide, section 5](docs/HOST-GUIDE.md#5-install)).
@@ -135,7 +135,7 @@ server the Internet can reach.
   Resurrection `1.1.0` (2026-12-05). It is tagged `v1.5.0` on `main`. What is in it, how to upgrade and the known
   issues: the [release notes for 1.5.0](docs/RELEASE-NOTES-1.5.0.md). Resurrection's own releases are on its
   [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases).
-- **Version:** `dev` is `1.5.1-dev`, the work toward the next release; `main` gets only releases. A server should run a release, not `dev`.
+- **Version:** `dev` is `1.6.0-dev`, the work toward the next release; `main` gets only releases. A server should run a release, not `dev`.
 - **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md).
   Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game
   to the public. **No independent security review** has been done. The two lists: the project's gates, each met with
