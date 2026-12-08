@@ -669,6 +669,9 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
   Dragonsys/lotgd-modules at `4dc7453`, each with its tested version and the SHA-256 of every PHP file), but only when
   its files are exactly a listed version's, checked before it is loaded (`lib/module_compatibility.php`). The list is
   made by `scripts/build-compatible-modules.py`.
+- [x] Maintenance task 26b: the compatible module list regenerated for Dragonsys/lotgd-modules `43d8398` (2026-12-07,
+  `docs/MAINT26B-20261207.md`): each of the 211 modules adds its new version (a GitHub zip download link and a version
+  bump), and its version tested at `4dc7453` stays listed.
 
 ## Supported targets
 
