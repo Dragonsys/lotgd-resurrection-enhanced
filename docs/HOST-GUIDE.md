@@ -366,7 +366,8 @@ changes. The modules' settings are under **Module settings** in This page, close
   beside the sender address, "Legend of the Green Dragon" by default. Set your game's own name, or leave it blank to
   send the address alone (section 11).
 - **Source code address** (`sourceurl`, under Server and mail): the version line in every footer, "Resurrection Enhanced" and the version, is its link. The
-  default points at the project's public repository, which holds this project's unchanged source. `LICENSE.txt` says,
+  default points at this version's public repository, https://github.com/Dragonsys/lotgd-resurrection-enhanced, which holds its unchanged
+  source (maintenance task 35; a game that still has Resurrection's address moves to it with upgrade step 0011). `LICENSE.txt` says,
   in its own words, that "if you put this game on a web server and allow people 'outside of a normal circle of family
   and its social acquaintances' to play there, then you are publically performing this work and MUST either a) make
   any and ALL changes which you make to the game available on request (...), b) make arrangements privately with the

@@ -31,7 +31,7 @@ function resurrection_core_layout(): array {
 		// resurrection_mail_from_name()); at most 64 characters on one line (lib/game_settings.php).
 		"mailfromname"=>"Sender name for game mail",
 		"emailpetitions"=>"Mail each new petition to the sender address,bool",
-		"sourceurl"=>"Source code address|https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection",
+		"sourceurl"=>"Source code address|https://github.com/Dragonsys/lotgd-resurrection-enhanced",
 		"impressum"=>"About the operator,textarea",
 		// Maintenance task 7: the daily update check (lib/update_check.php), on by default; its status is shown beside the
 		// setup checklist.
@@ -248,7 +248,7 @@ function resurrection_core_defaults(): array {
 		// Server and mail. No row for serverurl reads as no address (lib/server_url.php); none for update_check as on;
 		// none for mailfromname as the game's name (lib/systemmail.php, resurrection_mail_from_name()).
 		'serverurl' => '', 'gameadminemail' => 'postmaster@localhost.com', 'mailfromname' => 'Legend of the Green Dragon', 'emailpetitions' => '0',
-		'sourceurl' => 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', 'impressum' => '', 'update_check' => '1',
+		'sourceurl' => 'https://github.com/Dragonsys/lotgd-resurrection-enhanced', 'impressum' => '', 'update_check' => '1',
 		'account_mail_hourly' => '100', 'account_mail_staff' => '1',
 		// Sign-in and security
 		'csp_mode' => 'enforce', 'signin_fail_pair' => '5', 'signin_fail_address' => '20', 'signin_fail_account' => '50',

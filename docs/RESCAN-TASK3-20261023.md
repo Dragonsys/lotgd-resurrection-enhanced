@@ -574,6 +574,7 @@ are not listed.
 | `upgrades/0008-game-settings-cleanup.php` | `$settings` | 7 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (the step deletes eight literal setting names where present, stores `charset` as `UTF-8`, and replaces `serverlanguages` only where it still holds the old default list, byte for byte; the names and values are literals or bound). |
 | `upgrades/0009-instantexp-stored-as-shown.php` | `db_identifier(db_prefix('settings'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 12: the step stores `0` in the `instantexp` row only where its value is empty; the setting name and both values are literals). |
 | `upgrades/0010-mail-from-name.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 19: the step looks for the `mailfromname` row and adds it, as the game's name, when it is missing; the name and the value are bound). |
+| `upgrades/0011-own-source-url.php` | `$settings` | 3 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (Maintenance task 35: the step looks for the `sourceurl` row, adds it when missing, or replaces Resurrection's old address byte for byte; both addresses are bound). |
 <!-- /sql-sweep-table -->
 
 ## Acceptance, 2026-10-23
@@ -858,3 +859,13 @@ failed in the local PHPUnit run before the commit ("Interpolated into SQL and no
 configured prefix and `db_identifier()`, at the step's two sites, as in step 0007: a SELECT that looks for the
 `mailfromname` row and an INSERT that adds it when it is missing, both with the setting name and the value bound. No
 request value reaches the SQL text. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-08 (Maintenance task 35)
+
+Maintenance task 35 (the source code address) adds upgrade step `upgrades/0011-own-source-url.php`, and `SqlSweepTest`
+failed in the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed":
+`upgrades/0011-own-source-url.php` `$settings`). It is `db_identifier(db_prefix('settings'))`, the fixed table name
+through the configured prefix, at the step's three sites, as in step 0006: a SELECT that looks for the `sourceurl` row,
+an INSERT that adds it when it is missing, and an UPDATE that replaces Resurrection's old address only where it is
+stored byte for byte; both addresses are bound. No request value reaches the SQL text. The test and its matching are
+unchanged.

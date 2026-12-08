@@ -104,7 +104,7 @@ class ReleasePackageTests(unittest.TestCase):
         self.assertIn('HOST-GUIDE.md', text)
         # The guide online at this version's tag, or at main for a -dev version, never tagged (Phase 6 task 34).
         ref = 'main' if VERSION.endswith('-dev') else f'v{VERSION}'
-        self.assertIn(f'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/{ref}/docs/HOST-GUIDE.md', text)
+        self.assertIn(f'https://github.com/Dragonsys/lotgd-resurrection-enhanced/blob/{ref}/docs/HOST-GUIDE.md', text)
         self.assertNotIn('-dev/docs/', text)
         # What the build is, then the public hosting status in the maintainer's words, word for word, the same for a
         # release and a test build (maintenance task 23, Jim's decisions of 2026-12-05; the gap list's D6), with no

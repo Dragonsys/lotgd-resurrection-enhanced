@@ -33,7 +33,7 @@ final class GameSettingsDefaultsTest extends TestCase
      */
     private const array READ_ELSEWHERE = [
         'serverurl' => ['', ['lib/server_url.php' => "if (!isset(\$settings['serverurl'])) return null;"]],
-        'sourceurl' => ['https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', [
+        'sourceurl' => ['https://github.com/Dragonsys/lotgd-resurrection-enhanced', [
             'lib/source_link.php' => "if (!isset(\$settings['sourceurl'])) return RESURRECTION_SOURCE_URL;"]],
         'update_check' => ['1', ['lib/update_check.php' => "return resurrection_update_check_setting('update_check') !== '0';"]],
         // Maintenance task 19: the sender name, read as stored, or the game's name with no row.

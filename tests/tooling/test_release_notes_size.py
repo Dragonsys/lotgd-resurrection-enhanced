@@ -36,8 +36,9 @@ class ReleaseNotesSizeTests(unittest.TestCase):
         upgrading = text[text.index('## Upgrading'):text.index('## After upgrading, check')]
         for source in ['1.1.0-rc.3', '1.1.0-rc.2', '1.1.0-rc.1', '1.0.0', '1.0.0-rc.1']:
             self.assertIn(f'**From `{source}`', upgrading)
+        # 1.1.0's steps: a later step (0011 on, maintenance task 35) belongs to a later release's notes.
         for step in sorted(path.stem for path in (ROOT / 'upgrades').glob('0*.php')):
-            if step != '0001-account-mail':
+            if step != '0001-account-mail' and step <= '0010-mail-from-name':
                 self.assertIn(f'`{step}`', upgrading)
         # The staff actions that asked only in the browser ask on a page from the server since task 20.
         self.assertNotIn('ask first only in the browser', text)
