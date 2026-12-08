@@ -8,7 +8,7 @@ require_once __DIR__ . '/src/autoload.php';
 // is the empty 404. Every change needs the token file resurrection-setup.php, created by the host through the panel's
 // file manager, and the value it holds typed on the page; an upgrade also needs an SU_MEGAUSER login and password.
 //
-// It does not load common.php, which shows the not-installed and "Upgrade Needed" pages exactly where this page must
+// It does not load common.php, which shows the not-installed and "Down for Maintenance" (until maintenance task 36 "Upgrade Needed") pages exactly where this page must
 // answer. It always sends the enforced Content Security Policy, Cache-Control: no-store and X-Robots-Tag: noindex.
 require_once __DIR__ . '/src/Http/SecurityHeaders.php';
 \Resurrection\Http\SecurityHeaders::send();

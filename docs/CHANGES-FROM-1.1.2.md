@@ -1123,6 +1123,18 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 36: "Down for Maintenance" while an upgrade is pending (this modified version)
+
+- **Old behavior:** while the database was behind the files, every page showed 1.1.2's "Upgrade Needed" with three
+  lines of operator instructions (the command, `--dry-run`, `setup.php`) and "just sit tight", to players too.
+- **New behavior:** every page shows "Down for Maintenance": players read that the game is down for maintenance
+  while an upgrade is applied and that the page takes them back when it is done; one line for administrators links the
+  upgrade page, `setup.php`, and names the command and the host guide. The game stays closed until the upgrade is
+  done, as before. `setup.php` still asks for a top administrator's login and a one-time token file: the owner kept
+  both (2026-12-08).
+- **Why:** the owner's request (2026-12-08): the site should hold everyone at a maintenance message until an
+  administrator completes the upgrade. No stored row changes; `dev` stays `1.6.0-dev` (`docs/MAINT36-20261208.md`).
+
 ### Maintenance task 35: the source code address defaults to this version's repository (this modified version)
 
 - **Old behavior:** the source code address (`sourceurl`), which every footer's version line links and the pages

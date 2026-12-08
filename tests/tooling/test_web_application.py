@@ -7931,7 +7931,8 @@ function MODULE_dohook($hook,$args) {
             self.assertEqual(404,client(path,attack)[0],path)
 
     def test_upgrade_needed_page_and_copyright_footer_http(self):
-        # "Upgrade Needed" renders its text and the normal footer for an anonymous visitor and a signed-in player; it
+        # "Down for Maintenance" ("Upgrade Needed" until maintenance task 36) renders its text and the normal footer for
+        # an anonymous visitor and a signed-in player; it
         # stopped with a runtime error until 2026-10-24, because the footer's copyright values were set after it. Every
         # signed-in page showed "0" in place of the copyright line: PHP 8 counts 0 > '' as true
         # (UNNECESSARY-FILES-20261024.md, "Installer pages"). Until Phase 4 task 2 the page showed when the stored
@@ -7956,20 +7957,22 @@ function MODULE_dohook($hook,$args) {
             q("UPDATE modules SET version='0.1' WHERE modulename='findgold'")
             for who,status,body in [('anonymous',*anonymous('home.php?a=1&b=2')),('player',*signed_in('village.php'))]:
                 with self.subTest(who=who):
-                    self.assertEqual(200,status,body[:2000]);self.assertIn('<title>Upgrade Needed',body);footer(body)
+                    self.assertEqual(200,status,body[:2000]);self.assertIn('<title>Down for Maintenance',body);footer(body)
+                    self.assertNotIn('Upgrade Needed',body)
                     shown=html.unescape(body)
-                    self.assertIn("An administrator applies the upgrade from the server's command line; the web installer is no longer available.",shown)
-                    # The operator is pointed to the upgrade command and its documentation.
                     plain=re.sub(r'\s+',' ',re.sub(r'<[^>]+>','',shown))
-                    # Phase 6 task 16 (R2): the host guide, linked online at this version's tag (main for -dev); no docs/ path on the page.
-                    self.assertIn('If you are the operator: take a fresh backup, see what is pending with php scripts/upgrade.php --dry-run, then apply it with '
-                                  'php scripts/upgrade.php --backup-confirmed (the host guide, "Upgrade").',plain)
+                    # Maintenance task 36: players are told the game is down for maintenance, not how to upgrade it.
+                    self.assertIn('The game is down for maintenance while an upgrade is applied. Please check back soon: this page reloads by itself '
+                                  'and takes you back to the game when the upgrade is done.',plain)
+                    self.assertNotIn('sit tight',plain);self.assertNotIn('--dry-run',plain)
+                    # Administrators get one line: the upgrade page (setup.php: a top administrator's login and a token file) or
+                    # the command, and the host guide, linked online at this version's tag (main for -dev); no docs/ path on the page.
+                    self.assertIn("Administrators: apply the upgrade on the upgrade page (a top administrator's login and a one-time token file), "
+                                  "or with php scripts/upgrade.php --backup-confirmed on the server's command line, as the host guide, \"Upgrade\" describes.",plain)
+                    self.assertEqual(1,body.count("<a href='setup.php'>upgrade page</a>"),body[-4000:])
                     guide=host_guide_url()
-                    self.assertEqual(2,body.count('<a href="'+guide+'#9-upgrade">'),body[-4000:]);self.assertNotIn('docs/',plain)
+                    self.assertEqual(1,body.count('<a href="'+guide+'#9-upgrade">'),body[-4000:]);self.assertNotIn('docs/',plain)
                     self.assertNotIn('installer.php',body)
-                    # Phase 6 task 5b: one operator line names both paths, the command and setup.php for a host without a shell.
-                    self.assertIn("The operator applies the upgrade with php scripts/upgrade.php --backup-confirmed on the server's command line, or, "
-                                  'on a host without a shell, opens setup.php in the browser and follows its steps, as the host guide describes.',plain)
                     # The refresh returns to the page asked for, escaped; nothing else is linked.
                     refresh=re.findall(r"<meta http-equiv='refresh' content='30; url=([^']*)'>",body)
                     self.assertEqual(['home.php?a=1&amp;b=2' if who=='anonymous' else 'village.php'],refresh)
@@ -7992,7 +7995,7 @@ function MODULE_dohook($hook,$args) {
             self.assertEqual(saved,q("SELECT version FROM modules WHERE modulename='findgold'"))
         finally:
             q("UPDATE modules SET version=? WHERE modulename='findgold'",[saved[0]['version']])
-        status,body=anonymous('home.php');self.assertEqual(200,status);self.assertNotIn('Upgrade Needed',body)
+        status,body=anonymous('home.php');self.assertEqual(200,status);self.assertNotIn('Down for Maintenance',body)
 
     def test_header_and_footer_links_never_cause_a_bad_nav_http(self):
         # Phase 5 task 4 (docs/PHASE5-TASK4-HEADER-FOOTER-20261030.md). Mail, MoTD and Petition are real links (a new tab,
@@ -8069,7 +8072,7 @@ function MODULE_dohook($hook,$args) {
         def page():
             status,body=anonymous('home.php');self.assertEqual(200,status,body[:2000])
             self.assertIn('<title>Game Unavailable',body);self.assertEqual(1,body.count(copyright),body[-3000:])
-            self.assertNotIn("http-equiv='refresh'",body);self.assertNotIn('Upgrade Needed',body)
+            self.assertNotIn("http-equiv='refresh'",body);self.assertNotIn('Down for Maintenance',body)
             return re.sub(r'\s+',' ',re.sub(r'<[^>]+>','',html.unescape(body)))
         cases=[
             ('newer module',lambda:q("UPDATE modules SET version='99.0' WHERE modulename='findgold'"),lambda:q("UPDATE modules SET version='1.1' WHERE modulename='findgold'"),

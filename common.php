@@ -317,16 +317,15 @@ if ($resurrection_database_state !== 'current'){
 	// on a database it cannot use.
 	if (PHP_SAPI === 'cli' || defined('RESURRECTION_WEBCRON')) { throw new RuntimeException('The game cannot run on this database: ' . $resurrection_database_state . '.'); }
 	if ($resurrection_database_state === 'behind') {
-		page_header("Upgrade Needed");
-		output("`#The game is temporarily unavailable while a game upgrade is applied, please be patient, the upgrade will be completed soon.");
-		// 1.1.2 sent admins to its web installer here; the upgrade is now a command (docs/MODERN-INSTALLATION.md).
-		output("An administrator applies the upgrade from the server's command line; the web installer is no longer available.");
-		// Phase 6 task 5b: setup.php is the upgrade's path on a host without a shell. Phase 6 task 16 (R2): the host
-		// guide, online at this version's tag (lib/source_link.php).
+		// Maintenance task 36 (the owner's request of 2026-12-08): while an upgrade is pending the whole game is closed.
+		// Players see that it is down for maintenance; administrators get the upgrade page, setup.php, which still asks
+		// for a top administrator's login and a one-time token file (Phase 6 task 5b; the owner kept both), or the
+		// command. Until task 36 the page was 1.1.2's "Upgrade Needed", with the operator's instructions for everyone.
+		page_header("Down for Maintenance");
+		output("`#The game is down for maintenance while an upgrade is applied. Please check back soon: this page reloads by itself and takes you back to the game when the upgrade is done.`n`n");
+		// Phase 6 task 16 (R2): the host guide, online at this version's tag (lib/source_link.php).
 		require_once("lib/source_link.php");
-		output("The operator applies the upgrade with `^php scripts/upgrade.php --backup-confirmed`# on the server's command line, or, on a host without a shell, opens `^setup.php`# in the browser and follows its steps, as %s describes.", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide', '9-upgrade'), true);
-		output("If you are the operator: take a fresh backup, see what is pending with `^php scripts/upgrade.php --dry-run`#, then apply it with `^php scripts/upgrade.php --backup-confirmed`# (%s).`n`n", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "Upgrade"', '9-upgrade'), true);
-		output("`@If you don't know what this all means, just sit tight, we're doing an upgrade and will be done soon, you will be automatically returned to the game when the upgrade is complete.");
+		output("`7Administrators: apply the upgrade on the %s (a top administrator's login and a one-time token file), or with `^php scripts/upgrade.php --backup-confirmed`7 on the server's command line, as %s describes.`n`n", "<a href='setup.php'>upgrade page</a>", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "Upgrade"', '9-upgrade'), true);
 		rawoutput("<meta http-equiv='refresh' content='30; url=" . htmlspecialchars((string)$session['user']['restorepage'], ENT_QUOTES) . "'>");
 	} else {
 		// Not an upgrade: this version refuses the database, and waiting does not change that.

@@ -699,6 +699,8 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
   Enhanced; `dev` to `1.6.0-dev`.
 - [x] Maintenance task 35: the source code address defaults to this version's repository (2026-12-08,
   `docs/MAINT35-20261208.md`), with upgrade step `0011-own-source-url`; the pages link the documents there.
+- [x] Maintenance task 36: "Down for Maintenance" while an upgrade is pending (2026-12-08, `docs/MAINT36-20261208.md`):
+  players see a maintenance message, administrators a link to the upgrade page (login and token file kept).
 - [x] Maintenance task 37: the root documents move into `docs/` (2026-12-08, `docs/MAINT37-20261208.md`):
   `CHANGELOG.md`, `CONTRIBUTING.md`, `PROVENANCE.md`, `ROADMAP.md` and `SECURITY.md`; only `README.md` stays in the root.
 

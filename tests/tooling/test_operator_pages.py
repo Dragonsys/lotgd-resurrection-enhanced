@@ -159,7 +159,7 @@ class OperatorPageTests(unittest.TestCase):
                 self.assertLess(source.index(value), first_page)
         check = source.index("if ($session['user']['superuser']==0){")
         self.assertEqual(1, source.count("if ($session['user']['superuser']==0){"))
-        self.assertLess(source.index('Upgrade Needed'), check)
+        self.assertLess(source.index('Down for Maintenance'), check)
         self.assertLess(check, source.index('\nprepare_template();'))
         self.assertEqual(1, source.count('$y2 = '))
 
