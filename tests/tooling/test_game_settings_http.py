@@ -737,7 +737,7 @@ class GameSettingsHttpTests(unittest.TestCase):
                 ('The update check is on', 'Passing', f'The last check, at {stamp(7200)} UTC, found this server up to date.')]),
             ('the other reasons', {
                 'serverurl': '', 'gameadminemail': 'not an address', 'maintenance_last_run': json.dumps({'time': stamp(2 * 86400), 'path': 'web', 'result': 'complete'}),
-                'csp_mode': 'off', 'sourceurl': 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', 'account_mail': '0', 'update_check': '1',
+                'csp_mode': 'off', 'sourceurl': 'https://github.com/Dragonsys/lotgd-resurrection-enhanced', 'account_mail': '0', 'update_check': '1',
                 'update_check_last': json.dumps({'time': stamp(600), 'result': 'failed', 'stage': 'connect', 'reason': 'The release server could not be reached'})}, [
                 ('The game address is https', 'Needs attention', 'No game address is set, so mail can hold no link to the game.'),
                 ('The sender address is your own', 'Needs attention', 'It is not a valid address, so account mail refuses it.'),

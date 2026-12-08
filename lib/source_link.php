@@ -10,7 +10,8 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * the online source display link ...)"; an operator who changes the game can set `sourceurl` to their own modified
  * source. This describes the link, not the license: read LICENSE.txt for its terms.
  */
-const RESURRECTION_SOURCE_URL = 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection';
+// This modified version's repository (maintenance task 35: before it, Resurrection's, https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection).
+const RESURRECTION_SOURCE_URL = 'https://github.com/Dragonsys/lotgd-resurrection-enhanced';
 
 /**
  * A source URL fit for the link: http or https, a host name or IP address, an optional port, then an optional path,
@@ -28,7 +29,7 @@ function resurrection_valid_source_url(string $url): ?string {
 }
 
 /**
- * The configured `sourceurl`, or the public Resurrection repository when it is unset or not a valid http(s) URL.
+ * The configured `sourceurl`, or this version's public repository when it is unset or not a valid http(s) URL.
  * Reads the stored value only: getsetting() would save its default while a page renders.
  */
 function resurrection_source_url(): string {

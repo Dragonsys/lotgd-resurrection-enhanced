@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
-REPOSITORY = 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection'
+REPOSITORY = 'https://github.com/Dragonsys/lotgd-resurrection-enhanced'
 
 
 def version():

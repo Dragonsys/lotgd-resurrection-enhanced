@@ -9375,7 +9375,7 @@ function MODULE_dohook($hook,$args) {
         # removed endpoints. paylog.php is removed with its test (test_paylog_process_dates_post_only_http).
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
         original=q('SELECT superuser FROM accounts WHERE acctid=?',[player])[0]['superuser'];saved=q('SELECT setting,value FROM settings ORDER BY setting')
-        default='https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection';removed=['rawsql.php','logdnet.php','payment.php','source.php','paylog.php']
+        default='https://github.com/Dragonsys/lotgd-resurrection-enhanced';removed=['rawsql.php','logdnet.php','payment.php','source.php','paylog.php']
         anonymous=self._security_client(login=None)
         def links(body): return [html.unescape(m) for m in re.findall(r"<a href='([^']*)' target='_blank' rel='noopener noreferrer'>Resurrection Enhanced [^<]+</a>",body)]
         def stored(value):

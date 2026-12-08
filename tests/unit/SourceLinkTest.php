@@ -34,7 +34,7 @@ final class SourceLinkTest extends TestCase
 
     public function testTheDefaultIsThePublicRepository(): void
     {
-        self::assertSame('https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', RESURRECTION_SOURCE_URL);
+        self::assertSame('https://github.com/Dragonsys/lotgd-resurrection-enhanced', RESURRECTION_SOURCE_URL);
         $defaults = require 'lib/installer/installer_default_settings.php';
         self::assertSame(RESURRECTION_SOURCE_URL, $defaults['sourceurl']);
     }

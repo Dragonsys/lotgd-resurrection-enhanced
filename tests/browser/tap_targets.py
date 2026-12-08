@@ -46,7 +46,7 @@ EXEMPT = [
      "about.php's credits: the links inside its 1.1.2 paragraphs (\"by Seth Able Robinson\", \"under a Creative Commons "
      "License\", \"at DragonPrime\"), whose markup stays 1.1.2's byte for byte"),
     ('about.php', r'section\.rz-about-section > p > a$',
-     r'^https://(?:jimlunsford\.com$|github\.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/)',
+     r'^https://(?:jimlunsford\.com$|github\.com/Dragonsys/lotgd-resurrection-enhanced/blob/)',
      "about.php's own sentences since maintenance task 22: \"More about his work: jimlunsford.com.\" on the About page, and "
      "\"Read them in full ...: LICENSE.txt, NOTICE and assets/LICENSE.\" on the License page"),
     ('petition.php', r'form > a$', r'^petition\.php\?op=faq$',

@@ -44,7 +44,7 @@ GUIDE = ROOT / 'docs' / 'HOST-GUIDE.md'
 HEADING = '### Upload these'
 DATE = (1980, 1, 1, 0, 0, 0)
 NAME = 'legend-of-the-green-dragon-resurrection'
-REPOSITORY = 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection'
+REPOSITORY = 'https://github.com/Dragonsys/lotgd-resurrection-enhanced'
 INSTALL = 'docs/package/INSTALL.txt'
 # Beside upload/: the package's name for each document, and where it is in the tree.
 BESIDE = {

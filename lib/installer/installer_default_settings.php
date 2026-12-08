@@ -101,7 +101,7 @@ $default_settings = array(
 			. dirname(strtok((string)($server['REQUEST_URI'] ?? '/'), '?') ?: '/');
 	})($_SERVER),
 	"defaultlanguage"=>"en",
-	"sourceurl"=>"https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection",
+	"sourceurl"=>"https://github.com/Dragonsys/lotgd-resurrection-enhanced",
 	// Phase 6 task 3 (S1): the Content Security Policy is enforced (src/Http/SecurityHeaders.php).
 	"csp_mode"=>"enforce",
 	// Phase 6 task 13a (S11): account mail is off until a test mail is confirmed and the switch is turned on.

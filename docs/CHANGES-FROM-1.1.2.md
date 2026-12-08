@@ -1123,6 +1123,19 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 35: the source code address defaults to this version's repository (this modified version)
+
+- **Old behavior:** the source code address (`sourceurl`), which every footer's version line links and the pages
+  link the documents in (the host guide, the release notes, the license files), defaulted to Resurrection's
+  repository (`https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection`). That repository holds neither this version's source nor its
+  tags, so the link showed other code and a document link at `v1.5.0` found no page.
+- **New behavior:** the default is this version's repository (`https://github.com/Dragonsys/lotgd-resurrection-enhanced`): the fresh install
+  stores it, the game reads it when no valid address is stored, and the release package's `INSTALL.txt` links its
+  host guide there. Upgrade step `0011-own-source-url` stores it where a game still holds exactly the old default, or
+  has no row; an address a host set is kept. The credit to Resurrection keeps its three links.
+- **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
+  repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
+
 ### Maintenance task 34: the update check asks this version's releases (this modified version)
 
 - **Old behavior:** daily maintenance asked GitHub for Resurrection's latest release
