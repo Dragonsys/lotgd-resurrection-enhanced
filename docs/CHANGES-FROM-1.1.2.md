@@ -1123,6 +1123,12 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 32: the `1.5.0` release (this modified version)
+
+The version is `1.5.0`, the first release of Resurrection Enhanced, merged from `dev` into `main` and tagged `v1.5.0`
+(2026-12-08, `docs/MAINT32-20261208.md`, `docs/RELEASE-NOTES-1.5.0.md`). The footer and the home page show
+"Resurrection Enhanced 1.5.0". No game behavior changes; no stored row changes, so no upgrade step.
+
 ### Maintenance task 31: `1.5.0-dev` and the `dev` branch (this modified version)
 
 The version moves from `1.1.1-dev` to `1.5.0-dev`, this modified version's own numbers from then on, following SemVer
