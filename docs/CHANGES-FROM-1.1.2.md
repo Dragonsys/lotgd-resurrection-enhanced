@@ -1123,6 +1123,16 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 29: the version line linked whole (this modified version)
+
+The footer's version line is the name and the version, one link to the source, without the base (2026-12-08,
+`docs/MAINT29-20261208.md`). Asked for by this repository's maintainer; it is a change of this modified version, not of
+Resurrection. No stored row changes, so no upgrade step. The version stays `1.1.1-dev`.
+
+| What | 1.1.2 | Resurrection | Why | Record |
+|---|---|---|---|---|
+| The footer's version line and the home page's (`src/Version.php`, `lib/source_link.php`, `lib/pageparts.php`, the template) | "Version: 1.1.2 Dragonprime Edition" and "View PHP Source" | From task 28 "Version: Resurrection Enhanced 1.1.1-dev, based on LoGD 1.1.2", the name linked. Now "Version: Resurrection Enhanced 1.1.1-dev", the name and the version linked; `{version}` is filled with nothing, as 1.1.2's template check still requires the tag. The credits, the license block and the attribution line unchanged | The maintainer's wording; the original authors' copyright line on every page and the About page still credit the base | `test_operator_pages.py`, `test_web_application.py`, `test_web_ops_http.py`, `test_ui_template.py`, `test_about_pages_http.py`, `StaffShellTemplateTest.php` |
+
 ### Maintenance task 28: the version line and the green L icon (this modified version)
 
 The footer's version line names this modified version and links its source, and the game's icon is a green L

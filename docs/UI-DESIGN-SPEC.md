@@ -619,7 +619,7 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   `--nav-tile-height` tall, and This page's links are tiles in two columns. Nothing is wider than the screen at 390px
   (`tests/browser/staff_shell.py`, a local check with a browser).
 - **Footer.** The game's own footer, made by the same code as a player page's: the 1.1.2 credit line and license block
-  (`{copyright}`), the version line with its source link ("Version: {source} {version}", maintenance task 28), the next new day and the page time, and the attribution line
+  (`{copyright}`), the version line with its source link ("Version: {source}{version}", maintenance tasks 28 and 29), the next new day and the page time, and the attribution line
   on its own line. A template that fails a check gives the safe frame on staff pages too (`src/Ui/SafeFrame.php`, which
   carries the shell's parts), with the same notice to staff and the error log. A template made before the shell (no
   staff parts, no `{bodyclass}`, `{staffmark}` or `{pagenav}`) still passes the checks and gets the safe frame's staff
