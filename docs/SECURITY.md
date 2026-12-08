@@ -14,7 +14,7 @@ Report it privately. Do not put its details in a public issue, a pull request or
    asks for a private way to send it. Put no details of the problem in it.
 
 Say which version you tested (every page's footer shows it), what you did, what happened and what you expected. Test
-only on a game you run yourself: [local play](docs/MODERN-INSTALLATION.md#play-locally) sets one up on your own
+only on a game you run yourself: [local play](MODERN-INSTALLATION.md#play-locally) sets one up on your own
 computer. Never include a real password, real player data or anyone else's information.
 
 `1.0.0` was released on 2026-11-21, and `1.1.0`, which added only the tasks Jim Lunsford named (his decision of
@@ -34,9 +34,9 @@ Out of scope:
   short demo.
 - **A host's own server**: its TLS, proxy, file permissions, database user, backups and monitoring. Each host
   completes these on their own server: the host checklist in the
-  [host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist).
+  [host guide, section 14](HOST-GUIDE.md#14-the-host-checklist).
 - **Modules that are not bundled.** Only the 24 bundled modules, and the modules on the compatible module list whose
-  files match a tested version, install ([docs/MODULE-POLICY.md](docs/MODULE-POLICY.md)); the compatible ones are not
+  files match a tested version, install ([docs/MODULE-POLICY.md](MODULE-POLICY.md)); the compatible ones are not
   certified as the 24 are.
 - **What is already recorded as open**: the independent security review, which has not been done (below), and the
   "Left over" column of the security status record.
@@ -44,11 +44,11 @@ Out of scope:
 ## Public hosting status
 
 Each security control, its evidence in the tests and what is left over are in
-[docs/SECURITY-STATUS.md](docs/SECURITY-STATUS.md). What stands between a server and a public game is in two lists
+[docs/SECURITY-STATUS.md](SECURITY-STATUS.md). What stands between a server and a public game is in two lists
 (Jim's decision J1 of 2026-11-30): the project's gates, each with its evidence
-([security status, "Public hosting: the project's gates"](docs/SECURITY-STATUS.md#public-hosting-the-projects-gates)),
+([security status, "Public hosting: the project's gates"](SECURITY-STATUS.md#public-hosting-the-projects-gates)),
 and the host checklist that each host completes on their own server
-([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)). Every project gate is met, and on Jim's decision
+([host guide, section 14](HOST-GUIDE.md#14-the-host-checklist)). Every project gate is met, and on Jim's decision
 of 2026-12-05 the restriction is lifted in `1.1.0`'s version commit (maintenance task 23), in effect with the `1.1.0`
 release of 2026-12-05: `project.json` sets
 `public_game_hosting_approved` to `true`, and `commercial_use_approved` stays `false`, as the license is noncommercial.

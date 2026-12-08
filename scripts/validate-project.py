@@ -74,7 +74,7 @@ def validate():
     require(base['commit'] == 'bdc29df9bc344774b41e0ad7cae7f6ed2f7512e2', 'Core source SHA mismatch')
     require(base['tree'] == '4013a0ccc5227e87cd7a22de00b7c322d7aa237c' and base['files'] == 417, 'Baseline metadata mismatch')
     require(base['tag'] == meta['baseline_tag'] == 'historical-source-1.1.2', 'Baseline tag mismatch')
-    required = ['README.md','PROVENANCE.md','SECURITY.md','CONTRIBUTING.md','LICENSE.txt']
+    required = ['README.md','docs/PROVENANCE.md','docs/SECURITY.md','docs/CONTRIBUTING.md','LICENSE.txt']
     required += ['docs/'+n+'.md' for n in ['VERSIONING','LICENSING-AND-PROVENANCE','MODULE-POLICY','SECURITY-STATUS','COMPATIBILITY-STATUS','MODERNIZATION-PRINCIPLES','CHARACTERIZATION-PLAN','DESCENDANT-RESEARCH']]
     for name in required:
         require((ROOT/name).is_file(), 'Required document missing: '+name)

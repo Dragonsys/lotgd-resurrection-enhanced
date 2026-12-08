@@ -14,7 +14,7 @@ commands that count them are given, and run on any clone.
 
 | When | Who | What |
 |---|---|---|
-| 2019-07-30 | Jim Lunsford | Uploaded the LoGD 1.1.2 DragonPrime Edition source to GitHub to preserve it: 11 commits, `1a333fe` to `bdc29df`, which the tag `historical-source-1.1.2` keeps ([PROVENANCE.md](../PROVENANCE.md)). The source is 1.1.2's authors' work, not his. |
+| 2019-07-30 | Jim Lunsford | Uploaded the LoGD 1.1.2 DragonPrime Edition source to GitHub to preserve it: 11 commits, `1a333fe` to `bdc29df`, which the tag `historical-source-1.1.2` keeps ([PROVENANCE.md](PROVENANCE.md)). The source is 1.1.2's authors' work, not his. |
 | 2026-09-13 to 2026-10-13 | ChatGPT (OpenAI), with OpenAI's Codex for the first four commits | The foundation checkpoint, Phases 1 and 2, and Phase 3 to `7e57ed5` (2026-10-04): 129 commits. The first is `5c7397e`, "Establish Resurrection identity, provenance and development policies", by Codex on 2026-09-13. |
 | from 2026-10-14 | Claude (Anthropic) | The rest of Phase 3, Phases 4 to 6, the maintenance tasks and the art: 136 commits. The first is `a808579` (2026-10-14), the last before the `1.1.0` version commit `29161f1` (2026-12-05). `CLAUDE.md`, the standing rules, was added on 2026-10-15 (`3517a6c`). |
 | 2026-10-23 | Jim Lunsford, on GitHub | Merged PR #1, the modernized game, into `main`: the merge commit `0d078df`. |
@@ -24,7 +24,7 @@ Git records an author name with each commit. It is the name the commit was made 
 change. Besides the 2019 uploads and the merge, 139 commits carry Jim's name: the 125 of the ChatGPT era after Codex's
 four, and 14 of Claude's, from `a808579` (2026-10-14) to `281fcf0` (2026-11-06), each with a `Co-Authored-By: Claude`
 line. Claude's other 122 carry Claude as their author, the first `cbc0cf4` (2026-10-15). Who wrote which era is Jim's
-account of the project, recorded as his decision of 2026-12-04 in [ROADMAP.md](../ROADMAP.md) ("1.1.0").
+account of the project, recorded as his decision of 2026-12-04 in [ROADMAP.md](ROADMAP.md) ("1.1.0").
 
 Commits by month, by the date each commit records (`git log --format='%ad' --date=format:%Y-%m 29161f1`):
 
@@ -54,17 +54,17 @@ git log --oneline --merges 29161f1 | wc -l                                      
 | Phase | Dates | Work | Record |
 |---|---|---|---|
 | Foundation, Phases 1 and 2 | to 2026-09-13 | The 1.1.2 source preserved with its provenance and manifests; a modern base: PDO, CI, static analysis, a strict fresh install, modern passwords, sessions and CSRF | [FOUNDATION-CHECKPOINT-20260913.md](FOUNDATION-CHECKPOINT-20260913.md), [MODERN-CORE-CHECKPOINT-20260913-PHASE2.md](MODERN-CORE-CHECKPOINT-20260913-PHASE2.md) |
-| Phase 3 | 2026-09-13 to 2026-10-23 | Every trust boundary closed, family by family: the 64 items of its "Done" list | [ROADMAP.md](../ROADMAP.md), "Phase 3 checklist"; [PHASE3-MERGE-GATE-20261023.md](PHASE3-MERGE-GATE-20261023.md) |
-| Phase 4 | 2026-10-24 to 2026-10-30 | 5 tasks: 1A, 1B, 2, 3 and the output buffering fix | [ROADMAP.md](../ROADMAP.md), "Phase 4" |
+| Phase 3 | 2026-09-13 to 2026-10-23 | Every trust boundary closed, family by family: the 64 items of its "Done" list | [ROADMAP.md](ROADMAP.md), "Phase 3 checklist"; [PHASE3-MERGE-GATE-20261023.md](PHASE3-MERGE-GATE-20261023.md) |
+| Phase 4 | 2026-10-24 to 2026-10-30 | 5 tasks: 1A, 1B, 2, 3 and the output buffering fix | [ROADMAP.md](ROADMAP.md), "Phase 4" |
 | Phase 5 | 2026-10-30 to 2026-11-05 | 15 tasks and the close-out: the new interface and the art | [PHASE5-SUMMARY-20261105.md](PHASE5-SUMMARY-20261105.md) |
-| Phase 6 | 2026-11-06 to 2026-11-21 | 37 tasks: 1 to 34, with 5 split into 5a and 5b and 13 into 13a, 13b and 13c | [ROADMAP.md](../ROADMAP.md), "Phase 6"; [docs/README.md](README.md) |
-| Maintenance | from 2026-11-30 | 28 tasks before `1.1.0`'s version commit: 1 to 22, 8a and 22b to 22f; that commit is task 23 | [ROADMAP.md](../ROADMAP.md), "Maintenance after 1.0.0" and "1.1.0" |
+| Phase 6 | 2026-11-06 to 2026-11-21 | 37 tasks: 1 to 34, with 5 split into 5a and 5b and 13 into 13a, 13b and 13c | [ROADMAP.md](ROADMAP.md), "Phase 6"; [docs/README.md](README.md) |
+| Maintenance | from 2026-11-30 | 28 tasks before `1.1.0`'s version commit: 1 to 22, 8a and 22b to 22f; that commit is task 23 | [ROADMAP.md](ROADMAP.md), "Maintenance after 1.0.0" and "1.1.0" |
 
 Test builds and releases: eleven tags. Five test builds of `1.0.0` (`v1.0.0-rc.1` on 2026-11-13 to `v1.0.0-rc.5` on
 2026-11-19), the release `v1.0.0` on 2026-11-21, three test builds of `1.1.0` (`v1.1.0-rc.1` on 2026-12-02 UTC,
 `v1.1.0-rc.2` on 2026-12-04, `v1.1.0-rc.3` on 2026-12-05) and the release `v1.1.0` on 2026-12-05, each made by the
 release cut workflow on Jim's word (10 runs, all successful); the eleventh tag is `historical-source-1.1.2`
-(`git tag -l`). [CHANGELOG.md](../CHANGELOG.md) lists them.
+(`git tag -l`). [CHANGELOG.md](CHANGELOG.md) lists them.
 
 From the third test build to `1.1.0`, the maintenance tasks went:
 
@@ -120,7 +120,7 @@ This is the method `CLAUDE.md` has set down since 2026-10-15. The ChatGPT era wo
    "Acceptance", where the recomputed tag message and package matched.
 5. **Jim tests each test build on his own server**, as a host and a player would, and the next tasks come from what he
    finds. The release cut workflow makes a tag and a release only on his word.
-6. **Everything is recorded.** The plan, each decision and each acceptance are in [ROADMAP.md](../ROADMAP.md); each
+6. **Everything is recorded.** The plan, each decision and each acceptance are in [ROADMAP.md](ROADMAP.md); each
    task's evidence is in a record in `docs/` that is never rewritten; every change from 1.1.2 is in
    [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md).
 
@@ -128,7 +128,7 @@ Jim's server tests:
 
 | Build | Date | Result | Record |
 |---|---|---|---|
-| `1.0.0-rc.1` | 2026-11-13, installed | Nine problems, R1 to R9: the package's layout, links to files not on a server, 1.1.2's icon, a 500 at the Dark Horse Tavern and its cause, a missing level-up hint, letters lost in 1.1.2's text | [ROADMAP.md](../ROADMAP.md), "Found in the rc.1 server test" |
+| `1.0.0-rc.1` | 2026-11-13, installed | Nine problems, R1 to R9: the package's layout, links to files not on a server, 1.1.2's icon, a 500 at the Dark Horse Tavern and its cause, a missing level-up hint, letters lost in 1.1.2's text | [ROADMAP.md](ROADMAP.md), "Found in the rc.1 server test" |
 | `1.0.0-rc.2` | 2026-11-16, upgraded from rc.1 | R10: a dead end in the forest after the game day rolled over | [PHASE6-TASK22-20261116.md](PHASE6-TASK22-20261116.md) |
 | `1.0.0-rc.3` | 2026-11-17 | R11: a dead end after the new day's Continue | [PHASE6-TASK24-20261117.md](PHASE6-TASK24-20261117.md) |
 | `1.0.0-rc.4` | 2026-11-18 | R12 and R13: dead ends at the training yard and after a special ability | [PHASE6-TASK26-20261118.md](PHASE6-TASK26-20261118.md) |
@@ -173,7 +173,7 @@ Each was found by a check or a test of the method above, and each is in its reco
 - **What only a real server showed.** Jim's tests found R1 to R13 (above). R6 was a 500 on leaving the Dark Horse
   Tavern: the package ships without Composer's `vendor/` folder, which the tests always had, so a class nothing had
   loaded by hand was missing (R7, a class loader, `src/autoload.php`). R10 to R13 were dead ends after the game day
-  rolled over or after a special ability. [ROADMAP.md](../ROADMAP.md), "Found in the rc.N server test", and the task
+  rolled over or after a special ability. [ROADMAP.md](ROADMAP.md), "Found in the rc.N server test", and the task
   records named there.
 - **A ban reason escaped twice.** The admin area survey (maintenance task 8a) found each comment's Ban link on the
   moderation page carrying the comment into the ban reason escaped twice, so a ban saved from it stored
@@ -234,6 +234,6 @@ Each was found by a check or a test of the method above, and each is in its reco
 ## Jim's part
 
 Jim Lunsford preserved the 1.1.2 source in 2019. In 2026 he defined what the game should become and what each task
-had to do, made the product decisions (each recorded in [ROADMAP.md](../ROADMAP.md) as "Jim's decisions" with its
+had to do, made the product decisions (each recorded in [ROADMAP.md](ROADMAP.md) as "Jim's decisions" with its
 date), approved the art, tested each test build on his own server, accepted each result and gave the word for each
 release cut. He did not write the code: ChatGPT and Claude wrote the code, the documents and the art.

@@ -35,7 +35,7 @@ STATUS = ROOT / 'docs' / 'SECURITY-STATUS.md'
 GATES = "## Public hosting: the project's gates"
 # The living documents that speak of the public hosting gates. Records (dated evidence docs, earlier release notes)
 # stay as written.
-LIVING = ['README.md', 'SECURITY.md', 'ROADMAP.md', 'docs/MODERN-INSTALLATION.md', 'docs/README.md',
+LIVING = ['README.md', 'docs/SECURITY.md', 'docs/ROADMAP.md', 'docs/MODERN-INSTALLATION.md', 'docs/README.md',
           'docs/RELEASE-NOTES-1.1.0.md', 'docs/RELEASE-NOTES-1.1.0-rc.2.md', 'docs/RELEASE-NOTES-1.1.0-rc.3.md',
           'docs/HOST-GUIDE.md']
 # Jim's status wording (his decisions of 2026-12-05, maintenance task 23), word for word wherever the status is stated.
@@ -55,9 +55,9 @@ OLD = ['not certified for public game hosting', 'keeps `public_game_hosting_appr
        'public hosting is not approved']
 # Every living place that states the status (the gap list's section 7, the package's INSTALL.txt for its D6, and the
 # changelog's and the case study's 1.1.0 entries).
-STATED = ['README.md', 'SECURITY.md', 'docs/SECURITY-STATUS.md', 'ROADMAP.md', 'docs/HOST-GUIDE.md',
+STATED = ['README.md', 'docs/SECURITY.md', 'docs/SECURITY-STATUS.md', 'docs/ROADMAP.md', 'docs/HOST-GUIDE.md',
           'docs/MODERN-INSTALLATION.md', 'docs/RC-CUT-CHECKLIST.md', 'docs/RELEASE-NOTES-1.1.0.md', 'docs/README.md',
-          'CLAUDE.md', 'CHANGELOG.md', 'docs/HOW-IT-WAS-BUILT.md', 'docs/package/INSTALL.txt']
+          'docs/CHANGELOG.md', 'docs/HOW-IT-WAS-BUILT.md', 'docs/package/INSTALL.txt']
 # The last commit before the lift: maintenance task 22f's, the one 1.1.0-rc.3 was cut from.
 BEFORE_LIFT = '29161f1d44460a3e28e973fe0cc0a18751c943a6'
 CHECKLIST = 'docs/RC-CUT-CHECKLIST.md'
@@ -183,7 +183,7 @@ class PublicHostingListsTests(unittest.TestCase):
         self.assertEqual(PLAIN_TEXT, plain)
         # Where each states it: the banners of the security pages, the host guide's top and its section 14, the README's
         # and the 1.1.0 notes' Status, the roadmap's "Public hosting" and the checklist's version commit step.
-        for path in ['SECURITY.md', 'docs/SECURITY-STATUS.md']:
+        for path in ['docs/SECURITY.md', 'docs/SECURITY-STATUS.md']:
             with self.subTest(path):
                 paragraphs = read(path).split('\n\n')
                 self.assertTrue(paragraphs[0].startswith('# '))
@@ -193,7 +193,7 @@ class PublicHostingListsTests(unittest.TestCase):
         self.assertIn(WORDING, flat(section(guide, '## 14. The host checklist')))
         self.assertIn(WORDING, flat(section(read('README.md'), '## Status')))
         self.assertIn(WORDING, flat(section(read('docs/RELEASE-NOTES-1.1.0.md'), '## Status')))
-        self.assertIn(WORDING, flat(section(read('ROADMAP.md'), '### Public hosting')))
+        self.assertIn(WORDING, flat(section(read('docs/ROADMAP.md'), '### Public hosting')))
         checklist = read(CHECKLIST)
         self.assertIn(WORDING, flat(section(checklist, '## 1. The version commit')))
 

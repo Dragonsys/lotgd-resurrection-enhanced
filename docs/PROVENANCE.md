@@ -22,7 +22,7 @@ The source is not authenticated against a canonical upstream release archive. It
 - Root tree: `63662057e5b23b3488d45083af94cc39d89c8f69`
 - 243 files; 205 PHP files; 187 module entrypoints; 18 supporting PHP files; 37 avatar GIFs.
 
-All 37 module-tree files in core match the archive byte-for-byte. The archive adds 205 module-tree files and contains all 59 active installer recommendations. It is historical reference material: no archive module or asset is imported, and Resurrection admits no module beyond the 24 bundled ones ([docs/MODULE-POLICY.md](docs/MODULE-POLICY.md)).
+All 37 module-tree files in core match the archive byte-for-byte. The archive adds 205 module-tree files and contains all 59 active installer recommendations. It is historical reference material: no archive module or asset is imported, and Resurrection admits no module beyond the 24 bundled ones ([docs/MODULE-POLICY.md](MODULE-POLICY.md)).
 
 ## Reconstruction limits
 
@@ -32,4 +32,4 @@ Neither repository supplies an original server database, `dbconnect.php`, histor
 
 Neither source repository is modified by Resurrection work. Do not push branches/tags, issues, settings, releases or changes to them. Do not move/delete the new-project historical tag. Resurrection's work happens in this repository, on `main`. Keep the baseline manifest tied to the historical tag, not evolving main.
 
-See [historical-core-manifest.sha256](docs/provenance/historical-core-manifest.sha256) and [baseline.json](docs/provenance/baseline.json). The verifier (`scripts/verify-historical-baseline.py`, run by both CI workflows) checks commit, tree, file count, object type and each historical blob. `main` evolves; the tag does not.
+See [historical-core-manifest.sha256](provenance/historical-core-manifest.sha256) and [baseline.json](provenance/baseline.json). The verifier (`scripts/verify-historical-baseline.py`, run by both CI workflows) checks commit, tree, file count, object type and each historical blob. `main` evolves; the tag does not.

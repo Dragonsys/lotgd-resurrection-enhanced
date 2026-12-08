@@ -38,10 +38,10 @@ Phase 5 is complete. On 2026-11-05 Jim chose Phase 6, Release readiness: find an
 | Foundation | Preserve the exact 1.1.2 source, provenance, historical tag and manifests. Inventory compatibility and security. No modernization claims. | DONE | `docs/FOUNDATION-CHECKPOINT-20260913.md` |
 | Phase 1 | First modern engineering base: PHP/database compatibility, PDO direction, CI, static analysis, early installer and runtime work. | DONE | `docs/MODERN-CORE-CHECKPOINT-20260913.md` |
 | Phase 2 | A real modern base application: strict fresh install, modern credentials, authentication, session rotation, CSRF infrastructure, account creation, village, commentary, logout, all 24 bundled modules installable. | DONE | `docs/MODERN-CORE-CHECKPOINT-20260913-PHASE2.md` |
-| Phase 3 | Close every game and application trust boundary until the modern core is mergeable. | DONE, merged into `main` at `0d078df` on 2026-10-23 | [`docs/PHASE3-MERGE-GATE-20261023.md`](docs/PHASE3-MERGE-GATE-20261023.md), `docs/MODERN-CORE-CHECKPOINT-20260913-PHASE3*.md`, `docs/CORE-ROUTE-SECURITY.md` |
+| Phase 3 | Close every game and application trust boundary until the modern core is mergeable. | DONE, merged into `main` at `0d078df` on 2026-10-23 | [`docs/PHASE3-MERGE-GATE-20261023.md`](PHASE3-MERGE-GATE-20261023.md), `docs/MODERN-CORE-CHECKPOINT-20260913-PHASE3*.md`, `docs/CORE-ROUTE-SECURITY.md` |
 | Phase 4 | Release foundation: make the game ready for its first release. | DONE at `8b33edf` on 2026-10-30 | [Phase 4 below](#phase-4-release-foundation) |
-| Phase 5 | Resurrection UI: one new dark fantasy UI with original art replaces all 1.1.2 skins. | COMPLETE, accepted at `4f66f61` (2026-11-05; recorded 2026-11-06) | [Phase 5 below](#phase-5-resurrection-ui), [`docs/PHASE5-SUMMARY-20261105.md`](docs/PHASE5-SUMMARY-20261105.md) |
-| Phase 6 | Release readiness: find and fix what stands between `main` and the first release candidate, `1.0.0-rc.1`. | COMPLETE: `1.0.0` released on 2026-11-21 (tag `v1.0.0` on `5e97a55`); then `main` went to `1.0.1-dev` (opened 2026-11-06; Jim chose it on 2026-11-05) | [Phase 6 below](#phase-6-release-readiness), [`docs/PHASE6-RC-READINESS-20261106.md`](docs/PHASE6-RC-READINESS-20261106.md) |
+| Phase 5 | Resurrection UI: one new dark fantasy UI with original art replaces all 1.1.2 skins. | COMPLETE, accepted at `4f66f61` (2026-11-05; recorded 2026-11-06) | [Phase 5 below](#phase-5-resurrection-ui), [`docs/PHASE5-SUMMARY-20261105.md`](PHASE5-SUMMARY-20261105.md) |
+| Phase 6 | Release readiness: find and fix what stands between `main` and the first release candidate, `1.0.0-rc.1`. | COMPLETE: `1.0.0` released on 2026-11-21 (tag `v1.0.0` on `5e97a55`); then `main` went to `1.0.1-dev` (opened 2026-11-06; Jim chose it on 2026-11-05) | [Phase 6 below](#phase-6-release-readiness), [`docs/PHASE6-RC-READINESS-20261106.md`](PHASE6-RC-READINESS-20261106.md) |
 | Maintenance | Bug fixes after `1.0.0`, then `1.1.0` (reopened 2026-11-30), each a numbered maintenance task Jim names (Jim, 2026-11-30). | OPEN, from 2026-11-30; `1.1.0` released on 2026-12-05 (tag `v1.1.0` on `91b7b3d`, maintenance task 23b's commit; maintenance task 23, the version commit, accepted at `075fb1b`), and `main` at `1.1.1-dev` since maintenance task 24; before it `1.1.0-rc.1` (maintenance task 9, released as a pre-release on 2026-12-01), `1.1.0-rc.2` (maintenance task 18, a pre-release on 2026-12-04) and `1.1.0-rc.3` (maintenance task 19, cut at maintenance task 22f's commit, a pre-release on 2026-12-05); `1.1.0-dev` from maintenance task 4 | [Maintenance below](#maintenance-after-100), [1.1.0 below](#110) |
 
 ## Phase 3 checklist
@@ -183,7 +183,7 @@ Final full run, 2026-10-23 at `19bf7a0` (`PHASE3-MERGE-GATE-20261023.md`, "Final
 
 The commit that recorded the final run, `93c468f`, passed its own CI before the merge: Modern core 40009875511 success, Baseline integrity 40009875538 success.
 
-Merged, 2026-10-23: Jim merged PR #1 into `main` with a normal merge commit, `0d078df` (parents `999cec6` and `93c468f`; same tree as `93c468f`). Its push run on `main`: Modern core 40016472780 success, all 12 jobs; Baseline integrity 40016473210 success. Gate record: [`docs/PHASE3-MERGE-GATE-20261023.md`](docs/PHASE3-MERGE-GATE-20261023.md).
+Merged, 2026-10-23: Jim merged PR #1 into `main` with a normal merge commit, `0d078df` (parents `999cec6` and `93c468f`; same tree as `93c468f`). Its push run on `main`: Modern core 40016472780 success, all 12 jobs; Baseline integrity 40016473210 success. Gate record: [`docs/PHASE3-MERGE-GATE-20261023.md`](PHASE3-MERGE-GATE-20261023.md).
 
 **Phase 3 DONE. Merged into `main` at `0d078df` on 2026-10-23.**
 
@@ -221,7 +221,7 @@ All of Phase 4's planned tasks are done. **Phase 4 DONE.**
 
 ## Phase 5: Resurrection UI
 
-**COMPLETE** (2026-10-30 to 2026-11-05), accepted at the close-out commit `4f66f61`; Phase 6 task 1 recorded the acceptance on 2026-11-06. What the phase changed, task by task, with its decisions, licensing and open items: [`docs/PHASE5-SUMMARY-20261105.md`](docs/PHASE5-SUMMARY-20261105.md). Goal: one new dark fantasy UI, with original art, replaces all 1.1.2 skins. The plan and audit: [`docs/PHASE5-UI-PLAN-20261030.md`](docs/PHASE5-UI-PLAN-20261030.md). The design contract: [`docs/UI-DESIGN-SPEC.md`](docs/UI-DESIGN-SPEC.md).
+**COMPLETE** (2026-10-30 to 2026-11-05), accepted at the close-out commit `4f66f61`; Phase 6 task 1 recorded the acceptance on 2026-11-06. What the phase changed, task by task, with its decisions, licensing and open items: [`docs/PHASE5-SUMMARY-20261105.md`](PHASE5-SUMMARY-20261105.md). Goal: one new dark fantasy UI, with original art, replaces all 1.1.2 skins. The plan and audit: [`docs/PHASE5-UI-PLAN-20261030.md`](PHASE5-UI-PLAN-20261030.md). The design contract: [`docs/UI-DESIGN-SPEC.md`](UI-DESIGN-SPEC.md).
 
 The release stays excluded until Jim says go: hosting, tags, GitHub releases, an image, and the archive-module rights. The skins are removed (task 15), so their rights are no longer a release item.
 
@@ -259,7 +259,7 @@ The plan's 15 tasks (section 7 of the plan has each task's tests and acceptance 
 
 **Phase 5 COMPLETE**, accepted at `4f66f61`. Jim chose the next phase, Phase 6, on 2026-11-05.
 
-Every change from 1.1.2 that a player, administrator or operator can notice is recorded in [`docs/CHANGES-FROM-1.1.2.md`](docs/CHANGES-FROM-1.1.2.md).
+Every change from 1.1.2 that a player, administrator or operator can notice is recorded in [`docs/CHANGES-FROM-1.1.2.md`](CHANGES-FROM-1.1.2.md).
 
 ## Phase 6: Release readiness
 
@@ -697,6 +697,8 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
 - [x] Maintenance task 34: the update check asks this version's own releases (2026-12-08,
   `docs/MAINT34-20261208.md`), Dragonsys/lotgd-resurrection-enhanced on GitHub, and its notice names Resurrection
   Enhanced; `dev` to `1.6.0-dev`.
+- [x] Maintenance task 37: the root documents move into `docs/` (2026-12-08, `docs/MAINT37-20261208.md`):
+  `CHANGELOG.md`, `CONTRIBUTING.md`, `PROVENANCE.md`, `ROADMAP.md` and `SECURITY.md`; only `README.md` stays in the root.
 
 ## Supported targets
 
