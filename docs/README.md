@@ -499,6 +499,8 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   on GitHub and its notice names Resurrection Enhanced; `dev` to `1.6.0-dev` (2026-12-08).
 - [MAINT35-20261208.md](MAINT35-20261208.md): maintenance task 35, the source code address defaults to this version's
   repository, with upgrade step `0011-own-source-url` (2026-12-08).
+- [MAINT36-20261208.md](MAINT36-20261208.md): maintenance task 36, "Down for Maintenance" while an upgrade is pending,
+  with a link for administrators to the upgrade page (2026-12-08).
 - [MAINT37-20261208.md](MAINT37-20261208.md): maintenance task 37, the root documents move into `docs/` and the
   AI tools' rules file leaves the repository (2026-12-08).
 - [MAINT27-20261207.md](MAINT27-20261207.md): maintenance task 27, the blue palette: nine tokens, the portraits' arch

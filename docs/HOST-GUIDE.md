@@ -291,6 +291,9 @@ Choose one: with a shell (5.1) or without one (5.2). Both run the same install.
    folder when that is set. In the panel's file manager, create `resurrection-setup.php` there and paste the two lines.
    - Line 1 makes the file show nothing if anyone requests it.
    - Line 2 is the token: `rzsetup-` and 32 letters and digits. Use the one the page suggests.
+   - The folder is the one that holds `dbconnect.php` (the page's "Configuration file" check names it). Some panels
+     run PHP in a sandbox that names it differently: on a Synology NAS with Web Station, PHP sees the game's folder as
+     `/home/php/src`, which is not the game's own `src` folder inside it.
    - Set the file to `0600` if the file manager allows.
    - It works once, for 60 minutes from when you save it. Create it in the panel's file manager: some FTP programs
      keep your computer's file time, which can make it look too old.
@@ -563,7 +566,8 @@ New versions can change the database. Upgrades go one release at a time. Read th
 2. **Upload the new version into a new folder** beside the old one. If the configuration file is `dbconnect.php` in
    the game's folder, copy it into the new folder. Copy any `.htaccess` too. Then swap the folders' names in the
    file manager (the old folder becomes, for example, public_html_old). If the new version changes the database, the
-   game now shows "Upgrade Needed" and no one can play until the upgrade is done.
+   game now shows "Down for Maintenance" and no one can play until the upgrade is done. Players see only that the game
+   is down for maintenance; the page links administrators to the upgrade page, `setup.php`.
 3. **Apply the upgrade**, one of:
    - **With a shell**, in the new folder, with `LOGD_DBCONNECT` set as for the install:
      `php scripts/upgrade.php --dry-run` lists what is pending and changes nothing;
@@ -575,7 +579,7 @@ New versions can change the database. Upgrades go one release at a time. Read th
      Upgrade. The upgrade runs in parts, so no request runs longer than the host allows: press Continue each time the
      page shows "Applied N of M". A part cut off by the host's time limit is not recorded and runs again on the next
      Continue. When the page says the database is current, the token file is deleted.
-4. **Check**: the "Upgrade Needed" page is gone, the footer shows the new version, and the checks in section 8 pass.
+4. **Check**: the "Down for Maintenance" page is gone, the footer shows the new version, and the checks in section 8 pass.
    Browsers fetch the new style sheets, scripts and fonts by themselves: every one of their addresses carries a
    version (`?v=` and part of the file's hash) that changes when the file changes. So the server may let browsers
    cache `assets/ui/` and `assets/fonts/` for a long time. Images carry no version: let browsers check them again
@@ -865,7 +869,7 @@ reached with its values. Check the database server's name, the database, the use
 **"Game Unavailable: its database is not a completed installation".** An install stopped partway. Empty the
 database and install again (section 5.3).
 
-**"Upgrade Needed".** The files are newer than the database. Apply the upgrade (section 9, step 3). Players are
+**"Down for Maintenance".** The files are newer than the database. Apply the upgrade (section 9, step 3). Players are
 sent back to the game when it is done.
 
 **"Game Unavailable" for another reason.** The page says which:

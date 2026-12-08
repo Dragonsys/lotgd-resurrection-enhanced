@@ -19,7 +19,7 @@ The rules that govern changes are kept outside the repository; what changed from
 2. **`common.php`** loads the libraries, finds the configuration file (`Resurrection\Configuration\ConfigLocation`:
    `LOGD_DBCONNECT` first, else `dbconnect.php`), connects through PDO (`lib/dbwrapper_pdo.php`, where `db_query()`
    takes its values as bound parameters), and checks the database against the upgrade steps
-   (`resurrection_database_state()`): a database that is behind gets the "Upgrade Needed" page. It sends the security
+   (`resurrection_database_state()`): a database that is behind gets the "Down for Maintenance" page (1.1.2's "Upgrade Needed" until maintenance task 36). It sends the security
    headers (`Resurrection\Http\SecurityHeaders`), starts the session and runs forced navigation.
 3. **The session** (`lib/web_security.php`). `resurrection_start_session()` resumes a session only for a request that
    carries its cookie; a visitor without one runs on a session in memory until something must be kept.

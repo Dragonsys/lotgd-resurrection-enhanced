@@ -120,7 +120,7 @@ A database advisory lock serializes maintenance. A completed game-day marker mak
 
 A new version of Resurrection can change the database. Each change is a numbered upgrade step in `upgrades/`; a bundled module's change is a raised module version. A database records the steps it has applied in its `upgrade_steps` table. Once the new version's files are in place, the game compares that record and the bundled modules' versions with its own:
 
-- **Behind** (steps or module upgrades pending): every page shows 1.1.2's "Upgrade Needed" message, with a line for the operator that names the commands below, and returns players to the game once the upgrade is done. `cron.php` refuses to run maintenance.
+- **Behind** (steps or module upgrades pending): every page shows "Down for Maintenance" (1.1.2's "Upgrade Needed" until maintenance task 36): players are told the game is down for maintenance, and a line for administrators links the upgrade page (`setup.php`) and names the command below, and returns players to the game once the upgrade is done. `cron.php` refuses to run maintenance.
 - **Ahead** (the database has a step this version does not have, or a newer bundled module): "Game Unavailable". This is a downgrade, and it is refused: run the newer version again, or restore the backup taken before it upgraded the database.
 - A 1.1.2 database stays unsupported, and an incomplete install stays refused. Neither is upgraded.
 
@@ -128,7 +128,7 @@ Upgrades go one release at a time (`VERSIONING.md`). Without a shell, `setup.php
 
 ### 1. Back up
 
-Put the new version's files in place first: the game then shows "Upgrade Needed" and no one can play while you work. Take a fresh backup of the whole database and keep it private: it holds every account. A backup is required because MySQL and MariaDB commit a table change the moment it runs: if an upgrade stops partway, the changes it made cannot be rolled back. For local play, `python3 scripts/local-play.py backup` takes it (above); on a hosted game, the host guide gives the `mysqldump` command, the panel and phpMyAdmin ways, and the restore (`HOST-GUIDE.md`, "Upgrade" and "Backups and restore").
+Put the new version's files in place first: the game then shows "Down for Maintenance" and no one can play while you work. Take a fresh backup of the whole database and keep it private: it holds every account. A backup is required because MySQL and MariaDB commit a table change the moment it runs: if an upgrade stops partway, the changes it made cannot be rolled back. For local play, `python3 scripts/local-play.py backup` takes it (above); on a hosted game, the host guide gives the `mysqldump` command, the panel and phpMyAdmin ways, and the restore (`HOST-GUIDE.md`, "Upgrade" and "Backups and restore").
 
 ### 2. Dry run
 
@@ -154,7 +154,7 @@ If a step fails, the command stops there with exit code 1. It names the failed s
 php scripts/upgrade.php --dry-run
 ```
 
-It should now say the database is current, with every step applied. Open the game: the "Upgrade Needed" page is gone, and the footer shows the new version. Run `php cron.php` once to confirm maintenance runs again.
+It should now say the database is current, with every step applied. Open the game: the "Down for Maintenance" page is gone, and the footer shows the new version. Run `php cron.php` once to confirm maintenance runs again.
 
 ## Validation
 
