@@ -486,6 +486,10 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   template check that now looks for it (2026-12-08).
 - [MAINT31-20261208.md](MAINT31-20261208.md): maintenance task 31, the version to `1.5.0-dev`, the `dev` branch with a
   pull request for every change, the SemVer rules for this modified version and the LAN test game (2026-12-08).
+- [MAINT32-20261208.md](MAINT32-20261208.md): maintenance task 32, the `1.5.0` release, its version commit, the pull
+  requests into `dev` and `main`, the tag and the package (2026-12-08).
+- [RELEASE-NOTES-1.5.0.md](RELEASE-NOTES-1.5.0.md): the notes for `1.5.0`, the first release of Resurrection
+  Enhanced (2026-12-08).
 - [MAINT27-20261207.md](MAINT27-20261207.md): maintenance task 27, the blue palette: nine tokens, the portraits' arch
   and halos and four icons recolored, the contrast checks, the scenes and the tab icon left as they are (2026-12-07).
 - [MAINT26B-20261207.md](MAINT26B-20261207.md): maintenance task 26b, the compatible module list regenerated for
