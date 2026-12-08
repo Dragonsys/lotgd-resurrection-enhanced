@@ -6,13 +6,14 @@ entry links its release notes, which say in full what changed, how to upgrade an
 1.1.2 is in [docs/CHANGES-FROM-1.1.2.md](docs/CHANGES-FROM-1.1.2.md), and how versions work is in
 [docs/VERSIONING.md](docs/VERSIONING.md).
 
-## 1.5.0 (not yet cut)
+## 1.5.0 (2026-12-08)
 
 The first release of Resurrection Enhanced, this repository's modified version of Resurrection, after `1.1.0`: two
 core fixes for modules (a module's requirement on the Dragon Point page, and module preferences in Preferences);
 compatible modules from Dragonsys/lotgd-modules install from the Modules page; a blue palette with the art recolored;
 a green L icon; the footer's version line names this version, links its source and credits Resurrection; and its own
-version numbers from `1.5.0`, following SemVer 2.0.0. No new upgrade step. Notes:
+version numbers from `1.5.0`, following SemVer 2.0.0. No new upgrade step. Its version was set on 2026-12-08, and
+it was tagged `v1.5.0` the same day on `main`'s merge of `dev` (pull request #4). Notes:
 [docs/RELEASE-NOTES-1.5.0.md](docs/RELEASE-NOTES-1.5.0.md). Its public hosting status:
 
 **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each

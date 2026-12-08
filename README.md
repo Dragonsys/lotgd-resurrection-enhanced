@@ -131,12 +131,11 @@ server the Internet can reach.
 
 ## Status
 
-- **Released:** `1.1.0`, the latest release, on 2026-12-05, the release after `1.0.0` (2026-11-21; there is no
-  `1.0.1`), after three test builds; the third, `1.1.0-rc.3` (2026-12-05), passed Jim Lunsford's test on a real
-  server. Download it from the
-  [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases). What is in it, how
-  to upgrade and the known issues: the [release notes for 1.1.0](docs/RELEASE-NOTES-1.1.0.md).
-- **Version:** `dev` is `1.5.0`, this modified version's first release, merged into `main` and tagged `v1.5.0` ([release notes for 1.5.0](docs/RELEASE-NOTES-1.5.0.md)); `main` gets only releases. A server should run a release, not `dev`.
+- **Released:** `1.5.0`, the latest release, on 2026-12-08, the first release of Resurrection Enhanced, after
+  Resurrection `1.1.0` (2026-12-05). It is tagged `v1.5.0` on `main`. What is in it, how to upgrade and the known
+  issues: the [release notes for 1.5.0](docs/RELEASE-NOTES-1.5.0.md). Resurrection's own releases are on its
+  [releases page](https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases).
+- **Version:** `dev` is `1.5.1-dev`, the work toward the next release; `main` gets only releases. A server should run a release, not `dev`.
 - **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md).
   Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game
   to the public. **No independent security review** has been done. The two lists: the project's gates, each met with
