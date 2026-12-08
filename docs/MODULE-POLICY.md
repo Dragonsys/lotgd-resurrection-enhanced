@@ -6,14 +6,14 @@ Which modules ship with Resurrection, and what admitting another one would take.
 
 The 24 modules bundled with LoGD 1.1.2, and no others.
 
-- All 24 are certified: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together ([`BUNDLED-MODULE-CERTIFICATION.md`](BUNDLED-MODULE-CERTIFICATION.md), 24 PASS, Phase 3).
-- A fresh install activates the 23 that 1.1.2's installer recommended. `game_fivesix`, the one bundled module not on that list, is installed and inactive; `--modules=none` installs all 24 inactive ([`PHASE4-TASK1B-FRESH-INSTALL-20261029.md`](PHASE4-TASK1B-FRESH-INSTALL-20261029.md)).
-- Bundled and compatible modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, or it is on the compatible module list and its files are exactly a listed version's (`resurrection_module_admitted()`, below); any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced ([`MODULE-MANAGER-AUTHORITY-20261017.md`](MODULE-MANAGER-AUTHORITY-20261017.md)).
+- All 24 are certified: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (`BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS, Phase 3).
+- A fresh install activates the 23 that 1.1.2's installer recommended. `game_fivesix`, the one bundled module not on that list, is installed and inactive; `--modules=none` installs all 24 inactive (`PHASE4-TASK1B-FRESH-INSTALL-20261029.md`).
+- Bundled and compatible modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, or it is on the compatible module list and its files are exactly a listed version's (`resurrection_module_admitted()`, below); any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced (`MODULE-MANAGER-AUTHORITY-20261017.md`).
 - Module code is trusted PHP: it runs with the game's full rights over the database and the server. The certification covers these 24 only.
 
 ## No other module is admitted
 
-Resurrection was finished at 1.0.0, and after it took bug fixes only (Jim's decision of 2026-11-13); `1.1.0`, for which Jim reopened it on 2026-11-30, adds only the tasks he names, and no module among them. So the 24 are final: no module is added to a release. Archive-only modules and the Cities module are never imported, and nothing comes from the separate module archive (`PROVENANCE.md`, "Module archive") to raise the module count: no advertising, mightyblogs, charrestore, TopWebGames or payment modules, remote integrations or developer utilities.
+Resurrection certified these 24 and added no other module up to its `1.1.0` release. They are final: no module is added to the bundled set. Other modules install only from the compatible module list (below). Archive-only modules and the Cities module are never imported, and nothing comes from the separate module archive (`PROVENANCE.md`, "Module archive") to raise the module count: no advertising, mightyblogs, charrestore, TopWebGames or payment modules, remote integrations or developer utilities.
 
 A host may change their own copy under the license (`LICENSE.txt`). A module added to a copy that way has had none of the review below; whoever adds it takes that on.
 
@@ -32,7 +32,7 @@ For the record, and for anyone reviewing a module for their own copy. File prese
 
 ## History (as recorded)
 
-The policy as it stood before Phase 3 certified the 24 and before the finish line, kept as written below. Its lab (APPROVED FOR CHARACTERIZATION) was never run: the project read 1.1.2's behavior from the source at the historical tag ([`CHARACTERIZATION-PLAN.md`](CHARACTERIZATION-PLAN.md) is the plan, kept as a record).
+The policy as it stood before Phase 3 certified the 24 and before the finish line, kept as written below. Its lab (APPROVED FOR CHARACTERIZATION) was never run: the project read 1.1.2's behavior from the source at the historical tag (`CHARACTERIZATION-PLAN.md` is the plan, kept as a record).
 
 How to write or port a module to the rules every page follows now (hooks, presentation, the Content Security Policy, the entry guard, POST and CSRF, secrets, SQL, versions and upgrades) is in [`MODULE-AUTHOR-GUIDE.md`](MODULE-AUTHOR-GUIDE.md). This policy decides which modules ship.
 

@@ -112,7 +112,7 @@ Each remaining site is listed below. A writer never instantiates an object by it
 - `lib/http.php::postparse()` still serializes array fields while building escaped SQL. It must not be treated as the approved boundary for an unreviewed editor.
 - Disabled payments remain disabled. This audit does not authorize payment restoration, external recovery, public serving of internals, or deployment.
 
-Workflow results and the merge decision are recorded in [the continuation checkpoint](MODERN-CORE-CHECKPOINT-20260913-PHASE3-CLOSURE.md).
+Workflow results and the merge decision are recorded in the continuation checkpoint.
 
 ## Dark Horse JSON envelope continuation
 
@@ -146,7 +146,7 @@ Fairy accumulated extra HP now uses a bounded nonnegative integer (0..4294967295
 
 ## Specialty onboarding continuation
 
-No serialization sites changed: **87 sites / 42 files / 31 writers/checks / 55 ScalarState reads / one centralized unserialize**. Onboarding preferences are scalar database values, validated by a business check without changing ScalarState. No combat or companion schema has been added. Both remain BLOCKED; [SPECIALTY-AUTHORITY.md](SPECIALTY-AUTHORITY.md) records the actual consumers and persistence boundaries to close next.
+No serialization sites changed: **87 sites / 42 files / 31 writers/checks / 55 ScalarState reads / one centralized unserialize**. Onboarding preferences are scalar database values, validated by a business check without changing ScalarState. No combat or companion schema has been added. Both remain BLOCKED; `SPECIALTY-AUTHORITY.md` records the actual consumers and persistence boundaries to close next.
 
 
 ## Dark Arts companion business-state implementation, 2026-09-14 continuation
@@ -176,7 +176,7 @@ Accepted Forest component at 353ba60ee0fad71fdc46669009c8a349dc4f0ecc: both supp
 
 No serialization writer, reader or validator changed. Inventory remains **89 sites / 44 files / 32 writers-checks / 56 ScalarState::read calls / one centralized unserialize**. ScalarState, SkeletonCompanionState and SpecialtyCombatState are unchanged.
 
-Actual HTTP consumption covers specialty gameplay, regeneration/aura expiration, two-live-target Earth Fist and stale selected-target rejection. This is not a buff business schema. Malformed specialty modifier structures, broader combat families, dead-target progression and general recovery remain BLOCKED. The narrow validator still rejects dead enemies anywhere in the envelope and preserves malformed state for explicit repair. [Evidence and limits](SPECIALTY-COMBAT-ACCOUNTING.md).
+Actual HTTP consumption covers specialty gameplay, regeneration/aura expiration, two-live-target Earth Fist and stale selected-target rejection. This is not a buff business schema. Malformed specialty modifier structures, broader combat families, dead-target progression and general recovery remain BLOCKED. The narrow validator still rejects dead enemies anywhere in the envelope and preserves malformed state for explicit repair. Evidence and limits.
 
 
 ## 2026-09-15: adverse specialty accounting and buff business schema
@@ -197,7 +197,7 @@ defeat settlement, shield simultaneous-lethal victory and mushroom recovery,
 failed Lifetap, all persistent five-round specialty effects, terminal activation
 phase boundaries, and malformed-buff rejection before specialty/ordinary rounds.
 Historical costs, formulas, messages and death/victory behavior are unchanged.
-See [adverse accounting and limits](SPECIALTY-ADVERSE-ACCOUNTING-20260915.md).
+See adverse accounting and limits.
 
 All three specialties remain BLOCKED: **21 PASS / 0 limitation / 3 BLOCKED**.
 Dragon/prologue GET authority, dead-target progression, full multi-target terminal
@@ -233,12 +233,12 @@ At recovered SHA `4bd0569e43567f29908434826c9d5dc23ad47460`, canonical Transmuta
 
 ## 2026-09-27: recovery verified from published history
 
-See [the recovery record](PHASE3-RECOVERY-20260927.md). Exact SHA `72ab600fdc8c959ec3240bdc5abaa72f39bd178e` is ACCEPTED by Modern core 36273713605 and Baseline integrity 36273713736. Both supported targets passed 88 PHPUnit tests / 2,462 assertions, 52 Python/tooling and HTTP tests, 321 PHP lint files, both PHPStan and all Composer gates, with no runtime-matrix failures or skips. The baseline-only job separately skips the database-dependent HTTP class. The Transmutation and authversion regressions remain accepted; Dwarf documentation agrees with JSON. All six recovered commits are retained. New specialty test candidate acceptance is recorded separately; no parent result is substituted for it.
+See the recovery record. Exact SHA `72ab600fdc8c959ec3240bdc5abaa72f39bd178e` is ACCEPTED by Modern core 36273713605 and Baseline integrity 36273713736. Both supported targets passed 88 PHPUnit tests / 2,462 assertions, 52 Python/tooling and HTTP tests, 321 PHP lint files, both PHPStan and all Composer gates, with no runtime-matrix failures or skips. The baseline-only job separately skips the database-dependent HTTP class. The Transmutation and authversion regressions remain accepted; Dwarf documentation agrees with JSON. All six recovered commits are retained. New specialty test candidate acceptance is recorded separately; no parent result is substituted for it.
 
 
 ### Accepted specialty continuation and independent decision
 
-Exact candidate `2bfe8fc3c7cee4a8a8ac0c3647571a318d243634` passes Modern core **36285456622** and Baseline integrity **36285456697**. Both supported targets: 88 PHPUnit tests / 2,462 assertions, **55** Python/tooling and HTTP tests, 321 lint files, zero runtime-matrix failures/skips, all Composer and both PHPStan gates. All three new regression matrices pass. **Thieving Skills is PASS; totals are 22 PASS / 0 limitation / 2 BLOCKED, with 24 lifecycle PASS.** Dark Arts retains companion combat/fallback transition gaps; Mystical Powers retains area-effect progression and aura/companion gaps. Full independent reasoning and exact boundaries are in [the recovery record](PHASE3-RECOVERY-20260927.md). Application source, workflows and serialized readers/writers are unchanged. The 24/24 gate remains open; general combat development has not begun. Phase 3 incomplete, merge NO, hosting NO, PR #1 draft. The final documentation commit requires its own terminal exact-head acceptance recorded in PR #1.
+Exact candidate `2bfe8fc3c7cee4a8a8ac0c3647571a318d243634` passes Modern core **36285456622** and Baseline integrity **36285456697**. Both supported targets: 88 PHPUnit tests / 2,462 assertions, **55** Python/tooling and HTTP tests, 321 lint files, zero runtime-matrix failures/skips, all Composer and both PHPStan gates. All three new regression matrices pass. **Thieving Skills is PASS; totals are 22 PASS / 0 limitation / 2 BLOCKED, with 24 lifecycle PASS.** Dark Arts retains companion combat/fallback transition gaps; Mystical Powers retains area-effect progression and aura/companion gaps. Full independent reasoning and exact boundaries are in the recovery record. Application source, workflows and serialized readers/writers are unchanged. The 24/24 gate remains open; general combat development has not begun. Phase 3 incomplete, merge NO, hosting NO, PR #1 draft. The final documentation commit requires its own terminal exact-head acceptance recorded in PR #1.
 
 ## 2026-09-27: Ordinary Forest consumer schemas
 
@@ -260,7 +260,7 @@ implicit combat clearing or object restoration. Canonical action contexts ignore
 record-field ordering but retain meaningful enemy/buff/companion collection order.
 Ordinary GET never calls the mutation engine. Local evidence PASS; exact-head CI
 acceptance PENDING, recorded in PR #1. Broader general combat and serialized-state
-closure remain BLOCKED. See [the exact tests and limits](ORDINARY-FOREST-COMBAT-20260927.md).
+closure remain BLOCKED. See the exact tests and limits.
 
 ## Training/master state candidate, 2026-09-27
 
@@ -278,14 +278,14 @@ Malformed combat/buff/companion state is preserved for operator repair, without
 advancement, automatic defeat or clearing. Context canonicalizes record fields
 while preserving effect/companion order. Local HTTP matrices cover corrupt roots,
 objects, serialization, identities, levels, HP/stats, targets, effects, repair,
-stale state, settlement and rollback. See [training evidence](TRAINING-MASTER-AUTHORITY-20260927.md).
+stale state, settlement and rollback. See training evidence.
 Training acceptance remains BLOCKED pending exact candidate CI; broader serialized
 state closure is not claimed.
 
 
 ## PvP consumer schema candidate, 2026-09-27
 
-`PvpState` now allowlists the single-opponent root/options/enemy vocabulary, binds actor/victim/reservation/generation and immutable snapshots, bounds live HP to the recorded maximum, rejects terminal/wrong-family/duplicate/current-target corruption, and checks room-tier metadata. PvP also consumes the existing strict buff/companion validators and validates the historical bodyguard buff. `ScalarState::read()` is unchanged. Invalid/old state is preserved and rejected, requiring explicit repair rather than automatic reset. See [exact scope and HTTP evidence](PVP-COMBAT-AUTHORITY-20260927.md). Supported-matrix acceptance remains pending; unrelated serialized producers are not promoted.
+`PvpState` now allowlists the single-opponent root/options/enemy vocabulary, binds actor/victim/reservation/generation and immutable snapshots, bounds live HP to the recorded maximum, rejects terminal/wrong-family/duplicate/current-target corruption, and checks room-tier metadata. PvP also consumes the existing strict buff/companion validators and validates the historical bodyguard buff. `ScalarState::read()` is unchanged. Invalid/old state is preserved and rejected, requiring explicit repair rather than automatic reset. See exact scope and HTTP evidence. Supported-matrix acceptance remains pending; unrelated serialized producers are not promoted.
 
 ## Graveyard torment consumer candidate, 2026-09-27
 
@@ -296,7 +296,7 @@ reward semantics and terminal continuation. Raw companion/buff roots and existin
 business validators are checked before transition. Soulpoints/favor/gravefights
 retain unsigned database bounds. Corruption is preserved for explicit repair,
 never silently cleared or rewarded. `ScalarState::read()` is unchanged.
-[Full boundary and deterministic proof](GRAVEYARD-COMBAT-AUTHORITY-20260927.md).
+Full boundary and deterministic proof.
 Acceptance awaits exact supported-matrix CI; broader serialized consumers remain
 BLOCKED.
 
@@ -308,7 +308,7 @@ TEXT capacity and the unchanged ScalarState ceiling. Removed-module identifiers
 remain displayable/countable without implicit buyability. Malformed roots,
 entries and over-allocation preserve state for explicit administrator repair.
 The existing `ff` vocabulary and downstream count are retained. See
-[the narrow trust contract and proofs](DRAGON-POINT-AUTHORITY-20261003.md).
+the narrow trust contract and proofs.
 Exact supported CI remains the acceptance gate; broader state closure is not claimed.
 
 ## Normal daily-reset consumer candidate, 2026-10-03
@@ -319,7 +319,7 @@ companions through existing skeleton/Forest schemas. Owned mount rows and raw
 mount effects are refreshed and validated before use. Malformed state fails closed
 without repair/normalization; GET retains stored buff bytes. Equivalent record
 field order is canonicalized for the one-use context. The low-level `ScalarState`
-reader remains unchanged. [Scope and evidence](NEWDAY-DAILY-RESET-AUTHORITY-20261003.md).
+reader remains unchanged. Scope and evidence.
 Broader serialized consumers and explicit early resurrection remain BLOCKED.
 
 ## Mail translation business schema candidate, 2026-10-04
@@ -342,7 +342,7 @@ Five direct active mail display/reply reads were replaced/removed; two reads and
 one serialization check live in MailContent. This is a current recount, not a
 rewrite of earlier dated totals. No parser limits or historical sources changed.
 
-[Mail contract, caller inventory and tests](MAIL-AUTHORITY-20261004.md).
+Mail contract, caller inventory and tests.
 The helper/player scope awaits exact CI; caller-specific clan, bank, admin,
 haunt and legacy trust work remains open. Accepted predecessor Ramius and broader
 New Day are PASS at Modern 37210214161 / Baseline 37210214168 SUCCESS.
@@ -373,7 +373,7 @@ purchase was logged). It now reads it once in `resurrection_stables_buff()`
 (`lib/stables_authority.php`), which requires an array and fails before any change.
 Candidate inventory: **108 / 50 / 40 / 67 / 1**. ScalarState limits are unchanged;
 the mount buff business schema beyond "is an array" stays on the roadmap. See
-[stables authority](STABLES-AUTHORITY-20261016.md).
+stables authority.
 
 ## Stables acceptance and haunting candidate, 2026-10-16
 
@@ -382,7 +382,7 @@ Stables `8257aed` is accepted (Modern core 38831947335, Baseline integrity
 The haunting candidate adds no `serialize()`, `ScalarState::read()` or `unserialize()`
 call: recounted with the same token method (which again reproduces 112 / 53 / 42 /
 69 / 1 at `4478c06`), it stays **108 / 50 / 40 / 67 / 1**. See
-[haunting authority](HAUNT-AUTHORITY-20261016.md).
+haunting authority.
 
 ## User editor candidate, 2026-10-16
 
@@ -398,7 +398,7 @@ editor's session instead and refuses a posted `oldvalues`. Its intent context is
 SHA-256 of a JSON encoding, not a PHP serialization. Candidate inventory: **107 sites /
 49 files / 39 serialize writers-checks / 67 ScalarState reads / one centralized
 unserialize**. ScalarState limits are unchanged. See
-[user editor authority](USER-EDITOR-AUTHORITY-20261016.md).
+user editor authority.
 
 ## Content editors part 3 candidate, 2026-10-17
 
@@ -423,7 +423,7 @@ The mount and companion editors (`mounts.php`, `companions.php`, new
 
 Candidate inventory: **107 sites / 50 files / 40 serialize writers-checks / 66
 ScalarState reads / one centralized unserialize**. ScalarState limits are unchanged. See
-[content editors part 3](CONTENT-EDITORS-PART3-AUTHORITY-20261017.md).
+content editors part 3.
 
 ## Business-schema inventory, 2026-10-17
 
@@ -435,7 +435,7 @@ tasks added no call).
 
 Each site below has a category from the `ROADMAP.md` list (or "other") and its status after
 the serialized business schemas part 1 candidate, against the definition of done in
-[serialized schemas part 1](SERIALIZED-SCHEMAS-PART1-20261017.md). "This commit" marks a
+serialized schemas part 1. "This commit" marks a
 closure in that candidate. Line numbers are those at `05485ec`. Statuses other than the
 navigation, preference and editor old value closures come from reading the code at
 `05485ec`; that document marks which findings were verified by a probe.

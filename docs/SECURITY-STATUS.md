@@ -4,9 +4,10 @@
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
 public. **No independent security review** has been done.
 
-`project.json` sets `public_game_hosting_approved` to `true` from `1.1.0` (Jim's decision of 2026-12-05, maintenance
-task 23), and `commercial_use_approved` stays `false`: the license is noncommercial. Resurrection is a showcase project,
-released at `1.0.0`, reopened for `1.1.0` (Jim, 2026-11-30) and released at `1.1.0` on 2026-12-05. What stands between
+`project.json` sets `public_game_hosting_approved` to `true` from Resurrection's `1.1.0` (its maintainer's decision of
+2026-12-05), and `commercial_use_approved` stays `false`: the license is noncommercial. Resurrection Enhanced keeps that
+status from its first release, `1.5.0` (2026-12-08); a change here that touches a security control updates its row
+below, as the rule says. What stands between
 a server and a public game is in two lists (Jim's decision J1 of 2026-11-30): the project's gates, below, and the host
 checklist that each host completes on their own server (`HOST-GUIDE.md`, section 14).
 
@@ -45,18 +46,20 @@ trigger that names a turned-off event is refused); the banner, the gates and the
 23 (2026-12-05, `MAINT23-1.1.0-VERSION-20261205.md`: the lift of the public hosting restriction, on Jim's decision of
 2026-12-05), with no control changed; the lift's gate item was updated at maintenance task 23b (2026-12-05,
 `MAINT23B-20261205.md`: the status without Markdown in the two plain-text places), with no control changed.
+Rows updated by this version (maintenance task 25 on) say so in the row. The task records named above, up to maintenance
+task 24, are Resurrection's (`docs/README.md`, "The original project's records").
 Status words:
 
-- **IN PLACE**: the control is in the code and CI tests it.
+- **IN PLACE**: the control is in the code and the tests test it.
 - **LIMITED**: a control is in the code, with a known gap (the last column).
-- **IN PROGRESS**: part of the control is in the code and CI tests that part; the rest is still to be built (the last
+- **IN PROGRESS**: part of the control is in the code and the tests test that part; the rest is still to be built (the last
   column).
 - **DISABLED**: the 1.1.2 surface is removed or refused before it runs. Never re-enabled.
 - **OPEN**: no control yet.
 
-Evidence names a test as `file::test`. PHP tests are in `tests/unit/`, Python tests in `tests/tooling/`; CI runs both on
-every matrix leg: PHP 8.4 with MariaDB 11.4, PHP 8.5 with MySQL 8.4 and, since maintenance task 10, PHP 8.4 with
-MariaDB 10.11.
+Evidence names a test as `file::test`. PHP tests are in `tests/unit/`, Python tests in `tests/tooling/`; Resurrection's CI ran both
+on every matrix leg (PHP 8.4 with MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11), and this
+version runs both locally before each merge (`SUPPORTED-PLATFORMS.md`, "What is tested").
 
 | Area | Status | Control | Evidence | Left over |
 |---|---|---|---|---|
@@ -211,7 +214,7 @@ Known security defects are not desired gameplay. Historical originals remain in 
 
 Before public hosting: finish remaining SQL/output/authorization/CSRF routes, replace or constrain module/buff/combat eval paths, certify active bundled hooks and scheduler recovery, implement modern recovery/email delivery, and verify private configuration/internal-file denial, TLS/headers, abuse controls, deployment isolation and restore procedures. These are remaining gates even though the base installation/authentication milestone now passes. Independent security review remains required for public readiness.
 
-PR #1 remained open and draft at that time (it merged on 2026-10-23). Public-hosting verdict: **NO**. See [phase-2 checkpoint](MODERN-CORE-CHECKPOINT-20260913-PHASE2.md) and [validation](ENGINEERING-VALIDATION.md); the [previous checkpoint](MODERN-CORE-CHECKPOINT-20260913.md) is retained unchanged.
+PR #1 remained open and draft at that time (it merged on 2026-10-23). Public-hosting verdict: **NO**. See phase-2 checkpoint and validation; the previous checkpoint is retained unchanged.
 
 ## 2026-10-24: disabled endpoints removed
 

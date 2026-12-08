@@ -1,10 +1,9 @@
 # Changelog
 
-Every release and test build of Legend of the Green Dragon - Resurrection, newest first. A test build
-(`MAJOR.MINOR.PATCH-rc.N`) is a candidate to try on a test server, not a release. The date is the tag's, in UTC. Each
-entry links its release notes, which say in full what changed, how to upgrade and the known issues; every change from
-1.1.2 is in [docs/CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md), and how versions work is in
-[docs/VERSIONING.md](VERSIONING.md).
+Every release of Resurrection Enhanced, newest first, then Resurrection's releases it starts from. The date is the
+tag's, in UTC. Each of this version's entries links its release notes, which say in full what changed, how to upgrade
+and the known issues; every change from 1.1.2 is in [docs/CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md), and how
+versions work is in [docs/VERSIONING.md](VERSIONING.md).
 
 ## 1.5.0 (2026-12-08)
 
@@ -20,70 +19,68 @@ it was tagged `v1.5.0` the same day on `main`'s merge of `dev` (pull request #4)
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
 public. **No independent security review** has been done.
 
-## 1.1.0 (2026-12-05)
+## Resurrection's releases
+
+The releases of Resurrection, by Phoenix 2:33 LLC, up to `1.1.0`, where this version starts. A test build
+(`MAJOR.MINOR.PATCH-rc.N`) was a candidate to try on a test server, not a release. Their release notes are on
+Resurrection's releases page (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases).
+
+### 1.1.0 (2026-12-05)
 
 The release after `1.0.0`, after three test builds; there is no `1.0.1`. It holds the fixes made since `1.0.0`, the
 limits on sign-ups, comments and player mail, SMTP mail with a sender name, the update notice for staff, the rebuilt
 staff area, and every action that cannot be undone asking first on a page from the server, with no new gameplay or art.
 Its version was set on 2026-12-05, and it was cut the same day at maintenance task 23b's commit, a full release marked
-Latest. Notes: [RELEASE-NOTES-1.1.0.md](RELEASE-NOTES-1.1.0.md). Its public hosting status:
+Latest. Its public hosting status:
 
 **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
 public. **No independent security review** has been done.
 
-## 1.1.0-rc.3 (2026-12-05)
+### 1.1.0-rc.3 (2026-12-05)
 
 The third test build of `1.1.0`: the sender's name in mail; every action that cannot be undone, a staff member's or a
 player's, asks first on a page from the server; the account editor in plain words; the About and License pages and the
 documents; the "Debug output" staff flag no longer stops pages, and its lines show their colors, not their codes; a
 developer's event triggers start their events again, each row beside its button. Its version was set on 2026-12-04,
-and it was cut at maintenance task 22f's commit. Notes:
-[RELEASE-NOTES-1.1.0-rc.3.md](RELEASE-NOTES-1.1.0-rc.3.md).
+and it was cut at maintenance task 22f's commit.
 
-## 1.1.0-rc.2 (2026-12-04)
+### 1.1.0-rc.2 (2026-12-04)
 
 The second test build of `1.1.0`: the rebuilt staff area (Game Settings, the staff shell and Staff home, then the
-Players, World, and Game and Records pages), MariaDB 10.11 tested in CI, and the host checklist. Notes:
-[RELEASE-NOTES-1.1.0-rc.2.md](RELEASE-NOTES-1.1.0-rc.2.md).
+Players, World, and Game and Records pages), MariaDB 10.11 tested in CI, and the host checklist.
 
-## 1.1.0-rc.1 (2026-12-02)
+### 1.1.0-rc.1 (2026-12-02)
 
 The first test build of `1.1.0`: the limits on sign-ups, comments and player mail; SMTP mail; the update check; no
-session file for a visitor who keeps no cookies; data and text fixes. Notes:
-[RELEASE-NOTES-1.1.0-rc.1.md](RELEASE-NOTES-1.1.0-rc.1.md).
+session file for a visitor who keeps no cookies; data and text fixes.
 
-## 1.0.0 (2026-11-21)
+### 1.0.0 (2026-11-21)
 
 The first release, after five test builds: Legend of the Green Dragon 1.1.2 on PHP 8.4 and 8.5 and today's databases,
 its security rebuilt, one new interface with original art, install from a shell or the browser, and account mail.
-Notes: [RELEASE-NOTES-1.0.0.md](RELEASE-NOTES-1.0.0.md).
 
-## 1.0.0-rc.5 (2026-11-19)
+### 1.0.0-rc.5 (2026-11-19)
 
 What the rc.4 server test found, R12 and R13 (dead ends at the training yard and after a special ability), and a
-refused request answering with a way out on every page, the bundled modules' included. Notes:
-[RELEASE-NOTES-1.0.0-rc.5.md](RELEASE-NOTES-1.0.0-rc.5.md).
+refused request answering with a way out on every page, the bundled modules' included.
 
-## 1.0.0-rc.4 (2026-11-17)
+### 1.0.0-rc.4 (2026-11-17)
 
-What the rc.3 server test found, R11: the forest after the new day's Continue. Notes:
-[RELEASE-NOTES-1.0.0-rc.4.md](RELEASE-NOTES-1.0.0-rc.4.md).
+What the rc.3 server test found, R11: the forest after the new day's Continue.
 
-## 1.0.0-rc.3 (2026-11-17)
+### 1.0.0-rc.3 (2026-11-17)
 
 What the rc.2 server test found, R10: a refused action left a player with no way out; every refused action now answers
-in the game's frame. Notes: [RELEASE-NOTES-1.0.0-rc.3.md](RELEASE-NOTES-1.0.0-rc.3.md).
+in the game's frame.
 
-## 1.0.0-rc.2 (2026-11-16)
+### 1.0.0-rc.2 (2026-11-16)
 
 What the rc.1 server test found, R1 to R9 (the package, links to files not on a server, the icon, a class loader, the
 level-up hint, letters lost in 1.1.2's text), and four known issues fixed: sign-in throttling, settings that did
-nothing, versioned asset addresses and phone tap targets. Notes:
-[RELEASE-NOTES-1.0.0-rc.2.md](RELEASE-NOTES-1.0.0-rc.2.md).
+nothing, versioned asset addresses and phone tap targets.
 
-## 1.0.0-rc.1 (2026-11-13)
+### 1.0.0-rc.1 (2026-11-13)
 
 The first test build: 1.1.2's game on today's PHP and databases with its security rebuilt, the new interface and art,
-web setup, the host guide, password recovery and email verification. Notes:
-[RELEASE-NOTES-1.0.0-rc.1.md](RELEASE-NOTES-1.0.0-rc.1.md).
+web setup, the host guide, password recovery and email verification.

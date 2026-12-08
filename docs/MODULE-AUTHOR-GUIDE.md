@@ -14,10 +14,9 @@ Words in `code font` are functions, hooks, classes, constants, settings or files
 `resurrection_bundled_modules()` (`resurrection_module_bundled()`), or it is on the compatible module list
 (`resurrection_compatible_modules()`) and every one of its PHP files is exactly as listed for a tested version
 (`resurrection_module_compatible()`, maintenance task 26 of this modified version); any other installed module may only
-be deactivated. A module you write runs on a Resurrection server only after it is admitted into a release (section 9).
-Resurrection was finished at 1.0.0, and `1.1.0` adds only the tasks Jim Lunsford names, so it admits no new module
-(`docs/MODULE-POLICY.md`). In this modified version a module converted and tested in Dragonsys/lotgd-modules is added
-to the compatible list by `scripts/build-compatible-modules.py`; a changed file, even at the same version number, is
+be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9), or added to
+the compatible list. The 24 bundled modules are final (`docs/MODULE-POLICY.md`). A module converted and tested in
+Dragonsys/lotgd-modules is added to the compatible list by `scripts/build-compatible-modules.py`; a changed file, even at the same version number, is
 refused until the list is made again from the tested code.
 
 Module code is trusted PHP. It runs with the game's full rights over the database and the server, so these rules are
@@ -594,7 +593,7 @@ and stores the new version. So:
   behavior, security, gameplay behavior and fit with the release goals are reviewed, with every support file and asset.
   A module is admitted as a specific version, "APPROVED FOR RESURRECTION". Archive-only modules and the Cities module
   are not admitted.
-- **Certification.** It is certified as the 24 were (`docs/BUNDLED-MODULE-CERTIFICATION.md`): install, activate,
+- **Certification.** It is certified as the 24 were: install, activate,
   deactivate, reactivate, reinstall, its settings and preferences, its hooks, events and gameplay, and all modules
   active together, with tests in `tests/unit/ModuleCertificationTest.php`.
 - **Registration.** It is added to `resurrection_bundled_modules()` and `resurrection_bundled_module_versions()`, and

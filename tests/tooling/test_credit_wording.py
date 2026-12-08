@@ -15,8 +15,8 @@ checks keep them so:
 - NOTICE quotes section 4(d), the start of section 4(c) (the noncommercial clause) and LICENSE.txt's public hosting
   sentence word for word, and describes the template check as the software's behavior, not a license term.
 
-Dated pages (`*-YYYYMMDD*.md`) are evidence records and are not checked: they quote earlier wording as it was, and the
-legal review packet (`docs/LEGAL-REVIEW-PACKET-20261107.md`, not sent) is one of them. `CHANGES-FROM-1.1.2.md` and
+Dated pages (`*-YYYYMMDD*.md`) are evidence records and are not checked: they quote earlier wording as it was (the
+legal review packet, not sent, was one of them until maintenance task 39 removed Resurrection's records). `CHANGES-FROM-1.1.2.md` and
 `ROADMAP.md` are records too; they are checked for wording that adds a term but may name the credit without 4(d).
 """
 from pathlib import Path
@@ -38,7 +38,7 @@ TOPIC = re.compile(r'credit|attribution|licen[cs]e|copyright|Phoenix 2:33|NOTICE
 # Records: may name the credit without restating 4(d).
 RECORDS = {'docs/CHANGES-FROM-1.1.2.md', 'docs/ROADMAP.md'}
 # Must state the credit in 4(d)'s terms.
-NAMES_4D = ['NOTICE', 'README.md', 'docs/HOST-GUIDE.md', 'docs/RELEASE-NOTES-1.0.0-rc.1.md']
+NAMES_4D = ['NOTICE', 'README.md', 'docs/HOST-GUIDE.md', 'docs/RELEASE-NOTES-1.5.0.md']
 
 SECTION_4C_START = ('You may not exercise any of the rights granted to You in Section 3 above in any manner that is '
                     'primarily intended for or directed toward commercial advantage or private monetary compensation.')
@@ -89,7 +89,7 @@ class CreditWordingTest(unittest.TestCase):
         for name in NAMES_4D + ['docs/CONTRIBUTING.md', 'docs/LICENSING-AND-PROVENANCE.md',
                                 'docs/SECURITY-STATUS.md', 'docs/MODULE-AUTHOR-GUIDE.md', 'assets/LICENSE']:
             self.assertIn(name, documents)
-        self.assertNotIn('docs/LEGAL-REVIEW-PACKET-20261107.md', documents)
+        self.assertFalse([name for name in documents if re.search(r'-\d{8}', name)])
 
     def test_no_shipped_document_adds_a_term(self):
         found = []

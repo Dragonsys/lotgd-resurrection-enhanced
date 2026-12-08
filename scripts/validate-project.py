@@ -75,7 +75,7 @@ def validate():
     require(base['tree'] == '4013a0ccc5227e87cd7a22de00b7c322d7aa237c' and base['files'] == 417, 'Baseline metadata mismatch')
     require(base['tag'] == meta['baseline_tag'] == 'historical-source-1.1.2', 'Baseline tag mismatch')
     required = ['README.md','docs/PROVENANCE.md','docs/SECURITY.md','docs/CONTRIBUTING.md','LICENSE.txt']
-    required += ['docs/'+n+'.md' for n in ['VERSIONING','LICENSING-AND-PROVENANCE','MODULE-POLICY','SECURITY-STATUS','COMPATIBILITY-STATUS','MODERNIZATION-PRINCIPLES','CHARACTERIZATION-PLAN','DESCENDANT-RESEARCH']]
+    required += ['docs/'+n+'.md' for n in ['VERSIONING','LICENSING-AND-PROVENANCE','MODULE-POLICY','SECURITY-STATUS']]
     for name in required:
         require((ROOT/name).is_file(), 'Required document missing: '+name)
     tracked = subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).split(b'\0')

@@ -110,11 +110,11 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0010-mail-from-name.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0011-own-source-url.php`; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the earlier releases from their tags, upgrades each to the commit under
-test and compares the result with a fresh install, table by table and row by row; CI runs it on every push. How
+test and compares the result with a fresh install, table by table and row by row; it runs before every merge. How
 versions and upgrades work: [VERSIONING.md](VERSIONING.md).
 
 ## Install and setup
@@ -172,12 +172,16 @@ Each control's current state is a row in [SECURITY-STATUS.md](SECURITY-STATUS.md
   (`tests/tooling/mail_capture.py`), and static tests over the code and the documents. `scripts/tooling-shards.py`
   splits them into five shards by measured time (`tests/tooling/shard-durations.json`), and
   `tests/tooling/test_tooling_shards.py` checks that each test runs exactly once.
-- **`tests/browser/`**: checks in a real browser, run locally because CI has none: `tests/browser/tap_targets.py`
+- **`tests/browser/`**: checks in a real browser, run locally: `tests/browser/tap_targets.py`
   (every link and button at least 44 by 44 pixels on a phone) and `tests/browser/staff_shell.py`.
 - **`tests/support/`**: PHP helpers the tests run, such as `tests/support/database_snapshot.php`, which the release
   upgrade check uses to compare databases.
 
-## CI, the release cut and the scripts
+## CI, the release and the scripts
+
+The workflows in `.github/workflows/` are Resurrection's CI and release cut, kept as they were; this repository does
+not run them. Each change here is checked by running the same suite locally before it is merged (`CONTRIBUTING.md`,
+"Run the checks"), and a release is tagged and published by hand (`VERSIONING.md`). What the workflows do:
 
 - `.github/workflows/modern-core.yml` runs `.github/workflows/modern-core-leg.yml` on three legs, PHP 8.4 with
   MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11: per leg one `checks` job (Composer's validate,
@@ -186,8 +190,7 @@ Each control's current state is a row in [SECURITY-STATUS.md](SECURITY-STATUS.md
 - `.github/workflows/baseline-integrity.yml` checks the historical tag and the 417 files of the 1.1.2 source
   (`scripts/verify-historical-baseline.py`), the project's metadata (`scripts/validate-project.py`), and runs the Python
   tests on the runner's PHP with no database.
-- `.github/workflows/release-cut.yml`, run by hand on the maintainer's word, makes the annotated tag with the message
-  from [RC-CUT-CHECKLIST.md](RC-CUT-CHECKLIST.md), section 3, builds the package twice
-  (`scripts/build-release-package.py`) and publishes the GitHub release. It never moves or recreates a tag.
+- `.github/workflows/release-cut.yml` made Resurrection's annotated tags, built the package twice
+  (`scripts/build-release-package.py`) and published the GitHub release. It never moves or recreates a tag.
 - Other scripts: `scripts/local-play.py` (the game on your own computer with Docker, `local/compose.yaml`),
   `scripts/lint-php.py`, `scripts/asset-versions.py` and `scripts/art/`.

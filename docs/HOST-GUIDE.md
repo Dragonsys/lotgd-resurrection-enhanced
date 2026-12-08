@@ -21,8 +21,8 @@ administrator resets passwords in Accounts (in the staff navigation, under Playe
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
 public. **No independent security review** has been done.
 
-**Opening your game to the public is yours to decide.** Resurrection is a showcase project, released at `1.0.0` and
-at `1.1.0`, the latest release (2026-12-05). Two lists say what stands between a server and a public game: the
+**Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
+whose last release is `1.1.0` (2026-12-05); its own latest release is `1.5.0` (2026-12-08). Two lists say what stands between a server and a public game: the
 project's gates, which its code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`,
 "Public hosting: the project's gates"), and the host checklist, which you complete on your own server
 ([section 14](#14-the-host-checklist)). What the game keeps about its players is in
@@ -343,8 +343,7 @@ World (the content editors, Nasty words and the modules' editors), Game (Setting
 mail, Untranslated texts) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
 whose flags allow it; and last Back to the game. An account's flags are on its Staff flags tab in Accounts, each
 named by what it opens (since 1.1.0: the Settings flag is 1.1.2's Edit Game Configurations, the Accounts flag its Edit
-Users, the Moderation flag its Moderate Comments; the full list, with the flags that open nothing and are not offered,
-is in `docs/MAINT15-20261203.md`). Settings is under Game. Its settings are in ten groups, listed at the
+Users, the Moderation flag its Moderate Comments). Settings is under Game. Its settings are in ten groups, listed at the
 top of the page; each setting shows what it does, its default and its key, and the find box narrows the page to the
 settings whose name, help or key match. Above the groups, the setup checklist says, line by line, whether the
 game address, the sender address, daily maintenance, the Content Security Policy, the source code address, account
@@ -1130,15 +1129,8 @@ the game log in Records.
 ## Where these facts come from
 
 This guide follows the code of the version it ships with: a task that changes what it describes updates it in the
-same commit. The evidence for each part: `docs/PHASE6-RC-READINESS-20261106.md`
-(sections 1.3 to 1.7, 4.3 and 11), `docs/PHASE6-TASK3-HARDENING-20261106.md` (headers, `csp_mode`, the internal-file
-guard, the configuration page, `LOGD_DBCONNECT`, `vendor/`), `docs/PHASE6-TASK4-WEB-OPS-DESIGN-20261106.md` (section 7
-and its decisions), `docs/PHASE6-TASK5A-SERVICES-WEBCRON-20261106.md` (maintenance, web maintenance),
-`docs/PHASE6-TASK5B-SETUP-PAGE-20261106.md` (`setup.php`) and `docs/PHASE6-TASK6-HOST-GUIDE-20261107.md` (this guide,
-the sample rules and their checks). Section 11's account mail follows `docs/PHASE6-TASK12-ACCOUNT-MAIL-DESIGN-20261112.md`
-(section 11) and the tasks that built it: `docs/PHASE6-TASK13A-20261112.md`, `docs/PHASE6-TASK13B-20261112.md` and
-`docs/PHASE6-TASK13C-20261113.md`. The later changes are in the Phase 6 task records that made them, from task 16 on,
-and in the maintenance task records after `1.0.0` (`docs/README.md` lists every record). Sections 14 to 16 follow
-the public hosting gap list (`docs/PUBLIC-HOSTING-GAP-LIST-20261130.md`, rows D1 to D10 and O1 to O13) and
-`docs/MAINT18-20261204.md`, which checked each fact against the code. Local play and development are in
+same commit, and each change is in the changelog (`docs/CHANGELOG.md`) and in `docs/CHANGES-FROM-1.1.2.md`. The
+records each part was first written from, the evidence docs of Resurrection's tasks, are in Resurrection's repository at
+the tag `v1.1.0` (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/tree/v1.1.0/docs); this
+version's own tasks are recorded in `docs/README.md`. Local play and development are in
 `docs/MODERN-INSTALLATION.md`.

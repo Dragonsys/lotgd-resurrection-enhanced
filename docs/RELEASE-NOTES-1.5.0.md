@@ -3,7 +3,7 @@
 2026-12-08, its version commit (maintenance task 32). The tag is `v1.5.0`, on `main`'s merge of `dev`. The first
 release of Resurrection Enhanced, this repository's modified version of Resurrection (`README.md`), after Resurrection
 `1.1.0`. Its numbers are its own from `1.5.0`, following Semantic Versioning 2.0.0 (`docs/VERSIONING.md`, "This
-modified version's numbers and branches"). Read with the 1.1.0 notes, `docs/RELEASE-NOTES-1.1.0.md`: everything there
+modified version's numbers and branches"). Read with Resurrection's 1.1.0 notes (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/v1.1.0/docs/RELEASE-NOTES-1.1.0.md): everything there
 still holds unless this page says otherwise. Its public hosting status is under "Status", below.
 
 ## What changed since 1.1.0
@@ -56,13 +56,13 @@ version.
 
 - **From `1.1.0`:** no step runs; the files change. Copy the whole `upload/` folder over the game, keeping your
   `dbconnect.php`. If the old files still show, restart PHP so it stops serving cached copies.
-- **From an earlier version:** the steps of the 1.1.0 notes run first; `docs/RELEASE-NOTES-1.1.0.md`, "Upgrading".
+- **From an earlier version:** the steps of Resurrection's 1.1.0 notes run first (their "Upgrading" section).
 - **A fresh install** makes the same rows itself; nothing needs to run.
 - **Point the source address at your own source** if you change the game (Settings, Server and mail).
 
 ## Known issues
 
-The 1.1.0 notes' known issues still hold (`docs/RELEASE-NOTES-1.1.0.md`, "Known issues"). The update check compares
+Resurrection's 1.1.0 notes' known issues still hold (their "Known issues" section). The update check compares
 this version with Resurrection's releases on GitHub, which use upstream's numbers; while this version is ahead of them
 it reports no update.
 
