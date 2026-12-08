@@ -1,13 +1,16 @@
 # Changes from 1.1.2
 
 The ledger of deliberate changes from Legend of the Green Dragon 1.1.2 DragonPrime Edition that a player, an
-administrator or an operator can notice. `CLAUDE.md` requires one entry for every such change: the area, 1.1.2's
+administrator or an operator can notice. Every such change gets one entry: the area, 1.1.2's
 behavior, the new behavior, why, and the source of the evidence. The 1.1.2 behavior is read from the
 `historical-source-1.1.2` tag.
 
 Started on 2026-10-30 (Phase 5 task 2). The entries before Phase 5 are seeded from the evidence docs where each change
 was recorded at the time; they cite those docs and do not re-derive them. The detail, tests and CI runs are in the
-cited doc. Changes that only make old behavior work on modern PHP or databases, with the same result for the player
+cited doc. The entries up to maintenance task 24 are Resurrection's, and the records they cite (the phase, task and
+checkpoint documents) are Resurrection's too: they are in this repository's history and in Resurrection's repository
+at the tag `v1.1.0` (`docs/README.md`, "The original project's records"); "Now" in them means as of that task.
+This version's entries, from maintenance task 25, cite the records in `docs/`. Changes that only make old behavior work on modern PHP or databases, with the same result for the player
 (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded in their docs and not repeated here.
 
 ## Removed or disabled surfaces

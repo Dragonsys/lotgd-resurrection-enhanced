@@ -26,7 +26,7 @@ built them), with no comment and no extra fields.
 It writes `<name>.zip` and `<name>.zip.sha256` (the hash, two spaces, the file name) into the `--out` folder, which must
 be outside the repository. `<name>` is `legend-of-the-green-dragon-resurrection-<version>`, the version from
 `src/Version.php`. It prints one line of JSON (the zip's path, file count, size and SHA-256). It never uploads, tags or
-publishes anything (`docs/RC-CUT-CHECKLIST.md`).
+publishes anything (`docs/VERSIONING.md`).
 """
 import argparse
 import fnmatch

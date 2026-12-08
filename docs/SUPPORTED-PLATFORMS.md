@@ -31,8 +31,8 @@ MariaDB 10.11 or 11.4, or MySQL 8.4. All three are long-term support series: Mar
 2029 and MariaDB 10.11 through February 2028 under the
 [MariaDB maintenance policy](https://mariadb.org/about/#maintenance-policy) (10.11's date checked 2026-12-02), and MySQL
 8.4 is an LTS series under the [MySQL release model](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html).
-MariaDB 10.11 is the version Debian 12 and Ubuntu 24.04 ship; it has been tested on every change since maintenance task
-10 (Jim's decision of 2026-12-01).
+MariaDB 10.11 is the version Debian 12 and Ubuntu 24.04 ship; Resurrection added it to its tested pairs on
+2026-12-01.
 
 What the game expects of the database:
 
@@ -44,26 +44,22 @@ What the game expects of the database:
   `NO_ENGINE_SUBSTITUTION` to the server's SQL mode for its own connection, and keeps the server's other modes. Do not
   weaken the server's SQL mode for it.
 
-## What CI tests
+## What is tested
 
-The Modern core workflow runs on every push to `main` and every pull request, on three pairs:
+Resurrection's CI tested three pairs on every change up to its `1.1.0` release, the same suite on each:
 
 - PHP 8.4 with MariaDB 11.4
 - PHP 8.5 with MySQL 8.4
 - PHP 8.4 with MariaDB 10.11
 
-On each pair: Composer's checks (`validate --strict`, `audit`), PHP lint, both PHPStan gates, the release upgrade check
-(the latest release installed, upgraded to the commit under test and compared with a fresh install; while the newest
-release tag is a test build, the latest full release too), the PHPUnit suite, and the HTTP tests in five shards, which
-play the game through PHP's built-in web server: the same jobs and the same suite on each, with no test skipped, 21 jobs
-in all. The Baseline integrity workflow checks the historical 1.1.2 source and runs the tooling tests that need no
-database.
+That suite: Composer's checks (`validate --strict`, `audit`), PHP lint, both PHPStan gates, the release upgrade check
+(the latest release installed, upgraded to the commit under test and compared with a fresh install), the PHPUnit suite,
+and the HTTP tests in five shards, which play the game through PHP's built-in web server, with no test skipped.
 
-CI takes the newest patch release of each version, so the exact versions move. At `deee4e6` (Phase 6 task 30, Modern
-core run 44723370052) they were PHP 8.4.28 with MariaDB 11.4.13, and PHP 8.5.13 with MySQL 8.4.13. MariaDB 10.11 joined
-in maintenance task 10; in its local runs the `mariadb:10.11` image was MariaDB 10.11.20.
-
-These are the three tested pairs. Other pairings of the same versions may work; they are not tested.
+This repository does not run that CI (`.github/workflows` is kept as it was). Each change here runs the full suite
+locally before it is merged, on PHP 8.5 with MariaDB, and is tried on the owner's test game; the change's record names
+the exact versions. The three pairs above stay the supported ones. Other pairings of the same versions may work; they
+are not tested.
 
 ## Not supported
 

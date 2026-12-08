@@ -43,7 +43,7 @@ Sources: [preserved LICENSE](../LICENSE.txt), [CC deed](https://creativecommons.
 
 ## Authorship
 
-Eric Stevens and JT Traub are original game authors; DragonPrime developers and individual contributors retain their credits. Jim Lunsford is preservation owner and Resurrection modernization maintainer. GitHub visibility, repository ownership and the act of uploading files do not transfer authorship or supply unrestricted relicensing rights. No official endorsement is claimed.
+Eric Stevens and JT Traub are original game authors; DragonPrime developers and individual contributors retain their credits. Jim Lunsford is preservation owner and Resurrection modernization maintainer; Dragonsys maintains this modified version, Resurrection Enhanced. GitHub visibility, repository ownership and the act of uploading files do not transfer authorship or supply unrestricted relicensing rights. No official endorsement is claimed.
 
 ## Modules and assets
 

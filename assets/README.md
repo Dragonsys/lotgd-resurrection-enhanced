@@ -158,7 +158,7 @@ To add a creature's portrait (a creature a fresh install seeds, which the kit mu
 3. regenerate `portraits/SHA256SUMS`, in `assets/`:
    `find ./portraits/creature ./portraits/master -name '*.svg' | LC_ALL=C sort | xargs sha256sum > portraits/SHA256SUMS`,
    and update the two pins above and in `tests/tooling/test_art.py`;
-4. as with all art, the new drawing is Jim's to approve first.
+4. as with all art, the new drawing is the maintainer's to approve first.
 
 `tests/tooling/test_portraits.py` rebuilds the kit into a temporary folder and checks the result is the committed
 files byte for byte, that the kit holds exactly the seeded creatures and masters, and every file against
@@ -169,10 +169,10 @@ through `portraits/SHA256SUMS`).
 
 ## Adding or changing art
 
-Art comes only from the command chat, approved by Jim, as new files with their SHA-256 checksums. A task:
+New art is approved by the maintainer and added as new files with their SHA-256 checksums. A task:
 
 1. verifies every checksum before using a file, and stops if any differs;
-2. commits the files byte for byte at their paths (a change to a piece of art is a new file from the command chat,
+2. commits the files byte for byte at their paths (a change to a piece of art is a new, approved file,
    never an edit here);
 3. adds each file and checksum to the table above and to `tests/tooling/test_art.py`;
 4. keeps every color within the art palette in `docs/UI-DESIGN-SPEC.md`, or extends the palette there in the same
