@@ -3,7 +3,7 @@
 Resurrection is a showcase project. `1.0.0`, its first release, came out on 2026-11-21. Since then it takes bug
 reports and bug fixes, and no new gameplay, art or features (Jim Lunsford's decision of 2026-11-13). On 2026-11-30 Jim
 reopened it for `1.1.0`, which added only the tasks he named; still no new gameplay or art. `1.1.0`, the latest
-release, came out on 2026-12-05. This modified version's `dev` is `1.5.0-dev`; changes reach it by pull request. The plan and where
+release, came out on 2026-12-05. This modified version's first release is `1.5.0`; changes reach `dev` by pull request. The plan and where
 it stands are in [ROADMAP.md](ROADMAP.md).
 
 ## Report a bug
