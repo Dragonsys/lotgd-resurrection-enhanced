@@ -12,7 +12,7 @@ import sys
 from xml.sax.saxutils import escape
 
 DARK, SHADOW, FACE = '#0E0C0A', '#050403', '#1F1A14'
-FRAME = '#24201A'
+FRAME = '#1C2433'
 GOLD, MOON, PALE, EMBER, BRONZE, COPPER = '#D9A84E', '#E9D27C', '#E3CF9A', '#E8826A', '#C4936A', '#C08650'
 WOOD, MAGIC, GREEN, LEAF, BONE, MUTED, ASH = '#6B563F', '#8FB8D9', '#9CCB8A', '#7FB069', '#ECE4D4', '#A99F8D', '#9A917F'
 STONE, STONE2, HATC, BEARD = '#3A3329', '#2C2720', '#2A2219', '#2E2620'
@@ -21,10 +21,10 @@ COLORS = {'gold': GOLD, 'moon': MOON, 'pale': PALE, 'ember': EMBER, 'bronze': BR
 
 # Per type: the frame's tint, the halo behind the head, the head's top and the eyes' height.
 TYPES = {
-    'humanoid': (BRONZE, '#2B241D', 82, 116), 'beast': (LEAF, '#232A20', 78, 114), 'undead': (BONE, '#24211C', 70, 106),
-    'spirit': (MAGIC, '#252A2C', 66, 112), 'monster': (COPPER, '#2E2620', 72, 120), 'demon': (EMBER, '#2A2219', 74, 110),
-    'construct': (ASH, '#2C2720', 78, 108), 'plant': (GREEN, '#1F2A1C', 68, 108), 'dragon': (GOLD, '#2A2620', 78, 104),
-    'unknown': (MUTED, '#24211C', 66, 116),
+    'humanoid': (BRONZE, '#222B3B', 82, 116), 'beast': (LEAF, '#232A20', 78, 114), 'undead': (BONE, '#20283A', 70, 106),
+    'spirit': (MAGIC, '#252A2C', 66, 112), 'monster': (COPPER, '#262E40', 72, 120), 'demon': (EMBER, '#2A2838', 74, 110),
+    'construct': (ASH, '#232D3F', 78, 108), 'plant': (GREEN, '#1F2A1C', 68, 108), 'dragon': (GOLD, '#252C3A', 78, 104),
+    'unknown': (MUTED, '#20283A', 66, 116),
 }
 
 ARCH = 'M10 240 L10 100 A90 90 0 0 1 190 100 L190 240'

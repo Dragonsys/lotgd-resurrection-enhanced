@@ -1123,6 +1123,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 27: blue palette (this modified version)
+
+The site's colors change from the browns of Phase 5 to midnight blue, the gold accent kept (2026-12-07,
+`docs/MAINT27-20261207.md`). Asked for by this repository's maintainer; it is a change of this modified version, not
+of Resurrection. No stored row changes, so no upgrade step. The version stays `1.1.1-dev`.
+
+| What | 1.1.2 | Resurrection | Why | Record |
+|---|---|---|---|---|
+| The palette (`assets/ui/tokens.css`) | Each skin's own colors | Until this task the warm browns of the one UI. Now the nine surface, border and text tokens are midnight blue, the accent and status colors unchanged, every contrast rule still met | The maintainer's choice of a blue scheme | `docs/UI-DESIGN-SPEC.md`, "Palette"; `test_ui_tokens.py` |
+| The portraits' backdrops and four icons (`assets/portraits/`, `assets/icons/`) | No portraits or icons | A blue arch, blue halos for the six brown creature types, and the icons in the new muted and text colors; the scenes and the tab icon unchanged | To match the palette | `scripts/art/build_creature_portraits.py`, `assets/README.md`; `test_art.py`, `test_portraits.py` |
+
 ### Maintenance task 26: compatible modules install (this modified version)
 
 The modules of Dragonsys/lotgd-modules that are converted and tested for Resurrection install from the Modules page

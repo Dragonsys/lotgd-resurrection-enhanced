@@ -23,11 +23,11 @@ ICON_FILES = ('favicon.ico', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png
 # Batch 1, as the command chat supplied it (Jim, 2026-10-30), then batches 2 and 3 (batch 4 in PORTRAIT_KIT, below). A change to the art is a new file from the
 # command chat, added here with its checksum.
 CHECKSUMS = {
-    'portraits/race/dwarf.svg': '93373dcde21447afd1780e1bb999e6c88d729bf24535f205f354e63a759568d3',
-    'portraits/race/elf.svg': 'c19dcaaf65be923458b48bc12329bef80ba12f26d013237f22e584c4ddeb8927',
-    'portraits/race/human.svg': 'd619bfc4791001d00cf844e28ae493043a589b8912f1dd5f5c41bf67c6337740',
-    'portraits/race/troll.svg': '873766832593ceab7c59f5c4fa62f798c3136f5241f57577a7ad91245000591e',
-    'portraits/race/unknown.svg': '6814704b837cc59c26b20fd80a3e30e81077ee93202b68b15661142d6416a7b8',
+    'portraits/race/dwarf.svg': '9976f0c05e009026a8e59caa3fc339e61c62d8b236e2601a7e911424b21e35f8',
+    'portraits/race/elf.svg': '4f56c5f2489053e4d2bc9616f4fbfbadcca7e74cdee9f5a2a4d68e2bc090cc9c',
+    'portraits/race/human.svg': 'b6a03c33be1c9e9636e578b5f074c944483f92c49ac0fdc71acb59bc89d59fcd',
+    'portraits/race/troll.svg': '284177c9fe9a07837a7cfc1321ec972d9530746f9ca23decaf44b314b9a9f7a1',
+    'portraits/race/unknown.svg': '924c715f91f4938887154e334cc9f8250d6d50cf504c2042eae9777625cabc31',
     'scenes/fallback.svg': '9869c11fa1588d16db2e5c05774b824e3402409e1f820fa4a891d91a2a6541d5',
     'scenes/forest.svg': '26c9d2b6e12e37030d18de04cf0ff6fb2ecf16dda54df51353c6ca34739389e3',
     'scenes/village.svg': '5113b4c2d7256e9466f72742d1bd41630757f5904b3dd653eb9db1073eda2e06',
@@ -50,11 +50,11 @@ CHECKSUMS = {
     'scenes/train.svg': '78c2371f80af364d3e1ed01d6edfa0d9c51841fa6e8c28734e98885524b82133',
     'scenes/weapons.svg': '97417d9d10db40dea471030074a08e6d60b719e44c96b32d00129d040fb1d1cf',
     # Batch 3, the character panel's icons (Jim, approved 2026-11-05; Phase 5 task 13, docs/PHASE5-TASK13-ICONS-20261105.md).
-    'icons/armor.svg': 'c185a72bb8fb4268a65e700dcc74affdf85c0fbfa562c6805bc1300a5bb4c808',
+    'icons/armor.svg': '963d7a956f1fead770ff9563df7218f596f52bf30b96d7af5becff16fc9ae6ae',
     'icons/attack.svg': '143c5b73a3d993ef7741f152ac1a67eb410a85e85fee554bfff78f9ceb058c4d',
     'icons/buffs.svg': '20bbc7c6ae06ae8ae6520ac1008880dbcc45ac43fed4059816beb6d8e0d1c1b1',
     'icons/companions.svg': '415177aa071d92f674801a3f035b48981691f0fea74c24b2ae404048d7522c04',
-    'icons/defense.svg': '4b63a78b89728b2918dc97f00cc41d28c441472380229395558537b1e7a8f381',
+    'icons/defense.svg': '4f4876b8601aa440711d6bb566dfc68b78c822f0c63785e68be1eb2dff0c4410',
     'icons/experience.svg': '3630c79f29eba85261575ca4dad73f5174ab9638b106cae9d9e746cfe18a60a6',
     'icons/favor.svg': '80f70941091987e73f3f03db092103ea0b6947a616c8dd3be2587038a0dd250a',
     'icons/gems.svg': '7176f2f7a69577bb7c4e63e173950490c3e3301456d33c66f684b735b230944d',
@@ -62,8 +62,8 @@ CHECKSUMS = {
     'icons/hitpoints.svg': 'da8e73153f8905e2be37c9529f2544a920eb72b8c51e0c7b0d84440ab67eec87',
     'icons/mount.svg': '80c954cc51cc27baa3ccef0125852b4c9d677f4908fdac7d097ec7fa6922dd4a',
     'icons/psyche.svg': '1bbe230727083ea5fba32fd9544d1959c950ec1f1282c8fe4ce55bbf4b53a01e',
-    'icons/soulpoints.svg': '05311d11d00dac8f7bbed7d2ae21e4018738f33c0f7208b67c2467158ca64d40',
-    'icons/spirit.svg': '49a33aa3757f9093e8471bbc2171c4ac2bdbc2c258987ebe384b2d7dd1b55cf3',
+    'icons/soulpoints.svg': 'b6e67ebd63990f5d10388b9681a83b96676f97c03dc417d63a9f7615eea8b57b',
+    'icons/spirit.svg': 'edaf79ce2b087d6d0ee31b79b5f897d37564bd161fc7b78a497beaeeb852646f',
     'icons/spirits.svg': 'f149f22778c999abf8c8d21b5c17123599de42cb2cfd7a47d1929f651c49140e',
     'icons/torments.svg': '5c987dd7745f9d34077adb2baaa01bc3f2d36daa72f859f8df27a7084b7e1653',
     'icons/turns.svg': '261ba7b4b15f476a47bb7f28b1f89900ae42328b456b40daa9cf7e4e0c83fc13',
@@ -73,7 +73,7 @@ CHECKSUMS = {
 # SVGs drawn from the parts kit, too many to list here. Their checksums are assets/portraits/SHA256SUMS, itself pinned
 # here with the kit; tests/tooling/test_portraits.py checks the files against it, the kit and the generator.
 PORTRAIT_KIT = {
-    'portraits/SHA256SUMS': '1662a4cfa1d7b8ef5218fe4cd991908a1138fedd448f850028b25a27ce714687',
+    'portraits/SHA256SUMS': '2f660ccc4f756042a01450991612a5075fcfa4b60475e1103d355192323060d0',
     'portraits/creature/kit.json': 'a3234d759c889721ff96b1dda8d7877781993ef33ee9e96133ce1ddc52f32fc1',
 }
 SVG_NAMESPACE = 'http://www.w3.org/2000/svg'

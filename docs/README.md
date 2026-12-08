@@ -476,6 +476,8 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   dated; `main` to `1.1.1-dev`; each living line that said `1.1.0` waited for its cut, old and new; the release upgrade
   check's lines with `v1.1.0` installed; the tests (each changed one failing at `91b7b3d` with the tag), the local runs
   and the items found and not changed (2026-12-05).
+- [MAINT27-20261207.md](MAINT27-20261207.md): maintenance task 27, the blue palette: nine tokens, the portraits' arch
+  and halos and four icons recolored, the contrast checks, the scenes and the tab icon left as they are (2026-12-07).
 - [MAINT26B-20261207.md](MAINT26B-20261207.md): maintenance task 26b, the compatible module list regenerated for
   Dragonsys/lotgd-modules `43d8398`, whose tested modules gained a GitHub zip download link and a version bump; the
   earlier tested versions stay listed (2026-12-07).

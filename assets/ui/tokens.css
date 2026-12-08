@@ -8,15 +8,15 @@
 
 :root {
   /* Palette */
-  --ground: #12100D;
-  --header: #17140F;
-  --panel: #1B1814;
-  --raised: #24201A;
-  --track: #2C2720;
-  --border: #3A3329;
-  --input-border: #6E6452;
-  --text: #ECE4D4;
-  --muted: #A99F8D;
+  --ground: #0D1117;
+  --header: #111722;
+  --panel: #151C28;
+  --raised: #1C2433;
+  --track: #232D3F;
+  --border: #2E3A50;
+  --input-border: #56688A;
+  --text: #E4EAF4;
+  --muted: #9AA8BF;
   --accent: #D9A84E;
   --accent-hover: #F0C46E;
   --health: #7FB069;

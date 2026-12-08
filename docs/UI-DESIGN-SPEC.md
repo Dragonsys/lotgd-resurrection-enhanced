@@ -20,15 +20,15 @@ here when it does. Changing an approved value needs Jim.
 
 | Token | Value | Use | Text |
 |---|---|---|---|
-| `--ground` | `#12100D` | Page background | no |
-| `--header` | `#17140F` | Header bar, footer, phone tab bar | no |
-| `--panel` | `#1B1814` | Nav, content and character panels. The reference color for text contrast | no |
-| `--raised` | `#24201A` | Stat tiles, table heading rows (labels only; task 9: inputs `--panel`, buttons unfilled) | no |
-| `--track` | `#2C2720` | Empty part of a bar (HP, XP) | no |
-| `--border` | `#3A3329` | Panel and row borders (decorative) | no |
-| `--input-border` | `#6E6452` | Input, button and key-badge outlines | no |
-| `--text` | `#ECE4D4` | Body text | yes |
-| `--muted` | `#A99F8D` | Labels, secondary text, the footer | yes |
+| `--ground` | `#0D1117` | Page background | no |
+| `--header` | `#111722` | Header bar, footer, phone tab bar | no |
+| `--panel` | `#151C28` | Nav, content and character panels. The reference color for text contrast | no |
+| `--raised` | `#1C2433` | Stat tiles, table heading rows (labels only; task 9: inputs `--panel`, buttons unfilled) | no |
+| `--track` | `#232D3F` | Empty part of a bar (HP, XP) | no |
+| `--border` | `#2E3A50` | Panel and row borders (decorative) | no |
+| `--input-border` | `#56688A` | Input, button and key-badge outlines | no |
+| `--text` | `#E4EAF4` | Body text | yes |
+| `--muted` | `#9AA8BF` | Labels, secondary text, the footer | yes |
 | `--accent` | `#D9A84E` | Ember gold: primary action fill, links, focus ring, key badges | yes |
 | `--accent-hover` | `#F0C46E` | Hover and pressed state of the accent | yes |
 | `--health` | `#7FB069` | The player's HP bar and healing | yes |
@@ -37,20 +37,24 @@ here when it does. Changing an approved value needs Jim.
 | `--magic` | `#8FB8D9` | Magic, buffs, specialty effects | yes |
 | `--narrative` | `#9CCB8A` | Narrative green: story highlights | yes |
 
+Since maintenance task 27 (2026-12-07, `docs/MAINT27-20261207.md`) this modified version uses a blue palette: the nine
+surface, border and text tokens above are midnight blue in place of the approved browns, and the accent and the
+status colors are unchanged. The ratios below are the blue values; the notes after them record the approved browns.
+
 "Text" marks the tokens used for text. Each clears 4.5:1 on `--panel` and on `--raised` (WCAG 2.x ratio):
 
 | Token | On panel | On raised |
 |---|---|---|
-| `text` | 13.99 | 12.81 |
-| `muted` | 6.76 | 6.19 |
-| `accent` | 8.14 | 7.45 |
-| `accent-hover` | 10.80 | 9.89 |
-| `health` | 7.00 | 6.41 |
-| `damage` | 6.60 | 6.04 |
-| `magic` | 8.44 | 7.73 |
-| `narrative` | 9.54 | 8.73 |
+| `text` | 14.14 | 12.87 |
+| `muted` | 7.10 | 6.47 |
+| `accent` | 7.86 | 7.16 |
+| `accent-hover` | 10.44 | 9.50 |
+| `health` | 6.77 | 6.16 |
+| `damage` | 6.37 | 5.80 |
+| `magic` | 8.16 | 7.43 |
+| `narrative` | 9.22 | 8.39 |
 
-Text on an accent fill (`--ground` on `--accent`): 8.74. No approved value had to change to pass on `--raised`.
+Text on an accent fill (`--ground` on `--accent`): 8.71. No approved value had to change to pass on `--raised`.
 
 Not for text:
 
@@ -440,17 +444,17 @@ query, so the template writes the two breakpoints as literals equal to these tok
     | `torments` | `#E8826A` | Torments tile (dead) |
     | `spirits` | `#E3CF9A` | Spirits tile (alive and dead) |
     | `attack` | `#E8826A` | Attack tile (alive) |
-    | `defense` | `#A99F8D` | Defense tile (alive) |
+    | `defense` | `#9AA8BF` | Defense tile (alive) |
     | `psyche` | `#8FB8D9` | Psyche tile (dead) |
-    | `spirit` | `#ECE4D4` | Spirit tile (dead) |
+    | `spirit` | `#E4EAF4` | Spirit tile (dead) |
     | `gold` | `#D9A84E` | Gold tile (alive) |
     | `favor` | `#D9A84E` | Favor tile (dead) |
     | `gems` | `#8FB8D9` | Gems tile (alive and dead) |
     | `hitpoints` | `#7FB069` | Hitpoints bar (alive); the phone header's HP bar |
-    | `soulpoints` | `#ECE4D4` | Soulpoints bar (dead); the phone header's Soul bar |
+    | `soulpoints` | `#E4EAF4` | Soulpoints bar (dead); the phone header's Soul bar |
     | `experience` | `#D9A84E` | Experience bar; the phone header's XP bar |
     | `weapon` | `#C4936A` | Weapon row |
-    | `armor` | `#A99F8D` | Armor row |
+    | `armor` | `#9AA8BF` | Armor row |
     | `mount` | `#C08650` | Mount row (with a mount) |
     | `buffs` | `#8FB8D9` | Buffs heading |
     | `companions` | `#7FB069` | Companions heading (with companions) |
@@ -1135,42 +1139,48 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
 | `#0C130F` | | Forest, nearest trees |
 | `#0E0C0A` | | Portrait silhouettes |
 | `#101814` | | Village and fallback, near tree line |
-| `#12100D` | `--ground` | The icon's tile and the eye's pupil (Phase 6 task 17) |
+| `#12100D` | | The icon's tile and the eye's pupil (Phase 6 task 17) |
 | `#142019` | | Forest, middle trees |
 | `#16201B` | | Forest sky |
 | `#16211B` | | Village and fallback, far tree line |
-| `#17140F` | `--header` | Ground in the village and fallback |
+| `#17140F` | | Ground in the village and fallback |
 | `#1B2621` | | Night sky, village and fallback; the moon's shadow |
+| `#1C2433` | `--raised` | Portrait arch fill (maintenance task 27) |
 | `#1F1A14` | | Human's hair |
 | `#1F2A1C` | | Troll's brow |
 | `#1F2E25` | | Forest, far trees |
+| `#20283A` | | Halo of undead and unknown foes, the unknown traveller (maintenance task 27) |
 | `#221C15` | | Village road |
+| `#222B3B` | | Halo of humanoid foes, the dwarf (maintenance task 27) |
 | `#232A20` | | Troll's halo |
-| `#24201A` | `--raised` | Portrait arch fill |
+| `#232D3F` | `--track` | Halo of construct foes (maintenance task 27) |
 | `#24211C` | | Unknown traveller's halo |
 | `#251E16` | | Village houses |
 | `#252A2C` | | Elf's halo |
+| `#252C3A` | | Halo of dragons, the human (maintenance task 27) |
+| `#262E40` | | Halo of monster foes (maintenance task 27) |
 | `#2A2219` | | Forest path |
-| `#2A2620` | | Human's halo |
-| `#2B241D` | | Dwarf's halo |
-| `#2C2720` | `--track` | Dwarf's helm ridge, human's collar |
+| `#2A2838` | | Halo of demon foes (maintenance task 27) |
+| `#2C2720` | | Dwarf's helm ridge, human's collar |
 | `#2E2620` | | Dwarf's beard |
 | `#30271C` | | Village roofs |
-| `#3A3329` | `--border` | Dwarf's helm, the village's stone |
+| `#3A3329` | | Dwarf's helm, the village's stone |
 | `#3E6B33` | | The icon's iris ring (Phase 6 task 17) |
 | `#6B563F` | | Inn sign bracket |
 | `#7FB069` | `--health` | Troll's frame |
 | `#8FB8D9` | `--magic` | Elf's frame and jewel |
 | `#9A917F` | `--code-colLtBlack` | Unknown traveller's eyes |
+| `#9AA8BF` | `--muted` | Defense and armor icons (maintenance task 27) |
 | `#9CCB8A` | `--narrative` | Forest mist, the village's rune |
-| `#A99F8D` | `--muted` | Unknown traveller's frame |
+| `#A99F8D` | | Unknown traveller's frame |
 | `#C08650` | | Inn sign |
 | `#C4936A` | `--code-colDkOrange` | Dwarf's frame, helm band and beard rings |
 | `#D9A84E` | `--accent` | Lit windows, human's frame and brooch |
 | `#E3CF9A` | `--code-colLtYellow` | Dwarf's eyes |
+| `#E4EAF4` | `--text` | Spirit and soulpoints icons (maintenance task 27) |
 | `#E8826A` | `--damage` | Eyes in the forest |
 | `#E9D27C` | | The moon, elf's circlet, troll's eyes |
-| `#ECE4D4` | `--text` | Stars, troll's tusks |
+| `#ECE4D4` | | Stars, troll's tusks |
 
 ## Accessibility (approved)
 
