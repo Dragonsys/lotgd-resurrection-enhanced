@@ -686,6 +686,11 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
   The footer reads "Version: Resurrection Enhanced 1.1.1-dev, based on Resurrection by Phoenix 2:33 LLC and Jim
   Lunsford", with links to Resurrection's repository and the two sites, in place of the line "A Phoenix 2:33 LLC
   Project by Jim Lunsford"; a popup shows the credit on its own line. The template check looks for the new credit.
+- [x] Maintenance task 31: `1.5.0-dev` and the `dev` branch (2026-12-08, `docs/MAINT31-20261208.md`). Work moves to
+  `dev`, each change a pull request into it; `main` gets only releases. The version follows SemVer 2.0.0 from
+  `1.5.0-dev`, and the owner's LAN test game is updated from `dev` after each merge.
+- [x] Maintenance task 32: the `1.5.0` release (2026-12-08, `docs/MAINT32-20261208.md`), the first of Resurrection
+  Enhanced: its version commit on `release/1.5.0`, merged into `dev`, then `dev` into `main` and tagged `v1.5.0`.
 
 ## Supported targets
 
