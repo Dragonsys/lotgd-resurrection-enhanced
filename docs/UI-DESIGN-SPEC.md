@@ -619,7 +619,7 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   `--nav-tile-height` tall, and This page's links are tiles in two columns. Nothing is wider than the screen at 390px
   (`tests/browser/staff_shell.py`, a local check with a browser).
 - **Footer.** The game's own footer, made by the same code as a player page's: the 1.1.2 credit line and license block
-  (`{copyright}`), the View PHP Source link, the version, the next new day and the page time, and the attribution line
+  (`{copyright}`), the version line with its source link ("Version: {source} {version}", maintenance task 28), the next new day and the page time, and the attribution line
   on its own line. A template that fails a check gives the safe frame on staff pages too (`src/Ui/SafeFrame.php`, which
   carries the shell's parts), with the same notice to staff and the error log. A template made before the shell (no
   staff parts, no `{bodyclass}`, `{staffmark}` or `{pagenav}`) still passes the checks and gets the safe frame's staff
@@ -1130,7 +1130,8 @@ The rules:
 
 Every color the batch 1 files use. Future art stays within it, or extends it here in the task that adds the art.
 Batch 2 (the location scenes, task 12), batch 3 (the character panel's icons, task 13) and batch 4 (the foe
-portraits, task 14) use only these colors. The icon (`assets/brand/resurrection-eye.svg`, Phase 6 task 17) added two.
+portraits, task 14) use only these colors. The icon (`assets/brand/resurrection-eye.svg`, Phase 6 task 17) added two; its successor, the green L
+(`assets/brand/enhanced-l.svg`, maintenance task 28), replaced them with its own.
 Colors that are also UI tokens are named; transparency comes from `opacity` and `stroke-opacity`, not from new colors.
 
 | Color | Token | Use in batch 1 |
@@ -1138,11 +1139,12 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
 | `#050403` | | Unknown traveller's hood shadow |
 | `#0C130F` | | Forest, nearest trees |
 | `#0E0C0A` | | Portrait silhouettes |
+| `#0E2A0B` | | The game's icon: the L's shadow (maintenance task 28) |
 | `#101814` | | Village and fallback, near tree line |
-| `#12100D` | | The icon's tile and the eye's pupil (Phase 6 task 17) |
 | `#142019` | | Forest, middle trees |
 | `#16201B` | | Forest sky |
 | `#16211B` | | Village and fallback, far tree line |
+| `#163312` | | The game's icon: its edge and lower bevel (maintenance task 28) |
 | `#17140F` | | Ground in the village and fallback |
 | `#1B2621` | | Night sky, village and fallback; the moon's shadow |
 | `#1C2433` | `--raised` | Portrait arch fill (maintenance task 27) |
@@ -1165,7 +1167,7 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
 | `#2E2620` | | Dwarf's beard |
 | `#30271C` | | Village roofs |
 | `#3A3329` | | Dwarf's helm, the village's stone |
-| `#3E6B33` | | The icon's iris ring (Phase 6 task 17) |
+| `#46863A` | | The game's icon: its face (maintenance task 28) |
 | `#6B563F` | | Inn sign bracket |
 | `#7FB069` | `--health` | Troll's frame |
 | `#8FB8D9` | `--magic` | Elf's frame and jewel |
@@ -1181,6 +1183,7 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
 | `#E8826A` | `--damage` | Eyes in the forest |
 | `#E9D27C` | | The moon, elf's circlet, troll's eyes |
 | `#ECE4D4` | | Stars, troll's tusks |
+| `#F4F8F1` | | The game's icon: the L (maintenance task 28) |
 
 ## Accessibility (approved)
 

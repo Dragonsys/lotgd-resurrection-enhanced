@@ -18,6 +18,12 @@ final class Version
     public const string BASE = '1.1.2 Dragonprime Edition';
 
     /**
+     * This modified version's name (maintenance task 28): the footer shows it as the link to the source
+     * (lib/source_link.php), before detail().
+     */
+    public const string NAME = 'Resurrection Enhanced';
+
+    /**
      * The Git ref a version's documents are linked at (lib/source_link.php): its tag, `v` and the version, for a
      * release or a test build, and `main` for a -dev version, which is never tagged (Phase 6 task 34).
      */
@@ -26,10 +32,16 @@ final class Version
         return str_ends_with($version, '-dev') ? 'main' : 'v' . $version;
     }
 
-    /** What the footer and the home page show. */
+    /** What the footer shows after the name: the version and the game it is based on, by its number. */
+    public static function detail(): string
+    {
+        return self::CURRENT . ', based on LoGD ' . explode(' ', self::BASE)[0];
+    }
+
+    /** What the home page shows: the name, then detail(). */
     public static function display(): string
     {
-        return 'Resurrection ' . self::CURRENT . ', based on LoGD ' . self::BASE;
+        return self::NAME . ' ' . self::detail();
     }
 
     /**

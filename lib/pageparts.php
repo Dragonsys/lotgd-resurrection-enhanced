@@ -374,16 +374,18 @@ function page_footer($saveuser=true){
 	//do something -- I don't know what
 	$header=str_replace("{script}",$script,$header);
 	//output view PHP source link
-	// 1.1.2 linked its source viewer, source.php, in a popup; it now links the public source (lib/source_link.php).
+	// 1.1.2 linked its source viewer, source.php, in a popup; it now links the public source (lib/source_link.php), as the
+	// version line's name since maintenance task 28 (the template puts {source} after "Version: ").
 	require_once("lib/source_link.php");
 	$sourcelink = resurrection_source_link();
 	$footer=str_replace("{source}",$sourcelink,$footer);
 	$header=str_replace("{source}",$sourcelink,$header);
 	//output version
 	// 1.1.2 showed "Version: $logd_version" here. Resurrection shows its own version and credits that base
-	// (src/Version.php; $logd_version stays the base, as the about page shows it).
+	// (src/Version.php; $logd_version stays the base, as the about page shows it). Since maintenance task 28 the
+	// template holds "Version: {source} {version}": the name is the source link, and {version} the rest.
 	require_once __DIR__ . '/../src/Version.php';
-	$footer=str_replace("{version}", "Version: " . \Resurrection\Version::display(), $footer);
+	$footer=str_replace("{version}", \Resurrection\Version::detail(), $footer);
 	// The footer's Credits link, only where about.php is a nav the page allows, and the time to the next new day
 	// (Phase 5 task 4).
 	$footer=str_replace("{credits}", creditslink(), $footer);
@@ -994,8 +996,9 @@ function creditslink(){
 		}
 	}
 	if ($href === null) return "";
-	return "<a href=\"".htmlspecialchars($href, ENT_QUOTES)."\" class=\"rz-credits\">".translate_inline("Credits")."</a>"
-		." <span class=\"rz-footer-sep\" aria-hidden=\"true\">&middot;</span> ";
+	// The separator that stood before View PHP Source went with it (maintenance task 28: the source link is the version
+	// line's name now).
+	return "<a href=\"".htmlspecialchars($href, ENT_QUOTES)."\" class=\"rz-credits\">".translate_inline("Credits")."</a>";
 }
 
 /**

@@ -675,6 +675,10 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
 - [x] Maintenance task 27: blue palette (2026-12-07, `docs/MAINT27-20261207.md`). The surface, border and text tokens
   are midnight blue in place of the browns, with the gold accent kept; the portraits' arch and brown halos and four
   icons are recolored to match. The scenes and the browser tab icon are unchanged.
+- [x] Maintenance task 28: the footer's version line and the green L icon (2026-12-08, `docs/MAINT28-20261208.md`).
+  The footer reads "Version: Resurrection Enhanced 1.1.1-dev, based on LoGD 1.1.2", the name linking the source in place
+  of "View PHP Source"; the attribution line and the original credits stay. The game's icon is a green L, drawn by
+  `scripts/art/build_favicon.py` itself.
 
 ## Supported targets
 

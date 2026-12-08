@@ -1,15 +1,15 @@
-"""The game's icons, the dragon eye (Phase 6 task 17, R5; docs/PHASE6-TASK17-20261113.md).
+"""The game's icons, the green L (maintenance task 28; the dragon eye of Phase 6 task 17 before it).
 
-scripts/art/build_favicon.py draws assets/brand/resurrection-eye.svg with Chromium and writes favicon.ico (16, 32 and
-48 px), favicon.png (32 px), favicon.svg (a copy of the source) and apple-touch-icon.png (180 px) into the game folder,
-and records each file's name, size in bytes, pixel dimensions and SHA-256 in scripts/art/favicon-manifest.json.
+scripts/art/build_favicon.py draws assets/brand/enhanced-l.svg with its own rasterizer and writes favicon.ico (16, 32
+and 48 px), favicon.png (32 px), favicon.svg (a copy of the source) and apple-touch-icon.png (180 px) into the game
+folder, and records each file's name, size in bytes, pixel dimensions and SHA-256 in scripts/art/favicon-manifest.json.
 These tests check the four committed files: that they match the manifest exactly and the manifest is the script's own
 record of them, their sizes, that the ICO holds the three images and favicon.png is its 32 px one, that favicon.svg is
 the source byte for byte and the source is a plain drawing (no script, no external reference), that the script's own
-encoder gives the committed bytes again from their pixels, that its redraw check compares every byte and never passes
-without the rasterizer, and that every frame's head gets the three icon links. Plain Python: no PHP, database, network
-or browser, so every test runs in CI. The redraw through Chromium is not a test: it needs the recorded rasterizer, which
-CI does not have, so it is the local check `python3 scripts/art/build_favicon.py --check` (task 17's CI fix).
+encoder gives the committed bytes again from their pixels, that its redraw check compares every byte, that the redraw
+gives the committed files, and that every frame's head gets the three icon links. Plain Python: no PHP, database,
+network or browser, so every test runs in CI. Since maintenance task 28 the rasterizer is the script itself, so the
+redraw is a test too.
 """
 import hashlib
 import importlib.util
@@ -28,10 +28,10 @@ import test_art
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / 'scripts' / 'art' / 'build_favicon.py'
-SOURCE = ROOT / 'assets' / 'brand' / 'resurrection-eye.svg'
+SOURCE = ROOT / 'assets' / 'brand' / 'enhanced-l.svg'
 MANIFEST = ROOT / 'scripts' / 'art' / 'favicon-manifest.json'
-# The SVG Jim chose on 2026-11-13 (option A), as given in the task 17 brief.
-SOURCE_SHA256 = '22ba6aa87ec9f198499f48399d47f14105f47333516731aeca2879748111b7b6'
+# The green L the maintainer chose on 2026-12-08 (maintenance task 28).
+SOURCE_SHA256 = '84ab6d267257aa2be6cd3a0d697fa71e3661ee65995fd3dde5304b2157a19ad5'
 ICON_LINKS = ('<link rel="icon" href="favicon.ico" sizes="any">',
               '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
               '<link rel="apple-touch-icon" href="apple-touch-icon.png">')
@@ -119,8 +119,8 @@ class FaviconTests(unittest.TestCase):
         """Each icon file's name, size in bytes, pixel dimensions and SHA-256 equal the recorded ones, exactly."""
         record = json.loads(MANIFEST.read_text())
         self.assertEqual(sorted(record), ['files', 'rasterizer', 'source'])
-        self.assertEqual(record['source'], {'name': 'assets/brand/resurrection-eye.svg', 'sha256': SOURCE_SHA256})
-        self.assertEqual(record['rasterizer'], {'chromium': self.build.CHROMIUM, 'playwright': self.build.PLAYWRIGHT})
+        self.assertEqual(record['source'], {'name': 'assets/brand/enhanced-l.svg', 'sha256': SOURCE_SHA256})
+        self.assertEqual(record['rasterizer'], {'name': self.build.RASTERIZER})
         self.assertEqual([entry['name'] for entry in record['files']], list(self.build.OUTPUTS))
         expected = {'favicon.ico': [[16, 16], [32, 32], [48, 48]], 'favicon.png': [[32, 32]], 'favicon.svg': [[64, 64]],
                     'apple-touch-icon.png': [[180, 180]]}
@@ -140,7 +140,7 @@ class FaviconTests(unittest.TestCase):
     def test_the_manifest_is_the_scripts_own_record_of_the_committed_files(self):
         """The script, given the committed files, writes the committed manifest byte for byte, so --check can confirm it."""
         files = {name: (ROOT / name).read_bytes() for name in self.build.OUTPUTS}
-        self.assertEqual(self.build.manifest(files, [self.build.CHROMIUM, self.build.PLAYWRIGHT]), MANIFEST.read_text())
+        self.assertEqual(self.build.manifest(files), MANIFEST.read_text())
         self.assertEqual(self.build.MANIFEST, MANIFEST)
 
     def test_the_svg_check_finds_a_script_and_an_external_reference(self):
@@ -151,7 +151,7 @@ class FaviconTests(unittest.TestCase):
         planted = {
             'script': source.replace('</svg>', '<script>alert(1)</script></svg>'),
             'external image': source.replace('</svg>', '<image href="https://example.invalid/x.png"/></svg>'),
-            'external url()': source.replace('fill="#D9A84E"', 'fill="url(https://example.invalid/p#a)"'),
+            'external url()': source.replace('fill="#46863A"', 'fill="url(https://example.invalid/p#a)"'),
         }
         for label, text in planted.items():
             self.assertNotEqual(text, source, label)
@@ -178,18 +178,21 @@ class FaviconTests(unittest.TestCase):
             missing = dict(committed, **{'favicon.png': Path(folder) / 'no-such-file.png'})
             self.assertEqual(self.build.differences(folder, missing), [('favicon.png', 'the committed file is missing')])
 
-    def test_the_redraw_check_never_passes_without_the_rasterizer(self):
-        """With no browser to draw with, --check exits 2 and says so; it writes nothing in the tree."""
+    def test_the_redraw_gives_the_committed_files(self):
+        """--check draws the source again and finds every file and the manifest the same; it writes nothing in the tree."""
         before = {path: path.read_bytes() for path in self.build.committed_paths().values()}
-        with tempfile.TemporaryDirectory() as empty:
-            environment = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=empty)
-            result = subprocess.run([sys.executable, str(SCRIPT), '--check'], capture_output=True, text=True,
-                                    timeout=180, env=environment)
-        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn('build_favicon --check: cannot redraw', result.stderr)
-        self.assertNotIn('OK', result.stdout)
+        result = subprocess.run([sys.executable, str(SCRIPT), '--check'], capture_output=True, text=True, timeout=600)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('build_favicon --check: OK, every file matches', result.stdout)
         self.assertEqual({path: path.read_bytes() for path in before}, before)
 
+    def test_the_rasterizer_refuses_what_it_cannot_draw(self):
+        """A source with a curve, a gradient or another element is refused, never drawn wrong."""
+        for text in ('<svg viewBox="0 0 64 64"><path d="M0 0 Q4 4 8 0 Z" fill="#000000"/></svg>',
+                     '<svg viewBox="0 0 64 64"><rect x="0" y="0" width="4" height="4" fill="url(#g)"/></svg>',
+                     '<svg viewBox="0 0 64 64"><circle cx="4" cy="4" r="2" fill="#000000"/></svg>'):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                self.build.rasterize(text.encode(), [16])
 
 if __name__ == '__main__':
     unittest.main()

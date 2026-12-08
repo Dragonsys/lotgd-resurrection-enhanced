@@ -74,7 +74,7 @@ function resurrection_settings_rules(string $namespace,array $schema,array $valu
     if ($namespace==='core') {
         $days=(int)($values['daysperday'] ?? $schema['daysperday']['default']);
         if ($checks('daysperday','gameoffsetseconds') && (int)($values['gameoffsetseconds'] ?? $schema['gameoffsetseconds']['default'])>86400/$days) throw new DomainException('Invalid day offset.');
-        // The View PHP Source link accepts only an http or https URL (lib/source_link.php).
+        // The footer's source link accepts only an http or https URL (lib/source_link.php).
         require_once 'lib/source_link.php';
         if ($checks('sourceurl') && resurrection_valid_source_url((string)($values['sourceurl'] ?? $schema['sourceurl']['default']))===null) throw new InvalidArgumentException('Invalid source URL.');
     }

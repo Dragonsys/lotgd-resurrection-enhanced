@@ -1,10 +1,10 @@
 {
-  "source": {"name": "assets/brand/resurrection-eye.svg", "sha256": "22ba6aa87ec9f198499f48399d47f14105f47333516731aeca2879748111b7b6"},
-  "rasterizer": {"chromium": "153.0.8010.12", "playwright": "1.63.0"},
+  "source": {"name": "assets/brand/enhanced-l.svg", "sha256": "84ab6d267257aa2be6cd3a0d697fa71e3661ee65995fd3dde5304b2157a19ad5"},
+  "rasterizer": {"name": "build_favicon.py, 8x8 samples per pixel"},
   "files": [
-    {"name": "favicon.ico", "bytes": 4062, "dimensions": [[16, 16], [32, 32], [48, 48]], "sha256": "8ef2abadc73ee883d75390d8d80d0250b691ab1bf851717339f5fe2d2c0f4194"},
-    {"name": "favicon.png", "bytes": 1249, "dimensions": [[32, 32]], "sha256": "1b080ca1f1332a4c63793bf3c9fddba5159887222be90340335ffb0d290006d8"},
-    {"name": "favicon.svg", "bytes": 543, "dimensions": [[64, 64]], "sha256": "22ba6aa87ec9f198499f48399d47f14105f47333516731aeca2879748111b7b6"},
-    {"name": "apple-touch-icon.png", "bytes": 9166, "dimensions": [[180, 180]], "sha256": "aa4c19f8a09917273c785c7d430bd8e69f8c7ab0340f74bf6b52e08b6de4d357"}
+    {"name": "favicon.ico", "bytes": 1776, "dimensions": [[16, 16], [32, 32], [48, 48]], "sha256": "f552b5aabd8013a058b5e300fbe2dc6062b4d01e10401b05b4d33cace56f6fb9"},
+    {"name": "favicon.png", "bytes": 536, "dimensions": [[32, 32]], "sha256": "bfb406dac7265ec8f2ffd49ab1d6f31c0588d2f6f150667c9da0d23ae7fc6237"},
+    {"name": "favicon.svg", "bytes": 933, "dimensions": [[64, 64]], "sha256": "84ab6d267257aa2be6cd3a0d697fa71e3661ee65995fd3dde5304b2157a19ad5"},
+    {"name": "apple-touch-icon.png", "bytes": 2790, "dimensions": [[180, 180]], "sha256": "701f3723206e75f6fbbb68e3c9cc6ace560081a88a833e5e4b230744fcca2609"}
   ]
 }

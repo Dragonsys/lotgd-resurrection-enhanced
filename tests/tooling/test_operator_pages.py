@@ -119,7 +119,7 @@ class OperatorPageTests(unittest.TestCase):
         # The normal footer: the license and the copyright line, each once.
         self.assertEqual(1, body.count(COPYRIGHT), body[-3000:])
         self.assertEqual(1, body.count(LICENSE), body[-3000:])
-        self.assertIn(f'Version: Resurrection {VERSION}, based on LoGD 1.1.2 Dragonprime Edition', body)
+        self.assertRegex(body, r"Version: <a href='[^']+' target='_blank' rel='noopener noreferrer'>Resurrection Enhanced</a> " + re.escape(VERSION) + ', based on LoGD 1.1.2<')
         # No phone tab bar on an operator page (Phase 5 task 8): the page is not part of the game.
         self.assertNotIn('rz-tabbar', body)
         self.assertNotIn('assets/ui/tabs.js', body)

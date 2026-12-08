@@ -62,8 +62,8 @@ final class SafeFrame
 </div>
 <footer class="rz-footer">
  <div class="rz-footer-inner">
-  <div class="rz-footer-credits">{copyright}{credits}{source}</div>
-  <div class="rz-footer-meta">{version}{paypal}<br><span class="rz-newday">{newday}</span><br><span class="rz-pagegen">{pagegen}</span></div>
+  <div class="rz-footer-credits">{copyright}{credits}</div>
+  <div class="rz-footer-meta">Version: {source} {version}{paypal}<br><span class="rz-newday">{newday}</span><br><span class="rz-pagegen">{pagegen}</span></div>
   <p class="rz-attribution">A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> Project by <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>
  </div>
 </footer>
