@@ -97,9 +97,10 @@ A release's package, `legend-of-the-green-dragon-resurrection-<version>.zip`, ho
   the files and folders inside it, not the `upload` folder itself.
 - `INSTALL.txt`: how to check the zip's SHA-256, what to upload, and this guide's address online for the version.
 - This guide (`HOST-GUIDE.md`), the release notes (`RELEASE-NOTES-<version>.md`), `THIRD-PARTY-LICENSES.md`, the sample
-  server rules in `hosting/` (section 3), and copies of `LICENSE.txt`, `README.txt` and `NOTICE`, so the terms can be
+  server rules in `hosting/` (section 3), copies of `LICENSE.txt` and `NOTICE`, and `README.txt`, so the terms can be
   read before anything is uploaded. These stay on your computer: documents never go in the docroot. `README.txt` is
-  1.1.2's own readme, kept unchanged; its install steps are 1.1.2's and do not apply.
+  1.1.2's own readme, kept unchanged, and is only here, not in `upload/`; its install steps are 1.1.2's and do not
+  apply.
 
 Check the zip before you unzip it: the release page has its `.sha256` file beside it, and `INSTALL.txt` gives the
 command. From a clone of the repository, copy the list below yourself.
@@ -118,7 +119,7 @@ Into the site's folder (the docroot, the folder the site's address opens, for ex
 - `scripts/install.php` and `scripts/upgrade.php`, inside a scripts folder: the shell path uses them
 - `*.php`: every PHP file in the top folder, including `common.php` and `battle.php`, which the pages include
 - `favicon.ico`, `favicon.png`, `favicon.svg` and `apple-touch-icon.png`: the game's icons
-- `LICENSE.txt`, `README.txt` and `NOTICE`: the license and the credits (section 6, "The credits")
+- `LICENSE.txt` and `NOTICE`: the license and the credits (section 6, "The credits")
 
 ### Do not upload
 
@@ -134,7 +135,9 @@ The game does not use these. If one is uploaded by mistake, the server rules in 
   commands above).
 - `composer.json`, `composer.lock`, `project.json`, `phpunit.xml`, `phpstan.neon`, `phpstan-new.neon`,
   `phpstan-baseline.neon`: development files.
-- `*.md`: the project's Markdown documents in the top folder (`README.md`, `ROADMAP.md`, `CLAUDE.md` and the others).
+- `README.txt`: 1.1.2's own readme, kept unchanged in the repository and beside `upload/` in the package. Its install
+  steps are 1.1.2's; the credits it gives are in `LICENSE.txt`, `NOTICE` and every page's footer.
+- `*.md`: the project's Markdown document in the top folder (`README.md`; the others are in `docs/`).
   The short notes inside `assets/` and `upgrades/` come with their folders: the game needs `upgrades/` to exist, even
   with no upgrade step in it yet, and the server rules refuse Markdown anywhere.
 
@@ -152,7 +155,7 @@ site; then that sub-folder is the game's folder.
 - `images/`: the few 1.1.2 images still used
 - `templates/`: the page template (harmless to serve)
 - `favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`: the game's icons (the green L)
-- `LICENSE.txt`, `README.txt`, `NOTICE`: the license and credits
+- `LICENSE.txt`, `NOTICE`: the license and credits
 - `.well-known/`: certificate renewals (your panel may create it)
 
 ### Refused
@@ -174,6 +177,7 @@ Each of these answers "not found" (404) or "forbidden" (403). Why, in one line e
 - `common.php`, `battle.php`: included by the pages, never opened directly. They answer 404 anyway.
 - `composer.json`, `composer.lock`, `project.json`, `phpunit.xml`, `phpstan.neon`, `phpstan-new.neon`,
   `phpstan-baseline.neon`: development files.
+- `README.txt`: 1.1.2's own readme, not uploaded (it stays beside `upload/` in the package).
 - `*.md`: Markdown documents anywhere, including `assets/README.md`.
 
 ### Sample server rules

@@ -10,7 +10,7 @@ The zip holds one folder, `legend-of-the-green-dragon-resurrection-<version>/` (
 - `HOST-GUIDE.md`, `RELEASE-NOTES-<version>.md` (when the tree has one), `THIRD-PARTY-LICENSES.md`, and `hosting/` with
   the three sample server rule files, from `docs/`: the documents never go in the docroot, so they travel beside it;
 - `LICENSE.txt`, `README.txt` and `NOTICE`, byte for byte the tree's, so the terms are read before anything is uploaded
-  (upload/ holds them too).
+  (upload/ holds LICENSE.txt and NOTICE too; README.txt, 1.1.2's readme, is only here).
 
 The upload list comes from `docs/HOST-GUIDE.md`, section 2, "Upload these", read the way
 `tests/tooling/test_host_guide.py` reads it: each list item's code spans before its first colon. A folder entry (`lib/`)

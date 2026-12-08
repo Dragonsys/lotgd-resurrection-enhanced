@@ -503,6 +503,8 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   with a link for administrators to the upgrade page (2026-12-08).
 - [MAINT37-20261208.md](MAINT37-20261208.md): maintenance task 37, the root documents move into `docs/` and the
   AI tools' rules file leaves the repository (2026-12-08).
+- [MAINT38-20261208.md](MAINT38-20261208.md): maintenance task 38, 1.1.2's `README.txt` leaves the web root: not
+  uploaded, refused by the sample server rules, kept in the repository and beside `upload/` in the package (2026-12-08).
 - [MAINT27-20261207.md](MAINT27-20261207.md): maintenance task 27, the blue palette: nine tokens, the portraits' arch
   and halos and four icons recolored, the contrast checks, the scenes and the tab icon left as they are (2026-12-07).
 - [MAINT26B-20261207.md](MAINT26B-20261207.md): maintenance task 26b, the compatible module list regenerated for

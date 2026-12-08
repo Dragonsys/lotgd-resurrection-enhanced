@@ -180,6 +180,7 @@ original authors or by DragonPrime.
 - **Fonts and tools:** the fonts are under the SIL Open Font License 1.1, and the development tools under their own
   licenses ([third-party licenses](docs/THIRD-PARTY-LICENSES.md)).
 - **README.txt** is 1.1.2's own readme, unchanged. Its install steps are 1.1.2's and do not apply to Resurrection.
+  It is not uploaded to a server: the release package keeps it beside `upload/`.
 
 Resurrection's credit is "A Phoenix 2:33 LLC Project by Jim Lunsford", with "Phoenix 2:33 LLC" linking to
 https://phoenix233.com and "Jim Lunsford" to https://jimlunsford.com (`NOTICE`). This modified version gives it on every
