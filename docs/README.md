@@ -476,6 +476,9 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   dated; `main` to `1.1.1-dev`; each living line that said `1.1.0` waited for its cut, old and new; the release upgrade
   check's lines with `v1.1.0` installed; the tests (each changed one failing at `91b7b3d` with the tag), the local runs
   and the items found and not changed (2026-12-05).
+- [MAINT26B-20261207.md](MAINT26B-20261207.md): maintenance task 26b, the compatible module list regenerated for
+  Dragonsys/lotgd-modules `43d8398`, whose tested modules gained a GitHub zip download link and a version bump; the
+  earlier tested versions stay listed (2026-12-07).
 - [MAINT26-20261207.md](MAINT26-20261207.md): maintenance task 26, compatible modules install: the compatible module
   list made from the tested converted modules of Dragonsys/lotgd-modules, the fingerprint check before a module is
   loaded, the tests (each new one failing at `ef29235`) and the local runs (2026-12-07).
