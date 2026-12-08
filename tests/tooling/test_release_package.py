@@ -22,7 +22,7 @@ from test_public_hosting_lists import PLAIN, WORDING
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / 'scripts' / 'build-release-package.py'
-CREDITS = ['LICENSE.txt', 'README.txt', 'NOTICE', 'assets/LICENSE']
+CREDITS = ['LICENSE.txt', 'NOTICE', 'assets/LICENSE']
 VERSION = re.search(r"const string CURRENT = '([^']+)';", (ROOT / 'src' / 'Version.php').read_text()).group(1)
 TOP = f'legend-of-the-green-dragon-resurrection-{VERSION}/'
 UPLOAD = TOP + 'upload/'
@@ -183,6 +183,8 @@ class ReleasePackageTests(unittest.TestCase):
                 self.assertEqual((ROOT / name).read_bytes(), archive.read(UPLOAD + name), name)
             for name in ['LICENSE.txt', 'README.txt', 'NOTICE']:
                 self.assertEqual((ROOT / name).read_bytes(), archive.read(TOP + name), name)
+            # 1.1.2's readme travels beside upload/, never in it (maintenance task 38).
+            self.assertNotIn('README.txt', self.names())
             for name in self.names():
                 self.assertEqual((ROOT / name).read_bytes(), archive.read(UPLOAD + name), name)
 

@@ -703,6 +703,8 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
   players see a maintenance message, administrators a link to the upgrade page (login and token file kept).
 - [x] Maintenance task 37: the root documents move into `docs/` (2026-12-08, `docs/MAINT37-20261208.md`):
   `CHANGELOG.md`, `CONTRIBUTING.md`, `PROVENANCE.md`, `ROADMAP.md` and `SECURITY.md`; only `README.md` stays in the root.
+- [x] Maintenance task 38: 1.1.2's `README.txt` leaves the web root (2026-12-08, `docs/MAINT38-20261208.md`): not
+  uploaded and refused by the sample server rules; kept in the repository and beside `upload/` in the package.
 
 ## Supported targets
 

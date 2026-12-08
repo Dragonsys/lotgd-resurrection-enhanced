@@ -28,7 +28,7 @@
     # only other pages include.
     RewriteRule "^(dbconnect|prefixes|resurrection-setup|resurrection-setup-failures|common|battle)\.php$" - [NC,R=404,L]
     # Development and project files.
-    RewriteRule "^(composer\.(json|lock)|project\.json|phpunit\.xml|phpstan[^/]*\.neon)$" - [NC,R=404,L]
+    RewriteRule "^(composer\.(json|lock)|project\.json|phpunit\.xml|phpstan[^/]*\.neon|README\.txt)$" - [NC,R=404,L]
     # Markdown anywhere.
     RewriteRule "\.md$" - [NC,R=404,L]
 </IfModule>
@@ -37,7 +37,7 @@
     <FilesMatch "^\.">
         Require all denied
     </FilesMatch>
-    <FilesMatch "^(?i:(dbconnect|prefixes|resurrection-setup|resurrection-setup-failures|common|battle)\.php|composer\.(json|lock)|project\.json|phpunit\.xml|phpstan[^/]*\.neon|[^/]*\.md)$">
+    <FilesMatch "^(?i:(dbconnect|prefixes|resurrection-setup|resurrection-setup-failures|common|battle)\.php|composer\.(json|lock)|project\.json|phpunit\.xml|phpstan[^/]*\.neon|README\.txt|[^/]*\.md)$">
         Require all denied
     </FilesMatch>
 </IfModule>
