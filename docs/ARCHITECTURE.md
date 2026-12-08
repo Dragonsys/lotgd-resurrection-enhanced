@@ -6,7 +6,7 @@ added sits in `src/`, classes under the `Resurrection\` namespace, and in `lib/`
 part below names the files and functions to start from; `tests/tooling/test_project_documents.py` checks that every
 name on this page exists in the code.
 
-The rules that govern changes are in [CLAUDE.md](../CLAUDE.md); what changed from 1.1.2, and why, is in
+The rules that govern changes are kept outside the repository; what changed from 1.1.2, and why, is in
 [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md).
 
 ## The request path

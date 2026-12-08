@@ -36,7 +36,7 @@ FORBIDDEN = [
 # A paragraph is about the credit or the license when it names one of these.
 TOPIC = re.compile(r'credit|attribution|licen[cs]e|copyright|Phoenix 2:33|NOTICE', re.I)
 # Records: may name the credit without restating 4(d).
-RECORDS = {'docs/CHANGES-FROM-1.1.2.md', 'ROADMAP.md'}
+RECORDS = {'docs/CHANGES-FROM-1.1.2.md', 'docs/ROADMAP.md'}
 # Must state the credit in 4(d)'s terms.
 NAMES_4D = ['NOTICE', 'README.md', 'docs/HOST-GUIDE.md', 'docs/RELEASE-NOTES-1.0.0-rc.1.md']
 
@@ -86,7 +86,7 @@ class CreditWordingTest(unittest.TestCase):
 
     def test_the_scope_holds_the_documents_that_state_the_credit(self):
         documents = shipped_documents()
-        for name in NAMES_4D + ['CLAUDE.md', 'CONTRIBUTING.md', 'docs/LICENSING-AND-PROVENANCE.md',
+        for name in NAMES_4D + ['docs/CONTRIBUTING.md', 'docs/LICENSING-AND-PROVENANCE.md',
                                 'docs/SECURITY-STATUS.md', 'docs/MODULE-AUTHOR-GUIDE.md', 'assets/LICENSE']:
             self.assertIn(name, documents)
         self.assertNotIn('docs/LEGAL-REVIEW-PACKET-20261107.md', documents)

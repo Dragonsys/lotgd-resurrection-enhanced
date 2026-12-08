@@ -48,7 +48,7 @@ README_KEEPS = [
     '**Never host the historical source.**', 'Do not deploy it to a server the Internet can reach.',
     '"A Phoenix 2:33 LLC Project by Jim Lunsford"', 'https://phoenix233.com', 'https://jimlunsford.com',
     'section 4(d) of CC BY-NC-SA 2.0', '"Art by Phoenix 2:33 LLC, CC BY-SA 4.0"', '[LICENSE.txt](LICENSE.txt)',
-    '[NOTICE](NOTICE)', '[PROVENANCE.md](PROVENANCE.md)', 'Copyright (c) 2026 Phoenix 2:33 LLC',
+    '[NOTICE](NOTICE)', '[PROVENANCE.md](docs/PROVENANCE.md)', 'Copyright (c) 2026 Phoenix 2:33 LLC',
 ]
 README_BUILT = [
     'ChatGPT (OpenAI)', "OpenAI's Codex for the first four commits", 'from 2026-09-13 to 2026-10-13',
@@ -262,7 +262,7 @@ class ProjectDocumentsTest(unittest.TestCase):
         self.assertEqual(['3517a6c', '2026-10-15'], added[-2:])
 
     def test_no_document_says_jim_wrote_code(self):
-        for name in ['README.md', 'docs/HOW-IT-WAS-BUILT.md', 'CHANGELOG.md', 'docs/ARCHITECTURE.md']:
+        for name in ['README.md', 'docs/HOW-IT-WAS-BUILT.md', 'docs/CHANGELOG.md', 'docs/ARCHITECTURE.md']:
             with self.subTest(name):
                 self.assertEqual([], WROTE_CODE.findall(flat(read(name))))
         self.assertIn('He did not write the code', flat(read('docs/HOW-IT-WAS-BUILT.md')))
@@ -339,7 +339,7 @@ class ProjectDocumentsTest(unittest.TestCase):
         self.assertEqual(1, art['brand'])
 
     def test_the_changelog_has_every_build_dated_as_its_tag(self):
-        changelog = read('CHANGELOG.md')
+        changelog = read('docs/CHANGELOG.md')
         headings = [heading for heading, _ in sections(changelog)]
         tags = release_tags()
         self.assertGreaterEqual(len(tags), 8)
@@ -357,9 +357,10 @@ class ProjectDocumentsTest(unittest.TestCase):
         for heading, body in sections(changelog):
             version = heading.split(' ')[0]
             with self.subTest(version):
-                notes = f'docs/RELEASE-NOTES-{version}.md'
+                # The changelog is in docs/ since maintenance task 37, beside the notes it links.
+                notes = f'RELEASE-NOTES-{version}.md'
                 self.assertIn(f'[{notes}]({notes})', flat(body))
-                self.assertTrue((ROOT / notes).is_file(), notes)
+                self.assertTrue((ROOT / 'docs' / notes).is_file(), notes)
 
     def test_every_name_on_the_architecture_page_is_in_the_code(self):
         # Tracked, and new files not ignored, as test_doc_links.py reads the tree.

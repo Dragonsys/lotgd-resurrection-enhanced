@@ -8,8 +8,11 @@ The documents for Legend of the Green Dragon - Resurrection. There are two kinds
   written: later facts are added to the end, never rewritten. They link to each other by path, so no file here is moved
   or renamed.
 
-The project's overview is the [README](../README.md); the plan and its progress are in [ROADMAP.md](../ROADMAP.md);
-every release and test build, with its date and notes, is in [CHANGELOG.md](../CHANGELOG.md).
+The project's overview is the [README](../README.md); the plan and its progress are in [ROADMAP.md](ROADMAP.md);
+every release and test build, with its date and notes, is in [CHANGELOG.md](CHANGELOG.md). Since maintenance task 37
+these two, [SECURITY.md](SECURITY.md) (how to report a security problem), [CONTRIBUTING.md](CONTRIBUTING.md) (how to
+report a bug or send a change) and [PROVENANCE.md](PROVENANCE.md) (where the code came from) are in this folder; they
+were in the repository's root before.
 `tests/tooling/test_doc_links.py` checks that every file in this folder is listed here exactly once and that the links
 in the living documents resolve.
 
@@ -494,6 +497,8 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   made again from `main` and set to `1.5.1-dev` (2026-12-08).
 - [MAINT34-20261208.md](MAINT34-20261208.md): maintenance task 34, the update check asks this version's own releases
   on GitHub and its notice names Resurrection Enhanced; `dev` to `1.6.0-dev` (2026-12-08).
+- [MAINT37-20261208.md](MAINT37-20261208.md): maintenance task 37, the root documents move into `docs/` and the
+  AI tools' rules file leaves the repository (2026-12-08).
 - [MAINT27-20261207.md](MAINT27-20261207.md): maintenance task 27, the blue palette: nine tokens, the portraits' arch
   and halos and four icons recolored, the contrast checks, the scenes and the tab icon left as they are (2026-12-07).
 - [MAINT26B-20261207.md](MAINT26B-20261207.md): maintenance task 26b, the compatible module list regenerated for

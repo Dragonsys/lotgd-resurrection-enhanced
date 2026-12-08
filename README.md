@@ -10,7 +10,7 @@ PHP and database on every change.
 > Legend of the Green Dragon - Resurrection by Phoenix 2:33 LLC
 > (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection), which is itself an adaptation of Legend of
 > the Green Dragon 1.1.2 DragonPrime Edition by Eric Stevens and JT Traub and the DragonPrime Development Team. It is
-> not endorsed by them. Its changes start after Resurrection `1.1.0`: they are listed in [ROADMAP.md](ROADMAP.md),
+> not endorsed by them. Its changes start after Resurrection `1.1.0`: they are listed in [ROADMAP.md](docs/ROADMAP.md),
 > under "After 1.1.0", and recorded in `docs/` from maintenance task 25 on. It is under the same licenses as the work
 > it modifies ([Licenses and credits](#licenses-and-credits), below), and every original credit is kept.
 
@@ -74,7 +74,7 @@ A notice for staff when a newer release exists, from a daily check. A rebuilt st
 navigation, a Staff home dashboard, Game Settings grouped by task with a search, the account editor in plain words,
 and the players', world and records pages as tables. Every action that cannot be undone, a staff member's or a
 player's, asks first on a page from the server. Evidence: the
-[release notes for 1.1.0](docs/RELEASE-NOTES-1.1.0.md) and the [changelog](CHANGELOG.md).
+[release notes for 1.1.0](docs/RELEASE-NOTES-1.1.0.md) and the [changelog](docs/CHANGELOG.md).
 
 ## How it was built
 
@@ -84,7 +84,7 @@ documents and the art. By the Git history:
 
 - **ChatGPT (OpenAI)**, with OpenAI's Codex for the first four commits, from 2026-09-13 to 2026-10-13: the foundation,
   Phases 1 and 2, and Phase 3 to 2026-10-04 (129 commits).
-- **Claude (Anthropic)** from 2026-10-14, the first co-authored commit `a808579`, with [CLAUDE.md](CLAUDE.md), the
+- **Claude (Anthropic)** from 2026-10-14, the first co-authored commit `a808579`, with CLAUDE.md, the
   standing rules, added on 2026-10-15: the rest of Phase 3, Phases 4 to 6, the maintenance tasks and the art (136
   commits to 2026-12-05).
 
@@ -95,7 +95,7 @@ three legs, 21 jobs, and a check that the 1.1.2 source is unchanged. The plannin
 itself: the CI runs through GitHub's API and, for a build to be cut, the tag message recomputed and the package
 rebuilt from the commit. Jim tested each test build on his own server, and what he found became the next tasks. The
 full account, with the numbers and their sources, what the checks caught and what went wrong, is in
-[docs/HOW-IT-WAS-BUILT.md](docs/HOW-IT-WAS-BUILT.md); the plan and every decision are in [ROADMAP.md](ROADMAP.md).
+[docs/HOW-IT-WAS-BUILT.md](docs/HOW-IT-WAS-BUILT.md); the plan and every decision are in [ROADMAP.md](docs/ROADMAP.md).
 
 ## Run it
 
@@ -143,15 +143,15 @@ server the Internet can reach.
   ([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)).
 - **Play it:** the live game is at [legendofthegreendragon.com](https://legendofthegreendragon.com/).
 - **Bug fixes and named tasks only:** after `1.1.0` the project takes bug fixes and only the tasks Jim Lunsford names,
-  with no new gameplay or art ([CONTRIBUTING.md](CONTRIBUTING.md)).
+  with no new gameplay or art ([CONTRIBUTING.md](docs/CONTRIBUTING.md)).
 
 ## Documents
 
 - [docs/README.md](docs/README.md): the index of every document, living and record
 - [Host guide](docs/HOST-GUIDE.md) and [supported platforms](docs/SUPPORTED-PLATFORMS.md)
-- [Changes from 1.1.2](docs/CHANGES-FROM-1.1.2.md), the [changelog](CHANGELOG.md) and the [roadmap](ROADMAP.md)
+- [Changes from 1.1.2](docs/CHANGES-FROM-1.1.2.md), the [changelog](docs/CHANGELOG.md) and the [roadmap](docs/ROADMAP.md)
 - [How it was built](docs/HOW-IT-WAS-BUILT.md) and the [architecture](docs/ARCHITECTURE.md), a map of the code
-- [Security policy](SECURITY.md) and [contributing](CONTRIBUTING.md)
+- [Security policy](docs/SECURITY.md) and [contributing](docs/CONTRIBUTING.md)
 - [Module author guide](docs/MODULE-AUTHOR-GUIDE.md) and [module policy](docs/MODULE-POLICY.md)
 
 ## Historical source and provenance
@@ -162,7 +162,7 @@ server the Internet can reach.
 - The module archive: [jimlunsford/lotgd-modules](https://github.com/jimlunsford/lotgd-modules), commit
   `ef92e2df4e27ff29eb596b2b27ce3c9ab2c15187`. Reference only: none of its modules is imported.
 - Jim Lunsford uploaded these files to GitHub in 2019 to preserve them. He is not an original LoGD author, and the
-  uploads are not the game's development history. [PROVENANCE.md](PROVENANCE.md) has the details.
+  uploads are not the game's development history. [PROVENANCE.md](docs/PROVENANCE.md) has the details.
 
 Resurrection is not the original LoGD project or an official DragonPrime continuation, and is not endorsed by the
 original authors or by DragonPrime.
