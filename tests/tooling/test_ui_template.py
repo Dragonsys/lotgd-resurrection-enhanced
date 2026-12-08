@@ -186,7 +186,8 @@ class TemplateTests(unittest.TestCase):
             self.assertNotIn('{' + tag + '}', self.parts['header'], tag)
         # The footer's Credits and Source links. Credits is {credits}: page_footer() writes the link only where about.php
         # is a nav the page allows (Phase 5 task 4), so the template has no fixed about.php link that could cause a bad nav.
-        self.assertIn('{copyright}{credits}{source}', self.parts['footer'])
+        self.assertIn('{copyright}{credits}</div>', self.parts['footer'])
+        self.assertIn('Version: {source} {version}{paypal}', self.parts['footer'])
         self.assertNotIn('about.php', self.text)
 
     def test_frame_tags_are_ones_the_code_fills(self):

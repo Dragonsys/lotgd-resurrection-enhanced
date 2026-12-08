@@ -2,6 +2,13 @@ Legend of the Green Dragon - Resurrection: original art
 
 Copyright (c) 2026 Phoenix 2:33 LLC
 
+In this modified version (Dragonsys/lotgd-resurrection-enhanced): the game's
+icon, the green L (assets/brand/ and the four icon files), is Copyright (c)
+2026 Dragonsys, under the same license (maintenance task 28); and the
+portraits' arch and halos and four icons in assets/icons/ were recolored blue
+(maintenance task 27), so those files are modified versions of Phoenix 2:33
+LLC's art.
+
 The art in these four folders, and the game's four icon files in its top
 folder, is licensed under the Creative Commons Attribution-ShareAlike 4.0
 International license (CC BY-SA 4.0),
@@ -10,9 +17,9 @@ https://creativecommons.org/licenses/by-sa/4.0/ :
     assets/scenes/
     assets/portraits/
     assets/icons/
-    assets/brand/       the icon's source, the dragon eye
+    assets/brand/       the icon's source, the green L
     favicon.ico, favicon.png, favicon.svg, apple-touch-icon.png
-                        the icon, built from assets/brand/resurrection-eye.svg
+                        the icon, built from assets/brand/enhanced-l.svg
 
 This license covers those four folders and those four files and nothing else.
 It does not cover:
@@ -24,7 +31,8 @@ It does not cover:
 
 nor any other file in this repository.
 
-Credit to use: "Art by Phoenix 2:33 LLC, CC BY-SA 4.0".
+Credit to use: "Art by Phoenix 2:33 LLC, CC BY-SA 4.0"; for the green L, "Icon
+by Dragonsys, CC BY-SA 4.0".
 
 The full text of the license follows.
 

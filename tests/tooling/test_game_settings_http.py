@@ -720,7 +720,7 @@ class GameSettingsHttpTests(unittest.TestCase):
                 ('The sender address is your own', 'Needs attention', 'It is still the shipped default, postmaster@localhost.com: account mail refuses it, and mail from it is likely refused or lost.'),
                 ('Daily maintenance ran recently', 'Needs attention', 'Daily maintenance has not run yet: run cron.php on a schedule, or turn on web maintenance.'),
                 ('The Content Security Policy is enforced', 'Needs attention', 'It is Report only: browsers block nothing and only report what Enforce would block.'),
-                ('The source code address is set', 'Needs attention', "It is not set, or not an http or https address, so View PHP Source opens the project's own source."),
+                ('The source code address is set', 'Needs attention', "It is not set, or not an http or https address, so the footer's source link opens the project's own source."),
                 ('Account mail is off, or on with a confirmed test mail', 'Needs attention',
                  'Switched on but stopped: the game address is not https; the sender address is the default or not valid; no test mail has been confirmed.'),
                 ('The update check is on', 'Needs attention', 'It is off: this server does not ask for new releases, so a fix can go unnoticed.')]),
@@ -732,7 +732,7 @@ class GameSettingsHttpTests(unittest.TestCase):
                 ('The sender address is your own', 'Passing', f'Mail from the game is sent from {SENDER}.'),
                 ('Daily maintenance ran recently', 'Passing', f'The last run, at {stamp(3600)} UTC, was complete.'),
                 ('The Content Security Policy is enforced', 'Passing', "Browsers run only the game's own script and style files."),
-                ('The source code address is set', 'Passing', 'View PHP Source opens https://example.org/source.git.'),
+                ('The source code address is set', 'Passing', "The footer's source link opens https://example.org/source.git."),
                 ('Account mail is off, or on with a confirmed test mail', 'Passing', 'Off: password recovery and address checks by mail are not offered.'),
                 ('The update check is on', 'Passing', f'The last check, at {stamp(7200)} UTC, found this server up to date.')]),
             ('the other reasons', {
@@ -743,7 +743,7 @@ class GameSettingsHttpTests(unittest.TestCase):
                 ('The sender address is your own', 'Needs attention', 'It is not a valid address, so account mail refuses it.'),
                 ('Daily maintenance ran recently', 'Needs attention', f'The last run was at {stamp(2 * 86400)} UTC, more than a day ago: check its schedule.'),
                 ('The Content Security Policy is enforced', 'Needs attention', 'It is Off: pages send no policy.'),
-                ('The source code address is set', 'Passing', "View PHP Source opens the project's own source: right while you run the game unchanged."),
+                ('The source code address is set', 'Passing', "The footer's source link opens the project's own source: right while you run the game unchanged."),
                 ('Account mail is off, or on with a confirmed test mail', 'Passing', 'Off: password recovery and address checks by mail are not offered.'),
                 ('The update check is on', 'Needs attention', f'The last check, at {stamp(600)} UTC, failed: The release server could not be reached.')]),
             ('account mail on, a failed run, a newer release', {

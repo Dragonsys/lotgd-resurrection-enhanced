@@ -13,7 +13,7 @@ The license covers exactly four folders and four files:
 - `scenes/`
 - `portraits/`
 - `icons/`
-- `brand/`: the source of the game's icon, the dragon eye (Phase 6 task 17)
+- `brand/`: the source of the game's icon, the green L (maintenance task 28; the dragon eye of Phase 6 task 17 before it)
 - the icon built from it, in the game's top folder: `favicon.ico`, `favicon.png`, `favicon.svg` and
   `apple-touch-icon.png` (`scripts/art/build_favicon.py`)
 
@@ -40,8 +40,8 @@ assets/
   portraits/master/<id>.svg              each seeded training master, by masterid
   portraits/SHA256SUMS                   the SHA-256 of batch 4's 313 SVGs (paths relative to assets/)
   icons/<name>.svg            line icons on a 24px grid: the 18 character panel icons of batch 3
-  brand/resurrection-eye.svg  the game's icon, the dragon eye, 64x64; scripts/art/build_favicon.py builds favicon.ico,
-                              favicon.png, favicon.svg and apple-touch-icon.png from it (Phase 6 task 17)
+  brand/enhanced-l.svg        the game's icon, the green L, 64x64; scripts/art/build_favicon.py builds favicon.ico,
+                              favicon.png, favicon.svg and apple-touch-icon.png from it (maintenance task 28)
   fonts/<family>/             woff2 faces and OFL.txt (SIL OFL 1.1)
   ui/                         tokens.css, fonts.css, resurrection.css
 ```

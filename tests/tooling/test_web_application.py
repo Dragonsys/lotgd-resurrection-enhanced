@@ -9371,14 +9371,15 @@ function MODULE_dohook($hook,$args) {
             q('DELETE FROM pollresults WHERE motditem>?',[first]);q('DELETE FROM motd WHERE motditem>?',[first]);q('DELETE FROM news WHERE newsid>? AND accountid=?',[news,player])
 
     def test_source_link_setting_and_removed_surface_links_http(self):
-        # 1.1.2's "View PHP Source" link opened source.php, now removed; it links the configured public source, escaped,
+        # 1.1.2's "View PHP Source" link opened source.php, now removed; it links the configured public source, escaped, as the
+        # version line's name since maintenance task 28,
         # and only an http or https URL (UNNECESSARY-FILES-20261024.md, "License and dead weight"). No page links the
         # removed endpoints. paylog.php is removed with its test (test_paylog_process_dates_post_only_http).
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
         original=q('SELECT superuser FROM accounts WHERE acctid=?',[player])[0]['superuser'];saved=q('SELECT setting,value FROM settings ORDER BY setting')
         default='https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection';removed=['rawsql.php','logdnet.php','payment.php','source.php','paylog.php']
         anonymous=self._security_client(login=None)
-        def links(body): return [html.unescape(m) for m in re.findall(r"<a href='([^']*)' target='_blank' rel='noopener noreferrer'>View PHP Source</a>",body)]
+        def links(body): return [html.unescape(m) for m in re.findall(r"<a href='([^']*)' target='_blank' rel='noopener noreferrer'>Resurrection Enhanced</a> ",body)]
         def stored(value):
             if value is None: q("DELETE FROM settings WHERE setting='sourceurl'")
             else: q("INSERT INTO settings(setting,value) VALUES ('sourceurl',?) ON DUPLICATE KEY UPDATE value=VALUES(value)",[value])
@@ -11627,7 +11628,9 @@ function MODULE_run() {
                 status,body=request('home.php'); self.assertEqual(200,status)
                 status,_=request('login.php',{'csrf_token':token(body,'csrf_token'),'name':login,'password':password}); self.assertEqual(303,status)
                 event='forest.php?op=oldman'; allowed='a:1:{s:'+str(len(event))+':"'+event+'";b:1;}'
-                self.query('UPDATE accounts SET gold=2000,lasthit=UTC_TIMESTAMP(),specialinc=?,specialmisc=?,allowednavs=? WHERE acctid=?',['module:darkhorse','',allowed,row['acctid']])
+                # Today's new day is done for both players, so the event is not sent to newday.php by whatever an earlier
+                # test in the same shard left in lastnewday (maintenance task 28's shard assignment put such a test first).
+                self.query('UPDATE accounts SET gold=2000,lasthit=UTC_TIMESTAMP(),lastnewday=?,specialinc=?,specialmisc=?,allowednavs=? WHERE acctid=?',[self._current_game_day(),'module:darkhorse','',allowed,row['acctid']])
                 status,body=request(event); self.assertEqual(200,status)
                 links=[html.unescape(x) for x in re.findall(r'href=[\'"]([^\'"]+)',body)]
                 link=next(x for x in links if x.startswith(url))

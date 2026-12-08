@@ -8,7 +8,7 @@ Resurrection has its own version numbers, `MAJOR.MINOR.PATCH`. They do not conti
 
 `src/Version.php` sets the version, once. `project.json` and the line above must say the same; `tests/tooling/test_version.py` and `scripts/validate-project.py` fail if they disagree or if the version is not a valid semantic version in one of the forms below. Change it only when a task or release decision says to.
 
-The footer shows "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition", and the home page shows the same after "Game server running version:". The version is only shown, and it names where the pages link the documents (below). Whether a database needs an upgrade is decided by the upgrade steps it has applied, never by this string (`docs/MODERN-INSTALLATION.md`, "Upgrading").
+The footer shows "Version: Resurrection Enhanced 1.1.1-dev, based on LoGD 1.1.2", the name linking the source (`sourceurl`; maintenance task 28: before it, "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition" and a separate "View PHP Source" link), and the home page shows the same text after "Game server running version:". The version is only shown, and it names where the pages link the documents (below). Whether a database needs an upgrade is decided by the upgrade steps it has applied, never by this string (`docs/MODERN-INSTALLATION.md`, "Upgrading").
 
 ## What each part means
 

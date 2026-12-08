@@ -812,7 +812,6 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .rz-footer-credits { flex: 1 1 420px; min-width: 0; overflow-wrap: anywhere; }
 .rz-footer-credits img { margin: 0 12px 4px 0; }
 .rz-footer-meta { flex: 0 1 auto; text-align: right; overflow-wrap: anywhere; }
-.rz-footer-sep { padding: 0 4px; }
 
 /*
   The Resurrection attribution (Phase 5 task 4): its own line, under the 1.1.2 credit line and never part of it, at the
@@ -1481,8 +1480,8 @@ a.hotmotd { color: var(--accent); }
   .rz-character .rz-portrait, .rz-statportrait { display: none; }
   .rz-statsection, .rz-statcard, .rz-character-inner:not(:has(.rz-stats)) { padding: var(--space-panel-phone); }
   .rz-footer-meta { text-align: left; }
-  /* The footer's Credits and source links are tap targets of their own on a phone. */
-  .rz-footer-credits > a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-target); min-height: var(--touch-target); }
+  /* The footer's Credits link and the version line's source link are tap targets of their own on a phone. */
+  .rz-footer-credits > a, .rz-footer-meta > a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-target); min-height: var(--touch-target); }
   /* The attribution's two links get a full tap target's height too: taller, never smaller (CLAUDE.md). */
   .rz-attribution a { display: inline-flex; align-items: center; min-height: var(--touch-target); }
   /* The mail popup's Inbox and Write links (task 11 restyles the mail pages). */
@@ -1712,7 +1711,6 @@ a.hotmotd { color: var(--accent); }
     font-weight: var(--weight-ui-medium);
     text-decoration: none;
   }
-  .rz-more .rz-footer-sep { display: none; }
 
   /*
     The bottom tab bar: fixed, four equal tabs (fewer when a page has no navs, no commentary or no character), each an

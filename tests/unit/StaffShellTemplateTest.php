@@ -12,11 +12,11 @@ use Resurrection\Configuration\LegacyConfig;
  * (src/Ui/SafeFrame.php) for a staff page exactly as for a player page.
  *
  * In a tree whose template lacks {copyright} (the 1.1.2 credit line and the license block with its link, which
- * prepare_template() puts in that one tag), {source} (the View PHP Source link), {version} (the version line) or the
+ * prepare_template() puts in that one tag), {source} (the version line's source link), {version} (the version line) or the
  * attribution line, has a changed attribution link, or is missing, three pages are rendered: the village for a player,
  * the village for a staff member and Staff home (superuser.php) for the same staff member. All three are the safe frame,
  * each writes the same refusal with the same reasons to the error log, the staff member's two pages show the same
- * notice and the player's none, and the footer (the credit line, the license link, View PHP Source, the version line and
+ * notice and the player's none, and the footer (the credit line, the license link, the version line with its source link and
  * the attribution line) is the same bytes on all three, its two lines that change with every request aside. Staff home
  * is still the shell inside the safe frame: its body class, its side navigation and no character panel.
  *
@@ -34,8 +34,8 @@ final class StaffShellTemplateTest extends TestCase
     private const string ROOT = __DIR__ . '/../..';
     private const string COPYRIGHT = 'Game Design and Code: Copyright &copy; 2002-2005, Eric Stevens & JT Traub, &copy; 2006-2007, Dragonprime Development Team';
     private const string LICENSE = "This work is licensed under a <a rel='license' href='http://creativecommons.org/licenses/by-nc-sa/2.0/' target='_blank'>Creative Commons License</a>";
-    private const string SOURCE = ">View PHP Source</a>";
-    private const string VERSION = '<div class="rz-footer-meta">Version: ';
+    private const string SOURCE = ">Resurrection Enhanced</a> ";
+    private const string VERSION = '<div class="rz-footer-meta">Version: <a href=';
     private const string ATTRIBUTION = '<p class="rz-attribution">A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a>'
         . ' Project by <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>';
     private const string REFUSED = 'Resurrection: templates/resurrection.htm was refused; the safe frame is used: ';
@@ -119,7 +119,7 @@ final class StaffShellTemplateTest extends TestCase
             self::assertSame(2, substr_count($source, self::ATTRIBUTION));
             $variants = [
                 'no {copyright}: no credit line and no license link' => [str_replace('{copyright}', '', $source), 'You do not have {copyright} defined in either your header or footer', 2],
-                'no {source}: no View PHP Source link' => [str_replace('{source}', '', $source), 'You do not have {source} defined in either your header or footer', 1],
+                'no {source}: no source link' => [str_replace('{source}', '', $source), 'You do not have {source} defined in either your header or footer', 1],
                 'no {version}: no version line' => [str_replace('{version}', '', $source), 'You do not have {version} defined in either your header or footer', 1],
                 'no attribution line' => [str_replace(self::ATTRIBUTION, '', $source), 'You do not have the Resurrection attribution line, with both its links, in both your footer and popupfoot', 1],
                 'a changed attribution link' => [(string)preg_replace('#https://phoenix233\.com#', 'https://phoenix233.example', $source, 1),
@@ -223,7 +223,7 @@ final class StaffShellTemplateTest extends TestCase
 
     /**
      * The same footer on every page shown: its bytes, the next new day's time and the page generation line aside; the
-     * credit line, the license link, View PHP Source, the version line and the attribution line once each in it. The
+     * credit line, the license link, the version line with its source link and the attribution line once each in it. The
      * staff member's two pages have the same bytes; the player's differ only where 1.1.2 made them differ.
      *
      * @param array<string, string> $shown

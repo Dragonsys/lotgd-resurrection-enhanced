@@ -1,110 +1,145 @@
 #!/usr/bin/env python3
-"""Build the game's icons from the dragon eye (Phase 6 task 17, R5; Jim's choice of 2026-11-13, option A).
+"""Build the game's icons from the green L (maintenance task 28; before it, the dragon eye of Phase 6 task 17, R5).
 
     python3 scripts/art/build_favicon.py [--out FOLDER]
     python3 scripts/art/build_favicon.py --check
 
-From the source, assets/brand/resurrection-eye.svg, it writes into the game's folder (or FOLDER):
+From the source, assets/brand/enhanced-l.svg, it writes into the game's folder (or FOLDER):
 
-- favicon.ico: the eye at 16, 32 and 48 px, each a PNG inside the icon file;
-- favicon.png: the eye at 32 px (the same bytes as the 32 px image in favicon.ico);
+- favicon.ico: the L at 16, 32 and 48 px, each a PNG inside the icon file;
+- favicon.png: the L at 32 px (the same bytes as the 32 px image in favicon.ico);
 - favicon.svg: a byte-for-byte copy of the source;
-- apple-touch-icon.png: the eye at 180 px;
+- apple-touch-icon.png: the L at 180 px;
 
 and the manifest, scripts/art/favicon-manifest.json (or FOLDER/favicon-manifest.json): the source's SHA-256, the
-rasterizer's versions, and each icon file's name, size in bytes, pixel dimensions and SHA-256. tests/tooling/
-test_favicon.py checks the committed files against the manifest; it needs no browser, so it runs in CI.
+rasterizer, and each icon file's name, size in bytes, pixel dimensions and SHA-256. tests/tooling/test_favicon.py
+checks the committed files against the manifest and redraws them.
 
---check is the redraw check, a local check and not a test, because it needs the recorded rasterizer and CI has none
-(Phase 6 task 17's CI fix): it draws the source again into a temporary folder, writes nothing in the tree, and compares
-every icon file and the manifest with the committed ones byte for byte. It prints one line per file and exits 0 when
-all match, 1 on any difference, and 2 when it cannot draw (no Node, Playwright or Chromium, or another version).
+--check is the redraw check: it draws the source again into a temporary folder, writes nothing in the tree, and
+compares every icon file and the manifest with the committed ones byte for byte. It prints one line per file and exits
+0 when all match and 1 on any difference.
 
-The rasterizer is Chromium, driven by Playwright for Node, the browser the project's sessions already use for their
-UI crawls and screenshots. This build used Chromium 153.0.8010.12 (Google Chrome for Testing, Playwright's
-chromium-1243) with Playwright 1.63.0. Chromium draws the source at each size on a transparent page and hands back a
-PNG; this script reads its pixels and writes every file itself: 8-bit RGBA, each row's PNG filter chosen by the same
-fixed rule, zlib level 9, no text, time or color chunks, and the ICO directory in size order. So the same rasterizer
-gives the same bytes, and a rebuild can be compared with the files in the tree. The script refuses another Chromium or
-Playwright version unless --allow-other-rasterizer is given, so the committed icons always match the versions recorded
-here. Nothing here runs in the game: the four files are static files the web server sends.
-
-Art: Phoenix 2:33 LLC, CC BY-SA 4.0 (assets/LICENSE).
+The rasterizer is this script (below): it draws the small subset of SVG the source uses, so it needs no browser and
+the same source gives the same bytes on any machine. Chromium drew the dragon eye, which used curves. Every file is
+written here: 8-bit RGBA, each row's PNG filter chosen by the same fixed rule, zlib level 9, no text, time or color
+chunks, and the ICO directory in size order. Nothing here runs in the game: the four files are static files the web
+server sends.
 """
 import argparse
-import base64
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
-import shutil
 import struct
-import subprocess
 import sys
 import tempfile
 import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / 'assets' / 'brand' / 'resurrection-eye.svg'
-CHROMIUM = '153.0.8010.12'
-PLAYWRIGHT = '1.63.0'
+SOURCE = ROOT / 'assets' / 'brand' / 'enhanced-l.svg'
 ICO_SIZES = (16, 32, 48)
 PNG_SIZE = 32
 TOUCH_SIZE = 180
 OUTPUTS = ('favicon.ico', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png')
 MANIFEST = ROOT / 'scripts' / 'art' / 'favicon-manifest.json'
 
-# Draws the source on a transparent page at each size and prints {"versions": [...], "images": {size: base64 PNG}}.
-RASTERIZE = r"""
-const { chromium } = require('playwright');
-const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-(async () => {
-  const browser = await chromium.launch();
-  const images = {};
-  for (const size of input.sizes) {
-    const page = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
-    await page.setContent('<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;background:transparent}img{display:block}</style></head>'
-      + '<body><img width="' + size + '" height="' + size + '" src="data:image/svg+xml;base64,' + input.svg + '"></body></html>');
-    await page.waitForFunction(() => document.images[0].complete && document.images[0].naturalWidth > 0);
-    images[size] = (await page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } })).toString('base64');
-    await page.close();
-  }
-  const versions = [browser.version(), require('playwright/package.json').version];
-  await browser.close();
-  process.stdout.write(JSON.stringify({ versions, images }));
-})().catch((error) => { console.error(String(error)); process.exit(1); });
-"""
+# The drawing: the subset of SVG the source uses, drawn by this script, so the same source always gives the same pixels
+# on any machine (maintenance task 28; Chromium drew the dragon eye before). Elements: <rect> (x, y, width, height, rx)
+# and <path> whose d uses only absolute M, L, H, V and Z, each with fill (#RRGGBB), an optional opacity and an optional
+# transform="translate(X Y)". Anything else in the source is refused. Each pixel is the average of SAMPLES x SAMPLES
+# points; the layers are painted in order over a transparent ground.
+SAMPLES = 8
+RASTERIZER = f'build_favicon.py, {SAMPLES}x{SAMPLES} samples per pixel'
+ELEMENT = re.compile(r'<(rect|path)\b([^>]*?)/>')
+ATTRIBUTE = re.compile(r'([a-z-]+)="([^"]*)"')
+SKIPPED = re.compile(r'<\?xml[^>]*\?>|<svg\b[^>]*>|</svg>|<title>[^<]*</title>|\s+')
 
 
-def node_environment():
-    environment = dict(os.environ)
-    try:
-        root = subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True, timeout=60).stdout.strip()
-    except OSError:
-        root = ''
-    if root:
-        environment['NODE_PATH'] = root + (os.pathsep + environment['NODE_PATH'] if environment.get('NODE_PATH') else '')
-    return environment
+def shapes(svg):
+    """[(kind, geometry, (r, g, b), opacity)] from the source, in order. Raises ValueError on anything else."""
+    text = svg.decode('utf-8')
+    if SKIPPED.sub('', ELEMENT.sub('', text)) != '':
+        raise ValueError('The source holds something other than <rect> and <path>.')
+    found = []
+    for kind, attributes in ELEMENT.findall(text):
+        values = dict(ATTRIBUTE.findall(attributes))
+        fill = values.get('fill', '')
+        if not re.fullmatch(r'#[0-9A-Fa-f]{6}', fill):
+            raise ValueError(f'A <{kind}> has fill {fill!r}, not #RRGGBB.')
+        color = tuple(int(fill[i:i + 2], 16) for i in (1, 3, 5))
+        opacity = float(values.get('opacity', '1'))
+        dx = dy = 0.0
+        if 'transform' in values:
+            move = re.fullmatch(r'translate\(([-0-9.]+)[ ,]+([-0-9.]+)\)', values['transform'])
+            if move is None:
+                raise ValueError('Only transform="translate(X Y)" is drawn.')
+            dx, dy = float(move.group(1)), float(move.group(2))
+        if kind == 'rect':
+            x, y, w, h = (float(values[k]) + d for k, d in (('x', dx), ('y', dy), ('width', 0), ('height', 0)))
+            found.append(('rect', (x, y, w, h, float(values.get('rx', '0'))), color, opacity))
+            continue
+        points, x, y = [], 0.0, 0.0
+        for command, numbers in re.findall(r'([MLHVZ])([^MLHVZ]*)', values['d']):
+            args = [float(n) for n in re.findall(r'-?[0-9]*\.?[0-9]+', numbers)]
+            if command in 'ML':
+                x, y = args
+            elif command == 'H':
+                (x,) = args
+            elif command == 'V':
+                (y,) = args
+            else:
+                continue
+            points.append((x + dx, y + dy))
+        if re.sub(r'[MLHVZ0-9.\s-]', '', values['d']):
+            raise ValueError('A <path> uses a command other than M, L, H, V and Z.')
+        found.append(('path', points, color, opacity))
+    return found
+
+
+def covers(kind, geometry, px, py):
+    if kind == 'rect':
+        x, y, w, h, r = geometry
+        if not (x <= px <= x + w and y <= py <= y + h):
+            return False
+        cx, cy = min(max(px, x + r), x + w - r), min(max(py, y + r), y + h - r)
+        return (px - cx) ** 2 + (py - cy) ** 2 <= r * r
+    inside = False
+    for i in range(len(geometry)):
+        (x1, y1), (x2, y2) = geometry[i], geometry[i - 1]
+        if (y1 > py) != (y2 > py) and px < (x2 - x1) * (py - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
 
 
 def rasterize(svg, sizes):
-    """{size: (versions, RGBA rows)} from Chromium. Raises RuntimeError when Node, Playwright or Chromium is missing."""
-    if shutil.which('node') is None:
-        raise RuntimeError('Node is not installed: the rasterizer is Chromium through Playwright for Node.')
-    request = json.dumps({'svg': base64.b64encode(svg).decode('ascii'), 'sizes': list(sizes)})
-    result = subprocess.run(['node', '-e', RASTERIZE], input=request, capture_output=True, text=True, timeout=300,
-                            env=node_environment())
-    if result.returncode != 0:
-        raise RuntimeError('Chromium could not draw the icon: ' + result.stderr.strip()[-1000:])
-    answer = json.loads(result.stdout)
+    """{size: RGBA rows} for the source at each size, in a 64-unit viewBox."""
+    view = re.search(rb'viewBox="0 0 ([0-9]+) ([0-9]+)"', svg)
+    if view is None or view.group(1) != view.group(2):
+        raise ValueError('The source needs a square viewBox "0 0 N N".')
+    unit, layers = int(view.group(1)), shapes(svg)
     images = {}
     for size in sizes:
-        width, height, rows = read_png(base64.b64decode(answer['images'][str(size)]))
-        if (width, height) != (size, size):
-            raise RuntimeError(f'Chromium drew {width}x{height} for {size} px.')
+        scale, rows = unit / size, []
+        for py in range(size):
+            row = bytearray()
+            for px in range(size):
+                total = [0.0, 0.0, 0.0, 0.0]
+                for sy in range(SAMPLES):
+                    for sx in range(SAMPLES):
+                        x, y = (px + (sx + 0.5) / SAMPLES) * scale, (py + (sy + 0.5) / SAMPLES) * scale
+                        r = g = b = a = 0.0
+                        for kind, geometry, color, opacity in layers:
+                            if covers(kind, geometry, x, y):
+                                r, g, b = (color[0] * opacity + r * (1 - opacity), color[1] * opacity + g * (1 - opacity),
+                                           color[2] * opacity + b * (1 - opacity))
+                                a = opacity + a * (1 - opacity)
+                        total[0] += r; total[1] += g; total[2] += b; total[3] += a
+                n = SAMPLES * SAMPLES
+                alpha = total[3] / n
+                row += bytes([round(total[i] / n / alpha) if alpha else 0 for i in range(3)] + [round(alpha * 255)])
+            rows.append(bytes(row))
         images[size] = rows
-    return answer['versions'], images
+    return images
 
 
 def chunks(data):
@@ -118,7 +153,7 @@ def chunks(data):
 
 
 def read_png(data):
-    """(width, height, rows of RGBA bytes) from an 8-bit RGBA PNG without interlacing (what Chromium writes)."""
+    """(width, height, rows of RGBA bytes) from an 8-bit RGBA PNG without interlacing (what write_png() writes)."""
     header, compressed = None, b''
     for kind, body in chunks(data):
         if kind == b'IHDR':
@@ -234,26 +269,22 @@ def dimensions(name, data):
     return [[int(view.group(1)), int(view.group(2))]]
 
 
-def manifest(files, versions):
-    """The manifest's text for {name: bytes} drawn by `versions`: the same files always give the same text."""
+def manifest(files):
+    """The manifest's text for {name: bytes}: the same files always give the same text."""
     source = {'name': SOURCE.relative_to(ROOT).as_posix(), 'sha256': hashlib.sha256(SOURCE.read_bytes()).hexdigest()}
     rows = [json.dumps({'name': name, 'bytes': len(files[name]), 'dimensions': dimensions(name, files[name]),
                         'sha256': hashlib.sha256(files[name]).hexdigest()}) for name in OUTPUTS]
     return ('{\n  "source": ' + json.dumps(source) + ',\n  "rasterizer": '
-            + json.dumps({'chromium': versions[0], 'playwright': versions[1]}) + ',\n  "files": [\n    '
+            + json.dumps({'name': RASTERIZER}) + ',\n  "files": [\n    '
             + ',\n    '.join(rows) + '\n  ]\n}\n')
 
 
-def build(out=ROOT, allow_other=False, manifest_path=None):
-    """Writes the four files and the manifest into `out`. Returns {name: bytes} and the rasterizer's versions.
+def build(out=ROOT, manifest_path=None):
+    """Writes the four files and the manifest into `out`. Returns {name: bytes}.
 
     The manifest goes to `manifest_path`, else to scripts/art/ when `out` is the game folder, else into `out`."""
     svg = SOURCE.read_bytes()
-    versions, images = rasterize(svg, sorted({*ICO_SIZES, PNG_SIZE, TOUCH_SIZE}))
-    if versions != [CHROMIUM, PLAYWRIGHT] and not allow_other:
-        raise RuntimeError(f'This build is recorded for Chromium {CHROMIUM} with Playwright {PLAYWRIGHT}; found Chromium '
-                           f'{versions[0]} with Playwright {versions[1]}. Use --allow-other-rasterizer to build anyway, '
-                           'and record the new versions here.')
+    images = rasterize(svg, sorted({*ICO_SIZES, PNG_SIZE, TOUCH_SIZE}))
     pngs = {size: write_png(images[size]) for size in images}
     files = {'favicon.ico': write_ico({size: pngs[size] for size in ICO_SIZES}), 'favicon.png': pngs[PNG_SIZE],
              'favicon.svg': svg, 'apple-touch-icon.png': pngs[TOUCH_SIZE]}
@@ -263,8 +294,8 @@ def build(out=ROOT, allow_other=False, manifest_path=None):
         (out / name).write_bytes(files[name])
     if manifest_path is None:
         manifest_path = MANIFEST if out.resolve() == ROOT.resolve() else out / MANIFEST.name
-    Path(manifest_path).write_text(manifest(files, versions))
-    return files, versions
+    Path(manifest_path).write_text(manifest(files))
+    return files
 
 
 def differences(built, committed):
@@ -290,14 +321,10 @@ def committed_paths():
 
 
 def check():
-    """The redraw check: 0 when every redrawn file equals the committed one, 1 on a difference, 2 when it cannot draw."""
+    """The redraw check: 0 when every redrawn file equals the committed one, 1 on a difference."""
     with tempfile.TemporaryDirectory() as folder:
-        try:
-            files, versions = build(folder)
-        except RuntimeError as error:
-            print(f'build_favicon --check: cannot redraw: {error}', file=sys.stderr)
-            return 2
-        print(f'build_favicon --check: redrawn with Chromium {versions[0]}, Playwright {versions[1]}')
+        build(folder)
+        print(f'build_favicon --check: redrawn with {RASTERIZER}')
         found = dict(differences(folder, committed_paths()))
         for name in (*OUTPUTS, MANIFEST.name):
             data = (Path(folder) / name).read_bytes()
@@ -310,20 +337,15 @@ def check():
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--out', default=str(ROOT), help='the folder to write into (default: the game folder)')
-    parser.add_argument('--allow-other-rasterizer', action='store_true', help='build with another Chromium or Playwright')
     parser.add_argument('--check', action='store_true',
                         help='redraw into a temporary folder and compare with the committed files; writes nothing')
     arguments = parser.parse_args(argv)
     if arguments.check:
-        if arguments.allow_other_rasterizer or arguments.out != str(ROOT):
-            parser.error('--check takes no other option: it always uses the recorded rasterizer and the committed files')
+        if arguments.out != str(ROOT):
+            parser.error('--check takes no other option: it always compares with the committed files')
         return check()
-    try:
-        files, versions = build(arguments.out, arguments.allow_other_rasterizer)
-    except RuntimeError as error:
-        print(str(error), file=sys.stderr)
-        return 1
-    print(json.dumps({'chromium': versions[0], 'playwright': versions[1],
+    files = build(arguments.out)
+    print(json.dumps({'rasterizer': RASTERIZER,
                       'files': {name: {'bytes': len(files[name]), 'sha256': hashlib.sha256(files[name]).hexdigest()} for name in OUTPUTS}}))
     return 0
 

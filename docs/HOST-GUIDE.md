@@ -151,7 +151,7 @@ site; then that sub-folder is the game's folder.
 - `assets/`: the style sheets, scripts, fonts and art
 - `images/`: the few 1.1.2 images still used
 - `templates/`: the page template (harmless to serve)
-- `favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`: the game's icons (the dragon eye)
+- `favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`: the game's icons (the green L)
 - `LICENSE.txt`, `README.txt`, `NOTICE`: the license and credits
 - `.well-known/`: certificate renewals (your panel may create it)
 
@@ -365,7 +365,7 @@ changes. The modules' settings are under **Module settings** in This page, close
 - **Sender name for game mail** (`mailfromname`, under Server and mail, since 1.1.0): the name a mail program shows
   beside the sender address, "Legend of the Green Dragon" by default. Set your game's own name, or leave it blank to
   send the address alone (section 11).
-- **Source code address** (`sourceurl`, under Server and mail): the "View PHP Source" link in every footer. The
+- **Source code address** (`sourceurl`, under Server and mail): the "Resurrection Enhanced" link in every footer's version line. The
   default points at the project's public repository, which holds this project's unchanged source. `LICENSE.txt` says,
   in its own words, that "if you put this game on a web server and allow people 'outside of a normal circle of family
   and its social acquaintances' to play there, then you are publically performing this work and MUST either a) make

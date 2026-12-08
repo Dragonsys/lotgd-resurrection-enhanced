@@ -80,7 +80,7 @@ function resurrection_game_settings_help(): array {
         'gameadminemail' => 'The From address of every mail the game sends: account mail, new-mail notices, the expiry warning and petition mail, which also goes to this address. Use an address on your own domain that your mail service may send from. Account mail refuses the shipped default, postmaster@localhost.com.',
         'mailfromname' => 'The name mail clients show beside the From address, in every mail the game sends. Blank sends the address alone, as before. At most 64 characters on one line: a save refuses a line break or any other control character. Default: Legend of the Green Dragon.',
         'emailpetitions' => 'Yes: each new petition is also mailed to the sender address above. Staff see every petition under Petitions either way. Default: No.',
-        'sourceurl' => 'The View PHP Source link at the foot of every page opens this address. Only http:// and https:// addresses are accepted. Point this at your own complete modified source if you change the game; LICENSE.txt has the terms for a changed game\'s source. Default: the project\'s own repository.',
+        'sourceurl' => 'The version line\'s name, Resurrection Enhanced, at the foot of every page links this address. Only http:// and https:// addresses are accepted. Point this at your own complete modified source if you change the game; LICENSE.txt has the terms for a changed game\'s source. Default: the project\'s own repository.',
         'impressum' => 'Shown on the About page under the game\'s own text: who runs this server and how to reach them, such as a name and an address. Color codes and new lines work. Up to 4096 bytes; empty shows nothing.',
         'update_check' => 'Daily maintenance asks the project\'s releases on GitHub for the latest version, at most once a day, and sends only this game\'s version. Nothing is downloaded or installed. When a newer release is out, staff who can open this page see a notice here and on Staff home. Default: Yes.',
         'account_mail_hourly' => 'Counts every account mail: recovery, confirmation and test mail.',
@@ -342,9 +342,9 @@ function resurrection_game_settings_checklist(?int $now = null): array {
     $source = isset($stored['sourceurl']) ? resurrection_valid_source_url((string)$stored['sourceurl']) : null;
     $lines[] = ['title' => 'The source code address is set', 'ok' => $source !== null,
         'reason' => match (true) {
-            $source === null => 'It is not set, or not an http or https address, so View PHP Source opens the project\'s own source.',
-            $source === RESURRECTION_SOURCE_URL => 'View PHP Source opens the project\'s own source: right while you run the game unchanged.',
-            default => 'View PHP Source opens ' . $source . '.',
+            $source === null => 'It is not set, or not an http or https address, so the footer\'s source link opens the project\'s own source.',
+            $source === RESURRECTION_SOURCE_URL => 'The footer\'s source link opens the project\'s own source: right while you run the game unchanged.',
+            default => 'The footer\'s source link opens ' . $source . '.',
         }, 'label' => 'Set the source code address', 'href' => '#rz-set-sourceurl'];
 
     $switch = resurrection_account_mail_switch();

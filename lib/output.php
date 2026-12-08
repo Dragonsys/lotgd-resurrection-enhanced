@@ -229,7 +229,7 @@ function resurrection_behaviors_script(){
 }
 
 /**
- * The game's icons for a page's head (Phase 6 task 17, R5): the dragon eye as favicon.ico (16, 32 and 48 px),
+ * The game's icons for a page's head (Phase 6 task 17, R5): the green L since maintenance task 28, as favicon.ico (16, 32 and 48 px),
  * favicon.svg and apple-touch-icon.png in the game's folder (scripts/art/build_favicon.py). The paths are relative, so a
  * game in a subfolder finds them. Every frame's head carries them: the template's page and popup heads and the safe
  * frame through {headscript}, which the operator pages and setup.php draw through too. 1.1.2 wrote one shortcut icon

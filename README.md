@@ -190,7 +190,8 @@ extent reasonably practicable", and in a derivative work "at a minimum such cred
 comparable authorship credit appears and in a manner at least as prominent as such other comparable authorship
 credit". [NOTICE](NOTICE) quotes section 4(d) in full, states the license and the credits, and adds no term of its own.
 
-The game's "View PHP Source" link opens the public source; the `sourceurl` setting changes it, for example to a host's
+The footer's version line links its name, "Resurrection Enhanced", to the public source (it replaced the "View PHP Source"
+link in maintenance task 28); the `sourceurl` setting changes it, for example to a host's
 own modified source (`LICENSE.txt` has the terms for a changed game's source).
 
 ## About the maintainer
