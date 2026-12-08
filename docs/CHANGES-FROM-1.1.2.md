@@ -1123,6 +1123,13 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 31: `1.5.0-dev` and the `dev` branch (this modified version)
+
+The version moves from `1.1.1-dev` to `1.5.0-dev`, this modified version's own numbers from then on, following SemVer
+2.0.0, and work moves to a `dev` branch with a pull request for every change (2026-12-08, `docs/MAINT31-20261208.md`).
+The footer and the home page show "Resurrection Enhanced 1.5.0-dev". No game behavior changes; no stored row changes,
+so no upgrade step.
+
 ### Maintenance task 30: the credit to Resurrection in the version line (this modified version)
 
 The line "A Phoenix 2:33 LLC Project by Jim Lunsford" becomes a credit identifying the use of Resurrection, "based on

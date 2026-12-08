@@ -484,6 +484,8 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
 - [MAINT30-20261208.md](MAINT30-20261208.md): maintenance task 30, the credit to Resurrection moves into the version
   line as "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford", the licenses' reading behind it, and the
   template check that now looks for it (2026-12-08).
+- [MAINT31-20261208.md](MAINT31-20261208.md): maintenance task 31, the version to `1.5.0-dev`, the `dev` branch with a
+  pull request for every change, the SemVer rules for this modified version and the LAN test game (2026-12-08).
 - [MAINT27-20261207.md](MAINT27-20261207.md): maintenance task 27, the blue palette: nine tokens, the portraits' arch
   and halos and four icons recolored, the contrast checks, the scenes and the tab icon left as they are (2026-12-07).
 - [MAINT26B-20261207.md](MAINT26B-20261207.md): maintenance task 26b, the compatible module list regenerated for

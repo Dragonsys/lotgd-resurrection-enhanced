@@ -1,6 +1,6 @@
 # Resurrection versioning
 
-Current version: `1.1.1-dev`
+Current version: `1.5.0-dev`
 
 Resurrection has its own version numbers, `MAJOR.MINOR.PATCH`. They do not continue Legend of the Green Dragon 1.1.2's: the game it is built from stays "1.1.2 Dragonprime Edition", which the about page and the footer still credit.
 
@@ -8,7 +8,7 @@ Resurrection has its own version numbers, `MAJOR.MINOR.PATCH`. They do not conti
 
 `src/Version.php` sets the version, once. `project.json` and the line above must say the same; `tests/tooling/test_version.py` and `scripts/validate-project.py` fail if they disagree or if the version is not a valid semantic version in one of the forms below. Change it only when a task or release decision says to.
 
-The footer shows "Version: Resurrection Enhanced 1.1.1-dev", the name and the version linking the source (`sourceurl`; maintenance task 29: before it, from task 28, "Version: Resurrection Enhanced 1.1.1-dev, based on LoGD 1.1.2" with only the name linked, and before that "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition" and a separate "View PHP Source" link), and the home page shows the same text after "Game server running version:". The version is only shown, and it names where the pages link the documents (below). Whether a database needs an upgrade is decided by the upgrade steps it has applied, never by this string (`docs/MODERN-INSTALLATION.md`, "Upgrading").
+The footer shows "Version: Resurrection Enhanced 1.5.0-dev" (the version linking the source) and the credit to Resurrection (`sourceurl`; maintenance task 29: before it, from task 28, "Version: Resurrection Enhanced 1.1.1-dev, based on LoGD 1.1.2" with only the name linked, and before that "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition" and a separate "View PHP Source" link), and the home page shows the same text after "Game server running version:". The version is only shown, and it names where the pages link the documents (below). Whether a database needs an upgrade is decided by the upgrade steps it has applied, never by this string (`docs/MODERN-INSTALLATION.md`, "Upgrading").
 
 ## What each part means
 
@@ -44,7 +44,26 @@ The pages that send an operator to a document (the host guide's install, upgrade
 
 ### Ordering
 
-By SemVer precedence `1.0.0-dev` < `1.0.0-rc.1` < … < `1.0.0-rc.5` < `1.0.0` < `1.1.0-dev` < `1.1.0-rc.1` < `1.1.0-rc.2` < `1.1.0-rc.3` < `1.1.0` < `1.1.1-dev`, so a development build after a release never looks older than the release. The project compares versions in two places. The release upgrade check chooses its release tag with `precedence()` in `scripts/release-upgrade-check.py`, where a release sorts after its own test builds and `-dev` is never a tag. Since maintenance task 7, the update check compares the newest release it has seen with the running version with `Version::compare()` (`src/Version.php`): MAJOR, MINOR and PATCH as numbers (`1.10.0` is newer than `1.9.0`), then, with the same three, a `-dev` version before its test builds, the test builds in their order, and the release last, as above. The upgrade itself still decides by applied steps, never by comparing versions.
+By SemVer precedence `1.0.0-dev` < `1.0.0-rc.1` < … < `1.0.0-rc.5` < `1.0.0` < `1.1.0-dev` < `1.1.0-rc.1` < `1.1.0-rc.2` < `1.1.0-rc.3` < `1.1.0` < `1.1.1-dev` < `1.5.0-dev`, so a development build after a release never looks older than the release. The project compares versions in two places. The release upgrade check chooses its release tag with `precedence()` in `scripts/release-upgrade-check.py`, where a release sorts after its own test builds and `-dev` is never a tag. Since maintenance task 7, the update check compares the newest release it has seen with the running version with `Version::compare()` (`src/Version.php`): MAJOR, MINOR and PATCH as numbers (`1.10.0` is newer than `1.9.0`), then, with the same three, a `-dev` version before its test builds, the test builds in their order, and the release last, as above. The upgrade itself still decides by applied steps, never by comparing versions.
+
+## This modified version's numbers and branches
+
+Resurrection Enhanced, this repository's modified version, numbers its own releases from `1.5.0` (its owner's
+decision of 2026-12-08, maintenance task 31): `1.1.1-dev` moved to `1.5.0-dev`, which SemVer allows, since a version may
+skip numbers as long as it only moves forward. Its numbers follow Semantic Versioning 2.0.0 and the meanings above.
+
+- **Branches.** Work happens on `dev`. Each change is a branch from `dev` (`feature/`, `fix/`, `docs/` or `chore/`) and
+  reaches `dev` through a pull request. `main` gets only releases: when `dev` is ready, it is merged into `main` by a
+  pull request, the release is tagged, and `dev` is deleted and made again from `main`, its first change setting the
+  next `-dev` version.
+- **Keeping the number right.** At each merge into `dev`, the change is weighed against the version `dev` carries:
+  something that breaks operators or module authors needs the next MAJOR, a feature or changed behavior the next
+  MINOR, a fix only the next PATCH. If `dev`'s `-dev` version is too small for what it now holds (for example a
+  breaking change while it is `1.5.0-dev`), a change sets the larger one (`2.0.0-dev`). At the release, the number is
+  the `-dev` version without `-dev`, or a smaller one if only smaller changes came in.
+- **The update check.** Daily maintenance compares this version with the releases of Resurrection on GitHub
+  (`lib/update_check.php`). Those are upstream's numbers, not this version's, so while this version is ahead of them it
+  reports no update.
 
 ## Upgrades
 

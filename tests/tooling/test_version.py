@@ -47,7 +47,7 @@ def current():
 class VersionTests(unittest.TestCase):
     def test_code_project_and_docs_agree_on_a_valid_version(self):
         self.assertEqual([], problems(*current()))
-        self.assertEqual('1.1.1-dev', CODE.search(current()[0]).group(1))
+        self.assertEqual('1.5.0-dev', CODE.search(current()[0]).group(1))
 
     def test_a_disagreement_or_an_invalid_version_fails(self):
         code, project, doc = current()
@@ -89,6 +89,7 @@ class VersionTests(unittest.TestCase):
         # the first test build of 1.1.0, "release-candidate". Maintenance task 18: 1.1.0-rc.2, the second, the same.
         # Maintenance task 19: 1.1.0-rc.3, the third, the same. Maintenance task 23: 1.1.0, the release, "released".
         # Maintenance task 24: main after the v1.1.0 tag is 1.1.1-dev, still "released" (bug fixes and named tasks only).
+        # Maintenance task 31: this modified version's dev is 1.5.0-dev, still "released".
         spec = importlib.util.spec_from_file_location('validate_project', ROOT / 'scripts' / 'validate-project.py')
         validator = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(validator)
@@ -99,7 +100,8 @@ class VersionTests(unittest.TestCase):
                                ('1.0.0-rc.12', 'release-candidate'), ('1.0.1-dev', 'released'), ('1.1.0-dev', 'released'),
                                ('1.1.0-dev', 'release-candidate'),
                                ('1.1.0-rc.1', 'release-candidate'), ('1.1.0-rc.2', 'release-candidate'),
-                               ('1.1.0-rc.3', 'release-candidate'), ('1.1.0', 'released'), ('1.1.1-dev', 'released')]:
+                               ('1.1.0-rc.3', 'release-candidate'), ('1.1.0', 'released'), ('1.1.1-dev', 'released'),
+                               ('1.5.0-dev', 'released')]:
             with self.subTest(f'{version} {phase}'):
                 self.assertIsNone(validator.phase_problem(version, phase))
         for version, phase in [('1.0.0', 'release-candidate'), ('1.0.0-rc.6', 'released'), ('1.0.0', 'release'),
