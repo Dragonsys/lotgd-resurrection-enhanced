@@ -19,7 +19,7 @@ computer. Never include a real password, real player data or anyone else's infor
 
 `1.0.0` was released on 2026-11-21, and `1.1.0`, which added only the tasks Jim Lunsford named (his decision of
 2026-11-30: there is no `1.0.1`), on 2026-12-05. The project takes bug fixes and the tasks Jim names. Fixes come in the
-next release. `1.5.0`, this modified version's first release, came out on 2026-12-08; `dev` is `1.5.1-dev`.
+next release. `1.5.0`, this modified version's first release, came out on 2026-12-08; `dev` is `1.6.0-dev`.
 
 ## Scope
 

@@ -1123,6 +1123,19 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 34: the update check asks this version's releases (this modified version)
+
+- **Old behavior:** daily maintenance asked GitHub for Resurrection's latest release
+  (`/repos/jimlunsford/legend-of-the-green-dragon-resurrection/releases/latest`), whose numbers are upstream's, so this version, ahead of
+  them, never heard of its own releases; the notice read "Resurrection X.Y.Z is available."
+- **New behavior:** it asks for this modified version's latest release (`/repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest`),
+  and the notice, Staff home and the Settings checklist name "Resurrection Enhanced X.Y.Z". The answer is checked
+  as before: a full release whose page is in that repository. Still a notice only: nothing is downloaded or
+  installed. A configuration file's `UPDATE_CHECK_URL` still wins.
+- **Why:** the owner's request (2026-12-08): the check should follow this version's repository.
+- `dev` is `1.6.0-dev`, a changed behavior (SemVer MINOR). No stored row changes; the next check replaces the stored
+  result (`docs/MAINT34-20261208.md`).
+
 ### Maintenance task 33: after the `v1.5.0` tag (this modified version)
 
 The `1.5.0` cut is recorded and `dev`, made again from `main`, is `1.5.1-dev` (2026-12-08, `docs/MAINT33-20261208.md`).

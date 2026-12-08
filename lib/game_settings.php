@@ -367,7 +367,7 @@ function resurrection_game_settings_checklist(?int $now = null): array {
             !$enabled => 'It is off: this server does not ask for new releases, so a fix can go unnoticed.',
             $last === null => 'No check has run yet: the first comes with daily maintenance.',
             $last['result'] !== 'ok' => 'The last check, at ' . $last['time'] . ' UTC, failed: ' . $last['reason'] . '.',
-            $newer => 'The last check, at ' . $last['time'] . ' UTC, found Resurrection ' . $last['latest'] . ', newer than this server (see Updates).',
+            $newer => 'The last check, at ' . $last['time'] . ' UTC, found ' . \Resurrection\Version::NAME . ' ' . $last['latest'] . ', newer than this server (see Updates).',
             default => 'The last check, at ' . $last['time'] . ' UTC, found this server up to date.',
         }, 'label' => 'Change the update check', 'href' => '#rz-set-update_check'];
     return $lines;

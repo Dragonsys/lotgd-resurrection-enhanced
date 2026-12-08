@@ -50,7 +50,7 @@ MARKER = 'sh14-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
 SETTINGS = ('maintenance_last_run', 'update_check', 'update_check_last', 'allowcreation', 'signup_hourly')
 FLAVOUR = 'You duck into a secret cave that few know about.'
 CHAT = 'Engage in idle conversation with other gods:'
-RELEASES = 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases/tag/v'
+RELEASES = 'https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v'
 
 TILE = re.compile(r'<li class="rz-tile rz-tile-(?P<ok>ok|attention|off)"><h3 class="rz-tile-title">(?P<title>[^<]*)</h3>'
                   r'(?P<flag><p class="rz-tile-flag">Needs attention</p>)?<p class="rz-tile-state">(?P<state>[^<]*)</p>'
@@ -471,14 +471,14 @@ class StaffHomeHttpTests(unittest.TestCase):
         self.assertEqual({'ok': 'ok', 'flag': False, 'state': 'On, not yet run', 'links': settings_link,
                           'lines': ['No check has run yet: the first comes with daily maintenance.']}, tile)
         version = self.php_eval("require getenv('ROOT') . '/src/Version.php'; echo \\Resurrection\\Version::CURRENT;")
-        for latest, state, ok, line in [('9.9.9', '9.9.9 available', 'attention', f'The check at 2026-12-03 06:00:00 UTC found Resurrection 9.9.9. This server runs {version}.'),
+        for latest, state, ok, line in [('9.9.9', '9.9.9 available', 'attention', f'The check at 2026-12-03 06:00:00 UTC found Resurrection Enhanced 9.9.9. This server runs {version}.'),
                                          ('1.0.0', 'Up to date', 'ok', f'The check at 2026-12-03 06:00:00 UTC found 1.0.0 the latest release. This server runs {version}.')]:
             with self.subTest(latest=latest):
                 self.setting('update_check_last', json.dumps({'time': '2026-12-03 06:00:00', 'result': 'ok', 'latest': latest, 'url': RELEASES + latest}))
                 home = self.again(browser, home)
                 board = self.dashboard(home)
                 self.assertEqual({'ok': ok, 'flag': ok == 'attention', 'state': state, 'links': settings_link, 'lines': [line]}, board['tiles']['Update check'])
-                self.assertEqual(latest == '9.9.9', (board['notice'] or '').startswith('Resurrection 9.9.9 is available.'), board['notice'])
+                self.assertEqual(latest == '9.9.9', (board['notice'] or '').startswith('Resurrection Enhanced 9.9.9 is available.'), board['notice'])
         self.setting('update_check', '0')
 
         # Sign-ups: open, then closed; the hourly limit; the number of accounts, linked to Accounts (Edit Users).

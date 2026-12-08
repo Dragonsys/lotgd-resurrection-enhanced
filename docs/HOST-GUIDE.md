@@ -587,8 +587,8 @@ The game tells its administrators when a newer release is out. It never download
 stays the steps above, done by hand.
 
 - **What it asks.** Once a day, daily maintenance (section 7: `cron.php`, or the web address) makes one HTTPS request
-  to GitHub's API (`api.github.com`) for the project's latest release: GET
-  /repos/jimlunsford/legend-of-the-green-dragon-resurrection/releases/latest. GitHub answers with the newest full
+  to GitHub's API (`api.github.com`) for this version's latest release: GET
+  /repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest. GitHub answers with the newest full
   release; its test builds (pre-releases) are never that answer. No page ever connects: the pages show what the last
   check stored. Without daily maintenance, no check runs.
 - **What it sends.** That request line, the `Host` header, `User-Agent: Resurrection/` with the game's version after the
