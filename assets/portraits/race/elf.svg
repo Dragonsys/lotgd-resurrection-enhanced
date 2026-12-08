@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">
 <title>Elf</title>
-<path d="M10 240 L10 100 A90 90 0 0 1 190 100 L190 240 Z" fill="#24201A"></path>
+<path d="M10 240 L10 100 A90 90 0 0 1 190 100 L190 240 Z" fill="#1C2433"></path>
 <circle cx="100" cy="112" r="62" fill="#252A2C"></circle>
 <path d="M30 240 C40 196 68 180 100 180 C132 180 160 196 170 240 Z" fill="#0E0C0A"></path>
 <rect x="92" y="150" width="16" height="34" fill="#0E0C0A"></rect>

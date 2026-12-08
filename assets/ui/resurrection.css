@@ -6,7 +6,7 @@
   used in a media query. Plain CSS, no build step, no request outside the game.
 */
 @import url('fonts.css?v=e9d8b6daabb6');
-@import url('tokens.css?v=5e7eb30da5ad');
+@import url('tokens.css?v=5d78b1464e95');
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -193,8 +193,8 @@ pre { max-width: 100%; overflow-x: auto; }
 
 /*
   A nav row (Phase 5 task 6): 44px or taller, the full width of the nav card, the key badge then the label. Hover and
-  keyboard focus darken the row to --ground, never --raised: the badge outline keeps 3.26:1 there (3.04:1 on the
-  panel; it would be 2.78:1 on --raised). Focus also keeps the focus ring.
+  keyboard focus darken the row to --ground, never --raised: the badge outline keeps 3.37:1 there (3.05:1 on the
+  panel; it would be 2.77:1 on --raised; the blue palette of maintenance task 27). Focus also keeps the focus ring.
 */
 .rz-navitem {
   display: flex;

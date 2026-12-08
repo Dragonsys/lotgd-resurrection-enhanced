@@ -305,7 +305,7 @@ class TemplateTests(unittest.TestCase):
         self.assertIn('border-color: transparent;', rule('.rz-key:empty'))
         # The badge outline against every fill it sits on: the nav card and the hovered or focused row.
         self.assertEqual('--ground', fill)
-        for behind, expected in (('--panel', 3.04), ('--ground', 3.26)):
+        for behind, expected in (('--panel', 3.05), ('--ground', 3.37)):
             ratio = contrast(tokens['--input-border'], tokens[behind])
             self.assertGreaterEqual(ratio, 3.0, behind)
             self.assertEqual(expected, round(ratio, 2), behind)

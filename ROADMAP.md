@@ -672,6 +672,9 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
 - [x] Maintenance task 26b: the compatible module list regenerated for Dragonsys/lotgd-modules `43d8398` (2026-12-07,
   `docs/MAINT26B-20261207.md`): each of the 211 modules adds its new version (a GitHub zip download link and a version
   bump), and its version tested at `4dc7453` stays listed.
+- [x] Maintenance task 27: blue palette (2026-12-07, `docs/MAINT27-20261207.md`). The surface, border and text tokens
+  are midnight blue in place of the browns, with the gold accent kept; the portraits' arch and brown halos and four
+  icons are recolored to match. The scenes and the browser tab icon are unchanged.
 
 ## Supported targets
 
