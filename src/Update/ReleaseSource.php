@@ -17,9 +17,12 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  */
 final class ReleaseSource
 {
-    /** This project's repository on GitHub; the default endpoint asks GitHub's API for its latest release. */
-    public const string OWNER = 'jimlunsford';
-    public const string REPOSITORY = 'legend-of-the-green-dragon-resurrection';
+    /**
+     * This modified version's repository on GitHub (maintenance task 34: before it, Resurrection's,
+     * jimlunsford/legend-of-the-green-dragon-resurrection); the default endpoint asks GitHub's API for its latest release.
+     */
+    public const string OWNER = 'Dragonsys';
+    public const string REPOSITORY = 'lotgd-resurrection-enhanced';
     public const string DEFAULT_URL = 'https://api.github.com/repos/' . self::OWNER . '/' . self::REPOSITORY . '/releases/latest';
 
     /** The configuration file's values, as configure() was given them: null for each one the file does not set. */
