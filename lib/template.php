@@ -86,10 +86,10 @@ function prepare_template($force=false){
 				$templatemessage .=
 					"You do not have {".$val."} defined in either your header or footer\n";
 		}
-		//the Resurrection attribution line, both links exact, in the footer and the popup footer (Phase 5 close-out)
+		//the credit to Resurrection, its links exact, in the footer and the popup footer (Phase 5 close-out; maintenance task 30)
 		if (!\Resurrection\Ui\SafeFrame::hasAttribution($template))
 			$templatemessage .=
-				"You do not have the Resurrection attribution line, with both its links, in both your footer and popupfoot\n";
+				"You do not have the credit to Resurrection, with its three links, in both your footer and popupfoot\n";
 		if ($templatemessage==""){
 			$session['templatename'] = $templatename;
 			$session['templatemtime'] = filemtime("templates/$templatename");

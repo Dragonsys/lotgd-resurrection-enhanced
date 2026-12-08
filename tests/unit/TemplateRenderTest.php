@@ -58,8 +58,7 @@ final class TemplateRenderTest extends TestCase
 {
     private const string ROOT = __DIR__ . '/../..';
     private const string COPYRIGHT = 'Game Design and Code: Copyright &copy; 2002-2005, Eric Stevens & JT Traub, &copy; 2006-2007, Dragonprime Development Team';
-    private const string ATTRIBUTION = '<p class="rz-attribution">A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a>'
-        . ' Project by <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>';
+    private const string ATTRIBUTION = 'based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>';
     private const string CARD = '<div class="rz-card rz-content">';
     /** lib/constants.php's SU_EDIT_CONFIG, which this process does not load. */
     private const int SU_EDIT_CONFIG = 128;
@@ -259,8 +258,8 @@ final class TemplateRenderTest extends TestCase
             ];
             $reasons = [
                 'no {copyright}' => ['You do not have {copyright} defined in either your header or footer', 2],
-                'no attribution line' => ['You do not have the Resurrection attribution line, with both its links, in both your footer and popupfoot', 1],
-                'a changed attribution link' => ['You do not have the Resurrection attribution line, with both its links, in both your footer and popupfoot', 1],
+                'no attribution line' => ['You do not have the credit to Resurrection, with its three links, in both your footer and popupfoot', 1],
+                'a changed attribution link' => ['You do not have the credit to Resurrection, with its three links, in both your footer and popupfoot', 1],
                 'no template file' => ['The template file templates/resurrection.htm is missing or cannot be read', 1],
             ];
             foreach ($variants as $label => $text) {

@@ -36,8 +36,7 @@ final class StaffShellTemplateTest extends TestCase
     private const string LICENSE = "This work is licensed under a <a rel='license' href='http://creativecommons.org/licenses/by-nc-sa/2.0/' target='_blank'>Creative Commons License</a>";
     private const string SOURCE = ">Resurrection Enhanced " . \Resurrection\Version::CURRENT . "</a>";
     private const string VERSION = '<div class="rz-footer-meta">Version: <a href=';
-    private const string ATTRIBUTION = '<p class="rz-attribution">A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a>'
-        . ' Project by <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>';
+    private const string ATTRIBUTION = 'based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>';
     private const string REFUSED = 'Resurrection: templates/resurrection.htm was refused; the safe frame is used: ';
     private const string NOTICE = '<div class="rz-template-notice" role="alert"><b>You have one or more errors in your template page!</b><br>';
     /** Every editor's flag (PopupAdminRenderTest's staff): no debug output, source viewer, SQL console, payment log or translator. */
@@ -121,9 +120,9 @@ final class StaffShellTemplateTest extends TestCase
                 'no {copyright}: no credit line and no license link' => [str_replace('{copyright}', '', $source), 'You do not have {copyright} defined in either your header or footer', 2],
                 'no {source}: no source link' => [str_replace('{source}', '', $source), 'You do not have {source} defined in either your header or footer', 1],
                 'no {version}: no version line' => [str_replace('{version}', '', $source), 'You do not have {version} defined in either your header or footer', 1],
-                'no attribution line' => [str_replace(self::ATTRIBUTION, '', $source), 'You do not have the Resurrection attribution line, with both its links, in both your footer and popupfoot', 1],
+                'no attribution line' => [str_replace(self::ATTRIBUTION, '', $source), 'You do not have the credit to Resurrection, with its three links, in both your footer and popupfoot', 1],
                 'a changed attribution link' => [(string)preg_replace('#https://phoenix233\.com#', 'https://phoenix233.example', $source, 1),
-                    'You do not have the Resurrection attribution line, with both its links, in both your footer and popupfoot', 1],
+                    'You do not have the credit to Resurrection, with its three links, in both your footer and popupfoot', 1],
                 'no template file' => [null, 'The template file templates/resurrection.htm is missing or cannot be read', 1],
             ];
             foreach ($variants as $variant => [$text, $reason, $times]) {

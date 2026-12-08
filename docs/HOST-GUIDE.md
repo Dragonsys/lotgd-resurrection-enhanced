@@ -372,8 +372,9 @@ changes. The modules' settings are under **Module settings** in This page, close
   any and ALL changes which you make to the game available on request (...), b) make arrangements privately with the
   authors wherein they grant you a special license, or c) remove the code entirely from the machine." Read it in full.
   If you change the code and publish your changed source, point this setting at it.
-- **The credits.** Every page's footer shows the 1.1.2 copyright line and license block and, on its own line under
-  them, "A Phoenix 2:33 LLC Project by Jim Lunsford" with its two links. Section 4(d) of CC BY-NC-SA 2.0 (quoted in
+- **The credits.** Every page's footer shows the 1.1.2 copyright line and license block and, in the version line under
+  them, the credit to Resurrection, "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford", with its three links
+  (a popup shows it on its own line). Section 4(d) of CC BY-NC-SA 2.0 (quoted in
   full in `NOTICE`) covers keeping the work's copyright notices intact and giving credit, with the URI the licensor
   names "to the extent reasonably practicable", and in a derivative work "at a minimum such credit will appear where
   any other comparable authorship credit appears and in a manner at least as prominent as such other comparable

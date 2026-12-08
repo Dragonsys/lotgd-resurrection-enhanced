@@ -301,7 +301,10 @@ query, so the template writes the two breakpoints as literals equal to these tok
   `footer` and `popupfoot`, after the 1.1.2 credit line and outside its element, so it never reads as authorship of the
   1.1.2 code; the same `--muted` color and `--size-small` size as that line. `CLAUDE.md`: no task removes, hides,
   shrinks or weakens it (the project's own rule for its tasks; for anyone else, `NOTICE` quotes section 4(d) of the
-  license, which covers credit).
+  license, which covers credit). Since maintenance task 30 it is the credit to Resurrection, "based on Resurrection by
+  Phoenix 2:33 LLC and Jim Lunsford" ("Resurrection" linking to its repository, the two names as before): in the
+  `footer` after the version ("Version: {source}{version}, based on ..."), in the `popupfoot` on its own line
+  (`<p class="rz-attribution">Resurrection Enhanced, based on ...</p>`).
 - **Character panel values** (Jim, 2026-10-30, task 4). Values are `--text`, bold, by default, not gold:
   `getcharstats()` wraps each value in `` `^ `` (`colLtYellow`), and the template's CSS, scoped to the character panel
   (`.rz-statvalue`, `.rz-statbuff`), reads that wrapper as `--text`. The bonus (`` `@ ``) and penalty (`` `$ ``) codes
@@ -619,8 +622,8 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   `--nav-tile-height` tall, and This page's links are tiles in two columns. Nothing is wider than the screen at 390px
   (`tests/browser/staff_shell.py`, a local check with a browser).
 - **Footer.** The game's own footer, made by the same code as a player page's: the 1.1.2 credit line and license block
-  (`{copyright}`), the version line with its source link ("Version: {source}{version}", maintenance tasks 28 and 29), the next new day and the page time, and the attribution line
-  on its own line. A template that fails a check gives the safe frame on staff pages too (`src/Ui/SafeFrame.php`, which
+  (`{copyright}`), the version line with its source link and the credit to Resurrection ("Version: {source}{version}, based on ...", maintenance tasks 28 to 30), the next new day
+  and the page time. A template that fails a check gives the safe frame on staff pages too (`src/Ui/SafeFrame.php`, which
   carries the shell's parts), with the same notice to staff and the error log. A template made before the shell (no
   staff parts, no `{bodyclass}`, `{staffmark}` or `{pagenav}`) still passes the checks and gets the safe frame's staff
   parts.
