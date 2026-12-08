@@ -41,8 +41,7 @@ import mail_capture  # noqa: E402
 
 COPYRIGHT = 'Game Design and Code: Copyright &copy; 2002-2005, Eric Stevens & JT Traub, &copy; 2006-2007, Dragonprime Development Team'
 LICENSE = "This work is licensed under a <a rel='license' href='http://creativecommons.org/licenses/by-nc-sa/2.0/' target='_blank'>Creative Commons License</a>."
-ATTRIBUTION = ('A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> Project by '
-               '<a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>')
+ATTRIBUTION = 'based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>'
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; "
        "base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
 GUARD = '<?php http_response_code(404); exit; ?>'
@@ -534,7 +533,9 @@ class SetupPageTests(unittest.TestCase):
                 self.assertTrue(visited[-1][0].lstrip('/').startswith('village.php'), visited)
                 self.assertNotRegex(body, ERROR)
                 self.assertIn('forest.php', body)
-                self.assertIn('Version: Resurrection Enhanced ' + version + ' Next new day', text(body))
+                # text() puts a space where a tag ends, before the comma after the version's link.
+                self.assertRegex(text(body), re.escape('Version: Resurrection Enhanced ' + version) + r' ?, '
+                                 + re.escape('based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford Next new day'))
                 for credit in [COPYRIGHT, ATTRIBUTION]:
                     self.assertIn(credit, body)
                 self.assertEqual('', served.log.read_text())

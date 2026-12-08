@@ -481,6 +481,9 @@ That work is over, so they are records now, among them `COMPATIBILITY-STATUS.md`
   rasterizer (2026-12-08).
 - [MAINT29-20261208.md](MAINT29-20261208.md): maintenance task 29, the version line linked whole, "Resurrection
   Enhanced 1.1.1-dev", without "based on LoGD 1.1.2", and why the attribution line stays (2026-12-08).
+- [MAINT30-20261208.md](MAINT30-20261208.md): maintenance task 30, the credit to Resurrection moves into the version
+  line as "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford", the licenses' reading behind it, and the
+  template check that now looks for it (2026-12-08).
 - [MAINT27-20261207.md](MAINT27-20261207.md): maintenance task 27, the blue palette: nine tokens, the portraits' arch
   and halos and four icons recolored, the contrast checks, the scenes and the tab icon left as they are (2026-12-07).
 - [MAINT26B-20261207.md](MAINT26B-20261207.md): maintenance task 26b, the compatible module list regenerated for

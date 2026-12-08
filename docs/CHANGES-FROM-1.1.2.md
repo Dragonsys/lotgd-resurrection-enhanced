@@ -1123,6 +1123,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 30: the credit to Resurrection in the version line (this modified version)
+
+The line "A Phoenix 2:33 LLC Project by Jim Lunsford" becomes a credit identifying the use of Resurrection, "based on
+Resurrection by Phoenix 2:33 LLC and Jim Lunsford", in the version line (2026-12-08, `docs/MAINT30-20261208.md`). Asked
+for by this repository's maintainer; it is a change of this modified version, not of Resurrection. No stored row
+changes, so no upgrade step. The version stays `1.1.1-dev`.
+
+| What | 1.1.2 | Resurrection | Why | Record |
+|---|---|---|---|---|
+| The credit to Resurrection (the template, `src/Ui/SafeFrame.php`, `lib/template.php`) | None | Until this task "A Phoenix 2:33 LLC Project by Jim Lunsford", two links, its own line in the footer and the popup footer. Now "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford", three links: in the footer's version line, and in the popup footer on its own line after "Resurrection Enhanced, ". The template check looks for the new credit and its links in both | The maintainer's wording: this version is a derivative of Resurrection, and section 4(d) names "a credit identifying the use of the Work in the Derivative Work"; both names and links are kept | `test_ui_template.py`, `test_safe_frame.py`, `TemplateRenderTest.php`, `StaffShellTemplateTest.php`, `PopupAdminRenderTest.php` and the page tests that count the credit |
+
 ### Maintenance task 29: the version line linked whole (this modified version)
 
 The footer's version line is the name and the version, one link to the source, without the base (2026-12-08,

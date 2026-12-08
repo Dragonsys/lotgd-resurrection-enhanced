@@ -682,6 +682,10 @@ reaches hosts in a bug-fix release, cut the same way as `1.1.0` and only on the 
 - [x] Maintenance task 29: the version line linked whole (2026-12-08, `docs/MAINT29-20261208.md`). The footer reads
   "Version: Resurrection Enhanced 1.1.1-dev", the name and the version one link to the source, without "based on LoGD
   1.1.2"; the original credits and the attribution line stay.
+- [x] Maintenance task 30: the credit to Resurrection in the version line (2026-12-08, `docs/MAINT30-20261208.md`).
+  The footer reads "Version: Resurrection Enhanced 1.1.1-dev, based on Resurrection by Phoenix 2:33 LLC and Jim
+  Lunsford", with links to Resurrection's repository and the two sites, in place of the line "A Phoenix 2:33 LLC
+  Project by Jim Lunsford"; a popup shows the credit on its own line. The template check looks for the new credit.
 
 ## Supported targets
 

@@ -62,9 +62,9 @@ FRAME_TAGS = {'title', 'headscript', 'script', 'nav', 'stats', 'petition', 'peti
 AD_SLOTS = {'headerad', 'navad', 'verticalad', 'bodyad'}
 # page_footer() fills these in the footer part only; popup_footer() fills only {copyright}, in popupfoot.
 FOOTER_ONLY = {'copyright', 'version', 'pagegen', 'credits', 'newday'}
-# The Resurrection attribution (Phase 5 task 4): its own line, with both links, in the page footer and the popup footer.
-ATTRIBUTION = ('<p class="rz-attribution">A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a>'
-               ' Project by <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>')
+# The credit to Resurrection (Phase 5 task 4; maintenance task 30): with its three links, in the page footer's version line
+# and on its own line in the popup footer.
+ATTRIBUTION = ('based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>')
 
 
 def parts(text):
@@ -187,7 +187,7 @@ class TemplateTests(unittest.TestCase):
         # The footer's Credits and Source links. Credits is {credits}: page_footer() writes the link only where about.php
         # is a nav the page allows (Phase 5 task 4), so the template has no fixed about.php link that could cause a bad nav.
         self.assertIn('{copyright}{credits}</div>', self.parts['footer'])
-        self.assertIn('Version: {source}{version}{paypal}', self.parts['footer'])
+        self.assertIn('Version: {source}{version}, ' + ATTRIBUTION + '{paypal}', self.parts['footer'])
         self.assertNotIn('about.php', self.text)
 
     def test_frame_tags_are_ones_the_code_fills(self):
@@ -201,7 +201,9 @@ class TemplateTests(unittest.TestCase):
             self.assertEqual(1, self.text.count('{' + tag + '}'), tag)
 
     def test_the_attribution_line(self):
-        # On every page and popup, its own line after the 1.1.2 credit line, never inside it; exactly once per part.
+        # The credit to Resurrection, exactly once in the page footer and the popup footer and nowhere else, after the
+        # 1.1.2 credit line and outside it (maintenance task 30): the page footer gives it in the version line, after
+        # the version, and the popup footer, which has no version line, on its own line after "Resurrection Enhanced, ".
         for part in self.parts:
             expected = 1 if part in ('footer', 'popupfoot') else 0
             self.assertEqual(expected, self.parts[part].count(ATTRIBUTION), part)
@@ -211,17 +213,21 @@ class TemplateTests(unittest.TestCase):
             credit = text.index('<div class="rz-footer-credits">{copyright}')
             line = text.index(ATTRIBUTION)
             self.assertLess(credit, line, part)
-            # The credit line's own element closes before the attribution starts.
+            # The credit line's own element closes before the credit to Resurrection starts.
             self.assertLess(text.index('</div>', credit), line, part)
             self.assertLess(line, text.index('</footer>'), part)
+        self.assertEqual(1, self.parts['footer'].count('<div class="rz-footer-meta">Version: {source}{version}, ' + ATTRIBUTION + '{paypal}<br>'))
+        self.assertEqual(1, self.parts['popupfoot'].count('<p class="rz-attribution">Resurrection Enhanced, ' + ATTRIBUTION + '</p>'))
         # Plain links: nothing is requested until a link is clicked.
-        for url in ('https://phoenix233.com', 'https://jimlunsford.com'):
+        for url in ('https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', 'https://phoenix233.com', 'https://jimlunsford.com'):
             self.assertEqual(2, self.text.count(f'href="{url}"'), url)
         css = (ROOT / 'assets' / 'ui' / 'resurrection.css').read_text()
+        for selector in (r'\.rz-attribution', r'\.rz-footer-meta'):
+            for rule in re.findall(selector + r'\s*\{([^}]*)\}', css):
+                for hidden in ('display: none', 'visibility', 'opacity', 'font-size: 0', 'clip', 'position: absolute', 'height: 0'):
+                    self.assertNotIn(hidden, rule, selector)
         rule = re.search(r'\.rz-attribution\s*\{([^}]*)\}', css)
         self.assertIsNotNone(rule)
-        for hidden in ('display: none', 'visibility', 'opacity', 'font-size: 0', 'clip', 'position: absolute', 'height: 0'):
-            self.assertNotIn(hidden, rule.group(1))
         self.assertIn('font-size: var(--size-small)', rule.group(1))
 
     def test_the_scene_and_portrait_slots(self):

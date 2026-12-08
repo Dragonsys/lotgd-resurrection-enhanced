@@ -32,8 +32,7 @@ import mail_capture  # noqa: E402
 COPYRIGHT = 'Game Design and Code: Copyright &copy; 2002-2005, Eric Stevens & JT Traub, &copy; 2006-2007, Dragonprime Development Team'
 LICENSE = "This work is licensed under a <a rel='license' href='http://creativecommons.org/licenses/by-nc-sa/2.0/' target='_blank'>Creative Commons License</a>."
 NOBODY = 65534
-ATTRIBUTION = ('A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> Project by '
-               '<a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>')
+ATTRIBUTION = 'based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>'
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; "
        "base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
 ERROR = re.compile(r'(?i)fatal error|runtime error|warning:|notice:|deprecated:|uncaught')
@@ -119,7 +118,7 @@ class OperatorPageTests(unittest.TestCase):
         # The normal footer: the license and the copyright line, each once.
         self.assertEqual(1, body.count(COPYRIGHT), body[-3000:])
         self.assertEqual(1, body.count(LICENSE), body[-3000:])
-        self.assertRegex(body, r"Version: <a href='[^']+' target='_blank' rel='noopener noreferrer'>Resurrection Enhanced " + re.escape(VERSION) + '</a><')
+        self.assertRegex(body, r"Version: <a href='[^']+' target='_blank' rel='noopener noreferrer'>Resurrection Enhanced " + re.escape(VERSION) + '</a>, ' + re.escape(ATTRIBUTION) + '<')
         # No phone tab bar on an operator page (Phase 5 task 8): the page is not part of the game.
         self.assertNotIn('rz-tabbar', body)
         self.assertNotIn('assets/ui/tabs.js', body)

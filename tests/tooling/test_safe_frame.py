@@ -19,8 +19,7 @@ import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-ATTRIBUTION = ('A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> Project by '
-               '<a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>')
+ATTRIBUTION = 'based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>'
 COPYRIGHT_TAG = '{copyright}'
 # 1.1.2's required tags: the header's own, and those that may be in the header or the footer.
 HEADER_TAGS = ['title', 'headscript', 'script']
@@ -133,7 +132,7 @@ class SafeFrameTests(unittest.TestCase):
         for name, text in parts.items():
             # Every {...} the page's tag cleanup would strip is a tag, never markup or a style rule.
             self.assertEqual(set(), {m for m in CLEANUP.findall(text) if not re.fullmatch(r'{[a-z_]+}', m)}, name)
-            self.assertNotRegex(text, r'\b(src|href)=["\']?(https?:)?//(?!phoenix233\.com|jimlunsford\.com)', name)
+            self.assertNotRegex(text, r'\b(src|href)=["\']?(https?:)?//(?!phoenix233\.com|jimlunsford\.com|github\.com/jimlunsford/legend-of-the-green-dragon-resurrection)', name)
         frame_source().encode('ascii')
 
     def test_the_frame_is_wired_in(self):

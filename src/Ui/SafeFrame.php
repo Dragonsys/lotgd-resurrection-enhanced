@@ -19,8 +19,12 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  */
 final class SafeFrame
 {
-    /** The Resurrection attribution line, both links exact. footer and popupfoot must each carry it. */
-    public const string ATTRIBUTION = 'A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> Project by <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>';
+    /**
+     * The credit to Resurrection, its three links exact: footer and popupfoot must each carry it. The footer gives it in
+     * the version line, the popup footer on its own line (maintenance task 30; until then the line "A Phoenix 2:33 LLC
+     * Project by Jim Lunsford", with its two links).
+     */
+    public const string ATTRIBUTION = 'based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>';
 
     private const string TEMPLATE = <<<'HTML'
 <!--!header--><!DOCTYPE html>
@@ -63,8 +67,7 @@ final class SafeFrame
 <footer class="rz-footer">
  <div class="rz-footer-inner">
   <div class="rz-footer-credits">{copyright}{credits}</div>
-  <div class="rz-footer-meta">Version: {source}{version}{paypal}<br><span class="rz-newday">{newday}</span><br><span class="rz-pagegen">{pagegen}</span></div>
-  <p class="rz-attribution">A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> Project by <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>
+  <div class="rz-footer-meta">Version: {source}{version}, based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>{paypal}<br><span class="rz-newday">{newday}</span><br><span class="rz-pagegen">{pagegen}</span></div>
  </div>
 </footer>
 </body>
@@ -98,7 +101,7 @@ final class SafeFrame
 <footer class="rz-footer">
  <div class="rz-footer-inner">
   <div class="rz-footer-credits">{copyright}</div>
-  <p class="rz-attribution">A <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> Project by <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>
+  <p class="rz-attribution">Resurrection Enhanced, based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>
  </div>
 </footer>
 </body>
@@ -191,7 +194,7 @@ HTML;
     }
 
     /**
-     * Whether a template's footer and popup footer each carry the attribution line with both exact links.
+     * Whether a template's footer and popup footer each carry the credit to Resurrection with its three exact links.
      *
      * @param array<array-key, mixed> $template
      */

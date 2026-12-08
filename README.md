@@ -182,9 +182,11 @@ original authors or by DragonPrime.
   licenses ([third-party licenses](docs/THIRD-PARTY-LICENSES.md)).
 - **README.txt** is 1.1.2's own readme, unchanged. Its install steps are 1.1.2's and do not apply to Resurrection.
 
-The game credits Resurrection on every page and popup, on its own line under the original authors' credit: "A Phoenix
-2:33 LLC Project by Jim Lunsford", with "Phoenix 2:33 LLC" linking to https://phoenix233.com and "Jim Lunsford" to
-https://jimlunsford.com. This is the credit section 4(d) of CC BY-NC-SA 2.0 describes: anyone who distributes or
+Resurrection's credit is "A Phoenix 2:33 LLC Project by Jim Lunsford", with "Phoenix 2:33 LLC" linking to
+https://phoenix233.com and "Jim Lunsford" to https://jimlunsford.com (`NOTICE`). This modified version gives it on every
+page and popup, after the original authors' credit, as "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford",
+with the same two links and "Resurrection" linking to its repository: in each page's version line, and on its own line
+in each popup (maintenance task 30). This is the credit section 4(d) of CC BY-NC-SA 2.0 describes: anyone who distributes or
 publicly performs the work keeps its copyright notices intact and gives credit, with the URI the licensor names "to the
 extent reasonably practicable", and in a derivative work "at a minimum such credit will appear where any other
 comparable authorship credit appears and in a manner at least as prominent as such other comparable authorship
