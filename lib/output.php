@@ -342,6 +342,16 @@ function resurrection_label_for($id, $text, $visible = false, $detail = ""){
  * @param bool $primary whether this is the form's primary action
  * @return string
  */
+/**
+ * The mark that a form stands for a nav link (maintenance task 45): a hidden element with data-rz-nav, the link's
+ * address, inside the form. A click on that link, or its hotkey, sends the form instead of following the link
+ * (assets/ui/behaviors.js, assets/ui/keys.js). An element, not a field, so the form posts nothing more; nothing for an
+ * empty link.
+ */
+function resurrection_nav_marker(string $link): string {
+	return $link === '' ? '' : '<span hidden data-rz-nav="'.htmlspecialchars($link, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'"></span>';
+}
+
 function resurrection_button_class($primary = false){
 	return $primary ? "button rz-button-primary" : "button";
 }

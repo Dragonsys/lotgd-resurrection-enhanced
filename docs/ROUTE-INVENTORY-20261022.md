@@ -604,3 +604,11 @@ Maintenance task 44 (`MAINT44-20261208.md`). `news.php` shows the day as a newsp
 reads the same news, now by its stored time, and drops its `page` parameter. No page or op is added.
 
 Counts: CLOSED 107, DISABLED 3, READ-ONLY 74, OPEN 0, total 184.
+
+## Fewer clicks in the forest, 2026-12-09
+
+Maintenance task 45 (`MAINT45-20261209.md`). The forest's searches and a secured event's choices show as forms on their
+pages too; a search that draws an event shows it, a secured event's entrance running from the search's own POST. The
+event actions' token scope is `forest-event-<action>`. No page or op is added.
+
+Counts: CLOSED 107, DISABLED 3, READ-ONLY 74, OPEN 0, total 184.

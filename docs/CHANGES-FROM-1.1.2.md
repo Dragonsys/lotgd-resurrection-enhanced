@@ -1151,6 +1151,18 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 45: fewer clicks in the forest (this modified version)
+
+- **Old behavior:** each forest search and each secured event's choice was a link to a page with the one button that
+  posted it; after a win, the next search went through the forest page; a search that drew an event showed "Continue
+  encounter", then "Continue this encounter?".
+- **New behavior:** the forest page and the victory page show the searches as buttons, and a menu link or hotkey whose
+  form is on the page presses it (`data-rz-nav`); a search shows the event it draws, a secured event's entrance
+  included; an event's own choices are buttons too, each with its own action token (`forest-event-<action>`). Every
+  action is still a POST with its tokens.
+- **Why:** the owner's request (2026-12-09): fewer clicks for a fight in the forest and for special events. `dev`
+  stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT45-20261209.md`).
+
 ### Maintenance task 44: the news page is a newspaper (this modified version)
 
 - **Old behavior:** the news page listed the day's news lines, newest first, 50 to a page.

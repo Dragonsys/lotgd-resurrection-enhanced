@@ -18,7 +18,9 @@ if ($op=="search"){
 			'schema'=>'forest');
 		modulehook("soberup", $args);
 		if (module_events("forest", getsetting("forestchance", 15), false, true) != 0) {
-			if (!checknavs()) {
+			// The drawn event is deferred: stored in specialinc, which the search then shows (maintenance task 45;
+			// until then its "Continue encounter" nav was what checknavs() found).
+			if (!checknavs() && $session['user']['specialinc'] === '') {
 				// If we're showing the forest, make sure to reset the special
 				// and the specialmisc
 				$session['user']['specialinc'] = "";

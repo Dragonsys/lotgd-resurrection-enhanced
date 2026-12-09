@@ -2,6 +2,8 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/specialty_combat.php';
 require_once __DIR__ . '/forest_encounter.php';
+require_once __DIR__ . '/events.php';
+require_once __DIR__ . '/event_security.php';
 require_once __DIR__ . '/inn_economy.php';
 require_once __DIR__ . '/battle-skills.php';
 require_once __DIR__ . '/../src/Game/CompanionState.php';
@@ -52,20 +54,20 @@ function resurrection_forest_context(bool $entry = false): string {
 }
 
 /** A Forest form; a fight's action joins the battle screen's $group (Phase 5 task 10), the same form either way. */
-function resurrection_forest_form(string $op,string $label,string $context,string $fields='',string $group='',bool $primary=false): void {
+function resurrection_forest_form(string $op,string $label,string $context,string $fields='',string $group='',bool $primary=false,string $nav=''): void {
     $url='forest.php?op='.$op; addnav('',$url);
-    $html='<form method="POST" action="'.$url.'">'.resurrection_action_fields('forest-'.$op,$context).$fields.
+    $html='<form method="POST" action="'.$url.'">'.resurrection_action_fields('forest-'.$op,$context).$fields.resurrection_nav_marker($nav).
         '<button class="'.resurrection_button_class($primary).'">'.htmlspecialchars(translate_inline($label),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</button></form>';
     if ($group==='') rawoutput($html); else resurrection_battle_action($group,$html);
 }
 
 function resurrection_forest_forms(): void {
     $context=resurrection_forest_context();
-    resurrection_forest_form('fight','Fight',$context,'','main',true);
-    resurrection_forest_form('run','Run',$context,'','main');
+    resurrection_forest_form('fight','Fight',$context,'','main',true,'forest.php?op=fight');
+    resurrection_forest_form('run','Run',$context,'','main',false,'forest.php?op=run');
     if (getsetting('autofight',0)) {
-        foreach (['five'=>'For 5 Rounds','ten'=>'For 10 Rounds'] as $rounds=>$label) resurrection_forest_form('fight',$label,$context,'<input type="hidden" name="rounds" value="'.$rounds.'">','auto');
-        if (getsetting('autofightfull',0)==1) resurrection_forest_form('fight','Until current enemy dies',$context,'<input type="hidden" name="rounds" value="full">','auto');
+        foreach (['five'=>'For 5 Rounds','ten'=>'For 10 Rounds'] as $rounds=>$label) resurrection_forest_form('fight',$label,$context,'<input type="hidden" name="rounds" value="'.$rounds.'">','auto',false,'forest.php?op=fight&auto='.$rounds);
+        if (getsetting('autofightfull',0)==1) resurrection_forest_form('fight','Until current enemy dies',$context,'<input type="hidden" name="rounds" value="full">','auto',false,'forest.php?op=fight&auto=full');
     }
     resurrection_combat_forms();
 }
@@ -73,12 +75,36 @@ function resurrection_forest_forms(): void {
 /**
  * What follows a forest round, the Fight round's and a special ability's alike (Phase 6 task 26, R13): while the fight
  * goes on, the fight's forms (resurrection_forest_forms()); after its end, the forest and the village; during an event,
- * the event's own navs.
+ * the event's own navs. After the end, the forest's searches too, as buttons and navs, while the forest has one for the
+ * player (task 45): the next fight is one click.
  */
 function resurrection_forest_round_navs(): void {
     global $session;
     if ($session['user']['badguy']!=='' && $session['user']['specialinc']==='') resurrection_forest_forms();
-    elseif ($session['user']['specialinc']==='') { addnav('The Forest','forest.php'); addnav('Return to the village','village.php'); }
+    elseif ($session['user']['specialinc']==='') {
+        require_once __DIR__ . '/forest.php';
+        if (resurrection_forest_search_buttons()) { addnav('Fight'); resurrection_forest_search_navs(); addnav('Other'); }
+        addnav('The Forest','forest.php'); addnav('Return to the village','village.php');
+    }
+}
+
+/**
+ * A search that drew an event (maintenance task 45): the event's entrance on this page, as 1.1.2's search showed it.
+ * module_events() defers the event out of the search's transaction; now that it is committed, the event runs as the
+ * forest's GET runs a pending one (handle_event()), and a secured event's entrance runs at once: the search's own POST,
+ * with its form and action tokens, is the player's choice that its confirmation asked for. Until this task the page
+ * showed "Something Special!" and a "Continue encounter" link, whose page then asked "Continue this encounter?".
+ * An event that ends on its first page leaves the forest, as forest.php shows it after one.
+ */
+function resurrection_forest_search_event(): never {
+    require_once __DIR__ . '/forest.php';
+    resurrection_event_from_search(true);
+    $_GET=['op'=>''];
+    $skip=handle_event('forest');
+    tlschema('forest');
+    forest($skip);
+    tlschema();
+    page_footer(); exit;
 }
 
 /** Whether the game day has rolled over since the player's last new day (resurrection_day_rolled_over(), lib/datetime.php). */
@@ -195,6 +221,7 @@ function resurrection_forest_combat(): never {
             else resurrection_forest_state();
             } finally { restore_buff_fields(); }
         });
+        if ($op==='search' && $session['user']['specialinc']!=='') resurrection_forest_search_event();
         resurrection_forest_round_navs();
     } catch (InvalidArgumentException) { resurrection_forest_refuse(400,'Invalid Forest action.'); }
     catch (DomainException) { resurrection_forest_refuse(409,'Forest combat unavailable. Nothing was changed.'); }

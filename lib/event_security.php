@@ -18,6 +18,17 @@ function resurrection_event_trigger(bool $accepted = false): bool {
     return $trigger;
 }
 
+/**
+ * Whether this request is the forest search that drew the event (maintenance task 45,
+ * resurrection_forest_search_event()): its POST was the player's choice, checked by its own form and action tokens, so
+ * the event's entrance runs without its confirmation. Only the entrance: the event's later choices keep their forms.
+ */
+function resurrection_event_from_search(bool $accepted = false): bool {
+    static $search = false;
+    if ($accepted) $search = true;
+    return $search;
+}
+
 /** Create only from server-selected module metadata or a persisted current event. */
 function resurrection_event_context(string $module,string $type): void {
     $_SESSION['event_action']=['module'=>$module,'type'=>$type,'generation'=>bin2hex(random_bytes(32))];
@@ -56,19 +67,17 @@ function resurrection_run_event(string $module,string $type,string $baseLink,cal
     // Selection can arrive from forest search; the selected event begins at its own entrance.
     if ($op==='search') $op='';
     $url=$baseLink.'op='.rawurlencode($op);
-    $intent=$context['generation'].':'.$op;
-    if ($module==='goldmine') {
-        try { $intent.=':'.hash('sha256',json_encode(goldmine_authority(),JSON_THROW_ON_ERROR)); }
-        catch (DomainException $error) { resurrection_event_refuse(409, 'Invalid mine state.', $baseLink); }
-    }
-    if (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST' || resurrection_event_trigger()) {
+    try { $intent=resurrection_event_intent($module,$context,$op); }
+    catch (DomainException $error) { resurrection_event_refuse(409, 'Invalid mine state.', $baseLink); }
+    $search=resurrection_event_from_search() && $op==='' && ($_SERVER['REQUEST_METHOD'] ?? '')==='POST';
+    if (!$search && (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST' || resurrection_event_trigger())) {
         $session['user']['specialinc']='module:'.$module;
         output('Continue this encounter?');
         addnav('',$url);
-        rawoutput('<form method="POST" action="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">'.resurrection_action_fields('forest-event',$intent).'<button class="button">Continue</button></form>');
+        rawoutput('<form method="POST" action="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">'.resurrection_action_fields('forest-event-'.$op,$intent).'<button class="button">Continue</button></form>');
         return;
     }
-    resurrection_consume_action('forest-event',$intent);
+    if (!$search) resurrection_consume_action('forest-event-'.$op,$intent);
     try {
         resurrection_player_mutation(function () use ($run,$op,$module,$intent,$context) {
             global $session;
@@ -83,4 +92,52 @@ function resurrection_run_event(string $module,string $type,string $baseLink,cal
     } catch (DomainException $error) { resurrection_event_refuse(409, 'Event state changed.', $baseLink); }
     catch (Throwable $error) { \Resurrection\Http\FailureLog::record($error); resurrection_event_refuse(500, 'Event could not be completed. Nothing was changed.', $baseLink); }
     if ($session['user']['specialinc']==='') unset($_SESSION['event_action']);
+    else resurrection_event_choices($module,$baseLink,$operations[$module]);
+}
+
+/**
+ * What a secured event's action must match (its action token's context): the event's generation and the action, and
+ * for the gold mine the mine's state. Each action has its own token scope, forest-event-<op> (maintenance task 45), so
+ * every choice on the page holds a token at once.
+ *
+ * @param array<string, mixed> $context
+ */
+function resurrection_event_intent(string $module, array $context, string $op): string {
+    $intent=$context['generation'].':'.$op;
+    if ($module==='goldmine') $intent.=':'.hash('sha256',json_encode(goldmine_authority(),JSON_THROW_ON_ERROR));
+    return $intent;
+}
+
+/**
+ * A secured event's choices as forms on its page (maintenance task 45): each nav the event added to one of its own
+ * actions (Give her a gem, Drink, Play, ...) becomes a button posting that action with its token, and data-rz-nav lets
+ * the nav and its hotkey press it. The nav itself still shows the action's confirmation, as before, without the script.
+ *
+ * @param list<string> $operations
+ */
+function resurrection_event_choices(string $module, string $baseLink, array $operations): void {
+    global $navbysection;
+    $context=$_SESSION['event_action'] ?? null;
+    if (!is_array($context) || !is_array($navbysection)) return;
+    $html=''; $seen=[];
+    foreach ($navbysection as $navs) foreach ($navs as $nav) {
+        $link=$nav[1] ?? false;
+        if (!is_string($link) || !str_starts_with($link,$baseLink.'op=')) continue;
+        parse_str(substr($link,strlen($baseLink)),$query);
+        $op=$query['op'] ?? null;
+        if (array_keys($query)!==['op'] || !is_string($op) || in_array($op,['','search'],true) ||
+            !in_array($op,$operations,true) || isset($seen[$op])) continue;
+        try { $intent=resurrection_event_intent($module,$context,$op); }
+        catch (Throwable) { return; }
+        $seen[$op]=true;
+        $label=$nav[0];
+        $label=is_array($label) ? vsprintf(translate_inline((string)array_shift($label)),$label) : translate_inline((string)$label);
+        if (substr($label,1,1)==='?') $label=substr($label,2);
+        $url=$baseLink.'op='.rawurlencode($op);
+        addnav('',$url);
+        $html.='<form method="POST" action="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">'.
+            resurrection_action_fields('forest-event-'.$op,$intent).resurrection_nav_marker($link).'<button class="button">'.
+            htmlspecialchars(full_sanitize($label),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</button></form>';
+    }
+    if ($html!=='') rawoutput('<div class="rz-forest-search">'.$html.'</div>');
 }

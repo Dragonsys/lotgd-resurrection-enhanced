@@ -1934,3 +1934,7 @@ a.hotmotd { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* The forest's searches as buttons (maintenance task 45): one click looks for a fight. */
+.rz-forest-search { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.rz-forest-search form { margin: 0; }
