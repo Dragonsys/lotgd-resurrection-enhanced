@@ -8292,7 +8292,8 @@ function MODULE_dohook($hook,$args) {
                 # matches (the xml address's match) instead of linking that address; the list still registers it per ban.
                 self.assertNotIn(f"'{uid}'",text);self.assertIn('Browser ID '+uid,text)
                 self.assertIn('BanSiblingName',body);self.assertNotIn('BanDecoyName',body)
-                today=time.strftime('%Y-%m-%d')
+                # UTC, as day() is (Maintenance task 40): with local time the expired ban counted as current from 6 pm CST.
+                today=time.strftime('%Y-%m-%d',time.gmtime())
                 links=['user.php?op=removeban&subop=xml&ip='+urllib.parse.quote(r['ipfilter'],safe='')+'&id='+urllib.parse.quote(r['uniqueid'],safe='')
                        for r in stored if r['banexpire'] is None or str(r['banexpire'])[:10]>=today];self.assertEqual(3,len(links))
                 # Each ban's xml address passes the navigation check from the list, repeatedly, and returns XML.

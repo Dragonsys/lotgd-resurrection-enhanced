@@ -53,6 +53,10 @@ PART_KEYS = {
     # The staff shell (Maintenance task 13): resurrection_staff_shell_part() in lib/staff_shell.php.
     'staffmark': {'text'}, 'staffnavstart': {'menu', 'label'}, 'staffnavend': set(), 'staffnavhead': {'title'},
     'staffnavsub': {'title'}, 'staffback': {'item'}, 'pagenav': {'title', 'navs'},
+    # The home page (Maintenance task 40): home.php.
+    'homehero': {'status', 'headline', 'text', 'signin'},
+    'homesignin': {'title', 'message', 'form', 'new', 'create'},
+    'homefacts': {'facts'}, 'homefact': {'label', 'value', 'note'},
 }
 # The tags page_header(), page_footer(), popup_header() and popup_footer() fill in the frame parts, and the four ad
 # slots modules fill through the footer hooks (1.1.2's {headerad}, {navad}, {verticalad}, {bodyad}).

@@ -348,7 +348,6 @@ are not listed.
 | `hof.php` | `$standardwhere` | 15 | server | Fixed predicate built from the constant `SU_HIDE_FROM_LEADERBOARD`. |
 | `hof.php` | `$superusermask` | 1 | server | The constant `SU_HIDE_FROM_LEADERBOARD`. |
 | `home.php` | `$newplayer` | 1 | server | `(int)` of the `newestplayer` setting. |
-| `home.php` | `date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"))` | 1 | server | `date()` output: digits, dashes, colons and a space only. |
 | `lib/account_mail.php` | `$log` | 2 | server | `db_identifier(db_prefix('account_mail_log'))`: the Account mail status's last test mail and 24-hour counts; the time is bound. |
 | `lib/account_mail.php` | `$tokens` | 2 | server | `db_identifier(db_prefix('account_tokens'))`: a token's lookup by its hash and its open count; the hash, the times and the cap are bound. |
 | `lib/account_mail.php` | `$where` | 2 | server | The WHERE clause `resurrection_account_mail_limit_rows()` joins from fixed predicates chosen by the constant `RESURRECTION_ACCOUNT_MAIL_LIMITS` row, for the limit's count and its wait; the times, purposes, keys and account ID are bound. |
