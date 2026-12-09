@@ -139,6 +139,8 @@ Kept as written. Dates are when the work was done.
   fight with your master (issue #15, 2026-12-09).
 - [MAINT49-20261209.md](MAINT49-20261209.md): maintenance task 49, custom art by Dragonsys in `assets/custom/`, shown
   in place of the SVGs; batch 1, the 14 training masters (issue #47, 2026-12-09).
+- [MAINT50-20261209.md](MAINT50-20261209.md): maintenance task 50, custom art batch 2: the five race portraits, the
+  10 creature fallbacks and the 20 scene banners (issue #47, 2026-12-09).
 
 ### Kept from the original project
 

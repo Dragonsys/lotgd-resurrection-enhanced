@@ -289,7 +289,7 @@ final class BattleCommentaryRenderTest extends TestCase
                     self::assertNotSame('', $state['badguy'], 'the PvP fight goes on');
                     self::assertSame('Elf', $state['enemies'][0]['race']);
                     $this->assertCards($this->document($page), $state, 'pvp', 'pvp');
-                    self::assertSame('assets/portraits/race/elf.svg', $this->document($page)->querySelector('.rz-fighter-foe img')?->getAttribute('src'));
+                    self::assertSame('assets/custom/portraits/race/elf.webp', $this->document($page)->querySelector('.rz-fighter-foe img')?->getAttribute('src'));
                 });
             } finally {
                 self::php('foreach (["mail" => "msgto=? OR msgfrom=?", "news" => "accountid=? OR accountid=?"] as $t => $w) db_query("DELETE FROM " . db_identifier($t) . " WHERE " . $w, true, [' . $victim . ', ' . $victim . ']);'

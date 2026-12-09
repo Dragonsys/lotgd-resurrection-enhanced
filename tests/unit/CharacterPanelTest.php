@@ -79,7 +79,7 @@ final class CharacterPanelTest extends TestCase
         $page = $this->render(self::players()['alive']);
         $html = $page['html'];
         // The header card: the elf's portrait, the name, and level, race and specialty; no Name, Level or Race row.
-        self::assertSame(['src' => 'assets/portraits/race/elf.svg', 'alt' => 'Elf'], $this->portrait($html));
+        self::assertSame(['src' => 'assets/custom/portraits/race/elf.webp', 'alt' => 'Elf'], $this->portrait($html));
         self::assertSame('Farmboy Aric', $this->text($html, 'rz-statname'));
         self::assertSame('Level 7 Elf · Mystical Powers', $this->text($html, 'rz-statsub'));
         self::assertSame(['charstats', 'specialtynames'], $page['hooks']);
@@ -212,7 +212,7 @@ final class CharacterPanelTest extends TestCase
         foreach (['unchosen', 'blob'] as $player) {
             $page = $this->render(self::players()[$player]);
             self::assertSame('Level 1 Not chosen yet', $this->text($page['html'], 'rz-statsub'), $player);
-            self::assertSame(['src' => 'assets/portraits/race/unknown.svg', 'alt' => 'Not chosen yet'], $this->portrait($page['html']), $player);
+            self::assertSame(['src' => 'assets/custom/portraits/race/unknown.webp', 'alt' => 'Not chosen yet'], $this->portrait($page['html']), $player);
             self::assertStringNotContainsString('Gelatinous', $page['html'], $player);
             // No specialty: no separator and no specialty hook.
             self::assertSame(['charstats'], $page['hooks'], $player);
@@ -344,7 +344,8 @@ final class CharacterPanelTest extends TestCase
      */
     private function portrait(string $html): ?array
     {
-        self::assertLessThanOrEqual(1, preg_match_all('#<img class="rz-statportrait" src="([^"]*)" alt="([^"]*)" width="200" height="240">#', $html, $m));
+        // At the file's own size: the custom race portraits (maintenance task 50) are 1146x1372; the CSS sets the width.
+        self::assertLessThanOrEqual(1, preg_match_all('#<img class="rz-statportrait" src="([^"]*)" alt="([^"]*)" width="1146" height="1372">#', $html, $m));
         return isset($m[1][0]) ? ['src' => $m[1][0], 'alt' => html_entity_decode($m[2][0], ENT_QUOTES)] : null;
     }
 

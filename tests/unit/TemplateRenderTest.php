@@ -515,8 +515,8 @@ final class TemplateRenderTest extends TestCase
     /** The scene banner: first in the content card, the scene's file with the place's name as its alt text, once. */
     private function assertScene(string $page, string $scene, string $alt): void
     {
-        $banner = '<div class="rz-scene"><img class="rz-scene-img" src="assets/scenes/' . $scene . '.svg" alt="'
-            . htmlspecialchars($alt, ENT_QUOTES) . '" width="1200" height="320"></div>' . "\n";
+        $banner = '<div class="rz-scene"><img class="rz-scene-img" src="assets/custom/scenes/' . $scene . '.webp" alt="'
+            . htmlspecialchars($alt, ENT_QUOTES) . '" width="1600" height="533"></div>' . "\n";
         self::assertNotSame('', trim($alt));
         self::assertStringContainsString(self::CARD . $banner, $page, $scene);
         self::assertSame(1, substr_count($page, 'class="rz-scene"'), $scene);
@@ -526,15 +526,15 @@ final class TemplateRenderTest extends TestCase
     /** The race portrait: the race's file, the race as alt text, beside the name, in the panel's header card and the phone header. */
     private function assertPortrait(string $page, string $file, string $race, string $name): void
     {
-        $portrait = '<div class="rz-card rz-portrait"><img class="rz-portrait-img" src="assets/portraits/race/' . $file . '.svg" alt="'
-            . htmlspecialchars($race, ENT_QUOTES) . '" width="200" height="240"><div class="rz-portrait-text"><span class="rz-portrait-name">'
+        $portrait = '<div class="rz-card rz-portrait"><img class="rz-portrait-img" src="assets/custom/portraits/race/' . $file . '.webp" alt="'
+            . htmlspecialchars($race, ENT_QUOTES) . '" width="1146" height="1372"><div class="rz-portrait-text"><span class="rz-portrait-name">'
             . htmlspecialchars($name, ENT_QUOTES) . '</span><span class="rz-portrait-race">' . htmlspecialchars($race, ENT_QUOTES) . '</span></div></div>' . "\n";
         self::assertNotSame('', trim($name));
         self::assertStringContainsString('<div class="rz-header-portrait">' . $portrait . '</div>', $page, $file);
         self::assertSame(1, substr_count($page, '<img class="rz-portrait-img"'), $file);
         // The character panel's header card (Phase 5 task 7): the same file and alt text, beside the name.
-        self::assertSame(1, preg_match('#<div class="rz-character-inner"><div class="rz-stats">.*?<div class="rz-statid"><img class="rz-statportrait" src="assets/portraits/race/'
-            . $file . '\.svg" alt="' . preg_quote(htmlspecialchars($race, ENT_QUOTES), '#') . '" width="200" height="240">\s*<div class="rz-statid-text"><h2 class="rz-statname">(.*?)</h2>#s', $page, $card), $file);
+        self::assertSame(1, preg_match('#<div class="rz-character-inner"><div class="rz-stats">.*?<div class="rz-statid"><img class="rz-statportrait" src="assets/custom/portraits/race/'
+            . $file . '\.webp" alt="' . preg_quote(htmlspecialchars($race, ENT_QUOTES), '#') . '" width="1146" height="1372">\s*<div class="rz-statid-text"><h2 class="rz-statname">(.*?)</h2>#s', $page, $card), $file);
         self::assertSame($name, trim(strip_tags($card[1])), $file);
         self::assertSame(1, substr_count($page, '<img class="rz-statportrait"'), $file);
     }
@@ -572,8 +572,8 @@ final class TemplateRenderTest extends TestCase
             return;
         }
         self::assertSame(1, substr_count($page, '<div class="rz-phonehead">'));
-        self::assertSame(1, preg_match('#<header class="rz-header">.*?<div class="rz-phonehead"><div class="rz-phonehead-top"><img class="rz-phonehead-img" src="assets/portraits/race/'
-            . $portrait . '\.svg" alt="[^"]+" width="200" height="240">\s*<div class="rz-phonehead-id"><p class="rz-phonehead-name">([^<]*)</p><p class="rz-phonehead-sub">([^<]*)</p></div>'
+        self::assertSame(1, preg_match('#<header class="rz-header">.*?<div class="rz-phonehead"><div class="rz-phonehead-top"><img class="rz-phonehead-img" src="assets/custom/portraits/race/'
+            . $portrait . '\.webp" alt="[^"]+" width="1146" height="1372">\s*<div class="rz-phonehead-id"><p class="rz-phonehead-name">([^<]*)</p><p class="rz-phonehead-sub">([^<]*)</p></div>'
             . '<div class="rz-phonehead-mail"><a href=\'mail\.php\'[^>]*class=\'rz-control rz-control-mail [^>]*>.*?</a></div></div><div class="rz-phonehead-bars">(.*?)</div></div>\s*</header>#s', $page, $phone), 'phone header');
         if ($head === null) { return; }
         self::assertSame($head[0], html_entity_decode($phone[1], ENT_QUOTES));

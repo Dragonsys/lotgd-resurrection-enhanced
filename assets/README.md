@@ -181,7 +181,7 @@ New art is approved by the maintainer and added as new files with their SHA-256 
 Every SVG here stays a plain drawing: no script, no event attribute, no `foreignObject`, no `href` or other external
 reference, and under 16 KB. The static test enforces it.
 
-## The custom art (maintenance task 49)
+## The custom art (maintenance tasks 49 and 50)
 
 Art by Dragonsys replaces the SVGs above one file at a time (issue #47). It is Copyright (c) 2026 Dragonsys under the
 same license, CC BY-SA 4.0, and its own notice is `custom/LICENSE`, which covers `custom/` only.
@@ -195,6 +195,10 @@ assets/custom/
   LICENSE                       CC BY-SA 4.0, Copyright (c) 2026 Dragonsys
   SHA256SUMS                    the SHA-256 of every image here (paths relative to assets/custom/)
   portraits/master/<id>.webp    batch 1 (2026-12-09): the 14 training masters, 1254x1254
+  portraits/race/<race>.webp    batch 2 (2026-12-09): the five race portraits, 1146x1372, transparent edge
+  portraits/creature/fallback/<type>.webp
+                                batch 2: the 10 creature fallbacks, 1199x1312, transparent edge
+  scenes/<place>.webp           batch 2: the 20 scene banners, 1600x533
 ```
 
 `src/Ui/Art.php` shows `custom/<folder>/<name>.webp`, or `.png`, in place of `<folder>/<name>.svg`, at the image's own
