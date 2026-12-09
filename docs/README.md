@@ -135,6 +135,8 @@ Kept as written. Dates are when the work was done.
   scan (2026-12-09).
 - [MAINT47-20261209.md](MAINT47-20261209.md): maintenance task 47, the project on GitHub only; Gitea mirrors it
   (2026-12-09).
+- [MAINT48-20261209.md](MAINT48-20261209.md): maintenance task 48, the training's menu shows each link once after a
+  fight with your master (issue #15, 2026-12-09).
 
 ### Kept from the original project
 

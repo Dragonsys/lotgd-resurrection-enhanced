@@ -1151,6 +1151,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 48: the training's menu once after a fight with your master (this modified version)
+
+- **Old behavior:** after a won or lost fight with your master, the menu listed Question Master, Challenge Master and
+  Return to Degolburg twice: the fight's outcome added them, then the end of the fight added them again.
+- **New behavior:** the end of the fight adds them only when the menu has none yet, so each shows once; a challenge
+  refused for want of experience still gets them.
+- **Why:** issue #15, reported by the owner (2026-12-09). `dev` stays `1.6.0-dev`, a fix within the same MINOR
+  (`docs/MAINT48-20261209.md`).
+
 ### Maintenance task 45: fewer clicks in the forest (this modified version)
 
 - **Old behavior:** each forest search and each secured event's choice was a link to a page with the one button that
