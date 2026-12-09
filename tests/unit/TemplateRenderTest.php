@@ -141,7 +141,8 @@ final class TemplateRenderTest extends TestCase
             // The village scene, the place's name its alt text; signed out, no portrait. No newest player: no line.
             $this->assertScene($home, 'village', $villagename);
             self::assertStringNotContainsString('rz-portrait', $home);
-            self::assertStringNotContainsString('newest resident', $home);
+            self::assertStringNotContainsString('Newest resident', $home);
+            $this->assertHome($home);
             $this->assertNavs($home, 'home.php');
             // The phone: signed out, the wordmark and no character header; tabs Go and More.
             self::assertStringContainsString('<span class="rz-wordmark-title">Legend of the Green Dragon</span>', $home);
@@ -355,9 +356,11 @@ final class TemplateRenderTest extends TestCase
             $this->php($tree, 'savesetting("newestplayer", "' . $player . '");');
             $home = $this->render($tree, $work, 'home.php', null);
             $this->assertCleanPage($home, 'home.php');
-            self::assertStringContainsString('The newest resident of the realm is: ', $home);
-            self::assertSame(1, preg_match('#The newest resident of the realm is: </span><span class=\'colLtWhite\'>([^<]*)</span>#', $home, $resident), $home);
+            // A card since Maintenance task 40: its label, the name without its color codes, where they were last seen.
+            self::assertSame(1, preg_match('#<h2 class="rz-home-fact-label">Newest resident</h2><p class="rz-home-fact-value">([^<]*)</p><p class="rz-home-fact-note">([^<]*)</p>#', $home, $resident), $home);
             self::assertSame($name, $resident[1]);
+            self::assertStringStartsWith('Last seen in ', $resident[2]);
+            $this->assertHome($home);
         } finally {
             $cleanup = [];
             if ($skinrows) {
@@ -435,7 +438,9 @@ final class TemplateRenderTest extends TestCase
     private function assertSafeFrame(string $page, string $label, bool $popup): void
     {
         self::assertStringStartsWith("<!DOCTYPE html>\n<html lang=\"en\">", $page, $label);
-        self::assertStringContainsString($popup ? '<body class="rz-page rz-popup rz-safe-frame">' : '<body class="rz-page rz-safe-frame">', $page, $label);
+        // A page's own body class follows the frame's (the home page's rz-home, Maintenance task 40).
+        self::assertStringContainsString($popup ? '<body class="rz-page rz-popup rz-safe-frame">'
+            : (str_starts_with($label, 'home.php') ? '<body class="rz-page rz-safe-frame rz-home">' : '<body class="rz-page rz-safe-frame">'), $page, $label);
         self::assertStringContainsString('<link rel="stylesheet" href="' . \Resurrection\Ui\AssetUrl::versioned('assets/ui/resurrection.css') . '">', $page, $label);
         // The frame's own rule is a stylesheet of its own, before the main one (Phase 6 task 3; until then a <style>).
         self::assertStringContainsString('<link rel="stylesheet" href="' . \Resurrection\Ui\AssetUrl::versioned('assets/ui/safeframe.css') . "\">\n<link rel=\"stylesheet\" href=\"" . \Resurrection\Ui\AssetUrl::versioned('assets/ui/resurrection.css') . '">', $page, $label);
@@ -456,6 +461,27 @@ final class TemplateRenderTest extends TestCase
      * (none of them for a nav without a key); the key map, one entry per key, going where the link goes; and no inline
      * key script.
      */
+    /**
+     * The home page's layout (Maintenance task 40): the body's rz-home class, the welcome beside the sign-in card with
+     * its form and Create a character, the cards about the realm, and the page's links still navs.
+     */
+    private function assertHome(string $home): void
+    {
+        self::assertStringContainsString('<body class="rz-page rz-home">', $home);
+        self::assertSame(1, substr_count($home, '<section class="rz-home-hero">'));
+        self::assertSame(1, substr_count($home, '<section class="rz-card rz-home-signin" aria-labelledby="rz-home-signin-title">'));
+        self::assertSame(1, preg_match('#<section class="rz-card rz-home-signin"[^>]*>.*<form action=\'login.php\' method=\'POST\'>.*</form>.*<a class=\'button rz-home-create\' href=\'create.php\' accesskey=\'c\'><u>C</u>reate a character</a></section>#s', $home));
+        self::assertSame(1, substr_count($home, '<div class="rz-home-facts">'));
+        foreach (['Next new day', 'Most recent hero'] as $label) {
+            self::assertStringContainsString('<h2 class="rz-home-fact-label">' . $label . '</h2>', $home, $label);
+        }
+        self::assertMatchesRegularExpression('#<h2 class="rz-home-fact-label">Online now: [0-9]+</h2>#', $home);
+        self::assertStringContainsString("<p class='rz-home-version'>Game server running version: ", $home);
+        // Create a character is the card's button, no longer a nav row.
+        self::assertStringNotContainsString('<span class="rz-navlabel">Create a character</span>', $home);
+        self::assertStringContainsString('<span class="rz-navlabel">List Warriors</span>', $home);
+    }
+
     private function assertNavs(string $page, string $script): void
     {
         // The column's id is the phone tab bar's Go target (Phase 5 task 8).

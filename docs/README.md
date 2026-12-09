@@ -118,6 +118,8 @@ Kept as written. Dates are when the work was done.
   uploaded, refused by the sample server rules, kept in the repository and beside `upload/` in the package (2026-12-08).
 - [MAINT39-20261208.md](MAINT39-20261208.md): maintenance task 39, the documents brought up to date for this
   repository: the README rewritten with new screenshots, the original project's build records removed (2026-12-08).
+- [MAINT40-20261208.md](MAINT40-20261208.md): maintenance task 40, the home page's new layout: the
+  welcome beside a sign-in card, a row of cards about the realm and the page's links as a row (2026-12-08).
 
 ### Kept from the original project
 

@@ -185,7 +185,7 @@ function page_footer($saveuser=true){
 	global $output,$nestedtags,$header,$nav,$session,$REMOTE_ADDR,
 		$REQUEST_URI,$pagestarttime,$quickkeys,$template,$y2,$z2,
 		$logd_version,$copyright,$SCRIPT_NAME, $footer,
-		$dbinfo;
+		$dbinfo, $resurrection_body_class;
 	$z = $y2^$z2;
 	$footer = $template['footer'];
 	//page footer module hooks
@@ -369,8 +369,10 @@ function page_footer($saveuser=true){
 	$footer=str_replace("{tabbar}",$shell ? "" : resurrection_tabbar_html($navcolumn[0] !== ""),$footer);
 	// The staff shell's marks (Maintenance task 13): the body's class, the header's Staff mark and the page's own links.
 	$staffmark = $shell ? resurrection_staff_shell_mark() : "";
-	$header=str_replace(array("{bodyclass}", "{staffmark}", "{pagenav}"), array($shell ? " rz-staff" : "", $staffmark, $pagenav), $header);
-	$footer=str_replace(array("{bodyclass}", "{staffmark}", "{pagenav}"), array($shell ? " rz-staff" : "", $staffmark, $pagenav), $footer);
+	// A page's own body class (Maintenance task 40: the home page's " rz-home"), after the staff shell's.
+	$bodyclass = ($shell ? " rz-staff" : "") . (is_string($resurrection_body_class ?? null) ? $resurrection_body_class : "");
+	$header=str_replace(array("{bodyclass}", "{staffmark}", "{pagenav}"), array($bodyclass, $staffmark, $pagenav), $header);
+	$footer=str_replace(array("{bodyclass}", "{staffmark}", "{pagenav}"), array($bodyclass, $staffmark, $pagenav), $footer);
 	//do something -- I don't know what
 	$header=str_replace("{script}",$script,$header);
 	//output view PHP source link
