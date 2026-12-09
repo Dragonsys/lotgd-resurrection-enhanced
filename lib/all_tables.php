@@ -1218,6 +1218,11 @@ return array(
 		'tlschema'=>array(
 			'name'=>'tlschema', 'type'=>'varchar(255)', 'default'=>'news'
 			),
+		// Maintenance task 44: when the line was stored (a UNIX time), which places it in its game day's edition of the
+		// paper (lib/news_paper.php); 0 for a line stored before upgrade step 0012.
+		'newstime'=>array(
+			'name'=>'newstime', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
 		'key-PRIMARY'=>array(
 			'name'=>'PRIMARY',
 			'type'=>'primary key',
@@ -1229,6 +1234,9 @@ return array(
 			),
 		'key-newsdate'=>array(
 			'name'=>'newsdate', 'type'=>'key', 'columns'=>'newsdate'
+			),
+		'key-newstime'=>array(
+			'name'=>'newstime', 'type'=>'key', 'columns'=>'newstime'
 			),
 		),
 	'petitions'=>array(

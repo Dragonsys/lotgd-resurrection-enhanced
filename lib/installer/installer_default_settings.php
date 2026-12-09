@@ -25,6 +25,7 @@ $default_settings = array(
 	"gameadminemail"=>"postmaster@localhost.com",
 	// Maintenance task 19: the sender name beside that address in every mail (upgrades/0010-mail-from-name.php).
 	"mailfromname"=>"Legend of the Green Dragon",
+	"newspapername"=>"The Degolburg Herald",
 	"allowcreation"=>1,
 	"spaceinname"=>0,
 	"blockdupeemail"=>0,

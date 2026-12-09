@@ -129,6 +129,7 @@ function resurrection_game_settings_help(): array {
         'bard' => 'Color codes work. Default: Seth.',
         'clanregistrar' => 'Color codes work. Default: Karissa.',
         'deathoverlord' => 'Color codes work. Default: Ramius.',
+        'newspapername' => 'The name at the top of the news page, the realm\'s newspaper: one edition for each game day. Color codes work. At most 64 characters on one line. Blank shows the default: The Degolburg Herald.',
         // Game day
         'daysperday' => 'From 1 to 6 (the default is 4: a game day lasts 6 hours). Each player gets one new day each game day, with their forest fights, player fights and interest, and daily maintenance runs once a game day. A change takes effect at once and usually moves the game\'s date, so every player gets a new day at their next page.',
         'gameoffsetseconds' => 'Moves the moment every game day begins, from 0 to the length of one game day (21600 seconds, 6 hours, with 4 game days a day). With the default 0 and 4 game days a day, new days begin at 00:00, 06:00, 12:00 and 18:00 UTC. A change takes effect at once.',
@@ -616,6 +617,10 @@ function resurrection_game_settings_schema(array $layout): array {
     // Maintenance task 19: the sender name, one line of at most RESURRECTION_MAIL_FROM_NAME_LENGTH characters.
     if (isset($schema['mailfromname'])) {
         $schema['mailfromname'] = ['chars' => RESURRECTION_MAIL_FROM_NAME_LENGTH, 'oneline' => true, 'length' => 4 * RESURRECTION_MAIL_FROM_NAME_LENGTH] + $schema['mailfromname'];
+    }
+    // Maintenance task 44: the newspaper's name, one line of at most as many characters.
+    if (isset($schema['newspapername'])) {
+        $schema['newspapername'] = ['chars' => RESURRECTION_MAIL_FROM_NAME_LENGTH, 'oneline' => true, 'length' => 4 * RESURRECTION_MAIL_FROM_NAME_LENGTH] + $schema['newspapername'];
     }
     return $schema;
 }

@@ -575,6 +575,8 @@ are not listed.
 | `upgrades/0009-instantexp-stored-as-shown.php` | `db_identifier(db_prefix('settings'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 12: the step stores `0` in the `instantexp` row only where its value is empty; the setting name and both values are literals). |
 | `upgrades/0010-mail-from-name.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 19: the step looks for the `mailfromname` row and adds it, as the game's name, when it is missing; the name and the value are bound). |
 | `upgrades/0011-own-source-url.php` | `$settings` | 3 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (Maintenance task 35: the step looks for the `sourceurl` row, adds it when missing, or replaces Resurrection's old address byte for byte; both addresses are bound). |
+| `upgrades/0012-newspaper.php` | `$news` | 4 | server | `db_identifier(db_prefix('news'))`, a fixed table name (Maintenance task 44: the step reads the news table's columns and its `newstime` index, and adds the column and the index when missing; no value is interpolated). |
+| `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
 <!-- /sql-sweep-table -->
 
 ## Acceptance, 2026-10-23
@@ -869,3 +871,13 @@ through the configured prefix, at the step's three sites, as in step 0006: a SEL
 an INSERT that adds it when it is missing, and an UPDATE that replaces Resurrection's old address only where it is
 stored byte for byte; both addresses are bound. No request value reaches the SQL text. The test and its matching are
 unchanged.
+
+## Reviewed list change, 2026-12-08 (Maintenance task 44)
+
+Maintenance task 44 (the newspaper) adds upgrade step `upgrades/0012-newspaper.php`, and `SqlSweepTest` failed in the
+local PHPUnit run before the commit ("Interpolated into SQL and not reviewed": `upgrades/0012-newspaper.php` `$news`
+and `db_identifier(db_prefix('settings'))`). `$news` is `db_identifier(db_prefix('news'))`, the fixed table name through
+the configured prefix, at the step's four sites: SHOW COLUMNS and SHOW INDEX, and the two ALTER TABLEs that add the
+`newstime` column and index when missing (the definitions are written out in the step). The settings table's name is
+the same, at a SELECT that looks for the `newspapername` row and an INSERT that adds it, both with the setting name and
+value bound. No request value reaches the SQL text. The test and its matching are unchanged.

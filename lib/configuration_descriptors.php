@@ -106,6 +106,8 @@ function resurrection_core_layout(): array {
 		"bard"=>"Name of the bard",
 		"clanregistrar"=>"Name of the clan registrar",
 		"deathoverlord"=>"Name of the lord of the dead",
+		// Maintenance task 44: the news page's newspaper (lib/news_paper.php); one line of at most 64 characters (lib/game_settings.php).
+		"newspapername"=>"Name of the newspaper",
 
 		"Game day,title",
 		"dayduration"=>"Length of a game day,viewonly",
@@ -265,7 +267,7 @@ function resurrection_core_defaults(): array {
 		'loginbanner' => 'Welcome to the realm. Sign in to continue your adventure, or create a character to begin one.',
 		'homecurtime' => '1', 'homenewdaytime' => '1', 'homenewestplayer' => '1', 'motditems' => '5', 'maxlistsize' => '100',
 		'villagename' => LOCATION_FIELDS, 'innname' => LOCATION_INN, 'barkeep' => '`tCedrik', 'barmaid' => '`%Violet', 'bard' => '`^Seth',
-		'clanregistrar' => '`%Karissa', 'deathoverlord' => '`$Ramius',
+		'clanregistrar' => '`%Karissa', 'deathoverlord' => '`$Ramius', 'newspapername' => 'The Degolburg Herald',
 		// Game day
 		'daysperday' => '4', 'gameoffsetseconds' => '0',
 		// Gameplay
