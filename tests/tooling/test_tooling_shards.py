@@ -113,11 +113,13 @@ class ToolingShardTests(unittest.TestCase):
         # Every job names ubuntu-24.04 (or calls a local workflow whose jobs do), and every action is pinned by its full
         # commit SHA with the version in a comment.
         pinned = {'actions/checkout': '3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
-                  'shivammathur/setup-php': 'eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0'}
+                  'shivammathur/setup-php': 'eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0',
+                  'SonarSource/sonarqube-scan-action': '70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1'}
         seen = set()
         workflows = sorted((ROOT / '.github' / 'workflows').glob('*.yml'))
         # Phase 6 task 15: release-cut.yml, run by hand to cut a test build (Resurrection's release cut; kept, unused here).
-        self.assertEqual(['baseline-integrity.yml', 'modern-core-leg.yml', 'modern-core.yml', 'release-cut.yml'],
+        # Maintenance task 46: sonarqube.yml, the SonarQube Cloud scan.
+        self.assertEqual(['baseline-integrity.yml', 'modern-core-leg.yml', 'modern-core.yml', 'release-cut.yml', 'sonarqube.yml'],
                          [w.name for w in workflows])
         for path in workflows:
             text = path.read_text()
@@ -135,6 +137,26 @@ class ToolingShardTests(unittest.TestCase):
                 self.assertTrue(ref.startswith(pinned[action]), f'{path.name}: {action}@{ref}')
                 seen.add(action)
         self.assertEqual(set(pinned), seen)
+
+    def test_the_checks_run_on_pull_requests_and_pushes_to_main_and_dev(self):
+        # Maintenance task 46: the owner turned on GitHub Actions and SonarQube Cloud (2026-12-09). Every pull request is
+        # checked, and so is the merge each leaves on dev, as are pushes to main.
+        for name in ['baseline-integrity.yml', 'modern-core.yml', 'sonarqube.yml']:
+            text = (ROOT / '.github' / 'workflows' / name).read_text()
+            on = text[text.index('\non:\n'):text.index('\npermissions:')]
+            self.assertIn('  pull_request:\n', on, name)
+            self.assertEqual(['[main, dev]'], re.findall(r'(?m)^    branches: (.+?) *$', on), name)
+
+    def test_the_sonarqube_scan_reads_its_settings_beside_it(self):
+        # Maintenance task 46: the settings live in .github, so the game's top folder (the upload) gains no file.
+        workflow = (ROOT / '.github' / 'workflows' / 'sonarqube.yml').read_text()
+        self.assertIn('args: -Dproject.settings=.github/sonar-project.properties', workflow)
+        self.assertFalse((ROOT / 'sonar-project.properties').exists())
+        settings = dict(line.split('=', 1) for line in (ROOT / '.github' / 'sonar-project.properties').read_text().splitlines()
+                        if line and not line.startswith('#'))
+        self.assertEqual('Dragonsys_lotgd-resurrection-enhanced', settings['sonar.projectKey'])
+        self.assertEqual('dragonsys', settings['sonar.organization'])
+        self.assertEqual('**/*', settings['sonar.coverage.exclusions'])
 
 if __name__ == '__main__':
     unittest.main()

@@ -63,9 +63,11 @@ PHPUnit (`composer test`) and the web tests need an empty disposable database, n
 release upgrade check runs in both its modes (`python3 scripts/release-upgrade-check.py`, then with
 `--release-ref HEAD`).
 
-The workflows in `.github/workflows` are Resurrection's CI, kept as they were; this repository does not run them. A
-change is checked by the full suite run locally before it is merged: PHPUnit, all five web test shards, lint, both
-PHPStan gates, Composer's checks, the historical verifier, the project validator and the release upgrade check.
+A change is checked by the full suite run locally before it goes to the test game: PHPUnit, all five web test shards,
+lint, both PHPStan gates, Composer's checks, the historical verifier, the project validator and the release upgrade
+check. On GitHub, the workflows in `.github/workflows` run the same checks on three PHP and database pairs, and a
+SonarQube Cloud scan, for every pull request and every push to `main` and `dev` (maintenance task 46); a pull request
+is merged only when they pass.
 
 ## How the project is run
 
