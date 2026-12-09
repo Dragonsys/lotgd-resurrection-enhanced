@@ -198,7 +198,12 @@ function resurrection_training(): never {
                 try { resurrection_systemmail_notification(...$notification); } catch (Throwable) { /* Committed game state is authoritative. */ }
             }
             if ($session['user']['badguy']==='') {
-                addnav('Question Master','train.php?op=question'); addnav('Challenge Master','train.php?op=challenge'); villagenav(); page_footer(); exit;
+                // A victory or defeat already added these (lib/training_outcomes.php); only a challenge refused for want
+                // of experience ends with none. Adding them again doubled the menu (issue #15).
+                if (!resurrection_training_has_nav('train.php?op=question')) {
+                    addnav('Question Master','train.php?op=question'); addnav('Challenge Master','train.php?op=challenge'); villagenav();
+                }
+                page_footer(); exit;
             }
             $context=resurrection_training_context();
             restore_buff_fields(); $state=resurrection_training_state(); calculate_buff_fields();
@@ -230,6 +235,15 @@ function resurrection_training(): never {
     } catch (InvalidArgumentException) { resurrection_training_refuse(400,'Invalid training action.'); }
     catch (DomainException) { resurrection_training_refuse(409,'Training unavailable. Nothing was changed.'); }
     catch (Throwable $error) { \Resurrection\Http\FailureLog::record($error); resurrection_training_refuse(500,'Training action was not completed. Nothing was changed.'); }
+}
+
+/** Whether the page's menu already has a link to $link (issue #15: the training's way out was added twice). */
+function resurrection_training_has_nav(string $link): bool {
+    global $navbysection;
+    foreach (is_array($navbysection) ? $navbysection : [] as $navs) {
+        foreach (is_array($navs) ? $navs : [] as $nav) if (is_array($nav) && ($nav[1] ?? null)===$link) return true;
+    }
+    return false;
 }
 
 /**

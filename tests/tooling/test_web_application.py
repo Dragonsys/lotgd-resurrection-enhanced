@@ -2698,6 +2698,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                 self.query('DELETE FROM fixture_specialty_terminal')
                 before=f['training_snapshot'](); stale=f['training_form'](); data=f['training_form']()
                 code,body=f['training_action'](data); self.assertEqual(200,code,body[:3000]); after=f['training_snapshot']()
+                self._assert_training_way_out_once(body)
                 observed=terminal(); self.assertEqual(1,len(observed)); self.assertEqual(hp-10,observed[0]['enemy']['creaturehealth'])
                 expected=before[0]|dict(level='11',maxhitpoints='110',soulpoints='55',attack='1',defense='1001',seenmaster='0',badguy='')
                 # Overfull HP remains overfull; historical heal is a floor, never a cap.
@@ -2709,7 +2710,14 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                     self.assertEqual(400,f['request'](path)[0]); self.assertEqual(after,f['training_snapshot']())
                 self.assertEqual(200,f['request']('train.php?op=question')[0]); self.assertEqual(after,f['training_snapshot']())
                 # Experience was not spent, but is below level 11's 19121 requirement.
-                self.assertEqual(200,f['training_action'](f['training_form']('challenge'),'challenge')[0]); self.assertEqual('11',f['training_snapshot']()[0]['level']); self.assertEqual('',f['training_snapshot']()[0]['badguy'])
+                code,body=f['training_action'](f['training_form']('challenge'),'challenge'); self.assertEqual(200,code); self.assertEqual('11',f['training_snapshot']()[0]['level']); self.assertEqual('',f['training_snapshot']()[0]['badguy'])
+                self._assert_training_way_out_once(body)
+
+    def _assert_training_way_out_once(self,body):
+        # Issue #15: after a win, a loss or a refused challenge the menu had Question Master, Challenge Master and the
+        # village twice. Each is linked exactly once.
+        for link in [r'train\.php\?op=question',r'train\.php\?op=challenge',r'village\.php']:
+            self.assertEqual(1,len(re.findall(r'<a [^>]*href="'+link+r'(?:&amp;c=[^"]*|\?c=[^"]*)?"',body)),(link,body[:3000]))
 
     def test_ready_to_challenge_line_at_the_requirement_and_gone_after_training(self):
         """Phase 6 task 20 (R8): on Jim's rc.1 server the experience bar filled and nothing said what LoGD requires next,
