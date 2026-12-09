@@ -1049,6 +1049,10 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
   shows it. Plain text, escaped; an image without alt text is not shown.
 - **Files.** Plain SVG drawings: no script, no event attribute, no `foreignObject`, no `href` or other external
   reference, every color from the art palette, each under 16 KB. `tests/tooling/test_art.py` checks them.
+- **Custom art** (maintenance task 49): a WebP or PNG in `assets/custom/`, the same folder and name as an SVG, is shown
+  in its place, and its `width` and `height` attributes are the image's own size (the training masters' are 1254x1254,
+  so a master's card portrait is square). It is a raster image, not held to the SVG rules above: listed with its
+  SHA-256 in `assets/custom/SHA256SUMS`, at most 400 KB. `tests/tooling/test_custom_art.py` checks them.
 
 ### Foe portraits (Phase 5 task 14)
 

@@ -111,6 +111,12 @@ That license covers those four folders and those four files only: not
 assets/fonts/ (the SIL Open Font License 1.1, see THIRD-PARTY-LICENSES.md) and
 not assets/ui/ (code, under the CC BY-NC-SA 2.0 license above).
 
+Art by Dragonsys. The custom art in assets/custom/, which the game shows in
+place of the SVG with the same folder and name (the training masters' portraits
+first, maintenance task 49), is Copyright (c) 2026 Dragonsys under the same
+CC BY-SA 4.0 license; see assets/custom/LICENSE and assets/README.md. Credit
+for it: "Art by Dragonsys, CC BY-SA 4.0".
+
 The 1.1.2 skins. LoGD 1.1.2 shipped 18 skins in templates/, credited in
 their own footers and stylesheets: Jade (Josh Canning, 2004, of HFS); Mer
 (Shannon Brown, 2005, based on Jade); Mourn and Volcano (JT Traub, based on

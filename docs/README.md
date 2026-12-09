@@ -137,6 +137,8 @@ Kept as written. Dates are when the work was done.
   (2026-12-09).
 - [MAINT48-20261209.md](MAINT48-20261209.md): maintenance task 48, the training's menu shows each link once after a
   fight with your master (issue #15, 2026-12-09).
+- [MAINT49-20261209.md](MAINT49-20261209.md): maintenance task 49, custom art by Dragonsys in `assets/custom/`, shown
+  in place of the SVGs; batch 1, the 14 training masters (issue #47, 2026-12-09).
 
 ### Kept from the original project
 

@@ -8,6 +8,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * gets (Phase 5 task 5, docs/PHASE5-TASK5-IMAGES-20261030.md; the location scenes, Phase 5 task 12,
  * docs/PHASE5-TASK12-SCENES-20261105.md; the foe portraits, Phase 5 task 14, docs/PHASE5-TASK14-PORTRAITS-20261105.md). Every lookup returns a file that exists, with its alt text and size, or null:
  * never a broken URL. The URLs are relative to the game's root, as the stylesheet's is.
+ *
+ * The owner's own art (maintenance task 49, issue #47) replaces it one file at a time: assets/custom/<folder>/<name>.webp
+ * or .png, when there is one, is shown in place of assets/<folder>/<name>.svg, at its own size (CUSTOM_TYPES).
  */
 final class Art
 {
@@ -85,7 +88,12 @@ final class Art
     public const string FIGHT_PVP = 'pvp';
     public const string FIGHT_DRAGON = 'dragon';
 
-    /** The intrinsic sizes, from the files' viewBox: the scenes are 1200x320, the portraits 200x240. */
+    /** The folder of the owner's own art (maintenance task 49): the same folders and names as the SVGs it replaces. */
+    public const string CUSTOM = 'custom';
+    /** The kinds of file the owner's art may be, the first found is shown. */
+    public const array CUSTOM_TYPES = ['webp', 'png'];
+
+    /** The intrinsic sizes, from the files' viewBox: the scenes are 1200x320, the portraits 200x240. A custom file has its own. */
     public const array SCENE_SIZE = [1200, 320];
     public const array PORTRAIT_SIZE = [200, 240];
 
@@ -142,7 +150,8 @@ final class Art
         }
         $src = self::file('scenes', $scene);
         if ($src === null || trim($alt) === '') { return null; }
-        return ['src' => $src, 'alt' => $alt, 'width' => self::SCENE_SIZE[0], 'height' => self::SCENE_SIZE[1]];
+        [$width, $height] = self::size($src, self::SCENE_SIZE);
+        return ['src' => $src, 'alt' => $alt, 'width' => $width, 'height' => $height];
     }
 
     /**
@@ -184,9 +193,7 @@ final class Art
      */
     public static function portrait(string $race, string $alt): ?array
     {
-        $src = self::file('portraits/race', self::portraitName($race));
-        if ($src === null || trim($alt) === '') { return null; }
-        return ['src' => $src, 'alt' => $alt, 'width' => self::PORTRAIT_SIZE[0], 'height' => self::PORTRAIT_SIZE[1]];
+        return self::portraitFile(self::file('portraits/race', self::portraitName($race)), $alt);
     }
 
     /**
@@ -273,7 +280,21 @@ final class Art
     private static function portraitFile(?string $src, string $alt): ?array
     {
         if ($src === null || trim($alt) === '') { return null; }
-        return ['src' => $src, 'alt' => $alt, 'width' => self::PORTRAIT_SIZE[0], 'height' => self::PORTRAIT_SIZE[1]];
+        [$width, $height] = self::size($src, self::PORTRAIT_SIZE);
+        return ['src' => $src, 'alt' => $alt, 'width' => $width, 'height' => $height];
+    }
+
+    /**
+     * A file's size: an SVG's is $default (its viewBox); a custom file's its own, or $default when it cannot be read.
+     *
+     * @param array{int, int} $default
+     * @return array{int, int}
+     */
+    private static function size(string $src, array $default): array
+    {
+        if (str_ends_with($src, '.svg')) { return $default; }
+        $info = @getimagesize(self::ASSETS . '/' . substr($src, strlen('assets/')));
+        return is_array($info) && $info[0] > 0 && $info[1] > 0 ? [$info[0], $info[1]] : $default;
     }
 
     /**
@@ -298,10 +319,17 @@ final class Art
         return in_array($name, self::ICONS, true) ? $name : null;
     }
 
-    /** assets/<folder>/<name>.svg as a URL, or null when the name is not a plain file name or the file is missing. */
+    /**
+     * The file for a name as a URL: the owner's own (assets/custom/<folder>/<name>.webp or .png) when there is one, else
+     * assets/<folder>/<name>.svg, or null when the name is not a plain file name or no file is there.
+     */
     private static function file(string $folder, string $name): ?string
     {
         if (preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $name) !== 1) { return null; }
+        foreach (self::CUSTOM_TYPES as $type) {
+            $path = self::CUSTOM . '/' . $folder . '/' . $name . '.' . $type;
+            if (is_file(self::ASSETS . '/' . $path)) { return 'assets/' . $path; }
+        }
         $path = $folder . '/' . $name . '.svg';
         return is_file(self::ASSETS . '/' . $path) ? 'assets/' . $path : null;
     }
