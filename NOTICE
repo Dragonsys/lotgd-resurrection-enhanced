@@ -112,8 +112,8 @@ assets/fonts/ (the SIL Open Font License 1.1, see THIRD-PARTY-LICENSES.md) and
 not assets/ui/ (code, under the CC BY-NC-SA 2.0 license above).
 
 Art by Dragonsys. The custom art in assets/custom/, which the game shows in
-place of the SVG with the same folder and name (the training masters' portraits
-first, maintenance task 49), is Copyright (c) 2026 Dragonsys under the same
+place of the SVG with the same folder and name (the training masters' portraits,
+maintenance task 49; the race portraits, creature fallbacks and scenes, task 50), is Copyright (c) 2026 Dragonsys under the same
 CC BY-SA 4.0 license; see assets/custom/LICENSE and assets/README.md. Credit
 for it: "Art by Dragonsys, CC BY-SA 4.0".
 

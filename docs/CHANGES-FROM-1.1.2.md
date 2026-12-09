@@ -1151,6 +1151,14 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 50: custom art, batch 2, the races, the creature fallbacks and the scenes (this modified version)
+
+- **Old behavior:** the race portraits, the 10 creature fallbacks and the 20 scene banners were SVGs.
+- **New behavior:** each is art by Dragonsys in `assets/custom/` (WebP): the race portraits and fallbacks with a
+  transparent edge around their arched frames, the scenes at 1600x533 (the banner crops them to fit, centered).
+- **Why:** issue #47, batch 2 (2026-12-09). `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR
+  (`docs/MAINT50-20261209.md`).
+
 ### Maintenance task 49: custom art, the training masters first (this modified version)
 
 - **Old behavior:** every scene banner and portrait was one of the SVGs in `assets/`.
@@ -1159,6 +1167,7 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** issue #47 (2026-12-09): the game's art is to be replaced by Dragonsys's own, in batches. `dev` stays
   `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT49-20261209.md`).
 
+### Maintenance task 48: the training's menu once after a fight with your master (this modified version)
 
 - **Old behavior:** after a won or lost fight with your master, the menu listed Question Master, Challenge Master and
   Return to Degolburg twice: the fight's outcome added them, then the end of the fight added them again.

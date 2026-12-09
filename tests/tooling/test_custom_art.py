@@ -51,6 +51,11 @@ class CustomArtTests(unittest.TestCase):
         # Batch 1, the training masters (2026-12-09).
         self.assertEqual([f'portraits/master/{n}.webp' for n in range(1, 15)],
                          sorted((n for n in listed if n.startswith('portraits/master/')), key=lambda n: int(Path(n).stem)))
+        # Batch 2 (maintenance task 50): every race portrait, every creature fallback and every scene.
+        for folder in ('portraits/race', 'portraits/creature/fallback', 'scenes'):
+            svgs = sorted(p.stem for p in (ASSETS / folder).glob('*.svg'))
+            self.assertEqual([f'{folder}/{n}.webp' for n in svgs],
+                             sorted(n for n in listed if str(Path(n).parent) == folder), folder)
 
     def test_every_file_is_an_image_that_replaces_an_svg(self):
         for name in sums():

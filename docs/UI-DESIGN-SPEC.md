@@ -1051,7 +1051,8 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
   reference, every color from the art palette, each under 16 KB. `tests/tooling/test_art.py` checks them.
 - **Custom art** (maintenance task 49): a WebP or PNG in `assets/custom/`, the same folder and name as an SVG, is shown
   in its place, and its `width` and `height` attributes are the image's own size (the training masters' are 1254x1254,
-  so a master's card portrait is square). It is a raster image, not held to the SVG rules above: listed with its
+  so a master's card portrait is square; the race portraits are 1146x1372, the creature fallbacks 1199x1312, the scenes
+  1600x533, cropped to the banner like the SVGs). It is a raster image, not held to the SVG rules above: listed with its
   SHA-256 in `assets/custom/SHA256SUMS`, at most 400 KB. `tests/tooling/test_custom_art.py` checks them.
 
 ### Foe portraits (Phase 5 task 14)
