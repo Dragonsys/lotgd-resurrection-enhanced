@@ -39,9 +39,9 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 |---|---|
 | CLOSED | 107 |
 | DISABLED | 3 |
-| READ-ONLY | 73 |
+| READ-ONLY | 74 |
 | OPEN | 0 |
-| Total | 183 |
+| Total | 184 |
 
 ## Top-level pages
 
@@ -144,6 +144,7 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `mounts.php?op=add\|edit\|save\|del\|give\|activate\|deactivate\|xml&subop=module` | admin SU_EDIT_MOUNTS | mount rows, owners, module preferences | CLOSED | `CONTENT-EDITORS-PART3-AUTHORITY-20261017.md`; `test_mount_and_companion_editor_authority_http`, `test_mount_owner_lookup_and_bio_page_http`, `test_shared_mount_preferences_http`. Maintenance task 16 (`MAINT16-20261203.md`): the form is grouped under headings; "Player is invulnerable" is a Yes or No choice posting the stored values, so an unchanged save stores the same; Availability as the companions'; `test_world_admin_http.py::test_yes_or_no_fields_are_choices_and_an_unchanged_save_stores_the_same`. |
 | `newday.php` | player | New Day, race, specialty, Dragon Points, resurrection | CLOSED | `NEWDAY-DAILY-RESET-AUTHORITY-20261003.md`, `DRAGON-POINT-AUTHORITY-20261003.md`, `RAMIUS-EARLY-RESURRECTION-AUTHORITY-20261004.md`; `test_normal_newday_stale_replay_transport_and_corruption`, `test_race_onboarding_http_authority`, `test_specialty_onboarding_http_authority`, `test_dragon_points_single_bulk_replay_and_handoffs`. |
 | `news.php` | anyone | expired news | READ-ONLY | This task binds the day and paging and treats a page below 1 as page 1; the 1.1.2 expiry of old news on view uses server values only; `test_list_hall_of_fame_and_news_bound_requests_http`. |
+| `news.php?op=ledger` | anyone | expired news | READ-ONLY | Maintenance task 43: The Reaper's Ledger, counted from the stored news lines (texts bound, arguments read through their schema); `tests/unit/NewsLedgerTest.php`. |
 | `petition.php` | anyone | petition | CLOSED | Intake (`CRS`, petition intake; `COMPLETION-REPORTING-20261017.md`); `test_petition_notice_email_and_server_url_http`. |
 | `petition.php?op=submit` | anyone | petition | CLOSED | The intake form's target, handled by the default file; same evidence. |
 | `petition.php?op=faq\|faq1\|faq2\|faq3\|primer` | anyone | no | READ-ONLY | Help text, one file per op. |
@@ -589,3 +590,10 @@ ops). The translator's T links switch adds `superuser.php?op=tlinks` and `untran
 that sets only the session's switch).
 
 Counts: CLOSED 107, DISABLED 3, READ-ONLY 73, OPEN 0, total 183.
+
+## The Reaper's Ledger, 2026-12-08
+
+Maintenance task 43 (`MAINT43-20261208.md`). `news.php?op=ledger` (READ-ONLY) counts the realm's deaths and victories
+from the stored news lines; no other page or op is added.
+
+Counts: CLOSED 107, DISABLED 3, READ-ONLY 74, OPEN 0, total 184.

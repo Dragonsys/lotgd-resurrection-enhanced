@@ -1432,6 +1432,12 @@ a.hotmotd { color: var(--accent); }
   }
 }
 
+/* The Reaper's Ledger (Maintenance task 43; news.php?op=ledger): three ranked tables, the counts to the right. */
+.rz-ledger-keeper { margin: 0 0 8px; color: var(--muted); font-style: italic; text-align: center; }
+.rz-ledger-section { margin: 32px 0 0; }
+.rz-ledger-note, .rz-ledger-empty { margin: 0 0 12px; color: var(--muted); }
+.rz-ledger-number { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+
 /*
   The home page (Maintenance task 40; the body's rz-home class). One column: the content, then the page's links as a
   row in place of the side column; no character column (the online list is a card). The content card gives way to the

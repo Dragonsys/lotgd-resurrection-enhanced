@@ -124,6 +124,8 @@ Kept as written. Dates are when the work was done.
   header reads "Resurrection Enhanced" (2026-12-08).
 - [MAINT42-20261208.md](MAINT42-20261208.md): maintenance task 42, the address bar is shown without the links' `c=`
   counter, which the links keep (2026-12-08).
+- [MAINT43-20261208.md](MAINT43-20261208.md): maintenance task 43, The Reaper's Ledger on the news page: the foes,
+  places and warriors of the realm's deaths and victories, counted from the news (2026-12-08).
 
 ### Kept from the original project
 
