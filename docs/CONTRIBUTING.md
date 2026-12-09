@@ -72,4 +72,5 @@ is merged only when they pass.
 ## How the project is run
 
 Dragonsys decides what is done and tests each change on a test game before it is merged. Every change is a pull
-request into `dev` on the project's Gitea, mirrored as a pull request on GitHub, and merged on both.
+request into `dev` on GitHub, merged once its checks pass. The owner's Gitea repository is a mirror of GitHub's
+(maintenance task 47): nothing is pushed to it.

@@ -132,7 +132,7 @@ server the Internet can reach.
   to the public. **No independent security review** has been done. The two lists: the project's gates, each met with
   its evidence ([security status](docs/SECURITY-STATUS.md#public-hosting-the-projects-gates)), and the host checklist
   ([host guide, section 14](docs/HOST-GUIDE.md#14-the-host-checklist)).
-- **Changes:** each change is a pull request into `dev`, on Gitea and mirrored on GitHub
+- **Changes:** each change is a pull request into `dev` on GitHub, merged once its checks pass
   ([contributing](docs/CONTRIBUTING.md)).
 
 ## Documents

@@ -133,6 +133,8 @@ Kept as written. Dates are when the work was done.
   choices as buttons (2026-12-09).
 - [MAINT46-20261209.md](MAINT46-20261209.md): maintenance task 46, GitHub Actions on pushes to `dev` and a SonarQube Cloud
   scan (2026-12-09).
+- [MAINT47-20261209.md](MAINT47-20261209.md): maintenance task 47, the project on GitHub only; Gitea mirrors it
+  (2026-12-09).
 
 ### Kept from the original project
 
