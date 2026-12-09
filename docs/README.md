@@ -122,6 +122,8 @@ Kept as written. Dates are when the work was done.
   welcome beside a sign-in card, a row of cards about the realm and the page's links as a row (2026-12-08).
 - [MAINT41-20261208.md](MAINT41-20261208.md): maintenance task 41, the pages take the window's full width and the
   header reads "Resurrection Enhanced" (2026-12-08).
+- [MAINT42-20261208.md](MAINT42-20261208.md): maintenance task 42, the address bar is shown without the links' `c=`
+  counter, which the links keep (2026-12-08).
 
 ### Kept from the original project
 
