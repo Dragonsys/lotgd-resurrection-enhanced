@@ -1,7 +1,8 @@
 name: Modern core
 on:
   push:
-    branches: [main]
+    # dev too since maintenance task 46: the merge commit each pull request leaves on dev is checked as well.
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 permissions:

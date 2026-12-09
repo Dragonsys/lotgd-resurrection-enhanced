@@ -131,6 +131,8 @@ Kept as written. Dates are when the work was done.
 - [MAINT45-20261209.md](MAINT45-20261209.md): maintenance task 45, fewer clicks in the forest: the searches as buttons
   on the forest and victory pages, the menu's links and keys pressing them, and events shown by the search, their
   choices as buttons (2026-12-09).
+- [MAINT46-20261209.md](MAINT46-20261209.md): maintenance task 46, GitHub Actions on pushes to `dev` and a SonarQube Cloud
+  scan (2026-12-09).
 
 ### Kept from the original project
 

@@ -29,8 +29,9 @@ Gameplay, balance, text and the interface change only when a task decides it, on
 The version changes only in a version commit: a release's, on the owner's decision, or the first change on `dev` after
 a release, which sets the next `-dev` version. A release or test build gets a tag `vX.Y.Z` or `vX.Y.Z-rc.N` on `main`,
 made by hand after `dev` is merged into `main`: the tag, then the GitHub release with the package from
-`scripts/build-release-package.py` and its `.sha256` (maintenance task 32 made `1.5.0` this way). The workflows in
-`.github/workflows`, Resurrection's CI and release cut, are kept as they were; this repository does not run them.
+`scripts/build-release-package.py` and its `.sha256` (maintenance task 32 made `1.5.0` this way). Releases are made on
+GitHub only. The checks in `.github/workflows` run on GitHub (maintenance task 46); the release cut workflow is
+Resurrection's until it is adapted to this version's release names.
 
 Resurrection numbered its own releases `1.0.0` (2026-11-21) to `1.1.0` (2026-12-05), after five test builds of `1.0.0`
 and three of `1.1.0`; `main` was `1.1.1-dev` after them, where this version starts ([CHANGELOG.md](CHANGELOG.md)).
