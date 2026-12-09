@@ -180,3 +180,23 @@ New art is approved by the maintainer and added as new files with their SHA-256 
 
 Every SVG here stays a plain drawing: no script, no event attribute, no `foreignObject`, no `href` or other external
 reference, and under 16 KB. The static test enforces it.
+
+## The custom art (maintenance task 49)
+
+Art by Dragonsys replaces the SVGs above one file at a time (issue #47). It is Copyright (c) 2026 Dragonsys under the
+same license, CC BY-SA 4.0, and its own notice is `custom/LICENSE`, which covers `custom/` only.
+
+Credit to use wherever it is shown or shared outside the game:
+
+> Art by Dragonsys, CC BY-SA 4.0
+
+```
+assets/custom/
+  LICENSE                       CC BY-SA 4.0, Copyright (c) 2026 Dragonsys
+  SHA256SUMS                    the SHA-256 of every image here (paths relative to assets/custom/)
+  portraits/master/<id>.webp    batch 1 (2026-12-09): the 14 training masters, 1254x1254
+```
+
+`src/Ui/Art.php` shows `custom/<folder>/<name>.webp`, or `.png`, in place of `<folder>/<name>.svg`, at the image's own
+size; a name with no custom file keeps its SVG, which stays here as it is. A new file needs its line in
+`custom/SHA256SUMS`, must replace an SVG the game has, and stays under 400 KB (`tests/tooling/test_custom_art.py`).

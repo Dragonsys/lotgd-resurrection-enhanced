@@ -151,3 +151,14 @@ Phase 5 task 15 (`PHASE5-TASK15-REMOVE-SKINS-20261105.md`). An engineering recor
 - **Kept unchanged:** `LICENSE.txt`, `README.txt`, the rendered credit and attribution lines, their links and where they
   appear, the template check, the XOR checks and the safe frame. `tests/tooling/test_credit_wording.py` keeps the
   shipped documents free of wording that adds a term.
+
+## 2026-12-09: art by Dragonsys (maintenance task 49)
+
+`MAINT49-20261209.md`, issue #47. An engineering record, not a legal ruling.
+
+- **Custom art.** Raster images (WebP) in `assets/custom/`, drawn by Dragonsys, shown in place of the SVG with the same
+  folder and name; the first batch is the 14 training masters' portraits. Copyright (c) 2026 Dragonsys, licensed under
+  CC BY-SA 4.0, the same license as the art it replaces, in `assets/custom/LICENSE`, which covers `assets/custom/` only.
+  `NOTICE` and `assets/README.md` state the same, with the credit "Art by Dragonsys, CC BY-SA 4.0".
+- The SVGs they replace stay in the tree, unchanged, under `assets/LICENSE`: the game shows them wherever no custom file
+  exists.

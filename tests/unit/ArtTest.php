@@ -341,12 +341,47 @@ final class ArtTest extends TestCase
 
     public function testAMasterGetsItsOwnPortrait(): void
     {
+        // Maintenance task 49 (issue #47): each seeded master's portrait is the owner's own art, a WebP at its own size,
+        // in place of the SVG, which stays as it was.
         for ($id = 1; $id <= 14; $id++) {
-            self::assertSame(['src' => "assets/portraits/master/$id.svg", 'alt' => 'Master'] + self::PORTRAIT, Art::master($id, 'Master'), (string)$id);
+            self::assertSame(['src' => "assets/custom/portraits/master/$id.webp", 'alt' => 'Master', 'width' => 1254, 'height' => 1254],
+                Art::master($id, 'Master'), (string)$id);
+            self::assertFileExists(Art::ASSETS . "/portraits/master/$id.svg");
         }
         // A training fight's foe is the master with that id, not the creature: the two tables share their ids.
-        self::assertSame('assets/portraits/master/1.svg', Art::foe(['creatureid' => '1', 'creaturename' => 'Mireraband'], 'train', 'Mireraband')['src'] ?? null);
+        self::assertSame('assets/custom/portraits/master/1.webp', Art::foe(['creatureid' => '1', 'creaturename' => 'Mireraband'], 'train', 'Mireraband')['src'] ?? null);
         self::assertSame('assets/portraits/creature/1.svg', Art::foe(['creatureid' => '1', 'creaturename' => 'Thieving Kender'], 'forest', 'Thieving Kender')['src'] ?? null);
+    }
+
+    /**
+     * Maintenance task 49: a file in assets/custom/, the same folder and name as an SVG, WebP before PNG, is shown in its
+     * place at its own size; without one the SVG is shown at its viewBox size; a name that is not plain finds neither.
+     */
+    public function testTheOwnersArtReplacesAnSvgOneFileAtATime(): void
+    {
+        $folder = Art::ASSETS . '/' . Art::CUSTOM . '/portraits/race';
+        $made = !is_dir($folder);
+        if ($made) { mkdir($folder, 0777, true); }
+        $png = $folder . '/troll.png';
+        $webp = $folder . '/troll.webp';
+        try {
+            // A PNG 3 wide and 2 high (the smallest file getimagesize() reads).
+            file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAEklEQVR4nGNgYGD4z8DAwMDAAAAOAAEJ0gXyAAAAAElFTkSuQmCC'));
+            self::assertSame(['src' => 'assets/custom/portraits/race/troll.png', 'alt' => 'Troll', 'width' => 3, 'height' => 2], Art::portrait('Troll', 'Troll'));
+            // A WebP wins over a PNG; one that cannot be read keeps the portrait's size rather than breaking the page.
+            file_put_contents($webp, 'not an image');
+            self::assertSame(['src' => 'assets/custom/portraits/race/troll.webp', 'alt' => 'Troll'] + self::PORTRAIT, Art::portrait('Troll', 'Troll'));
+            // Every other race keeps its SVG.
+            self::assertSame(['src' => 'assets/portraits/race/elf.svg', 'alt' => 'Elf'] + self::PORTRAIT, Art::portrait('Elf', 'Elf'));
+        } finally {
+            foreach ([$png, $webp] as $file) { if (is_file($file)) { unlink($file); } }
+            if ($made) { rmdir($folder); }
+        }
+        self::assertSame(['src' => 'assets/portraits/race/troll.svg', 'alt' => 'Troll'] + self::PORTRAIT, Art::portrait('Troll', 'Troll'));
+        // The creatures, the Green Dragon and the scenes have no custom file yet: their SVGs, at the viewBox sizes.
+        self::assertSame('assets/portraits/creature/1.svg', Art::creature(1, 'Thieving Kender')['src'] ?? null);
+        self::assertSame(['src' => 'assets/scenes/forest.svg', 'alt' => 'The Forest', 'width' => 1200, 'height' => 320],
+            Art::scene('forest.php', Art::PLAYER, self::NAMES));
     }
 
     public function testTheGreenDragonGetsItsPortrait(): void
