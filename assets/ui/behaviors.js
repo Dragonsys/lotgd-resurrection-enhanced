@@ -37,9 +37,24 @@
     sent as any other; the server refuses a second install or upgrade on its own.
 
   Every one of these was an enhancement in 1.1.2 too: the game works without this file.
+
+  The address bar (maintenance task 42): a nav link carries c=<page count>-<time> (addnav() in lib/output.php), and the
+  page's allowed links are stored with it, so reloading or reopening an old address cannot repeat an action: it is not
+  an allowed link any more and the game shows the current page again (badnav.php). Once the page has loaded, its
+  address is shown without c=, as cmd_sanitize() (lib/sanitize.php) removes it; the request already carried it. A reload
+  of the shorter address is refused the same way, since the allowed links carry the counter.
 */
 (function () {
   'use strict';
+
+  (function hideCounter() {
+    var search = window.location.search;
+    var shorter = search.replace(/([?&])c=[0-9-]+(&|$)/, function (match, before, after) { return after ? before : ''; });
+    if (shorter === search || !window.history || !window.history.replaceState) { return; }
+    try {
+      window.history.replaceState(window.history.state, '', window.location.pathname + shorter + window.location.hash);
+    } catch (e) { /* the address stays as it was */ }
+  }());
 
   function byId(id) { return id ? document.getElementById(id) : null; }
 
