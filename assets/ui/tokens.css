@@ -63,7 +63,7 @@
 
   /* Spacing and radii */
   --space-unit: 4px;
-  --width-container: 1440px;
+  --width-container: none;
   --space-side: 32px;
   --space-side-phone: 16px;
   --space-gutter: 24px;

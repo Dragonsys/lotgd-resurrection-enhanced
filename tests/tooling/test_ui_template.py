@@ -454,7 +454,7 @@ class TemplateTests(unittest.TestCase):
                          '<div class="rz-pagenav-links">{navs}</div></nav>\n', p['pagenav'])
         header = p['header']
         self.assertIn('<body class="rz-page{bodyclass}">\n<a class="rz-skip" href="#rz-content">Skip to content</a>\n', header)
-        self.assertIn('<span class="rz-wordmark-sub">Resurrection</span>\n  </div>{staffmark}\n  <div class="rz-header-portrait">', header)
+        self.assertIn('<span class="rz-wordmark-sub">Resurrection Enhanced</span>\n  </div>{staffmark}\n  <div class="rz-header-portrait">', header)
         self.assertIn('<main class="rz-main" id="rz-content">\n   <h1 class="rz-title">{title}</h1>\n   {pagenav}<div class="rz-card rz-content">', header)
         # The side navigation goes where the game's navigation goes: page_footer() fills {navstart} and {navend} with it.
         self.assertIn('{navstart}{navad}{nav}{navend}', header)

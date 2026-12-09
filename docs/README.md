@@ -120,6 +120,8 @@ Kept as written. Dates are when the work was done.
   repository: the README rewritten with new screenshots, the original project's build records removed (2026-12-08).
 - [MAINT40-20261208.md](MAINT40-20261208.md): maintenance task 40, the home page's new layout: the
   welcome beside a sign-in card, a row of cards about the realm and the page's links as a row (2026-12-08).
+- [MAINT41-20261208.md](MAINT41-20261208.md): maintenance task 41, the pages take the window's full width and the
+  header reads "Resurrection Enhanced" (2026-12-08).
 
 ### Kept from the original project
 

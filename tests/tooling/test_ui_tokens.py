@@ -218,7 +218,7 @@ class UiTokenTests(unittest.TestCase):
             '--size-title': '34px', '--size-title-phone': '24px', '--tracking-title': '0.03em',
             '--size-body': '19px', '--leading-body': '1.65', '--size-body-phone': '17px', '--leading-body-phone': '1.6',
             '--key-badge-size': '24px', '--bar-height': '8px', '--bar-height-fight': '10px',
-            '--size-ui': '16px', '--width-container': '1440px', '--space-side': '32px', '--space-side-phone': '16px',
+            '--size-ui': '16px', '--width-container': 'none', '--space-side': '32px', '--space-side-phone': '16px',
             '--space-gutter': '24px', '--space-header-y': '14px', '--space-card-y': '32px', '--space-card-x': '36px',
             '--space-card-phone': '20px', '--space-panel': '20px', '--size-wordmark': '22px',
             '--tracking-wordmark': '0.06em', '--size-wordmark-sub': '13px', '--tracking-wordmark-sub': '0.2em',
