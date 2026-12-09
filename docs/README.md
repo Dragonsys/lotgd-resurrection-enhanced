@@ -126,6 +126,8 @@ Kept as written. Dates are when the work was done.
   counter, which the links keep (2026-12-08).
 - [MAINT43-20261208.md](MAINT43-20261208.md): maintenance task 43, The Reaper's Ledger on the news page: the foes,
   places and warriors of the realm's deaths and victories, counted from the news (2026-12-08).
+- [MAINT44-20261208.md](MAINT44-20261208.md): maintenance task 44, the news page as a newspaper with an edition for each
+  game day, the realm's calendar and the paper's name in Game Settings; upgrade step 0012 (2026-12-08).
 
 ### Kept from the original project
 

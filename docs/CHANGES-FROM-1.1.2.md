@@ -1151,6 +1151,18 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 44: the news page is a newspaper (this modified version)
+
+- **Old behavior:** the news page listed the day's news lines, newest first, 50 to a page.
+- **New behavior:** each day is one issue of a newspaper named in Game Settings (`newspapername`, "The Degolburg
+  Herald" by default), with one edition for each game day: a masthead, the realm's own date, a tally, a lead story and
+  three sections (Front Page, Obituaries, The Training Grounds), a warrior's repeated deaths and level gains drawn
+  together with each line in a fold. Each news line keeps when it was stored, in the news table's new `newstime`
+  column; upgrade step `0012-newspaper` adds it and the setting. Lines from before the step show in the day's first
+  edition.
+- **Why:** the owner's request (2026-12-08), after lotgd.net's news page. `dev` stays `1.6.0-dev`, a new feature
+  within the same MINOR (`docs/MAINT44-20261208.md`).
+
 ### Maintenance task 34: the update check asks this version's releases (this modified version)
 
 - **Old behavior:** daily maintenance asked GitHub for Resurrection's latest release

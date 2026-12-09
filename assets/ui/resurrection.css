@@ -1439,6 +1439,32 @@ a.hotmotd { color: var(--accent); }
 .rz-ledger-number { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 
 /*
+  The newspaper (Maintenance task 44; news.php, lib/news_paper.php): each edition a masthead, a folio rule with the
+  realm's date and the tally, a lead story, then its sections in three columns that flow into each other.
+*/
+.rz-paper-edition { margin: 0 0 48px; }
+.rz-paper-mast { text-align: center; }
+.rz-paper-mast h2 { margin: 0; font-family: var(--font-display); font-weight: var(--weight-display-bold); font-size: 2.4em; line-height: 1.1; }
+.rz-paper-folio { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 4px 0 8px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--size-small); }
+.rz-paper-ed { color: var(--accent); }
+.rz-paper-digest { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding: 4px 8px; border-top: 3px double var(--border); border-bottom: 3px double var(--border); background: var(--raised); font-size: var(--size-small); }
+.rz-paper-calendar { font-style: italic; }
+.rz-paper-tally { font-variant: small-caps; }
+.rz-paper-quiet { margin: 16px 0; text-align: center; font-weight: var(--weight-ui-bold); }
+.rz-paper-lead { list-style: none; margin: 16px auto; padding: 0 0 16px; max-width: 60em; border-bottom: 3px double var(--border); font-size: 1.15em; text-align: center; }
+.rz-paper-cols { column-count: 3; column-gap: 32px; column-rule: 1px solid var(--border); margin-top: 16px; }
+.rz-paper-section h3 { margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--border); font-family: var(--font-display); font-size: var(--size-heading); break-inside: avoid; break-after: avoid; }
+/* A heading never ends a column: its room for a first line moves it to the next column with that line. */
+.rz-paper-section h3::after { content: ""; display: block; height: 4em; margin-bottom: -4em; }
+.rz-paper-section h3 small { margin-left: 8px; font-size: var(--size-small); font-weight: normal; }
+.rz-paper-section + .rz-paper-section { margin-top: 24px; }
+.rz-paper-items { margin: 0; padding-left: 20px; }
+.rz-paper-items > li { margin: 0 0 8px; break-inside: avoid; }
+.rz-paper-sub { margin-top: 2px; font-size: var(--size-small); }
+.rz-paper-fold > summary { cursor: pointer; font-size: var(--size-small); text-decoration: underline dotted; }
+.rz-paper-fold > ul { margin: 4px 0 0; padding-left: 20px; font-size: var(--size-small); }
+
+/*
   The home page (Maintenance task 40; the body's rz-home class). One column: the content, then the page's links as a
   row in place of the side column; no character column (the online list is a card). The content card gives way to the
   page: the scene as a banner, the welcome beside the sign-in card, then a row of cards about the realm.
@@ -1559,6 +1585,8 @@ a.hotmotd { color: var(--accent); }
   /* The home page (Maintenance task 40): the sign-in card under the welcome. */
   .rz-home-hero { grid-template-columns: minmax(0, 1fr); }
   .rz-home-facts { margin-top: 32px; }
+  /* The newspaper (Maintenance task 44): two columns. */
+  .rz-paper-cols { column-count: 2; }
 }
 
 /* Below --breakpoint-phone (600px): phone spacing and type, and the phone chrome (task 8). */
@@ -1591,6 +1619,10 @@ a.hotmotd { color: var(--accent); }
   .rz-character .rz-portrait, .rz-statportrait { display: none; }
   .rz-statsection, .rz-statcard, .rz-character-inner:not(:has(.rz-stats)) { padding: var(--space-panel-phone); }
   .rz-footer-meta { text-align: left; }
+  /* The newspaper (Maintenance task 44): one column, and each fold's label a full tap target. */
+  .rz-paper-cols { column-count: 1; }
+  .rz-paper-mast h2 { font-size: 1.8em; }
+  .rz-paper-fold > summary { display: flex; align-items: center; min-height: var(--touch-target); }
   /* The footer's Credits link and the version line's source link are tap targets of their own on a phone. */
   .rz-footer-credits > a, .rz-footer-meta > a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-target); min-height: var(--touch-target); }
   /* The attribution's two links get a full tap target's height too: taller, never smaller (CLAUDE.md). */
