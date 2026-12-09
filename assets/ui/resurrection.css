@@ -6,7 +6,7 @@
   used in a media query. Plain CSS, no build step, no request outside the game.
 */
 @import url('fonts.css?v=e9d8b6daabb6');
-@import url('tokens.css?v=5d78b1464e95');
+@import url('tokens.css?v=eb224a80eefe');
 
 *, *::before, *::after { box-sizing: border-box; }
 

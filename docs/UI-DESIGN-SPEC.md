@@ -239,7 +239,7 @@ query, so the template writes the two breakpoints as literals equal to these tok
 | Token | Value | Use |
 |---|---|---|
 | `--space-unit` | `4px` | Base spacing unit |
-| `--width-container` | `1440px` | The frame's widest content, centered (mockup) |
+| `--width-container` | `none` | The frame's widest content: the full width of the window since maintenance task 41 (`1440px`, centered, until then) |
 | `--space-side` | `32px` | Side padding of the frame, the header and the footer (mockup) |
 | `--space-side-phone` | `16px` | Side padding on a phone |
 | `--space-gutter` | `24px` | Gutter between columns (mockup; was 16px) |
