@@ -112,7 +112,7 @@ class BattleActionTests(unittest.TestCase):
 
     def test_fight_is_the_one_primary_in_each_route(self):
         routes = {
-            'lib/forest_combat.php': "resurrection_forest_form('fight','Fight',$context,'','main',true);",
+            'lib/forest_combat.php': "resurrection_forest_form('fight','Fight',$context,'','main',true,'forest.php?op=fight');",
             'lib/graveyard_combat.php': "resurrection_graveyard_form('fight','Fight',$context,'','main',true);",
             'lib/training_combat.php': "resurrection_training_form('fight','Fight',$context,'','main',true);",
         }
@@ -120,7 +120,7 @@ class BattleActionTests(unittest.TestCase):
             text = (ROOT / name).read_text()
             self.assertIn(call, text, name)
             self.assertEqual(1, text.count("'main',true"), name)
-        self.assertIn("resurrection_forest_form('run','Run',$context,'','main');", (ROOT / 'lib/forest_combat.php').read_text())
+        self.assertIn("resurrection_forest_form('run','Run',$context,'','main',false,'forest.php?op=run');", (ROOT / 'lib/forest_combat.php').read_text())
         dragon = (ROOT / 'lib/dragon_combat.php').read_text()
         self.assertIn("'main',true", dragon)
         pvp = (ROOT / 'pvp.php').read_text()

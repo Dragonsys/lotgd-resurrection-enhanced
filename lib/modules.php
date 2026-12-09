@@ -1074,20 +1074,22 @@ function module_events($eventtype, $basechance, $baseLink = false, $defer = fals
 			}
 			if ($chance > $sum && $chance <= $sum + $event['normchance']) {
 				$_POST['i_am_a_hack'] = 'true';
-				tlschema("events");
-				output("`^`c`bSomething Special!`c`b`0");
-				tlschema();
 				$op = httpget('op');
 				httpset('op', "");
                 require_once 'lib/event_security.php';
                 if (resurrection_secured_event($event['modulename'])) resurrection_event_context($event['modulename'],$eventtype);
+                // A deferred event (a search's, drawn in its transaction) is only stored: the search then shows it, with
+                // its own "Something Special!" (handle_event()). Until maintenance task 45 this printed that heading and a
+                // "Continue encounter" link to the place, which ran the event.
                 if ($defer) {
                     global $session;
                     $session['user']['specialinc']='module:'.$event['modulename'];
-                    addnav('Continue encounter',strtok($baseLink,'?'));
                     httpset('op',$op);
                     return 1;
                 }
+				tlschema("events");
+				output("`^`c`bSomething Special!`c`b`0");
+				tlschema();
                 module_do_event($eventtype, $event['modulename'], false, $baseLink);
 				httpset('op', $op);
 				return 1;

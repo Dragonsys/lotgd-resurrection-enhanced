@@ -85,6 +85,7 @@ parameters:
         - lib/forestoutcomes.php
         - lib/forest_encounter.php
         - lib/forest.php
+        - lib/events.php
         - lib/extended-battle.php
         - lib/battle-skills.php
         - lib/datetime.php

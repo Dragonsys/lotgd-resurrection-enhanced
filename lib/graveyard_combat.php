@@ -161,7 +161,13 @@ function resurrection_graveyard_combat(): never {
                 if ($session['user']['badguy']!=='') \Resurrection\Game\GraveyardCombatState::read($session['user']['badguy'],$session['user']);
                 \Resurrection\Game\CompanionState::collection($companions);
             });
-            if ($session['user']['specialinc']!=='') { page_footer(); exit; }
+            // A search that drew an event: its heading and the link to the graveyard, whose page runs it. module_events()
+            // printed these for a deferred event until maintenance task 45; the forest's search now shows its event.
+            if ($session['user']['specialinc']!=='') {
+                tlschema('events'); output('`^`c`bSomething Special!`c`b`0'); tlschema();
+                addnav('Continue encounter','graveyard.php');
+                page_footer(); exit;
+            }
             $context=resurrection_graveyard_context();
             restore_buff_fields(); $state=resurrection_graveyard_state(); calculate_buff_fields();
         }

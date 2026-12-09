@@ -128,6 +128,9 @@ Kept as written. Dates are when the work was done.
   places and warriors of the realm's deaths and victories, counted from the news (2026-12-08).
 - [MAINT44-20261208.md](MAINT44-20261208.md): maintenance task 44, the news page as a newspaper with an edition for each
   game day, the realm's calendar and the paper's name in Game Settings; upgrade step 0012 (2026-12-08).
+- [MAINT45-20261209.md](MAINT45-20261209.md): maintenance task 45, fewer clicks in the forest: the searches as buttons
+  on the forest and victory pages, the menu's links and keys pressing them, and events shown by the search, their
+  choices as buttons (2026-12-09).
 
 ### Kept from the original project
 
