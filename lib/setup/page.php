@@ -120,13 +120,16 @@ function resurrection_setup_intro(string $mode): string {
 /**
  * The preflight checks (section 3.6): PHP's version, the required extensions, memory_limit, max_execution_time,
  * whether set_time_limit() may be called, whether the configuration's folder is writable (install without a
- * configuration file), and whether the request came over HTTPS.
+ * configuration file), the database server's version (maintenance task 58, issue #60), and whether the request came
+ * over HTTPS.
  *
  * $phpVersion is the PHP version checked, PHP_VERSION unless a test passes another (Phase 6 task 32, F4).
+ * $databaseServer is the connected server's version string (PDO's ATTR_SERVER_VERSION), or null when setup has no
+ * connection yet (install without a configuration file).
  *
  * @return list<array{label: string, value: string, state: string}> state is ok, info, warning or fail (a hard failure)
  */
-function resurrection_setup_preflight(string $mode, string $config, string $maxExecution, string $https, string $phpVersion = PHP_VERSION): array {
+function resurrection_setup_preflight(string $mode, string $config, string $maxExecution, string $https, string $phpVersion = PHP_VERSION, ?string $databaseServer = null): array {
     $checks = [];
     $checks[] = resurrection_setup_php_check($phpVersion);
     $missing = array_values(array_filter(['ctype', 'filter', 'pdo', 'pdo_mysql', 'mbstring', 'json', 'session'], static fn (string $name): bool => !extension_loaded($name)));
@@ -144,8 +147,36 @@ function resurrection_setup_preflight(string $mode, string $config, string $maxE
     } else {
         $checks[] = ['label' => 'Configuration file', 'value' => $config . ' (present)', 'state' => 'ok'];
     }
+    $checks[] = resurrection_setup_database_check($databaseServer);
     $checks[] = ['label' => 'HTTPS', 'value' => $https, 'state' => 'ok'];
     return $checks;
+}
+
+/** The database servers every change is tested on (docs/SUPPORTED-PLATFORMS.md): product => major.minor series. */
+const RESURRECTION_SETUP_DATABASES = ['MariaDB' => ['10.11', '11.4'], 'MySQL' => ['8.4']];
+
+/**
+ * The database server check (maintenance task 58, issue #60): MariaDB 10.11 or 11.4, or MySQL 8.4, is ok; any other
+ * server or version is a warning, never a failure, as the host guide says other versions may work. MariaDB is told
+ * from MySQL by the "MariaDB" in its version string; the "5.5.5-" some MariaDB servers put first is dropped.
+ * null (no connection yet) is a note.
+ *
+ * @return array{label: string, value: string, state: string}
+ */
+function resurrection_setup_database_check(?string $server): array {
+    $tested = 'MariaDB 10.11 or 11.4, or MySQL 8.4';
+    if ($server === null) return ['label' => 'Database server', 'value' => 'not checked yet: setup has no database details (tested: ' . $tested . ')', 'state' => 'info'];
+    $version = preg_replace('/^5\.5\.5-/', '', trim($server));
+    if (!is_string($version) || preg_match('/^(\d+)\.(\d+)\.(\d+)/', $version, $match) !== 1) {
+        return ['label' => 'Database server', 'value' => ($server === '' ? 'version unknown' : $server) . ' (untested; Resurrection is tested on ' . $tested . ')', 'state' => 'warning'];
+    }
+    $product = stripos($version, 'mariadb') !== false ? 'MariaDB' : 'MySQL';
+    $number = $match[1] . '.' . $match[2] . '.' . $match[3];
+    $series = $match[1] . '.' . $match[2];
+    if (in_array($series, RESURRECTION_SETUP_DATABASES[$product], true)) {
+        return ['label' => 'Database server', 'value' => $product . ' ' . $number . ' (tested: ' . $tested . ')', 'state' => 'ok'];
+    }
+    return ['label' => 'Database server', 'value' => $product . ' ' . $number . ' (untested; Resurrection is tested on ' . $tested . ')', 'state' => 'warning'];
 }
 
 /**
