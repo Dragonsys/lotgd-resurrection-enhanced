@@ -153,6 +153,8 @@ Kept as written. Dates are when the work was done.
   no longer use `is_integer()` (issue #57, 2026-12-10).
 - [MAINT57-20261210.md](MAINT57-20261210.md): maintenance task 57, the compatible module list can be updated from
   GitHub, signed, off by default (issue #20, 2026-12-10).
+- [MAINT58-20261210.md](MAINT58-20261210.md): maintenance task 58, setup checks the database server's version
+  (issue #60, 2026-12-10).
 
 ### Kept from the original project
 

@@ -1151,6 +1151,14 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 58: setup checks the database server's version (this modified version)
+
+- **Old behavior:** setup's checks covered PHP, its settings, the configuration file and HTTPS, but not the database.
+- **New behavior:** setup also shows the database server and its version: MariaDB 10.11 or 11.4, or MySQL 8.4, is
+  OK; any other is a warning ("untested"), never a refusal. With no configuration file yet there is no connection, so
+  the line is a note.
+- **Why:** issue #60 (2026-12-10). `dev` stays `1.6.0-dev`; a feature within this MINOR (`docs/MAINT58-20261210.md`).
+
 ### Maintenance task 57: the compatible module list can be updated from GitHub (this modified version)
 
 - **Old behavior:** the Modules page installed only the modules on the list a release bundled
