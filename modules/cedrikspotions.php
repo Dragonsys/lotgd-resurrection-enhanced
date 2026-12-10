@@ -295,7 +295,7 @@ function cedrikspotions_run(){
 					$gemcount = $cost;
 				}
 				$strength = ($gemcount/$cost);
-				if(!is_integer($strength)){
+				if(!is_int($strength)){ // is_int(), not is_integer(), which PHP 8.6 deprecates (maintenance task 56)
 					output("%s`0, knowing about your fundamental misunderstanding of math, hands some of them back to you.",$barkeep);
 					$strength = floor($strength);
 					$gemcount=($strength * $cost);

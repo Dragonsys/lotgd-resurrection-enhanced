@@ -149,16 +149,17 @@ function resurrection_setup_preflight(string $mode, string $config, string $maxE
 }
 
 /**
- * The PHP version check (Phase 6 task 32, F4): PHP 8.4 and 8.5 are ok; older fails, as composer.json allows only these
- * two; newer is a warning, since the project does not test it, and setup may continue.
+ * The PHP version check (Phase 6 task 32, F4): PHP 8.4, 8.5 and 8.6 (since maintenance task 56, issue #57) are ok;
+ * older fails, as composer.json allows only these three; newer is a warning, since the project does not test it, and
+ * setup may continue.
  *
  * @return array{label: string, value: string, state: string}
  */
 function resurrection_setup_php_check(string $version): array {
-    if (version_compare($version, '8.4.0', '<')) return ['label' => 'PHP version', 'value' => $version . ' (8.4 or 8.5 needed)', 'state' => 'fail'];
-    $newer = preg_match('/\A(\d+)\.(\d+)/', $version, $parts) === 1 && ((int)$parts[1] > 8 || ((int)$parts[1] === 8 && (int)$parts[2] > 5));
-    if ($newer) return ['label' => 'PHP version', 'value' => $version . ' (untested; Resurrection supports PHP 8.4 and 8.5)', 'state' => 'warning'];
-    return ['label' => 'PHP version', 'value' => $version . ' (8.4 or 8.5 needed)', 'state' => 'ok'];
+    if (version_compare($version, '8.4.0', '<')) return ['label' => 'PHP version', 'value' => $version . ' (8.4, 8.5 or 8.6 needed)', 'state' => 'fail'];
+    $newer = preg_match('/\A(\d+)\.(\d+)/', $version, $parts) === 1 && ((int)$parts[1] > 8 || ((int)$parts[1] === 8 && (int)$parts[2] > 6));
+    if ($newer) return ['label' => 'PHP version', 'value' => $version . ' (untested; Resurrection supports PHP 8.4, 8.5 and 8.6)', 'state' => 'warning'];
+    return ['label' => 'PHP version', 'value' => $version . ' (8.4, 8.5 or 8.6 needed)', 'state' => 'ok'];
 }
 
 /** An ini size ("64M", "1G", "-1") in bytes; -1 for no limit. */

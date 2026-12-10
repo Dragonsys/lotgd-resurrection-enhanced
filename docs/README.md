@@ -149,6 +149,8 @@ Kept as written. Dates are when the work was done.
   page from `badnav.php`, not a fatal error (issue #54, 2026-12-10).
 - [MAINT55-20261210.md](MAINT55-20261210.md): maintenance task 55, an event started by a staff trigger no longer
   leaves the place's Refresh and return page refused (issue #55, 2026-12-10).
+- [MAINT56-20261210.md](MAINT56-20261210.md): maintenance task 56, PHP 8.6 is supported and tested; Cedrik's potions
+  no longer use `is_integer()` (issue #57, 2026-12-10).
 
 ### Kept from the original project
 

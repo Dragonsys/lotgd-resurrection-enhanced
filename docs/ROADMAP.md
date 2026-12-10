@@ -106,6 +106,7 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - PHP 8.4 / MariaDB 11.4
 - PHP 8.5 / MySQL 8.4
 - PHP 8.4 / MariaDB 10.11
+- PHP 8.6 / MariaDB 11.4
 
 ### Public hosting
 

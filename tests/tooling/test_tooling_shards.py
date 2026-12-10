@@ -69,11 +69,12 @@ class ToolingShardTests(unittest.TestCase):
 
     def test_modern_core_runs_every_supported_leg(self):
         # Maintenance task 10 (Jim's decision of 2026-12-01): a third leg, PHP 8.4 with MariaDB 10.11, beside the two
-        # before it and unchanged, each through the same leg workflow (checks, the five shards, result): 21 jobs. The
-        # supported platforms page lists the same pairs as the ones the workflow tests.
+        # before it and unchanged, each through the same leg workflow (checks, the five shards, result); maintenance
+        # task 56 (issue #57) a fourth, PHP 8.6 with MariaDB 11.4: 28 jobs. The supported platforms page lists the same
+        # pairs as the ones the workflow tests.
         workflow = (ROOT / '.github' / 'workflows' / 'modern-core.yml').read_text()
         legs = re.findall(r"(?m)^          - php: '([\d.]+)'\n            database: '([a-z]+):([\d.]+)'\n", workflow)
-        self.assertEqual([('8.4', 'mariadb', '11.4'), ('8.5', 'mysql', '8.4'), ('8.4', 'mariadb', '10.11')], legs)
+        self.assertEqual([('8.4', 'mariadb', '11.4'), ('8.5', 'mysql', '8.4'), ('8.4', 'mariadb', '10.11'), ('8.6', 'mariadb', '11.4')], legs)
         self.assertEqual(1, workflow.count('uses: ./.github/workflows/modern-core-leg.yml'))
         platforms = (ROOT / 'docs' / 'SUPPORTED-PLATFORMS.md').read_text()
         tested = platforms[platforms.index('## What is tested'):platforms.index('## Not supported')]

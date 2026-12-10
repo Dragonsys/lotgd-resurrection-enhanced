@@ -31,12 +31,12 @@ project's gates, which its code and documents must meet, each marked met with it
 
 ## 1. What you need
 
-- **PHP 8.4 or 8.5.** Nothing older or newer: `composer.json` allows only these two.
+- **PHP 8.4, 8.5 or 8.6.** Nothing older or newer: `composer.json` allows only these three.
 - **These PHP extensions:** `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and `session` (the list in
   `composer.json`). Most hosts have them all on. `setup.php` checks them for you.
 - **A database: MariaDB 10.11 or 11.4, or MySQL 8.4.** All three are tested on every change: PHP 8.4 with MariaDB
-  11.4, PHP 8.5 with MySQL 8.4, and PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship
-  (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
+  11.4, PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship, and PHP 8.6
+  with MariaDB 11.4 (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
 - **Strict SQL mode.** The game turns on `STRICT_TRANS_TABLES`, `NO_ZERO_DATE`, `NO_ZERO_IN_DATE`,
   `ERROR_FOR_DIVISION_BY_ZERO` and `NO_ENGINE_SUBSTITUTION` for its own connection and keeps the server's other modes.
   Do not weaken the server's SQL mode for it.
@@ -462,7 +462,7 @@ missed. It links the Web maintenance page.
 
 ### With a scheduler that runs PHP (best)
 
-Run `cron.php` with the panel's PHP 8.4 or 8.5, every 15 minutes. Leave web maintenance off.
+Run `cron.php` with the panel's PHP 8.4, 8.5 or 8.6, every 15 minutes. Leave web maintenance off.
 
 - **cPanel**, Cron Jobs, "Once Per Fifteen Minutes", command:
 

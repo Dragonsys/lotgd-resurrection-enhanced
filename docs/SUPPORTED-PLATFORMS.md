@@ -6,17 +6,18 @@ server, follow the host guide, [`HOST-GUIDE.md`](HOST-GUIDE.md); to play on your
 
 ## PHP
 
-PHP 8.4 or 8.5, nothing older or newer: `composer.json` allows only these two (`~8.4.0 || ~8.5.0`). The web setup
-page's check (`setup.php`) fails a PHP older than 8.4 and warns on one newer than 8.5 ("untested; Resurrection supports
-PHP 8.4 and 8.5"); after the warning, setup may continue.
+PHP 8.4, 8.5 or 8.6, nothing older or newer: `composer.json` allows only these three (`~8.4.0 || ~8.5.0 || ~8.6.0`).
+The web setup page's check (`setup.php`) fails a PHP older than 8.4 and warns on one newer than 8.6 ("untested;
+Resurrection supports PHP 8.4, 8.5 and 8.6"); after the warning, setup may continue.
 
 | Version | Tested with | PHP's active support | PHP's security support |
 |---|---|---|---|
+| 8.6 | MariaDB 11.4 | Through 2028-12-31 | Through 2030-12-31 |
 | 8.5 | MySQL 8.4 | Through 2027-12-31 | Through 2029-12-31 |
 | 8.4 | MariaDB 11.4 and MariaDB 10.11 | Through 2026-12-31 | Through 2028-12-31 |
 
-The dates are from PHP's [supported versions](https://www.php.net/supported-versions.php) page (checked 2026-11-20).
-PHP 8.6, released 2026-11-19, is not supported: `composer.json` does not allow it, and the project does not test it.
+The dates are from PHP's [supported versions](https://www.php.net/supported-versions.php) page (checked 2026-11-20;
+8.6's, released 2026-11-19, checked 2026-12-10). PHP 8.6 is supported since maintenance task 56 (issue #57).
 
 The game needs the extensions `composer.json` lists: `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and
 `session`. A PHP built without sessions cannot run it. It loads no Composer package when it runs, so a hosted copy has
@@ -46,20 +47,22 @@ What the game expects of the database:
 
 ## What is tested
 
-Resurrection's CI tested three pairs on every change up to its `1.1.0` release, the same suite on each:
+CI (`.github/workflows/modern-core.yml`) tests four pairs on every pull request and on every merge into `dev` and
+`main`, the same suite on each:
 
 - PHP 8.4 with MariaDB 11.4
 - PHP 8.5 with MySQL 8.4
 - PHP 8.4 with MariaDB 10.11
+- PHP 8.6 with MariaDB 11.4
 
 That suite: Composer's checks (`validate --strict`, `audit`), PHP lint, both PHPStan gates, the release upgrade check
 (the latest release installed, upgraded to the commit under test and compared with a fresh install), the PHPUnit suite,
 and the HTTP tests in five shards, which play the game through PHP's built-in web server, with no test skipped.
 
-This repository does not run that CI (`.github/workflows` is kept as it was). Each change here runs the full suite
-locally before it is merged, on PHP 8.5 with MariaDB, and is tried on the owner's test game; the change's record names
-the exact versions. The three pairs above stay the supported ones. Other pairings of the same versions may work; they
-are not tested.
+Resurrection's CI tested the first three pairs up to its `1.1.0` release; this version has run the same workflows on
+GitHub since 2026-12-09, with PHP 8.6 added by maintenance task 56 (issue #57). Each change also runs the full suite
+locally before it is merged, and is tried on the test game; the change's record names the exact versions. The pairs
+above are the supported ones. Other pairings of the same versions may work; they are not tested.
 
 ## Not supported
 

@@ -370,8 +370,8 @@ class HostGuideTests(unittest.TestCase):
         line = next(line for line in self.text.splitlines() if 'PHP extensions:' in line)
         listed = sorted(re.findall(r'`([a-z_]+)`', line + section(self.text, '## 1. What you need').split('PHP extensions:')[1].split('\n- ')[0]))
         self.assertEqual(declared, sorted(set(listed)))
-        self.assertIn('~8.4.0 || ~8.5.0', required['php'])
-        self.assertIn('PHP 8.4 or 8.5', self.text)
+        self.assertIn('~8.4.0 || ~8.5.0 || ~8.6.0', required['php'])
+        self.assertIn('PHP 8.4, 8.5 or 8.6', self.text)
 
     def test_the_session_folder_has_a_cleanup(self):
         """Maintenance task 1: section 1 asks for a session folder only this site uses, and on some Linux packages nothing
