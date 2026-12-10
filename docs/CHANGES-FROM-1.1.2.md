@@ -1151,6 +1151,14 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 55: an event started by a staff trigger no longer leaves the place's links refused (this modified version)
+
+- **Old behavior:** after a staff member's event trigger, an event that ends at once (chipmunks, for one) left the
+  place drawn with links, Refresh among them, and a return page that repeated the trigger as a GET; each was refused
+  (403), and every sign-in went back to the refusal.
+- **New behavior:** once the trigger is accepted, the page's links and return page are the place's own.
+- **Why:** issue #55 (2026-12-10). `dev` stays `1.6.0-dev`; a fix (`docs/MAINT55-20261210.md`).
+
 ### Maintenance task 54: a player with no kept page gets the corrupted-navs page (this modified version)
 
 - **Old behavior:** when a player had no kept page (no `accounts_output` row, which the user editor and character

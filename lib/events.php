@@ -9,6 +9,30 @@ require_once "lib/event_security.php";
 
 // This file encapsulates all the special event handling for most locations
 
+/**
+ * After an accepted trigger, the page's own address without it (maintenance task 55, issue #55). The trigger is a POST
+ * to the place's address with ?eventhandler=, and an event that ends at once (no links of its own) leaves the place
+ * drawn below it: its commentary's Refresh, pages, comment form and bio links, and the return page common.php stored,
+ * were built from that address, so each repeated the trigger as a GET, which handle_event() refuses (403), and a
+ * sign-in or badnav.php kept leading back to the refusal. They are built from the place's own address instead.
+ */
+function resurrection_event_trigger_address(): void {
+	global $REQUEST_URI, $session;
+	unset($_GET['eventhandler']);
+	$REQUEST_URI = resurrection_without_event_trigger((string)$REQUEST_URI);
+	if (isset($_SERVER['REQUEST_URI'])) $_SERVER['REQUEST_URI'] = resurrection_without_event_trigger((string)$_SERVER['REQUEST_URI']);
+	if (\Resurrection\Security\NavigationState::validRestorePage($REQUEST_URI)) $session['user']['restorepage'] = $REQUEST_URI;
+}
+
+/** $address without its eventhandler= parameter; the rest of its query, in order, is kept. */
+function resurrection_without_event_trigger(string $address): string {
+	$at = strpos($address, '?');
+	if ($at === false) return $address;
+	$parts = array_filter(explode('&', substr($address, $at + 1)),
+		static fn (string $part): bool => $part !== '' && !str_starts_with($part, 'eventhandler='));
+	return substr($address, 0, $at) . ($parts ? '?' . implode('&', $parts) : '');
+}
+
 // Returns whether or not the description should be skipped
 function handle_event($location, $baseLink=false, $needHeader=false)
 {
@@ -38,6 +62,7 @@ function handle_event($location, $baseLink=false, $needHeader=false)
         // The trigger starts the event at its entrance (maintenance task 22c): a secured event's is its confirmation,
         // as a GET of its place shows it (resurrection_run_event()).
         resurrection_event_trigger(true);
+        resurrection_event_trigger_address();
 		if ($array[0] == "module") {
 			$session['user']['specialinc'] = "module:" . $array[1];
 		} else {
