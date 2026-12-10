@@ -1151,6 +1151,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 52: a test that every spend is behind a one-time token (this modified version)
+
+- **Old behavior:** every spend was already a POST with a one-time action token, but nothing stopped a new one
+  being added without it.
+- **New behavior:** the game is unchanged. `tests/tooling/test_spend_guards.py` lists every write that can lower a
+  player's gold, gems, favor, bank gold, mount, points, turns, fights or charm, with the token that guards each
+  price, and fails on one that is not listed or whose guard is gone.
+- **Why:** issue #31 (2026-12-09). `dev` stays `1.6.0-dev`; only a test was added (`docs/MAINT52-20261209.md`).
+
 ### Maintenance task 50: custom art, batch 2, the races, the creature fallbacks and the scenes (this modified version)
 
 - **Old behavior:** the race portraits, the 10 creature fallbacks and the 20 scene banners were SVGs.

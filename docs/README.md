@@ -141,6 +141,8 @@ Kept as written. Dates are when the work was done.
   in place of the SVGs; batch 1, the 14 training masters (issue #47, 2026-12-09).
 - [MAINT50-20261209.md](MAINT50-20261209.md): maintenance task 50, custom art batch 2: the five race portraits, the
   10 creature fallbacks and the 20 scene banners (issue #47, 2026-12-09).
+- [MAINT52-20261209.md](MAINT52-20261209.md): maintenance task 52, every irreversible spend is behind a one-time
+  token, checked by an audit and kept so by `tests/tooling/test_spend_guards.py` (issue #31, 2026-12-09).
 
 ### Kept from the original project
 

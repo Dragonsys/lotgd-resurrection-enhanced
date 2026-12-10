@@ -397,6 +397,12 @@ changes nothing. A game action also carries a one-use action token, so a repeate
 | `resurrection_checkday_on_rollover()` | on the GET of a page whose form a new day would refuse: begins the due new day first (`checkday()`, whose Continue comes back to your page), else leaves `checkday()`'s mark, so a replay of the page after the rollover (`badnav.php`, as a sign-in does) begins it first. `resurrection_day_rolled_over()` says whether the game day has rolled over since the player's new day (unfinished race or specialty choices are not a rollover); refuse a POST that arrives after it with `resurrection_refuse_page()`, before your action token is used |
 | `resurrection_player_mutation()` | runs your change in one transaction with the player's account locked and checked again; a `DomainException` rolls it back |
 
+**Spending.** Anything a player pays (gold, gems, favor, bank gold, a mount, donation or dragon points, turns, fights,
+charm) is a game action: show a form with `resurrection_action_fields()`, and spend only after
+`resurrection_consume_action()`, inside `resurrection_player_mutation()`, so a double click or a reload never pays
+twice. In this repository `tests/tooling/test_spend_guards.py` lists every such write, bundled modules included, with
+the token that guards it (maintenance task 52), and fails on a new one until it is guarded and listed.
+
 **A visitor who is not signed in.** Since maintenance task 2 a request without the session cookie (every request from
 a crawler or a monitor, and a visitor's first page) runs on a session kept in memory: `$session` and `$_SESSION` work
 as usual while the page runs, but nothing in them reaches the next request, and the game sends no session cookie and
