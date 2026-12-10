@@ -1151,6 +1151,13 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 54: a player with no kept page gets the corrupted-navs page (this modified version)
+
+- **Old behavior:** when a player had no kept page (no `accounts_output` row, which the user editor and character
+  cleanup delete), `badnav.php` stopped with a fatal error, an HTTP 500 with no way back.
+- **New behavior:** the player gets "Your Navs Are Corrupted" with the way back to the village (or the Shades).
+- **Why:** issue #54 (2026-12-10). `dev` stays `1.6.0-dev`; a fix (`docs/MAINT54-20261210.md`).
+
 ### Maintenance task 53: the compatible module list comes from lotgd-modules, copied in at each release (this modified version)
 
 - **Old behavior:** the compatible module list was PHP in this repository, `lib/compatible_modules.php`, remade by

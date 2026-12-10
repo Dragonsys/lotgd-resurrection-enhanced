@@ -29,12 +29,14 @@ if ($session['user']['loggedin'] && $session['loggedin']){
 			substr($key,0,8)=="mail.php"
 		) unset($session['allowednavs'][$key]);
 	}
-	$sql="SELECT output FROM ".db_prefix("accounts_output")." WHERE acctid={$session['user']['acctid']};";
-	$result=db_query($sql);
+	$result=db_query("SELECT output FROM ".db_prefix("accounts_output")." WHERE acctid=?", true, [(int)$session['user']['acctid']]);
 	$row=db_fetch_assoc($result);
 	if (is_array($row) && str_contains((string)$row['output'], "<!--CheckNewDay()-->") && resurrection_day_rolled_over()) checkday();
+	// A player with no kept page (no accounts_output row: the user editor and character cleanup delete it, and an
+	// account made outside lib/accounts.php never had one) gets the corrupted-navs page; 1.6.0-dev read the missing
+	// row's output and stopped with a fatal error (maintenance task 54, issue #54).
 	if (!is_array($session['allowednavs']) ||
-			count($session['allowednavs'])==0 || $row['output']=="") {
+			count($session['allowednavs'])==0 || !is_array($row) || (string)($row['output'] ?? '')==="") {
 		$session['allowednavs']=array();
 		page_header("Your Navs Are Corrupted");
 		if ($session['user']['alive']) {

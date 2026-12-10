@@ -325,7 +325,6 @@ are not listed.
 <!-- sql-sweep-table -->
 | File | Value | Sites | Class | Why |
 |---|---|---|---|---|
-| `badnav.php` | `$session['user']['acctid']` | 1 | server | Integer `acctid` of the signed-in account row, loaded from the database by common.php. |
 | `badword.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `bio.php` | `$where` | 1 | server | One of two fixed predicates (`acctid = ?` or `login = ?`); the `char` value is bound. |
 | `common.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
