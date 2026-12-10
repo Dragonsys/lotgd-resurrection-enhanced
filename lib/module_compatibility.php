@@ -10,9 +10,34 @@ const RESURRECTION_COMPATIBLE_LIST = 'lib/compatible-modules.json';
  * it came from in lib/compatible-modules.lock). It is data, never code: read here, checked strictly, and kept for the
  * request. A list that is missing or breaks any rule is refused whole, so no module outside the bundled ones installs;
  * an entry whose min_game is newer than this game is left out.
+ *
+ * Maintenance task 57 (issue #20): with the Game Setting "Update the compatible module list from GitHub" on, the
+ * versions a signed, checked download adds are used too (lib/compatible_list_update.php); the bundled list's own
+ * versions are never changed or taken away. With it off, or before any download, this is the bundled list alone.
  * @return array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>>
  */
 function resurrection_compatible_modules(): array {
+    static $list = null;
+    if ($list === null) {
+        $list = resurrection_compatible_modules_bundled();
+        // Settings are loaded by every page (common.php) and by daily maintenance; a caller without them, such as a
+        // test without a database, gets the bundled list.
+        if (is_array($GLOBALS['settings'] ?? null)) {
+            require_once __DIR__ . '/compatible_list_update.php';
+            if (resurrection_compatible_list_update_enabled()) {
+                [$list] = resurrection_compatible_list_merge($list, resurrection_compatible_list_extra());
+            }
+        }
+    }
+    return $list;
+}
+
+/**
+ * The list this release bundles (lib/compatible-modules.json), checked, and kept for the request; [] when it is missing
+ * or breaks a rule.
+ * @return array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>>
+ */
+function resurrection_compatible_modules_bundled(): array {
     static $list = null;
     if ($list === null) {
         $text = is_file(RESURRECTION_COMPATIBLE_LIST) ? file_get_contents(RESURRECTION_COMPATIBLE_LIST) : false;

@@ -1466,6 +1466,23 @@ return array(
 			'columns'=>'weaponid'
 			)
 		),
+	// Maintenance task 57 (issue #20; lib/compatible_list_update.php): the compatible list's download keeps the
+	// versions it adds to the bundled list here, as one row (name 'extra') holding a format 1 list, which is too long
+	// for a settings row. Upgrade step 0013 makes it on a database from before it.
+	'compatible_list'=>array(
+		'name'=>array(
+			'name'=>'name', 'type'=>'varchar(20)', 'null'=>'0', 'default'=>''
+			),
+		'value'=>array(
+			'name'=>'value', 'type'=>'mediumtext'
+			),
+		'key-PRIMARY'=>array(
+			'name'=>'PRIMARY',
+			'type'=>'primary key',
+			'unique'=>'1',
+			'columns'=>'name'
+			)
+		),
 	'titles'=>array(
 		'titleid'=>array(
 			'name'=>'titleid', 'type'=>'int(11) unsigned',

@@ -36,6 +36,9 @@ function resurrection_core_layout(): array {
 		// Maintenance task 7: the daily update check (lib/update_check.php), on by default; its status is shown beside the
 		// setup checklist.
 		"update_check"=>"Check for new releases once a day,bool",
+		// Maintenance task 57 (issue #20): the compatible module list's signed download (lib/compatible_list_update.php),
+		// off by default; its status is shown under the update check's.
+		"modlist_update"=>"Update the compatible module list from GitHub,bool",
 		// Phase 6 task 13a (S11): account mail's limits. The switch, the test mail and the status are on the Account mail page.
 		"Password recovery and email verification by mail are turned on on the Account mail page, once a test mail has been confirmed. The two settings below apply while it is on.,note",
 		"account_mail_hourly"=>"Most account mail sent per hour,".$bounded('account_mail_hourly'),
@@ -248,9 +251,10 @@ function resurrection_core_layout(): array {
 function resurrection_core_defaults(): array {
 	return [
 		// Server and mail. No row for serverurl reads as no address (lib/server_url.php); none for update_check as on;
-		// none for mailfromname as the game's name (lib/systemmail.php, resurrection_mail_from_name()).
+		// none for modlist_update as off (lib/compatible_list_update.php); none for mailfromname as the game's
+		// name (lib/systemmail.php, resurrection_mail_from_name()).
 		'serverurl' => '', 'gameadminemail' => 'postmaster@localhost.com', 'mailfromname' => 'Legend of the Green Dragon', 'emailpetitions' => '0',
-		'sourceurl' => 'https://github.com/Dragonsys/lotgd-resurrection-enhanced', 'impressum' => '', 'update_check' => '1',
+		'sourceurl' => 'https://github.com/Dragonsys/lotgd-resurrection-enhanced', 'impressum' => '', 'update_check' => '1', 'modlist_update' => '0',
 		'account_mail_hourly' => '100', 'account_mail_staff' => '1',
 		// Sign-in and security
 		'csp_mode' => 'enforce', 'signin_fail_pair' => '5', 'signin_fail_address' => '20', 'signin_fail_account' => '50',

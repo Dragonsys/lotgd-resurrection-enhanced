@@ -121,6 +121,8 @@ $default_settings = array(
 	"mail_send_window"=>600,
 	// Maintenance task 7: the daily update check is on (lib/update_check.php; Jim's decision of 2026-12-01).
 	"update_check"=>1,
+	// Maintenance task 57 (issue #20): the compatible list's download is off (lib/compatible_list_update.php).
+	"modlist_update"=>0,
 	"emailpetitions"=>0,
 	"multimaster"=>1,
 	"pvpimmunity"=>5,

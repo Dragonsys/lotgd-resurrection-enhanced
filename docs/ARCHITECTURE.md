@@ -53,8 +53,8 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/admin_table.php`: the staff pages' tables, filters and pager, and `resurrection_staff_question()`, the
     question on a page from the server that every action that cannot be undone asks first.
   - `lib/staff_shell.php`: the staff area's side navigation and its entries.
-  - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/abuse_limits.php`,
-    `lib/signin_throttle.php`: described below.
+  - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/compatible_list_update.php`,
+    `lib/abuse_limits.php`, `lib/signin_throttle.php`: described below.
 - **`src/`** holds classes under `Resurrection\`, one per file, loaded by `src/autoload.php` (the release package
   ships without the folder of Composer's packages, which the tests use):
   - `src/Configuration/`: where the configuration file is and how it is read.
@@ -68,7 +68,8 @@ The rules that govern changes are kept outside the repository; what changed from
     `Resurrection\Security\ScalarState`, the one place stored PHP-serialized data is decoded, with no objects allowed.
   - `src/Ui/`: the art's lookups (`Resurrection\Ui\Art`), asset addresses with a version (`Resurrection\Ui\AssetUrl`)
     and the safe frame (`Resurrection\Ui\SafeFrame`).
-  - `src/Update/`, `src/Upgrade/`: the update check's client and the upgrade steps' catalogue.
+  - `src/Update/`, `src/Upgrade/`: the HTTPS client of the update check and of the compatible list's download, their
+    sources, and the upgrade steps' catalogue.
   - `src/Compatibility/`: 1.1.2 behaviors that stored text and modules rely on, such as PHP 5's `sprintf()` results
     (`Resurrection\Compatibility\LegacySprintf`).
   - `src/Version.php`: the version, `Version::CURRENT`, and its comparison.
@@ -141,7 +142,9 @@ token is stored only as its SHA-256 hash, used once and expires.
 Once a game day, `resurrection_maintenance_run()` (`lib/maintenance.php`) runs the day's work under a database lock:
 `lib/newday/newday_runonce.php` (expired characters, old comments, news and logs, used tokens, expired bans), then the
 update check (`resurrection_update_check_maintenance()`, `lib/update_check.php`), which asks GitHub for the latest
-release at most once a day and tells staff when a newer one exists. A scheduler starts it with `cron.php`; a host
+release at most once a day and tells staff when a newer one exists, and the compatible list's download
+(`resurrection_compatible_list_update_maintenance()`, `lib/compatible_list_update.php`; off by default), which fetches
+Dragonsys/lotgd-modules's signed list of tested modules and keeps the versions it adds. A scheduler starts it with `cron.php`; a host
 without one calls `webcron.php` with its secret (`lib/webcron.php`). A player's own new day is `newday.php`.
 
 ## Security

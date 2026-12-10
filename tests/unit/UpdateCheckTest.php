@@ -413,18 +413,24 @@ final class UpdateCheckTest extends TestCase
                 $name = strtolower(ltrim($token[1], '\\'));
                 $previous = $tokens[$i - 1] ?? null;
                 if (is_array($previous) && $previous[0] === T_FUNCTION) continue;
-                if ($name === 'latest' && is_array($previous) && $previous[0] === T_DOUBLE_COLON && is_array($tokens[$i - 2] ?? null) && $tokens[$i - 2][1] === 'ReleaseClient') $name = 'ReleaseClient::latest';
-                if (in_array($name, ['ReleaseClient::latest', 'resurrection_update_check_run', 'resurrection_update_check_maintenance'], true)) {
+                if (in_array($name, ['latest', 'fetch'], true) && is_array($previous) && $previous[0] === T_DOUBLE_COLON && is_array($tokens[$i - 2] ?? null) && $tokens[$i - 2][1] === 'ReleaseClient') $name = 'ReleaseClient::' . $name;
+                if (in_array($name, ['ReleaseClient::latest', 'ReleaseClient::fetch', 'resurrection_update_check_run', 'resurrection_update_check_maintenance',
+                    'resurrection_compatible_list_update_run', 'resurrection_compatible_list_update_maintenance'], true)) {
                     $calls[] = $path . ': ' . $name;
                 }
             }
         }
         sort($calls);
-        self::assertSame(['lib/maintenance.php: resurrection_update_check_maintenance', 'lib/update_check.php: ReleaseClient::latest',
+        // Maintenance task 57: the compatible list's download is the client's other use, from daily maintenance too:
+        // two GETs (the list and its signature) in its run, which only its maintenance part calls.
+        self::assertSame(['lib/compatible_list_update.php: ReleaseClient::fetch', 'lib/compatible_list_update.php: ReleaseClient::fetch',
+            'lib/compatible_list_update.php: resurrection_compatible_list_update_run', 'lib/maintenance.php: resurrection_compatible_list_update_maintenance',
+            'lib/maintenance.php: resurrection_update_check_maintenance', 'lib/update_check.php: ReleaseClient::latest',
             'lib/update_check.php: resurrection_update_check_run'], $calls);
         $maintenance = (string)file_get_contents('lib/maintenance.php');
         self::assertStringContainsString('function resurrection_maintenance_run(', $maintenance);
         self::assertStringContainsString("require_once __DIR__ . '/update_check.php';\n        try { resurrection_update_check_maintenance(); }", $maintenance);
+        self::assertStringContainsString("require_once __DIR__ . '/compatible_list_update.php';\n        try { resurrection_compatible_list_update_maintenance(); }", $maintenance);
         // Maintenance task 11: Game Settings' body, with the update status beside the setup checklist, is
         // lib/game_settings.php, which configuration.php calls; neither includes the maintenance service.
         // Maintenance task 14: Staff home's body, the dashboard with the notice at its top, is lib/staff_home.php, which

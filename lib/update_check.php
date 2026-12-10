@@ -198,5 +198,9 @@ function resurrection_update_status_render(): void {
         rawoutput('<dt>Newest release seen</dt><dd>' . $h((string)$last['latest']) . '</dd>');
     }
     rawoutput('<dt>This server runs</dt><dd>' . $h(Version::CURRENT) . '</dd>');
-    rawoutput('</dl><p>Turn the check on or off with Check for new releases once a day, under Server and mail in the settings below. Upgrading is always done by hand, as the host guide\'s section 9 describes.</p></section>');
+    rawoutput('</dl><p>Turn the check on or off with Check for new releases once a day, under Server and mail in the settings below. Upgrading is always done by hand, as the host guide\'s section 9 describes.</p>');
+    // Maintenance task 57: the compatible module list's download, turned on or off under Server and mail too.
+    require_once __DIR__ . '/compatible_list_update.php';
+    resurrection_compatible_list_status_render();
+    rawoutput('</section>');
 }
