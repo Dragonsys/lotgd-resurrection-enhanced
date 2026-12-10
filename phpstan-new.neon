@@ -68,6 +68,7 @@ parameters:
         - lib/abuse_limits.php
         - lib/retention.php
         - lib/update_check.php
+        - lib/compatible_list_update.php
         - lib/staff_shell.php
         - lib/staff_home.php
         - lib/admin_table.php

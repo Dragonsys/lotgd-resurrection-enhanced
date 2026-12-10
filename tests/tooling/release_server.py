@@ -9,7 +9,8 @@ test can prove that no connection was made, what one sent, and when the client g
 
 Modes:
 - 'answer': TLS, then one HTTP answer: `answer` (bytes, the whole response as sent), else `release` (a dict, sent as
-  JSON with a Content-Length), each set by the test before the game asks;
+  JSON with a Content-Length), each set by the test before the game asks; or, when `answers` is set (maintenance task
+  57, the compatible list's download), the answer it holds for the request's path, and 404 for any other path;
 - 'silent': accepts the connection and never says a word (no TLS handshake either).
 
 The certificate comes from tests/support/smtp_certificates.php, made fresh by the test: localhost.pem for the right
@@ -29,6 +30,14 @@ def json_answer(release, status='200 OK', content_type='application/json; charse
     return head + extra + b'\r\n' + body
 
 
+NOT_FOUND = b'HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: 9\r\nConnection: close\r\n\r\nNot found'
+
+
+def text_answer(body, content_type='text/plain; charset=utf-8'):
+    """A whole HTTP 200 answer carrying `body` (bytes) as GitHub's raw files are sent, with a Content-Length."""
+    return (f'HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n').encode() + body
+
+
 class ReleaseTestServer:
     def __init__(self, mode='answer', certificate=None, key=None, host='127.0.0.1'):
         if mode not in ('answer', 'silent'):
@@ -41,6 +50,7 @@ class ReleaseTestServer:
             self.context.load_cert_chain(str(certificate), str(key))
         self.answer = None
         self.release = None
+        self.answers = None
         self.connections = 0
         self.durations = []
         self.handshake_failures = 0
@@ -106,8 +116,13 @@ class ReleaseTestServer:
                 if not chunk:
                     return
                 received += chunk
-            self.requests.append(received.split(b'\r\n\r\n', 1)[0].decode('latin-1').split('\r\n'))
-            answer = self.answer if self.answer is not None else json_answer(self.release or {})
+            request = received.split(b'\r\n\r\n', 1)[0].decode('latin-1').split('\r\n')
+            self.requests.append(request)
+            if self.answers is not None:
+                parts = request[0].split(' ')
+                answer = self.answers.get(parts[1] if len(parts) == 3 else '', NOT_FOUND)
+            else:
+                answer = self.answer if self.answer is not None else json_answer(self.release or {})
             # Large answers go in pieces, as a server sends them; the client may stop reading once it has seen enough.
             for start in range(0, len(answer), 16384):
                 tls.sendall(answer[start:start + 16384])

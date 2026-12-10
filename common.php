@@ -184,6 +184,11 @@ if (file_exists($resurrection_config)){
 	require_once __DIR__ . '/src/Update/ReleaseSource.php';
 	\Resurrection\Update\ReleaseSource::configure(['UPDATE_CHECK_URL' => $UPDATE_CHECK_URL ?? null, 'UPDATE_CHECK_CAFILE' => $UPDATE_CHECK_CAFILE ?? null]);
 	unset($UPDATE_CHECK_URL, $UPDATE_CHECK_CAFILE);
+	// The compatible list's download (maintenance task 57): another address, CA file or public key, for a fork or the tests.
+	require_once __DIR__ . '/src/Update/CompatibleListSource.php';
+	\Resurrection\Update\CompatibleListSource::configure(['COMPATIBLE_LIST_URL' => $COMPATIBLE_LIST_URL ?? null,
+		'COMPATIBLE_LIST_CAFILE' => $COMPATIBLE_LIST_CAFILE ?? null, 'COMPATIBLE_LIST_PUBLIC_KEY' => $COMPATIBLE_LIST_PUBLIC_KEY ?? null]);
+	unset($COMPATIBLE_LIST_URL, $COMPATIBLE_LIST_CAFILE, $COMPATIBLE_LIST_PUBLIC_KEY);
 }else{
 	if (!defined("IS_INSTALLER")){
 	 	if (!defined("DB_NODB")) define("DB_NODB",true);

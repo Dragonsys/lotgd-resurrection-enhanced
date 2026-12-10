@@ -590,8 +590,10 @@ class UpdateCheckHttpTests(unittest.TestCase):
             self.assertEqual((OFF_NOTICE, []), self.notice(grotto))
             terms, notice = self.status(settings)
             self.assertEqual((OFF_NOTICE, []), notice)
+            # Maintenance task 57: the compatible list's download, off as the suite keeps it, is in the same section.
             self.assertEqual({'Check for updates': 'Off. The game makes no connection to check for updates.', 'Last check': 'none yet',
-                              'This server runs': VERSION}, terms)
+                              'This server runs': VERSION,
+                              'Compatible module list': 'The list this release bundles. The game makes no connection for it.'}, terms)
             self.assertRegex(settings, r'<select name="update_check"[^>]*>\s*<option value="0" selected>No</option>\s*<option value="1">Yes</option>\s*</select>')
             self.assertNoNoticeForOthers()
             # Turned on again from the same form, the next daily maintenance asks.

@@ -33,7 +33,9 @@ project's gates, which its code and documents must meet, each marked met with it
 
 - **PHP 8.4, 8.5 or 8.6.** Nothing older or newer: `composer.json` allows only these three.
 - **These PHP extensions:** `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and `session` (the list in
-  `composer.json`). Most hosts have them all on. `setup.php` checks them for you.
+  `composer.json`). Most hosts have them all on. `setup.php` checks them for you. Two more are optional (`composer.json`,
+  "suggest"): `openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's download), and
+  `sodium`, which checks the downloaded list's signature (section 9). Both ship with PHP and are on at most hosts.
 - **A database: MariaDB 10.11 or 11.4, or MySQL 8.4.** All three are tested on every change: PHP 8.4 with MariaDB
   11.4, PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship, and PHP 8.6
   with MariaDB 11.4 (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
@@ -248,6 +250,11 @@ about them is stored in the database.
 **Update check settings.** The file may also name where the daily update check asks for the latest release
 (`UPDATE_CHECK_URL`, and a CA file in `UPDATE_CHECK_CAFILE`), for a fork that publishes its own releases. Most hosts
 leave both out: the game then asks the project's own GitHub releases (section 9, "The update check").
+
+**Compatible list settings.** Likewise, the file may name where the compatible module list's download fetches the list
+(`COMPATIBLE_LIST_URL`), a CA file (`COMPATIBLE_LIST_CAFILE`) and the public key its signature must verify with
+(`COMPATIBLE_LIST_PUBLIC_KEY`), for a fork with its own module list. Most hosts leave all three out (section 9, "The
+compatible module list's download").
 
 ## 5. Install
 
@@ -627,6 +634,42 @@ stays the steps above, done by hand.
   `UPDATE_CHECK_CAFILE`: the absolute path of a CA certificate file (PEM) that PHP can read, then the only CA trusted.
   The notice then links that repository's release pages and host guide. Values that cannot be used make every check
   fail at the configuration stage, before anything connects, and Settings says which rule.
+
+### The compatible module list's download
+
+The Modules page installs the modules on the compatible module list (`docs/MODULE-POLICY.md`, "Compatible modules"):
+the modules Dragonsys/lotgd-modules has tested on this game, each with the SHA-256 of every file. Each release bundles
+the list as it was then. A host may also let the game fetch the newest list, so that a module tested after the release
+can be installed without waiting for the next one. It is off by default.
+
+- **Turning it on.** Settings, Server and mail, **Update the compatible module list from GitHub** (`modlist_update`): No,
+  the default, or Yes. With No the game makes no connection for it and uses the bundled list alone.
+- **What it asks.** Once a day, daily maintenance (section 7) makes two HTTPS requests to GitHub
+  (`raw.githubusercontent.com`): GET /Dragonsys/lotgd-modules/master/compatible-modules.json, then the same path with
+  `.sig`, the list's signature. It sends what the update check sends (the request line, `Host`, `User-Agent:
+  Resurrection/` and the game's version, `Accept`, `Accept-Encoding: identity`, `Connection: close`), nothing else. No
+  page ever connects.
+- **How the list is checked.** TLS as for the update check, always verified. Both requests together take at most 20
+  seconds; a list of more than 1 MB is refused. The signature (Ed25519) must verify against the public key this game
+  ships, over the list's exact bytes; the key never changes when the list does, so a new list needs no new release.
+  Then the list must pass every rule the bundled one does. A list that fails anything is not used.
+- **What it changes.** A list that passes can only add tested versions: the game keeps the versions the bundled list does
+  not have, in the database (the `compatible_list` table), and uses the bundled list with those added. It never removes
+  or changes a bundled version, never downloads a module, and never runs anything it downloaded: you still upload a
+  module's files yourself, and the Modules page installs them only when they match a listed version. A failed download
+  keeps what an earlier one kept. Turned off, the game uses the bundled list alone again (what was kept stays stored,
+  unused).
+- **What you see.** Settings' Updates section says whether the download is on, where it fetches the list, and the last
+  download's time and outcome: how many versions the list adds, or the stage a failed download stopped at
+  (configuration, connect, TLS, response, signature or list) with its reason. A failed download writes one line to the
+  PHP error log (section 12), and the next one is a day later.
+- **What it needs.** PHP's `openssl` and `sodium` extensions. Without either, every download fails at the configuration
+  stage, and the game keeps using the bundled list.
+- **A fork's list.** A fork that publishes its own list names it with `COMPATIBLE_LIST_URL` in the configuration file
+  (section 4): https://HOST/PATH.json, always HTTPS, with no user, query or fragment; the signature is fetched from the
+  same address with `.sig` added. `COMPATIBLE_LIST_PUBLIC_KEY` is its Ed25519 public key in base64, and
+  `COMPATIBLE_LIST_CAFILE` a CA file, as for the update check. Values that cannot be used make every download fail at
+  the configuration stage, before anything connects.
 
 ## 10. Backups and restore
 

@@ -365,8 +365,10 @@ class HostGuideTests(unittest.TestCase):
                 problems.append(f'command {command}: {relative} has no {option}')
 
     def test_the_extensions_are_composer_json_s(self):
-        required = json.loads((ROOT / 'composer.json').read_text(encoding='utf-8'))['require']
-        declared = sorted(name[4:] for name in required if name.startswith('ext-'))
+        composer = json.loads((ROOT / 'composer.json').read_text(encoding='utf-8'))
+        required = composer['require']
+        # Maintenance task 57: the optional extensions ("suggest") are listed beside the required ones.
+        declared = sorted(name[4:] for name in [*required, *composer.get('suggest', {})] if name.startswith('ext-'))
         line = next(line for line in self.text.splitlines() if 'PHP extensions:' in line)
         listed = sorted(re.findall(r'`([a-z_]+)`', line + section(self.text, '## 1. What you need').split('PHP extensions:')[1].split('\n- ')[0]))
         self.assertEqual(declared, sorted(set(listed)))

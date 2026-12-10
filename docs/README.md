@@ -151,6 +151,8 @@ Kept as written. Dates are when the work was done.
   leaves the place's Refresh and return page refused (issue #55, 2026-12-10).
 - [MAINT56-20261210.md](MAINT56-20261210.md): maintenance task 56, PHP 8.6 is supported and tested; Cedrik's potions
   no longer use `is_integer()` (issue #57, 2026-12-10).
+- [MAINT57-20261210.md](MAINT57-20261210.md): maintenance task 57, the compatible module list can be updated from
+  GitHub, signed, off by default (issue #20, 2026-12-10).
 
 ### Kept from the original project
 
