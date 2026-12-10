@@ -10,7 +10,9 @@ require_once __DIR__ . '/UpdateCheckFailure.php';
 /**
  * The update check's HTTPS client (maintenance task 7): one GET for the latest release, and nothing more. Besides the
  * SMTP client (src/Mail/SmtpClient.php), it is the game's only outgoing connection, and it runs only from daily
- * maintenance (lib/update_check.php), never during a page.
+ * maintenance, never during a page: for the update check (lib/update_check.php), and since maintenance task 57 for the
+ * compatible list's download, when a host turns it on (fetch(); lib/compatible_list_update.php), two GETs with the
+ * same TLS, limits and checks of the answer's framing, each with its own size limit and content type.
  *
  * The request: GET /repos/OWNER/REPO/releases/latest over HTTP/1.1 with Host, a User-Agent naming Resurrection and its
  * version (GitHub's API requires one), Accept, Accept-Encoding: identity and Connection: close. Nothing else about the
@@ -45,8 +47,13 @@ final class ReleaseClient
     private string $stage = 'connect';
     private bool $secure = false;
 
-    private function __construct(private readonly ReleaseSource $source, private readonly float $deadline)
-    {
+    private function __construct(
+        private readonly string $host,
+        private readonly int $port,
+        private readonly string $caFile,
+        private readonly float $deadline,
+        private readonly int $bodyBytes = self::BODY_BYTES,
+    ) {
     }
 
     /** The User-Agent: Resurrection and its version, nothing else. */
@@ -62,25 +69,48 @@ final class ReleaseClient
      */
     public static function latest(ReleaseSource $source, float $deadline): array
     {
-        $client = new self($source, $deadline);
-        try {
-            $client->open();
-            $client->handshake();
-            $client->stage = 'response';
-            $client->write('GET ' . $source->path() . " HTTP/1.1\r\nHost: " . $source->hostHeader() . "\r\nUser-Agent: " . self::userAgent()
-                . "\r\nAccept: application/vnd.github+json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n");
-            $answer = $client->readAll();
-        } finally {
-            $client->close();
-        }
+        $answer = self::get($source->host, $source->port, $source->hostHeader(), $source->caFile, $source->path(), 'application/vnd.github+json', $deadline, self::BODY_BYTES);
         return self::release($source, self::body($answer));
     }
 
     /**
-     * The body of a whole HTTP answer, checked: status 200, JSON, no content encoding, framed exactly, within the limits.
-     * Throws UpdateCheckFailure at the response stage.
+     * One GET of $path on HOST:PORT over HTTPS (maintenance task 57, the compatible list's download), by $deadline: the
+     * body of an HTTP 200 answer whose content type matches $types (a regular expression on the whole header value),
+     * checked as body() checks the release's, at most $bodyBytes. Throws UpdateCheckFailure.
      */
-    public static function body(string $answer): string
+    public static function fetch(string $host, int $port, string $hostHeader, string $caFile, string $path, string $accept, string $types,
+        float $deadline, int $bodyBytes): string
+    {
+        return self::body(self::get($host, $port, $hostHeader, $caFile, $path, $accept, $deadline, $bodyBytes), $bodyBytes, $types);
+    }
+
+    /** The whole answer to one GET, as sent, within the time and the size limits. */
+    private static function get(string $host, int $port, string $hostHeader, string $caFile, string $path, string $accept, float $deadline, int $bodyBytes): string
+    {
+        $client = new self($host, $port, $caFile, $deadline, $bodyBytes);
+        try {
+            $client->open();
+            $client->handshake();
+            $client->stage = 'response';
+            $client->write('GET ' . $path . " HTTP/1.1\r\nHost: " . $hostHeader . "\r\nUser-Agent: " . self::userAgent()
+                . "\r\nAccept: " . $accept . "\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n");
+            return $client->readAll();
+        } finally {
+            $client->close();
+        }
+    }
+
+    /** The size failure's reason: "larger than 64 KB" for the release, in KB for any other limit. */
+    private static function tooLarge(int $bodyBytes): UpdateCheckFailure
+    {
+        return new UpdateCheckFailure('response', 'the response is larger than ' . intdiv($bodyBytes, 1024) . ' KB');
+    }
+
+    /**
+     * The body of a whole HTTP answer, checked: status 200, JSON (or the content type $types matches), no content
+     * encoding, framed exactly, within the limits. Throws UpdateCheckFailure at the response stage.
+     */
+    public static function body(string $answer, int $bodyBytes = self::BODY_BYTES, ?string $types = null): string
     {
         $end = strpos($answer, "\r\n\r\n");
         if ($end === false || $end + 4 > self::HEAD_BYTES) {
@@ -103,7 +133,7 @@ final class ReleaseClient
             }
             $headers[$name] = $header[2];
         }
-        if (preg_match('#\Aapplication/(?:vnd\.github(?:\.v3)?\+)?json(?:[ \t]*;[ \t]*charset=(?:"utf-8"|utf-8))?\z#i', $headers['content-type'] ?? '') !== 1) {
+        if (preg_match($types ?? '#\Aapplication/(?:vnd\.github(?:\.v3)?\+)?json(?:[ \t]*;[ \t]*charset=(?:"utf-8"|utf-8))?\z#i', $headers['content-type'] ?? '') !== 1) {
             throw new UpdateCheckFailure('response', 'the response is not JSON');
         }
         if (isset($headers['content-encoding']) && strtolower($headers['content-encoding']) !== 'identity') {
@@ -114,21 +144,21 @@ final class ReleaseClient
             if (strtolower($headers['transfer-encoding']) !== 'chunked' || isset($headers['content-length'])) {
                 throw new UpdateCheckFailure('response', 'the response is not HTTP');
             }
-            $body = self::unchunk($raw);
+            $body = self::unchunk($raw, $bodyBytes);
         } elseif (isset($headers['content-length'])) {
             if (preg_match('/\A(0|[1-9][0-9]{0,9})\z/', $headers['content-length']) !== 1) throw new UpdateCheckFailure('response', 'the response is not HTTP');
-            if ((int)$headers['content-length'] > self::BODY_BYTES) throw new UpdateCheckFailure('response', 'the response is larger than 64 KB');
+            if ((int)$headers['content-length'] > $bodyBytes) throw self::tooLarge($bodyBytes);
             if (\strlen($raw) !== (int)$headers['content-length']) throw new UpdateCheckFailure('response', 'the response was cut short');
             $body = $raw;
         } else {
             $body = $raw;
         }
-        if (\strlen($body) > self::BODY_BYTES) throw new UpdateCheckFailure('response', 'the response is larger than 64 KB');
+        if (\strlen($body) > $bodyBytes) throw self::tooLarge($bodyBytes);
         return $body;
     }
 
     /** A chunked body, decoded exactly: every chunk, the last (0) one, no trailer fields, nothing after. */
-    private static function unchunk(string $raw): string
+    private static function unchunk(string $raw, int $bodyBytes): string
     {
         $body = '';
         $at = 0;
@@ -140,7 +170,7 @@ final class ReleaseClient
             $length = (int)hexdec($size[1]);
             $at = $eol + 2;
             if ($length === 0) break;
-            if (\strlen($body) + $length > self::BODY_BYTES) throw new UpdateCheckFailure('response', 'the response is larger than 64 KB');
+            if (\strlen($body) + $length > $bodyBytes) throw self::tooLarge($bodyBytes);
             if (substr($raw, $at + $length, 2) !== "\r\n") throw new UpdateCheckFailure('response', 'the response was cut short');
             $body .= substr($raw, $at, $length);
             $at += $length + 2;
@@ -189,13 +219,13 @@ final class ReleaseClient
             'verify_peer' => true,
             'verify_peer_name' => true,
             'allow_self_signed' => false,
-            'peer_name' => $this->source->host,
+            'peer_name' => $this->host,
             'SNI_enabled' => true,
             'disable_compression' => true,
             'crypto_method' => STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT,
         ];
-        if ($this->source->caFile !== '') $tls['cafile'] = $this->source->caFile;
-        $target = 'tcp://' . (str_contains($this->source->host, ':') ? '[' . $this->source->host . ']' : $this->source->host) . ':' . $this->source->port;
+        if ($this->caFile !== '') $tls['cafile'] = $this->caFile;
+        $target = 'tcp://' . (str_contains($this->host, ':') ? '[' . $this->host . ']' : $this->host) . ':' . $this->port;
         $context = stream_context_create(['ssl' => $tls]);
         $socket = self::quietly(static fn () => stream_socket_client($target, $code, $text, $left, STREAM_CLIENT_CONNECT, $context));
         if (!\is_resource($socket)) {
@@ -231,18 +261,23 @@ final class ReleaseClient
     {
         $socket = $this->socket();
         $answer = '';
+        // Read until the socket has nothing, and only then wait: TLS data already decrypted into OpenSSL's buffer (the
+        // rest of a record larger than one read) does not make the socket readable for stream_select(), so waiting
+        // before each read could stall on an answer that has fully arrived (maintenance task 57: the compatible list,
+        // 127 KB, is the first answer larger than one record). The socket does not block, so a read with nothing to
+        // read returns at once.
         while (true) {
-            $this->ready($socket, false);
             $warning = null;
             $chunk = self::quietly(static fn () => fread($socket, self::READ_BYTES), $warning);
             if (!\is_string($chunk)) throw new UpdateCheckFailure('response', 'the connection failed');
             if ($chunk === '') {
                 if ($warning !== null || stream_get_meta_data($socket)['eof']) return $answer;
+                $this->ready($socket, false);
                 continue;
             }
             $answer .= $chunk;
             // The head, the body and the chunk framing of a body at its limit (each chunk's size line and its CRLFs).
-            if (\strlen($answer) > self::HEAD_BYTES + self::BODY_BYTES + 4096) throw new UpdateCheckFailure('response', 'the response is larger than 64 KB');
+            if (\strlen($answer) > self::HEAD_BYTES + $this->bodyBytes + 4096) throw self::tooLarge($this->bodyBytes);
         }
     }
 

@@ -75,6 +75,11 @@ function resurrection_maintenance_run(string $path): array {
         require_once __DIR__ . '/update_check.php';
         try { resurrection_update_check_maintenance(); }
         catch (Throwable $checkError) { error_log('Resurrection: the update check stopped at ' . basename($checkError->getFile()) . ':' . $checkError->getLine() . '.'); }
+        // The compatible list's download (maintenance task 57; lib/compatible_list_update.php): off by default, at most
+        // once a day, the same way.
+        require_once __DIR__ . '/compatible_list_update.php';
+        try { resurrection_compatible_list_update_maintenance(); }
+        catch (Throwable $listError) { error_log('Resurrection: the compatible list\'s download stopped at ' . basename($listError->getFile()) . ':' . $listError->getLine() . '.'); }
     } catch (Throwable $error) {
         try { resurrection_maintenance_record($path, 'failed'); } catch (Throwable) {}
         throw $error;

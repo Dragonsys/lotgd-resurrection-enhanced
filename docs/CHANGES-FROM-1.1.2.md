@@ -1151,6 +1151,19 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 57: the compatible module list can be updated from GitHub (this modified version)
+
+- **Old behavior:** the Modules page installed only the modules on the list a release bundled
+  (`lib/compatible-modules.json`); a module tested after the release waited for the next one.
+- **New behavior:** a setting, **Update the compatible module list from GitHub** (`modlist_update`, Server and mail, off
+  by default), lets daily maintenance download Dragonsys/lotgd-modules's newest list once a day. A list is used only
+  when its Ed25519 signature verifies against the public key the game ships and it passes every rule of the bundled
+  list; it can only add versions the bundled list lacks, kept in the new `compatible_list` table (upgrade step
+  `0013-compatible-list` makes it). Settings' Updates section shows the download's state and last outcome. PHP's
+  `sodium` and `openssl` extensions are needed for it, and are listed as suggested in `composer.json`.
+- **Why:** issue #20 (2026-12-10): the list moved to lotgd-modules (maintenance task 53) so that it can change without a
+  new game release. `dev` stays `1.6.0-dev`; a feature within this MINOR (`docs/MAINT57-20261210.md`).
+
 ### Maintenance task 56: PHP 8.6 is supported (this modified version)
 
 - **Old behavior:** PHP 8.4 and 8.5 only; on PHP 8.6 every potion purchase at Cedrik's stopped with an HTTP 500

@@ -13,6 +13,10 @@
         "ext-json": "*",
         "ext-session": "*"
     },
+    "suggest": {
+        "ext-openssl": "HTTPS for the update check, the compatible list's download and SMTP with TLS",
+        "ext-sodium": "The compatible list's download, to check its signature (Game Settings, off by default)"
+    },
     "require-dev": {
         "phpunit/phpunit": "^12.5",
         "phpstan/phpstan": "^2.1"
