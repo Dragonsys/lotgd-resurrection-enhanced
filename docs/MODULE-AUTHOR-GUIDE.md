@@ -16,8 +16,9 @@ Words in `code font` are functions, hooks, classes, constants, settings or files
 (`resurrection_module_compatible()`, maintenance task 26 of this modified version); any other installed module may only
 be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9), or added to
 the compatible list. The 24 bundled modules are final (`docs/MODULE-POLICY.md`). A module converted and tested in
-Dragonsys/lotgd-modules is added to the compatible list by `scripts/build-compatible-modules.py`; a changed file, even at the same version number, is
-refused until the list is made again from the tested code.
+Dragonsys/lotgd-modules is added to that repository's compatible list (`compatible-modules.json`) when it is marked
+tested, and the game copies the list into `lib/compatible-modules.json` at each release (maintenance task 53); a
+changed file, even at the same version number, is refused until a list naming the changed code is copied in.
 
 Module code is trusted PHP. It runs with the game's full rights over the database and the server, so these rules are
 what keeps a module from undoing the game's protections. They are not a sandbox.

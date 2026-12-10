@@ -1151,6 +1151,20 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 53: the compatible module list comes from lotgd-modules, copied in at each release (this modified version)
+
+- **Old behavior:** the compatible module list was PHP in this repository, `lib/compatible_modules.php`, remade by
+  `scripts/build-compatible-modules.py` each time Dragonsys/lotgd-modules shipped modules.
+- **New behavior:** the list is Dragonsys/lotgd-modules's own `compatible-modules.json`, copied to
+  `lib/compatible-modules.json` when a release is made (`scripts/update-compatible-modules.py`, with the commit and
+  SHA-256 in `lib/compatible-modules.lock`). The game reads it as data and refuses the whole file if it breaks a rule
+  of its format; an entry carries `min_game`, the oldest version of this game it works with, and one for a newer
+  game is left out. The first copy, from lotgd-modules `cac09ca`, adds the 27 modules shipped on 2026-12-09: 238
+  modules, 449 versions.
+- **Why:** issue #51 (2026-12-09): the list describes the modules, so it changes with them, and as data it can later
+  be downloaded (issue #20). `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR
+  (`docs/MAINT53-20261209.md`).
+
 ### Maintenance task 52: a test that every spend is behind a one-time token (this modified version)
 
 - **Old behavior:** every spend was already a POST with a one-time action token, but nothing stopped a new one

@@ -129,8 +129,8 @@ The game does not use these. If one is uploaded by mistake, the server rules in 
   `composer install` in the site's folder.
 - `.git/`, `.github/`, `.gitignore`: the project's history and its own automation.
 - `tests/`, `lab/`, `local/`, `docs/`: tests, the historical lab, local play and the project's documents.
-- `scripts/art/`, `scripts/asset-versions.py`, `scripts/build-compatible-modules.py`, `scripts/build-release-package.py`, `scripts/lint-php.py`, `scripts/local-play.py`,
-  `scripts/release-upgrade-check.py`, `scripts/tooling-shards.py`, `scripts/validate-project.py`,
+- `scripts/art/`, `scripts/asset-versions.py`, `scripts/build-release-package.py`, `scripts/lint-php.py`, `scripts/local-play.py`,
+  `scripts/release-upgrade-check.py`, `scripts/tooling-shards.py`, `scripts/update-compatible-modules.py`, `scripts/validate-project.py`,
   `scripts/verify-historical-baseline.py`: the project's own tools (everything in the scripts folder but the two
   commands above).
 - `composer.json`, `composer.lock`, `project.json`, `phpunit.xml`, `phpstan.neon`, `phpstan-new.neon`,
