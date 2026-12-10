@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ExtensionDeclarationTest extends TestCase
 {
-    /** The extensions every PHP 8.4 and 8.5 build has; they cannot be left out, so there is nothing to declare. */
+    /** The extensions every PHP 8.4, 8.5 and 8.6 build has; they cannot be left out, so there is nothing to declare. */
     private const array ALWAYS_PRESENT = ['Core', 'date', 'hash', 'json', 'pcre', 'random', 'Reflection', 'SPL', 'standard'];
 
     public function testEveryExtensionTheGameCallsIsDeclared(): void

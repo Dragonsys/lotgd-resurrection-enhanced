@@ -45,7 +45,7 @@ The rules every change keeps:
 
 ## Run the checks
 
-With PHP 8.4 or 8.5, Composer 2 and Python 3:
+With PHP 8.4, 8.5 or 8.6, Composer 2 and Python 3:
 
 ```sh
 composer install

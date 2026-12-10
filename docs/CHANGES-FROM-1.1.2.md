@@ -1151,6 +1151,14 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 56: PHP 8.6 is supported (this modified version)
+
+- **Old behavior:** PHP 8.4 and 8.5 only; on PHP 8.6 every potion purchase at Cedrik's stopped with an HTTP 500
+  (`is_integer()`, which PHP 8.6 deprecates), and setup called 8.6 untested.
+- **New behavior:** PHP 8.4, 8.5 and 8.6 are supported and tested (CI's fourth leg, PHP 8.6 with MariaDB 11.4);
+  Cedrik's potions use `is_int()`; setup warns only from PHP 8.7.
+- **Why:** issue #57 (2026-12-10). `dev` stays `1.6.0-dev`; a feature within this MINOR (`docs/MAINT56-20261210.md`).
+
 ### Maintenance task 55: an event started by a staff trigger no longer leaves the place's links refused (this modified version)
 
 - **Old behavior:** after a staff member's event trigger, an event that ends at once (chipmunks, for one) left the

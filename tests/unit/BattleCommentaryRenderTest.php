@@ -708,8 +708,11 @@ final class BattleCommentaryRenderTest extends TestCase
             "    'auth_version' => {$s['authversion']}, 'auth_privileges' => {$s['superuser']}];\n" .
             "mt_srand($seed);\n" .
             "require '$script';\n");
+        // session.use_strict_mode=0: page.php resumes the session by an ID this test chose, before the game's own
+        // resurrection_start_session() (which turns strict mode on for a real request). PHP 8.6 makes strict mode the
+        // default, and it would replace that ID with a new one on every request (maintenance task 56).
         [$code, $out, $err] = self::process([PHP_BINARY, '-d', 'output_buffering=0', '-d', 'display_errors=0', '-d', 'log_errors=1',
-            '-d', 'session.save_path=' . self::$tree . '/.sessions', self::$work . '/page.php'], self::$tree);
+            '-d', 'session.use_strict_mode=0', '-d', 'session.save_path=' . self::$tree . '/.sessions', self::$work . '/page.php'], self::$tree);
         self::assertSame(0, $code, $url . ': ' . $err . substr($out, 0, 2000));
         self::assertSame('', $err, $url);
         self::assertStringContainsString('</html>', $out, $url . ': ' . substr($out, 0, 2000));

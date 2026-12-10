@@ -60,7 +60,7 @@ this repository keeps unchanged under the tag `historical-source-1.1.2`
 Every change that a player, an administrator or a host can notice is in
 [docs/CHANGES-FROM-1.1.2.md](docs/CHANGES-FROM-1.1.2.md), with 1.1.2's behavior, the new behavior and why.
 
-**Runtime and security.** The game runs on PHP 8.4 and 8.5 with MariaDB 10.11 or 11.4, or MySQL 8.4, through PDO with
+**Runtime and security.** The game runs on PHP 8.4, 8.5 and 8.6 with MariaDB 10.11 or 11.4, or MySQL 8.4, through PDO with
 every value bound. Passwords use `password_hash()`. Every change of state is a POST with a CSRF token and is decided on
 the server, every route is inventoried, every `eval()` is gone, pages send an enforced Content Security Policy, and the
 internal files are refused. 1.1.2's riskiest surfaces are removed: the SQL and PHP console, LoGDnet, the payments, the
@@ -90,7 +90,7 @@ a web address. A release package holds exactly what to upload ([host guide](docs
 
 You need:
 
-- PHP 8.4 or 8.5, with `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and `session`
+- PHP 8.4, 8.5 or 8.6, with `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and `session`
 - MariaDB 10.11 or 11.4, or MySQL 8.4: an empty database, and a user allowed only on it
 - to host it: HTTPS, and a scheduler for daily maintenance
 - to play on your own computer instead: Docker with Compose v2.24 or newer, and Python 3

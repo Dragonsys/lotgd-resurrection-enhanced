@@ -183,8 +183,8 @@ The workflows in `.github/workflows/` are Resurrection's CI and release cut, kep
 not run them. Each change here is checked by running the same suite locally before it is merged (`CONTRIBUTING.md`,
 "Run the checks"), and a release is tagged and published by hand (`VERSIONING.md`). What the workflows do:
 
-- `.github/workflows/modern-core.yml` runs `.github/workflows/modern-core-leg.yml` on three legs, PHP 8.4 with
-  MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11: per leg one `checks` job (Composer's validate,
+- `.github/workflows/modern-core.yml` runs `.github/workflows/modern-core-leg.yml` on four legs, PHP 8.4 with
+  MariaDB 11.4, PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11 and PHP 8.6 with MariaDB 11.4: per leg one `checks` job (Composer's validate,
   install and audit, the PHP lint, the release upgrade check in both modes, PHPUnit, both PHPStan gates, the
   historical source's check and the project's validator) and five `http` jobs (a fresh install, then one shard).
 - `.github/workflows/baseline-integrity.yml` checks the historical tag and the 417 files of the 1.1.2 source

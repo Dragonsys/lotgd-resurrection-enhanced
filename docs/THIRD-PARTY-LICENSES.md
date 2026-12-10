@@ -6,7 +6,7 @@ ships. The table follows the lock file; it was first written on 2026-10-24 and c
 
 ## Summary
 
-- **Runtime packages: none.** `composer.json` requires only PHP 8.4 or 8.5 and its bundled extensions (`ctype`,
+- **Runtime packages: none.** `composer.json` requires only PHP 8.4, 8.5 or 8.6 and its bundled extensions (`ctype`,
   `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql`, `session`). The game runs without any Composer package.
 - **Bundled fonts: 3 families** (added 2026-10-30, Phase 5 task 2): Cinzel, Alegreya and Alegreya Sans, SIL Open
   Font License 1.1, self-hosted in `assets/fonts/` for the new UI. See "Bundled fonts" below.
