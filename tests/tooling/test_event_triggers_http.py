@@ -57,7 +57,7 @@ DECLINE = {'crazyaudrey': 'run', 'fairy': 'dont', 'foilwench': 'dont', 'glowings
 SECURED = ['crazyaudrey', 'fairy', 'findgem', 'findgold', 'foilwench', 'glowingstream', 'goldmine']
 # Test-only modules, never shipped: an event in the four places no bundled module has one, with a choice of its own;
 # and a forest event that takes more than a second. Each event's chance is 0, so none starts but by its trigger.
-FIXTURE, SLOW = 'rztriggerfixture', 'rzslowfixture'
+FIXTURE, SLOW, QUIET = 'rztriggerfixture', 'rzslowfixture', 'rzquietfixture'
 FIXTURE_PLACES = ['village', 'gardens', 'graveyard', 'inn']
 FIXTURE_CODE = """<?php
 // A test-only module (tests/tooling/test_event_triggers_http.py, maintenance task 22c); never shipped.
@@ -89,6 +89,21 @@ function rzslowfixture_runevent($type, $link) {
     global $session;
     usleep(1200000);
     output('The slow fixture event took its time in %s.', $type);
+    $session['user']['specialinc'] = '';
+}
+"""
+# A test-only event that ends at once, with no links of its own, as chipmunks does: the place is drawn below it
+# (maintenance task 55, issue #55).
+QUIET_CODE = """<?php
+// A test-only module (tests/tooling/test_event_triggers_http.py, maintenance task 55); never shipped.
+function rzquietfixture_getmoduleinfo() {
+    return ['name' => 'Quiet event fixture', 'version' => '1.0', 'author' => 'Tests', 'category' => 'Tests', 'download' => ''];
+}
+function rzquietfixture_install() { return true; }
+function rzquietfixture_uninstall() { return true; }
+function rzquietfixture_runevent($type, $link) {
+    global $session;
+    output('The quiet fixture event passes in %s.', $type);
     $session['user']['specialinc'] = '';
 }
 """
@@ -218,6 +233,7 @@ class EventTriggersHttpTests(unittest.TestCase):
             os.symlink(entry, modules / entry.name)
         (modules / (FIXTURE + '.php')).write_text(FIXTURE_CODE)
         (modules / (SLOW + '.php')).write_text(SLOW_CODE)
+        (modules / (QUIET + '.php')).write_text(QUIET_CODE)
         os.chmod(modules, 0o755)
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -236,7 +252,7 @@ class EventTriggersHttpTests(unittest.TestCase):
             cls.flags = {line.split('=')[0]: int(line.split('=')[1]) for line in lines}
             cls.hash = cls.php_eval("echo password_hash(" + json.dumps(PASSWORD) + ", PASSWORD_BCRYPT, ['cost' => 4]);")
             cls.modules = {row['modulename']: row['active'] for row in cls.query('SELECT modulename,active FROM modules')}
-            for name in (FIXTURE, SLOW):
+            for name in (FIXTURE, SLOW, QUIET):
                 cls.query('DELETE FROM module_event_hooks WHERE modulename=?', [name])
                 cls.query('DELETE FROM modules WHERE modulename=?', [name])
             cls.query('UPDATE modules SET active=1')
@@ -258,7 +274,7 @@ class EventTriggersHttpTests(unittest.TestCase):
         try:
             if cls.db is not None and cls.db.poll() is None:
                 statements = []
-                for name in (FIXTURE, SLOW):
+                for name in (FIXTURE, SLOW, QUIET):
                     statements += [('DELETE FROM module_event_hooks WHERE modulename=?', [name]), ('DELETE FROM modules WHERE modulename=?', [name])]
                 for acctid in getattr(cls, 'accounts', {}).values():
                     statements += [('DELETE FROM debuglog WHERE actor=? OR target=?', [acctid, acctid]),
@@ -661,6 +677,43 @@ class EventTriggersHttpTests(unittest.TestCase):
         self.assertNotIn(SPECIAL, text(page))
         self.assertIn('The Forest, home to evil creatures', text(page))
         self.assertEqual(before, self.query('SELECT gold, gems, specialinc FROM accounts WHERE acctid=?', [self.accounts[PLAYER]])[0])
+
+    def test_an_event_that_ends_at_once_leaves_the_place_usable(self):
+        """Maintenance task 55 (issue #55): an event that ends at once, with no links of its own (QUIET, test-only, as
+        chipmunks), leaves the place drawn below it. Its links and the return page were built from the trigger's address
+        (?eventhandler=), so the commentary's Refresh repeated the trigger as a GET and was refused (403, "That action has
+        expired"), and the return page led a sign-in back to that refusal. Now none of the page's links carries the
+        trigger, the return page is the place, Refresh shows the place again, and badnav.php shows the kept page."""
+        self.install_fixture(QUIET, ['village', 'gardens'])
+        browser, path, village = self.sign_in(DEVELOPER)
+        self.assertEqual('village.php', path.split('?')[0], text(village)[:300])
+        village_kept = self.stored(DEVELOPER)
+        for place in ('village', 'gardens'):
+            script = PLACES[place]
+            with self.subTest(place=place):
+                self.reset(DEVELOPER, village_kept)
+                body = village if place == 'village' else self.go(browser, village, script)[1]
+                kept = self.stored(DEVELOPER)
+                triggers = dict(self.place_triggers(body, place))
+                self.assertIn(QUIET, triggers)
+                self.reset(DEVELOPER, kept)
+                page = self.press_control(browser, triggers[QUIET])
+                self.assertStarted(page, f'{place}: {QUIET}')
+                body = page[2]
+                self.assertIn(f'The quiet fixture event passes in {place}.', text(body))
+                links = offered(body)
+                self.assertNotIn('eventhandler=', ' '.join(links), place)
+                self.assertEqual(script, self.stored(DEVELOPER)[1])
+                refresh = [href for href in links if bare(href).split('?')[0] == script and 'refresh=1' in href]
+                self.assertTrue(refresh, f'no Refresh link: ' + ' '.join(links))
+                path, status, again, errors = self.press(browser, refresh[0])
+                self.assertEqual((script, 200, []), (path.split('?')[0], status, errors), text(again)[:300])
+                self.assertNotIn('That action has expired', text(again))
+                self.assertNotRegex(again, PHP_ERROR)
+                path, status, kept_page, errors = self.press(browser, 'badnav.php')
+                self.assertEqual((200, []), (status, errors), text(kept_page)[:300])
+                self.assertNotIn('That action has expired', text(kept_page))
+                self.assertNotIn('eventhandler=', ' '.join(offered(kept_page)))
 
     def test_a_slow_event_writes_its_line_and_the_page_answers(self):
         """TESTS 3: a staff member with Debug output and the Developer flag starts an event that takes more than a second

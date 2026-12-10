@@ -147,6 +147,8 @@ Kept as written. Dates are when the work was done.
   Dragonsys/lotgd-modules as data, copied in at each release (issue #51, 2026-12-09).
 - [MAINT54-20261210.md](MAINT54-20261210.md): maintenance task 54, a player with no kept page gets the corrupted-navs
   page from `badnav.php`, not a fatal error (issue #54, 2026-12-10).
+- [MAINT55-20261210.md](MAINT55-20261210.md): maintenance task 55, an event started by a staff trigger no longer
+  leaves the place's Refresh and return page refused (issue #55, 2026-12-10).
 
 ### Kept from the original project
 
