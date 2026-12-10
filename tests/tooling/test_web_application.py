@@ -10917,6 +10917,14 @@ function MODULE_run() {
                 reset(); request=self._security_client(); stored('allowednavs','')
                 status,body=request('village.php'); self.assertEqual(302,status,body[:2000])
                 status,body=request('badnav.php'); self.assertEqual(200,status,body[:2000]); self.assertIn('Your Navs Are Corrupted',body)
+            with self.subTest('a player with no kept page gets the corrupted-navs page, not a fatal error (task 54)'):
+                reset(); request=self._security_client(); q('DELETE FROM accounts_output WHERE acctid=?',[player])
+                status,body=request('badnav.php'); self.assertEqual(200,status,body[:2000]); self.assertIn('Your Navs Are Corrupted',body)
+                way=[html.unescape(link) for link in re.findall(r'<a href="([^"#]+)"[^>]*class="rz-navitem nav"',body)]
+                self.assertEqual(['village.php'],[re.sub(r'[?&]c=[0-9a-z-]+$','',link) for link in way],body[-3000:])
+                # Its way back works, as a player follows it, and the page shown is kept again.
+                status,body=request(way[0]); self.assertEqual(200,status,body[:2000])
+                self.assertEqual(1,len(q('SELECT acctid FROM accounts_output WHERE acctid=?',[player])))
             with self.subTest('1.1.2 saved a wrapped non-array value back as entry 0; it is dropped'):
                 reset(); request=self._security_client(); stored('allowednavs','a:2:{i:0;s:0:"";s:11:"village.php";b:1;}')
                 status,body=request('village.php'); self.assertEqual(200,status,body[:2000])

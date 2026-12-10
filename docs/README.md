@@ -145,6 +145,8 @@ Kept as written. Dates are when the work was done.
   token, checked by an audit and kept so by `tests/tooling/test_spend_guards.py` (issue #31, 2026-12-09).
 - [MAINT53-20261209.md](MAINT53-20261209.md): maintenance task 53, the compatible module list comes from
   Dragonsys/lotgd-modules as data, copied in at each release (issue #51, 2026-12-09).
+- [MAINT54-20261210.md](MAINT54-20261210.md): maintenance task 54, a player with no kept page gets the corrupted-navs
+  page from `badnav.php`, not a fatal error (issue #54, 2026-12-10).
 
 ### Kept from the original project
 
