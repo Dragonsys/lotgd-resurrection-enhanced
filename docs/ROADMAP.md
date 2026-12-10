@@ -50,10 +50,13 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   installs a module from the compatible module list (`lib/compatible_modules.php`: the 211 tested converted modules of
   Dragonsys/lotgd-modules at `4dc7453`, each with its tested version and the SHA-256 of every PHP file), but only when
   its files are exactly a listed version's, checked before it is loaded (`lib/module_compatibility.php`). The list is
-  made by `scripts/build-compatible-modules.py`.
+  made by `scripts/build-compatible-modules.py` (until maintenance task 53, below).
 - [x] Maintenance task 26b: the compatible module list regenerated for Dragonsys/lotgd-modules `43d8398` (2026-12-07,
   `docs/MAINT26B-20261207.md`): each of the 211 modules adds its new version (a GitHub zip download link and a version
   bump), and its version tested at `4dc7453` stays listed.
+- [x] Maintenance task 53: the compatible module list moves to Dragonsys/lotgd-modules (2026-12-09,
+  `docs/MAINT53-20261209.md`): it is that repository's `compatible-modules.json`, copied to
+  `lib/compatible-modules.json` at each release by `scripts/update-compatible-modules.py` and read as data.
 - [x] Maintenance task 27: blue palette (2026-12-07, `docs/MAINT27-20261207.md`). The surface, border and text tokens
   are midnight blue in place of the browns, with the gold accent kept; the portraits' arch and brown halos and four
   icons are recolored to match. The scenes and the browser tab icon are unchanged.

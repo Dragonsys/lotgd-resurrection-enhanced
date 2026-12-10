@@ -1,17 +1,119 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/installer/bundled_modules.php';
-// Relative, so a test server's copy of the tree can name its own list beside the real code.
-require_once 'lib/compatible_modules.php';
+/** The compatible list, relative so a test server's copy of the tree can name its own list beside the real code. */
+const RESURRECTION_COMPATIBLE_LIST = 'lib/compatible-modules.json';
+
+/**
+ * Maintenance task 53 (docs/MAINT53-20261209.md): the compatible list is Dragonsys/lotgd-modules's own
+ * compatible-modules.json, copied into lib/ at each release by scripts/update-compatible-modules.py (with the commit
+ * it came from in lib/compatible-modules.lock). It is data, never code: read here, checked strictly, and kept for the
+ * request. A list that is missing or breaks any rule is refused whole, so no module outside the bundled ones installs;
+ * an entry whose min_game is newer than this game is left out.
+ * @return array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>>
+ */
+function resurrection_compatible_modules(): array {
+    static $list = null;
+    if ($list === null) {
+        $text = is_file(RESURRECTION_COMPATIBLE_LIST) ? file_get_contents(RESURRECTION_COMPATIBLE_LIST) : false;
+        $list = $text === false ? null : resurrection_compatible_list_parse($text, \Resurrection\Version::CURRENT);
+        if ($list === null) {
+            error_log('Resurrection: ' . RESURRECTION_COMPATIBLE_LIST . ' is missing or malformed; only the bundled modules can be installed.');
+            $list = [];
+        }
+    }
+    return $list;
+}
+
+/**
+ * A compatible list's text as the game uses it, or null when it breaks a rule of format 1:
+ * {"format": 1, "modules": {"<module>": [{"version", "commit", "min_game", "files": {"<path>": "<sha-256>"}}, ...]}}.
+ * A module name is a letter then letters, digits or underscores, and not a bundled module; each module has at least one
+ * entry and no version twice; an entry has exactly those four keys: a version of 1 to 32 printable characters, a
+ * 40-hex commit, a SemVer min_game, and the files, which include modules/<module>.php and are each modules/<module>.php,
+ * modules/lib/<file>.php or modules/<module>/<path>.php, with a 64-hex lowercase SHA-256, and listed for one module
+ * only. Entries whose min_game is newer than $game (SemVer precedence) are left out, and so is a module left with none.
+ * @return array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>>|null
+ */
+function resurrection_compatible_list_parse(string $text, string $game): ?array {
+    try {
+        $data = json_decode($text, true, 8, JSON_THROW_ON_ERROR);
+    } catch (JsonException) {
+        return null;
+    }
+    if (!is_array($data) || array_keys($data) !== ['format', 'modules'] || $data['format'] !== 1 || !is_array($data['modules'])
+        || ($data['modules'] !== [] && array_is_list($data['modules']))) {
+        return null;
+    }
+    $semver = '/\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?\z/';
+    $bundled = resurrection_bundled_modules();
+    $owners = [];
+    $list = [];
+    foreach ($data['modules'] as $module => $entries) {
+        $module = (string)$module;
+        if (!preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $module) || in_array($module, $bundled, true)
+            || !is_array($entries) || $entries === [] || !array_is_list($entries)) {
+            return null;
+        }
+        $versions = [];
+        foreach ($entries as $entry) {
+            if (!is_array($entry) || array_keys($entry) !== ['version', 'commit', 'min_game', 'files']) return null;
+            [$version, $commit, $minGame, $files] = array_values($entry);
+            if (!is_string($version) || !preg_match('/\A[\x21-\x7e]{1,32}\z/', $version) || isset($versions[$version])
+                || !is_string($commit) || !preg_match('/\A[0-9a-f]{40}\z/', $commit)
+                || !is_string($minGame) || !preg_match($semver, $minGame)
+                || !is_array($files) || !isset($files["modules/$module.php"]) || array_is_list($files)) {
+                return null;
+            }
+            $versions[$version] = true;
+            $quoted = preg_quote($module, '#');
+            foreach ($files as $path => $hash) {
+                $path = (string)$path;
+                if (!preg_match('#\Amodules/(' . $quoted . '\.php|lib/[A-Za-z0-9_.-]+\.php|' . $quoted . '/[A-Za-z0-9_./-]+\.php)\z#', $path)
+                    || str_contains($path, '..') || !is_string($hash) || !preg_match('/\A[0-9a-f]{64}\z/', $hash)
+                    || ($owners[$path] ??= $module) !== $module) {
+                    return null;
+                }
+            }
+            if (resurrection_semver_compare($minGame, $game) <= 0) {
+                $list[$module][] = ['version' => $version, 'commit' => $commit, 'min_game' => $minGame, 'files' => $files];
+            }
+        }
+    }
+    return $list;
+}
+
+/**
+ * SemVer 2.0.0 precedence of two versions (MAJOR.MINOR.PATCH with an optional pre-release; build metadata is not
+ * used here): -1, 0 or 1. A pre-release is lower than its release, so 1.6.0-dev is below 1.6.0.
+ */
+function resurrection_semver_compare(string $a, string $b): int {
+    $split = static function (string $version): array {
+        [$core, $pre] = array_pad(explode('-', $version, 2), 2, null);
+        return [array_map('intval', explode('.', $core)), $pre === null ? null : explode('.', $pre)];
+    };
+    [$coreA, $preA] = $split($a);
+    [$coreB, $preB] = $split($b);
+    if ($coreA !== $coreB) return $coreA <=> $coreB;
+    if ($preA === null || $preB === null) return ($preA === null) <=> ($preB === null);
+    foreach ($preA as $i => $part) {
+        if (!isset($preB[$i])) return 1;
+        $numA = ctype_digit($part);
+        $numB = ctype_digit($preB[$i]);
+        $order = $numA && $numB ? (int)$part <=> (int)$preB[$i] : ($numA !== $numB ? ($numA ? -1 : 1) : strcmp($part, $preB[$i]) <=> 0);
+        if ($order !== 0) return $order;
+    }
+    return count($preA) <=> count($preB);
+}
 
 /**
  * Maintenance task 26 (docs/MAINT26-20261207.md): a module that is not bundled may be installed when it is on the
- * compatible list (lib/compatible_modules.php, made by scripts/build-compatible-modules.py from the tested converted
- * modules of Dragonsys/lotgd-modules) and its files are exactly a listed version's. This reads the files and never loads
+ * compatible list (resurrection_compatible_modules(): Dragonsys/lotgd-modules's list of its tested converted modules,
+ * copied in at each release since maintenance task 53) and its files are exactly a listed version's. This reads the files and never loads
  * them: the version whose every listed file is in the game folder with its listed SHA-256 (CRLF read as LF), or null
  * when the module is bundled, unlisted, or no listed version matches. A list may be given (tests); the shipped one is
  * used otherwise, and its answers are kept for the request.
- * @param array<string, list<array{version: string, commit: string, files: array<string, string>}>>|null $list
+ * @param array<string, list<array{version: string, commit: string, min_game?: string, files: array<string, string>}>>|null $list
  */
 function resurrection_module_compatible(string $module, ?array $list = null): ?string {
     static $known = [];

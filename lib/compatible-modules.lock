@@ -1,0 +1,5 @@
+# The compatible module list in lib/compatible-modules.json, copied by scripts/update-compatible-modules.py.
+# Do not edit by hand: run the script again with a newer lotgd-modules commit instead.
+repository Dragonsys/lotgd-modules
+commit cac09ca87b6e62db3a8698c012994202427d3040
+sha256 39e87f43bbdc316ffad490727feb5d19155727833f5197aabb85ec07ee7f1099
