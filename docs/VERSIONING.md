@@ -29,7 +29,10 @@ Gameplay, balance, text and the interface change only when a task decides it, on
 The version changes only in a version commit: a release's, on the owner's decision, or the first change on `dev` after
 a release, which sets the next `-dev` version. A release or test build gets a tag `vX.Y.Z` or `vX.Y.Z-rc.N` on `main`,
 made by hand after `dev` is merged into `main`: the tag, then the GitHub release with the package from
-`scripts/build-release-package.py` and its `.sha256` (maintenance task 32 made `1.5.0` this way). Releases are made on
+`scripts/build-release-package.py` and its `.sha256` (maintenance task 32 made `1.5.0` this way). Before the release
+is cut, its change on `dev` takes the latest compatible module list from Dragonsys/lotgd-modules with
+`scripts/update-compatible-modules.py <commit>` (maintenance task 53), so the release ships the modules tested by then;
+between releases the list on `dev` does not follow lotgd-modules. Releases are made on
 GitHub only. The checks in `.github/workflows` run on GitHub (maintenance task 46); the release cut workflow is
 Resurrection's until it is adapted to this version's release names.
 

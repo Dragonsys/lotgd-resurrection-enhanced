@@ -43,7 +43,6 @@ parameters:
         - lib/mount_companion_editor.php
         - lib/module_manager.php
         - lib/module_compatibility.php
-        - lib/compatible_modules.php
         - lib/charcleanup.php
         - lib/char_expiration.php
         - lib/maintenance.php
