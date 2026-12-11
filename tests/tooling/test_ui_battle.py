@@ -134,6 +134,15 @@ class BattleScreenStyleTests(unittest.TestCase):
         self.assertIn('rawoutput(resurrection_fights_left_warning());', (ROOT / 'village.php').read_text())
         self.assertIn('rawoutput(resurrection_fights_left_warning());', (ROOT / 'lib/forest.php').read_text())
 
+    def test_favor_meter(self):
+        # Maintenance task 65 (#26): the graveyard's favor meter, a bar in the accent color and a list of the costs.
+        bar = self.rule('.rz-favor-bar::-webkit-progress-value')
+        self.assertIn('background: var(--accent);', bar)
+        self.assertIn('list-style: none;', self.rule('.rz-favor-costs'))
+        self.assertIn('color: var(--health);', self.rule('.rz-favor-ready .rz-favor-status'))
+        for page in ('case_default.php', 'case_enter.php', 'case_question.php'):
+            self.assertIn('rawoutput(resurrection_favor_meter());', (ROOT / 'lib/graveyard' / page).read_text(), page)
+
 
 class BattleActionTests(unittest.TestCase):
 

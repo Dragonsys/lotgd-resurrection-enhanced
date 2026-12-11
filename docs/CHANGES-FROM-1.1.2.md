@@ -1151,6 +1151,16 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 65: the graveyard shows a favor meter (this modified version)
+
+- **Old behavior:** a dead player saw the favor in the character panel and, on Ramius's answer, only the favors already
+  within reach; what restoring the soul, haunting or the resurrection needed, and how far off it was, had to be guessed.
+- **New behavior:** the graveyard, the Mausoleum and Ramius's answer show the favor, a bar toward the resurrection's 100,
+  and each favor action (restore the soul, haunt a foe, resurrection) with its cost and "Enough favor", "N more needed"
+  or "Not needed". The actions and their costs are unchanged.
+- **Why:** issue #26 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT65-20261211.md`).
+
 ### Maintenance task 64: the village and the forest warn before forest fights left are lost (this modified version)
 
 - **Old behavior:** the forest fights a player had not used were lost when the new day set them afresh, with no word

@@ -1039,6 +1039,19 @@ a.hotmotd { color: var(--accent); }
 .rz-poll-bar::-webkit-progress-bar { background: var(--raised); border-radius: var(--radius-bar); }
 .rz-poll-bar::-webkit-progress-value { background: var(--accent); border-radius: var(--radius-bar); }
 .rz-poll-bar::-moz-progress-bar { background: var(--accent); border-radius: var(--radius-bar); }
+/* The graveyard's favor meter (maintenance task 65): the favor, a bar toward the resurrection, each action's cost. */
+.rz-favor { max-width: 480px; margin: 16px 0; font-family: var(--font-ui); }
+.rz-favor-total { margin: 0 0 6px; }
+.rz-favor-bar { display: block; width: 100%; height: 6px; border: 0; border-radius: var(--radius-bar); background: var(--raised); appearance: none; -webkit-appearance: none; }
+.rz-favor-bar::-webkit-progress-bar { background: var(--raised); border-radius: var(--radius-bar); }
+.rz-favor-bar::-webkit-progress-value { background: var(--accent); border-radius: var(--radius-bar); }
+.rz-favor-bar::-moz-progress-bar { background: var(--accent); border-radius: var(--radius-bar); }
+.rz-favor-costs { margin: 8px 0 0; padding: 0; list-style: none; }
+.rz-favor-costs > li { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 4px 0; border-top: 1px solid var(--border); }
+.rz-favor-action { flex: 1 1 auto; }
+.rz-favor-cost { color: var(--muted); }
+.rz-favor-status { flex: 0 0 auto; min-width: 8em; text-align: right; color: var(--muted); }
+.rz-favor-ready .rz-favor-status { color: var(--health); font-weight: var(--weight-ui-medium); }
 
 /* Popups: one column. */
 .rz-popup .rz-frame { padding-top: 16px; padding-bottom: 16px; }

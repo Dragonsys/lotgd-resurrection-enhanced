@@ -12833,6 +12833,47 @@ function MODULE_run() {
             page=self._one_way_out(f,status,body,400,'Bios','Invalid bio request.','bios.php','Bios')
             self.assertEqual(['Bios','Bios'],[html.unescape(re.search(r'<title>([^<]*)',shown).group(1)) for shown in (body,page)])
 
+    def test_graveyard_favor_meter_http(self):
+        """Maintenance task 65 (#26): while dead, the graveyard, the Mausoleum and Ramius's answer show the favor with
+        each favor action's cost and whether the favor covers it."""
+        def meter(body):
+            found=re.search(r"<div class='rz-favor'>(.*?)</ul></div>",body,re.S); self.assertIsNotNone(found,body[-3000:]); return found.group(1)
+        def item(name,cost,status,kind):
+            return (f"<li class='rz-favor-{kind}'><span class='rz-favor-action'>{name}</span> <span class='rz-favor-cost'>{cost}</span> "
+                    f"<span class='rz-favor-status'>{status}</span></li>")
+        with self._yard_fixture('FavorMeter') as f:
+            try:
+                # Level 10: a soul of 100 (10 * 5 + 50) is full; at 50 restoring costs round(10 * 50 / 100) = 5 favor.
+                self.query("UPDATE accounts SET alive=0,hitpoints=0,deathpower=30,gravefights=10,soulpoints=50 WHERE acctid=?",[f['player']])
+                before=f['account']('alive','deathpower','gravefights','soulpoints')
+                _,shades,_=f['sign_in']()
+                _,yard,_=f['follow'](shades,'graveyard.php')
+                _,mausoleum,_=f['follow'](yard,'graveyard.php?op=enter')
+                _,question,_=f['follow'](mausoleum,'graveyard.php?op=question')
+                for page in (yard,mausoleum,question):
+                    shown=meter(page)
+                    self.assertIn("<p class='rz-favor-total'>Favor with Ramius: <strong>30</strong></p>",shown)
+                    self.assertIn("<progress class='rz-favor-bar' max='100' value='30' aria-hidden='true'></progress>",shown)
+                    self.assertIn(item('Restore your soul','5 favor','Enough favor','ready'),shown)
+                    self.assertIn(item('Haunt a foe','25 favor','Enough favor','ready'),shown)
+                    self.assertIn(item('Resurrection','100 favor','70 more needed','short'),shown)
+                self.assertEqual(before,f['account']('alive','deathpower','gravefights','soulpoints'))
+                # Little favor and a full soul; more than 100 favor fills the bar.
+                def mausoleum_from(body):
+                    # Ramius's answer has no Mausoleum link: back by the Shades and the graveyard, as a player goes.
+                    _,shades,_=f['follow'](body,'shades.php'); _,yard,_=f['follow'](shades,'graveyard.php')
+                    return f['follow'](yard,'graveyard.php?op=enter')[1]
+                self.query('UPDATE accounts SET deathpower=3,soulpoints=100 WHERE acctid=?',[f['player']])
+                page=mausoleum_from(question);shown=meter(page)
+                self.assertIn(item('Restore your soul','','Not needed','unneeded'),shown)
+                self.assertIn(item('Haunt a foe','25 favor','22 more needed','short'),shown)
+                self.query('UPDATE accounts SET deathpower=150,soulpoints=0 WHERE acctid=?',[f['player']])
+                shown=meter(mausoleum_from(page))
+                self.assertIn("value='100'",shown);self.assertIn(item('Restore your soul','10 favor','Enough favor','ready'),shown)
+                self.assertIn(item('Resurrection','100 favor','Enough favor','ready'),shown)
+            finally:
+                self.query('UPDATE accounts SET alive=1,hitpoints=100,deathpower=0,soulpoints=0 WHERE acctid=?',[f['player']])
+
     def test_the_graveyard_haunting_and_ramius_refuse_with_the_way_back_for_the_dead_http(self):
         """Phase 6 task 27, no dead ends: the graveyard's torment, the Mausoleum's haunting and Ramius's resurrection
         answered a refusal as a bare status and text with no link. Each now answers in the game's frame with the way

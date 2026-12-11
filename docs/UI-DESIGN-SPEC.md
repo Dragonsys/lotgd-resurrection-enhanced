@@ -559,6 +559,11 @@ query, so the template writes the two breakpoints as literals equal to these tok
   has forest fights left, the village and the forest show a note above their description (`rz-fights-warning`,
   `role="status"`): "You still have N forest fights left. The new day begins in 0h 42m, and fights left then are lost."
   A 1px `--accent` frame, `--radius-control` corners, `--font-ui`, 8px 12px padding. Otherwise nothing is shown.
+- **Favor meter** (maintenance task 65, issue #26). While dead, the graveyard, the Mausoleum and Ramius's answer show
+  the favor with the overlord of death ("Favor with Ramius: 30"), a 6px bar toward the resurrection's 100 in `--accent`
+  on `--raised` (as the poll bars), and a list of the favor actions, each on a row with a `--border` rule above it: the
+  action, its cost in `--muted`, and on the right "Enough favor" in `--health` (weight 500), "N more needed" or "Not
+  needed" (restoring a full soul) in `--muted` (`rz-favor`, `rz-favor-bar`, `rz-favor-costs`).
 
 ### One template (Phase 5 task 15)
 

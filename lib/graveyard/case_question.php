@@ -17,6 +17,9 @@ if ($session['user']['deathpower']>=100) {
 	output("`\$%s`) speaks, \"`7I am not yet impressed with your efforts.  Continue my work, and we may speak further.`)\"",$deathoverlord);
 }
 output("`n`nYou have `6%s`) favor with `\$%s`).", $session['user']['deathpower'],$deathoverlord);
+// Maintenance task 65 (#26): the favor meter.
+require_once __DIR__ . '/../favor_meter.php';
+rawoutput(resurrection_favor_meter());
 addnav(array("Restore Your Soul (%s favor)",$favortoheal),"graveyard.php?op=restore");
 addnav("Places");
 addnav("S?Land of the Shades","shades.php");
