@@ -1151,6 +1151,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 63: the shops say how much gold an upgrade is short (this modified version)
+
+- **Old behavior:** since maintenance task 60 an upgrade the carried gold, the trade-in or the bank's gold could buy was
+  marked; one that all of it together could not buy had no mark, and the player worked out the difference.
+- **New behavior:** such an upgrade is marked "Upgrade: N gold short", N being its price less the carried gold, the
+  trade-in and the bank's gold (a debt counts as none). It is quieter than the other marks; buying is unchanged.
+- **Why:** issue #25 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT63-20261211.md`).
+
 ### Maintenance task 61: the daily maintenance goes on past a module's out-of-date record (this modified version)
 
 - **Old behavior:** the clean-up of old module settings and preferences (`module_delete_oldvalues()`) loaded every

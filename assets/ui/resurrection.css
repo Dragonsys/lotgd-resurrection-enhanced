@@ -978,10 +978,12 @@ a.hotmotd { color: var(--accent); }
 .rz-content tr:has(.rz-shop-link:hover) { background: var(--ground); }
 /*
   Upgrade marks (maintenance task 60, issue #24): after the name of an item better than the player's own, a small badge,
-  filled --accent when the carried gold buys it now, outlined in --input-border when it needs gold from the bank.
+  filled --accent when the carried gold buys it now, outlined in --input-border when it needs gold from the bank, and
+  (maintenance task 63, issue #25) quieter, a dashed outline with --muted text, when all the player's gold is still short.
 */
 .rz-content .rz-shop-mark { margin-left: 8px; vertical-align: middle; white-space: nowrap; }
 .rz-content .rz-shop-mark-bank { background: transparent; border: 1px solid var(--input-border); color: var(--text); line-height: 20px; }
+.rz-content .rz-shop-mark-short { background: transparent; border: 1px dashed var(--input-border); color: var(--muted); font-weight: var(--weight-ui-medium); line-height: 20px; }
 /*
   Tap targets (Phase 6 task 8, S5): the shop item button's own box is at least 44px each way, not only its row (the rule
   above keeps the button's fill and padding off); a small link marked rz-tap (the write-mail icon in list.php and bio.php),

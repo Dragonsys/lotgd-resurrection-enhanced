@@ -161,6 +161,8 @@ Kept as written. Dates are when the work was done.
   reach (issue #24, 2026-12-10).
 - [MAINT61-20261210.md](MAINT61-20261210.md): maintenance task 61, the daily maintenance goes on past a module's
   out-of-date record (issue #65, 2026-12-10).
+- [MAINT63-20261211.md](MAINT63-20261211.md): maintenance task 63, the shops say how much gold an upgrade is short
+  (issue #25, 2026-12-11).
 
 ### Kept from the original project
 

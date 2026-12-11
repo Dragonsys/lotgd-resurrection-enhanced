@@ -119,6 +119,10 @@ class BattleScreenStyleTests(unittest.TestCase):
         bank = self.rule('.rz-content .rz-shop-mark-bank')
         for value in ('background: transparent;', 'border: 1px solid var(--input-border);', 'color: var(--text);'):
             self.assertIn(value, bank, value)
+        # Maintenance task 63: gold still short is quieter, a dashed outline with muted text.
+        short = self.rule('.rz-content .rz-shop-mark-short')
+        for value in ('background: transparent;', 'border: 1px dashed var(--input-border);', 'color: var(--muted);'):
+            self.assertIn(value, short, value)
         for page in ('weapons.php', 'armor.php'):
             self.assertIn('rawoutput(resurrection_equipment_mark($shop, $row, (int)$tradeinvalue, $link));', (ROOT / page).read_text(), page)
 

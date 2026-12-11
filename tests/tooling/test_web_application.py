@@ -6842,15 +6842,19 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
                 status,body=request(page);self.assertEqual(200,status,body[:1500]);self.assertNotIn('<b>Blade',body)
                 actions=[html.unescape(a) for a in re.findall(r'<form\b[^>]*action=[\'"]([^\'"]+)',body)]
                 self.assertIn(buy('tier'),actions);self.assertNotIn(buy('costly'),actions);self.assertNotIn(buy('higher'),actions);self.assertNotIn(buy('lower'),actions)
-                # Task 60 (#24): an upgrade the carried gold buys is marked; one that needs the bank says how much; a debt,
-                # an item out of reach, or one no better than the player's own has no mark.
+                # Task 60 (#24): an upgrade the carried gold buys is marked; one that needs the bank says how much; an item
+                # no better than the player's own has no mark. Task 63 (#25): one all the player's gold cannot buy says how
+                # much is short (a debt counts as no bank gold).
                 row=lambda body,text:next((r for r in body.split('<tr')[1:] if text in r),'')
                 tier_row=lambda body:row(body,f"&amp;id={items['tier']}'")
+                short=lambda n:f"<span class='rz-badge rz-shop-mark rz-shop-mark-short'>Upgrade: {n} gold short</span>"
                 status,body=request(page)
-                self.assertIn("<span class='rz-badge rz-shop-mark'>Upgrade</span>",tier_row(body));self.assertNotIn('rz-shop-mark',row(body,'Tier Costly'))
+                self.assertIn("<span class='rz-badge rz-shop-mark'>Upgrade</span>",tier_row(body));self.assertIn(short(1),row(body,'Tier Costly'))
                 q('UPDATE accounts SET goldinbank=1 WHERE acctid=?',[player]);status,body=request(page)
                 self.assertIn("<span class='rz-badge rz-shop-mark rz-shop-mark-bank'>Upgrade: 1 gold from the bank</span>",row(body,'Tier Costly'))
-                q('UPDATE accounts SET goldinbank=-500 WHERE acctid=?',[player]);self.assertNotIn('rz-shop-mark',row(request(page)[1],'Tier Costly'))
+                q('UPDATE accounts SET gold=50,goldinbank=20 WHERE acctid=?',[player]);status,body=request(page)
+                self.assertIn(short(31),row(body,'Tier Costly'));self.assertIn(short(30),row(body,'&lt;b&gt;Blade'))
+                q('UPDATE accounts SET gold=100,goldinbank=-500 WHERE acctid=?',[player]);self.assertIn(short(1),row(request(page)[1],'Tier Costly'))
                 q(f'UPDATE accounts SET goldinbank=100,{itemstat}=8 WHERE acctid=?',[player]);status,body=request(page)
                 self.assertIn(f"&amp;id={items['tier']}'",body);self.assertNotIn('rz-shop-mark',tier_row(body));self.assertNotIn('rz-shop-mark',row(body,'Tier Costly'))
                 q(f'UPDATE accounts SET goldinbank=0,{itemstat}=3 WHERE acctid=?',[player]);self.assertEqual(before,state(),page)
