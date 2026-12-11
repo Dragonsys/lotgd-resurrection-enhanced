@@ -9,6 +9,9 @@ if (!$skipgraveyardtext) {
 	output("The plaque above the door reads `\$%s`), Overlord of Death`).",$deathoverlord);
 	modulehook("graveyard-desc");
 }
+// Maintenance task 65 (#26): the favor meter.
+require_once __DIR__ . '/../favor_meter.php';
+rawoutput(resurrection_favor_meter());
 modulehook("graveyard");
 	if ($session['user']['gravefights']) {
 	if (isset($graveyardCombatContext)) resurrection_graveyard_form('search','Look for Something to Torment',$graveyardCombatContext);

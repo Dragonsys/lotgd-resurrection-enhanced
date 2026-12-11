@@ -165,6 +165,8 @@ Kept as written. Dates are when the work was done.
   (issue #25, 2026-12-11).
 - [MAINT64-20261211.md](MAINT64-20261211.md): maintenance task 64, the village and the forest warn before forest fights
   left are lost (issue #27, 2026-12-11).
+- [MAINT65-20261211.md](MAINT65-20261211.md): maintenance task 65, the graveyard shows a favor meter (issue #26,
+  2026-12-11).
 
 ### Kept from the original project
 
