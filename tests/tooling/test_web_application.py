@@ -6815,6 +6815,44 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             self.assertEqual(('0','30','100','0'),state());self.assertEqual('100',state(recipient)[1]);self.assertEqual(2,mails())
             body=q('SELECT body FROM mail WHERE msgto=? ORDER BY messageid DESC LIMIT 1',[recipient])[0]['body'];self.assertIn("Bank O'Reilly 雪",body)
 
+    def test_fights_left_warning_http(self):
+        # Maintenance task 64 (#27): in the last hour before the new day the village and the forest warn while forest
+        # fights are left; with none left, or with the new day further off, they say nothing.
+        q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
+        original=q('SELECT * FROM accounts WHERE acctid=?',[player])[0]
+        clock_settings="SELECT setting,value FROM settings WHERE setting IN ('game_epoch','gameoffsetseconds','daysperday') ORDER BY setting"
+        pinned=q(clock_settings)
+        try:
+            client=self._security_client()
+            def request(url):
+                q('UPDATE accounts SET lastnewday=?,alive=1,hitpoints=GREATEST(hitpoints,1),badguy=?,specialinc=?,restorepage=? WHERE acctid=?',
+                  [self._current_game_day(),'','','',player])
+                self._security_allow(player,url);status,body=client(url);self.assertEqual(200,status,body[:1500]);return body
+            def day_ends_in(seconds):
+                # Four game days a day: one lasts 21600 real seconds, so its end is that long after the epoch's boundary.
+                epoch=time.strftime('%Y-%m-%d %H:%M:%S +0000',time.gmtime(int(time.time())-30*86400-(21600-seconds)))
+                for k,v in [('game_epoch',epoch),('gameoffsetseconds','0'),('daysperday','4')]: q('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[k,v])
+            q("UPDATE accounts SET turns=5,race='Human',specialty='DA',level=5 WHERE acctid=?",[player])
+            warning=re.compile(r"<p class='rz-fights-warning' role='status'>You still have 5 forest fights left\. The new day begins in 0h (\d+)m, and fights left then are lost\.</p>")
+            day_ends_in(1800)
+            for page in ('village.php','forest.php'):
+                found=warning.search(request(page));self.assertIsNotNone(found,page);self.assertIn(int(found.group(1)),range(27,31),page)
+            q('UPDATE accounts SET turns=1 WHERE acctid=?',[player])
+            self.assertIn('You still have 1 forest fight left.',request('village.php'))
+            q('UPDATE accounts SET turns=0 WHERE acctid=?',[player])
+            for page in ('village.php','forest.php'): self.assertNotIn('rz-fights-warning',request(page),page)
+            q('UPDATE accounts SET turns=5 WHERE acctid=?',[player]);day_ends_in(3900)
+            for page in ('village.php','forest.php'): self.assertNotIn('rz-fights-warning',request(page),page)
+        finally:
+            kept={row['setting'] for row in pinned}
+            for key in ('game_epoch','gameoffsetseconds','daysperday'):
+                if key not in kept: q('DELETE FROM settings WHERE setting=?',[key])
+            for row in pinned: q('UPDATE settings SET value=? WHERE setting=?',[row['value'],row['setting']])
+            q('UPDATE accounts SET turns=?,race=?,specialty=?,level=?,lastnewday=?,alive=?,hitpoints=?,badguy=?,specialinc=?,restorepage=? WHERE acctid=?',
+              [original['turns'],original['race'],original['specialty'],original['level'],original['lastnewday'],original['alive'],
+               original['hitpoints'],original['badguy'],original['specialinc'],original['restorepage'],player])
+        self.assertEqual(pinned,q(clock_settings))
+
     def test_weapon_and_armor_purchase_authority_http(self):
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
         original=q('SELECT * FROM accounts WHERE acctid=?',[player])[0]

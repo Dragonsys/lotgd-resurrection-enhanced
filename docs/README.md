@@ -163,6 +163,8 @@ Kept as written. Dates are when the work was done.
   out-of-date record (issue #65, 2026-12-10).
 - [MAINT63-20261211.md](MAINT63-20261211.md): maintenance task 63, the shops say how much gold an upgrade is short
   (issue #25, 2026-12-11).
+- [MAINT64-20261211.md](MAINT64-20261211.md): maintenance task 64, the village and the forest warn before forest fights
+  left are lost (issue #27, 2026-12-11).
 
 ### Kept from the original project
 

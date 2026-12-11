@@ -1018,6 +1018,33 @@ function resurrection_newday_text($details=false){
 	return sprintf(translate_inline("Next new day in %sh %sm", 'common'), intdiv($seconds, 3600), intdiv($seconds % 3600, 60));
 }
 
+/** How long before the new day the village and the forest warn about forest fights left (maintenance task 64). */
+const RESURRECTION_FIGHTS_WARNING_SECONDS = 3600;
+
+/**
+ * Maintenance task 64 (issue #27): the warning the village and the forest show in the last hour before the new day
+ * while the player still has forest fights left. The new day sets the fights afresh (lib/newday_daily_outcomes.php),
+ * so those left are lost. Empty when no fights are left or the new day is further off. The time is read as the
+ * footer's is (resurrection_newday_text()).
+ *
+ * @param array<string, mixed>|false $details gametimedetails(), or false to read the clock now
+ * @return string
+ */
+function resurrection_fights_left_warning($details=false): string {
+	global $session;
+	$turns = (int)($session['user']['turns'] ?? 0);
+	if ($turns <= 0) return '';
+	if ($details === false) $details = gametimedetails();
+	$seconds = max(0, (int)secondstonextgameday($details) - (int)strtotime($details['now']));
+	if ($seconds > RESURRECTION_FIGHTS_WARNING_SECONDS) return '';
+	$text = $turns === 1
+		? translate_inline("You still have 1 forest fight left. The new day begins in %sh %sm, and a fight left then is lost.", 'common')
+		: translate_inline("You still have %s forest fights left. The new day begins in %sh %sm, and fights left then are lost.", 'common');
+	$args = [intdiv($seconds, 3600), intdiv($seconds % 3600, 60)];
+	if ($turns !== 1) array_unshift($args, $turns);
+	return "<p class='rz-fights-warning' role='status'>" . htmlspecialchars(vsprintf($text, $args), ENT_QUOTES) . "</p>";
+}
+
 /**
  * What kind of page this is, for its art (src/Ui/Art.php): an operator page (the game is not installed, has no
  * database, or cannot run on it), a superuser or editor page (one that called check_su_access()), or a player page.
