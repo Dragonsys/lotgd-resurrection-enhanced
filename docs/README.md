@@ -155,6 +155,8 @@ Kept as written. Dates are when the work was done.
   GitHub, signed, off by default (issue #20, 2026-12-10).
 - [MAINT58-20261210.md](MAINT58-20261210.md): maintenance task 58, setup checks the database server's version
   (issue #60, 2026-12-10).
+- [MAINT59-20261210.md](MAINT59-20261210.md): maintenance task 59, the Dark Horse Tavern lets you leave in one click
+  (issue #19, 2026-12-10).
 
 ### Kept from the original project
 

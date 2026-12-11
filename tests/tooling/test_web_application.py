@@ -5111,8 +5111,18 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
             status,body=request('forest.php?op=search',self._security_fields(body,'forest.php?op=search')); self.assertEqual(200,status,body[:1000])
             status,body=request('forest.php'); self.assertEqual(200,status,body[:1000]); self.assertIn('cluster of trees',body)
             self.assertEqual('module:darkhorse',state()[0]['specialinc']); self.assertEqual('1000',state()[0]['gold'])
+            # One click to leave (issue #19): the grove's page carries its exit as a form the nav link presses.
+            self.assertIn('data-rz-nav="forest.php?op=leaveleave"',body); self._security_fields(body,'forest.php?op=leaveleave')
             _,body=request('forest.php?op=tavern'); self.assertIn('Configured Tavern',body)
-            leave='forest.php?op=leaveleave'; _,body=request(leave); form=self._security_fields(body,leave)
+            # So does the main room: its form leaves in one POST, with no confirmation page first.
+            leave='forest.php?op=leave'; self.assertIn('data-rz-nav="forest.php?op=leave"',body); form=self._security_fields(body,leave)
+            before=state(); self.assertEqual(409,request(leave,dict(form,action_token='0'*64))[0]); self.assertEqual(before,state())
+            status,body=request(leave,form); self.assertEqual(200,status,body[:1000]); self.assertIn('You duck out of the tavern',body)
+            self.assertEqual('',state()[0]['specialinc']); after=state(); request(leave,form); self.assertEqual(after,state())
+            # Back in the grove, the exit without entering still works the same way.
+            self.query("UPDATE accounts SET specialinc='module:darkhorse' WHERE acctid=?",[player])
+            status,body=request('forest.php'); self.assertEqual(200,status,body[:1000])
+            leave='forest.php?op=leaveleave'; form=self._security_fields(body,leave)
             self.assertEqual(200,request(leave,form)[0]); self.assertEqual('',state()[0]['specialinc'])
             self.query('UPDATE accounts SET hashorse=? WHERE acctid=?',[ident,player]); _,body=request(url); form=self._security_fields(body,url)
             self.query('DELETE FROM mounts WHERE mountid=?',[ident]); self.assertEqual(403,request(url,form)[0])
