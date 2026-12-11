@@ -1151,6 +1151,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 59: the Dark Horse Tavern lets you leave in one click (this modified version)
+
+- **Old behavior:** "Leave this place" (at the grove) and "Exit the tavern" (in the Main Room) each opened a page that
+  asked again, "Leave the tavern", before the player left.
+- **New behavior:** both pages carry the exit's form; the nav link and its hotkey press it, so leaving takes one click,
+  as the forest's choices do since maintenance task 45. Without the page script the link still opens the confirmation.
+- **Why:** issue #19 (2026-12-10). `dev` stays `1.6.0-dev`; a changed behavior within this MINOR
+  (`docs/MAINT59-20261210.md`).
+
 ### Maintenance task 58: setup checks the database server's version (this modified version)
 
 - **Old behavior:** setup's checks covered PHP, its settings, the configuration file and HTTPS, but not the database.

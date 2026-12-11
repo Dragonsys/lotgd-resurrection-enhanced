@@ -48,15 +48,36 @@ function resurrection_darkhorse_enter(): bool {
     return true;
 }
 
-/** An encounter exit is an explicit mutation; an active wager must first be resolved/abandoned. */
-function resurrection_darkhorse_leave(string $url): bool {
+/**
+ * The exit's context: the account, the exit's address and the encounter's state, so a form drawn for one state cannot
+ * leave from another. An active wager must first be resolved or abandoned (DomainException).
+ */
+function resurrection_darkhorse_leave_context(string $url): string {
     global $session;
     require_once __DIR__.'/../src/Game/DarkHorseState.php';
-    try {
-        $state=\Resurrection\Game\DarkHorseState::read((string)$session['user']['specialmisc'],(int)$session['user']['acctid']);
-        if ($state['active'] ?? false) throw new DomainException('Active wager.');
-    } catch (DomainException $error) { resurrection_darkhorse_refuse(409, 'Resolve the current wager first.'); }
-    $context=hash('sha256',json_encode([(int)$session['user']['acctid'],$url,$session['user']['specialinc'],$session['user']['specialmisc']],JSON_THROW_ON_ERROR));
+    $state=\Resurrection\Game\DarkHorseState::read((string)$session['user']['specialmisc'],(int)$session['user']['acctid']);
+    if ($state['active'] ?? false) throw new DomainException('Active wager.');
+    return hash('sha256',json_encode([(int)$session['user']['acctid'],$url,$session['user']['specialinc'],$session['user']['specialmisc']],JSON_THROW_ON_ERROR));
+}
+
+/**
+ * The exit as a form on the page that offers it (maintenance task 59, issue #19): a button posting the exit with its
+ * token, and data-rz-nav so the nav link and its hotkey press it, as the forest's choices do (maintenance task 45).
+ * Leaving then takes one click; without the script the nav still opens the exit's confirmation. Nothing while a wager
+ * is active: that exit is refused until the wager is resolved.
+ */
+function resurrection_darkhorse_leave_form(string $url, string $label): string {
+    try { $context=resurrection_darkhorse_leave_context($url); }
+    catch (DomainException) { return ''; }
+    addnav('',$url);
+    return '<form method="POST" action="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">'.resurrection_action_fields('darkhorse-leave',$context)
+        .resurrection_nav_marker($url).'<button class="button">'.htmlspecialchars(full_sanitize(translate_inline($label)),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</button></form>';
+}
+
+/** An encounter exit is an explicit mutation; an active wager must first be resolved/abandoned. */
+function resurrection_darkhorse_leave(string $url): bool {
+    try { $context=resurrection_darkhorse_leave_context($url); }
+    catch (DomainException $error) { resurrection_darkhorse_refuse(409, 'Resolve the current wager first.'); }
     if (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST') {
         addnav('',$url);
         rawoutput('<form method="POST" action="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">'.resurrection_action_fields('darkhorse-leave',$context).'<button class="button">Leave the tavern</button></form>');
