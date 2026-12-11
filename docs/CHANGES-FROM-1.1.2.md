@@ -1151,6 +1151,18 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 61: the daily maintenance goes on past a module's out-of-date record (this modified version)
+
+- **Old behavior:** the clean-up of old module settings and preferences (`module_delete_oldvalues()`) loaded every
+  module whose stored record lists the section and read that section from its file. A file replaced without the
+  module's upgrade, so that it no longer declares the section, or a file removed without the uninstall, was an undefined
+  index or a missing file: fatal on Resurrection, so the whole daily maintenance stopped there (1.1.2 only warned).
+- **New behavior:** such a module is skipped and its values are kept until the Modules page brings its record up to
+  date; every other module is cleaned as before. A module with nothing to keep no longer adds the previous query's
+  count to the game log's total.
+- **Why:** issue #65 (2026-12-10), found with the `shadestalk` module in my module test game. `dev` stays `1.6.0-dev`; a
+  fix (`docs/MAINT61-20261210.md`).
+
 ### Maintenance task 60: the weapon and armor shops mark the upgrades within reach (this modified version)
 
 - **Old behavior:** the shops listed the offered items; an item the carried gold plus the trade-in could buy was a

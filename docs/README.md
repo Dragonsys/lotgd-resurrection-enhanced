@@ -159,6 +159,8 @@ Kept as written. Dates are when the work was done.
   (issue #19, 2026-12-10).
 - [MAINT60-20261210.md](MAINT60-20261210.md): maintenance task 60, the weapon and armor shops mark the upgrades within
   reach (issue #24, 2026-12-10).
+- [MAINT61-20261210.md](MAINT61-20261210.md): maintenance task 61, the daily maintenance goes on past a module's
+  out-of-date record (issue #65, 2026-12-10).
 
 ### Kept from the original project
 
