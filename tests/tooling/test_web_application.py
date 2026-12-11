@@ -6833,7 +6833,7 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
                     items[key]=int(q(f'SELECT MAX({idc}) AS id FROM {table}')[0]['id'])
                 state=lambda:tuple(q(f'SELECT gold,{item},{itemstat},{itemvalue},{total} FROM accounts WHERE acctid=?',[player])[0].values())
                 # Dragon kills 2 with two dragon points: the shop offers tier 2 (seeded items plus ours).
-                q(f"UPDATE accounts SET dragonkills=2,dragonpoints=?,race='Human',specialty='DA',alive=1,gold=100,{item}='Old Stick',{itemstat}=3,{itemvalue}=40,{total}=10,lasthit=NOW() WHERE acctid=?",
+                q(f"UPDATE accounts SET dragonkills=2,dragonpoints=?,race='Human',specialty='DA',alive=1,gold=100,goldinbank=0,{item}='Old Stick',{itemstat}=3,{itemvalue}=40,{total}=10,lasthit=NOW() WHERE acctid=?",
                   ['a:2:{i:0;s:2:"ff";i:1;s:2:"ff";}',player])
                 buy=lambda key:f'{page}?op=buy&id={items[key]}';before=state()
                 anonymous=self._security_client(login=None)
@@ -6842,6 +6842,18 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
                 status,body=request(page);self.assertEqual(200,status,body[:1500]);self.assertNotIn('<b>Blade',body)
                 actions=[html.unescape(a) for a in re.findall(r'<form\b[^>]*action=[\'"]([^\'"]+)',body)]
                 self.assertIn(buy('tier'),actions);self.assertNotIn(buy('costly'),actions);self.assertNotIn(buy('higher'),actions);self.assertNotIn(buy('lower'),actions)
+                # Task 60 (#24): an upgrade the carried gold buys is marked; one that needs the bank says how much; a debt,
+                # an item out of reach, or one no better than the player's own has no mark.
+                row=lambda body,text:next((r for r in body.split('<tr')[1:] if text in r),'')
+                tier_row=lambda body:row(body,f"&amp;id={items['tier']}'")
+                status,body=request(page)
+                self.assertIn("<span class='rz-badge rz-shop-mark'>Upgrade</span>",tier_row(body));self.assertNotIn('rz-shop-mark',row(body,'Tier Costly'))
+                q('UPDATE accounts SET goldinbank=1 WHERE acctid=?',[player]);status,body=request(page)
+                self.assertIn("<span class='rz-badge rz-shop-mark rz-shop-mark-bank'>Upgrade: 1 gold from the bank</span>",row(body,'Tier Costly'))
+                q('UPDATE accounts SET goldinbank=-500 WHERE acctid=?',[player]);self.assertNotIn('rz-shop-mark',row(request(page)[1],'Tier Costly'))
+                q(f'UPDATE accounts SET goldinbank=100,{itemstat}=8 WHERE acctid=?',[player]);status,body=request(page)
+                self.assertIn(f"&amp;id={items['tier']}'",body);self.assertNotIn('rz-shop-mark',tier_row(body));self.assertNotIn('rz-shop-mark',row(body,'Tier Costly'))
+                q(f'UPDATE accounts SET goldinbank=0,{itemstat}=3 WHERE acctid=?',[player]);self.assertEqual(before,state(),page)
                 form=lambda key:self._security_fields(request(page)[1],buy(key))
                 # GET only displays: 1.1.2 bought on GET, and replayed it from a restored page or New Day's "Continue".
                 self.assertEqual(200,request(buy('tier'))[0]);self.assertEqual(before,state(),page)

@@ -157,6 +157,8 @@ Kept as written. Dates are when the work was done.
   (issue #60, 2026-12-10).
 - [MAINT59-20261210.md](MAINT59-20261210.md): maintenance task 59, the Dark Horse Tavern lets you leave in one click
   (issue #19, 2026-12-10).
+- [MAINT60-20261210.md](MAINT60-20261210.md): maintenance task 60, the weapon and armor shops mark the upgrades within
+  reach (issue #24, 2026-12-10).
 
 ### Kept from the original project
 
