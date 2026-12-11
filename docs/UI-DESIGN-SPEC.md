@@ -555,6 +555,10 @@ query, so the template writes the two breakpoints as literals equal to these tok
   short", quieter, a dashed `--input-border` outline with `--muted` text (`rz-shop-mark-short`, maintenance task 63,
   issue #25), when all the player's gold (carried, banked and the trade-in) is still N short. It stays on one line and
   wraps below the name on a narrow screen. Other items have none.
+- **Fights-left warning** (maintenance task 64, issue #27). In the last hour before the new day, while the player still
+  has forest fights left, the village and the forest show a note above their description (`rz-fights-warning`,
+  `role="status"`): "You still have N forest fights left. The new day begins in 0h 42m, and fights left then are lost."
+  A 1px `--accent` frame, `--radius-control` corners, `--font-ui`, 8px 12px padding. Otherwise nothing is shown.
 
 ### One template (Phase 5 task 15)
 

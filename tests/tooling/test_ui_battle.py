@@ -126,6 +126,14 @@ class BattleScreenStyleTests(unittest.TestCase):
         for page in ('weapons.php', 'armor.php'):
             self.assertIn('rawoutput(resurrection_equipment_mark($shop, $row, (int)$tradeinvalue, $link));', (ROOT / page).read_text(), page)
 
+    def test_fights_left_warning(self):
+        # Maintenance task 64 (#27): the village's and forest's warning is a framed note in the accent color.
+        rule = self.rule('.rz-content .rz-fights-warning')
+        for value in ('border: 1px solid var(--accent);', 'border-radius: var(--radius-control);', 'font-family: var(--font-ui);'):
+            self.assertIn(value, rule, value)
+        self.assertIn('rawoutput(resurrection_fights_left_warning());', (ROOT / 'village.php').read_text())
+        self.assertIn('rawoutput(resurrection_fights_left_warning());', (ROOT / 'lib/forest.php').read_text())
+
 
 class BattleActionTests(unittest.TestCase):
 

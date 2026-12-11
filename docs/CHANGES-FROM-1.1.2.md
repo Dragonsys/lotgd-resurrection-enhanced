@@ -1151,6 +1151,16 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 64: the village and the forest warn before forest fights left are lost (this modified version)
+
+- **Old behavior:** the forest fights a player had not used were lost when the new day set them afresh, with no word
+  beforehand; only the footer's time to the next new day hinted at it.
+- **New behavior:** in the last hour before the new day, while forest fights are left, the village and the forest show
+  "You still have N forest fights left. The new day begins in 0h 42m, and fights left then are lost." Nothing else
+  changes: the fights are still set afresh at the new day.
+- **Why:** issue #27 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT64-20261211.md`).
+
 ### Maintenance task 63: the shops say how much gold an upgrade is short (this modified version)
 
 - **Old behavior:** since maintenance task 60 an upgrade the carried gold, the trade-in or the bank's gold could buy was

@@ -15,6 +15,8 @@ function forest($noshowmessage=false) {
 	resurrection_forest_search_navs();
 	addnav("Other");
 	villagenav();
+	// Maintenance task 64 (#27): forest fights left in the last hour before the new day are about to be lost.
+	rawoutput(resurrection_fights_left_warning());
 	if ($noshowmessage!=true){
 		output("The Forest, home to evil creatures and evildoers of all sorts.`n`n");
 		output("The thick foliage of the forest restricts your view to only a few yards in most places.");

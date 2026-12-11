@@ -257,6 +257,8 @@ addnav("","stats.php");
 addnav("","viewpetition.php");
 addnav("","weaponeditor.php");
 
+// Maintenance task 64 (#27): forest fights left in the last hour before the new day are about to be lost.
+rawoutput(resurrection_fights_left_warning());
 if (!$skipvillagedesc) {
 	modulehook("collapse{", array("name"=>"villagedesc-".$session['user']['location']));
 	tlschema($schemas['text']);
