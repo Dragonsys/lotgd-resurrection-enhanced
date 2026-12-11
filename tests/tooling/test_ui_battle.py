@@ -103,9 +103,24 @@ class BattleScreenStyleTests(unittest.TestCase):
         self.assertIn('height: var(--touch-target);', self.rule('.rz-content tr:has(.rz-shop-link) > td'))
         self.assertIn('position: relative;', self.rule('.rz-content tr:has(.rz-shop-link)'))
         self.assertIn('inset: 0;', self.rule('.rz-shop-link::after'))
+        # Maintenance task 60: the 44px box holds on hover too, so the row keeps its height under the pointer.
+        box = self.rule('.rz-content button.rz-shop-link, .rz-content button.rz-shop-link:hover')
+        for value in ('display: inline-flex;', 'min-height: var(--touch-target);', 'min-width: var(--touch-target);'):
+            self.assertIn(value, box, value)
         output = (ROOT / 'lib' / 'output.php').read_text()
         self.assertIn('"shop-button" => " class=\'rz-shop-link\'",', output)
         self.assertNotIn("rz-button-primary'\", \" style='background:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer", output)
+
+    def test_shop_upgrade_marks(self):
+        # Maintenance task 60: the upgrade mark is a badge beside the name; the bank's is outlined, not filled.
+        mark = self.rule('.rz-content .rz-shop-mark')
+        for value in ('margin-left: 8px;', 'white-space: nowrap;'):
+            self.assertIn(value, mark, value)
+        bank = self.rule('.rz-content .rz-shop-mark-bank')
+        for value in ('background: transparent;', 'border: 1px solid var(--input-border);', 'color: var(--text);'):
+            self.assertIn(value, bank, value)
+        for page in ('weapons.php', 'armor.php'):
+            self.assertIn('rawoutput(resurrection_equipment_mark($shop, $row, (int)$tradeinvalue, $link));', (ROOT / page).read_text(), page)
 
 
 class BattleActionTests(unittest.TestCase):

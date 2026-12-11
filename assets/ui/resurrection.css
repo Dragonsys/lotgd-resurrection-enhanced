@@ -977,12 +977,19 @@ a.hotmotd { color: var(--accent); }
 .rz-shop-link::after { content: ""; position: absolute; inset: 0; }
 .rz-content tr:has(.rz-shop-link:hover) { background: var(--ground); }
 /*
+  Upgrade marks (maintenance task 60, issue #24): after the name of an item better than the player's own, a small badge,
+  filled --accent when the carried gold buys it now, outlined in --input-border when it needs gold from the bank.
+*/
+.rz-content .rz-shop-mark { margin-left: 8px; vertical-align: middle; white-space: nowrap; }
+.rz-content .rz-shop-mark-bank { background: transparent; border: 1px solid var(--input-border); color: var(--text); line-height: 20px; }
+/*
   Tap targets (Phase 6 task 8, S5): the shop item button's own box is at least 44px each way, not only its row (the rule
   above keeps the button's fill and padding off); a small link marked rz-tap (the write-mail icon in list.php and bio.php),
   or inside an rz-tap-wrap span (each module's link on about.php's module list, whose markup stays 1.1.2's), is at least
-  44px each way.
+  44px each way. The same on hover (maintenance task 60): the hover rule above would otherwise make the button inline
+  with no minimum, and the row shrank by its padding while the pointer was on it.
 */
-.rz-content button.rz-shop-link { display: inline-flex; align-items: center; min-width: var(--touch-target); min-height: var(--touch-target); }
+.rz-content button.rz-shop-link, .rz-content button.rz-shop-link:hover { display: inline-flex; align-items: center; min-width: var(--touch-target); min-height: var(--touch-target); }
 .rz-content a.rz-tap, .rz-content .rz-tap-wrap > a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-target); min-height: var(--touch-target); vertical-align: middle; }
 
 /*

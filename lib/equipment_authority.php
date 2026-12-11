@@ -100,6 +100,30 @@ function resurrection_equipment_form_close(): void {
     rawoutput('</button></form>');
 }
 
+/**
+ * The mark after an item's name (maintenance task 60, issue #24). An item the shop offers that is better than the
+ * player's own (more damage or defense) is an "Upgrade" when the carried gold plus the trade-in buys it now; when it
+ * also needs the bank's gold (a debt counts as none), the mark says how much to take out. Any other item has none.
+ * @param array<string, string> $shop
+ * @param array<string, mixed> $row the item as the shop's item hook left it
+ */
+function resurrection_equipment_mark(array $shop, array $row, int $tradein, bool $offered): string {
+    global $session;
+    if (!$offered || (int)$row[$shop['stat']] <= (int)$session['user'][$shop['itemstat']]) return '';
+    $carried = (int)$session['user']['gold'] + $tradein;
+    $value = (int)$row['value'];
+    if ($value <= $carried) {
+        $text = translate_inline('Upgrade');
+        $class = 'rz-badge rz-shop-mark';
+    } elseif ($value <= $carried + max(0, (int)$session['user']['goldinbank'])) {
+        $text = sprintf(translate_inline('Upgrade: %s gold from the bank'), $value - $carried);
+        $class = 'rz-badge rz-shop-mark rz-shop-mark-bank';
+    } else {
+        return '';
+    }
+    return " <span class='" . $class . "'>" . htmlspecialchars(full_sanitize($text), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
+}
+
 /** A purchase POST carries only the protected fields; the item is the URL's id. */
 function resurrection_equipment_request(): int {
     if (array_diff(array_keys($_POST), ['csrf_token', 'action_token']) !== []) throw new InvalidArgumentException('Unexpected field.');

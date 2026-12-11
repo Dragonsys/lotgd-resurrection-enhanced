@@ -114,6 +114,8 @@ if ($op==""){
 		}else{
 			output_notl("%s%s`0", $color, $row['armorname']);
 		}
+		// Maintenance task 60: an upgrade within reach is marked after its name.
+		rawoutput(resurrection_equipment_mark($shop, $row, (int)$tradeinvalue, $link));
 		rawoutput("</td><td align='center'>");
 		output_notl("%s%s`0", $color, $row['defense']);
 		rawoutput("</td><td align='right'>");

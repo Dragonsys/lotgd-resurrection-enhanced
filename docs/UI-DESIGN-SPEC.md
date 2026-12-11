@@ -548,6 +548,11 @@ query, so the template writes the two breakpoints as literals equal to these tok
   its action token and target are unchanged. An item the player cannot afford is plain text, as before. No primary on
   the page. The stables' and mercenary camp's lists, and the healer's potions, are navs or one form each, not buy
   tables, and are unchanged.
+- **Upgrade marks** (maintenance task 60, issue #24). In the same lists, an item better than the player's own (more
+  damage or defense) has a small badge after its name (`rz-badge rz-shop-mark`): "Upgrade", filled `--accent` with
+  `--ground` text, when the carried gold plus the trade-in buys it now; "Upgrade: N gold from the bank", outlined in
+  `--input-border` with `--text` (`rz-shop-mark-bank`), when it needs that much of the bank's gold. It stays on one
+  line and wraps below the name on a narrow screen. Other items have none.
 
 ### One template (Phase 5 task 15)
 

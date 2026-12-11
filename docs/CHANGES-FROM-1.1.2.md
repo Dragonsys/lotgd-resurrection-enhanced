@@ -1151,6 +1151,17 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 60: the weapon and armor shops mark the upgrades within reach (this modified version)
+
+- **Old behavior:** the shops listed the offered items; an item the carried gold plus the trade-in could buy was a
+  link, and nothing said which items were better than the player's own or what the bank's gold would buy.
+- **New behavior:** after the name of each offered item with more damage (or defense) than the player's own, a mark:
+  "Upgrade" when the carried gold plus the trade-in buys it now, or "Upgrade: N gold from the bank" when it needs that
+  much of the bank's gold (a debt counts as none). Other items have no mark; buying is unchanged. A row also no longer
+  shrinks while the pointer is on an item's link: the link keeps its 44px box on hover.
+- **Why:** issue #24 (2026-12-10). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT60-20261210.md`).
+
 ### Maintenance task 59: the Dark Horse Tavern lets you leave in one click (this modified version)
 
 - **Old behavior:** "Leave this place" (at the grove) and "Exit the tavern" (in the Main Room) each opened a page that
