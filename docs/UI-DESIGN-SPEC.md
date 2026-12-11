@@ -551,8 +551,10 @@ query, so the template writes the two breakpoints as literals equal to these tok
 - **Upgrade marks** (maintenance task 60, issue #24). In the same lists, an item better than the player's own (more
   damage or defense) has a small badge after its name (`rz-badge rz-shop-mark`): "Upgrade", filled `--accent` with
   `--ground` text, when the carried gold plus the trade-in buys it now; "Upgrade: N gold from the bank", outlined in
-  `--input-border` with `--text` (`rz-shop-mark-bank`), when it needs that much of the bank's gold. It stays on one
-  line and wraps below the name on a narrow screen. Other items have none.
+  `--input-border` with `--text` (`rz-shop-mark-bank`), when it needs that much of the bank's gold; and "Upgrade: N gold
+  short", quieter, a dashed `--input-border` outline with `--muted` text (`rz-shop-mark-short`, maintenance task 63,
+  issue #25), when all the player's gold (carried, banked and the trade-in) is still N short. It stays on one line and
+  wraps below the name on a narrow screen. Other items have none.
 
 ### One template (Phase 5 task 15)
 
