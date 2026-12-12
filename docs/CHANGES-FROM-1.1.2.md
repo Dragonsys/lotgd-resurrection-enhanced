@@ -1151,6 +1151,13 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 71: after the `v1.6.0` tag (this modified version)
+
+- **Old behavior:** `dev` was `1.6.0`, the release's version; the changelog's `1.6.0` entry said "not yet cut".
+- **New behavior:** `dev` is `1.6.1-dev`; the changelog dates `1.6.0` as its tag (2026-12-12), and the README names it
+  as the latest release.
+- **Why:** issue #87 (2026-12-12), the release checklist's first change after a release (`docs/MAINT71-20261212.md`).
+
 ### Maintenance task 70: the `1.6.0` release (this modified version)
 
 - **Old behavior:** `dev` was `1.6.0-dev`; the latest release was `1.5.0`; the compatible module list was the one

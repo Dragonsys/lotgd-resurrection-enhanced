@@ -185,6 +185,8 @@ Kept as written. Dates are when the work was done.
   Enhanced's releases (issue #16, 2026-12-12).
 - [MAINT70-20261212.md](MAINT70-20261212.md): maintenance task 70, the `1.6.0` release: its version commit, the
   documents reviewed (issue #45), the compatible module list, the tag and the package (2026-12-12).
+- [MAINT71-20261212.md](MAINT71-20261212.md): maintenance task 71, after the `v1.6.0` tag: the cut recorded, `dev` to
+  `1.6.1-dev` (issue #87, 2026-12-12).
 
 ### Kept from the original project
 
