@@ -143,7 +143,7 @@ final class SceneRenderTest extends TestCase
     private function assertScene(string $page, string $scene, string $alt): void
     {
         $banner = '<div class="rz-scene"><img class="rz-scene-img" src="assets/custom/scenes/' . $scene . '.webp" alt="'
-            . htmlspecialchars($alt, ENT_QUOTES) . '" width="1600" height="533"></div>' . "\n";
+            . htmlspecialchars($alt, ENT_QUOTES) . '" width="1200" height="400"></div>' . "\n";
         self::assertStringContainsString(self::CARD . $banner, $page, $scene);
         self::assertSame(1, substr_count($page, 'class="rz-scene"'), $scene);
         self::assertSame(1, substr_count($page, '<img class="rz-scene-img"'), $scene);

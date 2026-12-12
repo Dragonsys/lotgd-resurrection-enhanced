@@ -277,22 +277,30 @@ class UiTokenTests(unittest.TestCase):
             self.assertGreater(distance(a, b), 20, (a, b))
 
     def test_the_image_sizes(self):
-        # Jim, 2026-10-30 (task 5): the scene banner 240px tall on desktop and 150px on a phone, cropped to fill and
-        # centered, never letterboxed; the race portrait 64px wide in the character panel and 44px in the phone header.
-        expected = {'--scene-height': '240px', '--scene-height-phone': '150px',
-                    '--portrait-width': '64px', '--portrait-width-phone': '44px'}
+        # The race portrait 64px wide in the character panel and 44px in the phone header (Jim, 2026-10-30, task 5).
+        # The scene banner was 240px tall (150px on a phone) with the picture cropped to fill it, until maintenance task
+        # 62 (issue #67): its height is now the picture's own, up to 320px (the owner's choice), so the whole picture
+        # shows wherever that fits, and a wider banner trims it evenly top and bottom.
+        expected = {'--portrait-width': '64px', '--portrait-width-phone': '44px', '--scene-max-height': '320px'}
         for name, value in expected.items():
             self.assertEqual(value, self.properties.get(name), name)
+        for name in ('--scene-height', '--scene-height-phone'):
+            self.assertNotIn(name, self.properties, name)
         css = without_comments((ROOT / 'assets' / 'ui' / 'resurrection.css').read_text())
+        self.assertNotIn('--scene-height', css)
         scene = re.search(r'\.rz-scene \{([^}]*)\}', css).group(1)
-        self.assertIn('height: var(--scene-height);', scene)
+        self.assertNotRegex(scene, r'(^|[;\s])height:')
         self.assertIn('overflow: hidden;', scene)
         image = re.search(r'\.rz-scene-img \{([^}]*)\}', css).group(1)
-        for declaration in ('width: 100%;', 'height: 100%;', 'object-fit: cover;', 'object-position: center;'):
+        for declaration in ('width: 100%;', 'height: auto;', 'max-height: var(--scene-max-height);', 'object-fit: cover;',
+                            'object-position: center;'):
             self.assertIn(declaration, image)
         self.assertRegex(css, r'\.rz-portrait-img \{[^}]*width: var\(--portrait-width\);')
         phone = css[css.index('@media (max-width: 600px)'):]
-        self.assertRegex(phone, r'\.rz-scene \{[^}]*height: var\(--scene-height-phone\);')
+        self.assertNotRegex(phone, r'\.rz-scene \{[^}]*(^|[;\s])height:')
+        # The banner keeps the picture's shape only if the <img> carries its size: the template and the safe frame.
+        for path in ('templates/resurrection.htm', 'src/Ui/SafeFrame.php'):
+            self.assertIn('<img class="rz-scene-img" src="{src}" alt="{alt}" width="{width}" height="{height}">', (ROOT / path).read_text(), path)
         # Since Phase 5 task 8 the phone's portrait is the compact character header's.
         self.assertRegex(phone, r'\.rz-phonehead-img \{[^}]*width: var\(--portrait-width-phone\);')
 

@@ -1190,6 +1190,16 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** issue #25 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
   (`docs/MAINT63-20261211.md`).
 
+### Maintenance task 62: the scene banners show the whole picture (this modified version)
+
+- **Old behavior:** the scene banner at the top of a page was 240px tall (150px on a phone), and its picture was
+  cropped to fill that strip, so on a wide page much of the picture's top and bottom was cut off.
+- **New behavior:** the banner is as tall as its picture's own shape needs at the card's width, up to 320px, so the
+  whole picture shows wherever that fits (a card up to 960px wide, which covers phones and most game pages). A wider
+  banner keeps the card's width at 320px tall and trims the picture evenly top and bottom; never letterboxed.
+- **Why:** issue #67 (2026-12-11). `dev` stays `1.6.0-dev`; a changed behavior within this MINOR
+  (`docs/MAINT62-20261211.md`).
+
 ### Maintenance task 61: the daily maintenance goes on past a module's out-of-date record (this modified version)
 
 - **Old behavior:** the clean-up of old module settings and preferences (`module_delete_oldvalues()`) loaded every

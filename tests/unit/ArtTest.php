@@ -29,19 +29,19 @@ final class ArtTest extends TestCase
 
     public function testEachMappedPageShowsItsScene(): void
     {
-        self::assertSame(['src' => 'assets/custom/scenes/village.webp', 'alt' => 'Degolburg', 'width' => 1600, 'height' => 533],
+        self::assertSame(['src' => 'assets/custom/scenes/village.webp', 'alt' => 'Degolburg', 'width' => 1200, 'height' => 400],
             Art::scene('home.php', Art::PLAYER, self::NAMES));
-        self::assertSame(['src' => 'assets/custom/scenes/village.webp', 'alt' => 'Degolburg', 'width' => 1600, 'height' => 533],
+        self::assertSame(['src' => 'assets/custom/scenes/village.webp', 'alt' => 'Degolburg', 'width' => 1200, 'height' => 400],
             Art::scene('village.php', Art::PLAYER, self::NAMES));
         // The forest's fights are forest.php too; the script is the key, with or without a path.
-        self::assertSame(['src' => 'assets/custom/scenes/forest.webp', 'alt' => 'The Forest', 'width' => 1600, 'height' => 533],
+        self::assertSame(['src' => 'assets/custom/scenes/forest.webp', 'alt' => 'The Forest', 'width' => 1200, 'height' => 400],
             Art::scene('/game/forest.php', Art::PLAYER, self::NAMES));
     }
 
     public function testAnUnmappedPlayerPageShowsTheFallback(): void
     {
         // bank.php was the example until Phase 5 task 12 gave the bank its scene; news.php has none.
-        self::assertSame(['src' => 'assets/custom/scenes/fallback.webp', 'alt' => 'Ye Olde Bank', 'width' => 1600, 'height' => 533],
+        self::assertSame(['src' => 'assets/custom/scenes/fallback.webp', 'alt' => 'Ye Olde Bank', 'width' => 1200, 'height' => 400],
             Art::scene('news.php', Art::PLAYER, self::NAMES));
         self::assertSame('assets/custom/scenes/fallback.webp', Art::scene('runmodule.php', Art::PLAYER, self::NAMES)['src'] ?? null);
     }
@@ -74,7 +74,7 @@ final class ArtTest extends TestCase
             $seen = $args;
             return ['scene' => 'forest', 'alt' => 'The Haunted Glade'] + $args;
         };
-        self::assertSame(['src' => 'assets/custom/scenes/forest.webp', 'alt' => 'The Haunted Glade', 'width' => 1600, 'height' => 533],
+        self::assertSame(['src' => 'assets/custom/scenes/forest.webp', 'alt' => 'The Haunted Glade', 'width' => 1200, 'height' => 400],
             Art::scene('runmodule.php', Art::PLAYER, self::NAMES, $hook));
         self::assertSame(['script' => 'runmodule.php', 'scene' => 'fallback', 'alt' => 'Ye Olde Bank'], $seen);
         // Without its own alt text the scene's name from the page's data is used.
@@ -165,7 +165,7 @@ final class ArtTest extends TestCase
     public function testEveryPlacesPageShowsItsSceneNamedForThePlace(): void
     {
         foreach (self::PAGES as $script => [$scene, $alt]) {
-            self::assertSame(['src' => "assets/custom/scenes/$scene.webp", 'alt' => $alt, 'width' => 1600, 'height' => 533],
+            self::assertSame(['src' => "assets/custom/scenes/$scene.webp", 'alt' => $alt, 'width' => 1200, 'height' => 400],
                 Art::scene($script, Art::PLAYER, self::names()), $script);
             self::assertFileExists(Art::ASSETS . "/scenes/$scene.svg");
         }
@@ -193,7 +193,7 @@ final class ArtTest extends TestCase
         $alts = ['inn' => "The Boar's Head Inn", 'village' => 'Degolburg', 'forest' => 'The Forest'];
         foreach (self::MODULE_SCENES as $module => $scene) {
             self::assertSame($scene, Art::place('runmodule.php', $module), $module);
-            self::assertSame(['src' => "assets/custom/scenes/$scene.webp", 'alt' => $alts[$scene], 'width' => 1600, 'height' => 533],
+            self::assertSame(['src' => "assets/custom/scenes/$scene.webp", 'alt' => $alts[$scene], 'width' => 1200, 'height' => 400],
                 Art::scene('runmodule.php', Art::PLAYER, self::names(), null, $module), $module);
         }
         // The drinks bought at the inn show it; the drink editor, an editor page, shows none.
@@ -212,7 +212,7 @@ final class ArtTest extends TestCase
 
     public function testAnUnmappedPageOrModuleShowsTheFallbackNamedForThePage(): void
     {
-        $fallback = ['src' => 'assets/custom/scenes/fallback.webp', 'alt' => 'Daily News', 'width' => 1600, 'height' => 533];
+        $fallback = ['src' => 'assets/custom/scenes/fallback.webp', 'alt' => 'Daily News', 'width' => 1200, 'height' => 400];
         foreach (['news.php', 'list.php', 'hof.php', 'prefs.php', 'bio.php', 'newday.php'] as $script) {
             self::assertSame($fallback, Art::scene($script, Art::PLAYER, self::names([], 'Daily News')), $script);
         }
