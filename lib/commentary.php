@@ -359,6 +359,9 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 
 	$counttoday=0;
 	$sectionkeys = array();
+	// Maintenance task 66 (#30): the oldest new post on the page (the list is newest first) carries the anchor the
+	// village's catch-up link jumps to (lib/catch_up.php).
+	$oldestnew = null;
 	for ($i=0; $i < $rowcount; $i++){
 		$row = $commentbuffer[$i];
 		$row['comment'] = comment_sanitize($row['comment']);
@@ -448,8 +451,10 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 			$sectionkeys[$i] = (string)$row['section'];
 			$op[$i]="`0(".htmlspecialchars(resurrection_comment_section_name((string)$row['section'], $sectionnames), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."`0) ".$op[$i];
 		}
-		if ($row['postdate']>=$session['user']['recentcomments'])
+		if ($row['postdate']>=$session['user']['recentcomments']) {
 			$op[$i]="<img src='images/new.gif' alt='&gt;' width='3' height='5' align='absmiddle'> ".$op[$i];
+			$oldestnew = $i;
+		}
 		addnav("",$link);
 		$auth[$i] = $row['author'];
 		// The Ban link's reason is the comment as plain text, its colour codes taken out (maintenance task 15). The ban
@@ -460,6 +465,10 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 		}
 	}
 	$i--;
+	if ($oldestnew !== null) {
+		require_once __DIR__ . '/catch_up.php';
+		$op[$oldestnew] = "<span id='" . resurrection_commentary_new_anchor($section) . "'></span>" . $op[$oldestnew];
+	}
 	$outputcomments=array();
 	$sect="x";
 

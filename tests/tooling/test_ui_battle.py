@@ -134,6 +134,14 @@ class BattleScreenStyleTests(unittest.TestCase):
         self.assertIn('rawoutput(resurrection_fights_left_warning());', (ROOT / 'village.php').read_text())
         self.assertIn('rawoutput(resurrection_fights_left_warning());', (ROOT / 'lib/forest.php').read_text())
 
+    def test_catch_up(self):
+        # Maintenance task 66 (#30): the village's catch-up box is a framed list, its links 44px tall.
+        rule = self.rule('.rz-content .rz-catchup')
+        for value in ('list-style: none;', 'border: 1px solid var(--border);', 'font-family: var(--font-ui);'):
+            self.assertIn(value, rule, value)
+        self.assertIn('min-height: 44px;', self.rule('.rz-content .rz-catchup-link'))
+        self.assertIn("rawoutput(resurrection_catch_up('village.php', $texts['section'], 25));", (ROOT / 'village.php').read_text())
+
     def test_favor_meter(self):
         # Maintenance task 65 (#26): the graveyard's favor meter, a bar in the accent color and a list of the costs.
         bar = self.rule('.rz-favor-bar::-webkit-progress-value')

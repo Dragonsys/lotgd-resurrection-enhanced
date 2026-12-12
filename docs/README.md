@@ -167,6 +167,8 @@ Kept as written. Dates are when the work was done.
   left are lost (issue #27, 2026-12-11).
 - [MAINT65-20261211.md](MAINT65-20261211.md): maintenance task 65, the graveyard shows a favor meter (issue #26,
   2026-12-11).
+- [MAINT66-20261211.md](MAINT66-20261211.md): maintenance task 66, straight to new mail and new posts (issue #30,
+  2026-12-11).
 
 ### Kept from the original project
 
