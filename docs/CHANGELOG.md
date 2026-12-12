@@ -5,6 +5,20 @@ tag's, in UTC. Each of this version's entries links its release notes, which say
 and the known issues; every change from 1.1.2 is in [docs/CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md), and how
 versions work is in [docs/VERSIONING.md](VERSIONING.md).
 
+## 1.6.0 (not yet cut)
+
+The second release of Resurrection Enhanced, a MINOR release after `1.5.0`: custom art by Dragonsys for every portrait
+and scene, the scene banners showing the whole picture; a new home page; the news page as a newspaper with The
+Reaper's Ledger; fewer clicks in the forest; the shops marking upgrades within reach; warnings before forest fights are
+lost, a favor meter and links straight to new mail and posts; a Privacy Policy page; compatible modules from
+Dragonsys/lotgd-modules as data, with an optional signed update; "Down for Maintenance" while an upgrade is pending;
+PHP 8.6 support; and fixes. Four upgrade steps from `1.5.0` (0011 to 0014). To be tagged `v1.6.0` on `main`'s merge of
+`dev` by the release cut workflow. Notes: [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md). Its public hosting status:
+
+**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
+host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
+public. **No independent security review** has been done.
+
 ## 1.5.0 (2026-12-08)
 
 The first release of Resurrection Enhanced, this repository's modified version of Resurrection, after `1.1.0`: two

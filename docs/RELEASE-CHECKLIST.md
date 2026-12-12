@@ -10,7 +10,8 @@ the same way by hand. The version rules are in [VERSIONING.md](VERSIONING.md).
 One pull request into `dev`, its checks green, that:
 
 - sets the version (`src/Version.php`, `project.json`, the line at the top of `VERSIONING.md`) to `X.Y.Z`;
-- adds `docs/RELEASE-NOTES-X.Y.Z.md` and the release's line in `CHANGELOG.md`;
+- adds `docs/RELEASE-NOTES-X.Y.Z.md` and the release's entry in `CHANGELOG.md`, headed "X.Y.Z (not yet cut)" until
+  its tag exists; `README.md`'s Status names it as `dev`'s version, the latest release staying the last tag;
 - takes the latest compatible module list from Dragonsys/lotgd-modules with
   `scripts/update-compatible-modules.py <commit>`;
 - reviews every living document against the repository and the new version and fixes what is out of date;
@@ -29,10 +30,10 @@ plain text, ASCII, with no Markdown, as in the package's `INSTALL.txt`. The bloc
 release cut; the next release's change replaces it.
 
 ```
-Legend of the Green Dragon - Resurrection Enhanced 1.5.0
+Legend of the Green Dragon - Resurrection Enhanced 1.6.0
 
-The first release of Resurrection Enhanced, a modified version of Resurrection, after Resurrection 1.1.0. Its version
-numbers are its own from 1.5.0, following Semantic Versioning 2.0.0.
+The second release of Resurrection Enhanced, a modified version of Resurrection, after 1.5.0. A MINOR release by
+Semantic Versioning 2.0.0: new features and changed behavior that upgrade cleanly from 1.5.0.
 
 Public hosting: approved by the maintainer as of 1.1.0. Every project gate is met (docs/SECURITY-STATUS.md). Each host
 completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public.
@@ -40,12 +41,14 @@ No independent security review has been done.
 
 Based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford, itself based on Legend of the Green Dragon 1.1.2
 DragonPrime Edition by Eric Stevens and JT Traub and the DragonPrime Development Team. Licensed under CC BY-NC-SA 2.0
-(LICENSE.txt, NOTICE).
+(LICENSE.txt, NOTICE). Art by Dragonsys, CC BY-SA 4.0 (assets/custom/LICENSE).
 
-Fresh installs, or an upgrade from 1.1.0 (no step). New since 1.1.0: two core fixes for modules; compatible modules
-from Dragonsys/lotgd-modules install from the Modules page; a blue palette with the art recolored; a green L icon; the
-footer's version line names this version, links its source and credits Resurrection. Notes:
-docs/RELEASE-NOTES-1.5.0.md.
+Fresh installs, or an upgrade from 1.5.0 (four steps, 0011 to 0014). New since 1.5.0: custom art for every portrait
+and scene, the whole scene picture in the banners; a new home page; the news page as a newspaper with The Reaper's
+Ledger; fewer clicks in the forest; the shops mark upgrades within reach; warnings before forest fights are lost, a
+favor meter and links straight to new mail and posts; a Privacy Policy page; compatible modules from
+Dragonsys/lotgd-modules, with an optional signed update; Down for Maintenance while an upgrade is pending; PHP 8.6
+support; and fixes. Notes: docs/RELEASE-NOTES-1.6.0.md.
 ```
 
 ## 4. The package and the release
@@ -67,4 +70,5 @@ docs/RELEASE-NOTES-1.5.0.md.
 
 1. Delete `dev` and make it again from `main`.
 2. Its first change sets the next `-dev` version (`X.Y.(Z+1)-dev`, or the next MINOR's when the first change is a
-   feature), with its own issue and pull request.
+   feature), with its own issue and pull request. It also records the cut: the changelog entry dated as the tag, and
+   `README.md`'s Status naming `X.Y.Z` as the latest release, with its notes.

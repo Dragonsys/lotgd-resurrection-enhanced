@@ -150,8 +150,12 @@ class ProjectDocumentsTest(unittest.TestCase):
                         reverse=True)
         self.assertGreaterEqual(len(theirs), 10)
         # This version's releases, each linking its notes, then Resurrection's, each dated as its tag. A -dev version
-        # is never tagged and has no entry (docs/VERSIONING.md).
-        self.assertEqual([f'{version} ({tags[version]})' for version in ours] + ["Resurrection's releases"],
+        # is never tagged and has no entry (docs/VERSIONING.md). A release's own version commit comes before its tag:
+        # while the current version is a release with no tag yet, its entry comes first, "not yet cut", and the first
+        # change after the cut dates it (docs/RELEASE-CHECKLIST.md).
+        current = re.search(r"CURRENT = '([^']+)'", read('src/Version.php')).group(1)
+        pending = [f'{current} (not yet cut)'] if '-' not in current and current not in tags else []
+        self.assertEqual(pending + [f'{version} ({tags[version]})' for version in ours] + ["Resurrection's releases"],
                          [heading for heading, _ in sections(changelog)])
         for heading, body in sections(changelog):
             if heading == "Resurrection's releases":

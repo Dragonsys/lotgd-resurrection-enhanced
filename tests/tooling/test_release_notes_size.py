@@ -29,7 +29,7 @@ def latest_notes():
 
 class ReleaseNotesSizeTests(unittest.TestCase):
     def test_the_latest_notes_are_the_latest_release(self):
-        self.assertEqual('RELEASE-NOTES-1.5.0.md', latest_notes().name)
+        self.assertEqual('RELEASE-NOTES-1.6.0.md', latest_notes().name)
 
     def test_the_living_notes_are_under_forty_thousand_bytes(self):
         notes = latest_notes()

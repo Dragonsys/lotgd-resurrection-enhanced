@@ -1151,6 +1151,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 70: the `1.6.0` release (this modified version)
+
+- **Old behavior:** `dev` was `1.6.0-dev`; the latest release was `1.5.0`; the compatible module list was the one
+  copied from Dragonsys/lotgd-modules at `cac09ca`.
+- **New behavior:** the version is `1.6.0`, released and tagged `v1.6.0` on `main`; the notes are
+  `docs/RELEASE-NOTES-1.6.0.md`; the compatible module list is copied from Dragonsys/lotgd-modules at `6552ad9`
+  (313 modules).
+- **Why:** issue #45 (2026-12-12), the release of tasks 34 to 69 (`docs/MAINT70-20261212.md`).
+
 ### Maintenance task 69: the release cut workflow makes Resurrection Enhanced's releases (this modified version)
 
 - **Old behavior:** the release cut workflow was Resurrection's: releases titled "Legend of the Green Dragon -
