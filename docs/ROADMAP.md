@@ -97,11 +97,15 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 70: the `1.6.0` release (2026-12-12, `docs/MAINT70-20261212.md`), the second of
   Resurrection Enhanced: its version commit, the documents reviewed against it (issue #45), the compatible module
   list from lotgd-modules, then `dev` into `main`, tagged `v1.6.0` by the release cut workflow.
+- [x] Maintenance task 71: after the `v1.6.0` tag (2026-12-12, `docs/MAINT71-20261212.md`): the cut recorded (pull
+  request #86 merged `dev` into `main` as `420b3ca`, tagged `v1.6.0`); `dev` made again from `main`, and set to
+  `1.6.1-dev`.
 
 ## Next
 
-- The next release, `1.6.0`, when the owner says `dev` is ready: a pull request merges `dev` into `main`, the release
-  is tagged and published on GitHub with its package, and `dev` is made again from `main` (`docs/VERSIONING.md`).
+- The next release, when the owner says `dev` is ready: a pull request merges `dev` into `main`, the release cut
+  workflow tags and publishes it on GitHub with its package, and `dev` is made again from `main`
+  (`docs/RELEASE-CHECKLIST.md`).
 - New tasks are added here as the owner names them.
 
 ## Supported targets

@@ -91,11 +91,16 @@ def code_spans(text):
 
 
 def release_tags():
-    """Every release and test build tag, without its v, with its date in UTC: {'1.1.0': '2026-12-05', ...}."""
+    """Every release and test build tag, without its v, with its date in UTC: {'1.1.0': '2026-12-05', ...}.
+
+    A tag on the commit under test itself is left out: that commit is the release's own version commit, written before
+    its tag existed, so it still says "not yet cut" (docs/RELEASE-CHECKLIST.md). Without this, the push that moves `dev`
+    to `main` after a release fails until the next change records the cut (maintenance task 71)."""
+    head = git('rev-parse', 'HEAD').strip()
     tags = {}
-    for line in git('tag', '-l', 'v*', '--format=%(refname:short) %(creatordate:unix)').splitlines():
-        name, stamp = line.split()
-        if re.fullmatch(r'v\d+\.\d+\.\d+(?:-rc\.\d+)?', name):
+    for line in git('tag', '-l', 'v*', '--format=%(refname:short) %(creatordate:unix) %(*objectname) %(objectname)').splitlines():
+        name, stamp, *objects = line.split()
+        if re.fullmatch(r'v\d+\.\d+\.\d+(?:-rc\.\d+)?', name) and objects[0] != head:
             tags[name[1:]] = datetime.datetime.fromtimestamp(int(stamp), datetime.timezone.utc).date().isoformat()
     return tags
 
