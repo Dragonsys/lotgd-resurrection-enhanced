@@ -255,9 +255,12 @@ class TemplateTests(unittest.TestCase):
             self.assertNotIn('{portrait}', self.parts[part], part)
         for part in ('scene', 'portrait', 'statportrait'):
             image = re.findall(r'<img\b[^>]*>', self.parts[part])
-            self.assertEqual(1, len(image), part)
+            # The scene has two: its blurred fill (maintenance task 68), then the picture itself.
+            self.assertEqual(2 if part == 'scene' else 1, len(image), part)
             for attribute in ('src="{src}"', 'alt="{alt}"', 'width="{width}"', 'height="{height}"'):
-                self.assertIn(attribute, image[0], part)
+                self.assertIn(attribute, image[-1], part)
+        self.assertIn('class="rz-scene-fill"', re.findall(r'<img\b[^>]*>', self.parts['scene'])[0])
+        self.assertIn('alt="" aria-hidden="true"', re.findall(r'<img\b[^>]*>', self.parts['scene'])[0])
         self.assertIn('<div class="rz-scene">', self.parts['scene'])
         self.assertIn('<span class="rz-portrait-name">{name}</span><span class="rz-portrait-race">{race}</span>', self.parts['portrait'])
 

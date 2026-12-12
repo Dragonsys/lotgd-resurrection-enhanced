@@ -280,7 +280,9 @@ class UiTokenTests(unittest.TestCase):
         # The race portrait 64px wide in the character panel and 44px in the phone header (Jim, 2026-10-30, task 5).
         # The scene banner was 240px tall (150px on a phone) with the picture cropped to fill it, until maintenance task
         # 62 (issue #67): its height is now the picture's own, up to 320px (the owner's choice), so the whole picture
-        # shows wherever that fits, and a wider banner trims it evenly top and bottom.
+        # shows wherever that fits, and a wider banner trims it evenly top and bottom. Since maintenance task 68 (issue
+        # #80) a game page's banner shows the whole picture centered (contain) over a blurred copy of it; only the home
+        # page keeps the trim (cover) and hides the copy.
         expected = {'--portrait-width': '64px', '--portrait-width-phone': '44px', '--scene-max-height': '320px'}
         for name, value in expected.items():
             self.assertEqual(value, self.properties.get(name), name)
@@ -292,15 +294,27 @@ class UiTokenTests(unittest.TestCase):
         self.assertNotRegex(scene, r'(^|[;\s])height:')
         self.assertIn('overflow: hidden;', scene)
         image = re.search(r'\.rz-scene-img \{([^}]*)\}', css).group(1)
-        for declaration in ('width: 100%;', 'height: auto;', 'max-height: var(--scene-max-height);', 'object-fit: cover;',
-                            'object-position: center;'):
+        for declaration in ('position: relative;', 'width: 100%;', 'height: auto;', 'max-height: var(--scene-max-height);',
+                            'object-fit: contain;', 'object-position: center;'):
             self.assertIn(declaration, image)
+        self.assertIn('position: relative;', scene)
+        fill = re.search(r'\.rz-scene-fill \{([^}]*)\}', css).group(1)
+        for declaration in ('position: absolute;', 'inset: 0;', 'width: 100%;', 'height: 100%;', 'object-fit: cover;',
+                            'filter: blur(20px) brightness(0.55);', 'transform: scale(1.15);'):
+            self.assertIn(declaration, fill)
+        self.assertRegex(css, r'\.rz-home \.rz-scene-fill \{\s*display: none;\s*\}')
+        self.assertRegex(css, r'\.rz-home \.rz-scene-img \{\s*object-fit: cover;\s*\}')
+        # The safe frame hides the fill when the stylesheet is missing; the stylesheet, linked after it, shows it.
+        self.assertRegex((ROOT / 'assets' / 'ui' / 'safeframe.css').read_text(), r'\.rz-scene-fill \{\s*display: none;\s*\}')
+        self.assertIn('display: block;', fill)
         self.assertRegex(css, r'\.rz-portrait-img \{[^}]*width: var\(--portrait-width\);')
         phone = css[css.index('@media (max-width: 600px)'):]
         self.assertNotRegex(phone, r'\.rz-scene \{[^}]*(^|[;\s])height:')
         # The banner keeps the picture's shape only if the <img> carries its size: the template and the safe frame.
         for path in ('templates/resurrection.htm', 'src/Ui/SafeFrame.php'):
             self.assertIn('<img class="rz-scene-img" src="{src}" alt="{alt}" width="{width}" height="{height}">', (ROOT / path).read_text(), path)
+            self.assertIn('<img class="rz-scene-fill" src="{src}" alt="" aria-hidden="true" width="{width}" height="{height}">',
+                          (ROOT / path).read_text(), path)
         # Since Phase 5 task 8 the phone's portrait is the compact character header's.
         self.assertRegex(phone, r'\.rz-phonehead-img \{[^}]*width: var\(--portrait-width-phone\);')
 

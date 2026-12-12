@@ -1151,6 +1151,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 68: game pages show the whole scene, with blurred sides (this modified version)
+
+- **Old behavior:** on a game page whose middle column was wider than 960px, the 3:1 scene banner stayed 320px tall
+  and trimmed its picture top and bottom (about 15% each on a 1920px screen, about a quarter each on a 2560px screen).
+- **New behavior:** a game page's banner always shows the whole picture, up to 320px tall, centered; on a wider column
+  the sides show a blurred, darkened copy of the same picture. The home page's full-width banner is unchanged.
+- **Why:** issue #80 (2026-12-12). `dev` stays `1.6.0-dev`; a changed behavior within this MINOR
+  (`docs/MAINT68-20261212.md`).
+
 ### Maintenance task 67: a Privacy Policy page of the game's own (this modified version)
 
 - **Old behavior:** the game showed no privacy notice; what it stores about a player was only in the host guide.
