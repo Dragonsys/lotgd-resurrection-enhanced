@@ -30,6 +30,19 @@ def sums():
     return found
 
 
+def webp_size(data):
+    """A WebP's (width, height) from its first chunk (VP8, VP8L or VP8X), or None."""
+    chunk = data[12:16]
+    if chunk == b'VP8 ':
+        return (int.from_bytes(data[26:28], 'little') & 0x3fff, int.from_bytes(data[28:30], 'little') & 0x3fff)
+    if chunk == b'VP8L':
+        bits = int.from_bytes(data[21:25], 'little')
+        return ((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1)
+    if chunk == b'VP8X':
+        return (int.from_bytes(data[24:27], 'little') + 1, int.from_bytes(data[27:30], 'little') + 1)
+    return None
+
+
 def kind(data):
     """'webp' or 'png' by the file's own first bytes, or None."""
     if data[:4] == b'RIFF' and data[8:12] == b'WEBP':
@@ -51,6 +64,13 @@ class CustomArtTests(unittest.TestCase):
         # Batch 1, the training masters (2026-12-09).
         self.assertEqual([f'portraits/master/{n}.webp' for n in range(1, 15)],
                          sorted((n for n in listed if n.startswith('portraits/master/')), key=lambda n: int(Path(n).stem)))
+        # Batch 3 (maintenance task 51): every seeded creature and the Green Dragon, one WebP for each SVG, 600x657.
+        svgs = sorted(p.stem for p in (ASSETS / 'portraits/creature').glob('*.svg'))
+        self.assertEqual(289, len(svgs))
+        self.assertEqual(sorted(f'portraits/creature/{n}.webp' for n in svgs),
+                         sorted(n for n in listed if str(Path(n).parent) == 'portraits/creature'))
+        for n in svgs:
+            self.assertEqual((600, 657), webp_size((CUSTOM / f'portraits/creature/{n}.webp').read_bytes()), n)
         # Batch 2 (maintenance task 50): every race portrait, every creature fallback and every scene.
         for folder in ('portraits/race', 'portraits/creature/fallback', 'scenes'):
             svgs = sorted(p.stem for p in (ASSETS / folder).glob('*.svg'))
