@@ -1151,6 +1151,13 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 73: web maintenance answers OK to a correct secret in a flood (this modified version)
+
+- **Old behavior:** in a flood of web maintenance requests, a request with the correct secret whose claim of the
+  attempt the database ended with an error (a deadlock or a lock wait timeout) answered the empty 404.
+- **New behavior:** it answers OK, as every request with the correct secret does; another request has the attempt.
+- **Why:** issue #91 (2026-12-12), found by a CI run (`docs/MAINT73-20261212.md`).
+
 ### Maintenance task 72: CI drops the leg of PHP 8.4 with MariaDB 11.4 (this modified version)
 
 - **Old behavior:** CI tested four pairs, PHP 8.4 with MariaDB 11.4 among them.

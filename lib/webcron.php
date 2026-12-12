@@ -101,6 +101,10 @@ function resurrection_webcron_status(): array {
  *   one gets it), and today's maintenance is not written yet, or the day cannot be worked out here. The caller loads
  *   the game and runs the maintenance, which checks the day again under its lock, then answers OK.
  *
+ * Once the secret matches, a database error while claiming the attempt (in a flood, the database may end one of the
+ * claims with a deadlock or a lock wait timeout) is 'wait': another request has the attempt, and a correct secret
+ * always gets OK (maintenance task 73, issue #91; before, that request answered the 404).
+ *
  * The caller has connected to the database.
  */
 function resurrection_webcron_gate(#[\SensitiveParameter] string $presented, ?int $now = null): string {
@@ -113,12 +117,16 @@ function resurrection_webcron_gate(#[\SensitiveParameter] string $presented, ?in
         return 'refused';
     }
     // The time is a 10-digit Unix time, so the stored text compares in time order (an empty value is the oldest).
-    db_query('UPDATE ' . $table . ' SET value=? WHERE setting=? AND value <= ?', true,
-        [sprintf('%010d', $now), 'webcron_last_attempt', sprintf('%010d', $now - RESURRECTION_WEBCRON_GAP)]);
-    $claimed = db_affected_rows() === 1;
-    if (!$claimed) {
-        db_query('INSERT IGNORE INTO ' . $table . ' (setting,value) VALUES (?,?)', true, ['webcron_last_attempt', sprintf('%010d', $now)]);
+    try {
+        db_query('UPDATE ' . $table . ' SET value=? WHERE setting=? AND value <= ?', true,
+            [sprintf('%010d', $now), 'webcron_last_attempt', sprintf('%010d', $now - RESURRECTION_WEBCRON_GAP)]);
         $claimed = db_affected_rows() === 1;
+        if (!$claimed) {
+            db_query('INSERT IGNORE INTO ' . $table . ' (setting,value) VALUES (?,?)', true, ['webcron_last_attempt', sprintf('%010d', $now)]);
+            $claimed = db_affected_rows() === 1;
+        }
+    } catch (\RuntimeException) {
+        return 'wait';
     }
     if (!$claimed) return 'wait';
     $today = resurrection_webcron_game_day($settings, $now);

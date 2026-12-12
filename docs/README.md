@@ -189,6 +189,8 @@ Kept as written. Dates are when the work was done.
   `1.6.1-dev` (issue #87, 2026-12-12).
 - [MAINT72-20261212.md](MAINT72-20261212.md): maintenance task 72, CI drops the leg of PHP 8.4 with MariaDB 11.4
   (issue #88, 2026-12-12).
+- [MAINT73-20261212.md](MAINT73-20261212.md): maintenance task 73, web maintenance answers OK to a correct secret in a
+  flood (issue #91, 2026-12-12).
 
 ### Kept from the original project
 

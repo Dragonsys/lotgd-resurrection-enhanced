@@ -185,6 +185,30 @@ final class WebcronSecretTest extends TestCase
         } finally { self::restore($saved); }
     }
 
+    public function testAClaimTheDatabaseRefusesWaitsInsteadOfTheNotFound(): void
+    {
+        // Maintenance task 73 (issue #91): in a flood, the database ended one claim with an error, and that request
+        // answered the 404 though its secret was right. A read lock lets the gate read the settings but refuses its
+        // claim, as a deadlock or a lock wait timeout does: the gate waits (OK), and the last attempt is unchanged.
+        $this->connect();
+        $saved = self::stored();
+        try {
+            db_query('DELETE FROM settings WHERE setting IN (?,?,?,?,?)', true, self::SETTINGS);
+            $GLOBALS['settings'] = null;
+            $secret = resurrection_webcron_enable();
+            $now = 1_800_000_000;
+            self::assertSame('run', resurrection_webcron_gate($secret, $now));
+            // Sent as is: MySQL refuses LOCK TABLES as a prepared statement.
+            $GLOBALS['dbinfo']['connection']->exec('LOCK TABLES settings READ');
+            try {
+                self::assertSame('wait', resurrection_webcron_gate($secret, $now + 60));
+                self::assertSame('refused', resurrection_webcron_gate('wrong', $now + 60));
+            } finally { $GLOBALS['dbinfo']['connection']->exec('UNLOCK TABLES'); }
+            self::assertSame($now, resurrection_webcron_status()['last_attempt']);
+            self::assertSame('run', resurrection_webcron_gate($secret, $now + 60));
+        } finally { self::restore($saved); }
+    }
+
     /** @param array<string, string> $saved */
     private static function restore(array $saved): void
     {
