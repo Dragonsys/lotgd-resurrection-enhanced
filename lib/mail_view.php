@@ -101,9 +101,10 @@ function resurrection_mail_inbox($result){
  * @param string $problem the abuse report's text
  * @param int $pid the previous message's id, or 0
  * @param int $nid the next message's id, or 0
+ * @param int $newid the oldest other new message's id, or 0: Next New Message (maintenance task 66, #30)
  * @return void
  */
-function resurrection_mail_read(array $row, $problem, $pid, $nid){
+function resurrection_mail_read(array $row, $problem, $pid, $nid, $newid = 0){
 	$charset = 'UTF-8';
 	$id = (int)$row['messageid'];
 	$subject = trim((string)$row['subject']) !== '' ? resurrection_mail_plain($row['subject']) : resurrection_mail_plain(translate_inline("`i(No Subject)`i"));
@@ -131,6 +132,9 @@ function resurrection_mail_read(array $row, $problem, $pid, $nid){
 		rawoutput($target > 0
 			? "<a href='mail.php?op=read&id=" . (int)$target . "' class='button'>" . $text($label) . "</a>"
 			: "<span class='button rz-pager-off' aria-disabled='true'>" . $text($label) . "</span>");
+	}
+	if ($newid > 0) {
+		rawoutput("<a href='mail.php?op=read&id=" . (int)$newid . "' class='button rz-mail-next-new'>" . $text("Next New Message") . "</a>");
 	}
 	rawoutput("</nav></article>");
 }

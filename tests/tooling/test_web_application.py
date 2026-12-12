@@ -6853,6 +6853,75 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
                original['hitpoints'],original['badguy'],original['specialinc'],original['restorepage'],player])
         self.assertEqual(pinned,q(clock_settings))
 
+    def test_catch_up_http(self):
+        # Maintenance task 66 (#30): the village links straight to the oldest new message and to the page holding the
+        # oldest new post; the inbox and a message link to the oldest (other) new message. Opening a message marks only
+        # that one read; jumping to the posts changes no mark.
+        q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
+        original=q('SELECT * FROM accounts WHERE acctid=?',[player])[0]
+        kept_mail=[(int(r['messageid']),int(r['seen'])) for r in q('SELECT messageid,seen FROM mail WHERE msgto=? ORDER BY messageid',[player])]
+        posts=[]
+        try:
+            client=self._security_client()
+            def request(url):
+                q('UPDATE accounts SET lastnewday=?,alive=1,hitpoints=GREATEST(hitpoints,1),badguy=?,specialinc=?,restorepage=? WHERE acctid=?',
+                  [self._current_game_day(),'','','',player])
+                self._security_allow(player,url);status,body=client(url);self.assertEqual(200,status,body[:1500]);return body
+            q("UPDATE accounts SET race='Human',specialty='DA',level=5 WHERE acctid=?",[player])
+            q('UPDATE mail SET seen=1 WHERE msgto=?',[player])
+            # Nothing new: no box.
+            q('UPDATE accounts SET recentcomments=DATE_ADD(NOW(),INTERVAL 1 HOUR) WHERE acctid=?',[player])
+            self.assertNotIn("class='rz-catchup'",request('village.php'))
+            # Two new messages, the older first; 30 new posts in the square (more than its page of 25).
+            mail=[]
+            for minutes,subject in [(20,'Older catch-up'),(10,'Newer catch-up')]:
+                q('INSERT INTO mail(msgfrom,msgto,subject,body,sent,seen) VALUES (?,?,?,?,DATE_SUB(NOW(),INTERVAL ? MINUTE),0)',[str(player),player,subject,'Body',minutes])
+                mail.append(int(q('SELECT MAX(messageid) AS id FROM mail')[0]['id']))
+            q('UPDATE accounts SET recentcomments=DATE_SUB(NOW(),INTERVAL 1 SECOND) WHERE acctid=?',[player])
+            for n in range(30):
+                q("INSERT INTO commentary (section,author,comment,postdate) VALUES ('village',?,?,NOW())",[player,f'Catch-up post {n}'])
+                posts.append(int(q('SELECT MAX(commentid) AS id FROM commentary')[0]['id']))
+            new=int(q("SELECT COUNT(*) AS c FROM commentary LEFT JOIN accounts ON accounts.acctid=commentary.author WHERE section='village' AND (accounts.locked=0 OR accounts.locked IS NULL) AND postdate>=(SELECT recentcomments FROM accounts WHERE acctid=?)",[player])[0]['c'])
+            self.assertGreaterEqual(new,30)
+            body=request('village.php')
+            self.assertIn("class='rz-catchup'",body)
+            self.assertIn('You have 2 new messages.',body)
+            self.assertIn(f"<a href='mail.php?op=read&id={mail[0]}' target='_blank'",body)
+            self.assertIn(f'{new} new posts here.',body)
+            page=(new-1)//25
+            jump=re.search(r"<a href='(village\.php\?comscroll=(\d+)&amp;refresh=1#rz-new-village)' class='rz-catchup-link'>",body)
+            self.assertIsNotNone(jump,body[:3000]);self.assertEqual(page,int(jump.group(2)))
+            mark=q('SELECT recentcomments FROM accounts WHERE acctid=?',[player])[0]['recentcomments']
+            jumped=request(html.unescape(jump.group(1)).split('#')[0])
+            self.assertEqual(1,jumped.count("id='rz-new-village'"))
+            self.assertIn('Catch-up post 0',jumped.split("id='rz-new-village'")[1].split('</li>')[0])
+            self.assertEqual(mark,q('SELECT recentcomments FROM accounts WHERE acctid=?',[player])[0]['recentcomments'])
+            # The inbox opens the oldest new message; that message offers the next new one, and only it is marked read.
+            inbox=request('mail.php')
+            self.assertIn(f"<a href='mail.php?op=read&id={mail[0]}' class='button rz-mail-catchup-link'>Read New Mail (2)</a>",inbox)
+            read=request(f'mail.php?op=read&id={mail[0]}')
+            self.assertIn(f"<a href='mail.php?op=read&id={mail[1]}' class='button rz-mail-next-new'>Next New Message</a>",read)
+            self.assertEqual([1,0],[int(q('SELECT seen FROM mail WHERE messageid=?',[m])[0]['seen']) for m in mail])
+            self.assertIn('You have 1 new message.',request('village.php'))
+            last=request(f'mail.php?op=read&id={mail[1]}')
+            self.assertNotIn('rz-mail-next-new',last)
+            self.assertNotIn('rz-mail-catchup',request('mail.php'))
+            # Posts only: one line; the oldest new post on the newest page when they fit on it.
+            q('DELETE FROM commentary WHERE commentid IN ('+','.join(map(str,posts[:-1]))+')');posts=posts[-1:]
+            q('UPDATE accounts SET recentcomments=(SELECT postdate FROM commentary WHERE commentid=?) WHERE acctid=?',[posts[0],player])
+            body=request('village.php')
+            self.assertNotIn('new message',body)
+            self.assertRegex(body,r"\d+ new posts? here\.")
+            self.assertIn("<a href='village.php?refresh=1#rz-new-village' class='rz-catchup-link'>",body)
+        finally:
+            if posts: q('DELETE FROM commentary WHERE commentid IN ('+','.join(map(str,posts))+')')
+            q('DELETE FROM mail WHERE msgto=? AND subject IN (?,?)',[player,'Older catch-up','Newer catch-up'])
+            for mid,seen in kept_mail: q('UPDATE mail SET seen=? WHERE messageid=?',[seen,mid])
+            q('UPDATE accounts SET race=?,specialty=?,level=?,recentcomments=?,lastnewday=?,alive=?,hitpoints=?,badguy=?,specialinc=?,restorepage=? WHERE acctid=?',
+              [original['race'],original['specialty'],original['level'],original['recentcomments'],original['lastnewday'],original['alive'],
+               original['hitpoints'],original['badguy'],original['specialinc'],original['restorepage'],player])
+        self.assertEqual(kept_mail,[(int(r['messageid']),int(r['seen'])) for r in q('SELECT messageid,seen FROM mail WHERE msgto=? ORDER BY messageid',[player])])
+
     def test_weapon_and_armor_purchase_authority_http(self):
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
         original=q('SELECT * FROM accounts WHERE acctid=?',[player])[0]

@@ -1151,6 +1151,16 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 66: straight to new mail and new posts (this modified version)
+
+- **Old behavior:** new mail waited in the inbox among the old, and the village's new posts were marked but could be
+  pages back; a player paged through to find them.
+- **New behavior:** while something is new, the village shows "You have N new messages. Read the oldest new one" and
+  "N new posts here. Jump to the oldest new one". The inbox offers "Read New Mail (N)", and a message offers "Next New
+  Message". Opening a message marks only that one read, as before; jumping to the posts marks nothing.
+- **Why:** issue #30 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT66-20261211.md`).
+
 ### Maintenance task 65: the graveyard shows a favor meter (this modified version)
 
 - **Old behavior:** a dead player saw the favor in the character panel and, on Ramius's answer, only the favors already

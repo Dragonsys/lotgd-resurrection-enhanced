@@ -564,6 +564,12 @@ query, so the template writes the two breakpoints as literals equal to these tok
   on `--raised` (as the poll bars), and a list of the favor actions, each on a row with a `--border` rule above it: the
   action, its cost in `--muted`, and on the right "Enough favor" in `--health` (weight 500), "N more needed" or "Not
   needed" (restoring a full soul) in `--muted` (`rz-favor`, `rz-favor-bar`, `rz-favor-costs`).
+- **Catch-up links** (maintenance task 66, issue #30). While something is new, the village shows under the fights
+  warning a framed list (`--border`, the control radius, the UI font, no bullets) with up to two lines: "You have N new
+  messages." with "Read the oldest new one" (opens the mail popup), and "N new posts here." with "Jump to the oldest new
+  one" (the talk's page holding it, scrolled to the anchor on that post). Each link is 44px tall, weight 500
+  (`rz-catchup`, `rz-catchup-link`). The inbox starts with the button "Read New Mail (N)" (a secondary button: the inbox keeps no primary action), and a message's pager
+  adds "Next New Message" (`rz-mail-catchup`, `rz-mail-catchup-link`, `rz-mail-next-new`).
 
 ### One template (Phase 5 task 15)
 

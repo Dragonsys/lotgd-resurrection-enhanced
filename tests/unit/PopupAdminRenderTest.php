@@ -211,6 +211,11 @@ final class PopupAdminRenderTest extends TestCase
         self::assertSame('Check All', trim((string)$checkall->textContent));
         self::assertSame('Delete Checked', $inbox->querySelector('.rz-mail-actions input[type="submit"]')?->getAttribute('value'));
         self::assertNull($inbox->querySelector('.rz-content .rz-button-primary'), 'the inbox has no primary action');
+        // Maintenance task 66 (#30): with new mail, a plain button opens the oldest new message.
+        $catchup = $inbox->querySelector('.rz-content p.rz-mail-catchup a.button.rz-mail-catchup-link');
+        self::assertNotNull($catchup);
+        self::assertSame('Read New Mail (2)', trim((string)$catchup->textContent));
+        self::assertContains($catchup->getAttribute('href'), ["mail.php?op=read&id={$ids['unread']}", "mail.php?op=read&id={$ids['system']}"]);
         self::assertSame('mail.php?op=process', $inbox->querySelector('form.rz-inbox-form')?->getAttribute('action'));
         self::assertNotNull($inbox->querySelector('form.rz-inbox-form input[name="csrf_token"]'));
         self::assertNotNull($inbox->querySelector('script[src^="assets/ui/showform.js?v="]'));
