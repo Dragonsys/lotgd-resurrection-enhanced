@@ -6,7 +6,7 @@
   used in a media query. Plain CSS, no build step, no request outside the game.
 */
 @import url('fonts.css?v=e9d8b6daabb6');
-@import url('tokens.css?v=eb224a80eefe');
+@import url('tokens.css?v=0203bfa94241');
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -259,18 +259,21 @@ pre { max-width: 100%; overflow-x: auto; }
 .rz-content::after { content: ""; display: block; clear: both; }
 
 /*
-  The scene banner (Phase 5 task 5): across the top of the content card, edge to edge inside its rounded top corners,
-  --scene-height tall (--scene-height-phone on a phone), the picture cropped to fill and centered, never letterboxed.
+  The scene banner (Phase 5 task 5): across the top of the content card, edge to edge inside its rounded top corners.
+  Since maintenance task 62 (issue #67) its height is the picture's own, up to --scene-max-height (320px): the image is
+  as wide as the card and keeps its shape (the <img> carries the picture's width and height, so the space is kept while
+  it loads), so the whole picture shows wherever that fits (a card up to 960px wide for the 3:1 scenes). On a wider card
+  the banner stays the card's width and 320px tall, and the picture is trimmed evenly top and bottom, centered. Until
+  then it was 240px tall (150px on a phone) and the picture was cropped to that strip at every width.
 */
 .rz-scene {
-  height: var(--scene-height);
   margin: calc(-1 * var(--space-card-y)) calc(-1 * var(--space-card-x)) var(--space-card-y);
   border-radius: calc(var(--radius-panel) - 1px) calc(var(--radius-panel) - 1px) 0 0;
   border-bottom: 1px solid var(--border);
   overflow: hidden;
   background: var(--raised);
 }
-.rz-scene-img { display: block; width: 100%; max-width: none; height: 100%; object-fit: cover; object-position: center; }
+.rz-scene-img { display: block; width: 100%; max-width: none; height: auto; max-height: var(--scene-max-height); object-fit: cover; object-position: center; }
 
 .rz-content h1, .rz-content h2, .rz-content h3, .rz-content h4 {
   font-family: var(--font-display);
@@ -1639,7 +1642,7 @@ a.hotmotd { color: var(--accent); }
     font-size: var(--size-body-phone);
     line-height: var(--leading-body-phone);
   }
-  .rz-scene { height: var(--scene-height-phone); margin: calc(-1 * var(--space-card-phone)) calc(-1 * var(--space-card-phone)) var(--space-card-phone); }
+  .rz-scene { margin: calc(-1 * var(--space-card-phone)) calc(-1 * var(--space-card-phone)) var(--space-card-phone); }
   /*
     Task 5 put the portrait in the header here, beside the wordmark; since task 8 the signed-in phone header is the
     compact character header below, with its own portrait, and the header's portrait slot stays hidden.

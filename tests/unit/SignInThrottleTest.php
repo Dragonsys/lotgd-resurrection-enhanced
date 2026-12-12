@@ -212,11 +212,16 @@ final class SignInThrottleTest extends TestCase
         $wrong = $median($times['wrong']);
         $unknown = $median($times['unknown']);
         self::assertGreaterThanOrEqual(0.67, min($wrong, $unknown) / max($wrong, $unknown), sprintf('wrong %.3f s, unknown %.3f s', $wrong, $unknown));
-        // A locked account's password is checked too.
+        // A locked account's password is checked too: a median of five, as above, so one slow check under load
+        // does not decide it.
         db_query('UPDATE accounts SET locked=1 WHERE acctid=?', true, [$id]);
-        $start = hrtime(true);
-        self::assertFalse(resurrection_sign_in_check('TimingPlayer', 'Not the password at all')['account']);
-        $locked = (hrtime(true) - $start) / 1e9;
+        $lockedTimes = [];
+        for ($i = 0; $i < 5; $i++) {
+            $start = hrtime(true);
+            self::assertFalse(resurrection_sign_in_check('TimingPlayer', 'Not the password at all')['account']);
+            $lockedTimes[] = (hrtime(true) - $start) / 1e9;
+        }
+        $locked = $median($lockedTimes);
         self::assertGreaterThanOrEqual(0.67, min($wrong, $locked) / max($wrong, $locked), sprintf('wrong %.3f s, locked %.3f s', $wrong, $locked));
     }
 

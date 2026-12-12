@@ -268,8 +268,7 @@ query, so the template writes the two breakpoints as literals equal to these tok
 | `--key-badge-size` | `24px` | Key badge, a square (mockup; was 22px) |
 | `--icon-size` | `24px` | Icon grid |
 | `--icon-size-label` | `16px` | An icon beside a label in the character panel and the phone header (task 13) |
-| `--scene-height` | `240px` | Scene banner height (Jim, task 5) |
-| `--scene-height-phone` | `150px` | Scene banner height on a phone (Jim, task 5) |
+| `--scene-max-height` | `320px` | The scene banner's greatest height (maintenance task 62, the owner's choice) |
 | `--portrait-width` | `64px` | Race portrait in the character panel (Jim, task 5) |
 | `--portrait-width-phone` | `44px` | Race portrait in the phone header (Jim, task 5) |
 | `--portrait-width-foe` | `80px` | A foe's portrait on its fighter card, every width (mockup, task 14) |
@@ -1048,9 +1047,14 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
 ### Image rules (Phase 5 task 5)
 
 - **Scene banner.** An `<img>` (the template's `scene` part) at the top of the content card, edge to edge inside its
-  rounded top corners, `--scene-height` (240px) tall on desktop and `--scene-height-phone` (150px) below
-  `--breakpoint-phone`, a 1px `--border` line under it. The picture is cropped to fill and centered
-  (`object-fit: cover`), never letterboxed. The `width` and `height` attributes are the file's own size, 1200x320.
+  rounded top corners, a 1px `--border` line under it. The picture is as wide as the card and as tall as its own shape
+  needs (`width: 100%`, `height: auto`), up to `--scene-max-height` (320px), so the whole picture shows wherever that
+  fits: for the 3:1 scenes, a card up to 960px wide, which covers phones and most game pages. On a wider card the
+  banner stays the card's width and 320px tall, and the picture is trimmed evenly top and bottom (`object-fit: cover`,
+  centered); never letterboxed (maintenance task 62, issue #67; until then the banner was `--scene-height`, 240px,
+  tall, and `--scene-height-phone`, 150px, on a phone, and the picture was cropped to fill it at every width). The `width` and `height`
+  attributes are the file's own size (1200x400 for the generated scenes, 1200x320 for the SVG ones), so the banner's
+  space is kept while the picture loads.
 - **Which scene.** `src/Ui/Art.php`, by page script: `home.php` and `village.php` the village, `forest.php` the forest
   (its fights included), each place's own page its place and a bundled module's page the place it happens in (task 12,
   "Location scenes" below), every other player page the fallback. No scene on popups, on superuser and editor pages (a
@@ -1074,7 +1078,7 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
 - **Custom art** (maintenance task 49): a WebP or PNG in `assets/custom/`, the same folder and name as an SVG, is shown
   in its place, and its `width` and `height` attributes are the image's own size (the training masters' are 1254x1254,
   so a master's card portrait is square; the race portraits are 1146x1372, the creature fallbacks 1199x1312, the scenes
-  1600x533, cropped to the banner like the SVGs). It is a raster image, not held to the SVG rules above: listed with its
+  1200x400, shown whole or trimmed to the banner as the SVGs). It is a raster image, not held to the SVG rules above: listed with its
   SHA-256 in `assets/custom/SHA256SUMS`, at most 400 KB. `tests/tooling/test_custom_art.py` checks them.
 
 ### Foe portraits (Phase 5 task 14)
