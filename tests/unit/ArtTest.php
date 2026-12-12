@@ -288,15 +288,17 @@ final class ArtTest extends TestCase
     /** The custom race portraits, creature fallbacks and scenes of issue #47's batch 2 (maintenance task 50), at their sizes. */
     private const array RACE = ['width' => 1146, 'height' => 1372];
     private const array FALLBACK = ['width' => 1199, 'height' => 1312];
+    /** The custom creature portraits of batch 3 (maintenance task 51): every seeded creature and the Green Dragon. */
+    private const array CREATURE = ['width' => 600, 'height' => 657];
 
     public function testASeededCreatureGetsItsOwnPortrait(): void
     {
-        self::assertSame(['src' => 'assets/portraits/creature/1.svg', 'alt' => 'Thieving Kender'] + self::PORTRAIT, Art::creature(1, 'Thieving Kender'));
+        self::assertSame(['src' => 'assets/custom/portraits/creature/1.webp', 'alt' => 'Thieving Kender'] + self::CREATURE, Art::creature(1, 'Thieving Kender'));
         // By id, as the creatures table gives it (a string) or as an int; the alt text is the name the fight shows.
-        self::assertSame(['src' => 'assets/portraits/creature/320.svg', 'alt' => 'Elite Gypsy Bandit'] + self::PORTRAIT, Art::creature('320', 'Elite Gypsy Bandit'));
+        self::assertSame(['src' => 'assets/custom/portraits/creature/320.webp', 'alt' => 'Elite Gypsy Bandit'] + self::CREATURE, Art::creature('320', 'Elite Gypsy Bandit'));
         // A renamed seeded creature keeps its id's portrait; the type a module names is not even asked.
         $asked = false;
-        self::assertSame('assets/portraits/creature/3.svg', Art::creature(3, 'Renamed Unicorn', function () use (&$asked) { $asked = true; return 'demon'; })['src'] ?? null);
+        self::assertSame('assets/custom/portraits/creature/3.webp', Art::creature(3, 'Renamed Unicorn', function () use (&$asked) { $asked = true; return 'demon'; })['src'] ?? null);
         self::assertFalse($asked);
         foreach ([1, 135, 219, 320] as $id) { self::assertFileExists(Art::ASSETS . "/portraits/creature/$id.svg"); }
         // No alt text, no image.
@@ -338,7 +340,7 @@ final class ArtTest extends TestCase
         self::assertSame('assets/custom/portraits/creature/fallback/unknown.webp', Art::foe($foe, 'forest', 'x', fn (array $a) => null)['src'] ?? null);
         self::assertSame('assets/custom/portraits/creature/fallback/unknown.webp', Art::foe($foe, 'forest', 'x', fn (array $a) => $a)['src'] ?? null);
         $seen = null;
-        self::assertSame('assets/portraits/creature/9.svg', Art::foe(['creatureid' => '9'] + $foe, 'graveyard', 'x', $hook)['src'] ?? null);
+        self::assertSame('assets/custom/portraits/creature/9.webp', Art::foe(['creatureid' => '9'] + $foe, 'graveyard', 'x', $hook)['src'] ?? null);
         self::assertNull($seen);
     }
 
@@ -353,7 +355,7 @@ final class ArtTest extends TestCase
         }
         // A training fight's foe is the master with that id, not the creature: the two tables share their ids.
         self::assertSame('assets/custom/portraits/master/1.webp', Art::foe(['creatureid' => '1', 'creaturename' => 'Mireraband'], 'train', 'Mireraband')['src'] ?? null);
-        self::assertSame('assets/portraits/creature/1.svg', Art::foe(['creatureid' => '1', 'creaturename' => 'Thieving Kender'], 'forest', 'Thieving Kender')['src'] ?? null);
+        self::assertSame('assets/custom/portraits/creature/1.webp', Art::foe(['creatureid' => '1', 'creaturename' => 'Thieving Kender'], 'forest', 'Thieving Kender')['src'] ?? null);
     }
 
     /**
@@ -362,35 +364,39 @@ final class ArtTest extends TestCase
      */
     public function testTheOwnersArtReplacesAnSvgOneFileAtATime(): void
     {
-        // The seeded creatures have no custom file yet (batch 2 of issue #47 has the races, the fallbacks and the scenes).
+        // Since batch 3 (maintenance task 51) every seeded creature has its custom file, so the test makes a creature of
+        // its own: an SVG for id 999998, then a PNG and a WebP beside it in assets/custom/, all removed after.
+        $id = 999998;
+        $svg = Art::ASSETS . "/portraits/creature/$id.svg";
         $folder = Art::ASSETS . '/' . Art::CUSTOM . '/portraits/creature';
-        $made = !is_dir($folder);
-        if ($made) { mkdir($folder, 0777, true); }
-        $png = $folder . '/1.png';
-        $webp = $folder . '/1.webp';
-        self::assertFileDoesNotExist($png);
-        self::assertFileDoesNotExist($webp);
+        $png = "$folder/$id.png";
+        $webp = "$folder/$id.webp";
+        foreach ([$svg, $png, $webp] as $file) { self::assertFileDoesNotExist($file); }
         try {
+            copy(Art::ASSETS . '/portraits/creature/1.svg', $svg);
+            // Without a custom file, the SVG at its viewBox size.
+            self::assertSame(['src' => "assets/portraits/creature/$id.svg", 'alt' => 'Gypsy Bandit'] + self::PORTRAIT, Art::creature($id, 'Gypsy Bandit'));
             // A PNG 3 wide and 2 high (the smallest file getimagesize() reads).
             file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAEklEQVR4nGNgYGD4z8DAwMDAAAAOAAEJ0gXyAAAAAElFTkSuQmCC'));
-            self::assertSame(['src' => 'assets/custom/portraits/creature/1.png', 'alt' => 'Thieving Kender', 'width' => 3, 'height' => 2], Art::creature(1, 'Thieving Kender'));
+            self::assertSame(['src' => "assets/custom/portraits/creature/$id.png", 'alt' => 'Gypsy Bandit', 'width' => 3, 'height' => 2], Art::creature($id, 'Gypsy Bandit'));
             // A WebP wins over a PNG; one that cannot be read keeps the portrait's size rather than breaking the page.
             file_put_contents($webp, 'not an image');
-            self::assertSame(['src' => 'assets/custom/portraits/creature/1.webp', 'alt' => 'Thieving Kender'] + self::PORTRAIT, Art::creature(1, 'Thieving Kender'));
-            // Every other creature keeps its SVG.
-            self::assertSame(['src' => 'assets/portraits/creature/2.svg', 'alt' => 'Rude Student'] + self::PORTRAIT, Art::creature(2, 'Rude Student'));
+            self::assertSame(['src' => "assets/custom/portraits/creature/$id.webp", 'alt' => 'Gypsy Bandit'] + self::PORTRAIT, Art::creature($id, 'Gypsy Bandit'));
+            // Every other creature keeps its own file.
+            self::assertSame(['src' => 'assets/custom/portraits/creature/2.webp', 'alt' => 'Rude Student'] + self::CREATURE, Art::creature(2, 'Rude Student'));
+            unlink($png);
+            unlink($webp);
+            self::assertSame("assets/portraits/creature/$id.svg", Art::creature($id, 'Gypsy Bandit')['src'] ?? null);
         } finally {
-            foreach ([$png, $webp] as $file) { if (is_file($file)) { unlink($file); } }
-            if ($made) { rmdir($folder); }
+            foreach ([$svg, $png, $webp] as $file) { if (is_file($file)) { unlink($file); } }
         }
-        self::assertSame(['src' => 'assets/portraits/creature/1.svg', 'alt' => 'Thieving Kender'] + self::PORTRAIT, Art::creature(1, 'Thieving Kender'));
-        // The Green Dragon has no custom file yet either: its SVG, at the viewBox size.
-        self::assertSame('assets/portraits/creature/green-dragon.svg', Art::dragon('The Green Dragon')['src'] ?? null);
+        // With neither, the unknown fallback.
+        self::assertSame('assets/custom/portraits/creature/fallback/unknown.webp', Art::creature($id, 'Gypsy Bandit')['src'] ?? null);
     }
 
     public function testTheGreenDragonGetsItsPortrait(): void
     {
-        $dragon = ['src' => 'assets/portraits/creature/green-dragon.svg', 'alt' => 'The Green Dragon'] + self::PORTRAIT;
+        $dragon = ['src' => 'assets/custom/portraits/creature/green-dragon.webp', 'alt' => 'The Green Dragon'] + self::CREATURE;
         self::assertSame($dragon, Art::dragon('The Green Dragon'));
         self::assertSame($dragon, Art::foe(['creaturename' => '`@The Green Dragon`0', 'type' => 'dragon'], 'dragon', 'The Green Dragon'));
         self::assertNull(Art::dragon(''));

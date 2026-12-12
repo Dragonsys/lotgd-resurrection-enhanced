@@ -175,6 +175,8 @@ Kept as written. Dates are when the work was done.
   2026-12-11).
 - [MAINT68-20261212.md](MAINT68-20261212.md): maintenance task 68, game pages show the whole scene, with blurred sides
   (issue #80, 2026-12-12).
+- [MAINT51-20261212.md](MAINT51-20261212.md): maintenance task 51, custom art batch 3: every creature and the Green
+  Dragon (issue #47, started 2026-12-09, finished 2026-12-12).
 
 ### Kept from the original project
 

@@ -211,18 +211,24 @@ final class SignInThrottleTest extends TestCase
         $median = static function (array $values): float { sort($values); return $values[intdiv(count($values), 2)]; };
         $wrong = $median($times['wrong']);
         $unknown = $median($times['unknown']);
-        self::assertGreaterThanOrEqual(0.67, min($wrong, $unknown) / max($wrong, $unknown), sprintf('wrong %.3f s, unknown %.3f s', $wrong, $unknown));
-        // A locked account's password is checked too: a median of five, as above, so one slow check under load
-        // does not decide it.
+        // Within half of each other: a leak shows as under a tenth, and half leaves room for a busy test machine.
+        self::assertGreaterThanOrEqual(0.5, min($wrong, $unknown) / max($wrong, $unknown), sprintf('wrong %.3f s, unknown %.3f s', $wrong, $unknown));
+        // A locked account's password is checked too. It is timed alternated with a wrong password on another account,
+        // as above, so a change in the machine's load between the two does not decide it (it did once, comparing with
+        // the wrong-password median taken before).
+        $this->accounts[] = resurrection_create_account('TimingPlayerTwo', self::PASSWORD);
         db_query('UPDATE accounts SET locked=1 WHERE acctid=?', true, [$id]);
-        $lockedTimes = [];
+        $times = ['wrong' => [], 'locked' => []];
         for ($i = 0; $i < 5; $i++) {
-            $start = hrtime(true);
-            self::assertFalse(resurrection_sign_in_check('TimingPlayer', 'Not the password at all')['account']);
-            $lockedTimes[] = (hrtime(true) - $start) / 1e9;
+            foreach (['wrong' => 'TimingPlayerTwo', 'locked' => 'TimingPlayer'] as $case => $login) {
+                $start = hrtime(true);
+                self::assertFalse(resurrection_sign_in_check($login, 'Not the password at all')['account'], $case);
+                $times[$case][] = (hrtime(true) - $start) / 1e9;
+            }
         }
-        $locked = $median($lockedTimes);
-        self::assertGreaterThanOrEqual(0.67, min($wrong, $locked) / max($wrong, $locked), sprintf('wrong %.3f s, locked %.3f s', $wrong, $locked));
+        $wrong = $median($times['wrong']);
+        $locked = $median($times['locked']);
+        self::assertGreaterThanOrEqual(0.5, min($wrong, $locked) / max($wrong, $locked), sprintf('wrong %.3f s, locked %.3f s', $wrong, $locked));
     }
 
     public function testMaintenanceDeletesRowsOlderThanThirtyDays(): void

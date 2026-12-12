@@ -676,8 +676,10 @@ class StaffShellHttpTests(unittest.TestCase):
             self.assertEqual(self.expected_nav(ADMIN), [entry[:4] for entry in entries], address)
             for _, _, target, link, _, _ in entries:
                 with self.subTest(page=address, entry=target):
-                    # The staff member's tab still shows the page: its kept navigation is what it stored.
-                    self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', [stored, acctid])
+                    # The staff member's tab still shows the page: its kept navigation is what it stored. lasthit is
+                    # now too, so a game day that begins during this long test does not send Back to the game to
+                    # newday.php (it did once, in CI).
+                    self.query('UPDATE accounts SET allowednavs=?, laston=NOW(), lasthit=NOW() WHERE acctid=?', [stored, acctid])
                     opened, status, body = self.press(browser, shown, link)
                     self.assertEqual(200, status)
                     if link == 'village.php':
