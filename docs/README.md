@@ -42,6 +42,8 @@ Living documents.
   upgrade commands behave, for development.
 - [SUPPORTED-PLATFORMS.md](SUPPORTED-PLATFORMS.md): the PHP and database versions the project supports and tests.
 - [VERSIONING.md](VERSIONING.md): the version number, the branches, releases and upgrades between them.
+- [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md): how a release is cut, from the release's change on `dev` to the tag,
+  the package and the GitHub release (maintenance task 69).
 - [SECURITY-STATUS.md](SECURITY-STATUS.md): each security control's current state, and the project's public hosting
   gates, each met (the host's own are the host checklist, `HOST-GUIDE.md`, section 14). The status, in the maintainer's
   words: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met
@@ -177,6 +179,8 @@ Kept as written. Dates are when the work was done.
   (issue #80, 2026-12-12).
 - [MAINT51-20261212.md](MAINT51-20261212.md): maintenance task 51, custom art batch 3: every creature and the Green
   Dragon (issue #47, started 2026-12-09, finished 2026-12-12).
+- [MAINT69-20261212.md](MAINT69-20261212.md): maintenance task 69, the release cut workflow makes Resurrection
+  Enhanced's releases (issue #16, 2026-12-12).
 
 ### Kept from the original project
 

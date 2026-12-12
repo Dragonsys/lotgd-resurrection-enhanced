@@ -118,7 +118,7 @@ class ToolingShardTests(unittest.TestCase):
                   'SonarSource/sonarqube-scan-action': '70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1'}
         seen = set()
         workflows = sorted((ROOT / '.github' / 'workflows').glob('*.yml'))
-        # Phase 6 task 15: release-cut.yml, run by hand to cut a test build (Resurrection's release cut; kept, unused here).
+        # Phase 6 task 15: release-cut.yml, run by hand to cut a release (this version's since maintenance task 69).
         # Maintenance task 46: sonarqube.yml, the SonarQube Cloud scan.
         self.assertEqual(['baseline-integrity.yml', 'modern-core-leg.yml', 'modern-core.yml', 'release-cut.yml', 'sonarqube.yml'],
                          [w.name for w in workflows])

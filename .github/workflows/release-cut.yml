@@ -1,9 +1,11 @@
 name: Release cut
-# Phase 6 task 15 (2026-11-13): cuts a test build or release on the maintainer's go, run by hand from the Actions tab
-# (docs/RC-CUT-CHECKLIST.md, sections 3 and 4). Sessions cannot push tags, so this workflow does it: the annotated tag
-# on the CI-accepted version commit with section 3's message byte for byte, the package built twice, and one GitHub
-# release with the zip and its .sha256. Every input is checked before anything is written; a tag that already exists
-# is never moved, deleted or recreated, and an existing release is never touched.
+# Phase 6 task 15 (2026-11-13): cuts a test build or release on the maintainer's go, run by hand from the Actions tab.
+# Since maintenance task 69 (issue #16, 2026-12-12) it cuts Resurrection Enhanced's releases the way 1.5.0 was made by
+# hand: the annotated tag v<version>, tagged by Dragonsys, on the version's merge commit on main with the message of
+# docs/RELEASE-CHECKLIST.md, section 3, byte for byte; the package from scripts/build-release-package.py, built twice;
+# and one GitHub release titled "Resurrection Enhanced <version>" with the zip and its .sha256. Releases are made on
+# GitHub only. Every input is checked before anything is written; a tag that already exists is never moved, deleted or
+# recreated, and an existing release is never touched.
 # Since Phase 6 task 33 (2026-11-21; Jim's decision of 2026-11-20): a test build (MAJOR.MINOR.PATCH-rc.N) is a
 # pre-release, never marked Latest; a release (MAJOR.MINOR.PATCH) is a full release marked Latest, checked to be what
 # /releases/latest returns. Any other version shape is refused in Preflight, before anything is written.
@@ -13,19 +15,15 @@ on:
       version:
         description: The version to cut, exactly as src/Version.php has it
         required: true
-        default: 1.0.0-rc.1
       commit:
-        description: The CI-accepted version commit (full SHA) the tag goes on
+        description: The version's merge commit on main (full SHA) the tag goes on
         required: true
-        default: 2bbc69dd50cb62ba3126bc05390b1f84ce34e507
       message_sha256:
-        description: SHA-256 of the tag message taken from the checklist's section 3 at that commit
+        description: SHA-256 of the tag message in docs/RELEASE-CHECKLIST.md, section 3, at that commit
         required: true
-        default: 41bf462a2044affbe85eb9b40d25f76c27e2ed5caf92d42ee8876f5311a090bd
       package_sha256:
         description: SHA-256 the package must have (the build recorded for the version commit)
         required: true
-        default: f8b0a1d4f0bb153f649ff849972bb4a8649efd216ed0fec22bb88001cb4a7857
 permissions:
   contents: read
 concurrency:
@@ -73,10 +71,10 @@ jobs:
           python3 scripts/verify-historical-baseline.py
           python3 scripts/validate-project.py
           git status --porcelain | wc -l | grep -qx 0
-      - name: Take the tag message from the checklist's section 3
+      - name: Take the tag message from docs/RELEASE-CHECKLIST.md, section 3
         run: |
           set -euo pipefail
-          python3 -I - docs/RC-CUT-CHECKLIST.md "$RUNNER_TEMP/tag-message.txt" <<'PY'
+          python3 -I - docs/RELEASE-CHECKLIST.md "$RUNNER_TEMP/tag-message.txt" <<'PY'
           import sys
           text = open(sys.argv[1], encoding='utf-8').read()
           section = text.index('## 3. The tag')
@@ -98,8 +96,9 @@ jobs:
             git cat-file -p "$TAG" | sed '1,/^$/d' | cmp - "$RUNNER_TEMP/tag-message.txt"
             echo "$TAG already exists on $COMMIT with the exact message; left as it is."
           else
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898099+github-actions[bot]@users.noreply.github.com'
+            # Tagged by Dragonsys, as v1.5.0 was.
+            git config user.name 'Dragonsys'
+            git config user.email 'webmaster@dragonsys.org'
             git tag -a "$TAG" "$COMMIT" -F "$RUNNER_TEMP/tag-message.txt"
             git cat-file -p "$TAG" | sed '1,/^$/d' | cmp - "$RUNNER_TEMP/tag-message.txt"
             git push origin "refs/tags/$TAG"
@@ -136,7 +135,7 @@ jobs:
           esac
           git show "$TAG:docs/RELEASE-NOTES-$VERSION.md" > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" --verify-tag "${flags[@]}" \
-            --title "Legend of the Green Dragon - Resurrection $VERSION" \
+            --title "Resurrection Enhanced $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "$RUNNER_TEMP/build1/$NAME" "$RUNNER_TEMP/build1/$NAME.sha256"
       - name: Check the release and download the zip back

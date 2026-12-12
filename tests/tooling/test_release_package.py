@@ -125,12 +125,34 @@ class ReleasePackageTests(unittest.TestCase):
         elif version.endswith('-dev'):
             build = 'A development build: not a release and not a test build.'
         else:
-            build = 'A release of Legend of the Green Dragon - Resurrection.'
+            build = 'A release of Resurrection Enhanced.'
         status = ('Public hosting: approved by the maintainer as of 1.1.0. Every project gate is\n'
                   'met (docs/SECURITY-STATUS.md). Each host completes the host checklist\n'
                   '(docs/HOST-GUIDE.md, section 14) on their own server before opening a game to\n'
                   'the public. No independent security review has been done.')
         return [f'Legend of the Green Dragon - Resurrection {version}\n{build}', status]
+
+    def test_the_release_cut_makes_this_versions_releases(self):
+        # Maintenance task 69 (issue #16): the workflow cuts Resurrection Enhanced's releases as 1.5.0 was made.
+        workflow = (ROOT / '.github' / 'workflows' / 'release-cut.yml').read_text()
+        self.assertIn('--title "Resurrection Enhanced $VERSION"', workflow)
+        self.assertIn("git config user.name 'Dragonsys'", workflow)
+        self.assertIn("git config user.email 'webmaster@dragonsys.org'", workflow)
+        self.assertIn('docs/RELEASE-CHECKLIST.md "$RUNNER_TEMP/tag-message.txt"', workflow)
+        self.assertIn('name="legend-of-the-green-dragon-resurrection-$VERSION.zip"', workflow)
+        for old in ('Legend of the Green Dragon - Resurrection $VERSION', 'RC-CUT-CHECKLIST', 'github-actions[bot]',
+                    'default:'):
+            self.assertNotIn(old, workflow)
+        # Section 3 of the checklist holds the tag message: one block, plain ASCII, its first line naming a version.
+        checklist = (ROOT / 'docs' / 'RELEASE-CHECKLIST.md').read_text()
+        section = checklist.index('## 3. The tag')
+        start = checklist.index('```\n', section) + 4
+        message = checklist[start:checklist.index('\n```', start)]
+        self.assertLess(section, checklist.index('## 4.'))
+        self.assertLess(start, checklist.index('## 4.'))
+        self.assertRegex(message.splitlines()[0], r'\AResurrection Enhanced [0-9]+\.[0-9]+\.[0-9]+\Z|\ALegend of the Green Dragon - Resurrection Enhanced [0-9]+\.[0-9]+\.[0-9]+\Z')
+        self.assertTrue(message.isascii())
+        self.assertNotIn('**', message)
 
     def test_install_txt_states_the_status_for_a_release_and_a_test_build_alike(self):
         # The status line is the same in every build the script makes; only the line above it says what the build is.
