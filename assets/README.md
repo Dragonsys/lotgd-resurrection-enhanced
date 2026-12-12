@@ -158,7 +158,7 @@ To add a creature's portrait (a creature a fresh install seeds, which the kit mu
 3. regenerate `portraits/SHA256SUMS`, in `assets/`:
    `find ./portraits/creature ./portraits/master -name '*.svg' | LC_ALL=C sort | xargs sha256sum > portraits/SHA256SUMS`,
    and update the two pins above and in `tests/tooling/test_art.py`;
-4. as with all art, the new drawing is Jim's to approve first.
+4. as with all art, the new drawing is the maintainer's to approve first.
 
 `tests/tooling/test_portraits.py` rebuilds the kit into a temporary folder and checks the result is the committed
 files byte for byte, that the kit holds exactly the seeded creatures and masters, and every file against
@@ -169,10 +169,10 @@ through `portraits/SHA256SUMS`).
 
 ## Adding or changing art
 
-Art comes only from the command chat, approved by Jim, as new files with their SHA-256 checksums. A task:
+New art is approved by the maintainer and added as new files with their SHA-256 checksums. A task:
 
 1. verifies every checksum before using a file, and stops if any differs;
-2. commits the files byte for byte at their paths (a change to a piece of art is a new file from the command chat,
+2. commits the files byte for byte at their paths (a change to a piece of art is a new, approved file,
    never an edit here);
 3. adds each file and checksum to the table above and to `tests/tooling/test_art.py`;
 4. keeps every color within the art palette in `docs/UI-DESIGN-SPEC.md`, or extends the palette there in the same
@@ -180,3 +180,30 @@ Art comes only from the command chat, approved by Jim, as new files with their S
 
 Every SVG here stays a plain drawing: no script, no event attribute, no `foreignObject`, no `href` or other external
 reference, and under 16 KB. The static test enforces it.
+
+## The custom art (maintenance tasks 49, 50 and 51)
+
+Art by Dragonsys replaces the SVGs above one file at a time (issue #47). It is Copyright (c) 2026 Dragonsys under the
+same license, CC BY-SA 4.0, and its own notice is `custom/LICENSE`, which covers `custom/` only.
+
+Credit to use wherever it is shown or shared outside the game:
+
+> Art by Dragonsys, CC BY-SA 4.0
+
+```
+assets/custom/
+  LICENSE                       CC BY-SA 4.0, Copyright (c) 2026 Dragonsys
+  SHA256SUMS                    the SHA-256 of every image here (paths relative to assets/custom/)
+  portraits/master/<id>.webp    batch 1 (2026-12-09): the 14 training masters, 1254x1254
+  portraits/race/<race>.webp    batch 2 (2026-12-09): the five race portraits, 1146x1372, transparent edge
+  portraits/creature/fallback/<type>.webp
+                                batch 2: the 10 creature fallbacks, 1199x1312, transparent edge
+  portraits/creature/<id>.webp  batch 3 (2026-12-12): the 288 seeded creatures, by creatureid, 600x657
+  portraits/creature/green-dragon.webp
+                                batch 3: the Green Dragon, 600x657
+  scenes/<place>.webp           batch 2: the 20 scene banners, 1200x400 since maintenance task 62
+```
+
+`src/Ui/Art.php` shows `custom/<folder>/<name>.webp`, or `.png`, in place of `<folder>/<name>.svg`, at the image's own
+size; a name with no custom file keeps its SVG, which stays here as it is. A new file needs its line in
+`custom/SHA256SUMS`, must replace an SVG the game has, and stays under 400 KB (`tests/tooling/test_custom_art.py`).

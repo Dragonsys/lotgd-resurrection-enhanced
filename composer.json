@@ -4,7 +4,7 @@
     "type": "project",
     "license": "CC-BY-NC-SA-2.0",
     "require": {
-        "php": "~8.4.0 || ~8.5.0",
+        "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
         "ext-ctype": "*",
         "ext-filter": "*",
         "ext-pdo": "*",
@@ -12,6 +12,10 @@
         "ext-mbstring": "*",
         "ext-json": "*",
         "ext-session": "*"
+    },
+    "suggest": {
+        "ext-openssl": "HTTPS for the update check, the compatible list's download and SMTP with TLS",
+        "ext-sodium": "The compatible list's download, to check its signature (Game Settings, off by default)"
     },
     "require-dev": {
         "phpunit/phpunit": "^12.5",

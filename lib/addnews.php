@@ -80,8 +80,9 @@ function addnews_for_user()
 		$arguments="";
 	}
 	if ($hidefrombio === true) $user = 0;
-    return db_query('INSERT INTO ' . db_prefix('news') . ' (newstext,newsdate,accountid,arguments,tlschema) VALUES (?,?,?,?,?)',true,
-        [$news,date('Y-m-d H:i:s'),(int)$user,$arguments,$translation_namespace]);
+    // newstime (Maintenance task 44): the moment, which places the line in its game day's edition (lib/news_paper.php).
+    return db_query('INSERT INTO ' . db_prefix('news') . ' (newstext,newsdate,newstime,accountid,arguments,tlschema) VALUES (?,?,?,?,?,?)',true,
+        [$news,date('Y-m-d H:i:s'),time(),(int)$user,$arguments,$translation_namespace]);
 }
 
 ?>

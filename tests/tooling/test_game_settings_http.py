@@ -709,7 +709,7 @@ class GameSettingsHttpTests(unittest.TestCase):
         browser, body = self.open_settings()
         now = time.time()
         stamp = (lambda seconds_ago: time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(now - seconds_ago)))
-        release = 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases/tag/v'
+        release = 'https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v'
         fingerprint = hashlib.sha256((SERVER_URL + '\n' + SENDER.lower()).encode()).hexdigest()
         cases = [
             ('everything needs attention', {
@@ -737,7 +737,7 @@ class GameSettingsHttpTests(unittest.TestCase):
                 ('The update check is on', 'Passing', f'The last check, at {stamp(7200)} UTC, found this server up to date.')]),
             ('the other reasons', {
                 'serverurl': '', 'gameadminemail': 'not an address', 'maintenance_last_run': json.dumps({'time': stamp(2 * 86400), 'path': 'web', 'result': 'complete'}),
-                'csp_mode': 'off', 'sourceurl': 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', 'account_mail': '0', 'update_check': '1',
+                'csp_mode': 'off', 'sourceurl': 'https://github.com/Dragonsys/lotgd-resurrection-enhanced', 'account_mail': '0', 'update_check': '1',
                 'update_check_last': json.dumps({'time': stamp(600), 'result': 'failed', 'stage': 'connect', 'reason': 'The release server could not be reached'})}, [
                 ('The game address is https', 'Needs attention', 'No game address is set, so mail can hold no link to the game.'),
                 ('The sender address is your own', 'Needs attention', 'It is not a valid address, so account mail refuses it.'),
@@ -752,7 +752,7 @@ class GameSettingsHttpTests(unittest.TestCase):
                 'update_check': '1', 'update_check_last': json.dumps({'time': stamp(900), 'result': 'ok', 'latest': '9.9.9', 'url': release + '9.9.9'})}, [
                 ('Daily maintenance ran recently', 'Needs attention', f'The last run, at {stamp(300)} UTC, failed (see the PHP error log).'),
                 ('Account mail is off, or on with a confirmed test mail', 'Passing', 'On, with a test mail confirmed on 2026-11-12 10:00:00 UTC.'),
-                ('The update check is on', 'Passing', f'The last check, at {stamp(900)} UTC, found Resurrection 9.9.9, newer than this server (see Updates).')]),
+                ('The update check is on', 'Passing', f'The last check, at {stamp(900)} UTC, found Resurrection Enhanced 9.9.9, newer than this server (see Updates).')]),
             ('no check yet, a run already done', {
                 'maintenance_last_run': json.dumps({'time': stamp(60), 'path': 'web', 'result': 'already-complete'}), 'update_check': '1', 'update_check_last': None}, [
                 ('Daily maintenance ran recently', 'Passing', f'The last run, at {stamp(60)} UTC, was already done for that game day.'),

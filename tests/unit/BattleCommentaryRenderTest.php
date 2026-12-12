@@ -289,7 +289,7 @@ final class BattleCommentaryRenderTest extends TestCase
                     self::assertNotSame('', $state['badguy'], 'the PvP fight goes on');
                     self::assertSame('Elf', $state['enemies'][0]['race']);
                     $this->assertCards($this->document($page), $state, 'pvp', 'pvp');
-                    self::assertSame('assets/portraits/race/elf.svg', $this->document($page)->querySelector('.rz-fighter-foe img')?->getAttribute('src'));
+                    self::assertSame('assets/custom/portraits/race/elf.webp', $this->document($page)->querySelector('.rz-fighter-foe img')?->getAttribute('src'));
                 });
             } finally {
                 self::php('foreach (["mail" => "msgto=? OR msgfrom=?", "news" => "accountid=? OR accountid=?"] as $t => $w) db_query("DELETE FROM " . db_identifier($t) . " WHERE " . $w, true, [' . $victim . ', ' . $victim . ']);'
@@ -461,10 +461,13 @@ final class BattleCommentaryRenderTest extends TestCase
     /**
      * The portrait a foe's card must show, worked out here from the foe as the state stores it, not from Art: a forest
      * or graveyard creature's by creatureid, a master's by masterid, the Green Dragon's, a PvP victim's race portrait.
+     * Where assets/custom/ holds a WebP or PNG of the same folder and name (maintenance task 49), that file at its own
+     * size; otherwise the SVG at 200x240.
      *
      * @param array<string, mixed> $enemy
+     * @return array{0: string, 1: string, 2: string}
      */
-    private function portraitFor(array $enemy, string $fight): string
+    private function portraitFor(array $enemy, string $fight): array
     {
         $path = match ($fight) {
             'forest', 'graveyard' => 'assets/portraits/creature/' . (int)$enemy['creatureid'] . '.svg',
@@ -473,17 +476,27 @@ final class BattleCommentaryRenderTest extends TestCase
             'pvp' => 'assets/portraits/race/' . strtolower((string)$enemy['race']) . '.svg',
         };
         self::assertFileExists(self::ROOT . '/' . $path);
-        return $path;
+        foreach (['webp', 'png'] as $type) {
+            $custom = 'assets/custom/' . substr($path, strlen('assets/'), -strlen('svg')) . $type;
+            $size = is_file(self::ROOT . '/' . $custom) ? getimagesize(self::ROOT . '/' . $custom) : false;
+            if (is_array($size)) { return [$custom, (string)$size[0], (string)$size[1]]; }
+        }
+        return [$path, '200', '240'];
     }
 
-    /** The card's one portrait: beside the name and level, 200x240, the foe's name as it shows as the alt text. */
-    private function assertPortrait(\Dom\Element $card, string $src, string $alt, string $label): void
+    /**
+     * The card's one portrait: beside the name and level, at the file's size, the foe's name as it shows as the alt text.
+     *
+     * @param array{0: string, 1: string, 2: string} $file
+     */
+    private function assertPortrait(\Dom\Element $card, array $file, string $alt, string $label): void
     {
+        [$src, $width, $height] = $file;
         $images = $card->querySelectorAll('img');
         self::assertSame(1, $images->length, $label);
         $image = $card->querySelector('.rz-fighter-id > img.rz-fighter-portrait');
         self::assertNotNull($image, $label);
-        self::assertSame([$src, $alt, '200', '240'], [$image->getAttribute('src'), $image->getAttribute('alt'),
+        self::assertSame([$src, $alt, $width, $height], [$image->getAttribute('src'), $image->getAttribute('alt'),
             $image->getAttribute('width'), $image->getAttribute('height')], $label);
         self::assertNotSame('', trim($alt), $label);
         self::assertSame($image->nextElementSibling, $card->querySelector('.rz-fighter-id > .rz-fighter-text'), $label);
@@ -695,8 +708,11 @@ final class BattleCommentaryRenderTest extends TestCase
             "    'auth_version' => {$s['authversion']}, 'auth_privileges' => {$s['superuser']}];\n" .
             "mt_srand($seed);\n" .
             "require '$script';\n");
+        // session.use_strict_mode=0: page.php resumes the session by an ID this test chose, before the game's own
+        // resurrection_start_session() (which turns strict mode on for a real request). PHP 8.6 makes strict mode the
+        // default, and it would replace that ID with a new one on every request (maintenance task 56).
         [$code, $out, $err] = self::process([PHP_BINARY, '-d', 'output_buffering=0', '-d', 'display_errors=0', '-d', 'log_errors=1',
-            '-d', 'session.save_path=' . self::$tree . '/.sessions', self::$work . '/page.php'], self::$tree);
+            '-d', 'session.use_strict_mode=0', '-d', 'session.save_path=' . self::$tree . '/.sessions', self::$work . '/page.php'], self::$tree);
         self::assertSame(0, $code, $url . ': ' . $err . substr($out, 0, 2000));
         self::assertSame('', $err, $url);
         self::assertStringContainsString('</html>', $out, $url . ': ' . substr($out, 0, 2000));

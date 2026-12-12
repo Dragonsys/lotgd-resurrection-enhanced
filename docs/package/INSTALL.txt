@@ -46,6 +46,7 @@ Also in this package:
       sample server rules for nginx, Apache and .htaccess (HOST-GUIDE.md,
       section 3)
   LICENSE.txt, README.txt and NOTICE
-      the license and the credits, the same files as in upload/. README.txt is
-      Legend of the Green Dragon 1.1.2's own readme, kept unchanged: its install
-      steps are 1.1.2's and do not apply to Resurrection. Use HOST-GUIDE.md.
+      the license and the credits. LICENSE.txt and NOTICE are in upload/ too;
+      README.txt is only here. It is Legend of the Green Dragon 1.1.2's own
+      readme, kept unchanged: its install steps are 1.1.2's and do not apply to
+      Resurrection. Use HOST-GUIDE.md.

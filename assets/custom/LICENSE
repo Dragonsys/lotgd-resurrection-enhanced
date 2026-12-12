@@ -1,0 +1,16 @@
+Legend of the Green Dragon - Resurrection Enhanced: art by Dragonsys
+
+Copyright (c) 2026 Dragonsys
+
+The art in assets/custom/ is licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International license (CC BY-SA 4.0),
+https://creativecommons.org/licenses/by-sa/4.0/ , the same license as the
+art it replaces; the license's full text is in assets/LICENSE.
+
+Credit to use wherever this art is shown or shared outside the game:
+
+    Art by Dragonsys, CC BY-SA 4.0
+
+The game shows a file here in place of the SVG with the same folder and name
+under assets/ (src/Ui/Art.php; maintenance task 49). SHA256SUMS lists every
+file. This license covers assets/custom/ only.

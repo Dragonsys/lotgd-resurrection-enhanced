@@ -1,8 +1,8 @@
 """Modules from the compatible list install from the module manager (maintenance task 26; docs/MAINT26-20261207.md).
 
 Before task 26 only the 24 bundled modules installed: any other file in modules/ was listed as "Not a bundled module"
-and refused. Now a module on the compatible list (lib/compatible_modules.php, made from the tested converted modules of
-Dragonsys/lotgd-modules) installs when every listed PHP file of a listed version is in the game folder with its listed
+and refused. Now a module on the compatible list (lib/compatible-modules.json, Dragonsys/lotgd-modules's list of its
+tested converted modules, copied in at each release since maintenance task 53) installs when every listed PHP file of a listed version is in the game folder with its listed
 SHA-256; the check reads the files before any of them is loaded.
 
 TESTS 1: a staff member with the module manager flag opens Modules from the staff home and its "Not installed" filter.
@@ -97,13 +97,12 @@ class CompatibleModulesHttpTests(unittest.TestCase):
         lib = cls.tree / 'lib'
         lib.mkdir()
         for entry in (ROOT / 'lib').iterdir():
-            if entry.name != 'compatible_modules.php':
+            if entry.name != 'compatible-modules.json':
                 os.symlink(entry, lib / entry.name)
         listed = {GOOD: fingerprint(good), CHANGED: fingerprint(changed)}
-        (lib / 'compatible_modules.php').write_text(
-            "<?php\nfunction resurrection_compatible_modules(): array {\n    return [\n" + ''.join(
-                "        '%s' => [['version' => '1.0', 'commit' => '%s', 'files' => ['modules/%s.php' => '%s']]],\n" % (m, 'a' * 40, m, h)
-                for m, h in listed.items()) + "    ];\n}\n")
+        (lib / 'compatible-modules.json').write_text(json.dumps({'format': 1, 'modules': {
+            m: [{'version': '1.0', 'commit': 'a' * 40, 'min_game': '1.5.0', 'files': {'modules/%s.php' % m: h}}]
+            for m, h in sorted(listed.items())}}, indent=2) + '\n')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
         cls.error_log = work / 'php-errors.log'

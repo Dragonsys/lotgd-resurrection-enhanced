@@ -15,6 +15,14 @@ $sql = "SELECT subject,messageid,$accounts.name,msgfrom,seen,sent FROM $mail LEF
 $result = db_query($sql);
 $db_num_rows = db_num_rows($result);
 if ($db_num_rows>0){
+	// Maintenance task 66 (#30): straight to the oldest new message. Opening it marks only that one read.
+	require_once __DIR__ . '/../catch_up.php';
+	$firstnew = resurrection_mail_oldest_unread((int)$session['user']['acctid']);
+	if ($firstnew > 0) {
+		$newcount = maillink_counts()['new'];
+		rawoutput("<p class='rz-mail-catchup'><a href='mail.php?op=read&id=$firstnew' class='button rz-mail-catchup-link'>"
+			. htmlspecialchars(sprintf(translate_inline("Read New Mail (%s)"), $newcount), ENT_QUOTES, 'UTF-8') . "</a></p>");
+	}
 	resurrection_mail_inbox($result);
 }else{
 	rawoutput("<p class='rz-mail-empty'>" . resurrection_mail_plain(translate_inline("`iAww, you have no mail, how sad.`i")) . "</p>");

@@ -6,7 +6,7 @@
   used in a media query. Plain CSS, no build step, no request outside the game.
 */
 @import url('fonts.css?v=e9d8b6daabb6');
-@import url('tokens.css?v=5d78b1464e95');
+@import url('tokens.css?v=0203bfa94241');
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -259,18 +259,30 @@ pre { max-width: 100%; overflow-x: auto; }
 .rz-content::after { content: ""; display: block; clear: both; }
 
 /*
-  The scene banner (Phase 5 task 5): across the top of the content card, edge to edge inside its rounded top corners,
-  --scene-height tall (--scene-height-phone on a phone), the picture cropped to fill and centered, never letterboxed.
+  The scene banner (Phase 5 task 5): across the top of the content card, edge to edge inside its rounded top corners.
+  Since maintenance task 62 (issue #67) its height is the picture's own, up to --scene-max-height (320px): the image is
+  as wide as the card and keeps its shape (the <img> carries the picture's width and height, so the space is kept while
+  it loads), so the whole picture shows wherever that fits (a card up to 960px wide for the 3:1 scenes). On a wider card
+  the banner stays the card's width and 320px tall, and the picture is trimmed evenly top and bottom, centered. Until
+  then it was 240px tall (150px on a phone) and the picture was cropped to that strip at every width.
+  Since maintenance task 68 (issue #80) a game page's banner never trims the picture: beyond 320px the picture shows
+  whole, centered (object-fit: contain), and the sides are filled by a second copy of it (.rz-scene-fill, the same
+  file, so one download), blurred, darkened and scaled to cover the banner behind it. The home page keeps the trim
+  (its full-width village banner, below), so its fill is hidden.
 */
 .rz-scene {
-  height: var(--scene-height);
+  position: relative;
   margin: calc(-1 * var(--space-card-y)) calc(-1 * var(--space-card-x)) var(--space-card-y);
   border-radius: calc(var(--radius-panel) - 1px) calc(var(--radius-panel) - 1px) 0 0;
   border-bottom: 1px solid var(--border);
   overflow: hidden;
   background: var(--raised);
 }
-.rz-scene-img { display: block; width: 100%; max-width: none; height: 100%; object-fit: cover; object-position: center; }
+.rz-scene-fill {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none;
+  object-fit: cover; object-position: center; filter: blur(20px) brightness(0.55); transform: scale(1.15);
+}
+.rz-scene-img { position: relative; display: block; width: 100%; max-width: none; height: auto; max-height: var(--scene-max-height); object-fit: contain; object-position: center; }
 
 .rz-content h1, .rz-content h2, .rz-content h3, .rz-content h4 {
   font-family: var(--font-display);
@@ -977,12 +989,28 @@ a.hotmotd { color: var(--accent); }
 .rz-shop-link::after { content: ""; position: absolute; inset: 0; }
 .rz-content tr:has(.rz-shop-link:hover) { background: var(--ground); }
 /*
+  Upgrade marks (maintenance task 60, issue #24): after the name of an item better than the player's own, a small badge,
+  filled --accent when the carried gold buys it now, outlined in --input-border when it needs gold from the bank, and
+  (maintenance task 63, issue #25) quieter, a dashed outline with --muted text, when all the player's gold is still short.
+*/
+.rz-content .rz-shop-mark { margin-left: 8px; vertical-align: middle; white-space: nowrap; }
+.rz-content .rz-shop-mark-bank { background: transparent; border: 1px solid var(--input-border); color: var(--text); line-height: 20px; }
+.rz-content .rz-shop-mark-short { background: transparent; border: 1px dashed var(--input-border); color: var(--muted); font-weight: var(--weight-ui-medium); line-height: 20px; }
+/* The village's and forest's warning in the last hour before the new day while forest fights are left (maintenance task 64). */
+.rz-content .rz-fights-warning { margin: 0 0 16px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--radius-control); font-family: var(--font-ui); overflow-wrap: anywhere; }
+/* Catch-up links (maintenance task 66, #30): the oldest new message and the oldest new post, one line each. */
+.rz-content .rz-catchup { margin: 0 0 16px; padding: 8px 12px; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-control); font-family: var(--font-ui); overflow-wrap: anywhere; }
+.rz-content .rz-catchup li { margin: 0; padding: 4px 0; }
+.rz-content .rz-catchup-link { display: inline-block; min-height: 44px; line-height: 44px; font-weight: var(--weight-ui-medium); }
+.rz-mail-catchup { margin: 0 0 12px; }
+/*
   Tap targets (Phase 6 task 8, S5): the shop item button's own box is at least 44px each way, not only its row (the rule
   above keeps the button's fill and padding off); a small link marked rz-tap (the write-mail icon in list.php and bio.php),
   or inside an rz-tap-wrap span (each module's link on about.php's module list, whose markup stays 1.1.2's), is at least
-  44px each way.
+  44px each way. The same on hover (maintenance task 60): the hover rule above would otherwise make the button inline
+  with no minimum, and the row shrank by its padding while the pointer was on it.
 */
-.rz-content button.rz-shop-link { display: inline-flex; align-items: center; min-width: var(--touch-target); min-height: var(--touch-target); }
+.rz-content button.rz-shop-link, .rz-content button.rz-shop-link:hover { display: inline-flex; align-items: center; min-width: var(--touch-target); min-height: var(--touch-target); }
 .rz-content a.rz-tap, .rz-content .rz-tap-wrap > a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-target); min-height: var(--touch-target); vertical-align: middle; }
 
 /*
@@ -1028,6 +1056,19 @@ a.hotmotd { color: var(--accent); }
 .rz-poll-bar::-webkit-progress-bar { background: var(--raised); border-radius: var(--radius-bar); }
 .rz-poll-bar::-webkit-progress-value { background: var(--accent); border-radius: var(--radius-bar); }
 .rz-poll-bar::-moz-progress-bar { background: var(--accent); border-radius: var(--radius-bar); }
+/* The graveyard's favor meter (maintenance task 65): the favor, a bar toward the resurrection, each action's cost. */
+.rz-favor { max-width: 480px; margin: 16px 0; font-family: var(--font-ui); }
+.rz-favor-total { margin: 0 0 6px; }
+.rz-favor-bar { display: block; width: 100%; height: 6px; border: 0; border-radius: var(--radius-bar); background: var(--raised); appearance: none; -webkit-appearance: none; }
+.rz-favor-bar::-webkit-progress-bar { background: var(--raised); border-radius: var(--radius-bar); }
+.rz-favor-bar::-webkit-progress-value { background: var(--accent); border-radius: var(--radius-bar); }
+.rz-favor-bar::-moz-progress-bar { background: var(--accent); border-radius: var(--radius-bar); }
+.rz-favor-costs { margin: 8px 0 0; padding: 0; list-style: none; }
+.rz-favor-costs > li { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 4px 0; border-top: 1px solid var(--border); }
+.rz-favor-action { flex: 1 1 auto; }
+.rz-favor-cost { color: var(--muted); }
+.rz-favor-status { flex: 0 0 auto; min-width: 8em; text-align: right; color: var(--muted); }
+.rz-favor-ready .rz-favor-status { color: var(--health); font-weight: var(--weight-ui-medium); }
 
 /* Popups: one column. */
 .rz-popup .rz-frame { padding-top: 16px; padding-bottom: 16px; }
@@ -1088,6 +1129,21 @@ a.hotmotd { color: var(--accent); }
 .rz-webcron-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .rz-webcron-actions form.rz-inline, .rz-webcron-actions .button { margin: 0; }
 @media (max-width: 480px) { .rz-webcron-status { grid-template-columns: minmax(0, 1fr); } .rz-webcron-status dd { margin-bottom: 8px; } }
+/* The Privacy Policy (maintenance task 67): the page's text at a reading width, the footer link beside Credits, and the
+   editor's box the content's full width, its placeholders listed as the web maintenance status is. */
+.rz-footer-credits .rz-privacy-link { margin-left: 12px; }
+.rz-privacy { max-width: 46rem; font-family: var(--font-story); overflow-wrap: anywhere; }
+.rz-privacy h2 { margin: 24px 0 8px; font-family: var(--font-display); }
+.rz-privacy h2:first-child { margin-top: 0; }
+.rz-privacy ul { margin: 0 0 16px; padding-left: 1.4em; }
+.rz-privacy li { margin: 4px 0; }
+.rz-home-text .rz-privacy h2 { font-size: 1.25em; }
+.rz-privacy-back { margin-top: 16px; }
+.rz-privacy-placeholders { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 16px 0; }
+.rz-privacy-placeholders dd { margin: 0; overflow-wrap: anywhere; }
+.rz-privacy-form label { display: block; margin: 16px 0 4px; font-family: var(--font-ui); font-weight: var(--weight-ui-medium); }
+.rz-content .rz-privacy-form textarea { display: block; width: 100%; max-width: 100%; min-height: 24em; box-sizing: border-box; margin-bottom: 12px; }
+@media (max-width: 480px) { .rz-privacy-placeholders { grid-template-columns: minmax(0, 1fr); } .rz-privacy-placeholders dd { margin-bottom: 8px; } }
 
 /*
   The update notice (maintenance task 7, lib/update_check.php): an --accent outlined box at the top of the Grotto and of
@@ -1432,6 +1488,142 @@ a.hotmotd { color: var(--accent); }
   }
 }
 
+/* The Reaper's Ledger (Maintenance task 43; news.php?op=ledger): three ranked tables, the counts to the right. */
+.rz-ledger-keeper { margin: 0 0 8px; color: var(--muted); font-style: italic; text-align: center; }
+.rz-ledger-section { margin: 32px 0 0; }
+.rz-ledger-note, .rz-ledger-empty { margin: 0 0 12px; color: var(--muted); }
+.rz-ledger-number { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+
+/*
+  The newspaper (Maintenance task 44; news.php, lib/news_paper.php): each edition a masthead, a folio rule with the
+  realm's date and the tally, a lead story, then its sections in three columns that flow into each other.
+*/
+.rz-paper-edition { margin: 0 0 48px; }
+.rz-paper-mast { text-align: center; }
+.rz-paper-mast h2 { margin: 0; font-family: var(--font-display); font-weight: var(--weight-display-bold); font-size: 2.4em; line-height: 1.1; }
+.rz-paper-folio { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 4px 0 8px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--size-small); }
+.rz-paper-ed { color: var(--accent); }
+.rz-paper-digest { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding: 4px 8px; border-top: 3px double var(--border); border-bottom: 3px double var(--border); background: var(--raised); font-size: var(--size-small); }
+.rz-paper-calendar { font-style: italic; }
+.rz-paper-tally { font-variant: small-caps; }
+.rz-paper-quiet { margin: 16px 0; text-align: center; font-weight: var(--weight-ui-bold); }
+.rz-paper-lead { list-style: none; margin: 16px auto; padding: 0 0 16px; max-width: 60em; border-bottom: 3px double var(--border); font-size: 1.15em; text-align: center; }
+.rz-paper-cols { column-count: 3; column-gap: 32px; column-rule: 1px solid var(--border); margin-top: 16px; }
+.rz-paper-section h3 { margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--border); font-family: var(--font-display); font-size: var(--size-heading); break-inside: avoid; break-after: avoid; }
+/* A heading never ends a column: its room for a first line moves it to the next column with that line. */
+.rz-paper-section h3::after { content: ""; display: block; height: 4em; margin-bottom: -4em; }
+.rz-paper-section h3 small { margin-left: 8px; font-size: var(--size-small); font-weight: normal; }
+.rz-paper-section + .rz-paper-section { margin-top: 24px; }
+.rz-paper-items { margin: 0; padding-left: 20px; }
+.rz-paper-items > li { margin: 0 0 8px; break-inside: avoid; }
+.rz-paper-sub { margin-top: 2px; font-size: var(--size-small); }
+.rz-paper-fold > summary { cursor: pointer; font-size: var(--size-small); text-decoration: underline dotted; }
+.rz-paper-fold > ul { margin: 4px 0 0; padding-left: 20px; font-size: var(--size-small); }
+
+/*
+  The home page (Maintenance task 40; the body's rz-home class). One column: the content, then the page's links as a
+  row in place of the side column; no character column (the online list is a card). The content card gives way to the
+  page: the scene as a banner, the welcome beside the sign-in card, then a row of cards about the realm.
+*/
+.rz-home .rz-columns { display: grid; grid-template-columns: minmax(0, 1fr); }
+.rz-home .rz-main { order: 1; }
+.rz-home .rz-nav { order: 2; max-width: none; }
+.rz-home .rz-character { display: none; }
+.rz-home .rz-title {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.rz-home .rz-content { padding: 0; background: none; border: 0; }
+.rz-home .rz-scene { margin: 0 0 32px; border: 1px solid var(--border); border-radius: var(--radius-panel); }
+.rz-home .rz-scene-fill { display: none; }
+.rz-home .rz-scene-img { object-fit: cover; }
+
+.rz-home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+  gap: 32px 48px;
+  align-items: start;
+}
+.rz-home-status {
+  margin: 0 0 8px;
+  font-family: var(--font-ui);
+  font-size: var(--size-label);
+  letter-spacing: var(--tracking-label);
+  color: var(--accent);
+}
+.rz-home-status:empty { display: none; }
+.rz-content .rz-home-headline {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display-bold);
+  font-size: clamp(30px, 4.5vw, 50px);
+  letter-spacing: var(--tracking-title);
+  line-height: 1.15;
+  color: var(--text);
+}
+.rz-home-text p { margin: 0 0 16px; max-width: 34em; }
+
+.rz-home-signin { padding: 28px; font-family: var(--font-ui); font-size: var(--size-ui); line-height: var(--leading-ui); }
+.rz-content .rz-home-signin-title {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display-bold);
+  font-size: 26px;
+  line-height: 1.2;
+  color: var(--text);
+}
+.rz-home-message { margin: 0 0 16px; }
+.rz-home-signin .rz-login { display: flex; flex-direction: column; align-items: stretch; gap: 16px; margin: 0; }
+.rz-home-signin .rz-field label { font-size: var(--size-label); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.rz-home-signin .rz-field input { width: 100%; box-sizing: border-box; }
+.rz-home-signin input[type="submit"] { width: 100%; margin: 4px 0 0; }
+.rz-home-signin .rz-login-forgot { margin: 12px 0 0; font-size: var(--size-small); text-align: right; }
+.rz-home-new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 12px;
+  color: var(--muted);
+  font-size: var(--size-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.rz-home-new::before, .rz-home-new::after { content: ""; flex: 1 1 auto; border-top: 1px solid var(--border); }
+.rz-home-signin .rz-home-create { display: flex; width: 100%; margin: 0; box-sizing: border-box; }
+.rz-home-full { margin: 0 0 8px; color: var(--damage); font-weight: var(--weight-ui-bold); }
+
+.rz-home-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 40px 0 24px;
+}
+.rz-home-fact { padding: 16px 20px; font-family: var(--font-ui); line-height: var(--leading-ui); }
+.rz-content .rz-home-fact-label {
+  margin: 0 0 6px;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-ui-medium);
+  font-size: var(--size-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.rz-home-fact-value { margin: 0; font-family: var(--font-story); font-size: 22px; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
+.rz-home-fact-note { margin: 4px 0 0; font-size: var(--size-small); color: var(--muted); }
+.rz-home-fact-note:empty { display: none; }
+.rz-home-version { margin: 0 0 16px; font-family: var(--font-ui); font-size: var(--size-small); color: var(--muted); text-align: center; }
+
+/* The page's links as a row; the headings stay for screen readers, the key badges for the keyboard. */
+.rz-home .rz-nav-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; padding: 0; background: none; border: 0; }
+.rz-home .rz-navhead {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.rz-home .rz-navitem { width: auto; padding: 6px 0; background: none; border: 0; color: var(--accent); }
+.rz-home .rz-navitem:hover, .rz-home .rz-navitem:focus-visible { background: none; color: var(--accent-hover); }
+.rz-home .rz-navlabel { text-decoration: underline; text-underline-offset: 3px; }
+
+
 /*
   Below --breakpoint-stack (900px) each column takes the full width, in the phone's order (Phase 5 task 8): the page's
   content first, then its navs, then the character panel. The order is CSS only; the page keeps its desktop source
@@ -1448,6 +1640,11 @@ a.hotmotd { color: var(--accent); }
   .rz-staffside { flex: 1 1 100%; max-width: none; order: 0; }
   /* Staff home (Maintenance task 14): Waiting for staff above Recent changes. */
   .rz-staffhome-two { grid-template-columns: minmax(0, 1fr); }
+  /* The home page (Maintenance task 40): the sign-in card under the welcome. */
+  .rz-home-hero { grid-template-columns: minmax(0, 1fr); }
+  .rz-home-facts { margin-top: 32px; }
+  /* The newspaper (Maintenance task 44): two columns. */
+  .rz-paper-cols { column-count: 2; }
 }
 
 /* Below --breakpoint-phone (600px): phone spacing and type, and the phone chrome (task 8). */
@@ -1471,7 +1668,7 @@ a.hotmotd { color: var(--accent); }
     font-size: var(--size-body-phone);
     line-height: var(--leading-body-phone);
   }
-  .rz-scene { height: var(--scene-height-phone); margin: calc(-1 * var(--space-card-phone)) calc(-1 * var(--space-card-phone)) var(--space-card-phone); }
+  .rz-scene { margin: calc(-1 * var(--space-card-phone)) calc(-1 * var(--space-card-phone)) var(--space-card-phone); }
   /*
     Task 5 put the portrait in the header here, beside the wordmark; since task 8 the signed-in phone header is the
     compact character header below, with its own portrait, and the header's portrait slot stays hidden.
@@ -1480,6 +1677,10 @@ a.hotmotd { color: var(--accent); }
   .rz-character .rz-portrait, .rz-statportrait { display: none; }
   .rz-statsection, .rz-statcard, .rz-character-inner:not(:has(.rz-stats)) { padding: var(--space-panel-phone); }
   .rz-footer-meta { text-align: left; }
+  /* The newspaper (Maintenance task 44): one column, and each fold's label a full tap target. */
+  .rz-paper-cols { column-count: 1; }
+  .rz-paper-mast h2 { font-size: 1.8em; }
+  .rz-paper-fold > summary { display: flex; align-items: center; min-height: var(--touch-target); }
   /* The footer's Credits link and the version line's source link are tap targets of their own on a phone. */
   .rz-footer-credits > a, .rz-footer-meta > a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-target); min-height: var(--touch-target); }
   /* The attribution's two links get a full tap target's height too: taller, never smaller (CLAUDE.md). */
@@ -1684,6 +1885,12 @@ a.hotmotd { color: var(--accent); }
     border-radius: var(--radius-control);
   }
   .rz-navitem .rz-key { display: none; }
+  /* The home page (Maintenance task 40): one card a row, the links without badges. */
+  .rz-home .rz-content { padding: 0; }
+  .rz-home .rz-scene { margin: 0 0 20px; }
+  .rz-home-signin { padding: 20px; }
+  .rz-home-facts { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 24px; }
+  .rz-home .rz-navitem .rz-key { display: none; }
 
   /* More: MoTD, Petition for Help and Credits, labelled, after the character panel. */
   .rz-more { display: block; margin-top: var(--space-gutter); padding: var(--space-panel-phone); background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-panel); }
@@ -1785,3 +1992,7 @@ a.hotmotd { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* The forest's searches as buttons (maintenance task 45): one click looks for a fight. */
+.rz-forest-search { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.rz-forest-search form { margin: 0; }

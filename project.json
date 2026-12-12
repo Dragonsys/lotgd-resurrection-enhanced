@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "name": "Legend of the Green Dragon - Resurrection",
-  "repository": "jimlunsford/legend-of-the-green-dragon-resurrection",
+  "repository": "Dragonsys/lotgd-resurrection-enhanced",
   "intended_visibility": "public",
   "default_branch": "main",
   "phase": "released",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "public_game_hosting_approved": true,
   "commercial_use_approved": false,
   "baseline_tag": "historical-source-1.1.2",

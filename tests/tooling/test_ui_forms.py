@@ -278,7 +278,8 @@ class StylesheetTest(unittest.TestCase):
         # radio button's and checkbox's label.
         tokens = (ROOT / 'assets' / 'ui' / 'tokens.css').read_text()
         self.assertRegex(tokens, r'--touch-target:\s*44px;')
-        shop = self.rule('.rz-content button.rz-shop-link')
+        # Since maintenance task 60 the same rule covers :hover, so the box holds under the pointer.
+        shop = self.rule('.rz-content button.rz-shop-link, .rz-content button.rz-shop-link:hover')
         for value in ('display: inline-flex;', 'min-width: var(--touch-target);', 'min-height: var(--touch-target);'):
             self.assertIn(value, shop, value)
         tap = self.rule('.rz-content a.rz-tap, .rz-content .rz-tap-wrap > a')

@@ -258,6 +258,8 @@ function darkhorse_runevent($type, $link, $showname=true){
 		output("A sign over the door says `7\"%s.\"`0", $iname);
 		addnav("Enter the tavern",$from."op=tavern");
 		addnav("Leave this place",$from."op=leaveleave");
+		require_once "lib/darkhorse_entry.php";
+		rawoutput(resurrection_darkhorse_leave_form($from."op=leaveleave","Leave this place"));
 		break;
 	case "tavern":
 		darkhorse_checkday();
@@ -275,6 +277,8 @@ function darkhorse_runevent($type, $link, $showname=true){
 			addnav("Examine the tables",$from."op=tables");
 		}
 		addnav("Exit the tavern",$from."op=leave");
+		require_once "lib/darkhorse_entry.php";
+		rawoutput(resurrection_darkhorse_leave_form($from."op=leave","Exit the tavern"));
 		break;
 	case "tables":
 		require_once("lib/commentary.php");

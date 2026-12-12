@@ -6,7 +6,7 @@ added sits in `src/`, classes under the `Resurrection\` namespace, and in `lib/`
 part below names the files and functions to start from; `tests/tooling/test_project_documents.py` checks that every
 name on this page exists in the code.
 
-The rules that govern changes are in [CLAUDE.md](../CLAUDE.md); what changed from 1.1.2, and why, is in
+The rules that govern changes are kept outside the repository; what changed from 1.1.2, and why, is in
 [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md).
 
 ## The request path
@@ -19,7 +19,7 @@ The rules that govern changes are in [CLAUDE.md](../CLAUDE.md); what changed fro
 2. **`common.php`** loads the libraries, finds the configuration file (`Resurrection\Configuration\ConfigLocation`:
    `LOGD_DBCONNECT` first, else `dbconnect.php`), connects through PDO (`lib/dbwrapper_pdo.php`, where `db_query()`
    takes its values as bound parameters), and checks the database against the upgrade steps
-   (`resurrection_database_state()`): a database that is behind gets the "Upgrade Needed" page. It sends the security
+   (`resurrection_database_state()`): a database that is behind gets the "Down for Maintenance" page (1.1.2's "Upgrade Needed" until maintenance task 36). It sends the security
    headers (`Resurrection\Http\SecurityHeaders`), starts the session and runs forced navigation.
 3. **The session** (`lib/web_security.php`). `resurrection_start_session()` resumes a session only for a request that
    carries its cookie; a visitor without one runs on a session in memory until something must be kept.
@@ -53,8 +53,10 @@ The rules that govern changes are in [CLAUDE.md](../CLAUDE.md); what changed fro
   - `lib/admin_table.php`: the staff pages' tables, filters and pager, and `resurrection_staff_question()`, the
     question on a page from the server that every action that cannot be undone asks first.
   - `lib/staff_shell.php`: the staff area's side navigation and its entries.
-  - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/abuse_limits.php`,
-    `lib/signin_throttle.php`: described below.
+  - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/compatible_list_update.php`,
+    `lib/abuse_limits.php`, `lib/signin_throttle.php`: described below.
+  - `lib/privacy_policy.php`: the Privacy Policy page's text (`privacy.php`), its default and placeholders, the editor
+    on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
 - **`src/`** holds classes under `Resurrection\`, one per file, loaded by `src/autoload.php` (the release package
   ships without the folder of Composer's packages, which the tests use):
   - `src/Configuration/`: where the configuration file is and how it is read.
@@ -68,7 +70,8 @@ The rules that govern changes are in [CLAUDE.md](../CLAUDE.md); what changed fro
     `Resurrection\Security\ScalarState`, the one place stored PHP-serialized data is decoded, with no objects allowed.
   - `src/Ui/`: the art's lookups (`Resurrection\Ui\Art`), asset addresses with a version (`Resurrection\Ui\AssetUrl`)
     and the safe frame (`Resurrection\Ui\SafeFrame`).
-  - `src/Update/`, `src/Upgrade/`: the update check's client and the upgrade steps' catalogue.
+  - `src/Update/`, `src/Upgrade/`: the HTTPS client of the update check and of the compatible list's download, their
+    sources, and the upgrade steps' catalogue.
   - `src/Compatibility/`: 1.1.2 behaviors that stored text and modules rely on, such as PHP 5's `sprintf()` results
     (`Resurrection\Compatibility\LegacySprintf`).
   - `src/Version.php`: the version, `Version::CURRENT`, and its comparison.
@@ -110,11 +113,11 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0010-mail-from-name.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0011-own-source-url.php`; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the earlier releases from their tags, upgrades each to the commit under
-test and compares the result with a fresh install, table by table and row by row; CI runs it on every push. How
+test and compares the result with a fresh install, table by table and row by row; it runs before every merge. How
 versions and upgrades work: [VERSIONING.md](VERSIONING.md).
 
 ## Install and setup
@@ -141,7 +144,9 @@ token is stored only as its SHA-256 hash, used once and expires.
 Once a game day, `resurrection_maintenance_run()` (`lib/maintenance.php`) runs the day's work under a database lock:
 `lib/newday/newday_runonce.php` (expired characters, old comments, news and logs, used tokens, expired bans), then the
 update check (`resurrection_update_check_maintenance()`, `lib/update_check.php`), which asks GitHub for the latest
-release at most once a day and tells staff when a newer one exists. A scheduler starts it with `cron.php`; a host
+release at most once a day and tells staff when a newer one exists, and the compatible list's download
+(`resurrection_compatible_list_update_maintenance()`, `lib/compatible_list_update.php`; off by default), which fetches
+Dragonsys/lotgd-modules's signed list of tested modules and keeps the versions it adds. A scheduler starts it with `cron.php`; a host
 without one calls `webcron.php` with its secret (`lib/webcron.php`). A player's own new day is `newday.php`.
 
 ## Security
@@ -172,22 +177,26 @@ Each control's current state is a row in [SECURITY-STATUS.md](SECURITY-STATUS.md
   (`tests/tooling/mail_capture.py`), and static tests over the code and the documents. `scripts/tooling-shards.py`
   splits them into five shards by measured time (`tests/tooling/shard-durations.json`), and
   `tests/tooling/test_tooling_shards.py` checks that each test runs exactly once.
-- **`tests/browser/`**: checks in a real browser, run locally because CI has none: `tests/browser/tap_targets.py`
+- **`tests/browser/`**: checks in a real browser, run locally: `tests/browser/tap_targets.py`
   (every link and button at least 44 by 44 pixels on a phone) and `tests/browser/staff_shell.py`.
 - **`tests/support/`**: PHP helpers the tests run, such as `tests/support/database_snapshot.php`, which the release
   upgrade check uses to compare databases.
 
-## CI, the release cut and the scripts
+## CI, the release and the scripts
 
-- `.github/workflows/modern-core.yml` runs `.github/workflows/modern-core-leg.yml` on three legs, PHP 8.4 with
-  MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11: per leg one `checks` job (Composer's validate,
+The workflows in `.github/workflows/` are Resurrection's CI and release cut, kept as they were; this repository does
+not run them. Each change here is checked by running the same suite locally before it is merged (`CONTRIBUTING.md`,
+"Run the checks"), and a release is tagged and published by hand (`VERSIONING.md`). What the workflows do:
+
+- `.github/workflows/modern-core.yml` runs `.github/workflows/modern-core-leg.yml` on four legs, PHP 8.4 with
+  MariaDB 11.4, PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11 and PHP 8.6 with MariaDB 11.4: per leg one `checks` job (Composer's validate,
   install and audit, the PHP lint, the release upgrade check in both modes, PHPUnit, both PHPStan gates, the
   historical source's check and the project's validator) and five `http` jobs (a fresh install, then one shard).
 - `.github/workflows/baseline-integrity.yml` checks the historical tag and the 417 files of the 1.1.2 source
   (`scripts/verify-historical-baseline.py`), the project's metadata (`scripts/validate-project.py`), and runs the Python
   tests on the runner's PHP with no database.
-- `.github/workflows/release-cut.yml`, run by hand on the maintainer's word, makes the annotated tag with the message
-  from [RC-CUT-CHECKLIST.md](RC-CUT-CHECKLIST.md), section 3, builds the package twice
-  (`scripts/build-release-package.py`) and publishes the GitHub release. It never moves or recreates a tag.
+- `.github/workflows/release-cut.yml`, run by hand on `main`, makes a release's annotated tag (v and the version), builds the
+  package twice (`scripts/build-release-package.py`) and publishes the GitHub release "Resurrection Enhanced X.Y.Z"
+  (maintenance task 69, `docs/RELEASE-CHECKLIST.md`). It never moves or recreates a tag.
 - Other scripts: `scripts/local-play.py` (the game on your own computer with Docker, `local/compose.yaml`),
   `scripts/lint-php.py`, `scripts/asset-versions.py` and `scripts/art/`.

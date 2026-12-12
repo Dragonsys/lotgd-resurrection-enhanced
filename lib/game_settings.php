@@ -83,6 +83,7 @@ function resurrection_game_settings_help(): array {
         'sourceurl' => 'The version line\'s link at the foot of every page, Resurrection Enhanced and its version, opens this address. Only http:// and https:// addresses are accepted. Point this at your own complete modified source if you change the game; LICENSE.txt has the terms for a changed game\'s source. Default: the project\'s own repository.',
         'impressum' => 'Shown on the About page under the game\'s own text: who runs this server and how to reach them, such as a name and an address. Color codes and new lines work. Up to 4096 bytes; empty shows nothing.',
         'update_check' => 'Daily maintenance asks the project\'s releases on GitHub for the latest version, at most once a day, and sends only this game\'s version. Nothing is downloaded or installed. When a newer release is out, staff who can open this page see a notice here and on Staff home. Default: Yes.',
+        'modlist_update' => 'Yes: daily maintenance also downloads Dragonsys/lotgd-modules\'s newest list of tested modules from GitHub, at most once a day, so modules tested after this release can be installed without waiting for the next one. A list is used only when its signature verifies against the key this game ships and it passes every check; it can only add tested versions to the bundled list, and the game never downloads or runs a module itself. You still upload a module\'s files yourself. Needs PHP\'s openssl and sodium extensions. No: only the list this release bundles. Default: No.',
         'account_mail_hourly' => 'Counts every account mail: recovery, confirmation and test mail.',
         'account_mail_staff' => 'While account mail is on, Yes lets accounts with staff flags reset a forgotten password by mail as players can; No refuses it for them, so a stolen mailbox cannot take over a staff account. Default: Yes.',
         // Sign-in and security
@@ -129,6 +130,7 @@ function resurrection_game_settings_help(): array {
         'bard' => 'Color codes work. Default: Seth.',
         'clanregistrar' => 'Color codes work. Default: Karissa.',
         'deathoverlord' => 'Color codes work. Default: Ramius.',
+        'newspapername' => 'The name at the top of the news page, the realm\'s newspaper: one edition for each game day. Color codes work. At most 64 characters on one line. Blank shows the default: The Degolburg Herald.',
         // Game day
         'daysperday' => 'From 1 to 6 (the default is 4: a game day lasts 6 hours). Each player gets one new day each game day, with their forest fights, player fights and interest, and daily maintenance runs once a game day. A change takes effect at once and usually moves the game\'s date, so every player gets a new day at their next page.',
         'gameoffsetseconds' => 'Moves the moment every game day begins, from 0 to the length of one game day (21600 seconds, 6 hours, with 4 game days a day). With the default 0 and 4 game days a day, new days begin at 00:00, 06:00, 12:00 and 18:00 UTC. A change takes effect at once.',
@@ -367,7 +369,7 @@ function resurrection_game_settings_checklist(?int $now = null): array {
             !$enabled => 'It is off: this server does not ask for new releases, so a fix can go unnoticed.',
             $last === null => 'No check has run yet: the first comes with daily maintenance.',
             $last['result'] !== 'ok' => 'The last check, at ' . $last['time'] . ' UTC, failed: ' . $last['reason'] . '.',
-            $newer => 'The last check, at ' . $last['time'] . ' UTC, found Resurrection ' . $last['latest'] . ', newer than this server (see Updates).',
+            $newer => 'The last check, at ' . $last['time'] . ' UTC, found ' . \Resurrection\Version::NAME . ' ' . $last['latest'] . ', newer than this server (see Updates).',
             default => 'The last check, at ' . $last['time'] . ' UTC, found this server up to date.',
         }, 'label' => 'Change the update check', 'href' => '#rz-set-update_check'];
     return $lines;
@@ -616,6 +618,10 @@ function resurrection_game_settings_schema(array $layout): array {
     // Maintenance task 19: the sender name, one line of at most RESURRECTION_MAIL_FROM_NAME_LENGTH characters.
     if (isset($schema['mailfromname'])) {
         $schema['mailfromname'] = ['chars' => RESURRECTION_MAIL_FROM_NAME_LENGTH, 'oneline' => true, 'length' => 4 * RESURRECTION_MAIL_FROM_NAME_LENGTH] + $schema['mailfromname'];
+    }
+    // Maintenance task 44: the newspaper's name, one line of at most as many characters.
+    if (isset($schema['newspapername'])) {
+        $schema['newspapername'] = ['chars' => RESURRECTION_MAIL_FROM_NAME_LENGTH, 'oneline' => true, 'length' => 4 * RESURRECTION_MAIL_FROM_NAME_LENGTH] + $schema['newspapername'];
     }
     return $schema;
 }

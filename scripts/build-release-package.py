@@ -10,7 +10,7 @@ The zip holds one folder, `legend-of-the-green-dragon-resurrection-<version>/` (
 - `HOST-GUIDE.md`, `RELEASE-NOTES-<version>.md` (when the tree has one), `THIRD-PARTY-LICENSES.md`, and `hosting/` with
   the three sample server rule files, from `docs/`: the documents never go in the docroot, so they travel beside it;
 - `LICENSE.txt`, `README.txt` and `NOTICE`, byte for byte the tree's, so the terms are read before anything is uploaded
-  (upload/ holds them too).
+  (upload/ holds LICENSE.txt and NOTICE too; README.txt, 1.1.2's readme, is only here).
 
 The upload list comes from `docs/HOST-GUIDE.md`, section 2, "Upload these", read the way
 `tests/tooling/test_host_guide.py` reads it: each list item's code spans before its first colon. A folder entry (`lib/`)
@@ -26,7 +26,7 @@ built them), with no comment and no extra fields.
 It writes `<name>.zip` and `<name>.zip.sha256` (the hash, two spaces, the file name) into the `--out` folder, which must
 be outside the repository. `<name>` is `legend-of-the-green-dragon-resurrection-<version>`, the version from
 `src/Version.php`. It prints one line of JSON (the zip's path, file count, size and SHA-256). It never uploads, tags or
-publishes anything (`docs/RC-CUT-CHECKLIST.md`).
+publishes anything (`docs/VERSIONING.md`).
 """
 import argparse
 import fnmatch
@@ -44,7 +44,7 @@ GUIDE = ROOT / 'docs' / 'HOST-GUIDE.md'
 HEADING = '### Upload these'
 DATE = (1980, 1, 1, 0, 0, 0)
 NAME = 'legend-of-the-green-dragon-resurrection'
-REPOSITORY = 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection'
+REPOSITORY = 'https://github.com/Dragonsys/lotgd-resurrection-enhanced'
 INSTALL = 'docs/package/INSTALL.txt'
 # Beside upload/: the package's name for each document, and where it is in the tree.
 BESIDE = {
@@ -141,7 +141,7 @@ def install_text(root, current):
     elif current.endswith('-dev'):
         build = 'A development build: not a release and not a test build.'
     else:
-        build = 'A release of Legend of the Green Dragon - Resurrection.'
+        build = 'A release of Resurrection Enhanced.'
     notes = f'RELEASE-NOTES-{current}.md'
     listed = f'  {notes}\n      what changed, and the known issues\n' if (root / 'docs' / notes).is_file() else ''
     for marker, value in [('@VERSION@', current), ('@BUILD@', build), ('@ZIP@', f'{NAME}-{current}.zip'),

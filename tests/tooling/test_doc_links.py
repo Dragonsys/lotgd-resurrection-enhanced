@@ -28,8 +28,8 @@ DOCS = ROOT / 'docs'
 INDEX = DOCS / 'README.md'
 
 # Living documents outside docs/: the front door, the project's rules and plan, and the notes in the code's folders.
-TOP_LEVEL = ['README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'PROVENANCE.md', 'ROADMAP.md',
-             'CLAUDE.md', 'assets/README.md', 'upgrades/README.md', 'lab/historical-1.1.2/README.md',
+TOP_LEVEL = ['README.md', 'docs/CHANGELOG.md', 'docs/CONTRIBUTING.md', 'docs/SECURITY.md', 'docs/PROVENANCE.md', 'docs/ROADMAP.md',
+             'assets/README.md', 'upgrades/README.md', 'lab/historical-1.1.2/README.md',
              'tests/fixtures/upgrade-steps/README.md']
 # The index's sections that list living documents.
 LIVING_SECTIONS = ('## Start here', '## Reference')
@@ -226,7 +226,7 @@ class DocLinksTest(unittest.TestCase):
             if path.startswith('docs/'):
                 counts[path] = counts.get(path, 0) + 1
         files = sorted(path.relative_to(ROOT).as_posix() for path in DOCS.rglob('*') if path.is_file() and path != INDEX)
-        self.assertGreater(len(files), 100)
+        self.assertGreater(len(files), 40)
         self.assertEqual([], [path for path in files if path not in counts], 'files in docs/ the index does not list')
         self.assertEqual([], sorted(path for path, count in counts.items() if count > 1), 'files the index links more than once')
         self.assertEqual([], sorted(path for path in counts if path not in files), 'index links to files not in docs/')
@@ -275,7 +275,7 @@ class DocLinksTest(unittest.TestCase):
                         broken.append(f'{where} (no heading with that anchor in {relative})')
                 elif not LINE_ANCHOR.fullmatch(fragment):
                     broken.append(f'{where} (an anchor in a file that is not Markdown)')
-        self.assertGreater(checked, 200)
+        self.assertGreater(checked, 100)
         self.assertEqual([], broken)
 
     def test_every_image_in_the_living_documents_has_alt_text(self):

@@ -32,14 +32,31 @@
   - data-rz-copy="id" on a button (hidden in the markup): shown when the page loads; a click copies the value of the
     field with that id to the clipboard, and the button says data-rz-copied for a moment (Game Settings' web
     maintenance address, Phase 6 task 5a). Without this file the field stays readonly and selectable.
+  - data-rz-nav="url" on a hidden element in a form: a click on a link to that URL (the c= counter aside) sends the form instead
+    (maintenance task 45: the forest's searches and fight buttons; the menu's link then acts in one step).
   - data-rz-busy="id" on a form (setup.php's long steps, Phase 6 task 5b): when it is sent, its submit buttons are
     disabled, the hidden note with that id is shown, and a second press sends nothing. Without this file the form is
     sent as any other; the server refuses a second install or upgrade on its own.
 
   Every one of these was an enhancement in 1.1.2 too: the game works without this file.
+
+  The address bar (maintenance task 42): a nav link carries c=<page count>-<time> (addnav() in lib/output.php), and the
+  page's allowed links are stored with it, so reloading or reopening an old address cannot repeat an action: it is not
+  an allowed link any more and the game shows the current page again (badnav.php). Once the page has loaded, its
+  address is shown without c=, as cmd_sanitize() (lib/sanitize.php) removes it; the request already carried it. A reload
+  of the shorter address is refused the same way, since the allowed links carry the counter.
 */
 (function () {
   'use strict';
+
+  (function hideCounter() {
+    var search = window.location.search;
+    var shorter = search.replace(/([?&])c=[0-9-]+(&|$)/, function (match, before, after) { return after ? before : ''; });
+    if (shorter === search || !window.history || !window.history.replaceState) { return; }
+    try {
+      window.history.replaceState(window.history.state, '', window.location.pathname + shorter + window.location.hash);
+    } catch (e) { /* the address stays as it was */ }
+  }());
 
   function byId(id) { return id ? document.getElementById(id) : null; }
 
@@ -63,6 +80,35 @@
     return popup;
   }
 
+  // A link that a form on the page stands for (maintenance task 45): the form whose data-rz-nav names the link's page
+  // and query, the c= counter aside. Following such a link would show a page with that one button; this sends the
+  // form instead, so the nav or its hotkey acts in one step.
+  function navKey(href) {
+    var url;
+    try { url = new URL(href, window.location.href); } catch (e) { return ''; }
+    if (url.origin !== window.location.origin) { return ''; }
+    var query = url.search.replace(/([?&])c=[0-9-]+(&|$)/, function (match, before, after) { return after ? before : ''; });
+    return url.pathname.replace(/^.*\//, '') + query;
+  }
+
+  function navForm(href) {
+    var key = navKey(href);
+    if (!key) { return null; }
+    var marks = document.querySelectorAll('form [data-rz-nav]');
+    for (var i = 0; i < marks.length; i++) {
+      if (navKey(marks[i].getAttribute('data-rz-nav')) === key) { return marks[i].closest('form'); }
+    }
+    return null;
+  }
+
+  function sendNavForm(href) {
+    var form = navForm(href);
+    var button = form && form.querySelector('button, input[type="submit"]');
+    if (!button || button.disabled) { return false; }
+    button.click();
+    return true;
+  }
+
   var DESKTOP = '(min-width: 900px) and (hover: hover) and (pointer: fine)';
 
   document.addEventListener('click', function (e) {
@@ -73,6 +119,13 @@
       var media = link.getAttribute('data-rz-popup-media');
       if (media === 'desktop' && !(window.matchMedia && window.matchMedia(DESKTOP).matches)) { return; }
       if (openPopup(link)) { e.preventDefault(); }
+      return;
+    }
+
+    var navLink = closest(target, 'a[href]');
+    if (navLink && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && !navLink.target &&
+        !closest(navLink, 'form') && sendNavForm(navLink.getAttribute('href'))) {
+      e.preventDefault();
       return;
     }
 

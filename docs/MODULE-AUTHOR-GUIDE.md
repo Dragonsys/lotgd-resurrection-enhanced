@@ -14,11 +14,11 @@ Words in `code font` are functions, hooks, classes, constants, settings or files
 `resurrection_bundled_modules()` (`resurrection_module_bundled()`), or it is on the compatible module list
 (`resurrection_compatible_modules()`) and every one of its PHP files is exactly as listed for a tested version
 (`resurrection_module_compatible()`, maintenance task 26 of this modified version); any other installed module may only
-be deactivated. A module you write runs on a Resurrection server only after it is admitted into a release (section 9).
-Resurrection was finished at 1.0.0, and `1.1.0` adds only the tasks Jim Lunsford names, so it admits no new module
-(`docs/MODULE-POLICY.md`). In this modified version a module converted and tested in Dragonsys/lotgd-modules is added
-to the compatible list by `scripts/build-compatible-modules.py`; a changed file, even at the same version number, is
-refused until the list is made again from the tested code.
+be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9), or added to
+the compatible list. The 24 bundled modules are final (`docs/MODULE-POLICY.md`). A module converted and tested in
+Dragonsys/lotgd-modules is added to that repository's compatible list (`compatible-modules.json`) when it is marked
+tested, and the game copies the list into `lib/compatible-modules.json` at each release (maintenance task 53); a
+changed file, even at the same version number, is refused until a list naming the changed code is copied in.
 
 Module code is trusted PHP. It runs with the game's full rights over the database and the server, so these rules are
 what keeps a module from undoing the game's protections. They are not a sandbox.
@@ -398,6 +398,12 @@ changes nothing. A game action also carries a one-use action token, so a repeate
 | `resurrection_checkday_on_rollover()` | on the GET of a page whose form a new day would refuse: begins the due new day first (`checkday()`, whose Continue comes back to your page), else leaves `checkday()`'s mark, so a replay of the page after the rollover (`badnav.php`, as a sign-in does) begins it first. `resurrection_day_rolled_over()` says whether the game day has rolled over since the player's new day (unfinished race or specialty choices are not a rollover); refuse a POST that arrives after it with `resurrection_refuse_page()`, before your action token is used |
 | `resurrection_player_mutation()` | runs your change in one transaction with the player's account locked and checked again; a `DomainException` rolls it back |
 
+**Spending.** Anything a player pays (gold, gems, favor, bank gold, a mount, donation or dragon points, turns, fights,
+charm) is a game action: show a form with `resurrection_action_fields()`, and spend only after
+`resurrection_consume_action()`, inside `resurrection_player_mutation()`, so a double click or a reload never pays
+twice. In this repository `tests/tooling/test_spend_guards.py` lists every such write, bundled modules included, with
+the token that guards it (maintenance task 52), and fails on a new one until it is guarded and listed.
+
 **A visitor who is not signed in.** Since maintenance task 2 a request without the session cookie (every request from
 a crawler or a monitor, and a visitor's first page) runs on a session kept in memory: `$session` and `$_SESSION` work
 as usual while the page runs, but nothing in them reaches the next request, and the game sends no session cookie and
@@ -594,7 +600,7 @@ and stores the new version. So:
   behavior, security, gameplay behavior and fit with the release goals are reviewed, with every support file and asset.
   A module is admitted as a specific version, "APPROVED FOR RESURRECTION". Archive-only modules and the Cities module
   are not admitted.
-- **Certification.** It is certified as the 24 were (`docs/BUNDLED-MODULE-CERTIFICATION.md`): install, activate,
+- **Certification.** It is certified as the 24 were: install, activate,
   deactivate, reactivate, reinstall, its settings and preferences, its hooks, events and gameplay, and all modules
   active together, with tests in `tests/unit/ModuleCertificationTest.php`.
 - **Registration.** It is added to `resurrection_bundled_modules()` and `resurrection_bundled_module_versions()`, and

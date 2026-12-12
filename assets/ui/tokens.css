@@ -63,7 +63,7 @@
 
   /* Spacing and radii */
   --space-unit: 4px;
-  --width-container: 1440px;
+  --width-container: none;
   --space-side: 32px;
   --space-side-phone: 16px;
   --space-gutter: 24px;
@@ -96,8 +96,7 @@
   --key-badge-size: 24px;
   --icon-size: 24px;
   --icon-size-label: 16px;
-  --scene-height: 240px;
-  --scene-height-phone: 150px;
+  --scene-max-height: 320px;
   --portrait-width: 64px;
   --portrait-width-phone: 44px;
   --portrait-width-foe: 80px;

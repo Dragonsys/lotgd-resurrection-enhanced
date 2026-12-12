@@ -42,7 +42,7 @@ final class SafeFrame
  <div class="rz-header-inner">
   <div class="rz-wordmark">
    <span class="rz-wordmark-title">Legend of the Green Dragon</span>
-   <span class="rz-wordmark-sub">Resurrection</span>
+   <span class="rz-wordmark-sub">Resurrection Enhanced</span>
   </div>{staffmark}
   <div class="rz-header-portrait">{portrait}</div>
   <div class="rz-header-actions">{mail}{motd}{petition}</div>
@@ -66,7 +66,7 @@ final class SafeFrame
 </div>
 <footer class="rz-footer">
  <div class="rz-footer-inner">
-  <div class="rz-footer-credits">{copyright}{credits}</div>
+  <div class="rz-footer-credits">{copyright}{credits}{privacy}</div>
   <div class="rz-footer-meta">Version: {source}{version}, based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>{paypal}<br><span class="rz-newday">{newday}</span><br><span class="rz-pagegen">{pagegen}</span></div>
  </div>
 </footer>
@@ -86,7 +86,7 @@ final class SafeFrame
  <div class="rz-header-inner">
   <div class="rz-wordmark">
    <span class="rz-wordmark-title">Legend of the Green Dragon</span>
-   <span class="rz-wordmark-sub">Resurrection</span>
+   <span class="rz-wordmark-sub">Resurrection Enhanced</span>
   </div>
  </div>
 </header>
@@ -100,7 +100,7 @@ final class SafeFrame
 </div>
 <footer class="rz-footer">
  <div class="rz-footer-inner">
-  <div class="rz-footer-credits">{copyright}</div>
+  <div class="rz-footer-credits">{copyright}{privacy}</div>
   <p class="rz-attribution">Resurrection Enhanced, based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>
  </div>
 </footer>
@@ -134,7 +134,7 @@ final class SafeFrame
 <!--!staffback--><div class="rz-staffnav-back">{item}</div>
 <!--!pagenav--><nav class="rz-pagenav" aria-labelledby="rz-pagenav-head"><h2 class="rz-pagenav-head" id="rz-pagenav-head">{title}</h2><div class="rz-pagenav-links">{navs}</div></nav>
 <!--!petitioncount--><div class="rz-petitioncount">{petitioncount}</div>
-<!--!scene--><div class="rz-scene"><img class="rz-scene-img" src="{src}" alt="{alt}" width="{width}" height="{height}"></div>
+<!--!scene--><div class="rz-scene"><img class="rz-scene-fill" src="{src}" alt="" aria-hidden="true" width="{width}" height="{height}"><img class="rz-scene-img" src="{src}" alt="{alt}" width="{width}" height="{height}"></div>
 <!--!portrait--><div class="rz-card rz-portrait"><img class="rz-portrait-img" src="{src}" alt="{alt}" width="{width}" height="{height}"><div class="rz-portrait-text"><span class="rz-portrait-name">{name}</span><span class="rz-portrait-race">{race}</span></div></div>
 <!--!adwrapper--><div class="rz-card rz-adwrapper">{content}</div>
 <!--!login--><div class="rz-login">
@@ -143,6 +143,10 @@ final class SafeFrame
  <input type="submit" value="{button}" class="button rz-button-primary">
 </div>
 <!--!loginfull--><div class="rz-loginfull">Server Full!</div>
+<!--!homehero--><section class="rz-home-hero"><div class="rz-home-intro"><p class="rz-home-status">{status}</p><h2 class="rz-home-headline">{headline}</h2><div class="rz-home-text">{text}</div></div>{signin}</section>
+<!--!homesignin--><section class="rz-card rz-home-signin" aria-labelledby="rz-home-signin-title"><h2 class="rz-home-signin-title" id="rz-home-signin-title">{title}</h2>{message}{form}<p class="rz-home-new"><span>{new}</span></p>{create}</section>
+<!--!homefacts--><div class="rz-home-facts">{facts}</div>
+<!--!homefact--><section class="rz-card rz-home-fact"><h2 class="rz-home-fact-label">{label}</h2><p class="rz-home-fact-value">{value}</p><p class="rz-home-fact-note">{note}</p></section>
 <!--!phonehead--><div class="rz-phonehead"><div class="rz-phonehead-top">{portrait}<div class="rz-phonehead-id"><p class="rz-phonehead-name">{name}</p><p class="rz-phonehead-sub">{subtitle}</p></div><div class="rz-phonehead-mail">{mail}</div></div><div class="rz-phonehead-bars">{bars}</div></div>
 <!--!phoneportrait--><img class="rz-phonehead-img" src="{src}" alt="{alt}" width="{width}" height="{height}">
 <!--!phonebar--><div class="rz-phonebar rz-phonebar-{kind}"><div class="rz-phonebar-text"><span class="rz-phonebar-label">{icon}{label}</span><span class="rz-phonebar-value">{value}</span></div><div class="rz-phonebar-track" aria-hidden="true"><div class="rz-phonebar-fill rz-fill-{percent}"></div></div></div>

@@ -1,13 +1,16 @@
 # Changes from 1.1.2
 
 The ledger of deliberate changes from Legend of the Green Dragon 1.1.2 DragonPrime Edition that a player, an
-administrator or an operator can notice. `CLAUDE.md` requires one entry for every such change: the area, 1.1.2's
+administrator or an operator can notice. Every such change gets one entry: the area, 1.1.2's
 behavior, the new behavior, why, and the source of the evidence. The 1.1.2 behavior is read from the
 `historical-source-1.1.2` tag.
 
 Started on 2026-10-30 (Phase 5 task 2). The entries before Phase 5 are seeded from the evidence docs where each change
 was recorded at the time; they cite those docs and do not re-derive them. The detail, tests and CI runs are in the
-cited doc. Changes that only make old behavior work on modern PHP or databases, with the same result for the player
+cited doc. The entries up to maintenance task 24 are Resurrection's, and the records they cite (the phase, task and
+checkpoint documents) are Resurrection's too: they are in this repository's history and in Resurrection's repository
+at the tag `v1.1.0` (`docs/README.md`, "The original project's records"); "Now" in them means as of that task.
+This version's entries, from maintenance task 25, cite the records in `docs/`. Changes that only make old behavior work on modern PHP or databases, with the same result for the player
 (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded in their docs and not repeated here.
 
 ## Removed or disabled surfaces
@@ -1122,6 +1125,295 @@ tag `v1.1.0` and the full GitHub release marked Latest (`docs/MAINT23-1.1.0-VERS
 the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition", and the pages link the
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
+
+### Maintenance task 36: "Down for Maintenance" while an upgrade is pending (this modified version)
+
+- **Old behavior:** while the database was behind the files, every page showed 1.1.2's "Upgrade Needed" with three
+  lines of operator instructions (the command, `--dry-run`, `setup.php`) and "just sit tight", to players too.
+- **New behavior:** every page shows "Down for Maintenance": players read that the game is down for maintenance
+  while an upgrade is applied and that the page takes them back when it is done; one line for administrators links the
+  upgrade page, `setup.php`, and names the command and the host guide. The game stays closed until the upgrade is
+  done, as before. `setup.php` still asks for a top administrator's login and a one-time token file: the owner kept
+  both (2026-12-08).
+- **Why:** the owner's request (2026-12-08): the site should hold everyone at a maintenance message until an
+  administrator completes the upgrade. No stored row changes; `dev` stays `1.6.0-dev` (`docs/MAINT36-20261208.md`).
+
+### Maintenance task 35: the source code address defaults to this version's repository (this modified version)
+
+- **Old behavior:** the source code address (`sourceurl`), which every footer's version line links and the pages
+  link the documents in (the host guide, the release notes, the license files), defaulted to Resurrection's
+  repository (`https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection`). That repository holds neither this version's source nor its
+  tags, so the link showed other code and a document link at `v1.5.0` found no page.
+- **New behavior:** the default is this version's repository (`https://github.com/Dragonsys/lotgd-resurrection-enhanced`): the fresh install
+  stores it, the game reads it when no valid address is stored, and the release package's `INSTALL.txt` links its
+  host guide there. Upgrade step `0011-own-source-url` stores it where a game still holds exactly the old default, or
+  has no row; an address a host set is kept. The credit to Resurrection keeps its three links.
+- **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
+  repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
+
+### Maintenance task 70: the `1.6.0` release (this modified version)
+
+- **Old behavior:** `dev` was `1.6.0-dev`; the latest release was `1.5.0`; the compatible module list was the one
+  copied from Dragonsys/lotgd-modules at `cac09ca`.
+- **New behavior:** the version is `1.6.0`, released and tagged `v1.6.0` on `main`; the notes are
+  `docs/RELEASE-NOTES-1.6.0.md`; the compatible module list is copied from Dragonsys/lotgd-modules at `6552ad9`
+  (313 modules).
+- **Why:** issue #45 (2026-12-12), the release of tasks 34 to 69 (`docs/MAINT70-20261212.md`).
+
+### Maintenance task 69: the release cut workflow makes Resurrection Enhanced's releases (this modified version)
+
+- **Old behavior:** the release cut workflow was Resurrection's: releases titled "Legend of the Green Dragon -
+  Resurrection <version>", tagged by `github-actions[bot]`, with a tag message from a checklist this repository no
+  longer has; the package's `INSTALL.txt` called a release "A release of Legend of the Green Dragon - Resurrection."
+- **New behavior:** it makes releases as `1.5.0` was made: "Resurrection Enhanced <version>" on `v<version>`, tagged by
+  Dragonsys, the message from `docs/RELEASE-CHECKLIST.md`, the package and its `.sha256` from
+  `scripts/build-release-package.py`, on GitHub only; `INSTALL.txt` says "A release of Resurrection Enhanced."
+- **Why:** issue #16 (2026-12-12), before `1.6.0` is cut. `dev` stays `1.6.0-dev` (`docs/MAINT69-20261212.md`).
+
+### Maintenance task 51: custom art, batch 3, every creature and the Green Dragon (this modified version)
+
+- **Old behavior:** every seeded creature's portrait and the Green Dragon's were SVGs.
+- **New behavior:** all 288 seeded creatures and the Green Dragon show images generated by Dragonsys from
+  `assets/custom/` (WebP, 600x657); the SVGs stay as the fallback.
+- **Why:** issue #47, batch 3 (2026-12-12). `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR
+  (`docs/MAINT51-20261212.md`).
+
+### Maintenance task 68: game pages show the whole scene, with blurred sides (this modified version)
+
+- **Old behavior:** on a game page whose middle column was wider than 960px, the 3:1 scene banner stayed 320px tall
+  and trimmed its picture top and bottom (about 15% each on a 1920px screen, about a quarter each on a 2560px screen).
+- **New behavior:** a game page's banner always shows the whole picture, up to 320px tall, centered; on a wider column
+  the sides show a blurred, darkened copy of the same picture. The home page's full-width banner is unchanged.
+- **Why:** issue #80 (2026-12-12). `dev` stays `1.6.0-dev`; a changed behavior within this MINOR
+  (`docs/MAINT68-20261212.md`).
+
+### Maintenance task 67: a Privacy Policy page of the game's own (this modified version)
+
+- **Old behavior:** the game showed no privacy notice; what it stores about a player was only in the host guide.
+- **New behavior:** a Privacy Policy page (`privacy.php`), open to everyone, says what the game stores, why and for how
+  long. It is linked from every page's footer and from the home page. A signed-in player sees it as a game page, and
+  "Return to the game" shows the page they came from again, its links working; a visitor sees it on the login page, in
+  place of the welcome. The administrator edits it on Game, Privacy policy: plain text with headings and lists, four
+  placeholders filled from the settings (how long mail, comments and unused characters are kept, and the contact), and
+  a button that restores the default text. An edited text is kept in the new `game_texts` table (upgrade step
+  `0014-game-texts`).
+- **Why:** issue #18 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT67-20261211.md`).
+
+### Maintenance task 66: straight to new mail and new posts (this modified version)
+
+- **Old behavior:** new mail waited in the inbox among the old, and the village's new posts were marked but could be
+  pages back; a player paged through to find them.
+- **New behavior:** while something is new, the village shows "You have N new messages. Read the oldest new one" and
+  "N new posts here. Jump to the oldest new one". The inbox offers "Read New Mail (N)", and a message offers "Next New
+  Message". Opening a message marks only that one read, as before; jumping to the posts marks nothing.
+- **Why:** issue #30 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT66-20261211.md`).
+
+### Maintenance task 65: the graveyard shows a favor meter (this modified version)
+
+- **Old behavior:** a dead player saw the favor in the character panel and, on Ramius's answer, only the favors already
+  within reach; what restoring the soul, haunting or the resurrection needed, and how far off it was, had to be guessed.
+- **New behavior:** the graveyard, the Mausoleum and Ramius's answer show the favor, a bar toward the resurrection's 100,
+  and each favor action (restore the soul, haunt a foe, resurrection) with its cost and "Enough favor", "N more needed"
+  or "Not needed". The actions and their costs are unchanged.
+- **Why:** issue #26 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT65-20261211.md`).
+
+### Maintenance task 64: the village and the forest warn before forest fights left are lost (this modified version)
+
+- **Old behavior:** the forest fights a player had not used were lost when the new day set them afresh, with no word
+  beforehand; only the footer's time to the next new day hinted at it.
+- **New behavior:** in the last hour before the new day, while forest fights are left, the village and the forest show
+  "You still have N forest fights left. The new day begins in 0h 42m, and fights left then are lost." Nothing else
+  changes: the fights are still set afresh at the new day.
+- **Why:** issue #27 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT64-20261211.md`).
+
+### Maintenance task 63: the shops say how much gold an upgrade is short (this modified version)
+
+- **Old behavior:** since maintenance task 60 an upgrade the carried gold, the trade-in or the bank's gold could buy was
+  marked; one that all of it together could not buy had no mark, and the player worked out the difference.
+- **New behavior:** such an upgrade is marked "Upgrade: N gold short", N being its price less the carried gold, the
+  trade-in and the bank's gold (a debt counts as none). It is quieter than the other marks; buying is unchanged.
+- **Why:** issue #25 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT63-20261211.md`).
+
+### Maintenance task 62: the scene banners show the whole picture (this modified version)
+
+- **Old behavior:** the scene banner at the top of a page was 240px tall (150px on a phone), and its picture was
+  cropped to fill that strip, so on a wide page much of the picture's top and bottom was cut off.
+- **New behavior:** the banner is as tall as its picture's own shape needs at the card's width, up to 320px, so the
+  whole picture shows wherever that fits (a card up to 960px wide, which covers phones and most game pages). A wider
+  banner keeps the card's width at 320px tall and trims the picture evenly top and bottom; never letterboxed.
+- **Why:** issue #67 (2026-12-11). `dev` stays `1.6.0-dev`; a changed behavior within this MINOR
+  (`docs/MAINT62-20261211.md`).
+
+### Maintenance task 61: the daily maintenance goes on past a module's out-of-date record (this modified version)
+
+- **Old behavior:** the clean-up of old module settings and preferences (`module_delete_oldvalues()`) loaded every
+  module whose stored record lists the section and read that section from its file. A file replaced without the
+  module's upgrade, so that it no longer declares the section, or a file removed without the uninstall, was an undefined
+  index or a missing file: fatal on Resurrection, so the whole daily maintenance stopped there (1.1.2 only warned).
+- **New behavior:** such a module is skipped and its values are kept until the Modules page brings its record up to
+  date; every other module is cleaned as before. A module with nothing to keep no longer adds the previous query's
+  count to the game log's total.
+- **Why:** issue #65 (2026-12-10), found with the `shadestalk` module in my module test game. `dev` stays `1.6.0-dev`; a
+  fix (`docs/MAINT61-20261210.md`).
+
+### Maintenance task 60: the weapon and armor shops mark the upgrades within reach (this modified version)
+
+- **Old behavior:** the shops listed the offered items; an item the carried gold plus the trade-in could buy was a
+  link, and nothing said which items were better than the player's own or what the bank's gold would buy.
+- **New behavior:** after the name of each offered item with more damage (or defense) than the player's own, a mark:
+  "Upgrade" when the carried gold plus the trade-in buys it now, or "Upgrade: N gold from the bank" when it needs that
+  much of the bank's gold (a debt counts as none). Other items have no mark; buying is unchanged. A row also no longer
+  shrinks while the pointer is on an item's link: the link keeps its 44px box on hover.
+- **Why:** issue #24 (2026-12-10). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT60-20261210.md`).
+
+### Maintenance task 59: the Dark Horse Tavern lets you leave in one click (this modified version)
+
+- **Old behavior:** "Leave this place" (at the grove) and "Exit the tavern" (in the Main Room) each opened a page that
+  asked again, "Leave the tavern", before the player left.
+- **New behavior:** both pages carry the exit's form; the nav link and its hotkey press it, so leaving takes one click,
+  as the forest's choices do since maintenance task 45. Without the page script the link still opens the confirmation.
+- **Why:** issue #19 (2026-12-10). `dev` stays `1.6.0-dev`; a changed behavior within this MINOR
+  (`docs/MAINT59-20261210.md`).
+
+### Maintenance task 58: setup checks the database server's version (this modified version)
+
+- **Old behavior:** setup's checks covered PHP, its settings, the configuration file and HTTPS, but not the database.
+- **New behavior:** setup also shows the database server and its version: MariaDB 10.11 or 11.4, or MySQL 8.4, is
+  OK; any other is a warning ("untested"), never a refusal. With no configuration file yet there is no connection, so
+  the line is a note.
+- **Why:** issue #60 (2026-12-10). `dev` stays `1.6.0-dev`; a feature within this MINOR (`docs/MAINT58-20261210.md`).
+
+### Maintenance task 57: the compatible module list can be updated from GitHub (this modified version)
+
+- **Old behavior:** the Modules page installed only the modules on the list a release bundled
+  (`lib/compatible-modules.json`); a module tested after the release waited for the next one.
+- **New behavior:** a setting, **Update the compatible module list from GitHub** (`modlist_update`, Server and mail, off
+  by default), lets daily maintenance download Dragonsys/lotgd-modules's newest list once a day. A list is used only
+  when its Ed25519 signature verifies against the public key the game ships and it passes every rule of the bundled
+  list; it can only add versions the bundled list lacks, kept in the new `compatible_list` table (upgrade step
+  `0013-compatible-list` makes it). Settings' Updates section shows the download's state and last outcome. PHP's
+  `sodium` and `openssl` extensions are needed for it, and are listed as suggested in `composer.json`.
+- **Why:** issue #20 (2026-12-10): the list moved to lotgd-modules (maintenance task 53) so that it can change without a
+  new game release. `dev` stays `1.6.0-dev`; a feature within this MINOR (`docs/MAINT57-20261210.md`).
+
+### Maintenance task 56: PHP 8.6 is supported (this modified version)
+
+- **Old behavior:** PHP 8.4 and 8.5 only; on PHP 8.6 every potion purchase at Cedrik's stopped with an HTTP 500
+  (`is_integer()`, which PHP 8.6 deprecates), and setup called 8.6 untested.
+- **New behavior:** PHP 8.4, 8.5 and 8.6 are supported and tested (CI's fourth leg, PHP 8.6 with MariaDB 11.4);
+  Cedrik's potions use `is_int()`; setup warns only from PHP 8.7.
+- **Why:** issue #57 (2026-12-10). `dev` stays `1.6.0-dev`; a feature within this MINOR (`docs/MAINT56-20261210.md`).
+
+### Maintenance task 55: an event started by a staff trigger no longer leaves the place's links refused (this modified version)
+
+- **Old behavior:** after a staff member's event trigger, an event that ends at once (chipmunks, for one) left the
+  place drawn with links, Refresh among them, and a return page that repeated the trigger as a GET; each was refused
+  (403), and every sign-in went back to the refusal.
+- **New behavior:** once the trigger is accepted, the page's links and return page are the place's own.
+- **Why:** issue #55 (2026-12-10). `dev` stays `1.6.0-dev`; a fix (`docs/MAINT55-20261210.md`).
+
+### Maintenance task 54: a player with no kept page gets the corrupted-navs page (this modified version)
+
+- **Old behavior:** when a player had no kept page (no `accounts_output` row, which the user editor and character
+  cleanup delete), `badnav.php` stopped with a fatal error, an HTTP 500 with no way back.
+- **New behavior:** the player gets "Your Navs Are Corrupted" with the way back to the village (or the Shades).
+- **Why:** issue #54 (2026-12-10). `dev` stays `1.6.0-dev`; a fix (`docs/MAINT54-20261210.md`).
+
+### Maintenance task 53: the compatible module list comes from lotgd-modules, copied in at each release (this modified version)
+
+- **Old behavior:** the compatible module list was PHP in this repository, `lib/compatible_modules.php`, remade by
+  `scripts/build-compatible-modules.py` each time Dragonsys/lotgd-modules shipped modules.
+- **New behavior:** the list is Dragonsys/lotgd-modules's own `compatible-modules.json`, copied to
+  `lib/compatible-modules.json` when a release is made (`scripts/update-compatible-modules.py`, with the commit and
+  SHA-256 in `lib/compatible-modules.lock`). The game reads it as data and refuses the whole file if it breaks a rule
+  of its format; an entry carries `min_game`, the oldest version of this game it works with, and one for a newer
+  game is left out. The first copy, from lotgd-modules `cac09ca`, adds the 27 modules shipped on 2026-12-09: 238
+  modules, 449 versions.
+- **Why:** issue #51 (2026-12-09): the list describes the modules, so it changes with them, and as data it can later
+  be downloaded (issue #20). `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR
+  (`docs/MAINT53-20261209.md`).
+
+### Maintenance task 52: a test that every spend is behind a one-time token (this modified version)
+
+- **Old behavior:** every spend was already a POST with a one-time action token, but nothing stopped a new one
+  being added without it.
+- **New behavior:** the game is unchanged. `tests/tooling/test_spend_guards.py` lists every write that can lower a
+  player's gold, gems, favor, bank gold, mount, points, turns, fights or charm, with the token that guards each
+  price, and fails on one that is not listed or whose guard is gone.
+- **Why:** issue #31 (2026-12-09). `dev` stays `1.6.0-dev`; only a test was added (`docs/MAINT52-20261209.md`).
+
+### Maintenance task 50: custom art, batch 2, the races, the creature fallbacks and the scenes (this modified version)
+
+- **Old behavior:** the race portraits, the 10 creature fallbacks and the 20 scene banners were SVGs.
+- **New behavior:** each is art by Dragonsys in `assets/custom/` (WebP): the race portraits and fallbacks with a
+  transparent edge around their arched frames, the scenes at 1600x533 (the banner crops them to fit, centered).
+- **Why:** issue #47, batch 2 (2026-12-09). `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR
+  (`docs/MAINT50-20261209.md`).
+
+### Maintenance task 49: custom art, the training masters first (this modified version)
+
+- **Old behavior:** every scene banner and portrait was one of the SVGs in `assets/`.
+- **New behavior:** a WebP or PNG by Dragonsys in `assets/custom/`, with the same folder and name, is shown in place of
+  the SVG, at its own size; the first are the 14 training masters' portraits. Everything else keeps its SVG.
+- **Why:** issue #47 (2026-12-09): the game's art is to be replaced by Dragonsys's own, in batches. `dev` stays
+  `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT49-20261209.md`).
+
+### Maintenance task 48: the training's menu once after a fight with your master (this modified version)
+
+- **Old behavior:** after a won or lost fight with your master, the menu listed Question Master, Challenge Master and
+  Return to Degolburg twice: the fight's outcome added them, then the end of the fight added them again.
+- **New behavior:** the end of the fight adds them only when the menu has none yet, so each shows once; a challenge
+  refused for want of experience still gets them.
+- **Why:** issue #15, reported by the owner (2026-12-09). `dev` stays `1.6.0-dev`, a fix within the same MINOR
+  (`docs/MAINT48-20261209.md`).
+
+### Maintenance task 45: fewer clicks in the forest (this modified version)
+
+- **Old behavior:** each forest search and each secured event's choice was a link to a page with the one button that
+  posted it; after a win, the next search went through the forest page; a search that drew an event showed "Continue
+  encounter", then "Continue this encounter?".
+- **New behavior:** the forest page and the victory page show the searches as buttons, and a menu link or hotkey whose
+  form is on the page presses it (`data-rz-nav`); a search shows the event it draws, a secured event's entrance
+  included; an event's own choices are buttons too, each with its own action token (`forest-event-<action>`). Every
+  action is still a POST with its tokens.
+- **Why:** the owner's request (2026-12-09): fewer clicks for a fight in the forest and for special events. `dev`
+  stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT45-20261209.md`).
+
+### Maintenance task 44: the news page is a newspaper (this modified version)
+
+- **Old behavior:** the news page listed the day's news lines, newest first, 50 to a page.
+- **New behavior:** each day is one issue of a newspaper named in Game Settings (`newspapername`, "The Degolburg
+  Herald" by default), with one edition for each game day: a masthead, the realm's own date, a tally, a lead story and
+  three sections (Front Page, Obituaries, The Training Grounds), a warrior's repeated deaths and level gains drawn
+  together with each line in a fold. Each news line keeps when it was stored, in the news table's new `newstime`
+  column; upgrade step `0012-newspaper` adds it and the setting. Lines from before the step show in the day's first
+  edition.
+- **Why:** the owner's request (2026-12-08), after lotgd.net's news page. `dev` stays `1.6.0-dev`, a new feature
+  within the same MINOR (`docs/MAINT44-20261208.md`).
+
+### Maintenance task 34: the update check asks this version's releases (this modified version)
+
+- **Old behavior:** daily maintenance asked GitHub for Resurrection's latest release
+  (`/repos/jimlunsford/legend-of-the-green-dragon-resurrection/releases/latest`), whose numbers are upstream's, so this version, ahead of
+  them, never heard of its own releases; the notice read "Resurrection X.Y.Z is available."
+- **New behavior:** it asks for this modified version's latest release (`/repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest`),
+  and the notice, Staff home and the Settings checklist name "Resurrection Enhanced X.Y.Z". The answer is checked
+  as before: a full release whose page is in that repository. Still a notice only: nothing is downloaded or
+  installed. A configuration file's `UPDATE_CHECK_URL` still wins.
+- **Why:** the owner's request (2026-12-08): the check should follow this version's repository.
+- `dev` is `1.6.0-dev`, a changed behavior (SemVer MINOR). No stored row changes; the next check replaces the stored
+  result (`docs/MAINT34-20261208.md`).
+
+### Maintenance task 33: after the `v1.5.0` tag (this modified version)
+
+The `1.5.0` cut is recorded and `dev`, made again from `main`, is `1.5.1-dev` (2026-12-08, `docs/MAINT33-20261208.md`).
+The footer and the home page show "Resurrection Enhanced 1.5.1-dev". No game behavior changes; no stored row changes.
 
 ### Maintenance task 32: the `1.5.0` release (this modified version)
 

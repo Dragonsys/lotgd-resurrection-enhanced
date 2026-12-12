@@ -325,7 +325,6 @@ are not listed.
 <!-- sql-sweep-table -->
 | File | Value | Sites | Class | Why |
 |---|---|---|---|---|
-| `badnav.php` | `$session['user']['acctid']` | 1 | server | Integer `acctid` of the signed-in account row, loaded from the database by common.php. |
 | `badword.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `bio.php` | `$where` | 1 | server | One of two fixed predicates (`acctid = ?` or `login = ?`); the `char` value is bound. |
 | `common.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
@@ -348,7 +347,6 @@ are not listed.
 | `hof.php` | `$standardwhere` | 15 | server | Fixed predicate built from the constant `SU_HIDE_FROM_LEADERBOARD`. |
 | `hof.php` | `$superusermask` | 1 | server | The constant `SU_HIDE_FROM_LEADERBOARD`. |
 | `home.php` | `$newplayer` | 1 | server | `(int)` of the `newestplayer` setting. |
-| `home.php` | `date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"))` | 1 | server | `date()` output: digits, dashes, colons and a space only. |
 | `lib/account_mail.php` | `$log` | 2 | server | `db_identifier(db_prefix('account_mail_log'))`: the Account mail status's last test mail and 24-hour counts; the time is bound. |
 | `lib/account_mail.php` | `$tokens` | 2 | server | `db_identifier(db_prefix('account_tokens'))`: a token's lookup by its hash and its open count; the hash, the times and the cap are bound. |
 | `lib/account_mail.php` | `$where` | 2 | server | The WHERE clause `resurrection_account_mail_limit_rows()` joins from fixed predicates chosen by the constant `RESURRECTION_ACCOUNT_MAIL_LIMITS` row, for the limit's count and its wait; the times, purposes, keys and account ID are bound. |
@@ -369,6 +367,7 @@ are not listed.
 | `lib/account_verify.php` | `db_identifier(db_prefix('account_tokens'))` | 2 | server | `db_identifier()` of a fixed table name (retiring an account's live tokens of fixed purposes, the confirmation page's token lookup). |
 | `lib/account_verify.php` | `db_identifier(db_prefix('accounts'))` | 6 | server | `db_identifier()` of a fixed table name (the verify mail's and the change request's account read, the change's lock and update, the duplicate address check). |
 | `lib/account_verify.php` | `implode(',', array_fill(0, count($purposes), '?'))` | 1 | server | One `?` placeholder per purpose of a fixed list given in the code; the purposes themselves are bound. |
+| `lib/compatible_list_update.php` | `db_identifier(db_prefix('compatible_list'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the compatible list's download reads its one kept row and replaces it, the row's name and value bound). |
 | `lib/char_expiration.php` | `$verified` | 1 | server | A fixed condition literal in the function, added while account mail is on (task 13c, F3): only verified addresses get the expiration warning. |
 | `lib/gamelog_view.php` | `$where` | 1 | server | Maintenance task 17: the fixed `WHERE` of `resurrection_game_log_where()` without the category, for the category counts; its values are bound. |
 | `lib/gamelog_view.php` | `implode(' AND ', $terms)` | 1 | server | Maintenance task 17: fixed terms (`g.category = ?`, `g.date >= ?`, `g.date < ?`, `g.message LIKE ? ESCAPE '!'`), placeholders only; every value is checked by `resurrection_game_log_filters()` and bound. |
@@ -453,6 +452,7 @@ are not listed.
 | `lib/modules.php` | `implode(',', array_map('db_identifier', $columns))` | 1 | server | The fixed column list of `install_module()`. |
 | `lib/motd.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/motd.php` | `implode(',', $sets)` | 1 | server | Fixed `column=?` assignments; the values are bound. |
+| `lib/news_ledger.php` | `implode(",", array_fill(0, count($lines), "?"))` | 1 | server | Maintenance task 43: placeholders for the fixed news texts the ledger reads (`RESURRECTION_LEDGER_LINES`); the texts are bound. |
 | `lib/mount_companion_editor.php` | `$column` | 2 | server | Fixed key column (`mountid` or `companionid`) from every caller. |
 | `lib/mount_companion_editor.php` | `$flag` | 1 | server | Fixed column (`mountactive` or `companionactive`) from `mounts.php` and `companions.php`. |
 | `lib/mount_companion_editor.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
@@ -574,6 +574,12 @@ are not listed.
 | `upgrades/0008-game-settings-cleanup.php` | `$settings` | 7 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (the step deletes eight literal setting names where present, stores `charset` as `UTF-8`, and replaces `serverlanguages` only where it still holds the old default list, byte for byte; the names and values are literals or bound). |
 | `upgrades/0009-instantexp-stored-as-shown.php` | `db_identifier(db_prefix('settings'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 12: the step stores `0` in the `instantexp` row only where its value is empty; the setting name and both values are literals). |
 | `upgrades/0010-mail-from-name.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 19: the step looks for the `mailfromname` row and adds it, as the game's name, when it is missing; the name and the value are bound). |
+| `upgrades/0011-own-source-url.php` | `$settings` | 3 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (Maintenance task 35: the step looks for the `sourceurl` row, adds it when missing, or replaces Resurrection's old address byte for byte; both addresses are bound). |
+| `upgrades/0012-newspaper.php` | `$news` | 4 | server | `db_identifier(db_prefix('news'))`, a fixed table name (Maintenance task 44: the step reads the news table's columns and its `newstime` index, and adds the column and the index when missing; no value is interpolated). |
+| `upgrades/0013-compatible-list.php` | `db_identifier(db_prefix('compatible_list'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the step creates the `compatible_list` table when it is missing; its definition is written out, and no value is interpolated). |
+| `upgrades/0013-compatible-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the step looks for the `modlist_update` row and adds it when missing, the setting name and value bound). |
+| `upgrades/0014-game-texts.php` | `db_identifier(db_prefix('game_texts'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 67: the step creates the `game_texts` table when it is missing; its definition is written out, and no value is interpolated). |
+| `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
 <!-- /sql-sweep-table -->
 
 ## Acceptance, 2026-10-23
@@ -858,3 +864,40 @@ failed in the local PHPUnit run before the commit ("Interpolated into SQL and no
 configured prefix and `db_identifier()`, at the step's two sites, as in step 0007: a SELECT that looks for the
 `mailfromname` row and an INSERT that adds it when it is missing, both with the setting name and the value bound. No
 request value reaches the SQL text. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-08 (Maintenance task 35)
+
+Maintenance task 35 (the source code address) adds upgrade step `upgrades/0011-own-source-url.php`, and `SqlSweepTest`
+failed in the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed":
+`upgrades/0011-own-source-url.php` `$settings`). It is `db_identifier(db_prefix('settings'))`, the fixed table name
+through the configured prefix, at the step's three sites, as in step 0006: a SELECT that looks for the `sourceurl` row,
+an INSERT that adds it when it is missing, and an UPDATE that replaces Resurrection's old address only where it is
+stored byte for byte; both addresses are bound. No request value reaches the SQL text. The test and its matching are
+unchanged.
+
+## Reviewed list change, 2026-12-08 (Maintenance task 44)
+
+Maintenance task 44 (the newspaper) adds upgrade step `upgrades/0012-newspaper.php`, and `SqlSweepTest` failed in the
+local PHPUnit run before the commit ("Interpolated into SQL and not reviewed": `upgrades/0012-newspaper.php` `$news`
+and `db_identifier(db_prefix('settings'))`). `$news` is `db_identifier(db_prefix('news'))`, the fixed table name through
+the configured prefix, at the step's four sites: SHOW COLUMNS and SHOW INDEX, and the two ALTER TABLEs that add the
+`newstime` column and index when missing (the definitions are written out in the step). The settings table's name is
+the same, at a SELECT that looks for the `newspapername` row and an INSERT that adds it, both with the setting name and
+value bound. No request value reaches the SQL text. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-10 (Maintenance task 57)
+
+Maintenance task 57 (the compatible module list's download, issue #20) adds `lib/compatible_list_update.php` and upgrade
+step `upgrades/0013-compatible-list.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit
+("Interpolated into SQL and not reviewed"). Each site is `db_identifier(db_prefix(...))` of a fixed table name: the
+download's SELECT of its kept row and its REPLACE of that row in `compatible_list`; the step's CREATE TABLE (the
+definition written out) and its SELECT and INSERT of the `modlist_update` settings row. Every value is bound. No request
+value reaches the SQL text. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-11 (Maintenance task 67)
+
+Maintenance task 67 (the Privacy Policy, issue #18) adds upgrade step `upgrades/0014-game-texts.php`, and
+`SqlSweepTest` failed in the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed":
+`upgrades/0014-game-texts.php` `db_identifier(db_prefix('game_texts'))`). The site is the step's CREATE TABLE of the
+fixed table name, its definition written out. No value is interpolated and no request value reaches the SQL text. The
+policy's own queries in `lib/privacy_policy.php` bind the row's name and text. The test and its matching are unchanged.

@@ -239,7 +239,7 @@ query, so the template writes the two breakpoints as literals equal to these tok
 | Token | Value | Use |
 |---|---|---|
 | `--space-unit` | `4px` | Base spacing unit |
-| `--width-container` | `1440px` | The frame's widest content, centered (mockup) |
+| `--width-container` | `none` | The frame's widest content: the full width of the window since maintenance task 41 (`1440px`, centered, until then) |
 | `--space-side` | `32px` | Side padding of the frame, the header and the footer (mockup) |
 | `--space-side-phone` | `16px` | Side padding on a phone |
 | `--space-gutter` | `24px` | Gutter between columns (mockup; was 16px) |
@@ -268,8 +268,7 @@ query, so the template writes the two breakpoints as literals equal to these tok
 | `--key-badge-size` | `24px` | Key badge, a square (mockup; was 22px) |
 | `--icon-size` | `24px` | Icon grid |
 | `--icon-size-label` | `16px` | An icon beside a label in the character panel and the phone header (task 13) |
-| `--scene-height` | `240px` | Scene banner height (Jim, task 5) |
-| `--scene-height-phone` | `150px` | Scene banner height on a phone (Jim, task 5) |
+| `--scene-max-height` | `320px` | The scene banner's greatest height (maintenance task 62, the owner's choice) |
 | `--portrait-width` | `64px` | Race portrait in the character panel (Jim, task 5) |
 | `--portrait-width-phone` | `44px` | Race portrait in the phone header (Jim, task 5) |
 | `--portrait-width-foe` | `80px` | A foe's portrait on its fighter card, every width (mockup, task 14) |
@@ -548,6 +547,38 @@ query, so the template writes the two breakpoints as literals equal to these tok
   its action token and target are unchanged. An item the player cannot afford is plain text, as before. No primary on
   the page. The stables' and mercenary camp's lists, and the healer's potions, are navs or one form each, not buy
   tables, and are unchanged.
+- **Upgrade marks** (maintenance task 60, issue #24). In the same lists, an item better than the player's own (more
+  damage or defense) has a small badge after its name (`rz-badge rz-shop-mark`): "Upgrade", filled `--accent` with
+  `--ground` text, when the carried gold plus the trade-in buys it now; "Upgrade: N gold from the bank", outlined in
+  `--input-border` with `--text` (`rz-shop-mark-bank`), when it needs that much of the bank's gold; and "Upgrade: N gold
+  short", quieter, a dashed `--input-border` outline with `--muted` text (`rz-shop-mark-short`, maintenance task 63,
+  issue #25), when all the player's gold (carried, banked and the trade-in) is still N short. It stays on one line and
+  wraps below the name on a narrow screen. Other items have none.
+- **Fights-left warning** (maintenance task 64, issue #27). In the last hour before the new day, while the player still
+  has forest fights left, the village and the forest show a note above their description (`rz-fights-warning`,
+  `role="status"`): "You still have N forest fights left. The new day begins in 0h 42m, and fights left then are lost."
+  A 1px `--accent` frame, `--radius-control` corners, `--font-ui`, 8px 12px padding. Otherwise nothing is shown.
+- **Favor meter** (maintenance task 65, issue #26). While dead, the graveyard, the Mausoleum and Ramius's answer show
+  the favor with the overlord of death ("Favor with Ramius: 30"), a 6px bar toward the resurrection's 100 in `--accent`
+  on `--raised` (as the poll bars), and a list of the favor actions, each on a row with a `--border` rule above it: the
+  action, its cost in `--muted`, and on the right "Enough favor" in `--health` (weight 500), "N more needed" or "Not
+  needed" (restoring a full soul) in `--muted` (`rz-favor`, `rz-favor-bar`, `rz-favor-costs`).
+- **Catch-up links** (maintenance task 66, issue #30). While something is new, the village shows under the fights
+  warning a framed list (`--border`, the control radius, the UI font, no bullets) with up to two lines: "You have N new
+  messages." with "Read the oldest new one" (opens the mail popup), and "N new posts here." with "Jump to the oldest new
+  one" (the talk's page holding it, scrolled to the anchor on that post). Each link is 44px tall, weight 500
+  (`rz-catchup`, `rz-catchup-link`). The inbox starts with the button "Read New Mail (N)" (a secondary button: the inbox keeps no primary action), and a message's pager
+  adds "Next New Message" (`rz-mail-catchup`, `rz-mail-catchup-link`, `rz-mail-next-new`).
+- **Privacy Policy** (maintenance task 67, issue #18). The footer's credit line ends with "Privacy Policy" after Credits
+  (12px apart; a full tap target on a phone, as Credits), in every page's footer and the popup footer
+  (`rz-privacy-link`). The policy is the text at a reading width of 46rem in the story font, its headings in the display
+  font (24px above, none above the first) and its lists indented (`rz-privacy`). A signed-in player sees it as a game
+  page (`privacy.php`) in the middle column, with "Return to the game". A visitor sees it on the login page
+  (`home.php?op=privacy`) in place of the welcome: the headline "Privacy Policy", the text with its headings at 1.25em,
+  and "Back to the welcome" (`rz-privacy-back`), beside the sign-in card. The editor on Game, Privacy
+  policy lists the placeholders as the web maintenance status is (one column on a phone), then the text in a box the
+  content's full width and at least 24 lines tall, under its label, with "Save the policy" as the page's primary button
+  and "Restore the default text" as a secondary one (`rz-privacy-form`, `rz-privacy-placeholders`).
 
 ### One template (Phase 5 task 15)
 
@@ -1026,9 +1057,19 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
 ### Image rules (Phase 5 task 5)
 
 - **Scene banner.** An `<img>` (the template's `scene` part) at the top of the content card, edge to edge inside its
-  rounded top corners, `--scene-height` (240px) tall on desktop and `--scene-height-phone` (150px) below
-  `--breakpoint-phone`, a 1px `--border` line under it. The picture is cropped to fill and centered
-  (`object-fit: cover`), never letterboxed. The `width` and `height` attributes are the file's own size, 1200x320.
+  rounded top corners, a 1px `--border` line under it. The picture is as wide as the card and as tall as its own shape
+  needs (`width: 100%`, `height: auto`), up to `--scene-max-height` (320px), so the whole picture shows wherever that
+  fits: for the 3:1 scenes, a card up to 960px wide, which covers phones and most game pages. On a wider card the
+  banner stays the card's width and 320px tall. On a game page the picture then shows whole, centered
+  (`object-fit: contain`), and the sides show a second copy of it, `.rz-scene-fill` (the same file, `alt=""`,
+  `aria-hidden="true"`), covering the banner behind it, blurred and darkened (`filter: blur(20px) brightness(0.55)`,
+  scaled by 1.15 so the blur's edge is clipped): never trimmed and never bare bars (maintenance task 68, issue #80).
+  The home page's full-width banner trims its picture evenly top and bottom instead (`object-fit: cover`, centered)
+  and hides the fill (maintenance task 62, issue #67, which gave every banner that trim; until then the banner was
+  `--scene-height`, 240px, tall, and `--scene-height-phone`, 150px, on a phone, and the picture was cropped to fill it
+  at every width). The safe frame's own stylesheet hides the fill, so a page without the stylesheet shows the picture
+  once. The `width` and `height` attributes are the file's own size (1200x400 for the generated scenes, 1200x320 for
+  the SVG ones), so the banner's space is kept while the picture loads.
 - **Which scene.** `src/Ui/Art.php`, by page script: `home.php` and `village.php` the village, `forest.php` the forest
   (its fights included), each place's own page its place and a bundled module's page the place it happens in (task 12,
   "Location scenes" below), every other player page the fallback. No scene on popups, on superuser and editor pages (a
@@ -1049,6 +1090,11 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
   shows it. Plain text, escaped; an image without alt text is not shown.
 - **Files.** Plain SVG drawings: no script, no event attribute, no `foreignObject`, no `href` or other external
   reference, every color from the art palette, each under 16 KB. `tests/tooling/test_art.py` checks them.
+- **Custom art** (maintenance task 49): a WebP or PNG in `assets/custom/`, the same folder and name as an SVG, is shown
+  in its place, and its `width` and `height` attributes are the image's own size (the training masters' are 1254x1254,
+  so a master's card portrait is square; the race portraits are 1146x1372, the creature fallbacks 1199x1312, the seeded
+  creatures and the Green Dragon 600x657 (batch 3, maintenance task 51), the scenes 1200x400, shown whole or trimmed to the banner as the SVGs). It is a raster image, not held to the SVG rules above: listed with its
+  SHA-256 in `assets/custom/SHA256SUMS`, at most 400 KB. `tests/tooling/test_custom_art.py` checks them.
 
 ### Foe portraits (Phase 5 task 14)
 

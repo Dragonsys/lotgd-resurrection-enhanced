@@ -103,16 +103,60 @@ class BattleScreenStyleTests(unittest.TestCase):
         self.assertIn('height: var(--touch-target);', self.rule('.rz-content tr:has(.rz-shop-link) > td'))
         self.assertIn('position: relative;', self.rule('.rz-content tr:has(.rz-shop-link)'))
         self.assertIn('inset: 0;', self.rule('.rz-shop-link::after'))
+        # Maintenance task 60: the 44px box holds on hover too, so the row keeps its height under the pointer.
+        box = self.rule('.rz-content button.rz-shop-link, .rz-content button.rz-shop-link:hover')
+        for value in ('display: inline-flex;', 'min-height: var(--touch-target);', 'min-width: var(--touch-target);'):
+            self.assertIn(value, box, value)
         output = (ROOT / 'lib' / 'output.php').read_text()
         self.assertIn('"shop-button" => " class=\'rz-shop-link\'",', output)
         self.assertNotIn("rz-button-primary'\", \" style='background:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer", output)
+
+    def test_shop_upgrade_marks(self):
+        # Maintenance task 60: the upgrade mark is a badge beside the name; the bank's is outlined, not filled.
+        mark = self.rule('.rz-content .rz-shop-mark')
+        for value in ('margin-left: 8px;', 'white-space: nowrap;'):
+            self.assertIn(value, mark, value)
+        bank = self.rule('.rz-content .rz-shop-mark-bank')
+        for value in ('background: transparent;', 'border: 1px solid var(--input-border);', 'color: var(--text);'):
+            self.assertIn(value, bank, value)
+        # Maintenance task 63: gold still short is quieter, a dashed outline with muted text.
+        short = self.rule('.rz-content .rz-shop-mark-short')
+        for value in ('background: transparent;', 'border: 1px dashed var(--input-border);', 'color: var(--muted);'):
+            self.assertIn(value, short, value)
+        for page in ('weapons.php', 'armor.php'):
+            self.assertIn('rawoutput(resurrection_equipment_mark($shop, $row, (int)$tradeinvalue, $link));', (ROOT / page).read_text(), page)
+
+    def test_fights_left_warning(self):
+        # Maintenance task 64 (#27): the village's and forest's warning is a framed note in the accent color.
+        rule = self.rule('.rz-content .rz-fights-warning')
+        for value in ('border: 1px solid var(--accent);', 'border-radius: var(--radius-control);', 'font-family: var(--font-ui);'):
+            self.assertIn(value, rule, value)
+        self.assertIn('rawoutput(resurrection_fights_left_warning());', (ROOT / 'village.php').read_text())
+        self.assertIn('rawoutput(resurrection_fights_left_warning());', (ROOT / 'lib/forest.php').read_text())
+
+    def test_catch_up(self):
+        # Maintenance task 66 (#30): the village's catch-up box is a framed list, its links 44px tall.
+        rule = self.rule('.rz-content .rz-catchup')
+        for value in ('list-style: none;', 'border: 1px solid var(--border);', 'font-family: var(--font-ui);'):
+            self.assertIn(value, rule, value)
+        self.assertIn('min-height: 44px;', self.rule('.rz-content .rz-catchup-link'))
+        self.assertIn("rawoutput(resurrection_catch_up('village.php', $texts['section'], 25));", (ROOT / 'village.php').read_text())
+
+    def test_favor_meter(self):
+        # Maintenance task 65 (#26): the graveyard's favor meter, a bar in the accent color and a list of the costs.
+        bar = self.rule('.rz-favor-bar::-webkit-progress-value')
+        self.assertIn('background: var(--accent);', bar)
+        self.assertIn('list-style: none;', self.rule('.rz-favor-costs'))
+        self.assertIn('color: var(--health);', self.rule('.rz-favor-ready .rz-favor-status'))
+        for page in ('case_default.php', 'case_enter.php', 'case_question.php'):
+            self.assertIn('rawoutput(resurrection_favor_meter());', (ROOT / 'lib/graveyard' / page).read_text(), page)
 
 
 class BattleActionTests(unittest.TestCase):
 
     def test_fight_is_the_one_primary_in_each_route(self):
         routes = {
-            'lib/forest_combat.php': "resurrection_forest_form('fight','Fight',$context,'','main',true);",
+            'lib/forest_combat.php': "resurrection_forest_form('fight','Fight',$context,'','main',true,'forest.php?op=fight');",
             'lib/graveyard_combat.php': "resurrection_graveyard_form('fight','Fight',$context,'','main',true);",
             'lib/training_combat.php': "resurrection_training_form('fight','Fight',$context,'','main',true);",
         }
@@ -120,7 +164,7 @@ class BattleActionTests(unittest.TestCase):
             text = (ROOT / name).read_text()
             self.assertIn(call, text, name)
             self.assertEqual(1, text.count("'main',true"), name)
-        self.assertIn("resurrection_forest_form('run','Run',$context,'','main');", (ROOT / 'lib/forest_combat.php').read_text())
+        self.assertIn("resurrection_forest_form('run','Run',$context,'','main',false,'forest.php?op=run');", (ROOT / 'lib/forest_combat.php').read_text())
         dragon = (ROOT / 'lib/dragon_combat.php').read_text()
         self.assertIn("'main',true", dragon)
         pvp = (ROOT / 'pvp.php').read_text()

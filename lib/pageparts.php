@@ -185,7 +185,7 @@ function page_footer($saveuser=true){
 	global $output,$nestedtags,$header,$nav,$session,$REMOTE_ADDR,
 		$REQUEST_URI,$pagestarttime,$quickkeys,$template,$y2,$z2,
 		$logd_version,$copyright,$SCRIPT_NAME, $footer,
-		$dbinfo;
+		$dbinfo, $resurrection_body_class, $baseaccount;
 	$z = $y2^$z2;
 	$footer = $template['footer'];
 	//page footer module hooks
@@ -369,8 +369,10 @@ function page_footer($saveuser=true){
 	$footer=str_replace("{tabbar}",$shell ? "" : resurrection_tabbar_html($navcolumn[0] !== ""),$footer);
 	// The staff shell's marks (Maintenance task 13): the body's class, the header's Staff mark and the page's own links.
 	$staffmark = $shell ? resurrection_staff_shell_mark() : "";
-	$header=str_replace(array("{bodyclass}", "{staffmark}", "{pagenav}"), array($shell ? " rz-staff" : "", $staffmark, $pagenav), $header);
-	$footer=str_replace(array("{bodyclass}", "{staffmark}", "{pagenav}"), array($shell ? " rz-staff" : "", $staffmark, $pagenav), $footer);
+	// A page's own body class (Maintenance task 40: the home page's " rz-home"), after the staff shell's.
+	$bodyclass = ($shell ? " rz-staff" : "") . (is_string($resurrection_body_class ?? null) ? $resurrection_body_class : "");
+	$header=str_replace(array("{bodyclass}", "{staffmark}", "{pagenav}"), array($bodyclass, $staffmark, $pagenav), $header);
+	$footer=str_replace(array("{bodyclass}", "{staffmark}", "{pagenav}"), array($bodyclass, $staffmark, $pagenav), $footer);
 	//do something -- I don't know what
 	$header=str_replace("{script}",$script,$header);
 	//output view PHP source link
@@ -391,6 +393,9 @@ function page_footer($saveuser=true){
 	// The footer's Credits link, only where about.php is a nav the page allows, and the time to the next new day
 	// (Phase 5 task 4).
 	$footer=str_replace("{credits}", creditslink(), $footer);
+	// The Privacy Policy (maintenance task 67), on every page: privacy.php is outside forced navigation.
+	require_once __DIR__ . '/privacy_policy.php';
+	$footer=str_replace("{privacy}", resurrection_privacy_link(), $footer);
 	// A page whose bytes must not depend on when or how fast it was made (account.php, Phase 6 task 13b: every
 	// forgot-password response is the same page) shows no time to the next new day, and of the page-gen line only the
 	// query count, which is the same for the same work.
@@ -421,6 +426,11 @@ function page_footer($saveuser=true){
 	if (defined('RESURRECTION_NO_KEPT_PAGE')) $session['output']='';
 	// This session issued the page now kept, so a later replay never issues its actions afresh.
 	unset($_SESSION['kept_page_reissue']);
+	// A game page outside forced navigation that keeps the page the player came from (privacy.php, maintenance task
+	// 67): the allowed navigation stays that page's, as a popup's does, so badnav.php shows it again with its links.
+	if (defined('RESURRECTION_KEEP_GAME_NAVS') && OVERRIDE_FORCED_NAV && isset($baseaccount['allowednavs'])) {
+		$session['allowednavs'] = \Resurrection\Security\NavigationState::read($baseaccount['allowednavs']);
+	}
 	if ($saveuser === true) {
 		saveuser();
 	}
@@ -513,6 +523,9 @@ function popup_footer(){
 
 	$z = $y2^$z2;
 	$footer = str_replace("{".($z)."}",$$z, $footer);
+	// The Privacy Policy (maintenance task 67), in the popup pages' footer too.
+	require_once __DIR__ . '/privacy_policy.php';
+	$footer = str_replace("{privacy}", resurrection_privacy_link(), $footer);
 
 	//clean up spare {fields}s from header and footer (in case they're not used)
 	$footer = preg_replace("/{[^} \t\n\r]*}/i","",$footer);
@@ -1014,6 +1027,33 @@ function resurrection_newday_text($details=false){
 	if ($details === false) $details = gametimedetails();
 	$seconds = max(0, (int)secondstonextgameday($details) - (int)strtotime($details['now']));
 	return sprintf(translate_inline("Next new day in %sh %sm", 'common'), intdiv($seconds, 3600), intdiv($seconds % 3600, 60));
+}
+
+/** How long before the new day the village and the forest warn about forest fights left (maintenance task 64). */
+const RESURRECTION_FIGHTS_WARNING_SECONDS = 3600;
+
+/**
+ * Maintenance task 64 (issue #27): the warning the village and the forest show in the last hour before the new day
+ * while the player still has forest fights left. The new day sets the fights afresh (lib/newday_daily_outcomes.php),
+ * so those left are lost. Empty when no fights are left or the new day is further off. The time is read as the
+ * footer's is (resurrection_newday_text()).
+ *
+ * @param array<string, mixed>|false $details gametimedetails(), or false to read the clock now
+ * @return string
+ */
+function resurrection_fights_left_warning($details=false): string {
+	global $session;
+	$turns = (int)($session['user']['turns'] ?? 0);
+	if ($turns <= 0) return '';
+	if ($details === false) $details = gametimedetails();
+	$seconds = max(0, (int)secondstonextgameday($details) - (int)strtotime($details['now']));
+	if ($seconds > RESURRECTION_FIGHTS_WARNING_SECONDS) return '';
+	$text = $turns === 1
+		? translate_inline("You still have 1 forest fight left. The new day begins in %sh %sm, and a fight left then is lost.", 'common')
+		: translate_inline("You still have %s forest fights left. The new day begins in %sh %sm, and fights left then are lost.", 'common');
+	$args = [intdiv($seconds, 3600), intdiv($seconds % 3600, 60)];
+	if ($turns !== 1) array_unshift($args, $turns);
+	return "<p class='rz-fights-warning' role='status'>" . htmlspecialchars(vsprintf($text, $args), ENT_QUOTES) . "</p>";
 }
 
 /**

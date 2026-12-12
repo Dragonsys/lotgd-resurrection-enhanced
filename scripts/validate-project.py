@@ -59,7 +59,7 @@ def validate():
     meta = json.loads((ROOT / 'project.json').read_text())
     require(meta['schema_version'] == 1, 'Unsupported project metadata schema')
     require(meta['name'] == 'Legend of the Green Dragon - Resurrection', 'Project name mismatch')
-    require(meta['repository'] == 'jimlunsford/legend-of-the-green-dragon-resurrection', 'Repository mismatch')
+    require(meta['repository'] == 'Dragonsys/lotgd-resurrection-enhanced', 'Repository mismatch')
     require(meta['intended_visibility'] == 'public' and meta['default_branch'] == 'main', 'Repository policy mismatch')
     # Resurrection's version is set in src/Version.php (docs/VERSIONING.md); tests/tooling/test_version.py checks the docs.
     code = re.findall(r"const string CURRENT = '([^']*)';", (ROOT / 'src/Version.php').read_text())
@@ -74,8 +74,8 @@ def validate():
     require(base['commit'] == 'bdc29df9bc344774b41e0ad7cae7f6ed2f7512e2', 'Core source SHA mismatch')
     require(base['tree'] == '4013a0ccc5227e87cd7a22de00b7c322d7aa237c' and base['files'] == 417, 'Baseline metadata mismatch')
     require(base['tag'] == meta['baseline_tag'] == 'historical-source-1.1.2', 'Baseline tag mismatch')
-    required = ['README.md','PROVENANCE.md','SECURITY.md','CONTRIBUTING.md','LICENSE.txt']
-    required += ['docs/'+n+'.md' for n in ['VERSIONING','LICENSING-AND-PROVENANCE','MODULE-POLICY','SECURITY-STATUS','COMPATIBILITY-STATUS','MODERNIZATION-PRINCIPLES','CHARACTERIZATION-PLAN','DESCENDANT-RESEARCH']]
+    required = ['README.md','docs/PROVENANCE.md','docs/SECURITY.md','docs/CONTRIBUTING.md','LICENSE.txt']
+    required += ['docs/'+n+'.md' for n in ['VERSIONING','LICENSING-AND-PROVENANCE','MODULE-POLICY','SECURITY-STATUS']]
     for name in required:
         require((ROOT/name).is_file(), 'Required document missing: '+name)
     tracked = subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z']).split(b'\0')

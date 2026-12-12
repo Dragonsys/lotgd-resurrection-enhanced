@@ -13,14 +13,13 @@ keep that true, read without PHP:
 - every living place that states the status states it in Jim's words, and no living file states the old status;
   project.json's two flags and scripts/validate-project.py hold hosting approved from 1.1.0 and commercial use never;
 - the project's gates are all met, with their evidence, and the one open item is the independent review (J2), which is
-  not a gate; the records that stated the old status stay as written;
-- the living release notes and the test builds' notes since 1.1.0-rc.2 carry a Status section (D5; rc.3's added in
-  maintenance task 19);
+  not a gate; the changes ledger and the security record's history keep the old status as written, and the v1.1.0 tag
+  message states the new one without Markdown (maintenance task 39 removed Resurrection's other records from docs/);
+- the living release notes carry a Status section (D5);
 - the staff guide (section 16, D10) names each staff page with the section, the address and the flag label the code
   gives it (lib/staff_shell.php, lib/user_editor.php);
 - the personal data list (section 15, D8) names only tables the game makes, and every table it names is one.
 """
-import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -35,9 +34,8 @@ STATUS = ROOT / 'docs' / 'SECURITY-STATUS.md'
 GATES = "## Public hosting: the project's gates"
 # The living documents that speak of the public hosting gates. Records (dated evidence docs, earlier release notes)
 # stay as written.
-LIVING = ['README.md', 'SECURITY.md', 'ROADMAP.md', 'docs/MODERN-INSTALLATION.md', 'docs/README.md',
-          'docs/RELEASE-NOTES-1.1.0.md', 'docs/RELEASE-NOTES-1.1.0-rc.2.md', 'docs/RELEASE-NOTES-1.1.0-rc.3.md',
-          'docs/HOST-GUIDE.md']
+LIVING = ['README.md', 'docs/SECURITY.md', 'docs/ROADMAP.md', 'docs/MODERN-INSTALLATION.md', 'docs/README.md',
+          'docs/RELEASE-NOTES-1.5.0.md', 'docs/HOST-GUIDE.md']
 # Jim's status wording (his decisions of 2026-12-05, maintenance task 23), word for word wherever the status is stated.
 WORDING = ('**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met '
            '(docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their '
@@ -53,14 +51,13 @@ PLAIN_TEXT = ['docs/package/INSTALL.txt']
 # The status as it stood until then, in the words the documents used; no living file says any of them now.
 OLD = ['not certified for public game hosting', 'keeps `public_game_hosting_approved` at `false`',
        'public hosting is not approved']
-# Every living place that states the status (the gap list's section 7, the package's INSTALL.txt for its D6, and the
-# changelog's and the case study's 1.1.0 entries).
-STATED = ['README.md', 'SECURITY.md', 'docs/SECURITY-STATUS.md', 'ROADMAP.md', 'docs/HOST-GUIDE.md',
-          'docs/MODERN-INSTALLATION.md', 'docs/RC-CUT-CHECKLIST.md', 'docs/RELEASE-NOTES-1.1.0.md', 'docs/README.md',
-          'CLAUDE.md', 'CHANGELOG.md', 'docs/HOW-IT-WAS-BUILT.md', 'docs/package/INSTALL.txt']
+# Every living place that states the status (the gap list's section 7, the package's INSTALL.txt for its D6, the
+# changelog's entries and the latest release notes).
+STATED = ['README.md', 'docs/SECURITY.md', 'docs/SECURITY-STATUS.md', 'docs/ROADMAP.md', 'docs/HOST-GUIDE.md',
+          'docs/MODERN-INSTALLATION.md', 'docs/RELEASE-NOTES-1.5.0.md', 'docs/README.md', 'docs/CHANGELOG.md',
+          'docs/package/INSTALL.txt']
 # The last commit before the lift: maintenance task 22f's, the one 1.1.0-rc.3 was cut from.
 BEFORE_LIFT = '29161f1d44460a3e28e973fe0cc0a18751c943a6'
-CHECKLIST = 'docs/RC-CUT-CHECKLIST.md'
 HISTORY = '## History (as recorded)'
 
 
@@ -86,36 +83,23 @@ def git(*arguments):
     return subprocess.run(['git', *arguments], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
 
-def fences(text):
-    """The fenced blocks of a Markdown text, each as the release cut workflow reads one: from the line after the
-    opening fence to the closing fence's newline."""
-    return re.findall(r'^```[^\n]*\n(.*?\n)```', text, re.M | re.S)
-
-
-def tag_message(checklist):
-    """The tag message the release cut workflow takes from the checklist (.github/workflows/release-cut.yml)."""
-    section = checklist.index('## 3. The tag')
-    start = checklist.index('```\n', section) + 4
-    end = checklist.index('\n```', start)
-    return checklist[start:end] + '\n'
+def links_as_text(text):
+    """A text with each Markdown link to a file that is not in docs/ any more written as its words, as maintenance task
+    39 wrote them when it removed Resurrection's records."""
+    def word(match):
+        target = match.group(2).split('#')[0]
+        if target.startswith(('http://', 'https://', 'mailto:')) or not target:
+            return match.group(0)
+        return match.group(0) if (ROOT / 'docs' / target).exists() else match.group(1)
+    return re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', word, text)
 
 
 def living(path, text=None):
-    """The part of a living file that speaks for today. The security record's "History (as recorded)" and the cut
-    checklist's history (every tag message after the first in its section 3, and the items done) are records, kept as
-    written."""
+    """The part of a living file that speaks for today. The security record's "History (as recorded)" is a record, kept
+    as written."""
     text = read(path) if text is None else text
     if path == 'docs/SECURITY-STATUS.md':
         text = text[:text.index(HISTORY)]
-    if path == CHECKLIST:
-        third = text.index('## 3. The tag')
-        fourth = text.index('## 4. ', third)
-        first = text.index('\n```', text.index('```\n', third) + 4) + 4
-        part = text[first:fourth]
-        for block in fences(part):
-            part = part.replace(block, '', 1)
-        text = text[:first] + part + text[fourth:]
-        text = re.sub(r'^- \[x\] .*(?:\n {2,}.*)*', '', text, flags=re.M)
     return text
 
 
@@ -182,8 +166,8 @@ class PublicHostingListsTests(unittest.TestCase):
                  flat((ROOT / path).read_text(encoding='utf-8', errors='replace')).replace('*', '')]
         self.assertEqual(PLAIN_TEXT, plain)
         # Where each states it: the banners of the security pages, the host guide's top and its section 14, the README's
-        # and the 1.1.0 notes' Status, the roadmap's "Public hosting" and the checklist's version commit step.
-        for path in ['SECURITY.md', 'docs/SECURITY-STATUS.md']:
+        # and the latest notes' Status, and the roadmap's "Public hosting".
+        for path in ['docs/SECURITY.md', 'docs/SECURITY-STATUS.md']:
             with self.subTest(path):
                 paragraphs = read(path).split('\n\n')
                 self.assertTrue(paragraphs[0].startswith('# '))
@@ -192,14 +176,12 @@ class PublicHostingListsTests(unittest.TestCase):
         self.assertIn(WORDING, flat(guide[:guide.index('\n## 1. ')]))
         self.assertIn(WORDING, flat(section(guide, '## 14. The host checklist')))
         self.assertIn(WORDING, flat(section(read('README.md'), '## Status')))
-        self.assertIn(WORDING, flat(section(read('docs/RELEASE-NOTES-1.1.0.md'), '## Status')))
-        self.assertIn(WORDING, flat(section(read('ROADMAP.md'), '### Public hosting')))
-        checklist = read(CHECKLIST)
-        self.assertIn(WORDING, flat(section(checklist, '## 1. The version commit')))
+        self.assertIn(WORDING, flat(section(read('docs/RELEASE-NOTES-1.5.0.md'), '## Status')))
+        self.assertIn(WORDING, flat(section(read('docs/ROADMAP.md'), '### Public hosting')))
 
     def test_no_living_file_states_the_old_status(self):
         # The wording that the lift replaced is in no living file: only in the records, which stay as written, in the
-        # changes ledger's old column, in the security record's history and the checklist's, and in these tests.
+        # changes ledger's old column, in the security record's history, and in these tests.
         paths = git('ls-files', '-co', '--exclude-standard').splitlines()
         kept = set(records(paths)) | {'docs/CHANGES-FROM-1.1.2.md'}
         checked = 0
@@ -214,17 +196,17 @@ class PublicHostingListsTests(unittest.TestCase):
             checked += 1
             with self.subTest(path):
                 self.assertEqual([], [old for old in OLD if old in text])
-        self.assertGreater(checked, 500)
+        self.assertGreater(checked, 400)
         self.assertNotIn('not certified', flat(read('README.md')).lower())
 
     def test_project_json_approves_hosting_from_1_1_0_and_never_commercial_use(self):
         # Hosting approved by the maintainer as of 1.1.0; commercial use never, the license being noncommercial. main is
         # 1.1.1-dev since maintenance task 24, the first commit after the v1.1.0 tag, and stays approved; dev is 1.5.0-dev
-        # since maintenance task 31, and 1.5.0, this modified version's first release, since task 32.
+        # since maintenance task 31, and 1.5.0, this modified version's first release, since task 32; dev is 1.5.1-dev since task 33, and 1.6.0-dev since task 34; 1.6.0, the second release, since task 70.
         meta = json.loads(read('project.json'))
         self.assertIs(True, meta['public_game_hosting_approved'])
         self.assertIs(False, meta['commercial_use_approved'])
-        self.assertEqual('1.5.0', meta['version'])
+        self.assertEqual('1.6.0', meta['version'])
 
     def test_the_validator_holds_both_flags(self):
         meta = json.loads(read('project.json'))
@@ -232,7 +214,7 @@ class PublicHostingListsTests(unittest.TestCase):
         self.assertEqual('1.1.0', check.HOSTING_APPROVED_FROM)
         self.assertIsNone(check.approval_problem(meta['version'], meta['public_game_hosting_approved'],
                                                  meta['commercial_use_approved']))
-        for version, hosting, commercial in [('1.1.0', True, False), ('1.1.1-dev', True, False), ('1.1.1', True, False), ('1.5.0-dev', True, False), ('1.5.0', True, False),
+        for version, hosting, commercial in [('1.1.0', True, False), ('1.1.1-dev', True, False), ('1.1.1', True, False), ('1.5.0-dev', True, False), ('1.5.0', True, False), ('1.5.1-dev', True, False), ('1.6.0-dev', True, False),
                                              ('1.2.0-dev', True, False), ('1.2.0-rc.1', True, False), ('1.10.0', True, False),
                                              ('2.0.0', True, False),
                                              ('1.1.0-rc.3', False, False), ('1.1.0-dev', False, False),
@@ -286,73 +268,33 @@ class PublicHostingListsTests(unittest.TestCase):
         self.assertNotRegex(gates, r'- \[ \] (Production TLS|Isolation|Backup|Monitoring|A supervised)')
 
     def test_the_release_notes_state_the_status_in_a_status_section(self):
-        status = flat(section(read('docs/RELEASE-NOTES-1.1.0.md'), '## Status'))
+        status = flat(section(read('docs/RELEASE-NOTES-1.5.0.md'), '## Status'))
         self.assertIn(f'- {WORDING}', status)
-        self.assertIn('the host guide, section 14', status)
         self.assertNotIn('not certified', status.lower())
-        # The test builds' notes are the bodies of their published releases, records kept as written: they state the
-        # status of their day.
-        for path in ['docs/RELEASE-NOTES-1.1.0-rc.2.md', 'docs/RELEASE-NOTES-1.1.0-rc.3.md']:
-            with self.subTest(path):
-                status = flat(section(read(path), '## Status'))
-                self.assertIn('**No independent security review** has been done.', status)
-                self.assertIn('**Not certified for public game hosting.** `project.json` keeps `public_game_hosting_approved` at `false`.', status)
-                self.assertIn('the host guide, section 14', status)
 
     def test_the_records_of_the_old_status_stay_as_written(self):
-        # Every record that stated the old status before the lift is unchanged, or only added to (the 22f record and the
-        # gap list are, with the lift), and every published release's notes byte for byte.
-        before = git('ls-tree', '-r', '--name-only', BEFORE_LIFT, 'docs/').splitlines()
-        stated = []
-        for path in records(before):
-            old = git('show', f'{BEFORE_LIFT}:{path}')
-            if any(phrase in flat(old).lower() for phrase in OLD):
-                stated.append(path)
-                with self.subTest(path):
-                    now = read(path)
-                    self.assertTrue(now.startswith(old), f'{path} was rewritten, not added to')
-                    if '/RELEASE-NOTES-' in path:
-                        self.assertEqual(old, now)
-        # 24 at the lift: the gap list, the version commits' records from Phase 6 task 7 to maintenance task 22f, and
-        # the notes of all nine published builds.
-        self.assertGreaterEqual(len(stated), 24)
-        for path in ['docs/PUBLIC-HOSTING-GAP-LIST-20261130.md', 'docs/MAINT22F-20261205.md',
-                     'docs/PHASE6-TASK33-1.0.0-VERSION-20261121.md', 'docs/RELEASE-NOTES-1.0.0.md',
-                     'docs/RELEASE-NOTES-1.1.0-rc.3.md']:
-            self.assertIn(path, stated)
-        # The changes ledger keeps its rows and adds the lift's, with the old wording and the new.
+        # Maintenance task 39 removed Resurrection's records from docs/ (they are in the history and in Resurrection's
+        # repository at v1.1.0), writing each link to one as its words. What stays keeps the old status as written.
+        # The changes ledger keeps every row it had at the lift, and adds the lift's, with the old wording and the new.
         ledger = read('docs/CHANGES-FROM-1.1.2.md')
-        self.assertTrue(ledger.startswith(git('show', f'{BEFORE_LIFT}:docs/CHANGES-FROM-1.1.2.md')))
+        before = links_as_text(git('show', f'{BEFORE_LIFT}:docs/CHANGES-FROM-1.1.2.md'))
+        rows = [line for line in before.splitlines() if line.startswith('| ')]
+        self.assertGreater(len(rows), 50)
+        self.assertEqual([], [line[:80] for line in rows if line not in ledger])
         row = [line for line in ledger.splitlines() if line.startswith('| The public hosting status |')]
         self.assertEqual(1, len(row))
         self.assertIn('"Not certified for public game hosting"', row[0])
         self.assertIn(WORDING, row[0])
         # The security record's history, as written.
         status = read('docs/SECURITY-STATUS.md')
-        then = git('show', f'{BEFORE_LIFT}:docs/SECURITY-STATUS.md')
+        then = links_as_text(git('show', f'{BEFORE_LIFT}:docs/SECURITY-STATUS.md'))
         self.assertEqual(then[then.index(HISTORY):], status[status.index(HISTORY):])
-        # The checklist's tag messages: 1.1.0's is first, in the wording, with the bytes and SHA-256 recorded under it by
-        # the workflow's recipe; every message there before the lift is still there, byte for byte, the 1.1.0-rc.3
-        # message the one its tag holds.
-        checklist = read(CHECKLIST)
-        message = tag_message(checklist)
+        # The v1.1.0 tag message: Jim's words with no Markdown (maintenance task 23b), as in the package's INSTALL.txt.
+        message = git('cat-file', '-p', 'v1.1.0').split('\n\n', 1)[1]
         self.assertEqual('Legend of the Green Dragon - Resurrection 1.1.0', message.splitlines()[0])
-        # Plain text: Jim's words with no Markdown (maintenance task 23b), as in the package's INSTALL.txt.
         self.assertIn(PLAIN, flat(message))
         self.assertNotIn('**', message)
         self.assertTrue(message.isascii())
-        self.assertLessEqual(max(len(line) for line in message.splitlines()), 120)
-        third = checklist[checklist.index('## 3. The tag'):checklist.index('## 4. ')]
-        recorded = third[third.index(message) + len(message):]
-        recorded = flat(recorded[:recorded.index('History:')])
-        self.assertIn(f'{len(message.encode()):,} bytes with SHA-256 `{hashlib.sha256(message.encode()).hexdigest()}` '
-                      "by the release cut workflow's recipe", recorded)
-        earlier = git('show', f'{BEFORE_LIFT}:{CHECKLIST}')
-        old_blocks = fences(earlier[earlier.index('## 3. The tag'):earlier.index('## 4. ')])
-        new_blocks = fences(third)
-        self.assertEqual(message, new_blocks[0])
-        self.assertEqual(old_blocks, new_blocks[1:])
-        self.assertEqual(tag_message(earlier), git('cat-file', '-p', 'v1.1.0-rc.3').split('\n\n', 1)[1])
 
     def test_the_staff_guide_names_each_page_with_its_section_and_flag(self):
         shell = read('lib/staff_shell.php')

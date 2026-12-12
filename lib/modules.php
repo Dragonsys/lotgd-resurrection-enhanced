@@ -1074,20 +1074,22 @@ function module_events($eventtype, $basechance, $baseLink = false, $defer = fals
 			}
 			if ($chance > $sum && $chance <= $sum + $event['normchance']) {
 				$_POST['i_am_a_hack'] = 'true';
-				tlschema("events");
-				output("`^`c`bSomething Special!`c`b`0");
-				tlschema();
 				$op = httpget('op');
 				httpset('op', "");
                 require_once 'lib/event_security.php';
                 if (resurrection_secured_event($event['modulename'])) resurrection_event_context($event['modulename'],$eventtype);
+                // A deferred event (a search's, drawn in its transaction) is only stored: the search then shows it, with
+                // its own "Something Special!" (handle_event()). Until maintenance task 45 this printed that heading and a
+                // "Continue encounter" link to the place, which ran the event.
                 if ($defer) {
                     global $session;
                     $session['user']['specialinc']='module:'.$event['modulename'];
-                    addnav('Continue encounter',strtok($baseLink,'?'));
                     httpset('op',$op);
                     return 1;
                 }
+				tlschema("events");
+				output("`^`c`bSomething Special!`c`b`0");
+				tlschema();
                 module_do_event($eventtype, $event['modulename'], false, $baseLink);
 				httpset('op', $op);
 				return 1;
@@ -1535,14 +1537,22 @@ function module_delete_oldvalues($table,$key) {
     $total = 0;
     $res = db_query("SELECT modulename FROM ".db_prefix('modules')." WHERE infokeys LIKE ?", true, ['%|' . $key . '|%']);
     while ($row = db_fetch_assoc($res)) {
-        $mod = $row['modulename'];
+        $mod = (string)$row['modulename'];
+        // A stored record can be out of date with the file: the file replaced without the module's upgrade, or removed
+        // without its uninstall. 1.1.2 then read a missing file or a missing section, which on Resurrection is fatal and
+        // stopped the whole daily maintenance. Such a module is left as it is until the Modules page brings its record up
+        // to date (maintenance task 61).
+        if (!preg_match('/\\A[A-Za-z][A-Za-z0-9_]*\\z/', $mod) || !is_file("modules/{$mod}.php")) continue;
         require_once "modules/{$mod}.php";
         $func = $mod."_getmoduleinfo";
+        if (!function_exists($func)) continue;
         $info = $func();
+        if (!is_array($info) || !isset($info[$key]) || !is_array($info[$key])) continue;
 		$keys = array_filter(array_keys($info[$key]), "module_pref_filter");
 		$keys = array_values(array_map('strval', $keys));
         // Bound: 1.1.2 pasted the module name and the setting names (with addslashes()) in.
-        if (implode("','", $keys)) db_query("DELETE FROM ".db_prefix($table)." WHERE modulename=? AND setting NOT IN (" . implode(',', array_fill(0, count($keys), '?')) . ")", true, [(string)$mod, ...$keys]);
+        if ($keys === []) continue;
+        db_query("DELETE FROM ".db_prefix($table)." WHERE modulename=? AND setting NOT IN (" . implode(',', array_fill(0, count($keys), '?')) . ")", true, [$mod, ...$keys]);
         $total += db_affected_rows();
     }
     gamelog("Cleaned up $total old values in $table that don't exist anymore", 'maintenance');

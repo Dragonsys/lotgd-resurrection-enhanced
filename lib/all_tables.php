@@ -1218,6 +1218,11 @@ return array(
 		'tlschema'=>array(
 			'name'=>'tlschema', 'type'=>'varchar(255)', 'default'=>'news'
 			),
+		// Maintenance task 44: when the line was stored (a UNIX time), which places it in its game day's edition of the
+		// paper (lib/news_paper.php); 0 for a line stored before upgrade step 0012.
+		'newstime'=>array(
+			'name'=>'newstime', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
 		'key-PRIMARY'=>array(
 			'name'=>'PRIMARY',
 			'type'=>'primary key',
@@ -1229,6 +1234,9 @@ return array(
 			),
 		'key-newsdate'=>array(
 			'name'=>'newsdate', 'type'=>'key', 'columns'=>'newsdate'
+			),
+		'key-newstime'=>array(
+			'name'=>'newstime', 'type'=>'key', 'columns'=>'newstime'
 			),
 		),
 	'petitions'=>array(
@@ -1456,6 +1464,39 @@ return array(
 			'type'=>'primary key',
 			'unique'=>'1',
 			'columns'=>'weaponid'
+			)
+		),
+	// Maintenance task 57 (issue #20; lib/compatible_list_update.php): the compatible list's download keeps the
+	// versions it adds to the bundled list here, as one row (name 'extra') holding a format 1 list, which is too long
+	// for a settings row. Upgrade step 0013 makes it on a database from before it.
+	'compatible_list'=>array(
+		'name'=>array(
+			'name'=>'name', 'type'=>'varchar(20)', 'null'=>'0', 'default'=>''
+			),
+		'value'=>array(
+			'name'=>'value', 'type'=>'mediumtext'
+			),
+		'key-PRIMARY'=>array(
+			'name'=>'PRIMARY',
+			'type'=>'primary key',
+			'unique'=>'1',
+			'columns'=>'name'
+			)
+		),
+	// Maintenance task 67 (issue #18): the game's own texts an administrator edits, one row each (the Privacy Policy,
+	// lib/privacy_policy.php); upgrades/0014-game-texts.php makes the same table.
+	'game_texts'=>array(
+		'name'=>array(
+			'name'=>'name', 'type'=>'varchar(20)', 'null'=>'0', 'default'=>''
+			),
+		'value'=>array(
+			'name'=>'value', 'type'=>'mediumtext'
+			),
+		'key-PRIMARY'=>array(
+			'name'=>'PRIMARY',
+			'type'=>'primary key',
+			'unique'=>'1',
+			'columns'=>'name'
 			)
 		),
 	'titles'=>array(

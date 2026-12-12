@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ExtensionDeclarationTest extends TestCase
 {
-    /** The extensions every PHP 8.4 and 8.5 build has; they cannot be left out, so there is nothing to declare. */
+    /** The extensions every PHP 8.4, 8.5 and 8.6 build has; they cannot be left out, so there is nothing to declare. */
     private const array ALWAYS_PRESENT = ['Core', 'date', 'hash', 'json', 'pcre', 'random', 'Reflection', 'SPL', 'standard'];
 
     public function testEveryExtensionTheGameCallsIsDeclared(): void
@@ -58,7 +58,9 @@ final class ExtensionDeclarationTest extends TestCase
         $composer = json_decode((string)file_get_contents($root . '/composer.json'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($composer);
         $names = [];
-        foreach (array_keys($composer['require'] ?? []) as $package) {
+        // Maintenance task 57: an optional extension the game checks with extension_loaded() before it calls it (sodium,
+        // for the compatible list's signature) is declared in "suggest", and counts as declared.
+        foreach (array_merge(array_keys($composer['require'] ?? []), array_keys($composer['suggest'] ?? [])) as $package) {
             if (str_starts_with((string)$package, 'ext-')) $names[] = strtolower(substr((string)$package, 4));
         }
         return $names;

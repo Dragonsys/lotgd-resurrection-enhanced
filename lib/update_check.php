@@ -16,7 +16,7 @@ use Resurrection\Version;
  * Settings, and it is a notice only: the game never downloads or installs anything). Once a day, daily maintenance
  * (resurrection_maintenance_run(), so cron.php and webcron.php) asks the project's GitHub releases for the latest full
  * release (src/Update/ReleaseClient.php) and keeps the answer; staff who can edit the game's settings (SU_EDIT_CONFIG, or
- * a megauser) see "Resurrection X.Y.Z is available." at the top of Staff home (1.1.2's Grotto) and of Settings when it is
+ * a megauser) see "Resurrection Enhanced X.Y.Z is available." at the top of Staff home (1.1.2's Grotto) and of Settings when it is
  * newer than the running version, with links to its release page and to the host guide's upgrade section at its tag.
  * Upgrading stays the host's own manual path (the host guide, section 9). No page ever connects anywhere: a page only
  * reads what the last check stored.
@@ -139,7 +139,7 @@ function resurrection_update_check_viewer(): bool {
 }
 
 /**
- * The notice, as HTML: "Resurrection X.Y.Z is available. This server runs A.B.C." with links to the release page and
+ * The notice, as HTML: "Resurrection Enhanced X.Y.Z is available. This server runs A.B.C." with links to the release page and
  * to the host guide's upgrade section at that release's tag; or, with the check off, a line that says so; or '' when
  * there is nothing to say. Every value is escaped.
  */
@@ -153,7 +153,7 @@ function resurrection_update_notice_html(): string {
     if ($newer === null) return '';
     $repository = substr($newer['url'], 0, (int)strpos($newer['url'], '/releases/tag/'));
     $guide = resurrection_doc_url('docs/HOST-GUIDE.md', '9-upgrade', $newer['version'], $repository);
-    return '<div class="rz-update-notice" role="status"><p><strong>Resurrection ' . $h($newer['version']) . ' is available.</strong> This server runs '
+    return '<div class="rz-update-notice" role="status"><p><strong>' . $h(Version::NAME) . ' ' . $h($newer['version']) . ' is available.</strong> This server runs '
         . $h(Version::CURRENT) . '.</p><p><a href="' . $h($newer['url']) . '">Release notes for ' . $h($newer['version']) . '</a> · <a href="'
         . $h($guide) . '">How to upgrade (the host guide, section 9, at ' . $h($newer['version']) . ')</a></p></div>';
 }
@@ -198,5 +198,9 @@ function resurrection_update_status_render(): void {
         rawoutput('<dt>Newest release seen</dt><dd>' . $h((string)$last['latest']) . '</dd>');
     }
     rawoutput('<dt>This server runs</dt><dd>' . $h(Version::CURRENT) . '</dd>');
-    rawoutput('</dl><p>Turn the check on or off with Check for new releases once a day, under Server and mail in the settings below. Upgrading is always done by hand, as the host guide\'s section 9 describes.</p></section>');
+    rawoutput('</dl><p>Turn the check on or off with Check for new releases once a day, under Server and mail in the settings below. Upgrading is always done by hand, as the host guide\'s section 9 describes.</p>');
+    // Maintenance task 57: the compatible module list's download, turned on or off under Server and mail too.
+    require_once __DIR__ . '/compatible_list_update.php';
+    resurrection_compatible_list_status_render();
+    rawoutput('</section>');
 }

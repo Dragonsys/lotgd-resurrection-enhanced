@@ -1,7 +1,7 @@
 """Tooling tests that run PHP skip on a PHP older than the supported minimum, and only where that is allowed.
 
 Baseline integrity runs the tooling suite on the runner's system PHP (8.3 on ubuntu-latest in 2026-10), which this
-project does not support; Modern core installs PHP 8.4 or 8.5 and must never skip them (UNNECESSARY-FILES-20261024.md,
+project does not support; Modern core installs PHP 8.4, 8.5 or 8.6 and must never skip them (UNNECESSARY-FILES-20261024.md,
 "Baseline on the runner's PHP").
 """
 import os
@@ -82,12 +82,12 @@ class PhpRuntimeTests(unittest.TestCase):
         leg = (ROOT / '.github' / 'workflows' / 'modern-core-leg.yml').read_text()
         jobs = {m.group(1): m.start() for m in re.finditer(r'^  (\w+):\n', leg, re.M)}
         http = leg[jobs['http']:jobs['result']]
-        # The job that runs the tooling shards on PHP 8.4 or 8.5 turns every skip of these tests into a failure.
+        # The job that runs the tooling shards on PHP 8.4, 8.5 or 8.6 turns every skip of these tests into a failure.
         self.assertIn('tooling-shards.py', http)
         self.assertEqual(1, len(re.findall(r'^      RESURRECTION_REQUIRE_PHP: \'1\'\n', http, re.M)))
         self.assertIn('php-version: ${{ inputs.php }}', http)
         modern = (ROOT / '.github' / 'workflows' / 'modern-core.yml').read_text()
-        self.assertEqual({'8.4', '8.5'}, set(re.findall(r"php: '?(8\.\d)'?", modern)))
+        self.assertEqual({'8.4', '8.5', '8.6'}, set(re.findall(r"php: '?(8\.\d)'?", modern)))
         # Baseline stays a provenance check on the runner's own PHP: it neither installs PHP nor requires it.
         baseline = (ROOT / '.github' / 'workflows' / 'baseline-integrity.yml').read_text()
         self.assertNotIn('setup-php', baseline)

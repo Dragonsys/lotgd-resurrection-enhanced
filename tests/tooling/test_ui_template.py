@@ -53,15 +53,19 @@ PART_KEYS = {
     # The staff shell (Maintenance task 13): resurrection_staff_shell_part() in lib/staff_shell.php.
     'staffmark': {'text'}, 'staffnavstart': {'menu', 'label'}, 'staffnavend': set(), 'staffnavhead': {'title'},
     'staffnavsub': {'title'}, 'staffback': {'item'}, 'pagenav': {'title', 'navs'},
+    # The home page (Maintenance task 40): home.php.
+    'homehero': {'status', 'headline', 'text', 'signin'},
+    'homesignin': {'title', 'message', 'form', 'new', 'create'},
+    'homefacts': {'facts'}, 'homefact': {'label', 'value', 'note'},
 }
 # The tags page_header(), page_footer(), popup_header() and popup_footer() fill in the frame parts, and the four ad
 # slots modules fill through the footer hooks (1.1.2's {headerad}, {navad}, {verticalad}, {bodyad}).
 FRAME_TAGS = {'title', 'headscript', 'script', 'nav', 'stats', 'petition', 'petitiondisplay', 'motd', 'mail', 'paypal',
               'source', 'version', 'pagegen', 'copyright', 'credits', 'newday', 'scene', 'portrait', 'navstart', 'navend',
-              'phonehead', 'tabbar', 'bodyclass', 'staffmark', 'pagenav'}
+              'phonehead', 'tabbar', 'bodyclass', 'staffmark', 'pagenav', 'privacy'}
 AD_SLOTS = {'headerad', 'navad', 'verticalad', 'bodyad'}
-# page_footer() fills these in the footer part only; popup_footer() fills only {copyright}, in popupfoot.
-FOOTER_ONLY = {'copyright', 'version', 'pagegen', 'credits', 'newday'}
+# page_footer() fills these in the footer part only; popup_footer() fills only {copyright} and {privacy}, in popupfoot.
+FOOTER_ONLY = {'copyright', 'version', 'pagegen', 'credits', 'newday', 'privacy'}
 # The credit to Resurrection (Phase 5 task 4; maintenance task 30): with its three links, in the page footer's version line
 # and on its own line in the popup footer.
 ATTRIBUTION = ('based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>')
@@ -186,7 +190,11 @@ class TemplateTests(unittest.TestCase):
             self.assertNotIn('{' + tag + '}', self.parts['header'], tag)
         # The footer's Credits and Source links. Credits is {credits}: page_footer() writes the link only where about.php
         # is a nav the page allows (Phase 5 task 4), so the template has no fixed about.php link that could cause a bad nav.
-        self.assertIn('{copyright}{credits}</div>', self.parts['footer'])
+        self.assertIn('{copyright}{credits}{privacy}</div>', self.parts['footer'])
+        # The Privacy Policy (maintenance task 67): {privacy} after the credit line in both footers, and nowhere else.
+        self.assertIn('<div class="rz-footer-credits">{copyright}{privacy}</div>', self.parts['popupfoot'])
+        for part in self.parts:
+            self.assertEqual(1 if part in ('footer', 'popupfoot') else 0, self.parts[part].count('{privacy}'), part)
         self.assertIn('Version: {source}{version}, ' + ATTRIBUTION + '{paypal}', self.parts['footer'])
         self.assertNotIn('about.php', self.text)
 
@@ -247,9 +255,12 @@ class TemplateTests(unittest.TestCase):
             self.assertNotIn('{portrait}', self.parts[part], part)
         for part in ('scene', 'portrait', 'statportrait'):
             image = re.findall(r'<img\b[^>]*>', self.parts[part])
-            self.assertEqual(1, len(image), part)
+            # The scene has two: its blurred fill (maintenance task 68), then the picture itself.
+            self.assertEqual(2 if part == 'scene' else 1, len(image), part)
             for attribute in ('src="{src}"', 'alt="{alt}"', 'width="{width}"', 'height="{height}"'):
-                self.assertIn(attribute, image[0], part)
+                self.assertIn(attribute, image[-1], part)
+        self.assertIn('class="rz-scene-fill"', re.findall(r'<img\b[^>]*>', self.parts['scene'])[0])
+        self.assertIn('alt="" aria-hidden="true"', re.findall(r'<img\b[^>]*>', self.parts['scene'])[0])
         self.assertIn('<div class="rz-scene">', self.parts['scene'])
         self.assertIn('<span class="rz-portrait-name">{name}</span><span class="rz-portrait-race">{race}</span>', self.parts['portrait'])
 
@@ -450,7 +461,7 @@ class TemplateTests(unittest.TestCase):
                          '<div class="rz-pagenav-links">{navs}</div></nav>\n', p['pagenav'])
         header = p['header']
         self.assertIn('<body class="rz-page{bodyclass}">\n<a class="rz-skip" href="#rz-content">Skip to content</a>\n', header)
-        self.assertIn('<span class="rz-wordmark-sub">Resurrection</span>\n  </div>{staffmark}\n  <div class="rz-header-portrait">', header)
+        self.assertIn('<span class="rz-wordmark-sub">Resurrection Enhanced</span>\n  </div>{staffmark}\n  <div class="rz-header-portrait">', header)
         self.assertIn('<main class="rz-main" id="rz-content">\n   <h1 class="rz-title">{title}</h1>\n   {pagenav}<div class="rz-card rz-content">', header)
         # The side navigation goes where the game's navigation goes: page_footer() fills {navstart} and {navend} with it.
         self.assertIn('{navstart}{navad}{nav}{navend}', header)

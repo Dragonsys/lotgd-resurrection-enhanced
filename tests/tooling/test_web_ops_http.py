@@ -447,6 +447,9 @@ class SetupPageTests(unittest.TestCase):
         with self.tree() as served:
             self.token_file(served.path, value)
             client = Client(served.port)
+            # No configuration file, so no connection yet: the database line is a note (issue #60).
+            status, headers, body = client.request()
+            self.assertIn('Database server Note not checked yet: setup has no database details', text(body))
             body = self.start(client)
             cookie_before = [c.value for c in client.jar if c.name == 'rzsetup']
             body = self.verify(client, body, value)
@@ -568,6 +571,10 @@ class SetupPageTests(unittest.TestCase):
             client = Client(served.port)
             status, headers, body = client.request()
             self.assertIn('Configuration file', text(body))
+            # The connected server's version (issue #60): OK on a tested server (each CI leg runs one), a warning on
+            # any other (a local test server may be newer); the unit test covers every case.
+            self.assertRegex(text(body), r'Database server (OK (MariaDB 1(0\.11|1\.4)|MySQL 8\.4)\.\d+ \(tested: '
+                                         r'|Check (MariaDB|MySQL) \d+\.\d+\.\d+ \(untested; )')
             body = self.verify(client, self.start(client), value)
             self.assertNotIn('name="db_pass"', body)
             self.assertIn('its database is empty, so the install uses it', text(body))

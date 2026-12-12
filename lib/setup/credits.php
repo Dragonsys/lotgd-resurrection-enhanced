@@ -1,7 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 // The credits the web setup page shows (Phase 6 task 5b). setup.php does not load common.php, which renders the
-// not-installed and "Upgrade Needed" pages exactly where the setup page must answer, so its frame reads the footer's
+// not-installed and "Down for Maintenance" pages exactly where the setup page must answer, so its frame reads the footer's
 // values from here: the copyright line and the license block below are common.php's, byte for byte, notices included
 // (tests/unit/SetupCreditsTest.php fails if the two ever differ), and the values page_footer() reads are set as
 // common.php sets them before its first page. setup.php loads this file at its top level.

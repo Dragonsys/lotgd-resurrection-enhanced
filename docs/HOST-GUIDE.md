@@ -21,8 +21,8 @@ administrator resets passwords in Accounts (in the staff navigation, under Playe
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
 public. **No independent security review** has been done.
 
-**Opening your game to the public is yours to decide.** Resurrection is a showcase project, released at `1.0.0` and
-at `1.1.0`, the latest release (2026-12-05). Two lists say what stands between a server and a public game: the
+**Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
+whose last release is `1.1.0` (2026-12-05); its own latest release is `1.6.0` (2026-12-12). Two lists say what stands between a server and a public game: the
 project's gates, which its code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`,
 "Public hosting: the project's gates"), and the host checklist, which you complete on your own server
 ([section 14](#14-the-host-checklist)). What the game keeps about its players is in
@@ -31,12 +31,14 @@ project's gates, which its code and documents must meet, each marked met with it
 
 ## 1. What you need
 
-- **PHP 8.4 or 8.5.** Nothing older or newer: `composer.json` allows only these two.
+- **PHP 8.4, 8.5 or 8.6.** Nothing older or newer: `composer.json` allows only these three.
 - **These PHP extensions:** `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and `session` (the list in
-  `composer.json`). Most hosts have them all on. `setup.php` checks them for you.
+  `composer.json`). Most hosts have them all on. `setup.php` checks them for you. Two more are optional (`composer.json`,
+  "suggest"): `openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's download), and
+  `sodium`, which checks the downloaded list's signature (section 9). Both ship with PHP and are on at most hosts.
 - **A database: MariaDB 10.11 or 11.4, or MySQL 8.4.** All three are tested on every change: PHP 8.4 with MariaDB
-  11.4, PHP 8.5 with MySQL 8.4, and PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship
-  (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
+  11.4, PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship, and PHP 8.6
+  with MariaDB 11.4 (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
 - **Strict SQL mode.** The game turns on `STRICT_TRANS_TABLES`, `NO_ZERO_DATE`, `NO_ZERO_IN_DATE`,
   `ERROR_FOR_DIVISION_BY_ZERO` and `NO_ENGINE_SUBSTITUTION` for its own connection and keeps the server's other modes.
   Do not weaken the server's SQL mode for it.
@@ -97,9 +99,10 @@ A release's package, `legend-of-the-green-dragon-resurrection-<version>.zip`, ho
   the files and folders inside it, not the `upload` folder itself.
 - `INSTALL.txt`: how to check the zip's SHA-256, what to upload, and this guide's address online for the version.
 - This guide (`HOST-GUIDE.md`), the release notes (`RELEASE-NOTES-<version>.md`), `THIRD-PARTY-LICENSES.md`, the sample
-  server rules in `hosting/` (section 3), and copies of `LICENSE.txt`, `README.txt` and `NOTICE`, so the terms can be
+  server rules in `hosting/` (section 3), copies of `LICENSE.txt` and `NOTICE`, and `README.txt`, so the terms can be
   read before anything is uploaded. These stay on your computer: documents never go in the docroot. `README.txt` is
-  1.1.2's own readme, kept unchanged; its install steps are 1.1.2's and do not apply.
+  1.1.2's own readme, kept unchanged, and is only here, not in `upload/`; its install steps are 1.1.2's and do not
+  apply.
 
 Check the zip before you unzip it: the release page has its `.sha256` file beside it, and `INSTALL.txt` gives the
 command. From a clone of the repository, copy the list below yourself.
@@ -118,7 +121,7 @@ Into the site's folder (the docroot, the folder the site's address opens, for ex
 - `scripts/install.php` and `scripts/upgrade.php`, inside a scripts folder: the shell path uses them
 - `*.php`: every PHP file in the top folder, including `common.php` and `battle.php`, which the pages include
 - `favicon.ico`, `favicon.png`, `favicon.svg` and `apple-touch-icon.png`: the game's icons
-- `LICENSE.txt`, `README.txt` and `NOTICE`: the license and the credits (section 6, "The credits")
+- `LICENSE.txt` and `NOTICE`: the license and the credits (section 6, "The credits")
 
 ### Do not upload
 
@@ -128,13 +131,15 @@ The game does not use these. If one is uploaded by mistake, the server rules in 
   `composer install` in the site's folder.
 - `.git/`, `.github/`, `.gitignore`: the project's history and its own automation.
 - `tests/`, `lab/`, `local/`, `docs/`: tests, the historical lab, local play and the project's documents.
-- `scripts/art/`, `scripts/asset-versions.py`, `scripts/build-compatible-modules.py`, `scripts/build-release-package.py`, `scripts/lint-php.py`, `scripts/local-play.py`,
-  `scripts/release-upgrade-check.py`, `scripts/tooling-shards.py`, `scripts/validate-project.py`,
+- `scripts/art/`, `scripts/asset-versions.py`, `scripts/build-release-package.py`, `scripts/lint-php.py`, `scripts/local-play.py`,
+  `scripts/release-upgrade-check.py`, `scripts/tooling-shards.py`, `scripts/update-compatible-modules.py`, `scripts/validate-project.py`,
   `scripts/verify-historical-baseline.py`: the project's own tools (everything in the scripts folder but the two
   commands above).
 - `composer.json`, `composer.lock`, `project.json`, `phpunit.xml`, `phpstan.neon`, `phpstan-new.neon`,
   `phpstan-baseline.neon`: development files.
-- `*.md`: the project's Markdown documents in the top folder (`README.md`, `ROADMAP.md`, `CLAUDE.md` and the others).
+- `README.txt`: 1.1.2's own readme, kept unchanged in the repository and beside `upload/` in the package. Its install
+  steps are 1.1.2's; the credits it gives are in `LICENSE.txt`, `NOTICE` and every page's footer.
+- `*.md`: the project's Markdown document in the top folder (`README.md`; the others are in `docs/`).
   The short notes inside `assets/` and `upgrades/` come with their folders: the game needs `upgrades/` to exist, even
   with no upgrade step in it yet, and the server rules refuse Markdown anywhere.
 
@@ -152,7 +157,7 @@ site; then that sub-folder is the game's folder.
 - `images/`: the few 1.1.2 images still used
 - `templates/`: the page template (harmless to serve)
 - `favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`: the game's icons (the green L)
-- `LICENSE.txt`, `README.txt`, `NOTICE`: the license and credits
+- `LICENSE.txt`, `NOTICE`: the license and credits
 - `.well-known/`: certificate renewals (your panel may create it)
 
 ### Refused
@@ -174,6 +179,7 @@ Each of these answers "not found" (404) or "forbidden" (403). Why, in one line e
 - `common.php`, `battle.php`: included by the pages, never opened directly. They answer 404 anyway.
 - `composer.json`, `composer.lock`, `project.json`, `phpunit.xml`, `phpstan.neon`, `phpstan-new.neon`,
   `phpstan-baseline.neon`: development files.
+- `README.txt`: 1.1.2's own readme, not uploaded (it stays beside `upload/` in the package).
 - `*.md`: Markdown documents anywhere, including `assets/README.md`.
 
 ### Sample server rules
@@ -245,6 +251,11 @@ about them is stored in the database.
 (`UPDATE_CHECK_URL`, and a CA file in `UPDATE_CHECK_CAFILE`), for a fork that publishes its own releases. Most hosts
 leave both out: the game then asks the project's own GitHub releases (section 9, "The update check").
 
+**Compatible list settings.** Likewise, the file may name where the compatible module list's download fetches the list
+(`COMPATIBLE_LIST_URL`), a CA file (`COMPATIBLE_LIST_CAFILE`) and the public key its signature must verify with
+(`COMPATIBLE_LIST_PUBLIC_KEY`), for a fork with its own module list. Most hosts leave all three out (section 9, "The
+compatible module list's download").
+
 ## 5. Install
 
 Choose one: with a shell (5.1) or without one (5.2). Both run the same install.
@@ -285,12 +296,17 @@ Choose one: with a shell (5.1) or without one (5.2). Both run the same install.
 4. Optional, if you can set `LOGD_DBCONNECT` (section 4): create the private folder now and set the variable. The
    configuration file and the token file then live there.
 5. Open `https://your-site/setup.php`. It checks PHP's version and extensions, `memory_limit`, `max_execution_time`,
-   whether the configuration's folder can be written, and HTTPS. Fix anything that fails, then reload. A PHP newer
-   than 8.5 is not a failure but a warning: the project does not test it (section 1).
+   whether the configuration's folder can be written, the database server's version, and HTTPS. Fix anything that
+   fails, then reload. A PHP newer than 8.6 is not a failure but a warning: the project does not test it (section 1).
+   The same goes for a database other than MariaDB 10.11 or 11.4 or MySQL 8.4. The database line shows a version
+   only once setup can connect: when the configuration file already exists, and on every upgrade.
 6. The page shows a file of two lines and the folder to put it in: the game's folder, or the `LOGD_DBCONNECT` file's
    folder when that is set. In the panel's file manager, create `resurrection-setup.php` there and paste the two lines.
    - Line 1 makes the file show nothing if anyone requests it.
    - Line 2 is the token: `rzsetup-` and 32 letters and digits. Use the one the page suggests.
+   - The folder is the one that holds `dbconnect.php` (the page's "Configuration file" check names it). Some panels
+     run PHP in a sandbox that names it differently: on a Synology NAS with Web Station, PHP sees the game's folder as
+     `/home/php/src`, which is not the game's own `src` folder inside it.
    - Set the file to `0600` if the file manager allows.
    - It works once, for 60 minutes from when you save it. Create it in the panel's file manager: some FTP programs
      keep your computer's file time, which can make it look too old.
@@ -333,11 +349,10 @@ Sign in as the administrator and open Settings (`configuration.php`). Every staf
 column at the left on a computer, and on a phone the Menu at the top of the page. It lists Staff home (`superuser.php`,
 1.1.2's Grotto); then Players (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day),
 World (the content editors, Nasty words and the modules' editors), Game (Settings, Modules, Web maintenance, Account
-mail, Untranslated texts) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
+mail, Privacy policy, Untranslated texts) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
 whose flags allow it; and last Back to the game. An account's flags are on its Staff flags tab in Accounts, each
 named by what it opens (since 1.1.0: the Settings flag is 1.1.2's Edit Game Configurations, the Accounts flag its Edit
-Users, the Moderation flag its Moderate Comments; the full list, with the flags that open nothing and are not offered,
-is in `docs/MAINT15-20261203.md`). Settings is under Game. Its settings are in ten groups, listed at the
+Users, the Moderation flag its Moderate Comments). Settings is under Game. Its settings are in ten groups, listed at the
 top of the page; each setting shows what it does, its default and its key, and the find box narrows the page to the
 settings whose name, help or key match. Above the groups, the setup checklist says, line by line, whether the
 game address, the sender address, daily maintenance, the Content Security Policy, the source code address, account
@@ -366,7 +381,8 @@ changes. The modules' settings are under **Module settings** in This page, close
   beside the sender address, "Legend of the Green Dragon" by default. Set your game's own name, or leave it blank to
   send the address alone (section 11).
 - **Source code address** (`sourceurl`, under Server and mail): the version line in every footer, "Resurrection Enhanced" and the version, is its link. The
-  default points at the project's public repository, which holds this project's unchanged source. `LICENSE.txt` says,
+  default points at this version's public repository, https://github.com/Dragonsys/lotgd-resurrection-enhanced, which holds its unchanged
+  source (maintenance task 35; a game that still has Resurrection's address moves to it with upgrade step 0011). `LICENSE.txt` says,
   in its own words, that "if you put this game on a web server and allow people 'outside of a normal circle of family
   and its social acquaintances' to play there, then you are publically performing this work and MUST either a) make
   any and ALL changes which you make to the game available on request (...), b) make arrangements privately with the
@@ -455,7 +471,7 @@ missed. It links the Web maintenance page.
 
 ### With a scheduler that runs PHP (best)
 
-Run `cron.php` with the panel's PHP 8.4 or 8.5, every 15 minutes. Leave web maintenance off.
+Run `cron.php` with the panel's PHP 8.4, 8.5 or 8.6, every 15 minutes. Leave web maintenance off.
 
 - **cPanel**, Cron Jobs, "Once Per Fifteen Minutes", command:
 
@@ -562,7 +578,8 @@ New versions can change the database. Upgrades go one release at a time. Read th
 2. **Upload the new version into a new folder** beside the old one. If the configuration file is `dbconnect.php` in
    the game's folder, copy it into the new folder. Copy any `.htaccess` too. Then swap the folders' names in the
    file manager (the old folder becomes, for example, public_html_old). If the new version changes the database, the
-   game now shows "Upgrade Needed" and no one can play until the upgrade is done.
+   game now shows "Down for Maintenance" and no one can play until the upgrade is done. Players see only that the game
+   is down for maintenance; the page links administrators to the upgrade page, `setup.php`.
 3. **Apply the upgrade**, one of:
    - **With a shell**, in the new folder, with `LOGD_DBCONNECT` set as for the install:
      `php scripts/upgrade.php --dry-run` lists what is pending and changes nothing;
@@ -574,7 +591,7 @@ New versions can change the database. Upgrades go one release at a time. Read th
      Upgrade. The upgrade runs in parts, so no request runs longer than the host allows: press Continue each time the
      page shows "Applied N of M". A part cut off by the host's time limit is not recorded and runs again on the next
      Continue. When the page says the database is current, the token file is deleted.
-4. **Check**: the "Upgrade Needed" page is gone, the footer shows the new version, and the checks in section 8 pass.
+4. **Check**: the "Down for Maintenance" page is gone, the footer shows the new version, and the checks in section 8 pass.
    Browsers fetch the new style sheets, scripts and fonts by themselves: every one of their addresses carries a
    version (`?v=` and part of the file's hash) that changes when the file changes. So the server may let browsers
    cache `assets/ui/` and `assets/fonts/` for a long time. Images carry no version: let browsers check them again
@@ -587,8 +604,8 @@ The game tells its administrators when a newer release is out. It never download
 stays the steps above, done by hand.
 
 - **What it asks.** Once a day, daily maintenance (section 7: `cron.php`, or the web address) makes one HTTPS request
-  to GitHub's API (`api.github.com`) for the project's latest release: GET
-  /repos/jimlunsford/legend-of-the-green-dragon-resurrection/releases/latest. GitHub answers with the newest full
+  to GitHub's API (`api.github.com`) for this version's latest release: GET
+  /repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest. GitHub answers with the newest full
   release; its test builds (pre-releases) are never that answer. No page ever connects: the pages show what the last
   check stored. Without daily maintenance, no check runs.
 - **What it sends.** That request line, the `Host` header, `User-Agent: Resurrection/` with the game's version after the
@@ -619,6 +636,42 @@ stays the steps above, done by hand.
   `UPDATE_CHECK_CAFILE`: the absolute path of a CA certificate file (PEM) that PHP can read, then the only CA trusted.
   The notice then links that repository's release pages and host guide. Values that cannot be used make every check
   fail at the configuration stage, before anything connects, and Settings says which rule.
+
+### The compatible module list's download
+
+The Modules page installs the modules on the compatible module list (`docs/MODULE-POLICY.md`, "Compatible modules"):
+the modules Dragonsys/lotgd-modules has tested on this game, each with the SHA-256 of every file. Each release bundles
+the list as it was then. A host may also let the game fetch the newest list, so that a module tested after the release
+can be installed without waiting for the next one. It is off by default.
+
+- **Turning it on.** Settings, Server and mail, **Update the compatible module list from GitHub** (`modlist_update`): No,
+  the default, or Yes. With No the game makes no connection for it and uses the bundled list alone.
+- **What it asks.** Once a day, daily maintenance (section 7) makes two HTTPS requests to GitHub
+  (`raw.githubusercontent.com`): GET /Dragonsys/lotgd-modules/master/compatible-modules.json, then the same path with
+  `.sig`, the list's signature. It sends what the update check sends (the request line, `Host`, `User-Agent:
+  Resurrection/` and the game's version, `Accept`, `Accept-Encoding: identity`, `Connection: close`), nothing else. No
+  page ever connects.
+- **How the list is checked.** TLS as for the update check, always verified. Both requests together take at most 20
+  seconds; a list of more than 1 MB is refused. The signature (Ed25519) must verify against the public key this game
+  ships, over the list's exact bytes; the key never changes when the list does, so a new list needs no new release.
+  Then the list must pass every rule the bundled one does. A list that fails anything is not used.
+- **What it changes.** A list that passes can only add tested versions: the game keeps the versions the bundled list does
+  not have, in the database (the `compatible_list` table), and uses the bundled list with those added. It never removes
+  or changes a bundled version, never downloads a module, and never runs anything it downloaded: you still upload a
+  module's files yourself, and the Modules page installs them only when they match a listed version. A failed download
+  keeps what an earlier one kept. Turned off, the game uses the bundled list alone again (what was kept stays stored,
+  unused).
+- **What you see.** Settings' Updates section says whether the download is on, where it fetches the list, and the last
+  download's time and outcome: how many versions the list adds, or the stage a failed download stopped at
+  (configuration, connect, TLS, response, signature or list) with its reason. A failed download writes one line to the
+  PHP error log (section 12), and the next one is a day later.
+- **What it needs.** PHP's `openssl` and `sodium` extensions. Without either, every download fails at the configuration
+  stage, and the game keeps using the bundled list.
+- **A fork's list.** A fork that publishes its own list names it with `COMPATIBLE_LIST_URL` in the configuration file
+  (section 4): https://HOST/PATH.json, always HTTPS, with no user, query or fragment; the signature is fetched from the
+  same address with `.sig` added. `COMPATIBLE_LIST_PUBLIC_KEY` is its Ed25519 public key in base64, and
+  `COMPATIBLE_LIST_CAFILE` a CA file, as for the update check. Values that cannot be used make every download fail at
+  the configuration stage, before anything connects.
 
 ## 10. Backups and restore
 
@@ -864,7 +917,7 @@ reached with its values. Check the database server's name, the database, the use
 **"Game Unavailable: its database is not a completed installation".** An install stopped partway. Empty the
 database and install again (section 5.3).
 
-**"Upgrade Needed".** The files are newer than the database. Apply the upgrade (section 9, step 3). Players are
+**"Down for Maintenance".** The files are newer than the database. Apply the upgrade (section 9, step 3). Players are
 sent back to the game when it is done.
 
 **"Game Unavailable" for another reason.** The page says which:
@@ -1007,7 +1060,9 @@ move the game or change the server.
 What the game stores about the people who play it, where, for how long, and what removes it. It is a list of facts
 about the software, for you and for anyone who advises you; it is not legal advice, and what the law asks of you
 depends on where you and your players are. The game asks for no age and stores none (a character's age is in game
-days), shows no privacy notice and has no export of a player's data.
+days) and has no export of a player's data. Its Privacy Policy page (`privacy.php`, linked from every page's footer and
+the home page) tells players the same in plain words; edit it on Game, Privacy policy to fit your game and the law that
+applies to you (section 6).
 
 | What | Where it is stored | How long it is kept | What removes it |
 |---|---|---|---|
@@ -1076,6 +1131,7 @@ today's comments) and the game log's last ten lines. Its This page has **Staff c
 | Game | Modules (`modules.php`) | Modules | Nothing; the page says what each operation did |
 | Game | Web maintenance | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for turning it on or off and for a new address |
 | Game | Account mail | the same | A game log line for turning it on or off, for each test mail and its confirmation, and for the staff recovery choice |
+| Game | Privacy policy (`configuration.php?op=privacy`) | the same | A game log line for each change and for restoring the default text |
 | Game | Untranslated texts (`untranslated.php`) | Translation tool and untranslated texts (T links while turned on) | Each translation keeps its author |
 | Records | Game log (`gamelog.php`), Stats (`stats.php`), Referring sites (`referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |
 | Records | Moderation audit (`moderate.php?op=audit`) | Moderation audit: see and restore deleted comments | Restoring a comment takes it out of the audit |
@@ -1121,15 +1177,8 @@ the game log in Records.
 ## Where these facts come from
 
 This guide follows the code of the version it ships with: a task that changes what it describes updates it in the
-same commit. The evidence for each part: `docs/PHASE6-RC-READINESS-20261106.md`
-(sections 1.3 to 1.7, 4.3 and 11), `docs/PHASE6-TASK3-HARDENING-20261106.md` (headers, `csp_mode`, the internal-file
-guard, the configuration page, `LOGD_DBCONNECT`, `vendor/`), `docs/PHASE6-TASK4-WEB-OPS-DESIGN-20261106.md` (section 7
-and its decisions), `docs/PHASE6-TASK5A-SERVICES-WEBCRON-20261106.md` (maintenance, web maintenance),
-`docs/PHASE6-TASK5B-SETUP-PAGE-20261106.md` (`setup.php`) and `docs/PHASE6-TASK6-HOST-GUIDE-20261107.md` (this guide,
-the sample rules and their checks). Section 11's account mail follows `docs/PHASE6-TASK12-ACCOUNT-MAIL-DESIGN-20261112.md`
-(section 11) and the tasks that built it: `docs/PHASE6-TASK13A-20261112.md`, `docs/PHASE6-TASK13B-20261112.md` and
-`docs/PHASE6-TASK13C-20261113.md`. The later changes are in the Phase 6 task records that made them, from task 16 on,
-and in the maintenance task records after `1.0.0` (`docs/README.md` lists every record). Sections 14 to 16 follow
-the public hosting gap list (`docs/PUBLIC-HOSTING-GAP-LIST-20261130.md`, rows D1 to D10 and O1 to O13) and
-`docs/MAINT18-20261204.md`, which checked each fact against the code. Local play and development are in
+same commit, and each change is in the changelog (`docs/CHANGELOG.md`) and in `docs/CHANGES-FROM-1.1.2.md`. The
+records each part was first written from, the evidence docs of Resurrection's tasks, are in Resurrection's repository at
+the tag `v1.1.0` (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/tree/v1.1.0/docs); this
+version's own tasks are recorded in `docs/README.md`. Local play and development are in
 `docs/MODERN-INSTALLATION.md`.

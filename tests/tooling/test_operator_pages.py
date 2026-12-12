@@ -159,7 +159,7 @@ class OperatorPageTests(unittest.TestCase):
                 self.assertLess(source.index(value), first_page)
         check = source.index("if ($session['user']['superuser']==0){")
         self.assertEqual(1, source.count("if ($session['user']['superuser']==0){"))
-        self.assertLess(source.index('Upgrade Needed'), check)
+        self.assertLess(source.index('Down for Maintenance'), check)
         self.assertLess(check, source.index('\nprepare_template();'))
         self.assertEqual(1, source.count('$y2 = '))
 
@@ -328,8 +328,9 @@ class OperatorPageTests(unittest.TestCase):
         self.assertGreater(len(internal), 270)
         # Phase 6 task 5a: webcron.php is the 61st; without a configuration it answers its empty 404. Phase 6 task 5b:
         # setup.php is the 62nd; without a configuration it answers with its install checks. Phase 6 task 13a: account.php
-        # is the 63rd; without a configuration it shows the not-installed page.
-        self.assertEqual(63, len(entries))
+        # is the 63rd; without a configuration it shows the not-installed page. Maintenance task 67: privacy.php is the
+        # 64th; without a configuration it shows the not-installed page.
+        self.assertEqual(64, len(entries))
         with self.tree() as (port, tree, error_log):
             wrong = []
             for path in internal:

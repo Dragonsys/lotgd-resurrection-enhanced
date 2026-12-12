@@ -132,7 +132,7 @@ class SafeFrameTests(unittest.TestCase):
         for name, text in parts.items():
             # Every {...} the page's tag cleanup would strip is a tag, never markup or a style rule.
             self.assertEqual(set(), {m for m in CLEANUP.findall(text) if not re.fullmatch(r'{[a-z_]+}', m)}, name)
-            self.assertNotRegex(text, r'\b(src|href)=["\']?(https?:)?//(?!phoenix233\.com|jimlunsford\.com|github\.com/jimlunsford/legend-of-the-green-dragon-resurrection)', name)
+            self.assertNotRegex(text, r'\b(src|href)=["\']?(https?:)?//(?!phoenix233\.com|jimlunsford\.com|github\.com/jimlunsford/legend-of-the-green-dragon-resurrection|github\.com/Dragonsys/lotgd-resurrection-enhanced)', name)
         frame_source().encode('ascii')
 
     def test_the_frame_is_wired_in(self):

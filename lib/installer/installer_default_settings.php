@@ -25,6 +25,7 @@ $default_settings = array(
 	"gameadminemail"=>"postmaster@localhost.com",
 	// Maintenance task 19: the sender name beside that address in every mail (upgrades/0010-mail-from-name.php).
 	"mailfromname"=>"Legend of the Green Dragon",
+	"newspapername"=>"The Degolburg Herald",
 	"allowcreation"=>1,
 	"spaceinname"=>0,
 	"blockdupeemail"=>0,
@@ -101,7 +102,7 @@ $default_settings = array(
 			. dirname(strtok((string)($server['REQUEST_URI'] ?? '/'), '?') ?: '/');
 	})($_SERVER),
 	"defaultlanguage"=>"en",
-	"sourceurl"=>"https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection",
+	"sourceurl"=>"https://github.com/Dragonsys/lotgd-resurrection-enhanced",
 	// Phase 6 task 3 (S1): the Content Security Policy is enforced (src/Http/SecurityHeaders.php).
 	"csp_mode"=>"enforce",
 	// Phase 6 task 13a (S11): account mail is off until a test mail is confirmed and the switch is turned on.
@@ -120,6 +121,8 @@ $default_settings = array(
 	"mail_send_window"=>600,
 	// Maintenance task 7: the daily update check is on (lib/update_check.php; Jim's decision of 2026-12-01).
 	"update_check"=>1,
+	// Maintenance task 57 (issue #20): the compatible list's download is off (lib/compatible_list_update.php).
+	"modlist_update"=>0,
 	"emailpetitions"=>0,
 	"multimaster"=>1,
 	"pvpimmunity"=>5,

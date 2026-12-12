@@ -22,7 +22,7 @@ from test_public_hosting_lists import PLAIN, WORDING
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / 'scripts' / 'build-release-package.py'
-CREDITS = ['LICENSE.txt', 'README.txt', 'NOTICE', 'assets/LICENSE']
+CREDITS = ['LICENSE.txt', 'NOTICE', 'assets/LICENSE']
 VERSION = re.search(r"const string CURRENT = '([^']+)';", (ROOT / 'src' / 'Version.php').read_text()).group(1)
 TOP = f'legend-of-the-green-dragon-resurrection-{VERSION}/'
 UPLOAD = TOP + 'upload/'
@@ -104,7 +104,7 @@ class ReleasePackageTests(unittest.TestCase):
         self.assertIn('HOST-GUIDE.md', text)
         # The guide online at this version's tag, or at main for a -dev version, never tagged (Phase 6 task 34).
         ref = 'main' if VERSION.endswith('-dev') else f'v{VERSION}'
-        self.assertIn(f'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/{ref}/docs/HOST-GUIDE.md', text)
+        self.assertIn(f'https://github.com/Dragonsys/lotgd-resurrection-enhanced/blob/{ref}/docs/HOST-GUIDE.md', text)
         self.assertNotIn('-dev/docs/', text)
         # What the build is, then the public hosting status in the maintainer's words, word for word, the same for a
         # release and a test build (maintenance task 23, Jim's decisions of 2026-12-05; the gap list's D6), with no
@@ -125,12 +125,34 @@ class ReleasePackageTests(unittest.TestCase):
         elif version.endswith('-dev'):
             build = 'A development build: not a release and not a test build.'
         else:
-            build = 'A release of Legend of the Green Dragon - Resurrection.'
+            build = 'A release of Resurrection Enhanced.'
         status = ('Public hosting: approved by the maintainer as of 1.1.0. Every project gate is\n'
                   'met (docs/SECURITY-STATUS.md). Each host completes the host checklist\n'
                   '(docs/HOST-GUIDE.md, section 14) on their own server before opening a game to\n'
                   'the public. No independent security review has been done.')
         return [f'Legend of the Green Dragon - Resurrection {version}\n{build}', status]
+
+    def test_the_release_cut_makes_this_versions_releases(self):
+        # Maintenance task 69 (issue #16): the workflow cuts Resurrection Enhanced's releases as 1.5.0 was made.
+        workflow = (ROOT / '.github' / 'workflows' / 'release-cut.yml').read_text()
+        self.assertIn('--title "Resurrection Enhanced $VERSION"', workflow)
+        self.assertIn("git config user.name 'Dragonsys'", workflow)
+        self.assertIn("git config user.email 'webmaster@dragonsys.org'", workflow)
+        self.assertIn('docs/RELEASE-CHECKLIST.md "$RUNNER_TEMP/tag-message.txt"', workflow)
+        self.assertIn('name="legend-of-the-green-dragon-resurrection-$VERSION.zip"', workflow)
+        for old in ('Legend of the Green Dragon - Resurrection $VERSION', 'RC-CUT-CHECKLIST', 'github-actions[bot]',
+                    'default:'):
+            self.assertNotIn(old, workflow)
+        # Section 3 of the checklist holds the tag message: one block, plain ASCII, its first line naming a version.
+        checklist = (ROOT / 'docs' / 'RELEASE-CHECKLIST.md').read_text()
+        section = checklist.index('## 3. The tag')
+        start = checklist.index('```\n', section) + 4
+        message = checklist[start:checklist.index('\n```', start)]
+        self.assertLess(section, checklist.index('## 4.'))
+        self.assertLess(start, checklist.index('## 4.'))
+        self.assertRegex(message.splitlines()[0], r'\AResurrection Enhanced [0-9]+\.[0-9]+\.[0-9]+\Z|\ALegend of the Green Dragon - Resurrection Enhanced [0-9]+\.[0-9]+\.[0-9]+\Z')
+        self.assertTrue(message.isascii())
+        self.assertNotIn('**', message)
 
     def test_install_txt_states_the_status_for_a_release_and_a_test_build_alike(self):
         # The status line is the same in every build the script makes; only the line above it says what the build is.
@@ -183,6 +205,8 @@ class ReleasePackageTests(unittest.TestCase):
                 self.assertEqual((ROOT / name).read_bytes(), archive.read(UPLOAD + name), name)
             for name in ['LICENSE.txt', 'README.txt', 'NOTICE']:
                 self.assertEqual((ROOT / name).read_bytes(), archive.read(TOP + name), name)
+            # 1.1.2's readme travels beside upload/, never in it (maintenance task 38).
+            self.assertNotIn('README.txt', self.names())
             for name in self.names():
                 self.assertEqual((ROOT / name).read_bytes(), archive.read(UPLOAD + name), name)
 

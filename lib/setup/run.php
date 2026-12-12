@@ -148,7 +148,8 @@ function resurrection_setup_request(string $gameDirectory, string $maxExecution)
     resurrection_setup_session($https);
     $grantMode = $mode === 'upgrade' ? 'upgrade' : 'install';
     $grant = resurrection_setup_grant($grantMode, $token, $now);
-    $checks = resurrection_setup_preflight($mode, $state['config'], $maxExecution, $httpsText);
+    $server = $mode === 'install' ? null : (string)db_get_server_version();
+    $checks = resurrection_setup_preflight($mode, $state['config'], $maxExecution, $httpsText, PHP_VERSION, $server);
     $failed = array_filter($checks, static fn (array $check): bool => $check['state'] === 'fail') !== [];
     if ($method !== 'POST') {
         if ($grant !== null && $mode === 'upgrade' && $grant['total'] > 0) resurrection_setup_screen_progress([], $grant['applied'], $grant['total'], false, true, $tokenPath);

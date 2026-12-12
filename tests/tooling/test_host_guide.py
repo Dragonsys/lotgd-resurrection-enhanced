@@ -365,13 +365,15 @@ class HostGuideTests(unittest.TestCase):
                 problems.append(f'command {command}: {relative} has no {option}')
 
     def test_the_extensions_are_composer_json_s(self):
-        required = json.loads((ROOT / 'composer.json').read_text(encoding='utf-8'))['require']
-        declared = sorted(name[4:] for name in required if name.startswith('ext-'))
+        composer = json.loads((ROOT / 'composer.json').read_text(encoding='utf-8'))
+        required = composer['require']
+        # Maintenance task 57: the optional extensions ("suggest") are listed beside the required ones.
+        declared = sorted(name[4:] for name in [*required, *composer.get('suggest', {})] if name.startswith('ext-'))
         line = next(line for line in self.text.splitlines() if 'PHP extensions:' in line)
         listed = sorted(re.findall(r'`([a-z_]+)`', line + section(self.text, '## 1. What you need').split('PHP extensions:')[1].split('\n- ')[0]))
         self.assertEqual(declared, sorted(set(listed)))
-        self.assertIn('~8.4.0 || ~8.5.0', required['php'])
-        self.assertIn('PHP 8.4 or 8.5', self.text)
+        self.assertIn('~8.4.0 || ~8.5.0 || ~8.6.0', required['php'])
+        self.assertIn('PHP 8.4, 8.5 or 8.6', self.text)
 
     def test_the_session_folder_has_a_cleanup(self):
         """Maintenance task 1: section 1 asks for a session folder only this site uses, and on some Linux packages nothing

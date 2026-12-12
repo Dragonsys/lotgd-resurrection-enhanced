@@ -1,0 +1,35 @@
+name: SonarQube Cloud
+# Maintenance task 46 (2026-12-09; the owner's request): a SonarQube Cloud scan of every pull request and of every push
+# to main and dev, for the project the owner made on SonarQube Cloud (organization dragonsys). The settings are in
+# .github/sonar-project.properties, beside this workflow, so the game's top folder gains no file. The SONAR_TOKEN
+# secret is the owner's; without it the scan is skipped with a notice.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sonarqube-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: Check out complete history (blame and new-code detection)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, node24, verified 2026-11-06
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1, node24, verified 2026-12-09
+        with:
+          args: -Dproject.settings=.github/sonar-project.properties
+      - name: No token
+        if: env.SONAR_TOKEN == ''
+        run: echo '::notice::SONAR_TOKEN is not set, so the SonarQube Cloud scan was skipped'

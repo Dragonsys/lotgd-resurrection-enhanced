@@ -2698,6 +2698,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                 self.query('DELETE FROM fixture_specialty_terminal')
                 before=f['training_snapshot'](); stale=f['training_form'](); data=f['training_form']()
                 code,body=f['training_action'](data); self.assertEqual(200,code,body[:3000]); after=f['training_snapshot']()
+                self._assert_training_way_out_once(body)
                 observed=terminal(); self.assertEqual(1,len(observed)); self.assertEqual(hp-10,observed[0]['enemy']['creaturehealth'])
                 expected=before[0]|dict(level='11',maxhitpoints='110',soulpoints='55',attack='1',defense='1001',seenmaster='0',badguy='')
                 # Overfull HP remains overfull; historical heal is a floor, never a cap.
@@ -2709,7 +2710,14 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                     self.assertEqual(400,f['request'](path)[0]); self.assertEqual(after,f['training_snapshot']())
                 self.assertEqual(200,f['request']('train.php?op=question')[0]); self.assertEqual(after,f['training_snapshot']())
                 # Experience was not spent, but is below level 11's 19121 requirement.
-                self.assertEqual(200,f['training_action'](f['training_form']('challenge'),'challenge')[0]); self.assertEqual('11',f['training_snapshot']()[0]['level']); self.assertEqual('',f['training_snapshot']()[0]['badguy'])
+                code,body=f['training_action'](f['training_form']('challenge'),'challenge'); self.assertEqual(200,code); self.assertEqual('11',f['training_snapshot']()[0]['level']); self.assertEqual('',f['training_snapshot']()[0]['badguy'])
+                self._assert_training_way_out_once(body)
+
+    def _assert_training_way_out_once(self,body):
+        # Issue #15: after a win, a loss or a refused challenge the menu had Question Master, Challenge Master and the
+        # village twice. Each is linked exactly once.
+        for link in [r'train\.php\?op=question',r'train\.php\?op=challenge',r'village\.php']:
+            self.assertEqual(1,len(re.findall(r'<a [^>]*href="'+link+r'(?:&amp;c=[^"]*|\?c=[^"]*)?"',body)),(link,body[:3000]))
 
     def test_ready_to_challenge_line_at_the_requirement_and_gone_after_training(self):
         """Phase 6 task 20 (R8): on Jim's rc.1 server the experience bar filled and nothing said what LoGD requires next,
@@ -5103,8 +5111,18 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
             status,body=request('forest.php?op=search',self._security_fields(body,'forest.php?op=search')); self.assertEqual(200,status,body[:1000])
             status,body=request('forest.php'); self.assertEqual(200,status,body[:1000]); self.assertIn('cluster of trees',body)
             self.assertEqual('module:darkhorse',state()[0]['specialinc']); self.assertEqual('1000',state()[0]['gold'])
+            # One click to leave (issue #19): the grove's page carries its exit as a form the nav link presses.
+            self.assertIn('data-rz-nav="forest.php?op=leaveleave"',body); self._security_fields(body,'forest.php?op=leaveleave')
             _,body=request('forest.php?op=tavern'); self.assertIn('Configured Tavern',body)
-            leave='forest.php?op=leaveleave'; _,body=request(leave); form=self._security_fields(body,leave)
+            # So does the main room: its form leaves in one POST, with no confirmation page first.
+            leave='forest.php?op=leave'; self.assertIn('data-rz-nav="forest.php?op=leave"',body); form=self._security_fields(body,leave)
+            before=state(); self.assertEqual(409,request(leave,dict(form,action_token='0'*64))[0]); self.assertEqual(before,state())
+            status,body=request(leave,form); self.assertEqual(200,status,body[:1000]); self.assertIn('You duck out of the tavern',body)
+            self.assertEqual('',state()[0]['specialinc']); after=state(); request(leave,form); self.assertEqual(after,state())
+            # Back in the grove, the exit without entering still works the same way.
+            self.query("UPDATE accounts SET specialinc='module:darkhorse' WHERE acctid=?",[player])
+            status,body=request('forest.php'); self.assertEqual(200,status,body[:1000])
+            leave='forest.php?op=leaveleave'; form=self._security_fields(body,leave)
             self.assertEqual(200,request(leave,form)[0]); self.assertEqual('',state()[0]['specialinc'])
             self.query('UPDATE accounts SET hashorse=? WHERE acctid=?',[ident,player]); _,body=request(url); form=self._security_fields(body,url)
             self.query('DELETE FROM mounts WHERE mountid=?',[ident]); self.assertEqual(403,request(url,form)[0])
@@ -6797,6 +6815,205 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             self.assertEqual(('0','30','100','0'),state());self.assertEqual('100',state(recipient)[1]);self.assertEqual(2,mails())
             body=q('SELECT body FROM mail WHERE msgto=? ORDER BY messageid DESC LIMIT 1',[recipient])[0]['body'];self.assertIn("Bank O'Reilly 雪",body)
 
+    def test_fights_left_warning_http(self):
+        # Maintenance task 64 (#27): in the last hour before the new day the village and the forest warn while forest
+        # fights are left; with none left, or with the new day further off, they say nothing.
+        q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
+        original=q('SELECT * FROM accounts WHERE acctid=?',[player])[0]
+        clock_settings="SELECT setting,value FROM settings WHERE setting IN ('game_epoch','gameoffsetseconds','daysperday') ORDER BY setting"
+        pinned=q(clock_settings)
+        try:
+            client=self._security_client()
+            def request(url):
+                q('UPDATE accounts SET lastnewday=?,alive=1,hitpoints=GREATEST(hitpoints,1),badguy=?,specialinc=?,restorepage=? WHERE acctid=?',
+                  [self._current_game_day(),'','','',player])
+                self._security_allow(player,url);status,body=client(url);self.assertEqual(200,status,body[:1500]);return body
+            def day_ends_in(seconds):
+                # Four game days a day: one lasts 21600 real seconds, so its end is that long after the epoch's boundary.
+                epoch=time.strftime('%Y-%m-%d %H:%M:%S +0000',time.gmtime(int(time.time())-30*86400-(21600-seconds)))
+                for k,v in [('game_epoch',epoch),('gameoffsetseconds','0'),('daysperday','4')]: q('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[k,v])
+            q("UPDATE accounts SET turns=5,race='Human',specialty='DA',level=5 WHERE acctid=?",[player])
+            warning=re.compile(r"<p class='rz-fights-warning' role='status'>You still have 5 forest fights left\. The new day begins in 0h (\d+)m, and fights left then are lost\.</p>")
+            day_ends_in(1800)
+            for page in ('village.php','forest.php'):
+                found=warning.search(request(page));self.assertIsNotNone(found,page);self.assertIn(int(found.group(1)),range(27,31),page)
+            q('UPDATE accounts SET turns=1 WHERE acctid=?',[player])
+            self.assertIn('You still have 1 forest fight left.',request('village.php'))
+            q('UPDATE accounts SET turns=0 WHERE acctid=?',[player])
+            for page in ('village.php','forest.php'): self.assertNotIn('rz-fights-warning',request(page),page)
+            q('UPDATE accounts SET turns=5 WHERE acctid=?',[player]);day_ends_in(3900)
+            for page in ('village.php','forest.php'): self.assertNotIn('rz-fights-warning',request(page),page)
+        finally:
+            kept={row['setting'] for row in pinned}
+            for key in ('game_epoch','gameoffsetseconds','daysperday'):
+                if key not in kept: q('DELETE FROM settings WHERE setting=?',[key])
+            for row in pinned: q('UPDATE settings SET value=? WHERE setting=?',[row['value'],row['setting']])
+            q('UPDATE accounts SET turns=?,race=?,specialty=?,level=?,lastnewday=?,alive=?,hitpoints=?,badguy=?,specialinc=?,restorepage=? WHERE acctid=?',
+              [original['turns'],original['race'],original['specialty'],original['level'],original['lastnewday'],original['alive'],
+               original['hitpoints'],original['badguy'],original['specialinc'],original['restorepage'],player])
+        self.assertEqual(pinned,q(clock_settings))
+
+    def test_catch_up_http(self):
+        # Maintenance task 66 (#30): the village links straight to the oldest new message and to the page holding the
+        # oldest new post; the inbox and a message link to the oldest (other) new message. Opening a message marks only
+        # that one read; jumping to the posts changes no mark.
+        q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
+        original=q('SELECT * FROM accounts WHERE acctid=?',[player])[0]
+        kept_mail=[(int(r['messageid']),int(r['seen'])) for r in q('SELECT messageid,seen FROM mail WHERE msgto=? ORDER BY messageid',[player])]
+        posts=[]
+        try:
+            client=self._security_client()
+            def request(url):
+                q('UPDATE accounts SET lastnewday=?,alive=1,hitpoints=GREATEST(hitpoints,1),badguy=?,specialinc=?,restorepage=? WHERE acctid=?',
+                  [self._current_game_day(),'','','',player])
+                self._security_allow(player,url);status,body=client(url);self.assertEqual(200,status,body[:1500]);return body
+            q("UPDATE accounts SET race='Human',specialty='DA',level=5 WHERE acctid=?",[player])
+            q('UPDATE mail SET seen=1 WHERE msgto=?',[player])
+            # Nothing new: no box.
+            q('UPDATE accounts SET recentcomments=DATE_ADD(NOW(),INTERVAL 1 HOUR) WHERE acctid=?',[player])
+            self.assertNotIn("class='rz-catchup'",request('village.php'))
+            # Two new messages, the older first; 30 new posts in the square (more than its page of 25).
+            mail=[]
+            for minutes,subject in [(20,'Older catch-up'),(10,'Newer catch-up')]:
+                q('INSERT INTO mail(msgfrom,msgto,subject,body,sent,seen) VALUES (?,?,?,?,DATE_SUB(NOW(),INTERVAL ? MINUTE),0)',[str(player),player,subject,'Body',minutes])
+                mail.append(int(q('SELECT MAX(messageid) AS id FROM mail')[0]['id']))
+            q('UPDATE accounts SET recentcomments=DATE_SUB(NOW(),INTERVAL 1 SECOND) WHERE acctid=?',[player])
+            for n in range(30):
+                q("INSERT INTO commentary (section,author,comment,postdate) VALUES ('village',?,?,NOW())",[player,f'Catch-up post {n}'])
+                posts.append(int(q('SELECT MAX(commentid) AS id FROM commentary')[0]['id']))
+            new=int(q("SELECT COUNT(*) AS c FROM commentary LEFT JOIN accounts ON accounts.acctid=commentary.author WHERE section='village' AND (accounts.locked=0 OR accounts.locked IS NULL) AND postdate>=(SELECT recentcomments FROM accounts WHERE acctid=?)",[player])[0]['c'])
+            self.assertGreaterEqual(new,30)
+            body=request('village.php')
+            self.assertIn("class='rz-catchup'",body)
+            self.assertIn('You have 2 new messages.',body)
+            self.assertIn(f"<a href='mail.php?op=read&id={mail[0]}' target='_blank'",body)
+            self.assertIn(f'{new} new posts here.',body)
+            page=(new-1)//25
+            jump=re.search(r"<a href='(village\.php\?comscroll=(\d+)&amp;refresh=1#rz-new-village)' class='rz-catchup-link'>",body)
+            self.assertIsNotNone(jump,body[:3000]);self.assertEqual(page,int(jump.group(2)))
+            mark=q('SELECT recentcomments FROM accounts WHERE acctid=?',[player])[0]['recentcomments']
+            jumped=request(html.unescape(jump.group(1)).split('#')[0])
+            self.assertEqual(1,jumped.count("id='rz-new-village'"))
+            self.assertIn('Catch-up post 0',jumped.split("id='rz-new-village'")[1].split('</li>')[0])
+            self.assertEqual(mark,q('SELECT recentcomments FROM accounts WHERE acctid=?',[player])[0]['recentcomments'])
+            # The inbox opens the oldest new message; that message offers the next new one, and only it is marked read.
+            inbox=request('mail.php')
+            self.assertIn(f"<a href='mail.php?op=read&id={mail[0]}' class='button rz-mail-catchup-link'>Read New Mail (2)</a>",inbox)
+            read=request(f'mail.php?op=read&id={mail[0]}')
+            self.assertIn(f"<a href='mail.php?op=read&id={mail[1]}' class='button rz-mail-next-new'>Next New Message</a>",read)
+            self.assertEqual([1,0],[int(q('SELECT seen FROM mail WHERE messageid=?',[m])[0]['seen']) for m in mail])
+            self.assertIn('You have 1 new message.',request('village.php'))
+            last=request(f'mail.php?op=read&id={mail[1]}')
+            self.assertNotIn('rz-mail-next-new',last)
+            self.assertNotIn('rz-mail-catchup',request('mail.php'))
+            # Posts only: one line; the oldest new post on the newest page when they fit on it.
+            q('DELETE FROM commentary WHERE commentid IN ('+','.join(map(str,posts[:-1]))+')');posts=posts[-1:]
+            q('UPDATE accounts SET recentcomments=(SELECT postdate FROM commentary WHERE commentid=?) WHERE acctid=?',[posts[0],player])
+            body=request('village.php')
+            self.assertNotIn('new message',body)
+            self.assertRegex(body,r"\d+ new posts? here\.")
+            self.assertIn("<a href='village.php?refresh=1#rz-new-village' class='rz-catchup-link'>",body)
+        finally:
+            if posts: q('DELETE FROM commentary WHERE commentid IN ('+','.join(map(str,posts))+')')
+            q('DELETE FROM mail WHERE msgto=? AND subject IN (?,?)',[player,'Older catch-up','Newer catch-up'])
+            for mid,seen in kept_mail: q('UPDATE mail SET seen=? WHERE messageid=?',[seen,mid])
+            q('UPDATE accounts SET race=?,specialty=?,level=?,recentcomments=?,lastnewday=?,alive=?,hitpoints=?,badguy=?,specialinc=?,restorepage=? WHERE acctid=?',
+              [original['race'],original['specialty'],original['level'],original['recentcomments'],original['lastnewday'],original['alive'],
+               original['hitpoints'],original['badguy'],original['specialinc'],original['restorepage'],player])
+        self.assertEqual(kept_mail,[(int(r['messageid']),int(r['seen'])) for r in q('SELECT messageid,seen FROM mail WHERE msgto=? ORDER BY messageid',[player])])
+
+
+    def test_privacy_policy_http(self):
+        # Maintenance task 67 (#18): privacy.php is open to everyone and linked from every page's footer and the home
+        # page. A visitor sees it on the login page, in place of the welcome; a signed-in player sees it as a game page
+        # in the middle column, and the allowed navigation, restore page and kept page of the page they came from are
+        # left as they were, so Return to the game shows that page again. An administrator edits it on Game, Privacy policy: each change a POST with the CSRF token and a one-use
+        # action token bound to the text shown; the default text is kept out of the table.
+        q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
+        original=q('SELECT superuser,allowednavs,restorepage FROM accounts WHERE acctid=?',[player])[0]
+        oldmail=q("SELECT value FROM settings WHERE setting='oldmail'")
+        link='<a href="privacy.php" class="rz-privacy-link">Privacy Policy</a>'
+        try:
+            q('DELETE FROM game_texts')
+            q("REPLACE INTO settings(setting,value) VALUES ('oldmail','7')")
+            # A visitor: privacy.php sends them to the login page, where the policy takes the welcome's place beside the
+            # sign-in card, with the default text's sentences, a way back to the welcome, and the links.
+            visitor=self._security_client(login='')
+            status,home=visitor('home.php');self.assertEqual(200,status)
+            self.assertIn(link,home);self.assertRegex(home,r'href="home\.php\?op=privacy[^"]*"[^>]*>(?:<span[^>]*>[^<]*</span>)*?<span class="rz-navlabel">Privacy Policy</span>')
+            self.assertIn('The realm is waiting.',home);self.assertNotIn("<article class='rz-privacy'>",home)
+            status,_=visitor('privacy.php');self.assertEqual(302,status)
+            status,page=visitor('home.php?op=privacy');self.assertEqual(200,status,page[:1500])
+            self.assertIn('<h2 class="rz-home-headline">Privacy Policy</h2>',page);self.assertNotIn('The realm is waiting.',page)
+            self.assertIn("<div class=\"rz-home-text\"><article class='rz-privacy'>",page);self.assertIn('rz-home-signin',page)
+            self.assertIn('<h2>Your account</h2>',page);self.assertIn('Mail is deleted 7 days after it was sent.',page)
+            self.assertNotIn('{mailkeep}',page);self.assertIn("<a href='home.php'>Back to the welcome</a>",page);self.assertIn(link,page)
+            # A signed-in player: the link on a game page; the policy as a game page with Return to the game; the page
+            # they came from keeps its navigation, restore page and kept copy, and Return to the game shows it again.
+            client=self._security_client()
+            def request(url,fields=None):
+                self._security_allow(player,url);return client(url,fields)
+            status,village=request('village.php');self.assertEqual(200,status);self.assertIn(link,village)
+            navs=q('SELECT allowednavs,restorepage FROM accounts WHERE acctid=?',[player])[0]
+            kept=q('SELECT output FROM accounts_output WHERE acctid=?',[player])
+            status,page=client('privacy.php');self.assertEqual(200,status,page[:1500])
+            self.assertIn('<body class="rz-page">',page);self.assertIn('<h1 class="rz-title">Privacy Policy</h1>',page)
+            self.assertIn("<article class='rz-privacy'>",page);self.assertIn('<h2>Cookies</h2>',page);self.assertIn(link,page)
+            self.assertRegex(page,r'href="badnav\.php\?c=[^"]*"');self.assertIn('Return to the game',page);self.assertNotIn('rz-home-signin',page)
+            self.assertEqual(navs,q('SELECT allowednavs,restorepage FROM accounts WHERE acctid=?',[player])[0])
+            self.assertEqual(kept,q('SELECT output FROM accounts_output WHERE acctid=?',[player]))
+            status,back=client('badnav.php');self.assertEqual(200,status,back[:1500])
+            self.assertNotIn("<article class='rz-privacy'>",back);self.assertIn('href="village.php',back)
+            self.assertEqual(navs,q('SELECT allowednavs,restorepage FROM accounts WHERE acctid=?',[player])[0])
+            # Not staff: no editor.
+            status,refused=request('configuration.php?op=privacy');self.assertNotIn('rz-privacy-form',refused)
+            # Game Settings staff: the editor shows the text in use, and saves it.
+            q('UPDATE accounts SET superuser=128 WHERE acctid=?',[player])
+            client=self._security_client()
+            def editor():
+                status,body=request('configuration.php?op=privacy');self.assertEqual(200,status,body[:1500]);return body
+            def logs(): return [r['message'] for r in q("SELECT message FROM gamelog WHERE who=? AND category='settings' ORDER BY logid",[player])]
+            body=editor()
+            self.assertIn('<textarea id="rz-privacy-text" name="policy"',body);self.assertIn('# Your account',body)
+            self.assertIn('The default text is in use.',body);self.assertNotIn('op=privacy_default',body)
+            fields=self._security_fields(body,'configuration.php?op=privacy_save')
+            before=logs()
+            status,saved=request('configuration.php?op=privacy_save',{**fields,'policy':'# Ours\r\nOur own <b>text</b>. {mailkeep}  \r\n\r\n'})
+            self.assertEqual(200,status,saved[:1500]);self.assertIn('The privacy policy is saved.',saved)
+            self.assertEqual([{'name':'privacy','value':'# Ours\nOur own <b>text</b>. {mailkeep}'}],q('SELECT name,value FROM game_texts'))
+            self.assertEqual(['Changed the privacy policy'],logs()[len(before):])
+            self.assertIn('Your own text is in use.',saved);self.assertIn('op=privacy_default',saved)
+            status,page=visitor('home.php?op=privacy')
+            self.assertIn('<h2>Ours</h2>\n<p>Our own &lt;b&gt;text&lt;/b&gt;. Mail is deleted 7 days after it was sent.</p>',page)
+            self.assertNotIn('Your account',page)
+            # The same token again is refused, and so is a form shown before the text changed.
+            status,_=request('configuration.php?op=privacy_save',{**fields,'policy':'Again'});self.assertEqual(409,status)
+            stale=self._security_fields(body,'configuration.php?op=privacy_save')
+            status,_=request('configuration.php?op=privacy_save',{**stale,'policy':'Stale'});self.assertEqual(409,status)
+            status,_=request('configuration.php?op=privacy_save',{'policy':'No token'});self.assertNotEqual(200,status)
+            self.assertEqual('# Ours\nOur own <b>text</b>. {mailkeep}',q('SELECT value FROM game_texts')[0]['value'])
+            # An empty text is refused, shown again, and nothing changes.
+            fields=self._security_fields(editor(),'configuration.php?op=privacy_save')
+            status,empty=request('configuration.php?op=privacy_save',{**fields,'policy':' \n '});self.assertEqual(400,status)
+            self.assertIn('The policy is empty.',empty);self.assertEqual(1,len(q('SELECT name FROM game_texts')))
+            # Restore the default text: the row goes.
+            fields=self._security_fields(editor(),'configuration.php?op=privacy_default')
+            before=logs()
+            status,restored=request('configuration.php?op=privacy_default',fields);self.assertEqual(200,status,restored[:1500])
+            self.assertIn('The default privacy policy is in use again.',restored);self.assertEqual([],q('SELECT name FROM game_texts'))
+            self.assertEqual(['Restored the default privacy policy'],logs()[len(before):])
+            # Saving the default text as shown stores nothing either.
+            body=editor();fields=self._security_fields(body,'configuration.php?op=privacy_save')
+            shown=html.unescape(re.search(r'<textarea id="rz-privacy-text"[^>]*>(.*?)</textarea>',body,re.S).group(1))
+            status,_=request('configuration.php?op=privacy_save',{**fields,'policy':shown});self.assertEqual(200,status)
+            self.assertEqual([],q('SELECT name FROM game_texts'))
+            # The staff navigation names the page.
+            self.assertIn('Privacy policy',editor().split('rz-privacy-admin')[0])
+        finally:
+            q('DELETE FROM game_texts')
+            if oldmail: q("REPLACE INTO settings(setting,value) VALUES ('oldmail',?)",[oldmail[0]['value']])
+            else: q("DELETE FROM settings WHERE setting='oldmail'")
+            q('UPDATE accounts SET superuser=?,allowednavs=?,restorepage=? WHERE acctid=?',[original['superuser'],original['allowednavs'],original['restorepage'],player])
     def test_weapon_and_armor_purchase_authority_http(self):
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
         original=q('SELECT * FROM accounts WHERE acctid=?',[player])[0]
@@ -6815,7 +7032,7 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
                     items[key]=int(q(f'SELECT MAX({idc}) AS id FROM {table}')[0]['id'])
                 state=lambda:tuple(q(f'SELECT gold,{item},{itemstat},{itemvalue},{total} FROM accounts WHERE acctid=?',[player])[0].values())
                 # Dragon kills 2 with two dragon points: the shop offers tier 2 (seeded items plus ours).
-                q(f"UPDATE accounts SET dragonkills=2,dragonpoints=?,race='Human',specialty='DA',alive=1,gold=100,{item}='Old Stick',{itemstat}=3,{itemvalue}=40,{total}=10,lasthit=NOW() WHERE acctid=?",
+                q(f"UPDATE accounts SET dragonkills=2,dragonpoints=?,race='Human',specialty='DA',alive=1,gold=100,goldinbank=0,{item}='Old Stick',{itemstat}=3,{itemvalue}=40,{total}=10,lasthit=NOW() WHERE acctid=?",
                   ['a:2:{i:0;s:2:"ff";i:1;s:2:"ff";}',player])
                 buy=lambda key:f'{page}?op=buy&id={items[key]}';before=state()
                 anonymous=self._security_client(login=None)
@@ -6824,6 +7041,22 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
                 status,body=request(page);self.assertEqual(200,status,body[:1500]);self.assertNotIn('<b>Blade',body)
                 actions=[html.unescape(a) for a in re.findall(r'<form\b[^>]*action=[\'"]([^\'"]+)',body)]
                 self.assertIn(buy('tier'),actions);self.assertNotIn(buy('costly'),actions);self.assertNotIn(buy('higher'),actions);self.assertNotIn(buy('lower'),actions)
+                # Task 60 (#24): an upgrade the carried gold buys is marked; one that needs the bank says how much; an item
+                # no better than the player's own has no mark. Task 63 (#25): one all the player's gold cannot buy says how
+                # much is short (a debt counts as no bank gold).
+                row=lambda body,text:next((r for r in body.split('<tr')[1:] if text in r),'')
+                tier_row=lambda body:row(body,f"&amp;id={items['tier']}'")
+                short=lambda n:f"<span class='rz-badge rz-shop-mark rz-shop-mark-short'>Upgrade: {n} gold short</span>"
+                status,body=request(page)
+                self.assertIn("<span class='rz-badge rz-shop-mark'>Upgrade</span>",tier_row(body));self.assertIn(short(1),row(body,'Tier Costly'))
+                q('UPDATE accounts SET goldinbank=1 WHERE acctid=?',[player]);status,body=request(page)
+                self.assertIn("<span class='rz-badge rz-shop-mark rz-shop-mark-bank'>Upgrade: 1 gold from the bank</span>",row(body,'Tier Costly'))
+                q('UPDATE accounts SET gold=50,goldinbank=20 WHERE acctid=?',[player]);status,body=request(page)
+                self.assertIn(short(31),row(body,'Tier Costly'));self.assertIn(short(30),row(body,'&lt;b&gt;Blade'))
+                q('UPDATE accounts SET gold=100,goldinbank=-500 WHERE acctid=?',[player]);self.assertIn(short(1),row(request(page)[1],'Tier Costly'))
+                q(f'UPDATE accounts SET goldinbank=100,{itemstat}=8 WHERE acctid=?',[player]);status,body=request(page)
+                self.assertIn(f"&amp;id={items['tier']}'",body);self.assertNotIn('rz-shop-mark',tier_row(body));self.assertNotIn('rz-shop-mark',row(body,'Tier Costly'))
+                q(f'UPDATE accounts SET goldinbank=0,{itemstat}=3 WHERE acctid=?',[player]);self.assertEqual(before,state(),page)
                 form=lambda key:self._security_fields(request(page)[1],buy(key))
                 # GET only displays: 1.1.2 bought on GET, and replayed it from a restored page or New Day's "Continue".
                 self.assertEqual(200,request(buy('tier'))[0]);self.assertEqual(before,state(),page)
@@ -7931,7 +8164,8 @@ function MODULE_dohook($hook,$args) {
             self.assertEqual(404,client(path,attack)[0],path)
 
     def test_upgrade_needed_page_and_copyright_footer_http(self):
-        # "Upgrade Needed" renders its text and the normal footer for an anonymous visitor and a signed-in player; it
+        # "Down for Maintenance" ("Upgrade Needed" until maintenance task 36) renders its text and the normal footer for
+        # an anonymous visitor and a signed-in player; it
         # stopped with a runtime error until 2026-10-24, because the footer's copyright values were set after it. Every
         # signed-in page showed "0" in place of the copyright line: PHP 8 counts 0 > '' as true
         # (UNNECESSARY-FILES-20261024.md, "Installer pages"). Until Phase 4 task 2 the page showed when the stored
@@ -7956,20 +8190,22 @@ function MODULE_dohook($hook,$args) {
             q("UPDATE modules SET version='0.1' WHERE modulename='findgold'")
             for who,status,body in [('anonymous',*anonymous('home.php?a=1&b=2')),('player',*signed_in('village.php'))]:
                 with self.subTest(who=who):
-                    self.assertEqual(200,status,body[:2000]);self.assertIn('<title>Upgrade Needed',body);footer(body)
+                    self.assertEqual(200,status,body[:2000]);self.assertIn('<title>Down for Maintenance',body);footer(body)
+                    self.assertNotIn('Upgrade Needed',body)
                     shown=html.unescape(body)
-                    self.assertIn("An administrator applies the upgrade from the server's command line; the web installer is no longer available.",shown)
-                    # The operator is pointed to the upgrade command and its documentation.
                     plain=re.sub(r'\s+',' ',re.sub(r'<[^>]+>','',shown))
-                    # Phase 6 task 16 (R2): the host guide, linked online at this version's tag (main for -dev); no docs/ path on the page.
-                    self.assertIn('If you are the operator: take a fresh backup, see what is pending with php scripts/upgrade.php --dry-run, then apply it with '
-                                  'php scripts/upgrade.php --backup-confirmed (the host guide, "Upgrade").',plain)
+                    # Maintenance task 36: players are told the game is down for maintenance, not how to upgrade it.
+                    self.assertIn('The game is down for maintenance while an upgrade is applied. Please check back soon: this page reloads by itself '
+                                  'and takes you back to the game when the upgrade is done.',plain)
+                    self.assertNotIn('sit tight',plain);self.assertNotIn('--dry-run',plain)
+                    # Administrators get one line: the upgrade page (setup.php: a top administrator's login and a token file) or
+                    # the command, and the host guide, linked online at this version's tag (main for -dev); no docs/ path on the page.
+                    self.assertIn("Administrators: apply the upgrade on the upgrade page (a top administrator's login and a one-time token file), "
+                                  "or with php scripts/upgrade.php --backup-confirmed on the server's command line, as the host guide, \"Upgrade\" describes.",plain)
+                    self.assertEqual(1,body.count("<a href='setup.php'>upgrade page</a>"),body[-4000:])
                     guide=host_guide_url()
-                    self.assertEqual(2,body.count('<a href="'+guide+'#9-upgrade">'),body[-4000:]);self.assertNotIn('docs/',plain)
+                    self.assertEqual(1,body.count('<a href="'+guide+'#9-upgrade">'),body[-4000:]);self.assertNotIn('docs/',plain)
                     self.assertNotIn('installer.php',body)
-                    # Phase 6 task 5b: one operator line names both paths, the command and setup.php for a host without a shell.
-                    self.assertIn("The operator applies the upgrade with php scripts/upgrade.php --backup-confirmed on the server's command line, or, "
-                                  'on a host without a shell, opens setup.php in the browser and follows its steps, as the host guide describes.',plain)
                     # The refresh returns to the page asked for, escaped; nothing else is linked.
                     refresh=re.findall(r"<meta http-equiv='refresh' content='30; url=([^']*)'>",body)
                     self.assertEqual(['home.php?a=1&amp;b=2' if who=='anonymous' else 'village.php'],refresh)
@@ -7992,7 +8228,7 @@ function MODULE_dohook($hook,$args) {
             self.assertEqual(saved,q("SELECT version FROM modules WHERE modulename='findgold'"))
         finally:
             q("UPDATE modules SET version=? WHERE modulename='findgold'",[saved[0]['version']])
-        status,body=anonymous('home.php');self.assertEqual(200,status);self.assertNotIn('Upgrade Needed',body)
+        status,body=anonymous('home.php');self.assertEqual(200,status);self.assertNotIn('Down for Maintenance',body)
 
     def test_header_and_footer_links_never_cause_a_bad_nav_http(self):
         # Phase 5 task 4 (docs/PHASE5-TASK4-HEADER-FOOTER-20261030.md). Mail, MoTD and Petition are real links (a new tab,
@@ -8069,7 +8305,7 @@ function MODULE_dohook($hook,$args) {
         def page():
             status,body=anonymous('home.php');self.assertEqual(200,status,body[:2000])
             self.assertIn('<title>Game Unavailable',body);self.assertEqual(1,body.count(copyright),body[-3000:])
-            self.assertNotIn("http-equiv='refresh'",body);self.assertNotIn('Upgrade Needed',body)
+            self.assertNotIn("http-equiv='refresh'",body);self.assertNotIn('Down for Maintenance',body)
             return re.sub(r'\s+',' ',re.sub(r'<[^>]+>','',html.unescape(body)))
         cases=[
             ('newer module',lambda:q("UPDATE modules SET version='99.0' WHERE modulename='findgold'"),lambda:q("UPDATE modules SET version='1.1' WHERE modulename='findgold'"),
@@ -8289,7 +8525,8 @@ function MODULE_dohook($hook,$args) {
                 # matches (the xml address's match) instead of linking that address; the list still registers it per ban.
                 self.assertNotIn(f"'{uid}'",text);self.assertIn('Browser ID '+uid,text)
                 self.assertIn('BanSiblingName',body);self.assertNotIn('BanDecoyName',body)
-                today=time.strftime('%Y-%m-%d')
+                # UTC, as day() is (Maintenance task 40): with local time the expired ban counted as current from 6 pm CST.
+                today=time.strftime('%Y-%m-%d',time.gmtime())
                 links=['user.php?op=removeban&subop=xml&ip='+urllib.parse.quote(r['ipfilter'],safe='')+'&id='+urllib.parse.quote(r['uniqueid'],safe='')
                        for r in stored if r['banexpire'] is None or str(r['banexpire'])[:10]>=today];self.assertEqual(3,len(links))
                 # Each ban's xml address passes the navigation check from the list, repeatedly, and returns XML.
@@ -9375,7 +9612,7 @@ function MODULE_dohook($hook,$args) {
         # removed endpoints. paylog.php is removed with its test (test_paylog_process_dates_post_only_http).
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
         original=q('SELECT superuser FROM accounts WHERE acctid=?',[player])[0]['superuser'];saved=q('SELECT setting,value FROM settings ORDER BY setting')
-        default='https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection';removed=['rawsql.php','logdnet.php','payment.php','source.php','paylog.php']
+        default='https://github.com/Dragonsys/lotgd-resurrection-enhanced';removed=['rawsql.php','logdnet.php','payment.php','source.php','paylog.php']
         anonymous=self._security_client(login=None)
         def links(body): return [html.unescape(m) for m in re.findall(r"<a href='([^']*)' target='_blank' rel='noopener noreferrer'>Resurrection Enhanced [^<]+</a>",body)]
         def stored(value):
@@ -10905,6 +11142,14 @@ function MODULE_run() {
                 reset(); request=self._security_client(); stored('allowednavs','')
                 status,body=request('village.php'); self.assertEqual(302,status,body[:2000])
                 status,body=request('badnav.php'); self.assertEqual(200,status,body[:2000]); self.assertIn('Your Navs Are Corrupted',body)
+            with self.subTest('a player with no kept page gets the corrupted-navs page, not a fatal error (task 54)'):
+                reset(); request=self._security_client(); q('DELETE FROM accounts_output WHERE acctid=?',[player])
+                status,body=request('badnav.php'); self.assertEqual(200,status,body[:2000]); self.assertIn('Your Navs Are Corrupted',body)
+                way=[html.unescape(link) for link in re.findall(r'<a href="([^"#]+)"[^>]*class="rz-navitem nav"',body)]
+                self.assertEqual(['village.php'],[re.sub(r'[?&]c=[0-9a-z-]+$','',link) for link in way],body[-3000:])
+                # Its way back works, as a player follows it, and the page shown is kept again.
+                status,body=request(way[0]); self.assertEqual(200,status,body[:2000])
+                self.assertEqual(1,len(q('SELECT acctid FROM accounts_output WHERE acctid=?',[player])))
             with self.subTest('1.1.2 saved a wrapped non-array value back as entry 0; it is dropped'):
                 reset(); request=self._security_client(); stored('allowednavs','a:2:{i:0;s:0:"";s:11:"village.php";b:1;}')
                 status,body=request('village.php'); self.assertEqual(200,status,body[:2000])
@@ -12488,7 +12733,7 @@ function MODULE_run() {
                 if 'You failed to flee your opponent!' in page: body=page; break
                 if f['account']('badguy')['badguy']=='':
                     # The flee succeeded: the page's forest link, then a new search.
-                    self.assertIn('You have successfully fled your opponent!',page); _,forest,_=f['follow'](page,'forest.php')
+                    self.assertIn('You have successfully fled your opponent!',page); _,forest,_=f['follow'](page,'forest.php?c=')
                 else: fight=page
             self.assertIsNotNone(body,'no flee failed in 40 presses')
             text=html.unescape(re.sub(r'<[^>]+>','',body))
@@ -12749,6 +12994,47 @@ function MODULE_run() {
             page=self._one_way_out(f,status,body,400,'Bios','Invalid bio request.','bios.php','Bios')
             self.assertEqual(['Bios','Bios'],[html.unescape(re.search(r'<title>([^<]*)',shown).group(1)) for shown in (body,page)])
 
+    def test_graveyard_favor_meter_http(self):
+        """Maintenance task 65 (#26): while dead, the graveyard, the Mausoleum and Ramius's answer show the favor with
+        each favor action's cost and whether the favor covers it."""
+        def meter(body):
+            found=re.search(r"<div class='rz-favor'>(.*?)</ul></div>",body,re.S); self.assertIsNotNone(found,body[-3000:]); return found.group(1)
+        def item(name,cost,status,kind):
+            return (f"<li class='rz-favor-{kind}'><span class='rz-favor-action'>{name}</span> <span class='rz-favor-cost'>{cost}</span> "
+                    f"<span class='rz-favor-status'>{status}</span></li>")
+        with self._yard_fixture('FavorMeter') as f:
+            try:
+                # Level 10: a soul of 100 (10 * 5 + 50) is full; at 50 restoring costs round(10 * 50 / 100) = 5 favor.
+                self.query("UPDATE accounts SET alive=0,hitpoints=0,deathpower=30,gravefights=10,soulpoints=50 WHERE acctid=?",[f['player']])
+                before=f['account']('alive','deathpower','gravefights','soulpoints')
+                _,shades,_=f['sign_in']()
+                _,yard,_=f['follow'](shades,'graveyard.php')
+                _,mausoleum,_=f['follow'](yard,'graveyard.php?op=enter')
+                _,question,_=f['follow'](mausoleum,'graveyard.php?op=question')
+                for page in (yard,mausoleum,question):
+                    shown=meter(page)
+                    self.assertIn("<p class='rz-favor-total'>Favor with Ramius: <strong>30</strong></p>",shown)
+                    self.assertIn("<progress class='rz-favor-bar' max='100' value='30' aria-hidden='true'></progress>",shown)
+                    self.assertIn(item('Restore your soul','5 favor','Enough favor','ready'),shown)
+                    self.assertIn(item('Haunt a foe','25 favor','Enough favor','ready'),shown)
+                    self.assertIn(item('Resurrection','100 favor','70 more needed','short'),shown)
+                self.assertEqual(before,f['account']('alive','deathpower','gravefights','soulpoints'))
+                # Little favor and a full soul; more than 100 favor fills the bar.
+                def mausoleum_from(body):
+                    # Ramius's answer has no Mausoleum link: back by the Shades and the graveyard, as a player goes.
+                    _,shades,_=f['follow'](body,'shades.php'); _,yard,_=f['follow'](shades,'graveyard.php')
+                    return f['follow'](yard,'graveyard.php?op=enter')[1]
+                self.query('UPDATE accounts SET deathpower=3,soulpoints=100 WHERE acctid=?',[f['player']])
+                page=mausoleum_from(question);shown=meter(page)
+                self.assertIn(item('Restore your soul','','Not needed','unneeded'),shown)
+                self.assertIn(item('Haunt a foe','25 favor','22 more needed','short'),shown)
+                self.query('UPDATE accounts SET deathpower=150,soulpoints=0 WHERE acctid=?',[f['player']])
+                shown=meter(mausoleum_from(page))
+                self.assertIn("value='100'",shown);self.assertIn(item('Restore your soul','10 favor','Enough favor','ready'),shown)
+                self.assertIn(item('Resurrection','100 favor','Enough favor','ready'),shown)
+            finally:
+                self.query('UPDATE accounts SET alive=1,hitpoints=100,deathpower=0,soulpoints=0 WHERE acctid=?',[f['player']])
+
     def test_the_graveyard_haunting_and_ramius_refuse_with_the_way_back_for_the_dead_http(self):
         """Phase 6 task 27, no dead ends: the graveyard's torment, the Mausoleum's haunting and Ramius's resurrection
         answered a refusal as a bare status and text with no link. Each now answers in the game's frame with the way
@@ -12907,21 +13193,23 @@ function MODULE_run() {
     def test_a_forest_event_refusal_answers_in_the_game_frame_with_the_way_back_http(self):
         """Phase 6 task 27, no dead ends: a forest event's refusal (here the database refusing the gold the event gives,
         a fixture) answered a bare status and text with no link. It now answers in the game's frame with the way back to
-        the forest, which shows the event still pending; the event then completes."""
+        the forest, which shows the event still pending; the event then completes. Since maintenance task 45 the search
+        runs the event it draws, so the refusal answers the search: the search is kept (the event pending), the gold not.
+        A search that draws the event again completes it at once, with no "Continue this encounter?"."""
         with self._forest_fixture('EventRefusals') as f:
             self.query("UPDATE settings SET value='100' WHERE setting='forestchance'")
             _,village,_=f['sign_in']()
             _,forest,_=f['follow'](village,'forest.php'); _,search,_=f['follow'](forest,'forest.php?op=search')
-            status,event=f['post']('forest.php?op=search',f['form'](search,'forest.php?op=search')|{'type':''})
-            self.assertEqual(200,status,event[:1500]); self.assertEqual('module:findgold',f['account']('specialinc')['specialinc'])
-            _,event,_=f['follow'](event,'forest.php')
             with self._refused_write('EventRefusals','gold',5000):
-                status,body=f['post']('forest.php?op=',f['form'](event,'forest.php?op='))
+                status,body=f['post']('forest.php?op=search',f['form'](search,'forest.php?op=search')|{'type':''})
                 body=self._one_way_out(f,status,body,500,'The Forest','Event could not be completed. Nothing was changed.','forest.php','')
             self.assertEqual(('module:findgold','5000'),(f['account']('specialinc')['specialinc'],str(f['account']('gold')['gold'])))
             status,body=f['post']('forest.php?op=',f['form'](body,'forest.php?op='))
             self.assertEqual(200,status,body[:1500]); self.assertEqual('',f['account']('specialinc')['specialinc'])
-            self.assertGreater(int(f['account']('gold')['gold']),5000)
+            gold=int(f['account']('gold')['gold']); self.assertGreater(gold,5000)
+            status,body=f['post']('forest.php?op=search',f['form'](body,'forest.php?op=search')|{'type':''})
+            self.assertEqual(200,status,body[:1500]); self.assertNotIn('Continue this encounter?',body)
+            self.assertEqual('',f['account']('specialinc')['specialinc']); self.assertGreater(int(f['account']('gold')['gold']),gold)
 
     def test_the_forest_with_no_op_shows_the_stored_fight_or_the_forest_http(self):
         """Phase 6 task 27, DO 4: forest.php with no op while a forest fight is stored showed the forest menu, as 1.1.2's
@@ -12954,8 +13242,8 @@ function MODULE_run() {
                 full=[part for part in re.findall(r'<form method="POST" action="forest\.php\?op=fight">(.*?)</form>',page,re.S) if 'value="full"' in part]
                 status,page=f['post']('forest.php?op=fight',self._security_fields(full[0])|{'rounds':'full'}); self.assertEqual(200,status,page[:2000])
             self.assertEqual('',f['account']('badguy')['badguy'])
-            # With no fight stored, forest.php is the forest.
-            path,page,_=f['follow'](page,'forest.php')
+            # With no fight stored, forest.php is the forest (its link, not the victory page's searches, task 45).
+            path,page,_=f['follow'](page,'forest.php?c=')
             self.assertRegex(path,r'\Aforest\.php(\?c=[0-9a-z-]+)?\Z'); self.assertIn('<title>The Forest',page)
             self.assertNotIn('action="forest.php?op=fight"',page)
             self.assertTrue(any(link.startswith('forest.php?op=search') for link in f['links'](page)),page[-3000:])
@@ -13145,8 +13433,8 @@ function MODULE_run() {
                     _,village,_=f['sign_in']()
                     _,forest,_=f['follow'](village,'forest.php'); _,search,_=f['follow'](forest,'forest.php?op=search')
                     status,event=f['post']('forest.php?op=search',f['form'](search,'forest.php?op=search')|{'type':''})
-                    self.assertEqual('module:darkhorse',f['account']('specialinc')['specialinc'])
-                    _,event,_=f['follow'](event,'forest.php'); self.assertIn('cluster of trees',event)
+                    # The search shows the event it draws (maintenance task 45; until then a link to forest.php did).
+                    self.assertEqual('module:darkhorse',f['account']('specialinc')['specialinc']); self.assertIn('cluster of trees',event)
                     return f['follow'](event,'forest.php?op=tavern')[1]
                 def press(url,body,**extra):
                     status,page=f['post'](url,self._security_fields(body,url)|extra); self.assertEqual(200,status,page[:1500]); return page

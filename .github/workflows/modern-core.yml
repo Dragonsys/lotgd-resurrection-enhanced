@@ -1,7 +1,8 @@
 name: Modern core
 on:
   push:
-    branches: [main]
+    # dev too since maintenance task 46: the merge commit each pull request leaves on dev is checked as well.
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -10,9 +11,9 @@ concurrency:
   group: modern-core-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # Each supported leg runs its checks and HTTP shards in parallel; its "result" job is the leg verdict. Three legs, seven
-  # jobs each: 21 jobs. MariaDB 10.11 since maintenance task 10 (Jim's decision of 2026-12-01: production runs it, and
-  # Debian 12 and Ubuntu 24.04 ship it).
+  # Each supported leg runs its checks and HTTP shards in parallel; its "result" job is the leg verdict. Four legs, seven
+  # jobs each: 28 jobs. MariaDB 10.11 since maintenance task 10 (Jim's decision of 2026-12-01: production runs it, and
+  # Debian 12 and Ubuntu 24.04 ship it); PHP 8.6 with MariaDB 11.4 since maintenance task 56 (issue #57).
   engineering:
     strategy:
       fail-fast: false
@@ -24,6 +25,8 @@ jobs:
             database: 'mysql:8.4'
           - php: '8.4'
             database: 'mariadb:10.11'
+          - php: '8.6'
+            database: 'mariadb:11.4'
     uses: ./.github/workflows/modern-core-leg.yml
     with:
       php: ${{ matrix.php }}

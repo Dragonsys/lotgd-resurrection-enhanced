@@ -19,8 +19,8 @@ use Resurrection\Version;
  */
 final class UpdateCheckTest extends TestCase
 {
-    private const string PAGE = 'https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases/tag/';
-    private const string LOCAL = 'https://localhost:4443/repos/jimlunsford/legend-of-the-green-dragon-resurrection/releases/latest';
+    private const string PAGE = 'https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/';
+    private const string LOCAL = 'https://localhost:4443/repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest';
 
     /** @var array<string, mixed>|null the settings global, put back after each test */
     private mixed $savedSettings = null;
@@ -75,12 +75,12 @@ final class UpdateCheckTest extends TestCase
     public function testTheEndpointIsGithubUnlessTheConfigurationFileNamesAnotherHttpsOne(): void
     {
         $default = ReleaseSource::fromValues([]);
-        self::assertSame(['api.github.com', 443, 'jimlunsford', 'legend-of-the-green-dragon-resurrection', ''], [$default->host, $default->port, $default->owner, $default->repository, $default->caFile]);
-        self::assertSame('https://api.github.com/repos/jimlunsford/legend-of-the-green-dragon-resurrection/releases/latest', $default->url());
+        self::assertSame(['api.github.com', 443, 'Dragonsys', 'lotgd-resurrection-enhanced', ''], [$default->host, $default->port, $default->owner, $default->repository, $default->caFile]);
+        self::assertSame('https://api.github.com/repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest', $default->url());
         self::assertSame(ReleaseSource::DEFAULT_URL, $default->url());
         self::assertSame('api.github.com', $default->hostHeader());
         self::assertSame(self::PAGE . 'v1.2.3', $default->releasePage('v1.2.3'));
-        self::assertSame('https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', $default->repositoryUrl());
+        self::assertSame('https://github.com/Dragonsys/lotgd-resurrection-enhanced', $default->repositoryUrl());
         self::assertEquals($default, ReleaseSource::fromValues(['UPDATE_CHECK_URL' => '', 'UPDATE_CHECK_CAFILE' => '']));
         ReleaseSource::configure([]);
         self::assertFalse(ReleaseSource::configured());
@@ -98,8 +98,8 @@ final class UpdateCheckTest extends TestCase
             self::assertSame('[::1]:8443', ReleaseSource::fromValues(['UPDATE_CHECK_URL' => 'https://[::1]:8443/repos/a/b/releases/latest'])->hostHeader());
             // Every other shape is refused before anything connects, with a fixed reason and never the value.
             $refused = [
-                'http://api.github.com/repos/jimlunsford/legend-of-the-green-dragon-resurrection/releases/latest',
-                'HTTPS://api.github.com/repos/jimlunsford/legend-of-the-green-dragon-resurrection/releases/latest',
+                'http://api.github.com/repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest',
+                'HTTPS://api.github.com/repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest',
                 'https://user:secret@api.github.com/repos/a/b/releases/latest',
                 'https://api.github.com/repos/a/b/releases/latest?x=1',
                 'https://api.github.com/repos/a/b/releases/latest#x',
@@ -151,7 +151,7 @@ final class UpdateCheckTest extends TestCase
         self::assertSame(['version' => '9.9.9', 'url' => self::PAGE . 'v9.9.9'], ReleaseClient::release($source, ReleaseClient::body($answer($good))));
         self::assertSame(['version' => '0.0.0', 'url' => self::PAGE . 'v0.0.0'], ReleaseClient::release($source, $release(['tag_name' => 'v0.0.0', 'html_url' => self::PAGE . 'v0.0.0'])));
         // GitHub's names are not case-sensitive, so the page may name them in another case; the stored page is canonical.
-        self::assertSame(self::PAGE . 'v9.9.9', ReleaseClient::release($source, $release(['html_url' => 'https://github.com/JimLunsford/Legend-Of-The-Green-Dragon-Resurrection/releases/tag/v9.9.9']))['url']);
+        self::assertSame(self::PAGE . 'v9.9.9', ReleaseClient::release($source, $release(['html_url' => 'https://github.com/DRAGONSYS/LotGD-Resurrection-Enhanced/releases/tag/v9.9.9']))['url']);
         // Chunked, with an extension, and to the end of the connection with neither header.
         $chunked = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n" . dechex(10) . ";x=y\r\n" . substr($good, 0, 10) . "\r\n" . dechex(strlen($good) - 10) . "\r\n" . substr($good, 10) . "\r\n0\r\n\r\n";
         self::assertSame($good, ReleaseClient::body($chunked));
@@ -209,8 +209,8 @@ final class UpdateCheckTest extends TestCase
             ['version', 'the release\'s tag is not vMAJOR.MINOR.PATCH', $release(['tag_name' => 'v09.9.9', 'html_url' => self::PAGE . 'v09.9.9'])],
             ['version', 'the release\'s tag is not vMAJOR.MINOR.PATCH', $release(['tag_name' => "v9.9.9\n", 'html_url' => self::PAGE . "v9.9.9\n"])],
             ['version', 'the release\'s tag is not vMAJOR.MINOR.PATCH', $release(['tag_name' => 'historical-source-1.1.2', 'html_url' => self::PAGE . 'historical-source-1.1.2'])],
-            ['version', 'the release page is not on this project\'s GitHub releases', $release(['html_url' => 'https://evil.example/jimlunsford/legend-of-the-green-dragon-resurrection/releases/tag/v9.9.9'])],
-            ['version', 'the release page is not on this project\'s GitHub releases', $release(['html_url' => 'http://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/releases/tag/v9.9.9'])],
+            ['version', 'the release page is not on this project\'s GitHub releases', $release(['html_url' => 'https://evil.example/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v9.9.9'])],
+            ['version', 'the release page is not on this project\'s GitHub releases', $release(['html_url' => 'http://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v9.9.9'])],
             ['version', 'the release page is not on this project\'s GitHub releases', $release(['html_url' => 'https://github.com/someone-else/legend-of-the-green-dragon-resurrection/releases/tag/v9.9.9'])],
             ['version', 'the release page is not on this project\'s GitHub releases', $release(['html_url' => self::PAGE . 'v9.9.8'])],
             ['version', 'the release page is not on this project\'s GitHub releases', $release(['html_url' => self::PAGE . 'v9.9.9?x=1'])],
@@ -324,8 +324,8 @@ final class UpdateCheckTest extends TestCase
         $GLOBALS['settings'] = ['update_check' => '1', 'update_check_last' => json_encode(['time' => '2026-12-01 12:00:00', 'result' => 'ok',
             'stage' => null, 'reason' => null, 'latest' => '9.9.9', 'url' => self::PAGE . 'v9.9.9'], JSON_THROW_ON_ERROR)];
         $html = resurrection_update_notice_html();
-        self::assertSame('<div class="rz-update-notice" role="status"><p><strong>Resurrection 9.9.9 is available.</strong> This server runs ' . Version::CURRENT
-            . '.</p><p><a href="' . self::PAGE . 'v9.9.9">Release notes for 9.9.9</a> · <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/v9.9.9/docs/HOST-GUIDE.md#9-upgrade">'
+        self::assertSame('<div class="rz-update-notice" role="status"><p><strong>Resurrection Enhanced 9.9.9 is available.</strong> This server runs ' . Version::CURRENT
+            . '.</p><p><a href="' . self::PAGE . 'v9.9.9">Release notes for 9.9.9</a> · <a href="https://github.com/Dragonsys/lotgd-resurrection-enhanced/blob/v9.9.9/docs/HOST-GUIDE.md#9-upgrade">'
             . 'How to upgrade (the host guide, section 9, at 9.9.9)</a></p></div>', $html);
         // The host guide at that release's tag, through lib/source_link.php; a fork's own repository for a fork.
         self::assertSame('https://github.com/some-host/fork/blob/v2.0.0/docs/HOST-GUIDE.md#9-upgrade',
@@ -370,7 +370,7 @@ final class UpdateCheckTest extends TestCase
         self::assertIsResource($server);
         $port = (int)substr((string)strrchr((string)stream_socket_get_name($server, false), ':'), 1);
         try {
-            $source = ReleaseSource::fromValues(['UPDATE_CHECK_URL' => 'https://127.0.0.1:' . $port . '/repos/jimlunsford/legend-of-the-green-dragon-resurrection/releases/latest']);
+            $source = ReleaseSource::fromValues(['UPDATE_CHECK_URL' => 'https://127.0.0.1:' . $port . '/repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest']);
             $start = microtime(true);
             try {
                 ReleaseClient::latest($source, $start + 2.0);
@@ -413,18 +413,24 @@ final class UpdateCheckTest extends TestCase
                 $name = strtolower(ltrim($token[1], '\\'));
                 $previous = $tokens[$i - 1] ?? null;
                 if (is_array($previous) && $previous[0] === T_FUNCTION) continue;
-                if ($name === 'latest' && is_array($previous) && $previous[0] === T_DOUBLE_COLON && is_array($tokens[$i - 2] ?? null) && $tokens[$i - 2][1] === 'ReleaseClient') $name = 'ReleaseClient::latest';
-                if (in_array($name, ['ReleaseClient::latest', 'resurrection_update_check_run', 'resurrection_update_check_maintenance'], true)) {
+                if (in_array($name, ['latest', 'fetch'], true) && is_array($previous) && $previous[0] === T_DOUBLE_COLON && is_array($tokens[$i - 2] ?? null) && $tokens[$i - 2][1] === 'ReleaseClient') $name = 'ReleaseClient::' . $name;
+                if (in_array($name, ['ReleaseClient::latest', 'ReleaseClient::fetch', 'resurrection_update_check_run', 'resurrection_update_check_maintenance',
+                    'resurrection_compatible_list_update_run', 'resurrection_compatible_list_update_maintenance'], true)) {
                     $calls[] = $path . ': ' . $name;
                 }
             }
         }
         sort($calls);
-        self::assertSame(['lib/maintenance.php: resurrection_update_check_maintenance', 'lib/update_check.php: ReleaseClient::latest',
+        // Maintenance task 57: the compatible list's download is the client's other use, from daily maintenance too:
+        // two GETs (the list and its signature) in its run, which only its maintenance part calls.
+        self::assertSame(['lib/compatible_list_update.php: ReleaseClient::fetch', 'lib/compatible_list_update.php: ReleaseClient::fetch',
+            'lib/compatible_list_update.php: resurrection_compatible_list_update_run', 'lib/maintenance.php: resurrection_compatible_list_update_maintenance',
+            'lib/maintenance.php: resurrection_update_check_maintenance', 'lib/update_check.php: ReleaseClient::latest',
             'lib/update_check.php: resurrection_update_check_run'], $calls);
         $maintenance = (string)file_get_contents('lib/maintenance.php');
         self::assertStringContainsString('function resurrection_maintenance_run(', $maintenance);
         self::assertStringContainsString("require_once __DIR__ . '/update_check.php';\n        try { resurrection_update_check_maintenance(); }", $maintenance);
+        self::assertStringContainsString("require_once __DIR__ . '/compatible_list_update.php';\n        try { resurrection_compatible_list_update_maintenance(); }", $maintenance);
         // Maintenance task 11: Game Settings' body, with the update status beside the setup checklist, is
         // lib/game_settings.php, which configuration.php calls; neither includes the maintenance service.
         // Maintenance task 14: Staff home's body, the dashboard with the notice at its top, is lib/staff_home.php, which
