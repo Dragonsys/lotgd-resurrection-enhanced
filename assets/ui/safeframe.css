@@ -4,3 +4,5 @@
   task 3 the rule was a <style> element in the frame, which the Content Security Policy refuses.
 */
 img { max-width: 100%; height: auto; }
+/* The scene's blurred fill (maintenance task 68) is a second copy of the picture: without the stylesheet it stays hidden. */
+.rz-scene-fill { display: none; }

@@ -142,11 +142,14 @@ final class SceneRenderTest extends TestCase
     /** The scene banner: first in the content card, the scene's file with the place's name as its alt text, once. */
     private function assertScene(string $page, string $scene, string $alt): void
     {
-        $banner = '<div class="rz-scene"><img class="rz-scene-img" src="assets/custom/scenes/' . $scene . '.webp" alt="'
+        $src = 'assets/custom/scenes/' . $scene . '.webp';
+        $banner = '<div class="rz-scene"><img class="rz-scene-fill" src="' . $src . '" alt="" aria-hidden="true" width="1200" height="400">'
+            . '<img class="rz-scene-img" src="' . $src . '" alt="'
             . htmlspecialchars($alt, ENT_QUOTES) . '" width="1200" height="400"></div>' . "\n";
         self::assertStringContainsString(self::CARD . $banner, $page, $scene);
         self::assertSame(1, substr_count($page, 'class="rz-scene"'), $scene);
         self::assertSame(1, substr_count($page, '<img class="rz-scene-img"'), $scene);
+        self::assertSame(1, substr_count($page, '<img class="rz-scene-fill"'), $scene);
     }
 
     /**

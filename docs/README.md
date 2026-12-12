@@ -173,6 +173,8 @@ Kept as written. Dates are when the work was done.
   2026-12-11).
 - [MAINT67-20261211.md](MAINT67-20261211.md): maintenance task 67, a Privacy Policy page of the game's own (issue #18,
   2026-12-11).
+- [MAINT68-20261212.md](MAINT68-20261212.md): maintenance task 68, game pages show the whole scene, with blurred sides
+  (issue #80, 2026-12-12).
 
 ### Kept from the original project
 

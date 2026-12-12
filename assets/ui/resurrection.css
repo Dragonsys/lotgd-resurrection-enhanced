@@ -265,15 +265,24 @@ pre { max-width: 100%; overflow-x: auto; }
   it loads), so the whole picture shows wherever that fits (a card up to 960px wide for the 3:1 scenes). On a wider card
   the banner stays the card's width and 320px tall, and the picture is trimmed evenly top and bottom, centered. Until
   then it was 240px tall (150px on a phone) and the picture was cropped to that strip at every width.
+  Since maintenance task 68 (issue #80) a game page's banner never trims the picture: beyond 320px the picture shows
+  whole, centered (object-fit: contain), and the sides are filled by a second copy of it (.rz-scene-fill, the same
+  file, so one download), blurred, darkened and scaled to cover the banner behind it. The home page keeps the trim
+  (its full-width village banner, below), so its fill is hidden.
 */
 .rz-scene {
+  position: relative;
   margin: calc(-1 * var(--space-card-y)) calc(-1 * var(--space-card-x)) var(--space-card-y);
   border-radius: calc(var(--radius-panel) - 1px) calc(var(--radius-panel) - 1px) 0 0;
   border-bottom: 1px solid var(--border);
   overflow: hidden;
   background: var(--raised);
 }
-.rz-scene-img { display: block; width: 100%; max-width: none; height: auto; max-height: var(--scene-max-height); object-fit: cover; object-position: center; }
+.rz-scene-fill {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none;
+  object-fit: cover; object-position: center; filter: blur(20px) brightness(0.55); transform: scale(1.15);
+}
+.rz-scene-img { position: relative; display: block; width: 100%; max-width: none; height: auto; max-height: var(--scene-max-height); object-fit: contain; object-position: center; }
 
 .rz-content h1, .rz-content h2, .rz-content h3, .rz-content h4 {
   font-family: var(--font-display);
@@ -1526,6 +1535,8 @@ a.hotmotd { color: var(--accent); }
 }
 .rz-home .rz-content { padding: 0; background: none; border: 0; }
 .rz-home .rz-scene { margin: 0 0 32px; border: 1px solid var(--border); border-radius: var(--radius-panel); }
+.rz-home .rz-scene-fill { display: none; }
+.rz-home .rz-scene-img { object-fit: cover; }
 
 .rz-home-hero {
   display: grid;

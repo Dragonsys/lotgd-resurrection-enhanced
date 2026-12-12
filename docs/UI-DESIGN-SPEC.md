@@ -1060,11 +1060,16 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
   rounded top corners, a 1px `--border` line under it. The picture is as wide as the card and as tall as its own shape
   needs (`width: 100%`, `height: auto`), up to `--scene-max-height` (320px), so the whole picture shows wherever that
   fits: for the 3:1 scenes, a card up to 960px wide, which covers phones and most game pages. On a wider card the
-  banner stays the card's width and 320px tall, and the picture is trimmed evenly top and bottom (`object-fit: cover`,
-  centered); never letterboxed (maintenance task 62, issue #67; until then the banner was `--scene-height`, 240px,
-  tall, and `--scene-height-phone`, 150px, on a phone, and the picture was cropped to fill it at every width). The `width` and `height`
-  attributes are the file's own size (1200x400 for the generated scenes, 1200x320 for the SVG ones), so the banner's
-  space is kept while the picture loads.
+  banner stays the card's width and 320px tall. On a game page the picture then shows whole, centered
+  (`object-fit: contain`), and the sides show a second copy of it, `.rz-scene-fill` (the same file, `alt=""`,
+  `aria-hidden="true"`), covering the banner behind it, blurred and darkened (`filter: blur(20px) brightness(0.55)`,
+  scaled by 1.15 so the blur's edge is clipped): never trimmed and never bare bars (maintenance task 68, issue #80).
+  The home page's full-width banner trims its picture evenly top and bottom instead (`object-fit: cover`, centered)
+  and hides the fill (maintenance task 62, issue #67, which gave every banner that trim; until then the banner was
+  `--scene-height`, 240px, tall, and `--scene-height-phone`, 150px, on a phone, and the picture was cropped to fill it
+  at every width). The safe frame's own stylesheet hides the fill, so a page without the stylesheet shows the picture
+  once. The `width` and `height` attributes are the file's own size (1200x400 for the generated scenes, 1200x320 for
+  the SVG ones), so the banner's space is kept while the picture loads.
 - **Which scene.** `src/Ui/Art.php`, by page script: `home.php` and `village.php` the village, `forest.php` the forest
   (its fights included), each place's own page its place and a bundled module's page the place it happens in (task 12,
   "Location scenes" below), every other player page the fallback. No scene on popups, on superuser and editor pages (a
