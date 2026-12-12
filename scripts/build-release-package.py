@@ -141,7 +141,7 @@ def install_text(root, current):
     elif current.endswith('-dev'):
         build = 'A development build: not a release and not a test build.'
     else:
-        build = 'A release of Legend of the Green Dragon - Resurrection.'
+        build = 'A release of Resurrection Enhanced.'
     notes = f'RELEASE-NOTES-{current}.md'
     listed = f'  {notes}\n      what changed, and the known issues\n' if (root / 'docs' / notes).is_file() else ''
     for marker, value in [('@VERSION@', current), ('@BUILD@', build), ('@ZIP@', f'{NAME}-{current}.zip'),

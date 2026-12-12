@@ -1151,6 +1151,16 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 69: the release cut workflow makes Resurrection Enhanced's releases (this modified version)
+
+- **Old behavior:** the release cut workflow was Resurrection's: releases titled "Legend of the Green Dragon -
+  Resurrection <version>", tagged by `github-actions[bot]`, with a tag message from a checklist this repository no
+  longer has; the package's `INSTALL.txt` called a release "A release of Legend of the Green Dragon - Resurrection."
+- **New behavior:** it makes releases as `1.5.0` was made: "Resurrection Enhanced <version>" on `v<version>`, tagged by
+  Dragonsys, the message from `docs/RELEASE-CHECKLIST.md`, the package and its `.sha256` from
+  `scripts/build-release-package.py`, on GitHub only; `INSTALL.txt` says "A release of Resurrection Enhanced."
+- **Why:** issue #16 (2026-12-12), before `1.6.0` is cut. `dev` stays `1.6.0-dev` (`docs/MAINT69-20261212.md`).
+
 ### Maintenance task 51: custom art, batch 3, every creature and the Green Dragon (this modified version)
 
 - **Old behavior:** every seeded creature's portrait and the Green Dragon's were SVGs.

@@ -195,7 +195,8 @@ not run them. Each change here is checked by running the same suite locally befo
 - `.github/workflows/baseline-integrity.yml` checks the historical tag and the 417 files of the 1.1.2 source
   (`scripts/verify-historical-baseline.py`), the project's metadata (`scripts/validate-project.py`), and runs the Python
   tests on the runner's PHP with no database.
-- `.github/workflows/release-cut.yml` made Resurrection's annotated tags, built the package twice
-  (`scripts/build-release-package.py`) and published the GitHub release. It never moves or recreates a tag.
+- `.github/workflows/release-cut.yml`, run by hand on `main`, makes a release's annotated tag (v and the version), builds the
+  package twice (`scripts/build-release-package.py`) and publishes the GitHub release "Resurrection Enhanced X.Y.Z"
+  (maintenance task 69, `docs/RELEASE-CHECKLIST.md`). It never moves or recreates a tag.
 - Other scripts: `scripts/local-play.py` (the game on your own computer with Docker, `local/compose.yaml`),
   `scripts/lint-php.py`, `scripts/asset-versions.py` and `scripts/art/`.

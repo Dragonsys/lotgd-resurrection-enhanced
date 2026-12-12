@@ -33,8 +33,9 @@ made by hand after `dev` is merged into `main`: the tag, then the GitHub release
 is cut, its change on `dev` takes the latest compatible module list from Dragonsys/lotgd-modules with
 `scripts/update-compatible-modules.py <commit>` (maintenance task 53), so the release ships the modules tested by then;
 between releases the list on `dev` does not follow lotgd-modules. Releases are made on
-GitHub only. The checks in `.github/workflows` run on GitHub (maintenance task 46); the release cut workflow is
-Resurrection's until it is adapted to this version's release names.
+GitHub only. The checks in `.github/workflows` run on GitHub (maintenance task 46). Since maintenance task 69
+(issue #16) the release cut workflow makes this version's releases the same way, titled "Resurrection Enhanced
+X.Y.Z"; the steps are in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).
 
 Resurrection numbered its own releases `1.0.0` (2026-11-21) to `1.1.0` (2026-12-05), after five test builds of `1.0.0`
 and three of `1.1.0`; `main` was `1.1.1-dev` after them, where this version starts ([CHANGELOG.md](CHANGELOG.md)).
