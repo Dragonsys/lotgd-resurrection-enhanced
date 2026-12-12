@@ -1151,6 +1151,19 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 67: a Privacy Policy page of the game's own (this modified version)
+
+- **Old behavior:** the game showed no privacy notice; what it stores about a player was only in the host guide.
+- **New behavior:** a Privacy Policy page (`privacy.php`), open to everyone, says what the game stores, why and for how
+  long. It is linked from every page's footer and from the home page. A signed-in player sees it as a game page, and
+  "Return to the game" shows the page they came from again, its links working; a visitor sees it on the login page, in
+  place of the welcome. The administrator edits it on Game, Privacy policy: plain text with headings and lists, four
+  placeholders filled from the settings (how long mail, comments and unused characters are kept, and the contact), and
+  a button that restores the default text. An edited text is kept in the new `game_texts` table (upgrade step
+  `0014-game-texts`).
+- **Why:** issue #18 (2026-12-11). `dev` stays `1.6.0-dev`; a new feature within this MINOR
+  (`docs/MAINT67-20261211.md`).
+
 ### Maintenance task 66: straight to new mail and new posts (this modified version)
 
 - **Old behavior:** new mail waited in the inbox among the old, and the village's new posts were marked but could be

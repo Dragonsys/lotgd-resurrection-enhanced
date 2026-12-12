@@ -66,7 +66,7 @@ final class SafeFrame
 </div>
 <footer class="rz-footer">
  <div class="rz-footer-inner">
-  <div class="rz-footer-credits">{copyright}{credits}</div>
+  <div class="rz-footer-credits">{copyright}{credits}{privacy}</div>
   <div class="rz-footer-meta">Version: {source}{version}, based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>{paypal}<br><span class="rz-newday">{newday}</span><br><span class="rz-pagegen">{pagegen}</span></div>
  </div>
 </footer>
@@ -100,7 +100,7 @@ final class SafeFrame
 </div>
 <footer class="rz-footer">
  <div class="rz-footer-inner">
-  <div class="rz-footer-credits">{copyright}</div>
+  <div class="rz-footer-credits">{copyright}{privacy}</div>
   <p class="rz-attribution">Resurrection Enhanced, based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>
  </div>
 </footer>

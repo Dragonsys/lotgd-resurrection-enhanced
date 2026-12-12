@@ -18,7 +18,7 @@ const ADMIN = ['CrawlAdmin', 'Synthetic crawl admin password'];
 const STAFF = /^(superuser|user|viewpetition|moderate|bios|donators|untranslated|titleedit|creatures|taunt|masters|mounts|companions|weaponeditor|armoreditor|badword|modules|configuration|referers|stats|gamelog|looteditor)\.php|^runmodule\.php\?(?=.*(?:admin=true|manage=true))/;
 // Every link that changes something, and pages that are not a staff page's own view.
 // (mounts.php?op=xml is the mount list's owner lookup, an XML answer for its script, not a page.)
-const SKIP = /op=(del|delete|save|saveban|delban|special|savemodule|lasthit|activate|deactivate|install|uninstall|mass|reinstall|webcron_|accountmail_|confirm|keepalive|newsdelete|repair|close|mark|status|addbounty|cleanup|closebounty|grant|rebuild|setstat|block|unblock|xml)|logout|setnewday|fixnavs|\bsubop=|commentid|removecomment|massmod|translatortool/i;
+const SKIP = /op=(del|delete|save|saveban|delban|special|savemodule|lasthit|activate|deactivate|install|uninstall|mass|reinstall|webcron_|accountmail_|privacy_|confirm|keepalive|newsdelete|repair|close|mark|status|addbounty|cleanup|closebounty|grant|rebuild|setstat|block|unblock|xml)|logout|setnewday|fixnavs|\bsubop=|commentid|removecomment|massmod|translatortool/i;
 const pageKey = (href) => {
   const [script, query = ''] = href.split('?');
   const params = new URLSearchParams(query); params.delete('c');

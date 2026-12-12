@@ -42,6 +42,7 @@ addnav("Daily News", "news.php");
 addnav("Other Info");
 addnav("About LoGD","about.php");
 addnav("Game Setup Info", "about.php?op=setup");
+addnav("Privacy Policy", "home.php?op=privacy");
 
 
 $onlinesince = date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"));
@@ -65,6 +66,15 @@ if (getsetting("homecurtime", 1)) {
 $msg = getsetting("loginbanner","Welcome to the realm. Sign in to continue your adventure, or create a character to begin one.");
 $text = "<p>".$homeText(translate_inline("Welcome to Legend of the Green Dragon, a browser based role playing game, based on Seth Able's Legend of the Red Dragon."))."</p>";
 if (trim(full_sanitize((string)$msg)) !== "") $text .= "<p>".$homeText($msg)."</p>";
+$headline = $homeText(translate_inline("The realm is waiting."));
+// The Privacy Policy (maintenance task 67), in place of the welcome, the sign-in card beside it.
+if ($op == "privacy") {
+	require_once("lib/privacy_policy.php");
+	$headline = $homeText(translate_inline("Privacy Policy"));
+	$text = "<article class='rz-privacy'>" . resurrection_privacy_html(resurrection_privacy_text()) . "</article>"
+		. "<p class='rz-privacy-back'><a href='home.php'>" . $homeText(translate_inline("Back to the welcome")) . "</a></p>";
+	addnav("", "home.php");
+}
 
 // The sign-in card: a message first (a timed-out session, blocked cookies, a failed sign-in), then the form, or the
 // server-full notice while the realm is full.
@@ -106,7 +116,7 @@ $session['message']="";
 
 rawoutput(templatereplace("homehero", array(
 	"status"=>$status,
-	"headline"=>$homeText(translate_inline("The realm is waiting.")),
+	"headline"=>$headline,
 	"text"=>$text,
 	"signin"=>templatereplace("homesignin", array(
 		"title"=>$homeText(translate_inline("Enter the realm")),

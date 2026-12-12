@@ -171,6 +171,8 @@ Kept as written. Dates are when the work was done.
   2026-12-11).
 - [MAINT66-20261211.md](MAINT66-20261211.md): maintenance task 66, straight to new mail and new posts (issue #30,
   2026-12-11).
+- [MAINT67-20261211.md](MAINT67-20261211.md): maintenance task 67, a Privacy Policy page of the game's own (issue #18,
+  2026-12-11).
 
 ### Kept from the original project
 

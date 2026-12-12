@@ -578,6 +578,7 @@ are not listed.
 | `upgrades/0012-newspaper.php` | `$news` | 4 | server | `db_identifier(db_prefix('news'))`, a fixed table name (Maintenance task 44: the step reads the news table's columns and its `newstime` index, and adds the column and the index when missing; no value is interpolated). |
 | `upgrades/0013-compatible-list.php` | `db_identifier(db_prefix('compatible_list'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the step creates the `compatible_list` table when it is missing; its definition is written out, and no value is interpolated). |
 | `upgrades/0013-compatible-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the step looks for the `modlist_update` row and adds it when missing, the setting name and value bound). |
+| `upgrades/0014-game-texts.php` | `db_identifier(db_prefix('game_texts'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 67: the step creates the `game_texts` table when it is missing; its definition is written out, and no value is interpolated). |
 | `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
 <!-- /sql-sweep-table -->
 
@@ -892,3 +893,11 @@ step `upgrades/0013-compatible-list.php`, and `SqlSweepTest` failed in the local
 download's SELECT of its kept row and its REPLACE of that row in `compatible_list`; the step's CREATE TABLE (the
 definition written out) and its SELECT and INSERT of the `modlist_update` settings row. Every value is bound. No request
 value reaches the SQL text. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-11 (Maintenance task 67)
+
+Maintenance task 67 (the Privacy Policy, issue #18) adds upgrade step `upgrades/0014-game-texts.php`, and
+`SqlSweepTest` failed in the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed":
+`upgrades/0014-game-texts.php` `db_identifier(db_prefix('game_texts'))`). The site is the step's CREATE TABLE of the
+fixed table name, its definition written out. No value is interpolated and no request value reaches the SQL text. The
+policy's own queries in `lib/privacy_policy.php` bind the row's name and text. The test and its matching are unchanged.

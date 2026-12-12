@@ -6,7 +6,7 @@ require_once 'lib/typed_editor.php';
 require_once 'lib/configuration_descriptors.php';
 check_su_access(SU_EDIT_CONFIG);
 try {
-    $op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'save', 'confirm', 'modulesettings', 'webcron', 'webcron_on', 'webcron_off', 'webcron_new', 'accountmail', 'accountmail_test', 'accountmail_on', 'accountmail_off', 'accountmail_staff_on', 'accountmail_staff_off'], '');
+    $op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'save', 'confirm', 'modulesettings', 'webcron', 'webcron_on', 'webcron_off', 'webcron_new', 'accountmail', 'accountmail_test', 'accountmail_on', 'accountmail_off', 'accountmail_staff_on', 'accountmail_staff_off', 'privacy', 'privacy_save', 'privacy_default'], '');
     if (str_starts_with($op, 'webcron')) {
         // Web maintenance (Phase 6 task 5a): every change is a POST with the CSRF token. Turning it on and making a new
         // address both make a new secret, which this page shows once.
@@ -62,6 +62,21 @@ try {
         require_once 'lib/game_settings.php';
         resurrection_settings_pages_navs();
         resurrection_account_mail_admin_render($acctid, $notice);
+        page_footer();
+    }
+    if (str_starts_with($op, 'privacy')) {
+        // The Privacy Policy (maintenance task 67, issue #18; lib/privacy_policy.php): the text in a box, Save and
+        // Restore the default text, each a POST with the CSRF token and a one-use action token bound to the text shown.
+        require_once 'lib/privacy_policy.php';
+        [$notice, $refused, $shown] = $op === 'privacy' ? ['', false, null] : resurrection_privacy_admin_handle($op);
+        if ($refused) http_response_code(400);
+        header('Cache-Control: no-store');
+        page_header('Privacy policy');
+        require_once 'lib/superusernav.php';
+        superusernav();
+        require_once 'lib/game_settings.php';
+        resurrection_settings_pages_navs();
+        resurrection_privacy_admin_render($notice, $refused, $shown);
         page_footer();
     }
     if ($op !== 'modulesettings') {
