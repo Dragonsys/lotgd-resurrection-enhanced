@@ -70,6 +70,7 @@ const RESURRECTION_STAFF_ENTRIES = [
     'modules' => ['Game', 'Modules', 'modules.php', SU_MANAGE_MODULES],
     'webcron' => ['Game', 'Web maintenance', 'configuration.php?op=webcron', SU_EDIT_CONFIG],
     'accountmail' => ['Game', 'Account mail', 'configuration.php?op=accountmail', SU_EDIT_CONFIG],
+    'privacy' => ['Game', 'Privacy policy', 'configuration.php?op=privacy', SU_EDIT_CONFIG],
     'untranslated' => ['Game', 'Untranslated texts', 'untranslated.php', SU_IS_TRANSLATOR],
     'gamelog' => ['Records', 'Game log', 'gamelog.php', SU_EDIT_CONFIG],
     'stats' => ['Records', 'Stats', 'stats.php', SU_EDIT_CONFIG],
@@ -82,7 +83,7 @@ const RESURRECTION_STAFF_ENTRIES = [
  * The entries the Grotto did not have, with the keys each would like, in order: they take their keys after the
  * Grotto's links and the module links. Staff home would like G (the folded Return to the Grotto's key), then H.
  */
-const RESURRECTION_STAFF_NEW_KEYS = ['home' => 'GH', 'bans' => '', 'motd' => '', 'webcron' => '', 'accountmail' => '', 'audit' => ''];
+const RESURRECTION_STAFF_NEW_KEYS = ['home' => 'GH', 'bans' => '', 'motd' => '', 'webcron' => '', 'accountmail' => '', 'privacy' => '', 'audit' => ''];
 
 /** The template parts the shell uses: a template that lacks one gets the safe frame's (src/Ui/SafeFrame.php). */
 const RESURRECTION_STAFF_PARTS = ['staffmark', 'staffnavstart', 'staffnavend', 'staffnavhead', 'staffnavsub', 'staffback', 'pagenav'];
@@ -327,6 +328,7 @@ function resurrection_staff_shell_current(string $script, array $get): string {
     if ($script === 'configuration.php') {
         if (str_starts_with($op, 'webcron')) return 'webcron';
         if (str_starts_with($op, 'accountmail')) return 'accountmail';
+        if (str_starts_with($op, 'privacy')) return 'privacy';
         return 'settings';
     }
     if ($script === 'runmodule.php' && is_string($get['module'] ?? null)) {

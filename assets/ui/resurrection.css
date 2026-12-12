@@ -1120,6 +1120,21 @@ a.hotmotd { color: var(--accent); }
 .rz-webcron-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .rz-webcron-actions form.rz-inline, .rz-webcron-actions .button { margin: 0; }
 @media (max-width: 480px) { .rz-webcron-status { grid-template-columns: minmax(0, 1fr); } .rz-webcron-status dd { margin-bottom: 8px; } }
+/* The Privacy Policy (maintenance task 67): the page's text at a reading width, the footer link beside Credits, and the
+   editor's box the content's full width, its placeholders listed as the web maintenance status is. */
+.rz-footer-credits .rz-privacy-link { margin-left: 12px; }
+.rz-privacy { max-width: 46rem; font-family: var(--font-story); overflow-wrap: anywhere; }
+.rz-privacy h2 { margin: 24px 0 8px; font-family: var(--font-display); }
+.rz-privacy h2:first-child { margin-top: 0; }
+.rz-privacy ul { margin: 0 0 16px; padding-left: 1.4em; }
+.rz-privacy li { margin: 4px 0; }
+.rz-home-text .rz-privacy h2 { font-size: 1.25em; }
+.rz-privacy-back { margin-top: 16px; }
+.rz-privacy-placeholders { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 16px 0; }
+.rz-privacy-placeholders dd { margin: 0; overflow-wrap: anywhere; }
+.rz-privacy-form label { display: block; margin: 16px 0 4px; font-family: var(--font-ui); font-weight: var(--weight-ui-medium); }
+.rz-content .rz-privacy-form textarea { display: block; width: 100%; max-width: 100%; min-height: 24em; box-sizing: border-box; margin-bottom: 12px; }
+@media (max-width: 480px) { .rz-privacy-placeholders { grid-template-columns: minmax(0, 1fr); } .rz-privacy-placeholders dd { margin-bottom: 8px; } }
 
 /*
   The update notice (maintenance task 7, lib/update_check.php): an --accent outlined box at the top of the Grotto and of

@@ -349,7 +349,7 @@ Sign in as the administrator and open Settings (`configuration.php`). Every staf
 column at the left on a computer, and on a phone the Menu at the top of the page. It lists Staff home (`superuser.php`,
 1.1.2's Grotto); then Players (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day),
 World (the content editors, Nasty words and the modules' editors), Game (Settings, Modules, Web maintenance, Account
-mail, Untranslated texts) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
+mail, Privacy policy, Untranslated texts) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
 whose flags allow it; and last Back to the game. An account's flags are on its Staff flags tab in Accounts, each
 named by what it opens (since 1.1.0: the Settings flag is 1.1.2's Edit Game Configurations, the Accounts flag its Edit
 Users, the Moderation flag its Moderate Comments). Settings is under Game. Its settings are in ten groups, listed at the
@@ -1060,7 +1060,9 @@ move the game or change the server.
 What the game stores about the people who play it, where, for how long, and what removes it. It is a list of facts
 about the software, for you and for anyone who advises you; it is not legal advice, and what the law asks of you
 depends on where you and your players are. The game asks for no age and stores none (a character's age is in game
-days), shows no privacy notice and has no export of a player's data.
+days) and has no export of a player's data. Its Privacy Policy page (`privacy.php`, linked from every page's footer and
+the home page) tells players the same in plain words; edit it on Game, Privacy policy to fit your game and the law that
+applies to you (section 6).
 
 | What | Where it is stored | How long it is kept | What removes it |
 |---|---|---|---|
@@ -1129,6 +1131,7 @@ today's comments) and the game log's last ten lines. Its This page has **Staff c
 | Game | Modules (`modules.php`) | Modules | Nothing; the page says what each operation did |
 | Game | Web maintenance | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for turning it on or off and for a new address |
 | Game | Account mail | the same | A game log line for turning it on or off, for each test mail and its confirmation, and for the staff recovery choice |
+| Game | Privacy policy (`configuration.php?op=privacy`) | the same | A game log line for each change and for restoring the default text |
 | Game | Untranslated texts (`untranslated.php`) | Translation tool and untranslated texts (T links while turned on) | Each translation keeps its author |
 | Records | Game log (`gamelog.php`), Stats (`stats.php`), Referring sites (`referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |
 | Records | Moderation audit (`moderate.php?op=audit`) | Moderation audit: see and restore deleted comments | Restoring a comment takes it out of the audit |

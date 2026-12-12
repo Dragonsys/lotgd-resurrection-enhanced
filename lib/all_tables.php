@@ -1483,6 +1483,22 @@ return array(
 			'columns'=>'name'
 			)
 		),
+	// Maintenance task 67 (issue #18): the game's own texts an administrator edits, one row each (the Privacy Policy,
+	// lib/privacy_policy.php); upgrades/0014-game-texts.php makes the same table.
+	'game_texts'=>array(
+		'name'=>array(
+			'name'=>'name', 'type'=>'varchar(20)', 'null'=>'0', 'default'=>''
+			),
+		'value'=>array(
+			'name'=>'value', 'type'=>'mediumtext'
+			),
+		'key-PRIMARY'=>array(
+			'name'=>'PRIMARY',
+			'type'=>'primary key',
+			'unique'=>'1',
+			'columns'=>'name'
+			)
+		),
 	'titles'=>array(
 		'titleid'=>array(
 			'name'=>'titleid', 'type'=>'int(11) unsigned',

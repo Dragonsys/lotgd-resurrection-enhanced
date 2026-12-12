@@ -6922,6 +6922,98 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
                original['hitpoints'],original['badguy'],original['specialinc'],original['restorepage'],player])
         self.assertEqual(kept_mail,[(int(r['messageid']),int(r['seen'])) for r in q('SELECT messageid,seen FROM mail WHERE msgto=? ORDER BY messageid',[player])])
 
+
+    def test_privacy_policy_http(self):
+        # Maintenance task 67 (#18): privacy.php is open to everyone and linked from every page's footer and the home
+        # page. A visitor sees it on the login page, in place of the welcome; a signed-in player sees it as a game page
+        # in the middle column, and the allowed navigation, restore page and kept page of the page they came from are
+        # left as they were, so Return to the game shows that page again. An administrator edits it on Game, Privacy policy: each change a POST with the CSRF token and a one-use
+        # action token bound to the text shown; the default text is kept out of the table.
+        q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
+        original=q('SELECT superuser,allowednavs,restorepage FROM accounts WHERE acctid=?',[player])[0]
+        oldmail=q("SELECT value FROM settings WHERE setting='oldmail'")
+        link='<a href="privacy.php" class="rz-privacy-link">Privacy Policy</a>'
+        try:
+            q('DELETE FROM game_texts')
+            q("REPLACE INTO settings(setting,value) VALUES ('oldmail','7')")
+            # A visitor: privacy.php sends them to the login page, where the policy takes the welcome's place beside the
+            # sign-in card, with the default text's sentences, a way back to the welcome, and the links.
+            visitor=self._security_client(login='')
+            status,home=visitor('home.php');self.assertEqual(200,status)
+            self.assertIn(link,home);self.assertRegex(home,r'href="home\.php\?op=privacy[^"]*"[^>]*>(?:<span[^>]*>[^<]*</span>)*?<span class="rz-navlabel">Privacy Policy</span>')
+            self.assertIn('The realm is waiting.',home);self.assertNotIn("<article class='rz-privacy'>",home)
+            status,_=visitor('privacy.php');self.assertEqual(302,status)
+            status,page=visitor('home.php?op=privacy');self.assertEqual(200,status,page[:1500])
+            self.assertIn('<h2 class="rz-home-headline">Privacy Policy</h2>',page);self.assertNotIn('The realm is waiting.',page)
+            self.assertIn("<div class=\"rz-home-text\"><article class='rz-privacy'>",page);self.assertIn('rz-home-signin',page)
+            self.assertIn('<h2>Your account</h2>',page);self.assertIn('Mail is deleted 7 days after it was sent.',page)
+            self.assertNotIn('{mailkeep}',page);self.assertIn("<a href='home.php'>Back to the welcome</a>",page);self.assertIn(link,page)
+            # A signed-in player: the link on a game page; the policy as a game page with Return to the game; the page
+            # they came from keeps its navigation, restore page and kept copy, and Return to the game shows it again.
+            client=self._security_client()
+            def request(url,fields=None):
+                self._security_allow(player,url);return client(url,fields)
+            status,village=request('village.php');self.assertEqual(200,status);self.assertIn(link,village)
+            navs=q('SELECT allowednavs,restorepage FROM accounts WHERE acctid=?',[player])[0]
+            kept=q('SELECT output FROM accounts_output WHERE acctid=?',[player])
+            status,page=client('privacy.php');self.assertEqual(200,status,page[:1500])
+            self.assertIn('<body class="rz-page">',page);self.assertIn('<h1 class="rz-title">Privacy Policy</h1>',page)
+            self.assertIn("<article class='rz-privacy'>",page);self.assertIn('<h2>Cookies</h2>',page);self.assertIn(link,page)
+            self.assertRegex(page,r'href="badnav\.php\?c=[^"]*"');self.assertIn('Return to the game',page);self.assertNotIn('rz-home-signin',page)
+            self.assertEqual(navs,q('SELECT allowednavs,restorepage FROM accounts WHERE acctid=?',[player])[0])
+            self.assertEqual(kept,q('SELECT output FROM accounts_output WHERE acctid=?',[player]))
+            status,back=client('badnav.php');self.assertEqual(200,status,back[:1500])
+            self.assertNotIn("<article class='rz-privacy'>",back);self.assertIn('href="village.php',back)
+            self.assertEqual(navs,q('SELECT allowednavs,restorepage FROM accounts WHERE acctid=?',[player])[0])
+            # Not staff: no editor.
+            status,refused=request('configuration.php?op=privacy');self.assertNotIn('rz-privacy-form',refused)
+            # Game Settings staff: the editor shows the text in use, and saves it.
+            q('UPDATE accounts SET superuser=128 WHERE acctid=?',[player])
+            client=self._security_client()
+            def editor():
+                status,body=request('configuration.php?op=privacy');self.assertEqual(200,status,body[:1500]);return body
+            def logs(): return [r['message'] for r in q("SELECT message FROM gamelog WHERE who=? AND category='settings' ORDER BY logid",[player])]
+            body=editor()
+            self.assertIn('<textarea id="rz-privacy-text" name="policy"',body);self.assertIn('# Your account',body)
+            self.assertIn('The default text is in use.',body);self.assertNotIn('op=privacy_default',body)
+            fields=self._security_fields(body,'configuration.php?op=privacy_save')
+            before=logs()
+            status,saved=request('configuration.php?op=privacy_save',{**fields,'policy':'# Ours\r\nOur own <b>text</b>. {mailkeep}  \r\n\r\n'})
+            self.assertEqual(200,status,saved[:1500]);self.assertIn('The privacy policy is saved.',saved)
+            self.assertEqual([{'name':'privacy','value':'# Ours\nOur own <b>text</b>. {mailkeep}'}],q('SELECT name,value FROM game_texts'))
+            self.assertEqual(['Changed the privacy policy'],logs()[len(before):])
+            self.assertIn('Your own text is in use.',saved);self.assertIn('op=privacy_default',saved)
+            status,page=visitor('home.php?op=privacy')
+            self.assertIn('<h2>Ours</h2>\n<p>Our own &lt;b&gt;text&lt;/b&gt;. Mail is deleted 7 days after it was sent.</p>',page)
+            self.assertNotIn('Your account',page)
+            # The same token again is refused, and so is a form shown before the text changed.
+            status,_=request('configuration.php?op=privacy_save',{**fields,'policy':'Again'});self.assertEqual(409,status)
+            stale=self._security_fields(body,'configuration.php?op=privacy_save')
+            status,_=request('configuration.php?op=privacy_save',{**stale,'policy':'Stale'});self.assertEqual(409,status)
+            status,_=request('configuration.php?op=privacy_save',{'policy':'No token'});self.assertNotEqual(200,status)
+            self.assertEqual('# Ours\nOur own <b>text</b>. {mailkeep}',q('SELECT value FROM game_texts')[0]['value'])
+            # An empty text is refused, shown again, and nothing changes.
+            fields=self._security_fields(editor(),'configuration.php?op=privacy_save')
+            status,empty=request('configuration.php?op=privacy_save',{**fields,'policy':' \n '});self.assertEqual(400,status)
+            self.assertIn('The policy is empty.',empty);self.assertEqual(1,len(q('SELECT name FROM game_texts')))
+            # Restore the default text: the row goes.
+            fields=self._security_fields(editor(),'configuration.php?op=privacy_default')
+            before=logs()
+            status,restored=request('configuration.php?op=privacy_default',fields);self.assertEqual(200,status,restored[:1500])
+            self.assertIn('The default privacy policy is in use again.',restored);self.assertEqual([],q('SELECT name FROM game_texts'))
+            self.assertEqual(['Restored the default privacy policy'],logs()[len(before):])
+            # Saving the default text as shown stores nothing either.
+            body=editor();fields=self._security_fields(body,'configuration.php?op=privacy_save')
+            shown=html.unescape(re.search(r'<textarea id="rz-privacy-text"[^>]*>(.*?)</textarea>',body,re.S).group(1))
+            status,_=request('configuration.php?op=privacy_save',{**fields,'policy':shown});self.assertEqual(200,status)
+            self.assertEqual([],q('SELECT name FROM game_texts'))
+            # The staff navigation names the page.
+            self.assertIn('Privacy policy',editor().split('rz-privacy-admin')[0])
+        finally:
+            q('DELETE FROM game_texts')
+            if oldmail: q("REPLACE INTO settings(setting,value) VALUES ('oldmail',?)",[oldmail[0]['value']])
+            else: q("DELETE FROM settings WHERE setting='oldmail'")
+            q('UPDATE accounts SET superuser=?,allowednavs=?,restorepage=? WHERE acctid=?',[original['superuser'],original['allowednavs'],original['restorepage'],player])
     def test_weapon_and_armor_purchase_authority_http(self):
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
         original=q('SELECT * FROM accounts WHERE acctid=?',[player])[0]

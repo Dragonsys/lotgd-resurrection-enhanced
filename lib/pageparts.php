@@ -185,7 +185,7 @@ function page_footer($saveuser=true){
 	global $output,$nestedtags,$header,$nav,$session,$REMOTE_ADDR,
 		$REQUEST_URI,$pagestarttime,$quickkeys,$template,$y2,$z2,
 		$logd_version,$copyright,$SCRIPT_NAME, $footer,
-		$dbinfo, $resurrection_body_class;
+		$dbinfo, $resurrection_body_class, $baseaccount;
 	$z = $y2^$z2;
 	$footer = $template['footer'];
 	//page footer module hooks
@@ -393,6 +393,9 @@ function page_footer($saveuser=true){
 	// The footer's Credits link, only where about.php is a nav the page allows, and the time to the next new day
 	// (Phase 5 task 4).
 	$footer=str_replace("{credits}", creditslink(), $footer);
+	// The Privacy Policy (maintenance task 67), on every page: privacy.php is outside forced navigation.
+	require_once __DIR__ . '/privacy_policy.php';
+	$footer=str_replace("{privacy}", resurrection_privacy_link(), $footer);
 	// A page whose bytes must not depend on when or how fast it was made (account.php, Phase 6 task 13b: every
 	// forgot-password response is the same page) shows no time to the next new day, and of the page-gen line only the
 	// query count, which is the same for the same work.
@@ -423,6 +426,11 @@ function page_footer($saveuser=true){
 	if (defined('RESURRECTION_NO_KEPT_PAGE')) $session['output']='';
 	// This session issued the page now kept, so a later replay never issues its actions afresh.
 	unset($_SESSION['kept_page_reissue']);
+	// A game page outside forced navigation that keeps the page the player came from (privacy.php, maintenance task
+	// 67): the allowed navigation stays that page's, as a popup's does, so badnav.php shows it again with its links.
+	if (defined('RESURRECTION_KEEP_GAME_NAVS') && OVERRIDE_FORCED_NAV && isset($baseaccount['allowednavs'])) {
+		$session['allowednavs'] = \Resurrection\Security\NavigationState::read($baseaccount['allowednavs']);
+	}
 	if ($saveuser === true) {
 		saveuser();
 	}
@@ -515,6 +523,9 @@ function popup_footer(){
 
 	$z = $y2^$z2;
 	$footer = str_replace("{".($z)."}",$$z, $footer);
+	// The Privacy Policy (maintenance task 67), in the popup pages' footer too.
+	require_once __DIR__ . '/privacy_policy.php';
+	$footer = str_replace("{privacy}", resurrection_privacy_link(), $footer);
 
 	//clean up spare {fields}s from header and footer (in case they're not used)
 	$footer = preg_replace("/{[^} \t\n\r]*}/i","",$footer);

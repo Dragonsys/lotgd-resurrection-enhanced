@@ -569,6 +569,16 @@ query, so the template writes the two breakpoints as literals equal to these tok
   one" (the talk's page holding it, scrolled to the anchor on that post). Each link is 44px tall, weight 500
   (`rz-catchup`, `rz-catchup-link`). The inbox starts with the button "Read New Mail (N)" (a secondary button: the inbox keeps no primary action), and a message's pager
   adds "Next New Message" (`rz-mail-catchup`, `rz-mail-catchup-link`, `rz-mail-next-new`).
+- **Privacy Policy** (maintenance task 67, issue #18). The footer's credit line ends with "Privacy Policy" after Credits
+  (12px apart; a full tap target on a phone, as Credits), in every page's footer and the popup footer
+  (`rz-privacy-link`). The policy is the text at a reading width of 46rem in the story font, its headings in the display
+  font (24px above, none above the first) and its lists indented (`rz-privacy`). A signed-in player sees it as a game
+  page (`privacy.php`) in the middle column, with "Return to the game". A visitor sees it on the login page
+  (`home.php?op=privacy`) in place of the welcome: the headline "Privacy Policy", the text with its headings at 1.25em,
+  and "Back to the welcome" (`rz-privacy-back`), beside the sign-in card. The editor on Game, Privacy
+  policy lists the placeholders as the web maintenance status is (one column on a phone), then the text in a box the
+  content's full width and at least 24 lines tall, under its label, with "Save the policy" as the page's primary button
+  and "Restore the default text" as a secondary one (`rz-privacy-form`, `rz-privacy-placeholders`).
 
 ### One template (Phase 5 task 15)
 

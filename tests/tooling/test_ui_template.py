@@ -62,10 +62,10 @@ PART_KEYS = {
 # slots modules fill through the footer hooks (1.1.2's {headerad}, {navad}, {verticalad}, {bodyad}).
 FRAME_TAGS = {'title', 'headscript', 'script', 'nav', 'stats', 'petition', 'petitiondisplay', 'motd', 'mail', 'paypal',
               'source', 'version', 'pagegen', 'copyright', 'credits', 'newday', 'scene', 'portrait', 'navstart', 'navend',
-              'phonehead', 'tabbar', 'bodyclass', 'staffmark', 'pagenav'}
+              'phonehead', 'tabbar', 'bodyclass', 'staffmark', 'pagenav', 'privacy'}
 AD_SLOTS = {'headerad', 'navad', 'verticalad', 'bodyad'}
-# page_footer() fills these in the footer part only; popup_footer() fills only {copyright}, in popupfoot.
-FOOTER_ONLY = {'copyright', 'version', 'pagegen', 'credits', 'newday'}
+# page_footer() fills these in the footer part only; popup_footer() fills only {copyright} and {privacy}, in popupfoot.
+FOOTER_ONLY = {'copyright', 'version', 'pagegen', 'credits', 'newday', 'privacy'}
 # The credit to Resurrection (Phase 5 task 4; maintenance task 30): with its three links, in the page footer's version line
 # and on its own line in the popup footer.
 ATTRIBUTION = ('based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a>')
@@ -190,7 +190,11 @@ class TemplateTests(unittest.TestCase):
             self.assertNotIn('{' + tag + '}', self.parts['header'], tag)
         # The footer's Credits and Source links. Credits is {credits}: page_footer() writes the link only where about.php
         # is a nav the page allows (Phase 5 task 4), so the template has no fixed about.php link that could cause a bad nav.
-        self.assertIn('{copyright}{credits}</div>', self.parts['footer'])
+        self.assertIn('{copyright}{credits}{privacy}</div>', self.parts['footer'])
+        # The Privacy Policy (maintenance task 67): {privacy} after the credit line in both footers, and nowhere else.
+        self.assertIn('<div class="rz-footer-credits">{copyright}{privacy}</div>', self.parts['popupfoot'])
+        for part in self.parts:
+            self.assertEqual(1 if part in ('footer', 'popupfoot') else 0, self.parts[part].count('{privacy}'), part)
         self.assertIn('Version: {source}{version}, ' + ATTRIBUTION + '{paypal}', self.parts['footer'])
         self.assertNotIn('about.php', self.text)
 

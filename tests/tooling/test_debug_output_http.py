@@ -293,13 +293,18 @@ class DebugOutputHttpTests(unittest.TestCase):
         return opened
 
     def assertPages(self, opened, login):
-        """Every page opened answered 200, is not the navigation check's page, wrote nothing to the PHP error log and shows
-        no error, and carries the debug output: the comment on its hooks."""
+        """Every page opened answered 200, is not the navigation check's page (unless its link named that page), wrote
+        nothing to the PHP error log and shows no error, and carries the debug output: the comment on its hooks."""
         for key, (path, status, body, errors, route) in opened.items():
             with self.subTest(login=login, page=path, route=' > '.join(route)):
                 self.assertEqual(200, status, text(body)[:300])
                 self.assertEqual([], errors)
-                self.assertNotEqual('badnav.php', path.split('?')[0])
+                # Only a link to badnav.php itself (the Privacy Policy's Return to the game, maintenance task 67) may show
+                # it, and then as the kept page, never the corrupted-navs page.
+                if route[-1].split('?')[0] == 'badnav.php':
+                    self.assertNotIn('Your Navs Are Corrupted', body)
+                else:
+                    self.assertNotEqual('badnav.php', path.split('?')[0])
                 self.assertNotRegex(body, PHP_ERROR)
                 self.assertRegex(body, HOOK)
 
