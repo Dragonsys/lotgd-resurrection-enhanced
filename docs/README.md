@@ -187,6 +187,8 @@ Kept as written. Dates are when the work was done.
   documents reviewed (issue #45), the compatible module list, the tag and the package (2026-12-12).
 - [MAINT71-20261212.md](MAINT71-20261212.md): maintenance task 71, after the `v1.6.0` tag: the cut recorded, `dev` to
   `1.6.1-dev` (issue #87, 2026-12-12).
+- [MAINT72-20261212.md](MAINT72-20261212.md): maintenance task 72, CI drops the leg of PHP 8.4 with MariaDB 11.4
+  (issue #88, 2026-12-12).
 
 ### Kept from the original project
 

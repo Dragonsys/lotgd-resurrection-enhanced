@@ -59,8 +59,7 @@ Status words:
 - **OPEN**: no control yet.
 
 Evidence names a test as `file::test`. PHP tests are in `tests/unit/`, Python tests in `tests/tooling/`; CI runs both on every
-matrix leg (PHP 8.4 with MariaDB 11.4, PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11 and PHP 8.6 with MariaDB
-11.4), and this version runs both locally before each merge (`SUPPORTED-PLATFORMS.md`, "What is tested").
+matrix leg (PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11 and PHP 8.6 with MariaDB 11.4), and this version runs both locally before each merge (`SUPPORTED-PLATFORMS.md`, "What is tested").
 
 | Area | Status | Control | Evidence | Left over |
 |---|---|---|---|---|

@@ -1151,6 +1151,13 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 72: CI drops the leg of PHP 8.4 with MariaDB 11.4 (this modified version)
+
+- **Old behavior:** CI tested four pairs, PHP 8.4 with MariaDB 11.4 among them.
+- **New behavior:** CI tests three pairs, PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11 and PHP 8.6 with MariaDB
+  11.4, which together test every supported PHP and database; PHP 8.4 with MariaDB 11.4 stays supported.
+- **Why:** issue #88 (2026-12-12): the dropped leg tested no version the others do not (`docs/MAINT72-20261212.md`).
+
 ### Maintenance task 71: after the `v1.6.0` tag (this modified version)
 
 - **Old behavior:** `dev` was `1.6.0`, the release's version; the changelog's `1.6.0` entry said "not yet cut".
