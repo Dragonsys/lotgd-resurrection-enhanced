@@ -27,7 +27,9 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
-- [RELEASE-NOTES-1.5.0.md](RELEASE-NOTES-1.5.0.md): the notes for `1.5.0`, the latest release and the first of
+- [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md): the notes for `1.6.0`, the latest release (2026-12-12): what it
+  adds to `1.5.0`, how to upgrade.
+- [RELEASE-NOTES-1.5.0.md](RELEASE-NOTES-1.5.0.md): the notes for `1.5.0`, the first release of
   Resurrection Enhanced (2026-12-08): what it adds to Resurrection `1.1.0`, how to install and upgrade.
 - [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md): every deliberate change from LoGD 1.1.2 that a player, administrator
   or host can notice: the old behavior, the new behavior and why.
@@ -181,6 +183,8 @@ Kept as written. Dates are when the work was done.
   Dragon (issue #47, started 2026-12-09, finished 2026-12-12).
 - [MAINT69-20261212.md](MAINT69-20261212.md): maintenance task 69, the release cut workflow makes Resurrection
   Enhanced's releases (issue #16, 2026-12-12).
+- [MAINT70-20261212.md](MAINT70-20261212.md): maintenance task 70, the `1.6.0` release: its version commit, the
+  documents reviewed (issue #45), the compatible module list, the tag and the package (2026-12-12).
 
 ### Kept from the original project
 

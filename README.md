@@ -16,9 +16,9 @@ the browser, upgrades with numbered steps, and shows players a maintenance page 
 
 | The village square | A forest encounter |
 |---|---|
-| ![The village square of Degolburg at desktop width: the navigation down the left, a night scene of the village with its description and the villagers' talk in the middle, and the character panel with hitpoints, experience, turns, gold and gear on the right](docs/images/village.png) | ![A forest encounter: the player's card and the foe's card with their health bars, the Fight and Run buttons and the special abilities under them](docs/images/forest-fight.png) |
+| ![The village square of Degolburg at desktop width: the navigation down the left, a painted night scene of the lamplit timber houses with the village description and the villagers' talk in the middle, and the character panel with the elf's portrait, hitpoints, experience, turns, gold and gear on the right](docs/images/village.png) | ![A forest encounter in a misty pine forest: the player's card and the foe's card with the foe's portrait and their health bars, the Fight and Run buttons and the special abilities under them](docs/images/forest-fight.png) |
 | **A round of battle** | **The Green Dragon** |
-| ![The battle screen after a round: both health bars lower, the round's hits in the log, and the special ability's buff in the side panel](docs/images/battle-screen.png) | ![The fight with the Green Dragon: the dragon's eye fills the scene, its portrait is on the foe's card, and the log shows a round](docs/images/green-dragon.png) |
+| ![The battle screen after a round: both health bars lower, the round's hits in the log, and the special ability's buff, Lightning Aura, in the side panel](docs/images/battle-screen.png) | ![The fight with the Green Dragon: the dragon's eye glows from its bone-strewn cave in the scene, its portrait is on the foe's card, and the log shows a round](docs/images/green-dragon.png) |
 
 <img src="docs/images/phone.png" alt="Two phone screens side by side: the village square and a forest fight, each with the character summary at the top and the navigation bar at the bottom" width="640">
 
@@ -123,8 +123,9 @@ server the Internet can reach.
 
 - **Released:** `1.5.0`, the latest release, on 2026-12-08, the first release of Resurrection Enhanced. It is tagged
   `v1.5.0` on `main`. What is in it and how to upgrade: the [release notes for 1.5.0](docs/RELEASE-NOTES-1.5.0.md).
-- **Version:** `dev` is `1.6.0-dev`, the work toward the next release; `main` gets only releases. A server should run
-  a release, not `dev`.
+- **Version:** `dev` is `1.6.0`, the second release of Resurrection Enhanced, to be merged into `main` and tagged
+  `v1.6.0` ([release notes for 1.6.0](docs/RELEASE-NOTES-1.6.0.md)); `main` gets only releases. A server should run a
+  release, not `dev`.
 - **Public hosting:** the status Resurrection reached at `1.1.0`, which this version keeps:
 
   **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md).

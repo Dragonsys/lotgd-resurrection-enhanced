@@ -22,7 +22,7 @@ host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own 
 public. **No independent security review** has been done.
 
 **Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
-whose last release is `1.1.0` (2026-12-05); its own latest release is `1.5.0` (2026-12-08). Two lists say what stands between a server and a public game: the
+whose last release is `1.1.0` (2026-12-05); its own latest release is `1.6.0` (2026-12-12). Two lists say what stands between a server and a public game: the
 project's gates, which its code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`,
 "Public hosting: the project's gates"), and the host checklist, which you complete on your own server
 ([section 14](#14-the-host-checklist)). What the game keeps about its players is in

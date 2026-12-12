@@ -13,9 +13,9 @@ mid-2000s, and made it run on today's PHP and databases, for other people to hos
 art. Its last release, `1.1.0` (2026-12-05), is where this version starts. Every change from 1.1.2 is recorded in
 `docs/CHANGES-FROM-1.1.2.md`.
 
-Where it stands (2026-12-08): **`1.5.0` is released,** the first release of Resurrection Enhanced, tagged `v1.5.0` on
-`main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.5.0). `dev` is `1.6.0-dev`: each
-change is a pull request into it, tested on the owner's test game before it is merged; `main` gets only releases
+Where it stands (2026-12-12): **`1.6.0` is released,** the second release of Resurrection Enhanced, tagged `v1.6.0`
+on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.6.0), after `1.5.0` (2026-12-08).
+`dev` works toward the next release: each change is a pull request into it, tested on the owner's test game before it is merged; `main` gets only releases
 (`docs/VERSIONING.md`). The public hosting status, which this version keeps from Resurrection's `1.1.0`: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
 project's gates are in `docs/SECURITY-STATUS.md`, and the host checklist in `docs/HOST-GUIDE.md`, section 14.
 
@@ -94,6 +94,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `docs/MAINT39-20261208.md`): the README rewritten for Resurrection Enhanced with new screenshots; the original
   project's build records, its release notes up to `1.1.0` and its release checklist removed (they are in Resurrection's
   repository at `v1.1.0`); the living documents name this repository, its version and its process.
+- [x] Maintenance task 70: the `1.6.0` release (2026-12-12, `docs/MAINT70-20261212.md`), the second of
+  Resurrection Enhanced: its version commit, the documents reviewed against it (issue #45), the compatible module
+  list from lotgd-modules, then `dev` into `main`, tagged `v1.6.0` by the release cut workflow.
 
 ## Next
 
