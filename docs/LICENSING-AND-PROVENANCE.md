@@ -164,3 +164,5 @@ Phase 5 task 15 (`PHASE5-TASK15-REMOVE-SKINS-20261105.md`). An engineering recor
   exists.
 - **Batch 2** (maintenance task 50, `MAINT50-20261209.md`): the five race portraits, the 10 creature fallbacks and the
   20 scene banners, by Dragonsys, under the same notice and license.
+- **Batch 3** (maintenance task 51, `MAINT51-20261212.md`): all 288 seeded creatures and the Green Dragon, generated
+  by Dragonsys, under the same notice and license.
