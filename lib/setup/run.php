@@ -5,7 +5,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * decisions): a thin front end over the install and upgrade services, resurrection_install_run() and
  * resurrection_upgrade_run(), for a host without a shell. There is no second install or upgrade path here.
  *
- * Flow. Install: preflight, the token step, the form, one request that installs, then the maintenance choice.
+ * Flow. Install: preflight, the token step, the form, then the install in parts under a time budget, each part's page
+ * sending the next by itself (maintenance task 74, issue #101), then the maintenance choice. An install that stopped
+ * partway (install-continue) is continued after the token step, with the administrator and modules it started with.
  * Upgrade: preflight, one step with the token, an SU_MEGAUSER login and password and the backup box, then the upgrade
  * in parts under a time budget ("Applied N of M. Continue"). The mode is decided again on every request
  * (resurrection_setup_mode()); in every other state the answer is the empty 404, with no cookie.
@@ -30,7 +32,7 @@ const RESURRECTION_SETUP_SESSION = 'rzsetup';
 /** How long a setup grant lasts, in seconds. */
 const RESURRECTION_SETUP_GRANT = 1800;
 
-/** The upgrade's time budget per request, in seconds; half of max_execution_time when that is lower. */
+/** The install's and the upgrade's time budget per request, in seconds; half of max_execution_time when that is lower. */
 const RESURRECTION_SETUP_BUDGET = 20.0;
 
 /** Messages from the services that are fixed texts and may be shown as they are. */
@@ -99,6 +101,9 @@ function resurrection_setup_grant_new(string $mode, #[\SensitiveParameter] strin
 
 /** The upgrade's budget: 20 seconds, or half of max_execution_time (as the host set it) when that is lower. */
 function resurrection_setup_budget(string $maxExecution): float {
+    // The setup tests' prepend file (tests/tooling/test_web_ops_http.py, never shipped) sets a shorter budget, so the
+    // install's parts show on a fast server too (maintenance task 74). A host has no such file.
+    if (defined('RESURRECTION_SETUP_TEST_BUDGET')) { return max(0.0, (float)constant('RESURRECTION_SETUP_TEST_BUDGET')); }
     $seconds = (int)$maxExecution;
     return $seconds > 0 ? min(RESURRECTION_SETUP_BUDGET, $seconds / 2) : RESURRECTION_SETUP_BUDGET;
 }
@@ -152,6 +157,7 @@ function resurrection_setup_request(string $gameDirectory, string $maxExecution)
     $checks = resurrection_setup_preflight($mode, $state['config'], $maxExecution, $httpsText, PHP_VERSION, $server);
     $failed = array_filter($checks, static fn (array $check): bool => $check['state'] === 'fail') !== [];
     if ($method !== 'POST') {
+        if ($grant !== null && $mode === 'install-continue' && !$failed) resurrection_setup_screen_install_progress(...resurrection_setup_install_counts());
         if ($grant !== null && $mode === 'upgrade' && $grant['total'] > 0) resurrection_setup_screen_progress([], $grant['applied'], $grant['total'], false, true, $tokenPath);
         if ($grant !== null && $mode !== 'upgrade' && !$failed) resurrection_setup_screen_form($mode, $state['config'], []);
         resurrection_setup_screen_preflight($mode, $checks);
@@ -161,26 +167,33 @@ function resurrection_setup_request(string $gameDirectory, string $maxExecution)
     }
     $step = resurrection_setup_post('step');
     if ($failed) resurrection_setup_screen_preflight($mode, $checks);
-    $expected = $mode === 'upgrade' ? ['token', 'upgrade', 'continue'] : ['token', 'verify', 'install'];
+    $expected = match ($mode) { 'upgrade' => ['token', 'upgrade', 'continue'], 'install-continue' => ['token', 'verify', 'continue'], default => ['token', 'verify', 'install'] };
     if (!in_array($step, $expected, true)) {
         unset($_SESSION['rz_setup_grant']);
         resurrection_setup_screen_preflight($mode, $checks, resurrection_setup_notice('The game\'s state changed since that page was shown, so the page starts again. Nothing was changed.', 'info'));
     }
     if ($mode === 'upgrade') resurrection_setup_upgrade($step, $state, $token, $grant, $directory, $tokenPath, $maxExecution, $now);
-    resurrection_setup_install($step, $state, $token, $grant, $directory, $tokenPath, $gameDirectory, $now);
+    resurrection_setup_install($step, $state, $token, $grant, $directory, $tokenPath, $gameDirectory, $maxExecution, $now);
 }
 
 /**
- * Install mode's steps: the token step, its check, and the install.
+ * Install mode's steps: the token step, its check, the install's first part, and the parts that follow (continue).
  *
  * @param array{mode: string, config: string, located: ?string} $state
  * @param array{status: string, key: ?string, token: ?string, upstream: bool} $token
  * @param array{mode: string, hash: string, expires: int, applied: int, total: int, upstream: bool}|null $grant
  */
 function resurrection_setup_install(string $step, array $state, #[\SensitiveParameter] array $token, ?array $grant, string $directory,
-        string $tokenPath, string $gameDirectory, int $now): never {
+        string $tokenPath, string $gameDirectory, string $maxExecution, int $now): never {
     $mode = $state['mode'];
-    if ($step === 'token') resurrection_setup_screen_token_install($directory);
+    if ($step === 'token') resurrection_setup_screen_token_install($directory, '', $mode);
+    if ($step === 'continue') {
+        if ($grant === null) {
+            unset($_SESSION['rz_setup_grant']);
+            resurrection_setup_screen_message(403, 'Start again', 'The setup session ended (30 minutes passed, or the token file changed or is gone). Open setup.php again: the install continues from its last finished part.');
+        }
+        resurrection_setup_install_continue($state, $grant, $tokenPath, $directory, $maxExecution, $now);
+    }
     if ($step === 'verify') {
         if (resurrection_setup_blocked($mode, $token['key'], $directory, $now)) {
             resurrection_setup_screen_message(429, 'Too many attempts', 'Too many failed attempts against this token file. Wait 15 minutes, or create a new token file with a new value.');
@@ -188,9 +201,14 @@ function resurrection_setup_install(string $step, array $state, #[\SensitivePara
         $problem = $token['status'] !== 'ok' ? $token['status'] : (resurrection_setup_token_matches((string)$token['token'], $_POST['token'] ?? null) ? null : 'mismatch');
         if ($problem !== null) {
             resurrection_setup_failure($mode, 'token', $token['key'], $directory, $now);
-            resurrection_setup_screen_token_install($directory, resurrection_setup_notice(resurrection_setup_token_problem($problem, $directory)));
+            resurrection_setup_screen_token_install($directory, resurrection_setup_notice(resurrection_setup_token_problem($problem, $directory)), $mode);
         }
         resurrection_setup_grant_new('install', (string)$token['token'], $now, 0, $token['upstream']);
+        if ($mode === 'install-continue') {
+            $grant = resurrection_setup_grant('install', $token, $now);
+            if ($grant === null) resurrection_setup_screen_message(500, 'Start again', 'The setup session could not be kept. Nothing was changed.');
+            resurrection_setup_install_continue($state, $grant, $tokenPath, $directory, $maxExecution, $now);
+        }
         resurrection_setup_screen_form($mode, $state['config'], []);
     }
     // install
@@ -218,7 +236,7 @@ function resurrection_setup_install(string $step, array $state, #[\SensitivePara
     try {
         // The install itself is the service the command runs (lib/installer/install_run.php).
         $result = resurrection_install_run($typed['modules'] === 'none' ? 'none' : 'recommended', $state['config'], $writeConfig, $allowServed,
-            $typed['admin_login'], $password, $typed['admin_email'], $values, $gameDirectory);
+            $typed['admin_login'], $password, $typed['admin_email'], $values, $gameDirectory, resurrection_setup_budget($maxExecution));
     } catch (\Resurrection\Installation\InstallRefused $refusal) {
         while (ob_get_level() > $level) ob_end_clean();
         resurrection_setup_screen_form($mode, $state['config'], $typed, resurrection_setup_notice('Installation refused. ' . $refusal->getMessage()), 409);
@@ -228,20 +246,77 @@ function resurrection_setup_install(string $step, array $state, #[\SensitivePara
         if ($phase === 'preflight' && in_array($error->getMessage(), RESURRECTION_SETUP_SHOWN, true)) {
             resurrection_setup_screen_form($mode, $state['config'], $typed, resurrection_setup_notice('Installation refused. ' . $error->getMessage() . ' Nothing was changed.'), 400);
         }
-        unset($_SESSION['rz_setup_grant']);
-        error_log('Resurrection: web install failed (' . preg_replace('/[^A-Za-z0-9_.:-]/', '?', $phase) . ') at ' . basename($error->getFile()) . ':' . $error->getLine());
-        resurrection_setup_screen_message(500, 'Installation failed', 'Installation refused or failed (' . $phase . '). Existing data is never automatically cleared.',
-            $phase === 'preflight' ? '' : '<p>The database now holds part of a game, so this page answers no more. To try again: empty the database in your hosting panel (for example phpMyAdmin: select every table, then Drop), then open setup.php again. A configuration file this page wrote is kept, so the next attempt uses it.</p>');
+        resurrection_setup_install_failed($error, $phase);
     } finally {
         unset($password, $values);
     }
     while (ob_get_level() > $level) ob_end_clean();
+    resurrection_setup_install_result($result, $grant, $tokenPath, $directory, $now, $typed['admin_login'], $writeConfig, $state['config']);
+}
+
+/**
+ * The install's next parts, under the budget (maintenance task 74, issue #101): an install that runs in parts, or
+ * stopped partway, continued from its last finished part with the administrator and modules it started with.
+ *
+ * @param array{mode: string, config: string, located: ?string} $state
+ * @param array{mode: string, hash: string, expires: int, applied: int, total: int, upstream: bool} $grant
+ */
+function resurrection_setup_install_continue(array $state, array $grant, string $tokenPath, string $directory, string $maxExecution, int $now): never {
+    resurrection_setup_long_request();
+    unset($GLOBALS['fresh_install_phase']);
+    $level = ob_get_level();
+    ob_start();
+    try {
+        resurrection_setup_reconnect($state['config']);
+        $result = resurrection_install_continue(resurrection_setup_budget($maxExecution));
+    } catch (\Resurrection\Installation\InstallRefused $refusal) {
+        while (ob_get_level() > $level) ob_end_clean();
+        resurrection_setup_screen_message(409, 'Installation refused', 'Installation refused. ' . $refusal->getMessage());
+    } catch (Throwable $error) {
+        while (ob_get_level() > $level) ob_end_clean();
+        resurrection_setup_install_failed($error, resurrection_setup_install_phase());
+    }
+    while (ob_get_level() > $level) ob_end_clean();
+    resurrection_setup_install_result($result, $grant, $tokenPath, $directory, $now, null, false, $state['config']);
+}
+
+/**
+ * What the page shows after a part: the progress while parts remain, or the finished install (the token file is
+ * recorded as used and deleted, and the grant moves on to the maintenance choice).
+ *
+ * @param array{tables: int, modules_installed: int, modules_active: int, administrator: int, state: string}|array{state: string, done: int, total: int} $result
+ * @param array{mode: string, hash: string, expires: int, applied: int, total: int, upstream: bool} $grant
+ * @param string|null $login the first administrator's login, or null to read it from the database
+ */
+function resurrection_setup_install_result(array $result, array $grant, string $tokenPath, string $directory, int $now, ?string $login, bool $configWritten, string $config): never {
+    if ($result['state'] === 'partial') resurrection_setup_screen_install_progress((int)$result['done'], (int)$result['total']);
+    if ($login === null) {
+        $rows = db_query('SELECT login FROM ' . db_prefix('accounts') . ' WHERE acctid=?', true, [(int)$result['administrator']]);
+        $login = (string)($rows[0]['login'] ?? '');
+    }
     // Single use: the hash is recorded in the database just installed, then the file is deleted.
     resurrection_setup_record_used($grant['hash']);
     $deleted = resurrection_setup_token_delete($tokenPath);
     resurrection_setup_token_delete($directory . '/' . RESURRECTION_SETUP_FAILURE_FILE);
     $_SESSION['rz_setup_grant'] = ['mode' => 'installed', 'hash' => $grant['hash'], 'expires' => $now + RESURRECTION_SETUP_GRANT, 'applied' => 0, 'total' => 0, 'upstream' => $grant['upstream']];
-    resurrection_setup_screen_installed($result, $typed['admin_login'], $writeConfig, $state['config'], $deleted, $tokenPath);
+    resurrection_setup_screen_installed($result, $login, $configWritten, $config, $deleted, $tokenPath);
+}
+
+/**
+ * The parts done and the parts in all, of the install the database holds (the progress screen of a GET).
+ * @return array{0: int, 1: int}
+ */
+function resurrection_setup_install_counts(): array {
+    $rows = db_query('SELECT value FROM ' . db_prefix('settings') . ' WHERE setting=?', true, ['resurrection_install']);
+    return [(int)substr((string)($rows[0]['value'] ?? ''), strlen(RESURRECTION_INSTALL_PARTIAL)), count(resurrection_install_plan())];
+}
+
+/** An install that failed after it changed something: logged with its phase, and what to do. */
+function resurrection_setup_install_failed(Throwable $error, string $phase): never {
+    unset($_SESSION['rz_setup_grant']);
+    error_log('Resurrection: web install failed (' . preg_replace('/[^A-Za-z0-9_.:-]/', '?', $phase) . ') at ' . basename($error->getFile()) . ':' . $error->getLine());
+    resurrection_setup_screen_message(500, 'Installation failed', 'Installation refused or failed (' . $phase . '). Existing data is never automatically cleared.',
+        $phase === 'preflight' ? '' : '<p>The install stopped partway. Open setup.php again to continue it from its last finished part. If it stops at the same place again, something in the host refuses that part: check the PHP error log, then empty the database in your hosting panel (for example phpMyAdmin: select every table, then Drop) and install again. A configuration file this page wrote is kept, so the next attempt uses it.</p>');
 }
 
 /** The install service's phase when it stopped (as scripts/install.php reports it): preflight until it changes anything. */

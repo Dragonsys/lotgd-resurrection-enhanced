@@ -27,10 +27,12 @@ require_once __DIR__ . '/../../src/Security/Passwords.php';
  * @param string|null $password the first administrator's password; null when the caller has none
  * @param array<string, string> $values with $writeConfig: DB_HOST, DB_USER, DB_PASS, DB_NAME and DB_PREFIX
  * @param string $servedRoot the game's directory
- * @return array{tables: int, modules_installed: int, modules_active: int, administrator: int, state: string}
+ * @param float|null $budget seconds the install may spend in this call (the web setup page: it continues in parts,
+ *   resurrection_install_continue()); null runs all of it (the command)
+ * @return array{tables: int, modules_installed: int, modules_active: int, administrator: int, state: string}|array{state: string, done: int, total: int}
  */
 function resurrection_install_run(string $modules, string $config, bool $writeConfig, bool $allowServed, ?string $login,
-        #[\SensitiveParameter] ?string $password, string $email, #[\SensitiveParameter] array $values, string $servedRoot): array {
+        #[\SensitiveParameter] ?string $password, string $email, #[\SensitiveParameter] array $values, string $servedRoot, ?float $budget = null): array {
     $activate = resurrection_install_module_plan($modules);
     if ($login === null || $password === null) { throw new RuntimeException('Administrator credentials must be provided through the environment.'); }
     if ($writeConfig) {
@@ -46,5 +48,5 @@ function resurrection_install_run(string $modules, string $config, bool $writeCo
     }
     unset($values);
     resurrection_database_open(resurrection_database_config($config));
-    return resurrection_fresh_install($login, $password, $email, $activate);
+    return resurrection_fresh_install($login, $password, $email, $activate, $budget);
 }

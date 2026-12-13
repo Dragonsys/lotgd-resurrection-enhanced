@@ -8315,6 +8315,9 @@ function MODULE_dohook($hook,$args) {
             ('1.1.2 game',lambda:(q("DELETE FROM settings WHERE setting='resurrection_install'"),q("INSERT INTO settings (setting,value) VALUES ('installer_version','1.1.2 Dragonprime Edition')")),
              lambda:(q("DELETE FROM settings WHERE setting='installer_version'"),q("INSERT IGNORE INTO settings (setting,value) VALUES ('resurrection_install','complete')")),
              'The game is unavailable: this database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported. Resurrection does not upgrade or migrate a 1.1.2 database. If you are the operator: the only path is a fresh install into an empty database (the host guide, "Install").'),
+            # Maintenance task 74 (issue #101): an install in parts that stopped says how to continue it.
+            ('stopped install',lambda:q("UPDATE settings SET value='partial:7' WHERE setting='resurrection_install'"),lambda:q("UPDATE settings SET value='complete' WHERE setting='resurrection_install'"),
+             'The game is unavailable: its install is not finished yet. It runs in parts, and it is running or stopped partway. If you are the operator: open setup.php to continue the install from its last finished part, or run php scripts/install.php --continue (the host guide, "If an install fails").'),
             ('incomplete install',lambda:q("DELETE FROM settings WHERE setting='resurrection_install'"),lambda:q("INSERT IGNORE INTO settings (setting,value) VALUES ('resurrection_install','complete')"),
              'The game is unavailable: its database is not a completed installation. If you are the operator: diagnose the failed install, then recreate the disposable database and install again with php scripts/install.php or setup.php (the host guide, "If an install fails").'),
         ]

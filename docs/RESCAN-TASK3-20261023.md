@@ -417,8 +417,10 @@ are not listed.
 | `lib/forest_encounter.php` | `e_rand()` | 3 | server | Integer from the game's random number generator. |
 | `lib/game_settings.php` | `$rules` | 1 | server | Fixed predicates from `resurrection_expire_rules()`, counted for Game Settings' confirmation page (how many accounts the next account expiry would delete); the dates are bound. |
 | `lib/graveyard_combat.php` | `e_rand()` | 1 | server | Integer from the game's random number generator. |
+| `lib/installer/bundled_modules.php` | `db_prefix($table)` | 1 | server | One of the fixed module table names in `RESURRECTION_INSTALL_MODULE_TABLES`; the module's name is bound. |
 | `lib/installer/fresh_install.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | `db_identifier()` of a fixed table name. |
-| `lib/installer/fresh_install.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name. |
+| `lib/installer/fresh_install.php` | `db_identifier(db_prefix('creatures'))` | 1 | server | `db_identifier()` of a fixed table name (the seed's last statement, checked before it runs again). |
+| `lib/installer/fresh_install.php` | `db_identifier(db_prefix('settings'))` | 3 | server | `db_identifier()` of a fixed table name. |
 | `lib/installer/installer_sqlstatements.php` | `$creaturefields111` | 1 | server | Fixed column list defined at the top of the same file. |
 | `lib/installer/installer_sqlstatements.php` | `$creaturefields` | 287 | server | Fixed column list defined at the top of the same file. |
 | `lib/installer/installer_sqlstatements.php` | `getsetting("villagename", LOCATION_FIELDS)` | 2 | server | Read only by the CLI installer on an empty database, where it is the installer's default village name. |
@@ -901,3 +903,15 @@ Maintenance task 67 (the Privacy Policy, issue #18) adds upgrade step `upgrades/
 `upgrades/0014-game-texts.php` `db_identifier(db_prefix('game_texts'))`). The site is the step's CREATE TABLE of the
 fixed table name, its definition written out. No value is interpolated and no request value reaches the SQL text. The
 policy's own queries in `lib/privacy_policy.php` bind the row's name and text. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-13 (Maintenance task 74)
+
+Maintenance task 74 (the install in parts, issue #101) made two new sites, and `SqlSweepTest` failed in the full run
+before the commit ("Interpolated into SQL and not reviewed"). `lib/installer/bundled_modules.php` `db_prefix($table)`:
+a bundled module's install, safe to run again, first deletes its rows from each module table; the table names are the
+fixed list `RESURRECTION_INSTALL_MODULE_TABLES` and the module's name is bound. `lib/installer/fresh_install.php`
+`db_identifier(db_prefix('creatures'))`: before the seed's last statement (`ALTER TABLE creatures DROP oldcreatureexp`)
+runs again, the install reads the table's columns. A third site of `db_identifier(db_prefix('settings'))` in the
+same file counts the settings table's rows: an install stopped before writing its marker left it empty, and the
+database still counts as empty. No request value reaches the SQL text. The test and its matching are
+unchanged.

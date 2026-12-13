@@ -268,6 +268,13 @@ if (!DB_CONNECTED || !db_select_db ($DB_NAME)){
 // steps (lib/upgrade.php); the version shown is src/Version.php.
 require_once 'lib/upgrade.php';
 $resurrection_database_state = defined("IS_INSTALLER") ? 'current' : resurrection_database_state();
+// An install in parts that is running or stopped (maintenance task 74, issue #101) may not have made the tables the
+// page below reads yet (the modules' hooks), and getsetting() would save defaults into it: its page reads nothing from
+// the database, as the pages for a database that cannot be reached do.
+if ($resurrection_database_state === 'partial') {
+	if (!defined("DB_NODB")) define("DB_NODB", true);
+	unset($dbinfo['connection']);
+}
 
 header("Content-Type: text/html; charset=".getsetting('charset','ISO-8859-1'));
 \Resurrection\Http\SecurityHeaders::send(\Resurrection\Http\SecurityHeaders::mode(getsetting('csp_mode', \Resurrection\Http\SecurityHeaders::DEFAULT_MODE)));
@@ -343,6 +350,11 @@ if ($resurrection_database_state !== 'current'){
 		} elseif ($resurrection_database_state === 'out-of-order') {
 			output("`#The game is unavailable: the database's record of applied upgrade steps is out of order, so this version will not run on it.`n`n");
 			output("If you are the operator: `^php scripts/upgrade.php --dry-run`# names the missing step; restore the backup taken before the last upgrade (%s).", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "Backups and restore"', '10-backups-and-restore'), true);
+		} elseif ($resurrection_database_state === 'partial') {
+			// Maintenance task 74 (issue #101): an install that runs in parts, or stopped partway, is continued, not redone.
+			resurrection_operator_frame();
+			output("`#The game is unavailable: its install is not finished yet. It runs in parts, and it is running or stopped partway.`n`n");
+			output("If you are the operator: open `^setup.php`# to continue the install from its last finished part, or run `^php scripts/install.php --continue`# (%s).", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "If an install fails"', '53-if-an-install-fails'), true);
 		} elseif ($resurrection_database_state === 'unsupported-1.1.2') {
 			output("`#The game is unavailable: this database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported. Resurrection does not upgrade or migrate a 1.1.2 database.`n`n");
 			output("If you are the operator: the only path is a fresh install into an empty database (%s).", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "Install"', '5-install'), true);

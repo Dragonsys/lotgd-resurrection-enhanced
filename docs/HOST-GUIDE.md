@@ -315,7 +315,10 @@ Choose one: with a shell (5.1) or without one (5.2). Both run the same install.
      one install. Without that line the header is never trusted.
 7. Back on the page, type the token. Then fill in the database values (they are skipped when the configuration file
    already exists and its database is empty), the first administrator's login, password and email, and the modules
-   (recommended or none). Press Install and wait: it takes up to a minute.
+   (recommended or none). Press Install. The install runs in parts of at most 20 seconds (or half of
+   `max_execution_time` when that is lower), so that no request outlasts the host's limit or a proxy in front of the
+   site (Cloudflare gives up after about 100 seconds). Each part's page says "Installed N of M parts" and sends the
+   next part by itself; without JavaScript, press Continue. If the page stops, see section 5.3.
 8. The last screen says what was done: where the configuration file was written, the tables and modules, and that the
    token file was deleted. If it says PHP could not delete the token file, delete it now.
 9. On the same screen, choose how maintenance runs (section 7).
@@ -333,12 +336,18 @@ Nothing is ever cleared automatically.
 
 - **Refused before it started** ("Installation refused", for example a database that is not empty, a wrong password
   or a weak administrator password): nothing was changed. Fix what it says and try again.
-- **Failed partway** ("Installation failed"): the database now holds part of a game, so `setup.php` and
-  `scripts/install.php` refuse it, and the game shows "Game Unavailable: its database is not a completed
-  installation". Empty the database in the panel (for example in phpMyAdmin: select every table, then Drop), then
-  run the install again. A configuration file the install already wrote is kept and used.
-- **The server stopped answering during the install** (a timeout): look at the database. Empty, try again. Holding
-  tables, treat it as failed partway.
+- **Stopped partway** (the page stopped answering, a proxy's timeout or a 500 error, the browser was closed, or
+  "Installation failed"): the database records the last part that finished, and the game shows "The game is
+  unavailable: its install is not finished yet". Open `setup.php` again: it says the install stopped partway, asks for
+  the token (the same token file, if it is still there and less than 60 minutes old; otherwise create a new one), and
+  continues from the last finished part, with the administrator and modules chosen when it started. With a shell, run
+  `php scripts/install.php --continue` instead. A part cut off in the middle runs again from its start.
+- **It stops at the same place every time:** something in the host refuses that part. Check the PHP error log, then
+  empty the database in the panel (for example in phpMyAdmin: select every table, then Drop) and install again. A
+  configuration file the install already wrote is kept and used.
+- **Installed before version 1.6.1, or an older failure:** the database holds part of a game with no record of its
+  parts, so `setup.php` answers 404 and the game shows "Game Unavailable: its database is not a completed
+  installation". Empty the database as above, then install again.
 
 The PHP error log has one line for a web install that failed: `Resurrection: web install failed (<phase>) at
 <file>:<line>`.
@@ -914,8 +923,11 @@ than before. Put the file back from your backup; never install again over a game
 **"Database Connection Error".** The configuration file is read, but the database server or the database cannot be
 reached with its values. Check the database server's name, the database, the user and its password in the panel.
 
-**"Game Unavailable: its database is not a completed installation".** An install stopped partway. Empty the
-database and install again (section 5.3).
+**"The game is unavailable: its install is not finished yet".** An install through `setup.php` stopped partway.
+Open `setup.php` again to continue it, or run `php scripts/install.php --continue` (section 5.3).
+
+**"Game Unavailable: its database is not a completed installation".** An install stopped partway with no record of
+its parts (an older version, or the command cut off). Empty the database and install again (section 5.3).
 
 **"Down for Maintenance".** The files are newer than the database. Apply the upgrade (section 9, step 3). Players are
 sent back to the game when it is done.

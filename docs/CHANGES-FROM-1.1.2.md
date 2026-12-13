@@ -1151,6 +1151,17 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 74: the web install runs in parts and continues after a stop (this modified version)
+
+- **Old behavior:** `setup.php` installed the game in one request. Behind a proxy that gives up first (Cloudflare,
+  after about 100 seconds) the install was cut off, the database held part of a game, `setup.php` answered 404 and the
+  game was unavailable until the host emptied the database by hand.
+- **New behavior:** the install runs in parts of at most 20 seconds (or half of `max_execution_time`). Each page says
+  "Installed N of M parts" and sends the next part by itself. The database records the last finished part, so after
+  any stop `setup.php` (after the token step) or `php scripts/install.php --continue` continues the install, with the
+  administrator and modules chosen at the start. The game's page for that state says how to continue.
+- **Why:** issue #101 (2026-12-13), found on the test site (`docs/MAINT74-20261213.md`).
+
 ### Maintenance task 73: web maintenance answers OK to a correct secret in a flood (this modified version)
 
 - **Old behavior:** in a flood of web maintenance requests, a request with the correct secret whose claim of the

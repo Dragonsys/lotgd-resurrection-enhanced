@@ -52,6 +52,7 @@ ADMIN_PASSWORD = 'Synthetic setup admin password 7'
 PREPEND = """<?php
 if (isset($_SERVER['HTTP_X_TEST_REMOTE_ADDR'])) $_SERVER['REMOTE_ADDR'] = $_SERVER['HTTP_X_TEST_REMOTE_ADDR'];
 if (isset($_SERVER['HTTP_X_TEST_HTTPS'])) $_SERVER['HTTPS'] = $_SERVER['HTTP_X_TEST_HTTPS'];
+if (isset($_SERVER['HTTP_X_TEST_SETUP_BUDGET'])) define('RESURRECTION_SETUP_TEST_BUDGET', (float)$_SERVER['HTTP_X_TEST_SETUP_BUDGET']);
 """
 
 
@@ -583,6 +584,73 @@ class SetupPageTests(unittest.TestCase):
             self.assertIn('The existing configuration file was used.', text(body))
             self.assertEqual(before, (served.path / 'dbconnect.php').read_bytes())
             self.assertEmpty404(Client(served.port).request())
+
+    def test_setup_install_in_parts_and_continued_after_a_stop(self):
+        # Maintenance task 74 (issue #101): the test's prepend file sets a budget of 0.2 seconds (a CI server installs the
+        # whole game in under a second), so the install runs in parts. Each page says how far it is and sends the next part by itself (data-rz-continue); the token file stays
+        # until the install is complete. A stop between parts (the browser gone, a proxy giving up) leaves an install
+        # the game calls unfinished; setup.php, opened again in another browser, continues it after the token step, with
+        # the administrator and modules chosen when it started.
+        self.empty_db()
+        value = token_value('install parts')
+        short = {'X-Test-Setup-Budget': '0.2'}
+        with self.tree() as served:
+            self.token_file(served.path, value)
+            client = Client(served.port, short)
+            body = self.verify(client, self.start(client), value)
+            status, headers, body = self.install_form(client, body, login='Parts')
+            self.assertScreen(status, headers, body)
+            match = re.search(r'Installed (\d+) of (\d+) parts\.', text(body))
+            self.assertIsNotNone(match, text(body)[:800])
+            first, total = int(match.group(1)), int(match.group(2))
+            self.assertLess(first, total)
+            self.assertIn('data-rz-continue', body)
+            self.assertTrue((served.path / 'resurrection-setup.php').exists())
+            self.assertEqual(0o600, (served.path / 'dbconnect.php').stat().st_mode & 0o777)
+            self.assertEqual('partial:' + str(first), self.query("SELECT value FROM settings WHERE setting='resurrection_install'")[0]['value'])
+            self.assertEqual([], self.query("SELECT setting FROM settings WHERE value LIKE ?", ['%' + ADMIN_PASSWORD + '%']))
+            # One more part in this browser; reloading shows where it is.
+            status, headers, body = client.request(data={'csrf_token': client.csrf(body), 'step': 'continue'})
+            self.assertScreen(status, headers, body)
+            second = int(re.search(r'Installed (\d+) of', text(body)).group(1))
+            self.assertGreater(second, first)
+            status, headers, body = client.request()
+            self.assertScreen(status, headers, body)
+            self.assertIn('Installed %d of %d parts.' % (second, total), text(body))
+            # Then it stops. The game says the install is unfinished and how to go on.
+            status, _, page = Client(served.port).request('home.php')
+            self.assertIn('its install is not finished yet', text(page), (status, served.log.read_text()[-3000:]))
+            self.assertIn('to continue the install from its last finished part', text(page))
+            # Another browser: the preflight says the install stopped partway; after the token it continues.
+            other = Client(served.port, short)
+            status, headers, body = other.request()
+            self.assertScreen(status, headers, body)
+            self.assertIn('it stopped partway', text(body))
+            body = self.start(other)
+            self.assertNotIn('name="admin_password"', body)
+            status, headers, body = other.request(data={'csrf_token': other.csrf(body), 'step': 'verify', 'token': value})
+            for _ in range(total):
+                self.assertScreen(status, headers, body)
+                if 'The game is installed.' in text(body):
+                    break
+                self.assertIn('data-rz-continue', body)
+                status, headers, body = other.request(data={'csrf_token': other.csrf(body), 'step': 'continue'})
+            shown = text(body)
+            self.assertIn('The game is installed.', shown)
+            self.assertIn('The first administrator is Parts .', shown)
+            self.assertIn('The token file was deleted', shown)
+            self.assertFalse((served.path / 'resurrection-setup.php').exists())
+            self.assertEqual('complete', self.query("SELECT value FROM settings WHERE setting='resurrection_install'")[0]['value'])
+            self.assertEqual([], self.query("SELECT setting FROM settings WHERE setting IN ('install_login','install_email','install_hash','install_modules')"))
+            self.assertEqual(0, int(self.query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']))
+            # Used once: the first browser's Continue, and any setup request, is the empty 404 now; the game plays.
+            self.assertEmpty404(client.request(data={'csrf_token': client.csrf(body), 'step': 'continue'}))
+            self.assertEmpty404(Client(served.port).request())
+            game = Client(served.port)
+            status, _, home = game.request('home.php')
+            self.assertEqual(200, status, home[:1000])
+            status, _, _ = game.request('login.php', {'csrf_token': game.csrf(home), 'name': 'Parts', 'password': ADMIN_PASSWORD})
+            self.assertEqual(303, status)
 
     def test_setup_concurrent_installs_one_wins(self):
         # T4: two servers, two browsers, both past the token step with the same file; both press Install at once. One
