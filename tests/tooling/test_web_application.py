@@ -9404,6 +9404,9 @@ function MODULE_dohook($hook,$args) {
         # a % PHP 5 skipped, made news.php and bio.php fatal on PHP 8; they now get PHP 5's sprintf result.
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']);created=[]
         serialize=lambda value:php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(value))
+        # The rows carry their moment, as addnews() writes them, so they are in the current game day's edition whatever
+        # the clock: a row with no newstime is placed by its date alone, and the date in UTC passes midnight before the
+        # game day ends (the tests failed after midnight UTC until the next game day began; found in task 75).
         today=php_run("echo date('Y-m-d');")
         try:
             # Written when bio.php failed for a character without a mount (closed in content editors part 3); the mount stays.
@@ -9412,7 +9415,7 @@ function MODULE_dohook($hook,$args) {
             rows=[('Stray',[True,'taunts','"100% sure, %s", sneers the Rat.','`^Bob`^']),('Unknown',[True,'taunts','"a %y b %s", says the Rat.','`^Bob`^','Al']),
                   ('Clean',[True,'taunts','"%s again", says the Rat.','`^Bob`^'])]
             for who,taunt in rows:
-                q("INSERT INTO news (newstext,newsdate,accountid,arguments,tlschema) VALUES (?,?,?,?,'news')",
+                q("INSERT INTO news (newstext,newsdate,newstime,accountid,arguments,tlschema) VALUES (?,?,UNIX_TIMESTAMP(),?,?,'news')",
                   ['`%%s`5 has been slain %s by %s.`n%s',today,target,serialize([f'NewsVictim{who}','in the forest',f'Rat{who}',taunt])])
             call=self._security_client()
             def text(url):
@@ -9449,7 +9452,7 @@ function MODULE_dohook($hook,$args) {
                   ('`%%s MalformedEmpty %s.',serialize([[]])),good('After',[True,'taunts','"%s, finally", says the Rat.','`^Bob`^'])]
             ids=[]
             for text,arguments in rows:
-                q("INSERT INTO news (newstext,newsdate,accountid,arguments,tlschema) VALUES (?,?,?,?,'news')",[text,today,target,arguments])
+                q("INSERT INTO news (newstext,newsdate,newstime,accountid,arguments,tlschema) VALUES (?,?,UNIX_TIMESTAMP(),?,?,'news')",[text,today,target,arguments])
                 ids.append(int(q('SELECT MAX(newsid) AS n FROM news WHERE accountid=?',[target])[0]['n']))
             stored=lambda:[r['arguments'] for r in q('SELECT arguments FROM news WHERE accountid=? ORDER BY newsid',[target])]
             q('UPDATE accounts SET superuser=0 WHERE acctid=?',[player]);before=stored();call=self._security_client()
@@ -9693,7 +9696,7 @@ function MODULE_dohook($hook,$args) {
             q,login,request,csrf,navs=(s[k] for k in ['q','login','request','csrf','navs'])
             today=php_run("echo date('Y-m-d');")
             def add(text):
-                q("INSERT INTO news (newstext,newsdate,accountid,arguments,tlschema) VALUES (?,?,0,'','news')",[text,today])
+                q("INSERT INTO news (newstext,newsdate,newstime,accountid,arguments,tlschema) VALUES (?,?,UNIX_TIMESTAMP(),0,'','news')",[text,today])
                 return int(q('SELECT MAX(newsid) AS n FROM news')[0]['n'])
             lines=lambda:[r['newstext'] for r in q("SELECT newstext FROM news WHERE newstext LIKE 'Fixture news delete%' ORDER BY newsid")]
             delete=lambda news,ret='/news.php':f'superuser.php?op=newsdelete&newsid={news}&return='+urllib.parse.quote_plus(ret)

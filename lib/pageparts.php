@@ -342,10 +342,13 @@ function page_footer($saveuser=true){
 		db_free_result($result);
 		// The staff links and a badge per status (Phase 5 task 11). 1.1.2's "Petitions: 0|0|0..." line of colored
 		// counts, kept for the 1.1.2 skins, went with them (Phase 5 task 15).
-		if ($session['user']['superuser'] & SU_EDIT_USERS) addnav("", "user.php");
+		// The first link opens the Grotto (maintenance task 75, issue #93), for the accounts whose flags give it, as
+		// superusernav() and the village's Staff home link decide; it opened the User Editor for SU_EDIT_USERS before.
+		$grotto = ($session['user']['superuser'] & ~SU_DOESNT_GIVE_GROTTO) != 0;
+		if ($grotto) addnav("", "superuser.php");
 		addnav("", "viewpetition.php");
 		// A staff page shows no badges: Petitions in its side navigation says how many wait, in words (Maintenance task 13).
-		$pcount = $shell ? "" : templatereplace("petitioncount", array("petitioncount"=>resurrection_petition_badges($petitions, ($session['user']['superuser'] & SU_EDIT_USERS) != 0)));
+		$pcount = $shell ? "" : templatereplace("petitioncount", array("petitioncount"=>resurrection_petition_badges($petitions, $grotto)));
 		$footer = str_replace("{petitiondisplay}", $pcount, $footer);
 		$header = str_replace("{petitiondisplay}", $pcount, $header);
 	} else {
@@ -442,20 +445,20 @@ function page_footer($saveuser=true){
 }
 
 /**
- * The staff's petition counts in the Resurrection template's header (Phase 5 task 11): the Accounts and Petitions links
- * (Accounts was the User Editor until Maintenance task 13 renamed the page), then one compact badge a status, in 1.1.2's
+ * The staff's petition counts in the Resurrection template's header (Phase 5 task 11): the Grotto and Petitions links
+ * (the Grotto, the staff home, since maintenance task 75; until then Accounts, the User Editor), then one compact badge a status, in 1.1.2's
  * order (Top Level, Escalated, Unhandled, In-Progress, Informational, Awaiting Points, Bug, Closed). Unhandled
  * petitions, the ones nobody has read, are an --accent badge; the others are outlined. Each badge names its status to a
  * screen reader and on hover. 1.1.2 printed the counts as coloured text separated by bars. A staff page in the staff
  * shell shows none of them: the shell's Petitions entry says the waiting count in words (lib/staff_shell.php).
  *
  * @param array<int, int|string> $petitions the count of each status
- * @param bool $useredit whether the Accounts link shows
+ * @param bool $grotto whether the Grotto link shows (the account's flags give the Grotto)
  * @return string
  */
-function resurrection_petition_badges(array $petitions, $useredit){
+function resurrection_petition_badges(array $petitions, $grotto){
 	require_once __DIR__ . '/petition_status.php';
-	$links = ($useredit ? "<a href='user.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Accounts")) . "</a>" : "")
+	$links = ($grotto ? "<a href='superuser.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Grotto")) . "</a>" : "")
 		. "<a href='viewpetition.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Petitions")) . "</a>";
 	$badges = "";
 	// Maintenance task 15: each count shows its status's name in words, in the petition list's order (until then the

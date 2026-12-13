@@ -193,6 +193,8 @@ Kept as written. Dates are when the work was done.
   flood (issue #91, 2026-12-12).
 - [MAINT74-20261213.md](MAINT74-20261213.md): maintenance task 74, the web install runs in parts and continues after a
   stop (issue #101, 2026-12-13).
+- [MAINT75-20261213.md](MAINT75-20261213.md): maintenance task 75, the staff row's first link opens the Grotto (issue
+  #93, 2026-12-13).
 
 ### Kept from the original project
 
