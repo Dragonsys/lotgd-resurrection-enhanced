@@ -5,11 +5,14 @@ require_once __DIR__ . '/../src/autoload.php';
 //
 //   php scripts/install.php [--modules=recommended|none] [CONFIG]
 //   php scripts/install.php --write-config [--allow-served-path] [--modules=recommended|none] /absolute/CONFIG
+//   php scripts/install.php --continue [CONFIG]
 //
 // CONFIG is an existing configuration file (default dbconnect.php). With --write-config the command first writes it
 // from DB_HOST, DB_USER, DB_PASS, DB_NAME and DB_PREFIX in the environment (owner-only, never over an existing file,
 // outside the served directory unless --allow-served-path) and installs with the file it wrote. --modules chooses
-// what the install activates: 1.1.2's recommended modules (the default) or none.
+// what the install activates: 1.1.2's recommended modules (the default) or none. --continue finishes an install that
+// setup.php ran in parts and that stopped partway (maintenance task 74, issue #101), with the administrator and modules
+// it started with; it needs no administrator in the environment.
 //
 // LOGD_DBCONNECT (Phase 6 task 3, S12): when the environment sets it to the configuration file's absolute path, that
 // file is the one the game reads (src/Configuration/ConfigLocation.php), so the command uses it too: CONFIG may be left
@@ -31,10 +34,12 @@ try {
     $modules = 'recommended';
     $writeConfig = false;
     $allowServed = false;
+    $continue = false;
     $paths = [];
     foreach (array_slice($argv ?? [], 1) as $argument) {
         if ($argument === '--write-config') { $writeConfig = true; }
         elseif ($argument === '--allow-served-path') { $allowServed = true; }
+        elseif ($argument === '--continue') { $continue = true; }
         elseif (str_starts_with($argument, '--modules=')) { $modules = substr($argument, strlen('--modules=')); }
         elseif (str_starts_with($argument, '--')) { throw new \Resurrection\Installation\InstallRefused('Unknown option. See the host guide, "Install": ' . resurrection_doc_url('docs/HOST-GUIDE.md', '5-install')); }
         else { $paths[] = $argument; }
@@ -47,6 +52,7 @@ try {
         $paths = [$located];
         if (!file_exists($located) && !is_link($located)) { $writeConfig = true; }
     }
+    if ($continue && ($writeConfig || $allowServed)) { throw new \Resurrection\Installation\InstallRefused('--continue uses the configuration file that exists: it takes no --write-config.'); }
     if ($allowServed && !$writeConfig) { throw new \Resurrection\Installation\InstallRefused('--allow-served-path applies only to --write-config.'); }
     if ($writeConfig && !$paths) { throw new \Resurrection\Installation\InstallRefused('--write-config needs the configuration file\'s absolute path.'); }
     $config = $paths[0] ?? 'dbconnect.php';
@@ -64,6 +70,12 @@ try {
     ob_end_clean();
     // The module API's translation namespace falls back to the page address (common.php sets it); a command has none.
     $REQUEST_URI = '';
+    if ($continue) {
+        resurrection_database_open(resurrection_database_config($config));
+        $result = resurrection_install_continue();
+        echo json_encode($result + ['modules' => 'as started', 'config' => 'existing'], JSON_THROW_ON_ERROR) . "\n";
+        exit(0);
+    }
     $login = getenv('RESURRECTION_ADMIN_LOGIN');
     $password = getenv('RESURRECTION_ADMIN_PASSWORD');
     $email = getenv('RESURRECTION_ADMIN_EMAIL') ?: '';

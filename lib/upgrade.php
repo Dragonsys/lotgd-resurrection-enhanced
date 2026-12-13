@@ -51,6 +51,8 @@ function resurrection_web_install_state(): string {
     loadsettings();
     $settings = is_array($GLOBALS['settings'] ?? null) ? $GLOBALS['settings'] : [];
     if (($settings['resurrection_install'] ?? '') === 'complete') { return 'installed'; }
+    // An install running in parts, or stopped partway (maintenance task 74, issue #101): setup.php continues it.
+    if (str_starts_with((string)($settings['resurrection_install'] ?? ''), 'partial:')) { return 'partial'; }
     // A 1.1.2 game: its installer's version marker, which a Resurrection install does not write (task 2 of Phase 4).
     if (str_starts_with((string)($settings['installer_version'] ?? ''), '1.')) { return 'unsupported-1.1.2'; }
     return 'not-installed';

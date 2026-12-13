@@ -24,6 +24,8 @@ const RESURRECTION_SETUP_FAILURES = ['token' => 'setup_invalid_token', 'credenti
  *
  * - install: no configuration file at the path the game reads; the page writes it (database form).
  * - install-existing: the configuration file loads, the database is reachable and empty (state 2).
+ * - install-continue: the configuration file loads and its database holds an install that runs in parts or stopped
+ *   partway (maintenance task 74, issue #101); the page continues it.
  * - upgrade: a completed install whose database is behind the code.
  * - none: every other state (installed and current, ahead, out of order, populated or partly installed, a 1.1.2
  *   database, an unreachable database, or a configuration file that cannot be used). The caller answers the empty 404.
@@ -52,6 +54,8 @@ function resurrection_setup_mode(string $gameDirectory): array {
         $mode = 'none';
         if ($state === 'empty') {
             $mode = 'install-existing';
+        } elseif ($state === 'partial') {
+            $mode = 'install-continue';
         } elseif ($state === 'installed') {
             $catalog = \Resurrection\Upgrade\StepCatalog::ids(resurrection_upgrade_steps_directory());
             if (resurrection_upgrade_state($catalog)['state'] === 'behind') $mode = 'upgrade';

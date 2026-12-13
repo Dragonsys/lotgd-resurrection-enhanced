@@ -191,6 +191,8 @@ Kept as written. Dates are when the work was done.
   (issue #88, 2026-12-12).
 - [MAINT73-20261212.md](MAINT73-20261212.md): maintenance task 73, web maintenance answers OK to a correct secret in a
   flood (issue #91, 2026-12-12).
+- [MAINT74-20261213.md](MAINT74-20261213.md): maintenance task 74, the web install runs in parts and continues after a
+  stop (issue #101, 2026-12-13).
 
 ### Kept from the original project
 
