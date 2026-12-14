@@ -42,7 +42,10 @@ final class CommandLinkTest extends TestCase
                 'upgrade, unknown option' => [['scripts/upgrade.php', '--no-such-option'], '#9-upgrade',
                     'Upgrade refused. Unknown option. Use --dry-run or --backup-confirmed (the host guide, "Upgrade": ' . self::guide() . "#9-upgrade). Nothing was changed.\n"],
                 'upgrade, no backup confirmed' => [['scripts/upgrade.php'], '#10-backups-and-restore', null],
-                'upgrade, failed' => [['scripts/upgrade.php', '--dry-run', $closed], '#9-upgrade', null],
+                // A closed port: since maintenance task 80 (issue #100) the refusal says why and links its own entry.
+                'upgrade, failed' => [['scripts/upgrade.php', '--dry-run', $closed], '#when-the-database-connection-fails',
+                    'Upgrade refused. The database server cannot be reached. Check the server name (host) and port: on shared hosting it is often localhost; in Docker or on a NAS, the database service\'s name. See the host guide, "When the database connection fails": '
+                    . self::guide() . "#when-the-database-connection-fails Nothing was changed.\n"],
             ];
             foreach ($cases as $label => [$arguments, $anchor, $exact]) {
                 [$code, $out, $err] = self::command(...$arguments);

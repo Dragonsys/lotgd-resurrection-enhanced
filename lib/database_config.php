@@ -28,12 +28,22 @@ function resurrection_database_config(string $path): array {
 }
 
 /**
- * Connect and select the configured database, or throw the commands' fixed message.
+ * The configured database could not be opened (maintenance task 80, issue #100). Its message is db_failure_reason()'s
+ * fixed text, which the setup page and the commands show as it is: until then they all said only "Database connection
+ * failed.", whatever the cause.
+ */
+final class ResurrectionDatabaseUnavailable extends RuntimeException {}
+
+/**
+ * Connect and select the configured database, or throw the fixed reason it failed.
  *
  * @param array{DB_HOST: string, DB_USER: string, DB_PASS: string, DB_NAME: string} $database
  */
 function resurrection_database_open(#[\SensitiveParameter] array $database): void {
     if (!db_connect($database['DB_HOST'], $database['DB_USER'], $database['DB_PASS']) || !db_select_db($database['DB_NAME'])) {
-        throw new RuntimeException('Database connection failed.');
+        // The host guide's matching entry, online at this version's tag (lib/source_link.php), as the commands' refusals link it.
+        require_once __DIR__ . '/source_link.php';
+        throw new ResurrectionDatabaseUnavailable(db_failure_reason() . ' See the host guide, "When the database connection fails": '
+            . resurrection_doc_url('docs/HOST-GUIDE.md', 'when-the-database-connection-fails'));
     }
 }

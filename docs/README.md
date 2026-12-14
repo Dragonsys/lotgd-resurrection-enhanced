@@ -203,6 +203,8 @@ Kept as written. Dates are when the work was done.
   (issue #109, 2026-12-13).
 - [MAINT79-20261213.md](MAINT79-20261213.md): maintenance task 79, after a torment the next search and the way back
   are in the menu (issue #107, 2026-12-13).
+- [MAINT80-20261213.md](MAINT80-20261213.md): maintenance task 80, a failed database connection says why (issue #100,
+  2026-12-13).
 
 ### Kept from the original project
 

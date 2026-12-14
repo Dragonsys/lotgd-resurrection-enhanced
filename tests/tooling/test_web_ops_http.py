@@ -412,6 +412,24 @@ class SetupPageTests(unittest.TestCase):
             self.assertNotIn(ADMIN_PASSWORD, body)
             self.assertNotIn(self.db['DB_PASS'], body)
             self.assertIn('value="' + self.db['DB_HOST'] + '"', body)
+            # Maintenance task 80 (issue #100): a database that cannot be opened says why, in fixed words with the guide's
+            # section, never the driver's text; until then each said only "Database connection failed.".
+            guide = re.compile(r' See the host guide, "When the database connection fails": https://github\.com/[^ ]+/blob/[^ ]+/docs/HOST-GUIDE\.md#when-the-database-connection-fails Nothing was changed\.')
+            for extra, reasons in [
+                ({'db_name': 'resurrection_missing'}, ['The database does not exist. Create it first (character set utf8mb4), or check its name.',
+                                                       'The database user has no rights on this database, or the database does not exist. Create the database and give the user all rights on it.']),
+                ({'db_pass': 'Synthetic wrong database password'}, ['The database user name or password is wrong, or that user may not connect from this web server.']),
+                ({'db_host': '127.0.0.1:1'}, ["The database server cannot be reached. Check the server name (host) and port: on shared hosting it is often localhost; in Docker or on a NAS, the database service's name."]),
+            ]:
+                with self.subTest(extra=extra):
+                    status, headers, body = self.install_form(client, body, extra=extra)
+                    self.assertScreen(status, headers, body, 400)
+                    said = text(body)
+                    self.assertTrue(any(re.search(re.escape('Installation refused. ' + reason) + guide.pattern, said) for reason in reasons), said[:1500])
+                    for value in ['SQLSTATE', 'Access denied', 'Synthetic wrong database password', self.db['DB_PASS']]:
+                        self.assertNotIn(value, body)
+            self.assertEqual(['fixture_not_empty'], self.tables())
+            self.assertFalse((served.path / 'dbconnect.php').exists())
 
     def test_setup_get_changes_nothing_and_post_needs_csrf(self):
         # Section 3.8, T14: a GET only shows; every change is a POST with the session's CSRF token.

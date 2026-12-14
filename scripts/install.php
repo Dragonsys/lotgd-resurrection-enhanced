@@ -88,6 +88,10 @@ try {
     // Fixed text, never a submitted or configured value.
     fwrite(STDERR, 'Installation refused. ' . $refusal->getMessage() . "\n");
     exit(1);
+} catch (ResurrectionDatabaseUnavailable $error) {
+    // Maintenance task 80 (issue #100): why the database could not be opened, in fixed words (never a value).
+    fwrite(STDERR, 'Installation refused. ' . $error->getMessage() . " Nothing was changed.\n");
+    exit(1);
 } catch (Throwable $error) {
     // No exception trace, SQL, submitted values, or configuration in output/logs.
     fwrite(STDERR, "Installation refused or failed (" . ($GLOBALS['fresh_install_phase'] ?? 'preflight') . "). Existing data is never automatically cleared. Check the target and installation documentation.\n");

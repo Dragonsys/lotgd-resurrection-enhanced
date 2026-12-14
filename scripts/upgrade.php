@@ -72,6 +72,9 @@ try {
     fwrite(STDERR, 'Upgrade refused. ' . $refusal->getMessage() . "\n");
 } catch (UpgradeStopped $stopped) {
     fwrite(STDERR, $stopped->getMessage() . "\n");
+} catch (ResurrectionDatabaseUnavailable $error) {
+    // Maintenance task 80 (issue #100): why the database could not be opened, in fixed words (never a value).
+    fwrite(STDERR, 'Upgrade refused. ' . $error->getMessage() . " Nothing was changed.\n");
 } catch (Throwable $error) {
     // No exception message, trace, SQL, submitted values or configuration in the output.
     fwrite(STDERR, 'Upgrade refused or failed (' . ($GLOBALS['resurrection_upgrade_phase'] ?? 'preflight') . ', at ' . basename($error->getFile()) . ':' . $error->getLine() . '). If the upgrade had started, the report above says what was applied. Check the configuration and the host guide, "Upgrade": ' . resurrection_doc_url('docs/HOST-GUIDE.md', '9-upgrade') . "\n");
