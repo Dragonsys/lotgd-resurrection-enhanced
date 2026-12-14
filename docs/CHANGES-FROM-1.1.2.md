@@ -1151,6 +1151,14 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 75: the staff row's first link opens the Grotto (this modified version)
+
+- **Old behavior:** in the staff row at the top of the game's pages, the first link was Accounts, the User Editor
+  (`user.php`), shown only to accounts that can edit users.
+- **New behavior:** it is Grotto, the staff home (`superuser.php`), shown to every account whose flags give the Grotto.
+  Petitions and the badges are unchanged; the User Editor stays in the Grotto's navigation (Players, Accounts).
+- **Why:** issue #93 (2026-12-13): the staff home one click away from any game page (`docs/MAINT75-20261213.md`).
+
 ### Maintenance task 74: the web install runs in parts and continues after a stop (this modified version)
 
 - **Old behavior:** `setup.php` installed the game in one request. Behind a proxy that gives up first (Cloudflare,

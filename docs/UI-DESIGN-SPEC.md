@@ -1027,8 +1027,9 @@ keep Write current. They need no script: each tab is a page.
 
 ### Petition badges
 
-In the header's staff row (`{petitiondisplay}`), the Accounts and Petitions links (Accounts was the User Editor until
-maintenance task 13), then one compact badge a petition status, in the order the petition list groups them: Top level,
+In the header's staff row (`{petitiondisplay}`), the Grotto and Petitions links (Grotto, the staff home, for every
+account whose flags give the Grotto, since maintenance task 75; until then Accounts, the User Editor, for account
+editors only), then one compact badge a petition status, in the order the petition list groups them: Top level,
 Escalated, Unhandled, In progress, Bug or suggestion, Awaiting points, Informational, Closed (maintenance task 15; until
 then 1.1.2's header order, Informational before Awaiting Points and Bug). Each badge shows its name in words, then the
 count (`.rz-petition-badge-name`, medium weight), for every reader; until task 15 the name was in its `title` and for

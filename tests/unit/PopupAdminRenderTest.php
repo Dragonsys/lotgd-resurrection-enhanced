@@ -403,7 +403,11 @@ final class PopupAdminRenderTest extends TestCase
         }
         // The fixture's petitions, by status: on this class's own install, they are all there are.
         self::assertSame([0 => 3, 1 => 1, 2 => 2, 3 => 1, 4 => 1, 5 => 1, 6 => 0, 7 => 1], $counts);
-        self::assertSame('user.php', $village->querySelector('.rz-petitioncount a.rz-staff-link')?->getAttribute('href'));
+        // Maintenance task 75 (issue #93): the first link opens the Grotto, the staff home (the User Editor until then).
+        $first = $village->querySelector('.rz-petitioncount a.rz-staff-link');
+        self::assertSame('superuser.php', $first?->getAttribute('href'));
+        self::assertSame('Grotto', trim((string)$first?->textContent));
+        self::assertNull($village->querySelector('.rz-petitioncount a.rz-staff-link[href="user.php"]'));
         self::assertNotNull($village->querySelector('.rz-petitioncount a.rz-staff-link[href="viewpetition.php"]'));
 
         $configuration = $this->document($this->page('configuration.php'));
