@@ -1151,6 +1151,14 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 78: a button's text is always the button's colour (this modified version)
+
+- **Old behavior:** a button whose label carried a colour code showed it: the healer's "Complete Healing" (the menu
+  link's label, yellow) was yellow on the gold primary button and hard to read.
+- **New behavior:** colour spans inside any button take the button's own colour (`assets/ui/resurrection.css`), and
+  the paid-service form (healer, gypsy, mercenary camp) drops a string label's colour codes
+  (`lib/service_authority.php`). The menu link keeps its colour.
+- **Why:** issue #109 (2026-12-13), found on the test site (`docs/MAINT78-20261213.md`).
 ### Maintenance task 77: sign-up asks for an email only when the game does, and a refusal says what to fix (this modified version)
 
 - **Old behavior:** the Create a character form always showed an Email field, even with "Ask for an email address at

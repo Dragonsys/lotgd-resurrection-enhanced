@@ -102,6 +102,14 @@ final class FormsRenderTest extends TestCase
                 $this->assertPrimaries($document, $url);
                 $this->assertLabelled($document, $url);
                 if (in_array($url, ['weapons.php', 'armor.php'], true)) { $this->assertShopLinks($document, $url); }
+                if ($url === 'healer.php?op=buy&pct=100') {
+                    // Maintenance task 78 (issue #109): the button reads Complete Healing in the button's own colour, with no
+                    // colour span from the menu link's label (yellow on the gold fill until then).
+                    $button = $document->querySelector('form[action^="healer.php?op=buy&pct=100"] button.rz-button-primary');
+                    self::assertNotNull($button);
+                    self::assertSame('Complete Healing', trim((string)$button->textContent));
+                    self::assertNull($button->querySelector('span'));
+                }
                 if ($url === 'prefs.php') {
                     $this->assertTabs($document, $page);
                     // No Skin row (1.1.2's "Skin" select of templates/*.htm), and no other control named template.
