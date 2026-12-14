@@ -54,11 +54,14 @@ function resurrection_race_form(string $race): void {
     if (!isset($choices[$race])) return;
     $url = 'newday.php?continue=1' . $resline;
     addnav('', $url);
+    // Maintenance task 76 (issue #104): the button right under the race's description, then the space before the next
+    // race. The bundled races' text ends with a blank line, which put the button next to the description below it.
+    resurrection_output_trim_breaks();
     rawoutput('<form method="POST" action="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">' .
         resurrection_action_fields('race-onboarding', resurrection_race_context($choices)) .
         '<input type="hidden" name="onboarding" value="race"><input type="hidden" name="setrace" value="' .
         htmlspecialchars($race, ENT_QUOTES, 'UTF-8') . '"><button class="button">' .
-        htmlspecialchars(translate_inline($race), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</button></form>');
+        htmlspecialchars(translate_inline($race), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</button></form><br>');
 }
 
 function resurrection_race_eligible(): void {

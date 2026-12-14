@@ -403,6 +403,9 @@ final class ModuleCertificationTest extends TestCase
                 modulehook('chooserace', [], false, $module);
                 self::assertStringContainsString('name="setrace" value="' . $race . '"', $GLOBALS['output']);
                 self::assertStringContainsString('method="POST"', $GLOBALS['output']);
+                // Maintenance task 76 (issue #104): the button right under the description, the space after it.
+                self::assertDoesNotMatchRegularExpression('/<br>\s*<form/', $GLOBALS['output'], $race);
+                self::assertStringContainsString('</form><br>', $GLOBALS['output'], $race);
                 modulehook('setrace', [], false, $module);
                 $old = get_module_setting('villagename', $module);
                 $new = "O'Reilly \\ village 🐉";
@@ -413,6 +416,17 @@ final class ModuleCertificationTest extends TestCase
                 self::assertSame([], modulehook('validlocation', [], false, $module)); // Cities is intentionally absent.
                 self::assertSame([], modulehook('validforestloc', [], false, $module));
             }
+            foreach (['specialtydarkarts'=>'DA','specialtymysticpower'=>'MP','specialtythiefskills'=>'TS'] as $module=>$spec) {
+                $GLOBALS['output'] = '';
+                modulehook('choose-specialty', [], false, $module);
+                self::assertStringContainsString('name="setspecialty" value="' . $spec . '"', $GLOBALS['output']);
+                self::assertDoesNotMatchRegularExpression('/<br>\s*<form/', $GLOBALS['output'], $module);
+                self::assertStringContainsString('</form><br>', $GLOBALS['output'], $module);
+            }
+            $GLOBALS['output'] = "Text`n`n";
+            output_notl("Deep in the hills.`n`n");
+            resurrection_output_trim_breaks();
+            self::assertStringEndsWith('Deep in the hills.', $GLOBALS['output']);
             $GLOBALS['playermount'] = ['mountid'=>1];
             $GLOBALS['session']['user']['hashorse']=1;
             set_module_objpref('mounts', 1, 'findtavern', 0, 'darkhorse');

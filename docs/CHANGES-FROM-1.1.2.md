@@ -1151,6 +1151,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 76: each race and specialty button sits under its own description (this modified version)
+
+- **Old behavior:** on the race choice, each race's description ended with a blank line and its button came after
+  it, so the button sat closer to the next race's description than to its own. The specialty choice had no space at
+  all, so the choices ran together.
+- **New behavior:** each button sits right under its own description, and the blank line comes after the button. The
+  game's choice forms do it (`resurrection_output_trim_breaks()` in `lib/output.php`), so it holds for any module's
+  race or specialty, whatever line breaks its text ends with.
+- **Why:** issue #104 (2026-12-13), found on the test site (`docs/MAINT76-20261213.md`).
 ### Maintenance task 75: the staff row's first link opens the Grotto (this modified version)
 
 - **Old behavior:** in the staff row at the top of the game's pages, the first link was Accounts, the User Editor
