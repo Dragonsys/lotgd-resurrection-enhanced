@@ -1129,6 +1129,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 86: the stats as rows, like Weapon, Armor and Mount (this modified version)
+
+- **Old behavior:** the character panel showed the stats (Turns or Torments, Spirits, Attack or Psyche, Defense or
+  Spirit, Gold, Gems) as two columns of tiles, an uppercase label over the value; in a tile narrower than 110px the
+  icon stood on its own line above the label. 1.1.2 listed them as label/value rows.
+- **New behavior:** the stats are one row each, in the same parts and style as the equipment rows: the icon and the
+  label on one line on the left, the value right-aligned, with its bonus, penalty or temporary-stat note. The stats'
+  list comes before the equipment's. The template's `stattiles` and `stattile` parts and their styles are gone.
+- **Why:** issue #94 (2026-12-14), the owner's request: the rows read like Weapon, Armor and Mount at every width
+  (`docs/MAINT86-20261214.md`).
+
 ### Maintenance task 85: a dead player's favor bar in place of Experience (this modified version)
 
 - **Old behavior:** a dead player's character panel showed the Soulpoints bar, then the Experience bar (for example

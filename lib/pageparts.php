@@ -1220,8 +1220,9 @@ function resurrection_charpanel_changed($standard, $section, $label){
 /**
  * The character panel for the new template (Phase 5 task 7): a header card with the race portrait, the name and
  * "Level N Race &middot; Specialty"; the hitpoints and experience bars (soulpoints and favor when dead, issue #98); the
- * stat tiles (turns or torments, spirits, attack or psyche, defense or spirit, gold while alive, gems); the equipment rows; then buffs,
- * companions and every row a module added, as label/value rows in their sections. Bars and tiles get numbers from
+ * stat rows (turns or torments, spirits, attack or psyche, defense or spirit, gold while alive, gems; tiles until
+ * issue #94); the equipment rows; then buffs,
+ * companions and every row a module added, as label/value rows in their sections. Bars and stat rows get numbers from
  * the account; the bonus, penalty and temporary-stat notes keep charstats()'s color codes.
  *
  * @param array<string, array<string, mixed>> $standard the rows as charstats() set them, before the charstats hook
@@ -1310,39 +1311,41 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 		$str .= resurrection_levelready_html();
 	}
 
-	// The tiles: a number each (spirits a word), with the bonus, penalty or temporary-stat note beside it.
+	// The stats: a number each (spirits a word), with the bonus, penalty or temporary-stat note beside it.
 	// As charstats() writes them: the stored value and the buffs' difference beside it, or the value alone.
 	$modified = function ($base, $value) use ($num) {
 		if ($value < $base) return array($num($base), "`\$".round($value-$base,1));
 		if ($value > $base) return array($num($base), "`@+".round($value-$base,1));
 		return array($num($value), "");
 	};
-	$tiles = array();
+	$stats = array();
 	if ($alive) {
-		$tiles[] = array("Vital Info", "Turns", $num($u['turns']), check_temp_stat("turns",1));
+		$stats[] = array("Vital Info", "Turns", $num($u['turns']), check_temp_stat("turns",1));
 	} else {
-		$tiles[] = array("Vital Info", "Torments", $num($u['gravefights']), check_temp_stat("gravefights",1));
+		$stats[] = array("Vital Info", "Torments", $num($u['gravefights']), check_temp_stat("gravefights",1));
 	}
-	$tiles[] = array("Vital Info", "Spirits", translate_inline($spirits[(int)$u['spirits']] ?? (string)$u['spirits']), "");
+	$stats[] = array("Vital Info", "Spirits", translate_inline($spirits[(int)$u['spirits']] ?? (string)$u['spirits']), "");
 	if ($alive) {
 		list($value, $note) = $modified($u['attack'], $modded['attack']);
-		$tiles[] = array("Vital Info", "Attack", $value, $note.check_temp_stat("attack",1));
+		$stats[] = array("Vital Info", "Attack", $value, $note.check_temp_stat("attack",1));
 		list($value, $note) = $modified($u['defense'], $modded['defense']);
-		$tiles[] = array("Vital Info", "Defense", $value, $note.check_temp_stat("defense",1));
-		$tiles[] = array("Personal Info", "Gold", $num($u['gold']), check_temp_stat("gold",1));
+		$stats[] = array("Vital Info", "Defense", $value, $note.check_temp_stat("defense",1));
+		$stats[] = array("Personal Info", "Gold", $num($u['gold']), check_temp_stat("gold",1));
 	} else {
-		$tiles[] = array("Vital Info", "Psyche", $num(10+round(($u['level']-1)*1.5)), "");
-		$tiles[] = array("Vital Info", "Spirit", $num(10+round(($u['level']-1)*1.5)), "");
-		// No Favor tile: the favor bar in place of Experience shows it (issue #98).
+		$stats[] = array("Vital Info", "Psyche", $num(10+round(($u['level']-1)*1.5)), "");
+		$stats[] = array("Vital Info", "Spirit", $num(10+round(($u['level']-1)*1.5)), "");
+		// No Favor row: the favor bar in place of Experience shows it (issue #98).
 	}
-	$tiles[] = array("Personal Info", "Gems", $num($u['gems']), check_temp_stat("gems",1));
-	$tilestr = "";
-	foreach ($tiles as $tile) {
-		list($section, $label, $value, $note) = $tile;
+	$stats[] = array("Personal Info", "Gems", $num($u['gems']), check_temp_stat("gems",1));
+	// Issue #94: one row a stat, as the equipment's (the same parts, so they look the same): the icon and label on the
+	// left on one line, the value and its note on the right. Until then they were two columns of tiles (stattile).
+	$statrows = "";
+	foreach ($stats as $stat) {
+		list($section, $label, $value, $note) = $stat;
 		if (($v = $changed($section, $label)) !== null) { $value = $v; $note = ""; }
-		$tilestr .= templatereplace("stattile", array("icon"=>resurrection_icon_html($label), "label"=>translate_inline($label), "value"=>$value."`0", "note"=>$note."`0"));
+		$statrows .= templatereplace("equiprow", array("icon"=>resurrection_icon_html($label), "label"=>translate_inline($label), "value"=>$value."`0".$note."`0"));
 	}
-	$str .= templatereplace("stattiles", array("tiles"=>$tilestr));
+	$str .= templatereplace("equiprows", array("rows"=>$statrows));
 
 	// The equipment rows, and any row a module added to Equipment Info.
 	$equipment = array(array("Weapon", "Weapon", $u['weapon']), array("Armor", "Armor", $u['armor']));

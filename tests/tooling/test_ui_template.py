@@ -38,7 +38,8 @@ PART_KEYS = {
     # resurrection_icon_html() in lib/pageparts.php.
     'statbar': {'kind', 'icon', 'label', 'current', 'max', 'note', 'percent'},
     'statbarcap': {'kind', 'icon', 'label', 'current', 'note', 'percent', 'caption'},
-    'stattile': {'icon', 'label', 'value', 'note'}, 'equiprow': {'icon', 'label', 'value'},
+    # Issue #94: the stats are equiprow rows too; the stattile part is gone.
+    'equiprow': {'icon', 'label', 'value'},
     'labelicon': {'src', 'width', 'height'},
     # The ready-to-challenge line (Phase 6 task 20, R8): resurrection_levelready_html() in lib/pageparts.php.
     'levelready': {'text'},
