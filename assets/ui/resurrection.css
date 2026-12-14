@@ -561,6 +561,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   border-color: var(--accent);
   color: var(--accent-hover);
 }
+/* Maintenance task 78 (issue #109): a label's colour codes (`^ and the rest, the col* spans) are for links and text.
+   Inside a button they take the button's own colour, so a label carried over from a menu link (the healer's
+   "Complete Healing", yellow) reads on the gold primary fill as on the others. */
+.button [class^="col"], button [class^="col"] { color: inherit; }
 
 /* The one primary action: gold fill, --ground label, weight 700. */
 .rz-button-primary, input.rz-button-primary {

@@ -34,7 +34,9 @@ function resurrection_service_form(string $url, string $scope, string $context, 
     addnav('', $url);
     rawoutput("<form method='POST' action='" . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . "'>" .
         resurrection_action_fields($scope, $context) . "<button type='submit' class='" . resurrection_button_class($primary) . "'>");
-    if (is_array($label)) output(...$label); else output_notl('%s', $label);
+    // Maintenance task 78 (issue #109): a string label carries no colour codes into the button; the healer's
+    // "Complete Healing" is the menu link's label, yellow there (`^), and was yellow on the gold button in every skin.
+    if (is_array($label)) output(...$label); else output_notl('%s', sanitize($label));
     rawoutput('</button></form>');
 }
 

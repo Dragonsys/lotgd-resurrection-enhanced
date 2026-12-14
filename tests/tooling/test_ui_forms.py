@@ -448,6 +448,15 @@ class PhoneTablesTest(unittest.TestCase):
         # The T link's class is the translator's (lib/translator.php), the same on every page, the about pages among them.
         self.assertIn('class=\'t".', (ROOT / 'lib' / 'translator.php').read_text())
 
+    def test_a_colour_code_inside_a_button_takes_the_buttons_colour(self):
+        # Maintenance task 78 (issue #109): the healer's "Complete Healing" button showed its label's yellow colour code on
+        # the gold fill. The colour spans inside a button take the button's colour, and the paid-service form drops a string
+        # label's colour codes.
+        css = re.sub(r'/\*.*?\*/', '', CSS.read_text(), flags=re.S)
+        self.assertIn('.button [class^="col"], button [class^="col"] { color: inherit; }', css)
+        service = (ROOT / 'lib' / 'service_authority.php').read_text()
+        self.assertIn("else output_notl('%s', sanitize($label));", service)
+
     def test_every_tap_target_is_44_on_a_phone(self):
         """Phase 6 task 19 (N3, N8 site-wide): every other target the tap-target crawl found under 44 x 44 at 390, by
         selector, under the phone breakpoint only, with running text the one exemption. The crawl itself
