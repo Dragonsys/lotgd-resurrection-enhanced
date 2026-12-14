@@ -243,7 +243,8 @@ function resurrection_setup_install(string $step, array $state, #[\SensitivePara
     } catch (Throwable $error) {
         while (ob_get_level() > $level) ob_end_clean();
         $phase = resurrection_setup_install_phase();
-        if ($phase === 'preflight' && in_array($error->getMessage(), RESURRECTION_SETUP_SHOWN, true)) {
+        // A database that cannot be opened says why (maintenance task 80): db_failure_reason()'s fixed text, never a value.
+        if ($phase === 'preflight' && ($error instanceof ResurrectionDatabaseUnavailable || in_array($error->getMessage(), RESURRECTION_SETUP_SHOWN, true))) {
             resurrection_setup_screen_form($mode, $state['config'], $typed, resurrection_setup_notice('Installation refused. ' . $error->getMessage() . ' Nothing was changed.'), 400);
         }
         resurrection_setup_install_failed($error, $phase);

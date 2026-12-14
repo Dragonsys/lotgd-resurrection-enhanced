@@ -922,6 +922,7 @@ than before. Put the file back from your backup; never install again over a game
 
 **"Database Connection Error".** The configuration file is read, but the database server or the database cannot be
 reached with its values. Check the database server's name, the database, the user and its password in the panel.
+`setup.php` and the commands say which (below).
 
 **"The game is unavailable: its install is not finished yet".** An install through `setup.php` stopped partway.
 Open `setup.php` again to continue it, or run `php scripts/install.php --continue` (section 5.3).
@@ -978,6 +979,19 @@ some Linux packages turn PHP's own cleanup off and clean only the folders named 
 site's PHP-FPM pool. Turn garbage collection on in the pool file, or delete the folder's `sess_*` files older than
 `session.gc_maxlifetime` on a schedule, as section 1 shows. With `session.gc_maxlifetime` at or above the game's
 `LOGINTIMEOUT`, no file that old holds a player the game would not sign out anyway.
+
+### When the database connection fails
+
+`setup.php`, `scripts/install.php` and `scripts/upgrade.php` say why the database could not be opened, in fixed words.
+They never show the server name, the user, the password or the database server's own message.
+
+| What it says | What to do |
+| --- | --- |
+| The database server cannot be reached | Check the server name (host) and port in the configuration. On shared hosting it is often `localhost`; in Docker or on a NAS, the database service's name. Check that the database server is running. |
+| The database user name or password is wrong, or that user may not connect from this web server | Check both in the panel. MySQL and MariaDB users are tied to where they connect from: a user made for `localhost` cannot connect from another machine. |
+| The database does not exist | Create it first, with the character set `utf8mb4`, or check its name. |
+| The database user has no rights on this database, or the database does not exist | Create the database if it is missing, and give the user all rights on it. |
+| The database connection failed (error N) | Another error; look the number up in the MySQL or MariaDB documentation. |
 
 ## 14. The host checklist
 

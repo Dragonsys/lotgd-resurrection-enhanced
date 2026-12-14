@@ -1151,6 +1151,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 80: a failed database connection says why (this modified version)
+
+- **Old behavior:** when the database could not be opened, `setup.php`, `scripts/install.php` and `scripts/upgrade.php`
+  said only "Database connection failed.", whatever the cause.
+- **New behavior:** they say why, in fixed words from the MySQL error number: the server cannot be reached, the user
+  name or password is wrong, the database does not exist, or the user has no rights on it, each with a link to the
+  host guide's "When the database connection fails" (section 13). The driver's own text, the host, the user and the password are
+  still never shown.
+- **Why:** issue #100 (2026-12-13), found on the test site (`docs/MAINT80-20261213.md`).
 ### Maintenance task 79: after a torment, the next search and the way back are in the menu (this modified version)
 
 - **Old behavior:** the graveyard's search was a button on the page only (since its secured form); after a torment,
