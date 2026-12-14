@@ -1129,6 +1129,13 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 84: `dev` is `1.7.0-dev` (this modified version)
+
+- **Old behavior:** `dev` was `1.6.2-dev`, and the footer and the home page showed "Resurrection Enhanced 1.6.2-dev".
+- **New behavior:** `dev` is `1.7.0-dev`, and they show "Resurrection Enhanced 1.7.0-dev".
+- **Why:** issue #123 (2026-12-14), the owner's decision: the next release is `1.7.0`, the milestone it has; there is
+  no `1.6.2` (`docs/MAINT84-20261214.md`).
+
 ### Maintenance task 83: the living documents match `1.6.1` (this modified version)
 
 - **Old behavior:** some living documents still described earlier behavior: the CI leg task 72 dropped, 42 tables,

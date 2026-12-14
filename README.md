@@ -124,7 +124,7 @@ server the Internet can reach.
 - **Released:** `1.6.1`, the latest release, on 2026-12-14, the third release of Resurrection Enhanced, a PATCH
   release after `1.6.0` (2026-12-12). It is tagged `v1.6.1` on `main`. What is in it and how to upgrade: the
   [release notes for 1.6.1](docs/RELEASE-NOTES-1.6.1.md).
-- **Version:** `dev` is `1.6.2-dev`, the work toward the next release; `main` gets only releases. A server should run
+- **Version:** `dev` is `1.7.0-dev`, the work toward the next release; `main` gets only releases. A server should run
   a release, not `dev`.
 - **Public hosting:** the status Resurrection reached at `1.1.0`, which this version keeps:
 

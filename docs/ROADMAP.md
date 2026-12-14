@@ -179,6 +179,8 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `1.6.2-dev`.
 - [x] Maintenance task 83: every living document read in full against `1.6.1` and what was stale fixed (2026-12-14,
   `docs/MAINT83-20261214.md`, issue #121).
+- [x] Maintenance task 84: `dev` to `1.7.0-dev`, the next release being `1.7.0` (2026-12-14, `docs/MAINT84-20261214.md`,
+  issue #123).
 
 ## Next
 
