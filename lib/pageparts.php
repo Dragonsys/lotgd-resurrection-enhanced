@@ -1219,8 +1219,8 @@ function resurrection_charpanel_changed($standard, $section, $label){
 
 /**
  * The character panel for the new template (Phase 5 task 7): a header card with the race portrait, the name and
- * "Level N Race &middot; Specialty"; the hitpoints (soulpoints when dead) and experience bars; six stat tiles (turns or
- * torments, spirits, attack or psyche, defense or spirit, gold or favor, gems); the equipment rows; then buffs,
+ * "Level N Race &middot; Specialty"; the hitpoints and experience bars (soulpoints and favor when dead, issue #98); the
+ * stat tiles (turns or torments, spirits, attack or psyche, defense or spirit, gold while alive, gems); the equipment rows; then buffs,
  * companions and every row a module added, as label/value rows in their sections. Bars and tiles get numbers from
  * the account; the bonus, penalty and temporary-stat notes keep charstats()'s color codes.
  *
@@ -1271,7 +1271,7 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 	$str = templatereplace("statstart");
 	$str .= templatereplace("statheader", array("portrait"=>$portrait, "name"=>$name."`0", "subtitle"=>$subtitle."`0"));
 
-	// The bars: hitpoints (soulpoints when dead), then experience.
+	// The bars: hitpoints, then experience (soulpoints and favor when dead).
 	if ($alive) {
 		$label = "Hitpoints";
 		$current = $u['hitpoints'];
@@ -1290,7 +1290,10 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 
 	$exp = $u['experience'];
 	$expnote = check_temp_stat("experience",1);
-	if ((int)$u['level'] >= 15) {
+	if (!$alive) {
+		// Issue #98: experience means nothing in the Shades; a dead player works toward favor with the overlord of death.
+		$str .= resurrection_charpanel_bar(resurrection_favor_bar($changed("Personal Info", "Favor")));
+	} elseif ((int)$u['level'] >= 15) {
 		// The level cap: no level follows, so the bar is full and says what the game says there.
 		if ($alive && empty($u['seendragon'])) $caption = translate_inline("Seek Out the Green Dragon", "forest");
 		else $caption = translate_inline("None in the land are mightier than you!", "train");
@@ -1330,7 +1333,7 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 	} else {
 		$tiles[] = array("Vital Info", "Psyche", $num(10+round(($u['level']-1)*1.5)), "");
 		$tiles[] = array("Vital Info", "Spirit", $num(10+round(($u['level']-1)*1.5)), "");
-		$tiles[] = array("Personal Info", "Favor", $num($u['deathpower']), check_temp_stat("deathpower",1));
+		// No Favor tile: the favor bar in place of Experience shows it (issue #98).
 	}
 	$tiles[] = array("Personal Info", "Gems", $num($u['gems']), check_temp_stat("gems",1));
 	$tilestr = "";
@@ -1435,6 +1438,29 @@ function resurrection_icon_html($label){
 }
 
 /**
+ * Issue #98: the dead player's favor bar, in place of the experience bar in the character panel and the phone header.
+ * Favor (deathpower) out of the resurrection's cost, as the graveyard's favor meter shows it (lib/favor_meter.php),
+ * full past it; the label names the overlord of death ("Favor with Ramius" by default).
+ *
+ * @param string|null $changed a module's value for the Favor row, shown in place of "favor / 100" as for the other bars
+ * @return array{kind: string, icon: string, label: string, current: string, max?: string, percent: string, note: string}
+ */
+function resurrection_favor_bar($changed = null){
+	global $session;
+	require_once __DIR__ . '/favor_meter.php';
+	$favor = (float)($session['user']['deathpower'] ?? 0);
+	// The name without its color codes, as the graveyard's meter and the panel's other labels show it.
+	require_once __DIR__ . '/sanitize.php';
+	$overlord = sanitize((string)getsetting('deathoverlord', '`$Ramius'));
+	$bar = array("kind"=>"favor", "icon"=>resurrection_icon_html("Favor"),
+		"label"=>sprintf(translate_inline("Favor with %s"), $overlord),
+		"current"=>(string)round($favor, 1), "max"=>(string)RESURRECTION_RESURRECTION_COST,
+		"percent"=>resurrection_charpanel_percent($favor, RESURRECTION_RESURRECTION_COST), "note"=>check_temp_stat("deathpower",1));
+	if ($changed !== null) { $bar['current'] = $changed; unset($bar['max']); }
+	return $bar;
+}
+
+/**
  * One bar of the panel: the statbar part ("current / max") when it has a maximum, otherwise the statbarcap part (the
  * value alone, with a caption under the bar: the level cap's wording, or nothing).
  *
@@ -1466,7 +1492,7 @@ function resurrection_charpanel_extras($standard, $section){
  * The compact character header a phone shows in place of the wordmark (Phase 5 task 8), through the template's
  * phonehead part, or nothing (signed out). The race portrait, the name on one line,
  * "Level 7 Elf · 14 turns · 1,247 gold" (torments and favor when dead), the mail control, and two compact bars:
- * hitpoints (soulpoints when dead) and experience, as the character panel reads them from the account.
+ * hitpoints and experience (soulpoints and favor when dead), as the character panel reads them from the account.
  */
 function resurrection_phonehead_html(){
 	global $session;
@@ -1505,14 +1531,18 @@ function resurrection_phonehead_html(){
 	} else {
 		$bars = array(array("soul", "Soulpoints", translate_inline("Soul"), $u['soulpoints'], $u['level'] * 5 + 50));
 	}
-	if ((int)$u['level'] >= 15) $bars[] = array("experience", "Experience", translate_inline("XP"), $u['experience'], null);
+	if (!$alive) {
+		// Issue #98: favor with the overlord of death in place of XP, as the character panel shows it.
+		$favor = resurrection_favor_bar();
+		$bars[] = array("favor", "Favor", $favor['label'], $u['deathpower'], RESURRECTION_RESURRECTION_COST);
+	} elseif ((int)$u['level'] >= 15) $bars[] = array("experience", "Experience", translate_inline("XP"), $u['experience'], null);
 	else $bars[] = array("experience", "Experience", translate_inline("XP"), $u['experience'], exp_for_next_level((int)$u['level'], (int)$u['dragonkills']));
 	$barstr = "";
 	foreach ($bars as $bar) {
 		list($kind, $icon, $label, $current, $max) = $bar;
 		$barstr .= templatereplace("phonebar", array(
 			"kind"=>$kind,
-			// The panel's icon for the bar: hitpoints (soulpoints when dead) and experience.
+			// The panel's icon for the bar: hitpoints and experience (soulpoints and favor when dead).
 			"icon"=>resurrection_icon_html($icon),
 			"label"=>$plain($label),
 			// The level cap has no maximum: the experience alone over a full bar, as the panel shows it.

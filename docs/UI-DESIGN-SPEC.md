@@ -339,9 +339,9 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   `maillink()`). Under them, the HP and XP bars side by side (`phonebar` part): `--bar-height-compact` (6px) tracks,
   the label left (`--muted`) and the numbers right (`--text`, bold), `--size-small`. The numbers and fills are the
   panel's: hitpoints against the maximum, experience against `exp_for_next_level()`, at the level cap the experience
-  alone over a full bar. Dead, the subtitle reads "Level 7 Elf · 6 torments · 40 favor" and the first bar is Soul,
-  soulpoints against level × 5 + 50. Each bar's label has the panel's icon for it before it (task 13: hitpoints,
-  soulpoints when dead, experience; 16px, decorative). Signed out (and in popups) the header keeps the wordmark, on one line, its size
+  alone over a full bar. Dead, the subtitle reads "Level 7 Elf · 6 torments · 40 favor", the first bar is Soul,
+  soulpoints against level × 5 + 50, and the second is the panel's favor bar in place of XP (issue #98). Each bar's label has the panel's icon for it before it (task 13: hitpoints,
+  soulpoints when dead, experience, favor when dead; 16px, decorative). Signed out (and in popups) the header keeps the wordmark, on one line, its size
   shrunk to fit the screen (at most `--size-wordmark`), with the MoTD and Petition controls below it at the right.
   New translated texts: "%s turns", "%s gold", "%s torments", "%s favor", "HP", "Soul", "XP".
 - **Nav tiles** (task 8). Below `--breakpoint-phone` the nav groups lose their card and each nav is a tile in a
@@ -433,8 +433,12 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   `charstats` hook shows the module's value in its component (the bar keeps its fill); the components otherwise read
   the account. Below `--breakpoint-stack` the panel stacks after the content and the navs; below `--breakpoint-phone`
   its portrait is hidden (the phone header shows it) and its padding is `--space-panel-phone`.
-  - **The dead.** Soulpoints replace hitpoints in the first bar (maximum level × 5 + 50, as 1.1.2), and the tiles are
-    Torments, Spirits ("DEAD"), Psyche, Spirit, Favor and Gems: 1.1.2's meanings in the same components.
+  - **The dead.** Soulpoints replace hitpoints in the first bar (maximum level × 5 + 50, as 1.1.2). In place of the
+    experience bar, at every level, a favor bar (issue #98): "Favor with" and the deathoverlord setting without its
+    color codes ("Favor with Ramius"), the favor against the resurrection's 100 (RESURRECTION_RESURRECTION_COST, as
+    the graveyard's favor meter), full past it, in --accent (z-statbar-favor), with the favor icon. The tiles are
+    Torments, Spirits ("DEAD"), Psyche, Spirit and Gems: 1.1.2's meanings in the same components; the Favor tile is
+    gone, the bar showing it (it was there until issue #98).
   - **Icons** (Phase 5 task 13). A 16px icon (`--icon-size-label`) before each standard label, 6px from it and
     centered on its line (`rz-labelicon`), through the template's `labelicon` part and `resurrection_icon_html()`. A
     stat tile's label is one uppercase word, and TORMENTS with its icon needs 108px: in a tile whose content is
@@ -456,7 +460,7 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
     | `psyche` | `#8FB8D9` | Psyche tile (dead) |
     | `spirit` | `#E4EAF4` | Spirit tile (dead) |
     | `gold` | `#D9A84E` | Gold tile (alive) |
-    | `favor` | `#D9A84E` | Favor tile (dead) |
+    | `favor` | `#D9A84E` | Favor bar (dead); the phone header's favor bar |
     | `gems` | `#8FB8D9` | Gems tile (alive and dead) |
     | `hitpoints` | `#7FB069` | Hitpoints bar (alive); the phone header's HP bar |
     | `soulpoints` | `#E4EAF4` | Soulpoints bar (dead); the phone header's Soul bar |

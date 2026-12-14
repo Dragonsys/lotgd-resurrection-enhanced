@@ -329,13 +329,13 @@ final class TemplateRenderTest extends TestCase
                 [$name, 'Level 7 Dwarf &middot; 10 turns &middot; 1,247 gold', [['health', 'hitpoints', 'HP', '500 / 1000', '50'], ['experience', 'experience', 'XP', '5025 / 6641', '76']]]);
 
             // Dead, in the graveyard: torments and favor in place of turns and gold, soulpoints (of level * 5 + 50) in
-            // place of hitpoints.
+            // place of hitpoints, and favor with Ramius (of the resurrection's 100) in place of XP (issue #98).
             $this->php($tree, 'db_query("UPDATE accounts SET alive=0, hitpoints=0, soulpoints=62, gravefights=6, deathpower=40, badguy=?, allowednavs=?, laston=?, lasthit=? WHERE acctid=?", true,'
                 . ' ["", serialize(["graveyard.php" => true]), date("Y-m-d H:i:s"), date("Y-m-d H:i:s", time() + 60), ' . $player . ']);');
             $graveyard = $this->render($tree, $work, 'graveyard.php', $session);
             $this->assertCleanPage($graveyard, 'graveyard.php');
             $this->assertPhone($graveyard, ['rz-nav' => 'Go', 'rz-character' => 'Character', 'rz-more' => 'More'], 'dwarf',
-                [$name, 'Level 7 Dwarf &middot; 6 torments &middot; 40 favor', [['soul', 'soulpoints', 'Soul', '62 / 85', '73'], ['experience', 'experience', 'XP', '5025 / 6641', '76']]]);
+                [$name, 'Level 7 Dwarf &middot; 6 torments &middot; 40 favor', [['soul', 'soulpoints', 'Soul', '62 / 85', '73'], ['favor', 'favor', 'Favor with Ramius', '40 / 100', '40']]]);
             $this->php($tree, 'db_query("UPDATE accounts SET alive=1, hitpoints=63 WHERE acctid=?", true, [' . $player . ']);');
 
             $mail = $this->render($tree, $work, 'mail.php', $session);

@@ -1129,6 +1129,18 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 85: a dead player's favor bar in place of Experience (this modified version)
+
+- **Old behavior:** a dead player's character panel showed the Soulpoints bar, then the Experience bar (for example
+  "5025 / 6641"), and favor as a Favor tile; the phone header showed the Soul and XP bars. 1.1.2 listed Favor and
+  Experience as rows.
+- **New behavior:** while dead, a favor bar takes the Experience bar's place: "Favor with" and the overlord of death
+  (`deathoverlord`, "Favor with Ramius" by default), the favor against the resurrection's 100 as the graveyard's favor
+  meter shows it, full past it; the Favor tile is gone. The phone header's XP bar is the same favor bar while dead.
+  Alive, nothing changes.
+- **Why:** issue #98 (2026-12-14): experience means nothing in the Shades, where a dead player works toward favor
+  (`docs/MAINT85-20261214.md`).
+
 ### Maintenance task 84: `dev` is `1.7.0-dev` (this modified version)
 
 - **Old behavior:** `dev` was `1.6.2-dev`, and the footer and the home page showed "Resurrection Enhanced 1.6.2-dev".

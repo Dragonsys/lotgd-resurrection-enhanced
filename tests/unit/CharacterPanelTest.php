@@ -174,9 +174,11 @@ final class CharacterPanelTest extends TestCase
         $capped['user']['seendragon'] = 1;
         self::assertSame(['kind' => 'experience', 'label' => 'Experience', 'value' => '52000', 'percent' => '100',
             'caption' => 'None in the land are mightier than you!'], $this->bars($this->render($capped)['html'])[1]);
+        // Dead at the level cap: the favor bar, as at any level (issue #98).
         $capped['user']['seendragon'] = 0;
         $capped['user']['alive'] = 0;
-        self::assertSame('None in the land are mightier than you!', $this->bars($this->render($capped)['html'])[1]['caption']);
+        self::assertSame(['kind' => 'favor', 'label' => 'Favor with Ramius', 'value' => '30 / 100', 'percent' => '30', 'caption' => null],
+            $this->bars($this->render($capped)['html'])[1]);
         // Translated as the game translates it.
         $capped['user']['alive'] = 1;
         $capped['translations'] = ['Seek Out the Green Dragon' => 'Suche den Grünen Drachen'];
@@ -193,13 +195,20 @@ final class CharacterPanelTest extends TestCase
         $dead = self::players()['dead'];
         $dead['user']['soulpoints'] = 40;
         $html = $this->render($dead)['html'];
-        // Soulpoints against level x 5 + 50, as charstats() works it out; experience as when alive.
+        // Soulpoints against level x 5 + 50, as charstats() works it out; in place of experience, favor with the
+        // overlord of death against the resurrection's 100, with the temporary-stat note (issue #98). No Favor tile.
         self::assertSame([
             ['kind' => 'soul', 'label' => 'Soulpoints', 'value' => '40 / 85', 'percent' => '47', 'caption' => null],
-            ['kind' => 'experience', 'label' => 'Experience', 'value' => '5025 / 6641', 'percent' => '76', 'caption' => null],
+            ['kind' => 'favor', 'label' => 'Favor with Ramius', 'value' => '40 / 100 (30+10)', 'percent' => '40', 'caption' => null],
         ], $this->bars($html));
-        self::assertSame(['Torments' => '5', 'Spirits' => 'DEAD', 'Psyche' => '19', 'Spirit' => '19', 'Favor' => '40 (30+10)',
-            'Gems' => '3'], $this->tiles($html));
+        self::assertSame(['Torments' => '5', 'Spirits' => 'DEAD', 'Psyche' => '19', 'Spirit' => '19', 'Gems' => '3'], $this->tiles($html));
+        self::assertStringNotContainsString('>Experience<', $html);
+        // Favor past the resurrection's cost fills the bar and shows the stored number.
+        $rich = $dead;
+        $rich['user']['deathpower'] = 140;
+        $rich['tempstats'] = [];
+        self::assertSame(['kind' => 'favor', 'label' => 'Favor with Ramius', 'value' => '140 / 100', 'percent' => '100', 'caption' => null],
+            $this->bars($this->render($rich)['html'])[1]);
         self::assertSame(['Weapon' => 'Short Sword', 'Armor' => 'Leather Tunic'], $this->equipment($html));
         foreach (['Hitpoints', 'Turns', 'Attack', 'Defense', 'Gold'] as $absent) {
             self::assertStringNotContainsString(">$absent<", $html, $absent);
@@ -272,9 +281,9 @@ final class CharacterPanelTest extends TestCase
         $dead = self::players()['dead'];
         $dead['user']['soulpoints'] = 40;
         self::assertSame([
-            ['statbar', 'Soulpoints', 'soulpoints'], ['statbar', 'Experience', 'experience'],
+            ['statbar', 'Soulpoints', 'soulpoints'], ['statbar', 'Favor with Ramius', 'favor'],
             ['stattile', 'Torments', 'torments'], ['stattile', 'Spirits', 'spirits'], ['stattile', 'Psyche', 'psyche'],
-            ['stattile', 'Spirit', 'spirit'], ['stattile', 'Favor', 'favor'], ['stattile', 'Gems', 'gems'],
+            ['stattile', 'Spirit', 'spirit'], ['stattile', 'Gems', 'gems'],
             ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'],
             ['stathead', 'Buffs', 'buffs'],
         ], $this->icons($this->render($dead)['html']));
