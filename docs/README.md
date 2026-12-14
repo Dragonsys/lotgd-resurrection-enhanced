@@ -197,6 +197,8 @@ Kept as written. Dates are when the work was done.
   #93, 2026-12-13).
 - [MAINT76-20261213.md](MAINT76-20261213.md): maintenance task 76, each race and specialty button sits under its own
   description (issue #104, 2026-12-13).
+- [MAINT77-20261213.md](MAINT77-20261213.md): maintenance task 77, sign-up asks for an email only when the game does,
+  and a refused sign-up says what to fix (issue #108, 2026-12-13).
 
 ### Kept from the original project
 

@@ -1151,6 +1151,17 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 77: sign-up asks for an email only when the game does, and a refusal says what to fix (this modified version)
+
+- **Old behavior:** the Create a character form always showed an Email field, even with "Ask for an email address at
+  sign-up" (`requireemail`) set to No. Every refused sign-up showed the same line: "Invalid account details. Check the
+  name, email, and matching passwords."
+- **New behavior:** the Email field shows only when the game asks for an address (`requireemail`, or
+  `requirevalidemail`), and then it is required; otherwise the account is made with no address. A refused sign-up says
+  what to fix: the name rule, a name that is taken or not allowed, passwords that differ, the password length, an email
+  that is missing, not valid or already used. The page links back to the form.
+- **Why:** issue #108 (2026-12-13), found on the test site (`docs/MAINT77-20261213.md`).
+
 ### Maintenance task 76: each race and specialty button sits under its own description (this modified version)
 
 - **Old behavior:** on the race choice, each race's description ended with a blank line and its button came after
