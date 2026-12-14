@@ -39,5 +39,3 @@ __pycache__/
 *.sql
 *.backup
 *.bak
-# Local tool settings and notes, kept out of the repository.
-.claude/
