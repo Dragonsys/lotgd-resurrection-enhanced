@@ -469,10 +469,11 @@ Among the cleanups: referers not seen for a month (or for `expirecontent` days, 
 log) when it deleted something. Until 1.1.0 these three went only when someone opened their pages. Open petitions and
 permanent bans are kept.
 
-Daily maintenance also runs the update check, at most once a day, while **Check for updates** is on (section 9, "The
-update check"). It is the only thing that runs it: no page a player or a staff member opens ever does.
+Daily maintenance also runs the update check, at most once a day, while **Check for new releases once a day**
+(`update_check`) is on (section 9, "The update check"). It is the only thing that runs it: no page a player or a staff
+member opens ever does.
 
-Staff home's **Daily maintenance** tile (Edit Game Configurations) says when maintenance last ran and how (the
+Staff home's **Daily maintenance** tile (the Settings flag) says when maintenance last ran and how (the
 scheduler, `cron.php`, or web maintenance, `webcron.php`), with its result. It says **Needs attention** when it has
 never run, when its last run failed, or when the last run is more than a game day and an hour old ("Late"): a
 schedule every 15 minutes, or even hourly, never gets there, so "Late" means a game day's maintenance can have been
@@ -628,7 +629,7 @@ stays the steps above, done by hand.
   a failed check, never a notice, and nothing else in the answer is kept or shown. TLS needs PHP's `openssl`
   extension, as SMTP does; without it every check fails at the configuration stage.
 - **What you see.** Signed in with the Settings flag, or as a megauser, at the top of Staff home and of
-  Settings: "Resurrection X.Y.Z is available. This server runs A.B.C.", with a link to that release's notes and
+  Settings: "Resurrection Enhanced X.Y.Z is available. This server runs A.B.C.", with a link to that release's notes and
   one to this section of the host guide as it reads in that release. Players and other staff never see it. Settings'
   Updates section also says whether the check is on, what it asks, and the last check's time and outcome:
   the latest release, or the stage a failed check stopped at (configuration, connect, TLS, response or version) with
@@ -893,6 +894,8 @@ and statistics behind the panel login, as for the setup token.
   | `Resurrection: SMTP mail was not sent: the <stage> stage failed (reply <code>): <reason>.` | An SMTP send failed and nothing was sent (section 11). The stage is `config` (the configuration file's mail lines cannot be used: the reason says which rule), `connect`, `TLS` (the certificate is not trusted, does not name the host, or the handshake failed), `auth` (the login was refused) or `send` (the server refused the sender, the recipient or the message). The code is the server's three-digit reply, or `none`. The line never holds the password, the message or a link |
   | `Resurrection: the update check failed at the <stage> stage: <reason>.` | Daily maintenance's update check failed (section 9, "The update check"); the next one is a day later. The stage is `config` (the configuration file's `UPDATE_CHECK_URL` or `UPDATE_CHECK_CAFILE` cannot be used: the reason says which rule), `connect`, `TLS` (the certificate is not trusted, does not name the host, or the handshake failed or ran out of time), `response` (not HTTP 200, not JSON, more than 64 KB, cut short or out of time) or `version` (the tag is not `vMAJOR.MINOR.PATCH`, the page is elsewhere, or it is a draft or a pre-release). The line holds nothing the server sent but its HTTP status code |
   | `Resurrection: the update check stopped at <file>:<line>.` | Something other than a failed check stopped the update check, such as the database refusing to store its result. Daily maintenance itself had finished and is recorded. Report it with the file and line |
+  | `Resurrection: the compatible list's download failed at the <stage> stage: <reason>.` | Daily maintenance's download of the compatible module list failed (section 9, "The compatible module list's download"); the game keeps the list it had, and the next download is a day later. The stage is `config`, `connect`, `TLS`, `response`, `signature` or `list` |
+  | `Resurrection: the compatible list's download stopped at <file>:<line>.` | Something other than a failed download stopped the compatible list's download. Daily maintenance itself had finished and is recorded. Report it with the file and line |
   | `Character expiration failed for one account; it was left unchanged.` | Maintenance could not delete one expired character; it tries again next time |
   | `Runtime error in <file>:<line>` (inside a PHP "Uncaught" line) | A fault in the game or a module: report it with the file and line |
 
@@ -922,7 +925,8 @@ than before. Put the file back from your backup; never install again over a game
 
 **"Database Connection Error".** The configuration file is read, but the database server or the database cannot be
 reached with its values. Check the database server's name, the database, the user and its password in the panel.
-`setup.php` and the commands say which (below).
+The commands say which (below): run `php scripts/upgrade.php --dry-run`, which changes nothing. `setup.php` answers
+404 while the configuration file's database cannot be opened.
 
 **"The game is unavailable: its install is not finished yet".** An install through `setup.php` stopped partway.
 Open `setup.php` again to continue it, or run `php scripts/install.php --continue` (section 5.3).
@@ -982,8 +986,10 @@ site's PHP-FPM pool. Turn garbage collection on in the pool file, or delete the 
 
 ### When the database connection fails
 
-`setup.php`, `scripts/install.php` and `scripts/upgrade.php` say why the database could not be opened, in fixed words.
-They never show the server name, the user, the password or the database server's own message.
+`scripts/install.php` and `scripts/upgrade.php` say why the database could not be opened, in fixed words. `setup.php`
+says why only when it opens the database from the values typed into its install form; while an existing configuration
+file's database cannot be opened, it answers 404, so use a command (`php scripts/upgrade.php --dry-run`). None of them
+ever shows the server name, the user, the password or the database server's own message.
 
 | What it says | What to do |
 | --- | --- |

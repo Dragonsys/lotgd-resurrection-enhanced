@@ -28,13 +28,13 @@ Gameplay, balance, text and the interface change only when a task decides it, on
 
 The version changes only in a version commit: a release's, on the owner's decision, or the first change on `dev` after
 a release, which sets the next `-dev` version. A release or test build gets a tag `vX.Y.Z` or `vX.Y.Z-rc.N` on `main`,
-made by hand after `dev` is merged into `main`: the tag, then the GitHub release with the package from
-`scripts/build-release-package.py` and its `.sha256` (maintenance task 32 made `1.5.0` this way). Before the release
-is cut, its change on `dev` takes the latest compatible module list from Dragonsys/lotgd-modules with
+made by the release cut workflow after `dev` is merged into `main`: the tag, then the GitHub release with the package
+from `scripts/build-release-package.py` and its `.sha256` (maintenance task 32 made `1.5.0` the same way by hand).
+Before the release is cut, its change on `dev` takes the latest compatible module list from Dragonsys/lotgd-modules with
 `scripts/update-compatible-modules.py <commit>` (maintenance task 53), so the release ships the modules tested by then;
 between releases the list on `dev` does not follow lotgd-modules. Releases are made on
 GitHub only. The checks in `.github/workflows` run on GitHub (maintenance task 46). Since maintenance task 69
-(issue #16) the release cut workflow makes this version's releases the same way, titled "Resurrection Enhanced
+(issue #16) the release cut workflow makes this version's releases, titled "Resurrection Enhanced
 X.Y.Z"; the steps are in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).
 
 Resurrection numbered its own releases `1.0.0` (2026-11-21) to `1.1.0` (2026-12-05), after five test builds of `1.0.0`

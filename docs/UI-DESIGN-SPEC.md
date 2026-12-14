@@ -120,7 +120,7 @@ Scale (set here). Text never goes below 13px:
 | `--tracking-nav-heading` | `0.16em` | Nav group headings: Cinzel 700, `--size-label`, uppercase, `--muted` (mockup) |
 | `--size-wordmark` | `22px` | Header wordmark "Legend of the Green Dragon", Cinzel 700, `--text` (mockup) |
 | `--tracking-wordmark` | `0.06em` | Its letter spacing (mockup) |
-| `--size-wordmark-sub` | `13px` | "RESURRECTION" under it, Cinzel 500, uppercase, `--accent` (mockup) |
+| `--size-wordmark-sub` | `13px` | "RESURRECTION ENHANCED" under it (the text "Resurrection Enhanced"), Cinzel 500, uppercase, `--accent` (mockup) |
 | `--tracking-wordmark-sub` | `0.2em` | Its letter spacing (mockup) |
 | `--size-panel-name` | `20px` | The character's name in the character panel, Cinzel 700, `--text` (mockup, task 7) |
 | `--size-panel-sub` | `14px` | The line under it, "Level 7 Elf · Mystical Powers", `--muted` (mockup, task 7) |
@@ -195,8 +195,8 @@ centered block, `` `> `` and `` `< `` floated blocks, `` `w `` the player's weap
 ## Layout (approved)
 
 **Header** (`--header`, 1px `--border` bottom, padding `--space-header-y` by `--space-side`): the wordmark at the left
-("Legend of the Green Dragon" over "RESURRECTION"); at the right the mail, MoTD and petition controls (see Components,
-"Header controls"). Staff pages have their own frame, the staff shell: see Components, "Staff screens".
+("Legend of the Green Dragon" over "RESURRECTION ENHANCED"); at the right the mail, MoTD and petition controls (see
+Components, "Header controls"). Staff pages have their own frame, the staff shell: see Components, "Staff screens".
 
 **Frame** (mockup, task 3): the page is `--ground` with `--text` in Alegreya Sans `--size-ui`. The columns sit in a
 container at most `--width-container` wide, centered, with `--space-side` padding (`--space-side-phone` on a phone)
@@ -228,13 +228,15 @@ graveyard. Between `--breakpoint-phone` and `--breakpoint-stack` (a tablet) the 
 header, nav rows and no tab bar. The page never scrolls sideways at 320px or wider; wide tables scroll inside their
 own box.
 
-**Footer** (`--header`, 1px `--border` top, `--muted` text at `--size-small`): at the left the original credit line (the copyright line and license block the template's
-`{copyright}` tag carries, unaltered), the Credits link (`{credits}`, see Components), a Source link (the `sourceurl`
-setting); at the right the version (`Resurrection\Version::display()`), the time to the next new day (`{newday}`,
-task 4) and the page generation time; under them, on its own line, the attribution line (see Components).
+**Footer** (`--header`, 1px `--border` top, `--muted` text at `--size-small`): at the left the original credit line
+(the copyright line and license block the template's `{copyright}` tag carries, unaltered), the Credits link
+(`{credits}`, see Components) and Privacy Policy (`{privacy}`); at the right the version line, "Version:
+{source}{version}, based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford" (the name and the version,
+`Resurrection\Version::display()`, link the `sourceurl` setting; the credit to Resurrection, see Components,
+"Attribution line"), then the time to the next new day (`{newday}`, task 4) and the page generation time.
 
 Sizes, as tokens (column widths approved; the rest set here). CSS custom properties cannot be used inside a media
-query, so the template writes the two breakpoints as literals equal to these tokens:
+query, so the stylesheet writes the two breakpoints as literals equal to these tokens:
 
 | Token | Value | Use |
 |---|---|---|
@@ -247,7 +249,7 @@ query, so the template writes the two breakpoints as literals equal to these tok
 | `--space-card-y` | `32px` | Content card padding, top and bottom (mockup) |
 | `--space-card-x` | `36px` | Content card padding, left and right (mockup) |
 | `--space-card-phone` | `20px` | Content card padding on a phone (mockup) |
-| `--space-panel` | `20px` | Character and nav panel padding (mockup; was 16px) |
+| `--space-panel` | `20px` | Character panel padding (mockup; was 16px); the nav card's is 12px |
 | `--space-panel-phone` | `12px` | Panel padding on a phone |
 | `--radius-panel` | `12px` | Panels and cards (mockup; was 6px) |
 | `--radius-control` | `8px` | Buttons, inputs, nav rows, header controls (mockup; was 4px) |
@@ -315,8 +317,8 @@ query, so the template writes the two breakpoints as literals equal to these tok
   - **Rows.** Each nav is a real link, a row at least `--touch-target` (44px) tall and the full width of the card,
     `--radius-control` (8px), `--text`: the key badge, a 10px gap, then the label, which wraps. Hover and keyboard
     focus darken the row to `--ground`; focus also keeps the focus ring. Never `--raised`: the badge outline is
-    3.26:1 against `--ground` and 3.04:1 against `--panel`, but would be 2.78:1 against `--raised`. The key on the
-    darkened row is 8.74:1 and the label 15.03:1.
+    3.37:1 against `--ground` and 3.05:1 against `--panel`, but would be 2.77:1 against `--raised`. The key on the
+    darkened row is 8.71:1 and the label 15.66:1.
   - **Key badge.** A `--key-badge-size` (24px) square, `--radius-badge` (5px), 1px `--input-border` outline, no fill of
     its own (the nav's background shows through), the key in `--accent`, Alegreya Sans 700, `--size-small` (13px),
     shown uppercase. The badge is `aria-hidden`; the link carries `accesskey` and `aria-keyshortcuts` with the same key,
@@ -379,8 +381,8 @@ query, so the template writes the two breakpoints as literals equal to these tok
   in a fight, Fight (task 10). Every other button is secondary. Task 9 also made each weapon and armor shop item a
   primary; task 10 (Jim's review of task 9) made them links (**Buy lists**, below).
 - **Inputs** (task 9). Text, password, number and email inputs and selects are `--touch-target` (44px) tall, a
-  textarea at least 88px; `--panel` fill (never `--raised`), 1px `--input-border` outline (3.04:1 on `--panel`, 3.16:1
-  on `--header`), `--radius-control`, `--text`, the focus ring. Placeholder text is `--muted` (6.76:1 on `--panel`).
+  textarea at least 88px; `--panel` fill (never `--raised`), 1px `--input-border` outline (3.05:1 on `--panel`, 3.20:1
+  on `--header`), `--radius-control`, `--text`, the focus ring. Placeholder text is `--muted` (7.10:1 on `--panel`).
   Checkboxes and radios are 20px, in `--accent`, inside their label, and the label is the 44px tap target.
   - **Labels.** Every control a player fills in has a real `<label for>` or sits inside its `<label>`. `showform()`
     gives each control an id (`showform_control_id()`) and its row's label a `for`; a group of choices (checklist,
@@ -397,7 +399,7 @@ query, so the template writes the two breakpoints as literals equal to these tok
   scroll; a table with a heading row, or a grid table, has a 1px `--border` edge and `--radius-control`, so the box's
   end shows. The heading row (`trhead`) is `--raised` with `--muted` labels, `--size-label` (13px), uppercase,
   `--tracking-label`, weight 700. Body rows are a quiet zebra: `trlight` `--panel`, `trdark` `--header`; text on both
-  clears 4.5:1 (`--text` 13.99:1 and 14.53:1). The highlighted row (`trhilight`, the player's own) is `--panel` with a
+  clears 4.5:1 (`--text` 14.14:1 and 14.86:1). The highlighted row (`trhilight`, the player's own) is `--panel` with a
   3px `--accent` marker on its left. Cells keep the alignment the page prints (`align='right'` number columns stay
   right). On a phone a `showform()` form stacks: each label above its control, the control full width.
 - **Presentation as classes** (task 9). What 1.1.2 printed inline is a class in the Resurrection template: `` `c `` is
@@ -407,7 +409,8 @@ query, so the template writes the two breakpoints as literals equal to these tok
   `colLtYellow`). `resurrection_presentation()` in `lib/output.php` is the one map from each to its class. (Until task 15 the
   map also held each entry's 1.1.2 markup for a 1.1.2 skin; `CHANGES-FROM-1.1.2.md` lists it.)
 - **Character panel** (Phase 5 task 7). `charstats()` fills the rows as 1.1.2 did; the template's panel parts
-  (`statheader`, `statportrait`, `statbar`, `statbarcap`, `stattiles`, `stattile`, `equiprows`, `equiprow`) render them
+  (`statheader`, `statportrait`, `statbar`, `statbarcap`, `levelready`, `stattiles`, `stattile`, `equiprows`,
+  `equiprow`) render them
   through `resurrection_charpanel()`. (Until task 15 a 1.1.2 skin got `getcharstats()`'s rows, unchanged;
   `getcharstats()` stays for modules.) From the top, one
   `--panel` card (`--space-panel` padding, 16px between its parts):
@@ -416,7 +419,10 @@ query, so the template writes the two breakpoints as literals equal to these tok
      "Level 7 Elf · Mystical Powers": level, race, then " · " and the specialty's name from the `specialtynames` hook
      when the player has one (`--muted`, `--size-panel-sub` 14px). A race not chosen yet (`''`, `0` or `RACE_UNKNOWN`)
      reads "Not chosen yet", with the unknown portrait.
-  2. **Bars**, below.
+  2. **Bars**, below. Under the experience bar, while the player is alive, below level 15 and at the next level's
+     requirement, one line (the `levelready` part, `rz-levelready`: `--text`, `--size-small`, bold): "You are ready to
+     challenge your master at the Warrior Training.", the place a link to `train.php` where the page already offers
+     that nav, plain text elsewhere. The phone header shows the same line under its bars.
   3. **Stat tiles**, below: two columns, 8px apart. Alive: Turns, Spirits, Attack, Defense, Gold, Gems.
   4. **Equipment rows**, below: Weapon, Armor, and Mount when the player has one, then any row a module added to
      "Equipment Info".
@@ -623,7 +629,7 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   - **World:** Creatures, Masters, Weapons, Armor, Loot (only where `looteditor.php` exists), Mounts, Companions,
     Titles, Taunts, Nasty words, then **Module editors**: one entry for each link a module adds in the `superuser` hook,
     named as the module named it;
-  - **Game:** Settings, Modules, Web maintenance, Account mail, Untranslated texts;
+  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Untranslated texts;
   - **Records:** Game log, Stats, Referring sites, Moderation audit;
   - **Back to the game** (`village.php`), last, set apart by a 1px `--border` line and outlined.
 
@@ -649,9 +655,9 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   content fills the rest; there is no character column.
 - **Below 900px and on a phone.** The navigation is the Menu at the top, full width, above the page title. It is closed
   on every page and opens with a tap, with no script; open, it shows every entry. Below 600px the header is one row
-  under the wordmark (Resurrection, the Staff mark, the Mail control), the open Menu's entries are full-width rows
-  `--nav-tile-height` tall, and This page's links are tiles in two columns. Nothing is wider than the screen at 390px
-  (`tests/browser/staff_shell.py`, a local check with a browser).
+  under the wordmark (Resurrection Enhanced, the Staff mark, the Mail control), the open Menu's entries are full-width
+  rows `--nav-tile-height` tall, and This page's links are tiles in two columns. Nothing is wider than the screen at
+  390px (`tests/browser/staff_shell.py`, a local check with a browser).
 - **Footer.** The game's own footer, made by the same code as a player page's: the 1.1.2 credit line and license block
   (`{copyright}`), the version line with its source link and the credit to Resurrection ("Version: {source}{version}, based on ...", maintenance tasks 28 to 30), the next new day
   and the page time. A template that fails a check gives the safe frame on staff pages too (`src/Ui/SafeFrame.php`, which
@@ -1035,8 +1041,9 @@ then 1.1.2's header order, Informational before Awaiting Points and Bug). Each b
 count (`.rz-petition-badge-name`, medium weight), for every reader; until task 15 the name was in its `title` and for
 screen readers only. Unhandled (unread) is an `--accent` badge with `--ground` text; the others are
 transparent with a 1px `--input-border` outline and `--text` count. The row wraps and stays in the line on a phone; on
-a game page with the phone header (task 8) the staff row is not shown there, as before. Staff see the row on game
-pages; a staff page in the staff shell has none, and its Petitions entry says how many wait (above, "Staff screens").
+a game page with the phone header (task 8) the staff row is not shown there, as before. Staff with the Petitions flag
+see the row on game pages (other staff have no row); a staff page in the staff shell has none, and its Petitions entry
+says how many wait (above, "Staff screens").
 
 ## Art (approved)
 
@@ -1051,9 +1058,15 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
   portrait of its own the unknown portrait, a foe with no portrait of its own its type's fallback or the unknown one, a
   missing icon nothing (the text label stays). A lookup never gives a
   broken URL: a missing file means no image.
-- All art is original SVG drawn by Claude for Jim / Phoenix 2:33 LLC, in `assets/` under CC BY-SA 4.0
-  (`assets/LICENSE`, scope `assets/scenes/`, `assets/portraits/` and `assets/icons/`; Phase 5 task 5). Credit: "Art by
-  Phoenix 2:33 LLC, CC BY-SA 4.0".
+- The scenes, portraits and icons are Phoenix 2:33 LLC's original SVG art, in `assets/` under CC
+  BY-SA 4.0 (`assets/LICENSE`; Phase 5 task 5). Credit: "Art by Phoenix 2:33 LLC, CC BY-SA 4.0". `assets/LICENSE`
+  covers `assets/scenes/`, `assets/portraits/`, `assets/icons/` and `assets/brand/`, and the four icon files in the
+  game's top folder (`favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`). The game's icon, the green L
+  (`assets/brand/` and those four files, maintenance task 28), is Copyright (c) 2026 Dragonsys under the same license,
+  credited "Icon by Dragonsys, CC BY-SA 4.0".
+- The raster art in `assets/custom/` (Custom art, below) is generated art by Dragonsys, under CC BY-SA 4.0 by its own
+  `assets/custom/LICENSE`, credited "Art by Dragonsys, CC BY-SA 4.0". The game shows it in place of the SVG of the
+  same folder and name.
 
 ### Image rules (Phase 5 task 5)
 
@@ -1239,8 +1252,8 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
 
 - Text contrast 4.5:1 or better against the color behind it.
 - Touch targets 44px or more in both directions (nav rows, tabs, buttons, inputs). On a phone (task 8) also the skip
-  link, the footer's Credits and source links, the attribution's two links (taller, never smaller), a form's buttons,
-  the commentary's paging links and the mail popup's Inbox and Write links.
+  link, the footer's Credits and source links, the credit to Resurrection's three links (taller, never smaller), a
+  form's buttons, the commentary's paging links and the mail popup's Inbox and Write links.
 - **Tap targets (Phase 6 task 19, N3 and N8 site-wide).** On a phone (390 x 844), every visible link, button, select,
   checkbox and radio on every page is at least 44 x 44 px, a checkbox or radio by its label; the rules sit in
   `assets/ui/resurrection.css` under `--breakpoint-phone` only, so the desktop does not change. The one exemption is
