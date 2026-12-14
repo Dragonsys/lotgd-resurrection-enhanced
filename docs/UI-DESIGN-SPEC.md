@@ -23,7 +23,7 @@ here when it does. Changing an approved value needs Jim.
 | `--ground` | `#0D1117` | Page background | no |
 | `--header` | `#111722` | Header bar, footer, phone tab bar | no |
 | `--panel` | `#151C28` | Nav, content and character panels. The reference color for text contrast | no |
-| `--raised` | `#1C2433` | Stat tiles, table heading rows (labels only; task 9: inputs `--panel`, buttons unfilled) | no |
+| `--raised` | `#1C2433` | Table heading rows (labels only; task 9: inputs `--panel`, buttons unfilled); stat tiles until issue #94 | no |
 | `--track` | `#232D3F` | Empty part of a bar (HP, XP) | no |
 | `--border` | `#2E3A50` | Panel and row borders (decorative) | no |
 | `--input-border` | `#56688A` | Input, button and key-badge outlines | no |
@@ -66,7 +66,7 @@ Not for text:
 - `--border` stays `#3A3329` (1.42:1): panel and row borders are decorative, never the only sign of a control.
 - **Inputs and outlined controls never sit on a `--raised` fill** (Jim, 2026-10-30, task 3). `--input-border` is
   3.04:1 against `--panel` but 2.78:1 against `--raised`, so a control is placed on `--panel`, `--header` or `--ground`
-  (all darker, so the outline clears 3:1), never on a stat tile, a hovered row or another raised surface. Table rows
+  (all darker, so the outline clears 3:1), never on a hovered row or another raised surface. Table rows
   therefore use no `--raised` fill: striped rows alternate `--panel` and `--header`. The one exception (task 9) is a
   table's heading row (`trhead`), which holds labels only, never a control.
 
@@ -124,7 +124,7 @@ Scale (set here). Text never goes below 13px:
 | `--tracking-wordmark-sub` | `0.2em` | Its letter spacing (mockup) |
 | `--size-panel-name` | `20px` | The character's name in the character panel, Cinzel 700, `--text` (mockup, task 7) |
 | `--size-panel-sub` | `14px` | The line under it, "Level 7 Elf · Mystical Powers", `--muted` (mockup, task 7) |
-| `--size-tile-value` | `18px` | A stat tile's value, Alegreya Sans 700, `--text` (mockup, task 7) |
+| `--size-tile-value` | `18px` | A staff health tile's state and a queue's count, Alegreya Sans 700 (a stat tile's value from task 7 until issue #94) |
 | `--size-phone-name` | `17px` | The character's name in the phone header, Cinzel 700, one line (mockup, task 8) |
 
 ## Color codes (approved values, plus the rest set here)
@@ -212,7 +212,7 @@ panel's sections sit in `--panel` cards with `--space-panel` padding. Links are 
 |---|---|---|
 | Nav, left | 220 to 280px (`flex: 1 1 220px`) | Nav groups |
 | Content, center | the rest (`flex: 999 1 560px`, `min-width: 0`) | The page title, then the content card with the scene banner across its top |
-| Character, right | 260 to 320px (`flex: 1 1 260px`) | Portrait, HP and XP bars, stat tiles, equipment, buffs |
+| Character, right | 260 to 320px (`flex: 1 1 260px`) | Portrait, HP and XP bars, stat rows, equipment, buffs |
 
 The columns wrap when the window is too narrow for all three, and below `--breakpoint-stack` each takes the full
 width, with no sideways scroll.
@@ -340,9 +340,10 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   the label left (`--muted`) and the numbers right (`--text`, bold), `--size-small`. The numbers and fills are the
   panel's: hitpoints against the maximum, experience against `exp_for_next_level()`, at the level cap the experience
   alone over a full bar. Dead, the subtitle reads "Level 7 Elf · 6 torments · 40 favor", the first bar is Soul,
-  soulpoints against level × 5 + 50, and the second is the panel's favor bar in place of XP (issue #98). Each bar's label has the panel's icon for it before it (task 13: hitpoints,
-  soulpoints when dead, experience, favor when dead; 16px, decorative). Signed out (and in popups) the header keeps the wordmark, on one line, its size
-  shrunk to fit the screen (at most `--size-wordmark`), with the MoTD and Petition controls below it at the right.
+  soulpoints against level × 5 + 50, and the second is the panel's favor bar in place of XP
+  (issue #98). Each bar's label has the panel's icon for it before it (task 13: hitpoints, soulpoints when dead,
+  experience, favor when dead; 16px, decorative). Signed out (and in popups) the header keeps the wordmark, on one
+  line, its size shrunk to fit the screen (at most `--size-wordmark`), with the MoTD and Petition controls below it at the right.
   New translated texts: "%s turns", "%s gold", "%s torments", "%s favor", "HP", "Soul", "XP".
 - **Nav tiles** (task 8). Below `--breakpoint-phone` the nav groups lose their card and each nav is a tile in a
   two-column grid, 8px apart: at least `--nav-tile-height` (48px) tall, `--panel` fill, 1px `--border`,
@@ -409,8 +410,8 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   `colLtYellow`). `resurrection_presentation()` in `lib/output.php` is the one map from each to its class. (Until task 15 the
   map also held each entry's 1.1.2 markup for a 1.1.2 skin; `CHANGES-FROM-1.1.2.md` lists it.)
 - **Character panel** (Phase 5 task 7). `charstats()` fills the rows as 1.1.2 did; the template's panel parts
-  (`statheader`, `statportrait`, `statbar`, `statbarcap`, `levelready`, `stattiles`, `stattile`, `equiprows`,
-  `equiprow`) render them
+  (`statheader`, `statportrait`, `statbar`, `statbarcap`, `levelready`, `equiprows`, `equiprow`; `stattiles` and
+  `stattile` until issue #94) render them
   through `resurrection_charpanel()`. (Until task 15 a 1.1.2 skin got `getcharstats()`'s rows, unchanged;
   `getcharstats()` stays for modules.) From the top, one
   `--panel` card (`--space-panel` padding, 16px between its parts):
@@ -423,7 +424,8 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
      requirement, one line (the `levelready` part, `rz-levelready`: `--text`, `--size-small`, bold): "You are ready to
      challenge your master at the Warrior Training.", the place a link to `train.php` where the page already offers
      that nav, plain text elsewhere. The phone header shows the same line under its bars.
-  3. **Stat tiles**, below: two columns, 8px apart. Alive: Turns, Spirits, Attack, Defense, Gold, Gems.
+  3. **Stat rows**, below: one row a stat, as the equipment rows (issue #94; two columns of tiles until then). Alive:
+     Turns, Spirits, Attack, Defense, Gold, Gems.
   4. **Equipment rows**, below: Weapon, Armor, and Mount when the player has one, then any row a module added to
      "Equipment Info".
 
@@ -434,17 +436,15 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   the account. Below `--breakpoint-stack` the panel stacks after the content and the navs; below `--breakpoint-phone`
   its portrait is hidden (the phone header shows it) and its padding is `--space-panel-phone`.
   - **The dead.** Soulpoints replace hitpoints in the first bar (maximum level × 5 + 50, as 1.1.2). In place of the
-    experience bar, at every level, a favor bar (issue #98): "Favor with" and the deathoverlord setting without its
-    color codes ("Favor with Ramius"), the favor against the resurrection's 100 (RESURRECTION_RESURRECTION_COST, as
-    the graveyard's favor meter), full past it, in --accent (z-statbar-favor), with the favor icon. The tiles are
-    Torments, Spirits ("DEAD"), Psyche, Spirit and Gems: 1.1.2's meanings in the same components; the Favor tile is
-    gone, the bar showing it (it was there until issue #98).
+    experience bar, at every level, a favor bar (issue #98): "Favor with" and the `deathoverlord` setting without its
+    color codes ("Favor with Ramius"), the favor against the resurrection's 100 (`RESURRECTION_RESURRECTION_COST`, as
+    the graveyard's favor meter), full past it, in `--accent` (`rz-statbar-favor`), with the favor icon. The stat rows
+    are Torments, Spirits ("DEAD"), Psyche, Spirit and Gems: 1.1.2's meanings in the same components; there is no
+    Favor row, the bar showing it (a Favor tile until issue #98).
   - **Icons** (Phase 5 task 13). A 16px icon (`--icon-size-label`) before each standard label, 6px from it and
-    centered on its line (`rz-labelicon`), through the template's `labelicon` part and `resurrection_icon_html()`. A
-    stat tile's label is one uppercase word, and TORMENTS with its icon needs 108px: in a tile whose content is
-    narrower than 110px (the desktop's character column at its narrowest) every tile's icon stands on its own line
-    above the label, 4px over it (a container query on the tile), and in a wider tile it sits before the label. Each
-    is decorative: `<img alt="" aria-hidden="true">` with `width` and `height` 16, since the label beside it carries
+    centered on its line (`rz-labelicon`), through the template's `labelicon` part and `resurrection_icon_html()`, on
+    the label's line at every width (until issue #94 a stat tile narrower than 110px stood its icon above the label).
+    Each is decorative: `<img alt="" aria-hidden="true">` with `width` and `height` 16, since the label beside it carries
     the meaning (and is translated as before). The icon is chosen by the label's English text, color codes dropped,
     lowercased (`Art::iconName()`), so a row a module adds has none unless its label is a standard stat's (a module
     row named "Gold" gets the gold icon; "Charm", "Clan" or "Ring" none). A missing file gives no image, never a broken
@@ -452,16 +452,16 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
 
     | Icon | Color | Where |
     |---|---|---|
-    | `turns` | `#D9A84E` | Turns tile (alive) |
-    | `torments` | `#E8826A` | Torments tile (dead) |
-    | `spirits` | `#E3CF9A` | Spirits tile (alive and dead) |
-    | `attack` | `#E8826A` | Attack tile (alive) |
-    | `defense` | `#9AA8BF` | Defense tile (alive) |
-    | `psyche` | `#8FB8D9` | Psyche tile (dead) |
-    | `spirit` | `#E4EAF4` | Spirit tile (dead) |
-    | `gold` | `#D9A84E` | Gold tile (alive) |
+    | `turns` | `#D9A84E` | Turns row (alive) |
+    | `torments` | `#E8826A` | Torments row (dead) |
+    | `spirits` | `#E3CF9A` | Spirits row (alive and dead) |
+    | `attack` | `#E8826A` | Attack row (alive) |
+    | `defense` | `#9AA8BF` | Defense row (alive) |
+    | `psyche` | `#8FB8D9` | Psyche row (dead) |
+    | `spirit` | `#E4EAF4` | Spirit row (dead) |
+    | `gold` | `#D9A84E` | Gold row (alive) |
     | `favor` | `#D9A84E` | Favor bar (dead); the phone header's favor bar |
-    | `gems` | `#8FB8D9` | Gems tile (alive and dead) |
+    | `gems` | `#8FB8D9` | Gems row (alive and dead) |
     | `hitpoints` | `#7FB069` | Hitpoints bar (alive); the phone header's HP bar |
     | `soulpoints` | `#E4EAF4` | Soulpoints bar (dead); the phone header's Soul bar |
     | `experience` | `#D9A84E` | Experience bar; the phone header's XP bar |
@@ -485,15 +485,15 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
     a caption under the track (`--muted`, `--size-small`): "Seek Out the Green Dragon" (the forest's nav) while the
     player is alive and has not sought the dragon today, otherwise "None in the land are mightier than you!" (what
     `train.php` says on reaching level 15). 1.1.2 showed only the experience number, at every level.
-- **Stat tiles.** A `--raised` tile with an uppercase Cinzel label (`--muted`) over the value (Alegreya Sans 700).
-  In the character panel (task 7): `--radius-control` (8px), 10px by 12px padding; the label Cinzel 500,
-  `--size-label` (13px, the floor: the mockup's 12px would break it), `--tracking-label`, uppercase; the value
-  `--size-tile-value` (18px), `--text`, lining figures. Attack and defense show the stored value with the buffs'
-  difference beside it in the bonus (`` `@ ``) or penalty (`` `$ ``) color, and a temporary stat's note in its colors,
-  as `charstats()` writes them. Spirits is a word ("Normal", "DEAD").
+- **Stat rows** (issue #94). The stats are rows in the equipment rows' parts and style (below): the icon and label
+  left, the value right, lining figures. Attack and defense show the stored value with the buffs' difference beside
+  it in the bonus (`` `@ ``) or penalty (`` `$ ``) color, and a temporary stat's note in its colors, as `charstats()`
+  writes them. Spirits is a word ("Normal", "DEAD"). Until issue #94 they were `--raised` tiles in two columns, an
+  uppercase Cinzel label over an 18px value.
 - **Equipment rows.** An icon, the item name, and its value (attack or defense), one row each: weapon, armor, mount.
   Task 7: the label left (`--muted`), the item's name right (`--text`, bold, its color codes kept), 8px padding, a 1px
-  `--track` line between rows. Task 13: the icon before the label (Character panel, Icons).
+  `--track` line between rows. Task 13: the icon before the label (Character panel, Icons). The stat rows are a list
+  of their own, above the equipment's, 16px apart (the card's gap).
 - **Fighter cards** (Phase 5 task 10, `lib/battle_view.php`). At the top of every fight that runs `battle.php` (the
   forest, PvP, graveyard torments, training masters, the Green Dragon, module fights), a grid of cards, 16px apart,
   each at least 220px wide (one column on a phone): the player first, then each foe in the fight's order. A card is

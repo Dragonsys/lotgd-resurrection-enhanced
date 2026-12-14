@@ -326,9 +326,10 @@ class UiTokenTests(unittest.TestCase):
         icon = re.search(r'\.rz-labelicon \{([^}]*)\}', css).group(1)
         for declaration in ('width: var(--icon-size-label);', 'height: var(--icon-size-label);', 'margin-right: 6px;'):
             self.assertIn(declaration, icon)
-        self.assertIn('.rz-stattile { container-type: inline-size; }', css)
-        self.assertIn('.rz-stattile .rz-labelicon { display: block; margin: 0 0 4px; }', css)
-        self.assertRegex(css, r'@container \(min-width: 110px\) \{\s*\.rz-stattile \.rz-labelicon \{ display: inline-block; margin: 0 6px 0 0; \}')
+        # Issue #94: the stats are rows, the icon always before the label on one line; the tiles' rule that stood a
+        # narrow tile's icon above its label is gone with the tiles.
+        self.assertNotIn('rz-stattile', css)
+        self.assertNotIn('@container (min-width: 110px)', css)
 
 
 def saturation(color):

@@ -129,7 +129,8 @@ class BuffFieldsHttpTests(unittest.TestCase):
 
     def panel(self, page):
         """The character panel's Defense line, as text, and whether the buff's name shows as written."""
-        defense = re.search(r'<span class="rz-stattile-label">(?:<[^>]*>)*Defense</span><span class="rz-stattile-value">(.*?)</span></div>', page, re.S)
+        # A stat row since issue #94 (a tile until then).
+        defense = re.search(r'<span class="rz-equiprow-label">(?:<[^>]*>)*Defense</span><span class="rz-equiprow-value">(.*?)</span></div>', page, re.S)
         self.assertIsNotNone(defense, text(page)[:800])
         return re.sub(r'\s+', '', text(defense.group(1))), 'Holy Shield <b>bold</b>' in page
 

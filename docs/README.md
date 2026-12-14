@@ -217,6 +217,8 @@ Kept as written. Dates are when the work was done.
   2026-12-14).
 - [MAINT85-20261214.md](MAINT85-20261214.md): maintenance task 85, a dead player's favor bar in place of Experience
   (issue #98, 2026-12-14).
+- [MAINT86-20261214.md](MAINT86-20261214.md): maintenance task 86, the stats as rows like Weapon, Armor and Mount
+  (issue #94, 2026-12-14).
 
 ### Kept from the original project
 

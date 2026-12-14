@@ -88,12 +88,12 @@ final class CharacterPanelTest extends TestCase
             ['kind' => 'health', 'label' => 'Hitpoints', 'value' => '63 / 70', 'percent' => '90', 'caption' => null],
             ['kind' => 'experience', 'label' => 'Experience', 'value' => '5025 / 6641', 'percent' => '76', 'caption' => null],
         ], $this->bars($html));
-        // The six tiles, in order; attack and defense with the buffs' difference in the bonus and penalty colors, and a
-        // temporary stat's note as charstats() writes it.
+        // The six stat rows, in order (tiles until issue #94); attack and defense with the buffs' difference in the bonus
+        // and penalty colors, and a temporary stat's note as charstats() writes it.
         self::assertSame(['Turns' => '12', 'Spirits' => 'High', 'Attack' => '13+2.6 (12--1)', 'Defense' => '13-1.3',
             'Gold' => '517 (512+5)', 'Gems' => '3'], $this->tiles($html));
-        self::assertStringContainsString('<span class="rz-stattile-value">13<span class=\'colLtGreen\'>+2.6 </span>', $html);
-        self::assertStringContainsString('<span class="rz-stattile-value">13<span class=\'colLtRed\'>-1.3</span>', $html);
+        self::assertStringContainsString('<span class="rz-equiprow-value">13<span class=\'colLtGreen\'>+2.6 </span>', $html);
+        self::assertStringContainsString('<span class="rz-equiprow-value">13<span class=\'colLtRed\'>-1.3</span>', $html);
         // Equipment: weapon, armor and the mount.
         self::assertSame(['Weapon' => 'Short Sword', 'Armor' => 'Leather Tunic', 'Mount' => 'Pony'], $this->equipment($html));
         // Then buffs (the suspended one left out), then companions; no other section.
@@ -259,8 +259,8 @@ final class CharacterPanelTest extends TestCase
         // companions' own rows have none.
         self::assertSame([
             ['statbar', 'Hitpoints', 'hitpoints'], ['statbar', 'Experience', 'experience'],
-            ['stattile', 'Turns', 'turns'], ['stattile', 'Spirits', 'spirits'], ['stattile', 'Attack', 'attack'],
-            ['stattile', 'Defense', 'defense'], ['stattile', 'Gold', 'gold'], ['stattile', 'Gems', 'gems'],
+            ['equiprow', 'Turns', 'turns'], ['equiprow', 'Spirits', 'spirits'], ['equiprow', 'Attack', 'attack'],
+            ['equiprow', 'Defense', 'defense'], ['equiprow', 'Gold', 'gold'], ['equiprow', 'Gems', 'gems'],
             ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'], ['equiprow', 'Mount', 'mount'],
             ['stathead', 'Buffs', 'buffs'], ['stathead', 'Companions', 'companions'],
             ['statlabel', 'Fido', null], ['statlabel', 'Stone Golem', null], ['statlabel', 'Ghost', null],
@@ -272,7 +272,7 @@ final class CharacterPanelTest extends TestCase
         $translated['translations'] = ['Gold' => 'Gold', 'Gems' => 'Edelsteine', 'Hitpoints' => 'Lebenspunkte', 'Weapon' => 'Waffe'];
         $icons = $this->icons($this->render($translated)['html']);
         self::assertContains(['statbar', 'Lebenspunkte', 'hitpoints'], $icons);
-        self::assertContains(['stattile', 'Edelsteine', 'gems'], $icons);
+        self::assertContains(['equiprow', 'Edelsteine', 'gems'], $icons);
         self::assertContains(['equiprow', 'Waffe', 'weapon'], $icons);
     }
 
@@ -282,8 +282,8 @@ final class CharacterPanelTest extends TestCase
         $dead['user']['soulpoints'] = 40;
         self::assertSame([
             ['statbar', 'Soulpoints', 'soulpoints'], ['statbar', 'Favor with Ramius', 'favor'],
-            ['stattile', 'Torments', 'torments'], ['stattile', 'Spirits', 'spirits'], ['stattile', 'Psyche', 'psyche'],
-            ['stattile', 'Spirit', 'spirit'], ['stattile', 'Gems', 'gems'],
+            ['equiprow', 'Torments', 'torments'], ['equiprow', 'Spirits', 'spirits'], ['equiprow', 'Psyche', 'psyche'],
+            ['equiprow', 'Spirit', 'spirit'], ['equiprow', 'Gems', 'gems'],
             ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'],
             ['stathead', 'Buffs', 'buffs'],
         ], $this->icons($this->render($dead)['html']));
@@ -299,8 +299,8 @@ final class CharacterPanelTest extends TestCase
         $icons = $this->icons($this->render($module)['html']);
         self::assertSame([
             ['statbar', 'Hitpoints', 'hitpoints'], ['statbar', 'Experience', 'experience'],
-            ['stattile', 'Turns', 'turns'], ['stattile', 'Spirits', 'spirits'], ['stattile', 'Attack', 'attack'],
-            ['stattile', 'Defense', 'defense'], ['stattile', 'Gold', 'gold'], ['stattile', 'Gems', 'gems'],
+            ['equiprow', 'Turns', 'turns'], ['equiprow', 'Spirits', 'spirits'], ['equiprow', 'Attack', 'attack'],
+            ['equiprow', 'Defense', 'defense'], ['equiprow', 'Gold', 'gold'], ['equiprow', 'Gems', 'gems'],
             ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'], ['equiprow', 'Mount', 'mount'],
             // The module's equipment row and every row and section of its own: no icon, save the row named Gold.
             ['equiprow', 'Ring', null],
@@ -324,8 +324,8 @@ final class CharacterPanelTest extends TestCase
         $doc = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><html><body>' . $html . '</body></html>', LIBXML_NOERROR, 'UTF-8');
         $found = [];
         $icons = 0;
-        foreach ($doc->querySelectorAll('.rz-statbar-label, .rz-stattile-label, .rz-equiprow-label, .rz-stathead, .rz-statlabel') as $label) {
-            $component = ['rz-statbar-label' => 'statbar', 'rz-stattile-label' => 'stattile', 'rz-equiprow-label' => 'equiprow',
+        foreach ($doc->querySelectorAll('.rz-statbar-label, .rz-equiprow-label, .rz-stathead, .rz-statlabel') as $label) {
+            $component = ['rz-statbar-label' => 'statbar', 'rz-equiprow-label' => 'equiprow',
                 'rz-stathead' => 'stathead', 'rz-statlabel' => 'statlabel'][$label->getAttribute('class')];
             $name = null;
             $first = $label->firstChild;
@@ -380,19 +380,36 @@ final class CharacterPanelTest extends TestCase
             'percent' => $bar[4], 'caption' => isset($bar[5]) ? strip_tags($bar[5]) : null], $m);
     }
 
-    /** @return array<string, string> tile label => value text */
+    /**
+     * The stat rows, label => value text: the first list of rows (issue #94: the stats are rows like the equipment's,
+     * in the same parts; they were two columns of tiles until then, and none is left).
+     *
+     * @return array<string, string>
+     */
     private function tiles(string $html): array
     {
-        preg_match_all('#<div class="rz-stattile"><span class="rz-stattile-label">(?:<img class="rz-labelicon"[^>]*>)?([^<]*)</span><span class="rz-stattile-value">(.*?)</span></div>#s', $html, $m);
-        self::assertSame(substr_count($html, 'class="rz-stattile"'), count($m[1]));
-        return array_combine($m[1], array_map(fn (string $v) => trim(strip_tags($v)), $m[2]));
+        self::assertStringNotContainsString('rz-stattile', $html);
+        return $this->rowlist($html, 0);
     }
 
-    /** @return array<string, string> equipment label => value text */
+    /** @return array<string, string> equipment label => value text: the second list of rows, after the stats' */
     private function equipment(string $html): array
     {
-        preg_match_all('#<div class="rz-equiprow"><span class="rz-equiprow-label">(.*?)</span><span class="rz-equiprow-value">(.*?)</span></div>#s', $html, $m);
-        self::assertSame(substr_count($html, 'class="rz-equiprow"'), count($m[1]));
+        return $this->rowlist($html, 1);
+    }
+
+    /**
+     * One of the card's two lists of rows (equiprows): the stats', then the equipment's; every row is in one of them.
+     *
+     * @return array<string, string> label => value text
+     */
+    private function rowlist(string $html, int $which): array
+    {
+        preg_match_all('#<div class="rz-equiprows">((?:\s*<div class="rz-equiprow">.*?</div>)*)\s*</div>#s', $html, $lists);
+        self::assertCount(2, $lists[1]);
+        self::assertSame(2, substr_count($html, 'class="rz-equiprows"'));
+        preg_match_all('#<div class="rz-equiprow"><span class="rz-equiprow-label">(.*?)</span><span class="rz-equiprow-value">(.*?)</span></div>#s', $lists[1][$which], $m);
+        self::assertSame(substr_count($lists[1][$which], 'class="rz-equiprow"'), count($m[1]));
         return array_combine(array_map(fn (string $v) => trim(strip_tags($v)), $m[1]), array_map(fn (string $v) => trim(strip_tags($v)), $m[2]));
     }
 
