@@ -209,6 +209,8 @@ Kept as written. Dates are when the work was done.
   2026-12-13).
 - [MAINT81-20261214.md](MAINT81-20261214.md): maintenance task 81, the `1.6.1` release: its version commit, the
   documents reviewed (issue #116), the compatible module list, the tag and the package (2026-12-14).
+- [MAINT82-20261214.md](MAINT82-20261214.md): maintenance task 82, after the `v1.6.1` tag: the cut recorded, `dev` to
+  `1.6.2-dev` (issue #119, 2026-12-14).
 
 ### Kept from the original project
 

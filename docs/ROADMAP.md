@@ -104,6 +104,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 81: the `1.6.1` release (2026-12-14, `docs/MAINT81-20261214.md`), a PATCH release of the fixes
   of tasks 72 to 80: its version commit, the documents reviewed against it (issue #116), the compatible module list
   from lotgd-modules, then `dev` into `main`, tagged `v1.6.1` by the release cut workflow.
+- [x] Maintenance task 82: after the `v1.6.1` tag (2026-12-14, `docs/MAINT82-20261214.md`): the cut recorded (pull
+  request #118 merged `dev` into `main` as `59676eb`, tagged `v1.6.1`); `dev` made again from `main`, and set to
+  `1.6.2-dev`.
 
 ## Next
 
