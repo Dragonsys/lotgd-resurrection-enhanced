@@ -5,6 +5,20 @@ tag's, in UTC. Each of this version's entries links its release notes, which say
 and the known issues; every change from 1.1.2 is in [docs/CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md), and how
 versions work is in [docs/VERSIONING.md](VERSIONING.md).
 
+## 1.6.1 (not yet cut)
+
+The third release of Resurrection Enhanced, a PATCH release after `1.6.0`, fixes only: a web install runs in parts and
+continues after a proxy cuts it off; setup and the install and upgrade commands say why the database connection
+failed; web maintenance answers OK to a correct secret in a flood; sign-up asks for an email only when the game needs
+one and says why it refused; the staff row's first link opens the Grotto; the race and specialty buttons, the healer's
+button and the graveyard's menu after a torment are fixed; and the compatible module list is taken again (323
+modules). No upgrade step from `1.6.0`. To be tagged `v1.6.1` on `main`'s merge of `dev` by the release cut workflow.
+Notes: [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md). Its public hosting status:
+
+**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
+host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
+public. **No independent security review** has been done.
+
 ## 1.6.0 (2026-12-12)
 
 The second release of Resurrection Enhanced, a MINOR release after `1.5.0`: custom art by Dragonsys for every portrait

@@ -1151,6 +1151,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 81: the `1.6.1` release (this modified version)
+
+- **Old behavior:** `dev` was `1.6.1-dev`; the latest release was `1.6.0`; the compatible module list was the one
+  copied from Dragonsys/lotgd-modules at `6552ad9` (313 modules).
+- **New behavior:** the version is `1.6.1`, released and tagged `v1.6.1` on `main`; the notes are
+  `docs/RELEASE-NOTES-1.6.1.md`; the compatible module list is copied from Dragonsys/lotgd-modules at `b30b97e`
+  (323 modules).
+- **Why:** issue #116 (2026-12-14), the release of the fixes of tasks 72 to 80 (`docs/MAINT81-20261214.md`).
+
 ### Maintenance task 80: a failed database connection says why (this modified version)
 
 - **Old behavior:** when the database could not be opened, `setup.php`, `scripts/install.php` and `scripts/upgrade.php`
