@@ -72,9 +72,10 @@ function resurrection_graveyard_context(): string {
     } finally { calculate_buff_fields(); }
 }
 /** A Graveyard form; a torment's action joins the battle screen's $group (Phase 5 task 10), the same form either way. */
-function resurrection_graveyard_form(string $op,string $label,string $context,string $rounds='',string $group='',bool $primary=false): void {
+function resurrection_graveyard_form(string $op,string $label,string $context,string $rounds='',string $group='',bool $primary=false,string $nav=''): void {
     $url='graveyard.php?op='.$op; addnav('',$url);
-    $html='<form method="POST" action="'.$url.'">'.resurrection_action_fields('graveyard-'.$op,$context).
+    // $nav: the menu link this form stands for (maintenance task 79): its click and hotkey press the form.
+    $html='<form method="POST" action="'.$url.'">'.resurrection_action_fields('graveyard-'.$op,$context).resurrection_nav_marker($nav).
         ($rounds!==''?'<input type="hidden" name="rounds" value="'.$rounds.'">':'').
         '<button class="'.resurrection_button_class($primary).'">'.htmlspecialchars(translate_inline($label),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</button></form>';
     if ($group==='') rawoutput($html); else resurrection_battle_action($group,$html);
@@ -186,6 +187,8 @@ function resurrection_graveyard_combat(): never {
             output_notl('<!--CheckNewDay()-->',true);
             $skipgraveyardtext=false; $deathoverlord=getsetting('deathoverlord','`$Ramius');
             $graveyardCombatContext=$context;
+            // Maintenance task 79 (issue #107): after a torment (any page here but the graveyard's own), the menu leads back.
+            $graveyardReturn=$op!=='';
             require __DIR__.'/graveyard/case_default.php';
             if ($session['user']['gravefights']<=0) output('Your soul can bear no more torment in this afterlife.');
         }
