@@ -27,8 +27,10 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
-- [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md): the notes for `1.6.0`, the latest release (2026-12-12): what it
-  adds to `1.5.0`, how to upgrade.
+- [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md): the notes for `1.6.1`, the latest release (2026-12-14), fixes
+  only: what it fixes since `1.6.0`, how to upgrade.
+- [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md): the notes for `1.6.0` (2026-12-12): what it adds to `1.5.0`, how
+  to upgrade.
 - [RELEASE-NOTES-1.5.0.md](RELEASE-NOTES-1.5.0.md): the notes for `1.5.0`, the first release of
   Resurrection Enhanced (2026-12-08): what it adds to Resurrection `1.1.0`, how to install and upgrade.
 - [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md): every deliberate change from LoGD 1.1.2 that a player, administrator
@@ -185,6 +187,28 @@ Kept as written. Dates are when the work was done.
   Enhanced's releases (issue #16, 2026-12-12).
 - [MAINT70-20261212.md](MAINT70-20261212.md): maintenance task 70, the `1.6.0` release: its version commit, the
   documents reviewed (issue #45), the compatible module list, the tag and the package (2026-12-12).
+- [MAINT71-20261212.md](MAINT71-20261212.md): maintenance task 71, after the `v1.6.0` tag: the cut recorded, `dev` to
+  `1.6.1-dev` (issue #87, 2026-12-12).
+- [MAINT72-20261212.md](MAINT72-20261212.md): maintenance task 72, CI drops the leg of PHP 8.4 with MariaDB 11.4
+  (issue #88, 2026-12-12).
+- [MAINT73-20261212.md](MAINT73-20261212.md): maintenance task 73, web maintenance answers OK to a correct secret in a
+  flood (issue #91, 2026-12-12).
+- [MAINT74-20261213.md](MAINT74-20261213.md): maintenance task 74, the web install runs in parts and continues after a
+  stop (issue #101, 2026-12-13).
+- [MAINT75-20261213.md](MAINT75-20261213.md): maintenance task 75, the staff row's first link opens the Grotto (issue
+  #93, 2026-12-13).
+- [MAINT76-20261213.md](MAINT76-20261213.md): maintenance task 76, each race and specialty button sits under its own
+  description (issue #104, 2026-12-13).
+- [MAINT77-20261213.md](MAINT77-20261213.md): maintenance task 77, sign-up asks for an email only when the game does,
+  and a refused sign-up says what to fix (issue #108, 2026-12-13).
+- [MAINT78-20261213.md](MAINT78-20261213.md): maintenance task 78, a button's text is always the button's colour
+  (issue #109, 2026-12-13).
+- [MAINT79-20261213.md](MAINT79-20261213.md): maintenance task 79, after a torment the next search and the way back
+  are in the menu (issue #107, 2026-12-13).
+- [MAINT80-20261213.md](MAINT80-20261213.md): maintenance task 80, a failed database connection says why (issue #100,
+  2026-12-13).
+- [MAINT81-20261214.md](MAINT81-20261214.md): maintenance task 81, the `1.6.1` release: its version commit, the
+  documents reviewed (issue #116), the compatible module list, the tag and the package (2026-12-14).
 
 ### Kept from the original project
 

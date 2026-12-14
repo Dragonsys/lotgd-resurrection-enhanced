@@ -249,6 +249,81 @@ class AccountVerificationHttpTests(unittest.TestCase):
 
     # Tests ----------------------------------------------------------------------------------------------------------
 
+    def test_signup_asks_for_an_email_only_when_the_game_does(self):
+        # Maintenance task 77 (issue #108): the Email field shows only when the game asks for an address (requireemail, or
+        # requirevalidemail), and then it is required. With neither, there is no field, a sign-up needs no address, and
+        # one a stale form sends is not kept.
+        visitor = Client(self.port)
+        for requireemail, verify, asked in [('0', '0', False), ('1', '0', True), ('0', '1', True)]:
+            with self.subTest(requireemail=requireemail, requirevalidemail=verify):
+                self.setting('requireemail', requireemail)
+                self.setting('requirevalidemail', verify)
+                status, headers, form = visitor.request('create.php')
+                self.assertPage(status, headers, form)
+                if asked:
+                    self.assertRegex(form, r'<input type="email" name="email" id="create-email" maxlength="128" required>')
+                    self.assertIn('<label for="create-email">Email:</label>', form)
+                else:
+                    self.assertNotIn('name="email"', form)
+                    self.assertNotIn('Email:', said(form))
+        self.setting('requireemail', '0')
+        self.setting('requirevalidemail', '0')
+        for login, extra in [('VerifyNoEmail', {}), ('VerifyStaleEmail', {'email': 'stale@example.org'})]:
+            _, _, form = visitor.request('create.php')
+            status, headers, body = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), 'name': login,
+                                                                             'pass1': PASSWORD, 'pass2': PASSWORD, 'sex': '0', **extra})
+            self.assertPage(status, headers, body)
+            self.assertIn('Your account was created.', said(body))
+            row = self.query('SELECT acctid, emailaddress FROM accounts WHERE login=?', [login])
+            self.assertEqual(1, len(row), login)
+            self.made.append(int(row[0]['acctid']))
+            self.assertEqual('', row[0]['emailaddress'], login)
+        # Asked for: a sign-up with no address is refused, and says so.
+        self.setting('requireemail', '1')
+        _, _, form = visitor.request('create.php')
+        status, headers, body = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), 'name': 'VerifyAsked',
+                                                                         'pass1': PASSWORD, 'pass2': PASSWORD, 'email': '', 'sex': '0'})
+        self.assertPage(status, headers, body, 400)
+        self.assertIn('Your account was not created. Enter an email address: this game asks for one.', said(body))
+        self.assertEqual([], self.query("SELECT acctid FROM accounts WHERE login='VerifyAsked'"))
+
+    def test_a_refused_signup_says_what_to_fix(self):
+        # Maintenance task 77 (issue #108): until then every refusal said "Invalid account details. Check the name, email,
+        # and matching passwords." Each now names its own cause, and links back to the form; no account is made.
+        taken = self.account('VerifyTaken')
+        self.made.append(taken)
+        self.setting('requireemail', '1')
+        self.setting('blockdupeemail', '1')
+        visitor = Client(self.port)
+        good = {'name': 'VerifyReason', 'pass1': PASSWORD, 'pass2': PASSWORD, 'email': 'verifyreason@example.org', 'sex': '0'}
+        cases = [
+            ({'name': 'Verify Reason'}, 'Use 3 to 25 letters and digits for the character name, starting with a letter (no spaces).'),
+            ({'name': '1VerifyReason'}, 'Use 3 to 25 letters and digits for the character name, starting with a letter (no spaces).'),
+            ({'name': 'Vr'}, 'Use 3 to 25 letters and digits for the character name, starting with a letter (no spaces).'),
+            ({'name': 'VerifyTaken'}, 'Someone already has that character name. Choose another.'),
+            ({'name': 'verifytaken'}, 'Someone already has that character name. Choose another.'),
+            ({'pass2': PASSWORD + 'x'}, 'The two passwords do not match.'),
+            ({'pass1': 'short', 'pass2': 'short'}, 'Use a password of 12 to 72 bytes.'),
+            ({'pass1': 'x' * 73, 'pass2': 'x' * 73}, 'Use a password of 12 to 72 bytes.'),
+            ({'email': ''}, 'Enter an email address: this game asks for one.'),
+            ({'email': 'not an address'}, 'That email address is not valid.'),
+            ({'email': 'verifytaken@example.org'}, 'That email address cannot be used for a new account. Use another.'),
+        ]
+        for change, reason in cases:
+            with self.subTest(change=change):
+                _, _, form = visitor.request('create.php')
+                status, headers, body = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), **good, **change})
+                self.assertPage(status, headers, body, 400)
+                self.assertIn('Your account was not created. ' + reason, said(body))
+                self.assertNotIn('Check the name, email, and matching passwords', said(body))
+                self.assertIn('<a href="create.php">Back to the sign-up form</a>', body)
+                self.assertEqual([], self.query("SELECT acctid FROM accounts WHERE login='VerifyReason'"))
+        # The form as filled in is made.
+        _, _, form = visitor.request('create.php')
+        status, headers, body = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), **good})
+        self.assertPage(status, headers, body)
+        self.made.append(int(self.query("SELECT acctid FROM accounts WHERE login='VerifyReason'")[0]['acctid']))
+
     def test_signup_verification_and_resend(self):
         self.setting('requirevalidemail', '1')
         visitor = Client(self.port)
@@ -387,7 +462,8 @@ class AccountVerificationHttpTests(unittest.TestCase):
         self.setting('account_mail', '0')
         visitor = Client(self.port)
         _, _, form = visitor.request('create.php')
-        self.assertIn('<input type="email" name="email" id="create-email" maxlength="128"></td>', form)
+        # Maintenance task 77 (issue #108): the game does not ask for an address, so the form has no Email field.
+        self.assertNotIn('name="email"', form)
         status, headers, body = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), 'name': 'VerifyOffSignup', 'pass1': PASSWORD,
                                                                         'pass2': PASSWORD, 'email': '', 'sex': '0'})
         self.assertPage(status, headers, body)

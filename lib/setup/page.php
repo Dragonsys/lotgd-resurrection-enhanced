@@ -84,10 +84,13 @@ function resurrection_setup_notice(string $text, string $kind = 'refusal'): stri
     return '<div class="rz-setup-notice rz-setup-' . resurrection_setup_h($kind) . '" role="' . $role . '"><p>' . resurrection_setup_h($text) . '</p></div>';
 }
 
-/** The opening of a setup form: always a POST to plain setup.php (no query string), with the CSRF token and the step. */
-function resurrection_setup_form(string $step, string $class = 'rz-setup-form', string $busy = ''): string {
+/**
+ * The opening of a setup form: always a POST to plain setup.php (no query string), with the CSRF token and the step.
+ * $continue: behaviors.js sends it by itself once the page has loaded (the install's parts, maintenance task 74).
+ */
+function resurrection_setup_form(string $step, string $class = 'rz-setup-form', string $busy = '', bool $continue = false): string {
     return '<form class="' . resurrection_setup_h($class) . '" action="setup.php" method="POST" autocomplete="off"'
-        . ($busy !== '' ? ' data-rz-busy="rz-setup-busy"' : '') . '>' . resurrection_csrf_field()
+        . ($busy !== '' ? ' data-rz-busy="rz-setup-busy"' : '') . ($continue ? ' data-rz-continue' : '') . '>' . resurrection_csrf_field()
         . '<input type="hidden" name="step" value="' . resurrection_setup_h($step) . '">';
 }
 
@@ -112,9 +115,11 @@ function resurrection_setup_field(string $name, string $label, string $type = 't
 
 /** A title and an introduction line for a screen. */
 function resurrection_setup_intro(string $mode): string {
-    return $mode === 'upgrade'
-        ? '<p class="rz-setup-lead">This game\'s database is behind its code. This page applies the upgrade, as <code>php scripts/upgrade.php --backup-confirmed</code> does, for a host without a shell.</p>'
-        : '<p class="rz-setup-lead">This game is not installed yet. This page installs it into an empty database, as <code>php scripts/install.php</code> does, for a host without a shell.</p>';
+    return match ($mode) {
+        'upgrade' => '<p class="rz-setup-lead">This game\'s database is behind its code. This page applies the upgrade, as <code>php scripts/upgrade.php --backup-confirmed</code> does, for a host without a shell.</p>',
+        'install-continue' => '<p class="rz-setup-lead">This game\'s install is not finished: it runs in parts, and it stopped partway. This page continues it from its last finished part, as <code>php scripts/install.php --continue</code> does. The administrator and the modules chosen when it started are kept.</p>',
+        default => '<p class="rz-setup-lead">This game is not installed yet. This page installs it into an empty database, as <code>php scripts/install.php</code> does, for a host without a shell.</p>',
+    };
 }
 
 /**
@@ -251,9 +256,9 @@ function resurrection_setup_token_help(string $directory, bool $upstream = false
 }
 
 /** Screen 2, install: the token step. */
-function resurrection_setup_screen_token_install(string $directory, string $notice = ''): never {
+function resurrection_setup_screen_token_install(string $directory, string $notice = '', string $mode = 'install'): never {
     [$help, $secrets] = resurrection_setup_token_help($directory);
-    $html = $notice . resurrection_setup_intro('install') . $help
+    $html = $notice . resurrection_setup_intro($mode) . $help
         . resurrection_setup_form('verify')
         . resurrection_setup_field('token', 'Then paste the value from line 2 here', 'text', '', 'The value starts with rzsetup-.')
         . resurrection_setup_submit('Continue');
@@ -313,7 +318,7 @@ function resurrection_setup_screen_form(string $mode, string $config, #[\Sensiti
         . '<h2>Modules</h2><fieldset class="rz-setup-choice"><legend>What the install turns on</legend>'
         . '<div><input type="radio" id="rz-setup-modules-recommended" name="modules" value="recommended"' . ($modules !== 'none' ? ' checked' : '') . '><label for="rz-setup-modules-recommended">The recommended modules (as the command\'s default)</label></div>'
         . '<div><input type="radio" id="rz-setup-modules-none" name="modules" value="none"' . ($modules === 'none' ? ' checked' : '') . '><label for="rz-setup-modules-none">None</label></div></fieldset>'
-        . resurrection_setup_submit('Install', 'Installing. This takes up to a minute. Do not close the page.');
+        . resurrection_setup_submit('Install', 'Installing. The install runs in parts; this page moves on by itself.');
     resurrection_setup_page($status, 'Install the game', $html);
 }
 
@@ -377,6 +382,18 @@ function resurrection_setup_screen_progress(array $lines, int $applied, int $tot
         . resurrection_setup_form('continue', 'rz-setup-form', 'busy')
         . resurrection_setup_submit('Continue', 'Upgrading. Do not close the page.');
     resurrection_setup_page(200, 'Upgrading', $html);
+}
+
+/**
+ * The install's progress between two parts (maintenance task 74, issue #101): the page sends the next part by itself
+ * (behaviors.js), and Continue does the same without scripts.
+ */
+function resurrection_setup_screen_install_progress(int $done, int $total): never {
+    $html = '<p class="rz-setup-lead">Installed ' . $done . ' of ' . $total . ' parts. The install continues by itself.</p>'
+        . '<p>The install runs in parts, so that no request runs longer than the host, or a proxy in front of it, allows. If this page stops or you close it, open setup.php again: the install continues from its last finished part.</p>'
+        . resurrection_setup_form('continue', 'rz-setup-form', 'busy', true)
+        . resurrection_setup_submit('Continue', 'Installing. This page moves on by itself.');
+    resurrection_setup_page(200, 'Installing', $html);
 }
 
 /** A refusal or failure on its own screen, with a way back to the start. */

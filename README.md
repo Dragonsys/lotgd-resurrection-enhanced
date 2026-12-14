@@ -121,10 +121,11 @@ server the Internet can reach.
 
 ## Status
 
-- **Released:** `1.5.0`, the latest release, on 2026-12-08, the first release of Resurrection Enhanced. It is tagged
-  `v1.5.0` on `main`. What is in it and how to upgrade: the [release notes for 1.5.0](docs/RELEASE-NOTES-1.5.0.md).
-- **Version:** `dev` is `1.6.0`, the second release of Resurrection Enhanced, to be merged into `main` and tagged
-  `v1.6.0` ([release notes for 1.6.0](docs/RELEASE-NOTES-1.6.0.md)); `main` gets only releases. A server should run a
+- **Released:** `1.6.0`, the latest release, on 2026-12-12, the second release of Resurrection Enhanced, after
+  `1.5.0` (2026-12-08). It is tagged `v1.6.0` on `main`. What is in it and how to upgrade: the
+  [release notes for 1.6.0](docs/RELEASE-NOTES-1.6.0.md).
+- **Version:** `dev` is `1.6.1`, the third release of Resurrection Enhanced, to be merged into `main` and tagged
+  `v1.6.1` ([release notes for 1.6.1](docs/RELEASE-NOTES-1.6.1.md)); `main` gets only releases. A server should run a
   release, not `dev`.
 - **Public hosting:** the status Resurrection reached at `1.1.0`, which this version keeps:
 

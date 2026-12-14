@@ -22,7 +22,7 @@ host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own 
 public. **No independent security review** has been done.
 
 **Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
-whose last release is `1.1.0` (2026-12-05); its own latest release is `1.6.0` (2026-12-12). Two lists say what stands between a server and a public game: the
+whose last release is `1.1.0` (2026-12-05); its own latest release is `1.6.1` (2026-12-14). Two lists say what stands between a server and a public game: the
 project's gates, which its code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`,
 "Public hosting: the project's gates"), and the host checklist, which you complete on your own server
 ([section 14](#14-the-host-checklist)). What the game keeps about its players is in
@@ -36,9 +36,9 @@ project's gates, which its code and documents must meet, each marked met with it
   `composer.json`). Most hosts have them all on. `setup.php` checks them for you. Two more are optional (`composer.json`,
   "suggest"): `openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's download), and
   `sodium`, which checks the downloaded list's signature (section 9). Both ship with PHP and are on at most hosts.
-- **A database: MariaDB 10.11 or 11.4, or MySQL 8.4.** All three are tested on every change: PHP 8.4 with MariaDB
-  11.4, PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship, and PHP 8.6
-  with MariaDB 11.4 (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
+- **A database: MariaDB 10.11 or 11.4, or MySQL 8.4.** All three are tested on every change: PHP 8.5 with MySQL 8.4,
+  PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship, and PHP 8.6 with MariaDB 11.4
+  (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
 - **Strict SQL mode.** The game turns on `STRICT_TRANS_TABLES`, `NO_ZERO_DATE`, `NO_ZERO_IN_DATE`,
   `ERROR_FOR_DIVISION_BY_ZERO` and `NO_ENGINE_SUBSTITUTION` for its own connection and keeps the server's other modes.
   Do not weaken the server's SQL mode for it.
@@ -315,7 +315,10 @@ Choose one: with a shell (5.1) or without one (5.2). Both run the same install.
      one install. Without that line the header is never trusted.
 7. Back on the page, type the token. Then fill in the database values (they are skipped when the configuration file
    already exists and its database is empty), the first administrator's login, password and email, and the modules
-   (recommended or none). Press Install and wait: it takes up to a minute.
+   (recommended or none). Press Install. The install runs in parts of at most 20 seconds (or half of
+   `max_execution_time` when that is lower), so that no request outlasts the host's limit or a proxy in front of the
+   site (Cloudflare gives up after about 100 seconds). Each part's page says "Installed N of M parts" and sends the
+   next part by itself; without JavaScript, press Continue. If the page stops, see section 5.3.
 8. The last screen says what was done: where the configuration file was written, the tables and modules, and that the
    token file was deleted. If it says PHP could not delete the token file, delete it now.
 9. On the same screen, choose how maintenance runs (section 7).
@@ -333,12 +336,18 @@ Nothing is ever cleared automatically.
 
 - **Refused before it started** ("Installation refused", for example a database that is not empty, a wrong password
   or a weak administrator password): nothing was changed. Fix what it says and try again.
-- **Failed partway** ("Installation failed"): the database now holds part of a game, so `setup.php` and
-  `scripts/install.php` refuse it, and the game shows "Game Unavailable: its database is not a completed
-  installation". Empty the database in the panel (for example in phpMyAdmin: select every table, then Drop), then
-  run the install again. A configuration file the install already wrote is kept and used.
-- **The server stopped answering during the install** (a timeout): look at the database. Empty, try again. Holding
-  tables, treat it as failed partway.
+- **Stopped partway** (the page stopped answering, a proxy's timeout or a 500 error, the browser was closed, or
+  "Installation failed"): the database records the last part that finished, and the game shows "The game is
+  unavailable: its install is not finished yet". Open `setup.php` again: it says the install stopped partway, asks for
+  the token (the same token file, if it is still there and less than 60 minutes old; otherwise create a new one), and
+  continues from the last finished part, with the administrator and modules chosen when it started. With a shell, run
+  `php scripts/install.php --continue` instead. A part cut off in the middle runs again from its start.
+- **It stops at the same place every time:** something in the host refuses that part. Check the PHP error log, then
+  empty the database in the panel (for example in phpMyAdmin: select every table, then Drop) and install again. A
+  configuration file the install already wrote is kept and used.
+- **Installed before version 1.6.1, or an older failure:** the database holds part of a game with no record of its
+  parts, so `setup.php` answers 404 and the game shows "Game Unavailable: its database is not a completed
+  installation". Empty the database as above, then install again.
 
 The PHP error log has one line for a web install that failed: `Resurrection: web install failed (<phase>) at
 <file>:<line>`.
@@ -913,9 +922,13 @@ than before. Put the file back from your backup; never install again over a game
 
 **"Database Connection Error".** The configuration file is read, but the database server or the database cannot be
 reached with its values. Check the database server's name, the database, the user and its password in the panel.
+`setup.php` and the commands say which (below).
 
-**"Game Unavailable: its database is not a completed installation".** An install stopped partway. Empty the
-database and install again (section 5.3).
+**"The game is unavailable: its install is not finished yet".** An install through `setup.php` stopped partway.
+Open `setup.php` again to continue it, or run `php scripts/install.php --continue` (section 5.3).
+
+**"Game Unavailable: its database is not a completed installation".** An install stopped partway with no record of
+its parts (an older version, or the command cut off). Empty the database and install again (section 5.3).
 
 **"Down for Maintenance".** The files are newer than the database. Apply the upgrade (section 9, step 3). Players are
 sent back to the game when it is done.
@@ -966,6 +979,19 @@ some Linux packages turn PHP's own cleanup off and clean only the folders named 
 site's PHP-FPM pool. Turn garbage collection on in the pool file, or delete the folder's `sess_*` files older than
 `session.gc_maxlifetime` on a schedule, as section 1 shows. With `session.gc_maxlifetime` at or above the game's
 `LOGINTIMEOUT`, no file that old holds a player the game would not sign out anyway.
+
+### When the database connection fails
+
+`setup.php`, `scripts/install.php` and `scripts/upgrade.php` say why the database could not be opened, in fixed words.
+They never show the server name, the user, the password or the database server's own message.
+
+| What it says | What to do |
+| --- | --- |
+| The database server cannot be reached | Check the server name (host) and port in the configuration. On shared hosting it is often `localhost`; in Docker or on a NAS, the database service's name. Check that the database server is running. |
+| The database user name or password is wrong, or that user may not connect from this web server | Check both in the panel. MySQL and MariaDB users are tied to where they connect from: a user made for `localhost` cannot connect from another machine. |
+| The database does not exist | Create it first, with the character set `utf8mb4`, or check its name. |
+| The database user has no rights on this database, or the database does not exist | Create the database if it is missing, and give the user all rights on it. |
+| The database connection failed (error N) | Another error; look the number up in the MySQL or MariaDB documentation. |
 
 ## 14. The host checklist
 

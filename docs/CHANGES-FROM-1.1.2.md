@@ -1151,6 +1151,101 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 81: the `1.6.1` release (this modified version)
+
+- **Old behavior:** `dev` was `1.6.1-dev`; the latest release was `1.6.0`; the compatible module list was the one
+  copied from Dragonsys/lotgd-modules at `6552ad9` (313 modules).
+- **New behavior:** the version is `1.6.1`, released and tagged `v1.6.1` on `main`; the notes are
+  `docs/RELEASE-NOTES-1.6.1.md`; the compatible module list is copied from Dragonsys/lotgd-modules at `b30b97e`
+  (323 modules).
+- **Why:** issue #116 (2026-12-14), the release of the fixes of tasks 72 to 80 (`docs/MAINT81-20261214.md`).
+
+### Maintenance task 80: a failed database connection says why (this modified version)
+
+- **Old behavior:** when the database could not be opened, `setup.php`, `scripts/install.php` and `scripts/upgrade.php`
+  said only "Database connection failed.", whatever the cause.
+- **New behavior:** they say why, in fixed words from the MySQL error number: the server cannot be reached, the user
+  name or password is wrong, the database does not exist, or the user has no rights on it, each with a link to the
+  host guide's "When the database connection fails" (section 13). The driver's own text, the host, the user and the password are
+  still never shown.
+- **Why:** issue #100 (2026-12-13), found on the test site (`docs/MAINT80-20261213.md`).
+### Maintenance task 79: after a torment, the next search and the way back are in the menu (this modified version)
+
+- **Old behavior:** the graveyard's search was a button on the page only (since its secured form); after a torment,
+  won or run, the menu had neither the search nor a way back to the graveyard.
+- **New behavior:** "Look for Something to Torment" is in the menu while torments are left; with the page's script the
+  link and its hotkey press the search form, as the forest's searches do (maintenance task 45). After a torment, Places
+  has "Return to the Graveyard". With no torments left, only the way back is added.
+- **Why:** issue #107 (2026-12-13), found on the test site (`docs/MAINT79-20261213.md`).
+
+### Maintenance task 78: a button's text is always the button's colour (this modified version)
+
+- **Old behavior:** a button whose label carried a colour code showed it: the healer's "Complete Healing" (the menu
+  link's label, yellow) was yellow on the gold primary button and hard to read.
+- **New behavior:** colour spans inside any button take the button's own colour (`assets/ui/resurrection.css`), and
+  the paid-service form (healer, gypsy, mercenary camp) drops a string label's colour codes
+  (`lib/service_authority.php`). The menu link keeps its colour.
+- **Why:** issue #109 (2026-12-13), found on the test site (`docs/MAINT78-20261213.md`).
+### Maintenance task 77: sign-up asks for an email only when the game does, and a refusal says what to fix (this modified version)
+
+- **Old behavior:** the Create a character form always showed an Email field, even with "Ask for an email address at
+  sign-up" (`requireemail`) set to No. Every refused sign-up showed the same line: "Invalid account details. Check the
+  name, email, and matching passwords."
+- **New behavior:** the Email field shows only when the game asks for an address (`requireemail`, or
+  `requirevalidemail`), and then it is required; otherwise the account is made with no address. A refused sign-up says
+  what to fix: the name rule, a name that is taken or not allowed, passwords that differ, the password length, an email
+  that is missing, not valid or already used. The page links back to the form.
+- **Why:** issue #108 (2026-12-13), found on the test site (`docs/MAINT77-20261213.md`).
+
+### Maintenance task 76: each race and specialty button sits under its own description (this modified version)
+
+- **Old behavior:** on the race choice, each race's description ended with a blank line and its button came after
+  it, so the button sat closer to the next race's description than to its own. The specialty choice had no space at
+  all, so the choices ran together.
+- **New behavior:** each button sits right under its own description, and the blank line comes after the button. The
+  game's choice forms do it (`resurrection_output_trim_breaks()` in `lib/output.php`), so it holds for any module's
+  race or specialty, whatever line breaks its text ends with.
+- **Why:** issue #104 (2026-12-13), found on the test site (`docs/MAINT76-20261213.md`).
+### Maintenance task 75: the staff row's first link opens the Grotto (this modified version)
+
+- **Old behavior:** in the staff row at the top of the game's pages, the first link was Accounts, the User Editor
+  (`user.php`), shown only to accounts that can edit users.
+- **New behavior:** it is Grotto, the staff home (`superuser.php`), shown to every account whose flags give the Grotto.
+  Petitions and the badges are unchanged; the User Editor stays in the Grotto's navigation (Players, Accounts).
+- **Why:** issue #93 (2026-12-13): the staff home one click away from any game page (`docs/MAINT75-20261213.md`).
+
+### Maintenance task 74: the web install runs in parts and continues after a stop (this modified version)
+
+- **Old behavior:** `setup.php` installed the game in one request. Behind a proxy that gives up first (Cloudflare,
+  after about 100 seconds) the install was cut off, the database held part of a game, `setup.php` answered 404 and the
+  game was unavailable until the host emptied the database by hand.
+- **New behavior:** the install runs in parts of at most 20 seconds (or half of `max_execution_time`). Each page says
+  "Installed N of M parts" and sends the next part by itself. The database records the last finished part, so after
+  any stop `setup.php` (after the token step) or `php scripts/install.php --continue` continues the install, with the
+  administrator and modules chosen at the start. The game's page for that state says how to continue.
+- **Why:** issue #101 (2026-12-13), found on the test site (`docs/MAINT74-20261213.md`).
+
+### Maintenance task 73: web maintenance answers OK to a correct secret in a flood (this modified version)
+
+- **Old behavior:** in a flood of web maintenance requests, a request with the correct secret whose claim of the
+  attempt the database ended with an error (a deadlock or a lock wait timeout) answered the empty 404.
+- **New behavior:** it answers OK, as every request with the correct secret does; another request has the attempt.
+- **Why:** issue #91 (2026-12-12), found by a CI run (`docs/MAINT73-20261212.md`).
+
+### Maintenance task 72: CI drops the leg of PHP 8.4 with MariaDB 11.4 (this modified version)
+
+- **Old behavior:** CI tested four pairs, PHP 8.4 with MariaDB 11.4 among them.
+- **New behavior:** CI tests three pairs, PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11 and PHP 8.6 with MariaDB
+  11.4, which together test every supported PHP and database; PHP 8.4 with MariaDB 11.4 stays supported.
+- **Why:** issue #88 (2026-12-12): the dropped leg tested no version the others do not (`docs/MAINT72-20261212.md`).
+
+### Maintenance task 71: after the `v1.6.0` tag (this modified version)
+
+- **Old behavior:** `dev` was `1.6.0`, the release's version; the changelog's `1.6.0` entry said "not yet cut".
+- **New behavior:** `dev` is `1.6.1-dev`; the changelog dates `1.6.0` as its tag (2026-12-12), and the README names it
+  as the latest release.
+- **Why:** issue #87 (2026-12-12), the release checklist's first change after a release (`docs/MAINT71-20261212.md`).
+
 ### Maintenance task 70: the `1.6.0` release (this modified version)
 
 - **Old behavior:** `dev` was `1.6.0-dev`; the latest release was `1.5.0`; the compatible module list was the one

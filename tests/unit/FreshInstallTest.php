@@ -10,6 +10,11 @@ require_once __DIR__ . '/../../lib/constants.php';
 require_once __DIR__ . '/../../lib/datacache.php';
 require_once __DIR__ . '/../../lib/settings.php';
 require_once __DIR__ . '/../../lib/installer/fresh_install.php';
+// What scripts/install.php loads for the bundled modules' installs: the install in parts runs here, in this process.
+require_once __DIR__ . '/../../lib/modules.php';
+require_once __DIR__ . '/../../lib/output.php';
+require_once __DIR__ . '/../../lib/sanitize.php';
+require_once __DIR__ . '/../../lib/translator.php';
 
 final class FreshInstallTest extends TestCase
 {
@@ -212,6 +217,100 @@ final class FreshInstallTest extends TestCase
             }
             foreach (array_column(db_query('SHOW TABLES'), 'Tables_in_resurrection_test') as $table) db_query('DROP TABLE ' . db_identifier($table));
             $GLOBALS['settings'] = null;
+
+            // Maintenance task 74 (issue #101): the install in parts, for the web setup page behind a proxy. With a budget
+            // of 0 every call runs one part (or one seed row) and stops. The database says "partial" in between: a fresh
+            // install is refused, and the first administrator waits as a password hash, never the password.
+            $count = static function (): array {
+                $rows = [];
+                foreach (array_column(db_query('SHOW TABLES'), 'Tables_in_resurrection_test') as $table) {
+                    $rows[$table] = (int)db_query('SELECT COUNT(*) AS n FROM ' . db_identifier($table))[0]['n'];
+                }
+                ksort($rows);
+                return $rows;
+            };
+            $drop = static function (): void {
+                foreach (array_column(db_query('SHOW TABLES'), 'Tables_in_resurrection_test') as $table) db_query('DROP TABLE ' . db_identifier($table));
+                $GLOBALS['settings'] = null;
+            };
+            // The module library's own globals, as a request (or scripts/install.php) has them: PHPUnit loaded the file
+            // inside a function, so its top-level assignments did not reach the global scope.
+            foreach (['injected_modules' => [1 => [], 0 => []], 'block_all_modules' => false, 'blocked_modules' => [], 'unblocked_modules' => [],
+                'module_preload' => [], 'currenthook' => '', 'module_settings' => [], 'module_prefs' => [], 'nestedtags' => [], 'output' => '', 'REQUEST_URI' => '',
+                'translation_table' => [], 'translatorbuttons' => [], 'seentlbuttons' => [], 'translation_is_enabled' => true,
+                'translation_namespace' => '', 'translation_namespace_stack' => []] as $name => $value) {
+                if (!isset($GLOBALS[$name])) { $GLOBALS[$name] = $value; }
+            }
+            // An install that stopped after making the settings table and before writing into it is still "empty".
+            db_query(table_create_from_descriptor('settings', resurrection_fresh_schema()['settings']));
+            self::assertSame('empty', resurrection_install_state());
+            $plan = resurrection_install_plan();
+            self::assertSame('empty', resurrection_install_state());
+            $result = resurrection_fresh_install('FixtureAdmin', $password, '', resurrection_install_module_plan('recommended'), 0.0);
+            $seed = resurrection_install_seed();
+            self::assertSame(['state' => 'partial', 'done' => 1, 'total' => count($plan)], $result);
+            self::assertSame('partial', resurrection_install_state());
+            $pending = array_column(db_query("SELECT setting,value FROM settings WHERE setting LIKE 'install\\_%'"), 'value', 'setting');
+            self::assertSame(RESURRECTION_INSTALL_PENDING, array_values(array_intersect(RESURRECTION_INSTALL_PENDING, array_keys($pending))));
+            self::assertSame(['FixtureAdmin', '', implode(',', resurrection_recommended_modules())], [$pending['install_login'], $pending['install_email'], $pending['install_modules']]);
+            self::assertTrue(Passwords::verify($password, $pending['install_hash']));
+            self::assertStringNotContainsString($password, implode("\n", $pending));
+            try { resurrection_fresh_install('Other', $password, '', [], null); self::fail('A second install started over a partial one.'); }
+            catch (\Resurrection\Installation\InstallRefused $refusal) { self::assertStringStartsWith('An install into this database stopped partway.', $refusal->getMessage()); }
+            [$code, $out, $err] = $run();
+            self::assertSame(1, $code);
+            self::assertSame("Installation refused. An install into this database stopped partway. Continue it: open setup.php again, or run php scripts/install.php --continue. Nothing was changed.\n", $err);
+            // Every call makes progress. A stop after a part ran and before the marker counted it (the marker set back
+            // by one) runs that part again, once for each kind that is not counted in its own transaction: a table, a
+            // seed table statement, a module; and the settings part.
+            $rewound = [];
+            for ($calls = 0; $result['state'] === 'partial'; $calls++) {
+                self::assertLessThan(3 * count($plan), $calls);
+                $before = $result['done'];
+                $result = resurrection_install_continue(0.0);
+                if ($result['state'] !== 'partial') break;
+                self::assertGreaterThan($before, $result['done']);
+                [$kind, $what] = $plan[$result['done'] - 1];
+                if ($kind === 'seed') {
+                    [$version, $index] = explode('|', $what, 2);
+                    if (preg_match('/\A\s*(DROP|ALTER)\s/i', $seed[$version][(int)$index]) !== 1) continue;
+                    $kind = 'seed table statement';
+                }
+                if (isset($rewound[$kind])) continue;
+                $rewound[$kind] = $what;
+                db_query("UPDATE settings SET value=? WHERE setting='resurrection_install'", true, [RESURRECTION_INSTALL_PARTIAL . ($result['done'] - 1)]);
+                $result['done']--;
+            }
+            ksort($rewound);
+            self::assertSame(['module', 'seed table statement', 'settings', 'table'], array_keys($rewound));
+            self::assertSame(['tables' => count(resurrection_fresh_schema()) + 2, 'modules_installed' => 24, 'modules_active' => 23,
+                'administrator' => 1, 'state' => 'installed'], $result);
+            self::assertSame([], db_query("SELECT setting FROM settings WHERE setting LIKE 'install\\_%'"));
+            self::assertSame([['value' => 'complete']], db_query("SELECT value FROM settings WHERE setting='resurrection_install'"));
+            self::assertNotContains('oldcreatureexp', array_column(db_query('SHOW COLUMNS FROM creatures'), 'Field'));
+            self::assertTrue(Passwords::verify($password, (string)db_query("SELECT password FROM accounts WHERE login='FixtureAdmin'")[0]['password']));
+            // The same database, row for row in every table, as the install in one go (the command).
+            $parts = $count();
+            $drop();
+            [$code, $out, $err] = $run();
+            self::assertSame(0, $code, $err . $out);
+            self::assertSame($parts, $count());
+            try { resurrection_install_continue(); self::fail('A complete install was continued.'); }
+            catch (\Resurrection\Installation\InstallRefused $refusal) { self::assertSame('There is no stopped install to continue in this database. Nothing was changed.', $refusal->getMessage()); }
+            $drop();
+            try { resurrection_install_continue(); self::fail('An empty database was continued.'); }
+            catch (\Resurrection\Installation\InstallRefused $refusal) { self::assertSame('There is no install to continue: the database is empty. Install the game. Nothing was changed.', $refusal->getMessage()); }
+            // The command finishes a stopped install with --continue, with the administrator and modules it started with.
+            self::assertSame('partial', resurrection_fresh_install('FixtureAdmin', $password, '', [], 0.0)['state']);
+            [$code, $out, $err] = $run('--continue', '--write-config');
+            self::assertSame(1, $code);
+            self::assertSame("Installation refused. --continue uses the configuration file that exists: it takes no --write-config.\n", $err);
+            [$code, $out, $err] = $run('--continue', $config);
+            self::assertSame(0, $code, $err . $out);
+            self::assertSame(['tables' => count(resurrection_fresh_schema()) + 2, 'modules_installed' => 24, 'modules_active' => 0,
+                'administrator' => 1, 'state' => 'installed', 'modules' => 'as started', 'config' => 'existing'], json_decode($out, true, 512, JSON_THROW_ON_ERROR));
+            foreach ($secrets as $secret) self::assertStringNotContainsString($secret, $out . $err);
+            $drop();
 
             // The existing-config mode with --modules=none: all 24 installed and inactive. Later tests start here.
             [$code, $out, $err] = $run('--modules=none', $config);

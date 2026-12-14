@@ -30,6 +30,18 @@ function set_block_new_output($block)
 }
 
 /**
+ * Takes the line breaks ("`n") off the end of the output so far (maintenance task 76, issue #104). A pick list's choice
+ * form calls it before its button, so the button sits right under its own description whatever breaks a module's text
+ * ends with; the form puts the space after the button instead.
+ */
+function resurrection_output_trim_breaks(): void {
+	global $output, $block_new_output;
+
+	if ($block_new_output) return;
+	$output = (string)preg_replace('/(?:<br>\s*)+\z/', '', $output);
+}
+
+/**
  * Raw output (unprocessed) appended to the output buffer
  *
  * @param string $indata

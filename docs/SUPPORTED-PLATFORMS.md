@@ -47,10 +47,9 @@ What the game expects of the database:
 
 ## What is tested
 
-CI (`.github/workflows/modern-core.yml`) tests four pairs on every pull request and on every merge into `dev` and
+CI (`.github/workflows/modern-core.yml`) tests three pairs on every pull request and on every merge into `dev` and
 `main`, the same suite on each:
 
-- PHP 8.4 with MariaDB 11.4
 - PHP 8.5 with MySQL 8.4
 - PHP 8.4 with MariaDB 10.11
 - PHP 8.6 with MariaDB 11.4
@@ -59,10 +58,14 @@ That suite: Composer's checks (`validate --strict`, `audit`), PHP lint, both PHP
 (the latest release installed, upgraded to the commit under test and compared with a fresh install), the PHPUnit suite,
 and the HTTP tests in five shards, which play the game through PHP's built-in web server, with no test skipped.
 
-Resurrection's CI tested the first three pairs up to its `1.1.0` release; this version has run the same workflows on
-GitHub since 2026-12-09, with PHP 8.6 added by maintenance task 56 (issue #57). Each change also runs the full suite
-locally before it is merged, and is tried on the test game; the change's record names the exact versions. The pairs
-above are the supported ones. Other pairings of the same versions may work; they are not tested.
+Together they test every supported PHP version and every supported database. Resurrection's CI tested PHP 8.4 with
+MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11 up to its `1.1.0` release; this version has run
+the same workflows on GitHub since 2026-12-09, with PHP 8.6 added by maintenance task 56 (issue #57). Maintenance task
+72 (issue #88) dropped the leg of PHP 8.4 with MariaDB 11.4: PHP 8.4 is tested with MariaDB 10.11 and MariaDB 11.4
+with PHP 8.6, the two meet only through PDO, and local play runs that pair. It stays supported. Each change also runs
+the full suite locally before it is merged, and is tried on the test game; the change's record names the exact
+versions. The supported pairs are the ones in the table above. Other pairings of the same versions may work; they are
+not supported.
 
 ## Not supported
 

@@ -82,6 +82,46 @@ final class DatabaseTest extends TestCase
             static fn($site) => !in_array(explode(': ', $site, 2)[1], $readers, true))));
     }
 
+    /** Maintenance task 80 (issue #100): a failed connection or selection says why, in fixed words, never a value. */
+    public function testConnectionFailureReasons(): void
+    {
+        $reasons = [
+            2002 => 'The database server cannot be reached.', 2003 => 'The database server cannot be reached.',
+            2005 => 'The database server cannot be reached.', 1045 => 'The database user name or password is wrong',
+            1049 => 'The database does not exist. Create it first (character set utf8mb4)',
+            1044 => 'The database user has no rights on this database, or the database does not exist.',
+            0 => 'The database connection failed.', 9999 => 'The database connection failed (error 9999).',
+        ];
+        foreach ($reasons as $code => $start) {
+            $GLOBALS['dbinfo'] = ['error' => 'Database connection failed.', 'error_code' => $code];
+            self::assertStringStartsWith($start, db_failure_reason(), (string)$code);
+            self::assertStringNotContainsString('docs/', db_failure_reason(), (string)$code);
+        }
+        $GLOBALS['dbinfo'] = [];
+        self::assertFalse(db_connect('localhost;dbname=unexpected', 'FAKE-user', 'FAKE-only'));
+        self::assertSame('Invalid database host. Use a hostname with an optional TCP port.', db_failure_reason());
+        $host = getenv('RESURRECTION_TEST_DB_HOST');
+        if ($host === false) { return; }
+        $user = (string)getenv('RESURRECTION_TEST_DB_USER');
+        $password = 'FAKE-wrong-' . bin2hex(random_bytes(6));
+        self::assertFalse(db_connect($host, $user, $password));
+        self::assertSame(1045, $GLOBALS['dbinfo']['error_code']);
+        $said = [db_failure_reason()];
+        self::assertFalse(db_connect('127.0.0.1:1', $user, 'FAKE-only'));
+        self::assertContains($GLOBALS['dbinfo']['error_code'], [2002, 2003]);
+        $said[] = db_failure_reason();
+        self::assertTrue(db_connect($host, $user, (string)getenv('RESURRECTION_TEST_DB_PASSWORD')));
+        self::assertFalse(db_select_db('resurrection_missing_' . bin2hex(random_bytes(4))));
+        self::assertContains($GLOBALS['dbinfo']['error_code'], [1044, 1049]);
+        $said[] = db_failure_reason();
+        foreach ($said as $reason) {
+            foreach ([$password, 'FAKE-only', 'resurrection_missing', 'SQLSTATE', 'Access denied', '127.0.0.1'] as $value) {
+                self::assertStringNotContainsString($value, $reason);
+            }
+            if ($user !== '') self::assertStringNotContainsString("'" . $user . "'", $reason);
+        }
+    }
+
     public function testMissingConnectionHasNoSqlDiagnostic(): void
     {
         self::assertFalse(db_query('SELECT FAKE_SECRET_TEXT', false));

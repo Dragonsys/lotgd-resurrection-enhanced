@@ -2443,6 +2443,10 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
             f['gprepare'](bufflist=f['encode'](buff)); before=f['gsnapshot']()
             for op in ['','search','fight','run']:
                 code,body=f['request']('graveyard.php'+('?op='+op if op else ''));self.assertEqual(200,code,body[:2000]);self.assertEqual(before,f['gsnapshot']())
+            # Maintenance task 79 (issue #107): the graveyard's own page has the search in the menu too, and no link back to itself.
+            code,body=f['request']('graveyard.php');page=html.unescape(body)
+            self.assertRegex(page,r'<a href="graveyard\.php\?op=search(?:&c=[0-9a-z-]+)?"');self.assertNotIn('Return to the Graveyard',page)
+            self.assertIn('<span hidden data-rz-nav="graveyard.php?op=search"></span>',page)
             data=f['gform']('search'); f['greject'](data|dict(csrf_token='bad'),'search',403)
             for field in ['creatureid','creatureattack','creatureexp','victory','alive','soulpoints','deathpower','type','auto','newtarget']:
                 f['greject'](f['gform']('search')|{field:'999'},'search',400)
@@ -2484,6 +2488,16 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                 if outcome=='victory':
                     self.assertEqual(113,int(after['deathpower']));self.assertEqual('4',after['gravefights']);self.assertEqual(hp-2,terminal()[0]['enemy']['creaturehealth'])
                 else: self.assertEqual('100',after['deathpower']);self.assertEqual('0',after['gravefights']);self.assertEqual('0',after['soulpoints'])
+                # Maintenance task 79 (issue #107): the menu after a torment. The way back to the graveyard always; the next
+                # search while torments are left, its link the one the search form's data-rz-nav names.
+                page=html.unescape(body)
+                self.assertRegex(page,r'<a href="graveyard\.php(?:\?c=[0-9a-z-]+)?"[^>]*>(?:(?!</a>).)*Return to the Graveyard',outcome)
+                search=re.search(r'<a href="graveyard\.php\?op=search(?:&c=[0-9a-z-]+)?"[^>]*>(?:(?!</a>).)*Look for Something to Torment',page)
+                if outcome=='victory':
+                    self.assertIsNotNone(search,outcome)
+                    self.assertRegex(page,r'<form method="POST" action="graveyard\.php\?op=search">(?:(?!</form>).)*<span hidden data-rz-nav="graveyard\.php\?op=search"></span>')
+                else:
+                    self.assertIsNone(search,outcome);self.assertNotIn('data-rz-nav="graveyard.php?op=search"',page)
                 f['greject'](data);f['greject'](old)
 
     def test_graveyard_malformed_state_and_explicit_repair(self):
@@ -8315,6 +8329,9 @@ function MODULE_dohook($hook,$args) {
             ('1.1.2 game',lambda:(q("DELETE FROM settings WHERE setting='resurrection_install'"),q("INSERT INTO settings (setting,value) VALUES ('installer_version','1.1.2 Dragonprime Edition')")),
              lambda:(q("DELETE FROM settings WHERE setting='installer_version'"),q("INSERT IGNORE INTO settings (setting,value) VALUES ('resurrection_install','complete')")),
              'The game is unavailable: this database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported. Resurrection does not upgrade or migrate a 1.1.2 database. If you are the operator: the only path is a fresh install into an empty database (the host guide, "Install").'),
+            # Maintenance task 74 (issue #101): an install in parts that stopped says how to continue it.
+            ('stopped install',lambda:q("UPDATE settings SET value='partial:7' WHERE setting='resurrection_install'"),lambda:q("UPDATE settings SET value='complete' WHERE setting='resurrection_install'"),
+             'The game is unavailable: its install is not finished yet. It runs in parts, and it is running or stopped partway. If you are the operator: open setup.php to continue the install from its last finished part, or run php scripts/install.php --continue (the host guide, "If an install fails").'),
             ('incomplete install',lambda:q("DELETE FROM settings WHERE setting='resurrection_install'"),lambda:q("INSERT IGNORE INTO settings (setting,value) VALUES ('resurrection_install','complete')"),
              'The game is unavailable: its database is not a completed installation. If you are the operator: diagnose the failed install, then recreate the disposable database and install again with php scripts/install.php or setup.php (the host guide, "If an install fails").'),
         ]
@@ -9401,6 +9418,9 @@ function MODULE_dohook($hook,$args) {
         # a % PHP 5 skipped, made news.php and bio.php fatal on PHP 8; they now get PHP 5's sprintf result.
         q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']);created=[]
         serialize=lambda value:php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(value))
+        # The rows carry their moment, as addnews() writes them, so they are in the current game day's edition whatever
+        # the clock: a row with no newstime is placed by its date alone, and the date in UTC passes midnight before the
+        # game day ends (the tests failed after midnight UTC until the next game day began; found in task 75).
         today=php_run("echo date('Y-m-d');")
         try:
             # Written when bio.php failed for a character without a mount (closed in content editors part 3); the mount stays.
@@ -9409,7 +9429,7 @@ function MODULE_dohook($hook,$args) {
             rows=[('Stray',[True,'taunts','"100% sure, %s", sneers the Rat.','`^Bob`^']),('Unknown',[True,'taunts','"a %y b %s", says the Rat.','`^Bob`^','Al']),
                   ('Clean',[True,'taunts','"%s again", says the Rat.','`^Bob`^'])]
             for who,taunt in rows:
-                q("INSERT INTO news (newstext,newsdate,accountid,arguments,tlschema) VALUES (?,?,?,?,'news')",
+                q("INSERT INTO news (newstext,newsdate,newstime,accountid,arguments,tlschema) VALUES (?,?,UNIX_TIMESTAMP(),?,?,'news')",
                   ['`%%s`5 has been slain %s by %s.`n%s',today,target,serialize([f'NewsVictim{who}','in the forest',f'Rat{who}',taunt])])
             call=self._security_client()
             def text(url):
@@ -9446,7 +9466,7 @@ function MODULE_dohook($hook,$args) {
                   ('`%%s MalformedEmpty %s.',serialize([[]])),good('After',[True,'taunts','"%s, finally", says the Rat.','`^Bob`^'])]
             ids=[]
             for text,arguments in rows:
-                q("INSERT INTO news (newstext,newsdate,accountid,arguments,tlschema) VALUES (?,?,?,?,'news')",[text,today,target,arguments])
+                q("INSERT INTO news (newstext,newsdate,newstime,accountid,arguments,tlschema) VALUES (?,?,UNIX_TIMESTAMP(),?,?,'news')",[text,today,target,arguments])
                 ids.append(int(q('SELECT MAX(newsid) AS n FROM news WHERE accountid=?',[target])[0]['n']))
             stored=lambda:[r['arguments'] for r in q('SELECT arguments FROM news WHERE accountid=? ORDER BY newsid',[target])]
             q('UPDATE accounts SET superuser=0 WHERE acctid=?',[player]);before=stored();call=self._security_client()
@@ -9690,7 +9710,7 @@ function MODULE_dohook($hook,$args) {
             q,login,request,csrf,navs=(s[k] for k in ['q','login','request','csrf','navs'])
             today=php_run("echo date('Y-m-d');")
             def add(text):
-                q("INSERT INTO news (newstext,newsdate,accountid,arguments,tlschema) VALUES (?,?,0,'','news')",[text,today])
+                q("INSERT INTO news (newstext,newsdate,newstime,accountid,arguments,tlschema) VALUES (?,?,UNIX_TIMESTAMP(),0,'','news')",[text,today])
                 return int(q('SELECT MAX(newsid) AS n FROM news')[0]['n'])
             lines=lambda:[r['newstext'] for r in q("SELECT newstext FROM news WHERE newstext LIKE 'Fixture news delete%' ORDER BY newsid")]
             delete=lambda news,ret='/news.php':f'superuser.php?op=newsdelete&newsid={news}&return='+urllib.parse.quote_plus(ret)

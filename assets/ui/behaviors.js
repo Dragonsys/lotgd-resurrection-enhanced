@@ -37,6 +37,8 @@
   - data-rz-busy="id" on a form (setup.php's long steps, Phase 6 task 5b): when it is sent, its submit buttons are
     disabled, the hidden note with that id is shown, and a second press sends nothing. Without this file the form is
     sent as any other; the server refuses a second install or upgrade on its own.
+  - data-rz-continue on a form (setup.php's install in parts, maintenance task 74): sent by itself a moment after the
+    page loads, as if its button were pressed. Without this file the host presses Continue.
 
   Every one of these was an enhancement in 1.1.2 too: the game works without this file.
 
@@ -370,6 +372,13 @@
     });
 
     if (document.querySelector('[data-rz-close-window]')) { window.close(); }
+
+    each('form[data-rz-continue]', function (form) {
+      setTimeout(function () {
+        if (form.hasAttribute('data-rz-busy-sent')) { return; }
+        if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+      }, 500);
+    });
   }
 
   if (document.readyState === 'loading') {

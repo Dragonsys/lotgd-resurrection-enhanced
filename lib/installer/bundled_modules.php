@@ -24,28 +24,44 @@ function resurrection_bundled_module_versions(): array {
         'sethsong' => '1.1', 'specialtydarkarts' => '1.1', 'specialtymysticpower' => '1.0', 'specialtythiefskills' => '1.0'];
 }
 
-/** Called only inside the locked, empty-database fresh-install path. */
+/** The module tables a module's install writes its own rows into, with the column that names the module. */
+const RESURRECTION_INSTALL_MODULE_TABLES = ['modules', 'module_settings', 'module_hooks', 'module_event_hooks', 'module_userprefs', 'module_objprefs'];
+
+/** Called only inside the locked fresh-install path: every bundled module, inactive (the command's install in one go). */
 function resurrection_install_bundled_modules(): void {
+    foreach (resurrection_bundled_modules() as $module) { resurrection_install_bundled_module($module); }
+}
+
+/**
+ * One bundled module, inactive. Called only inside the locked fresh-install path. Safe to run again (maintenance task
+ * 74, issue #101): an install that stopped inside it left some of its rows, so its rows in the module tables are
+ * removed first. The bundled modules' own installs make no table and add no other row twice (racedwarf looks for its
+ * companion first).
+ */
+function resurrection_install_bundled_module(string $module): void {
     global $session, $mostrecentmodule;
+    if (!in_array($module, resurrection_bundled_modules(), true)) { throw new RuntimeException('Not a bundled module.'); }
     $previous = $session ?? null;
     $session = ['loggedin' => false, 'user' => ['acctid' => 0, 'name' => 'Installer', 'superuser' => 0, 'loggedin' => false, 'prefs' => []]];
     try {
-        foreach (resurrection_bundled_modules() as $module) {
-            $GLOBALS['fresh_install_phase'] = 'bundled-module:' . $module;
-            require_once 'modules/' . $module . '.php';
-            $info = ($module . '_getmoduleinfo')();
-            if (!empty($info['requires'])) { throw new RuntimeException('Bundled dependency plan requires review.'); }
-            $mostrecentmodule = $module;
-            db_query('INSERT INTO ' . db_prefix('modules') . ' (modulename,formalname,moduleauthor,active,filename,installdate,installedby,category,infokeys,version,download,description,filemoddate) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', true,
-                [$module, $info['name'], $info['author'], 0, $module . '.php', date('Y-m-d H:i:s'), 'Installer',
-                 $info['category'], '|' . implode('|', array_keys($info)) . '|', $info['version'], $info['download'] ?? '', $info['description'] ?? '', date('Y-m-d H:i:s', filemtime('modules/' . $module . '.php'))]);
-            foreach ($info['settings'] ?? [] as $key => $descriptor) {
-                if (!is_string($key)) { continue; }
-                $parts = explode('|', is_array($descriptor) ? $descriptor[0] : $descriptor, 2);
-                if (isset($parts[1])) { set_module_setting($key, $parts[1], $module); }
-            }
-            if (($module . '_install')() === false) { throw new RuntimeException('Bundled module installation failed.'); }
+        $GLOBALS['fresh_install_phase'] = 'bundled-module:' . $module;
+        foreach (RESURRECTION_INSTALL_MODULE_TABLES as $table) {
+            db_query('DELETE FROM ' . db_prefix($table) . ' WHERE modulename=?', true, [$module]);
         }
+        unset($GLOBALS['module_settings'][$module]);
+        require_once 'modules/' . $module . '.php';
+        $info = ($module . '_getmoduleinfo')();
+        if (!empty($info['requires'])) { throw new RuntimeException('Bundled dependency plan requires review.'); }
+        $mostrecentmodule = $module;
+        db_query('INSERT INTO ' . db_prefix('modules') . ' (modulename,formalname,moduleauthor,active,filename,installdate,installedby,category,infokeys,version,download,description,filemoddate) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', true,
+            [$module, $info['name'], $info['author'], 0, $module . '.php', date('Y-m-d H:i:s'), 'Installer',
+             $info['category'], '|' . implode('|', array_keys($info)) . '|', $info['version'], $info['download'] ?? '', $info['description'] ?? '', date('Y-m-d H:i:s', filemtime('modules/' . $module . '.php'))]);
+        foreach ($info['settings'] ?? [] as $key => $descriptor) {
+            if (!is_string($key)) { continue; }
+            $parts = explode('|', is_array($descriptor) ? $descriptor[0] : $descriptor, 2);
+            if (isset($parts[1])) { set_module_setting($key, $parts[1], $module); }
+        }
+        if (($module . '_install')() === false) { throw new RuntimeException('Bundled module installation failed.'); }
     } finally { $session = $previous; }
 }
 
