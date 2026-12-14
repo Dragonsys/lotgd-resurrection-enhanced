@@ -14,7 +14,7 @@ Resurrection supports PHP 8.4, 8.5 and 8.6"); after the warning, setup may conti
 |---|---|---|---|
 | 8.6 | MariaDB 11.4 | Through 2028-12-31 | Through 2030-12-31 |
 | 8.5 | MySQL 8.4 | Through 2027-12-31 | Through 2029-12-31 |
-| 8.4 | MariaDB 11.4 and MariaDB 10.11 | Through 2026-12-31 | Through 2028-12-31 |
+| 8.4 | MariaDB 10.11 (CI); MariaDB 11.4 (local play, not CI) | Through 2026-12-31 | Through 2028-12-31 |
 
 The dates are from PHP's [supported versions](https://www.php.net/supported-versions.php) page (checked 2026-11-20;
 8.6's, released 2026-11-19, checked 2026-12-10). PHP 8.6 is supported since maintenance task 56 (issue #57).
@@ -38,7 +38,8 @@ MariaDB 10.11 is the version Debian 12 and Ubuntu 24.04 ship; Resurrection added
 What the game expects of the database:
 
 - An empty database, created with the `utf8mb4` character set, and a user allowed only on that database (never root).
-  A fresh install creates 42 tables, InnoDB, `utf8mb4_unicode_ci` (41 until maintenance task 57 added `compatible_list`).
+  A fresh install creates 43 tables, InnoDB, `utf8mb4_unicode_ci` (42 until maintenance task 67 added `game_texts`,
+  41 until maintenance task 57 added `compatible_list`).
 - Its connection uses PDO with `utf8mb4`, native prepared statements, every value bound, and multi-statement execution
   off.
 - It adds `STRICT_TRANS_TABLES`, `NO_ZERO_DATE`, `NO_ZERO_IN_DATE`, `ERROR_FOR_DIVISION_BY_ZERO` and

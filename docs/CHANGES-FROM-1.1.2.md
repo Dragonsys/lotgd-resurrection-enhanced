@@ -10,8 +10,11 @@ was recorded at the time; they cite those docs and do not re-derive them. The de
 cited doc. The entries up to maintenance task 24 are Resurrection's, and the records they cite (the phase, task and
 checkpoint documents) are Resurrection's too: they are in this repository's history and in Resurrection's repository
 at the tag `v1.1.0` (`docs/README.md`, "The original project's records"); "Now" in them means as of that task.
-This version's entries, from maintenance task 25, cite the records in `docs/`. Changes that only make old behavior work on modern PHP or databases, with the same result for the player
-(the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded in their docs and not repeated here.
+This version's entries, from maintenance task 25, cite the records in `docs/`. They follow the entries up to task 24
+and run newest first, by task number. From maintenance task 34 on, an entry is three lines, **Old behavior**, **New
+behavior** and **Why**: the old behavior is this version's behavior before the task, not always 1.1.2's, and "Why"
+names the task's record. Changes that only make old behavior work on modern PHP or databases, with the same result for
+the player (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded in their docs and not repeated here.
 
 ## Removed or disabled surfaces
 
@@ -1126,30 +1129,16 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
-### Maintenance task 36: "Down for Maintenance" while an upgrade is pending (this modified version)
+### Maintenance task 83: the living documents match `1.6.1` (this modified version)
 
-- **Old behavior:** while the database was behind the files, every page showed 1.1.2's "Upgrade Needed" with three
-  lines of operator instructions (the command, `--dry-run`, `setup.php`) and "just sit tight", to players too.
-- **New behavior:** every page shows "Down for Maintenance": players read that the game is down for maintenance
-  while an upgrade is applied and that the page takes them back when it is done; one line for administrators links the
-  upgrade page, `setup.php`, and names the command and the host guide. The game stays closed until the upgrade is
-  done, as before. `setup.php` still asks for a top administrator's login and a one-time token file: the owner kept
-  both (2026-12-08).
-- **Why:** the owner's request (2026-12-08): the site should hold everyone at a maintenance message until an
-  administrator completes the upgrade. No stored row changes; `dev` stays `1.6.0-dev` (`docs/MAINT36-20261208.md`).
-
-### Maintenance task 35: the source code address defaults to this version's repository (this modified version)
-
-- **Old behavior:** the source code address (`sourceurl`), which every footer's version line links and the pages
-  link the documents in (the host guide, the release notes, the license files), defaulted to Resurrection's
-  repository (`https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection`). That repository holds neither this version's source nor its
-  tags, so the link showed other code and a document link at `v1.5.0` found no page.
-- **New behavior:** the default is this version's repository (`https://github.com/Dragonsys/lotgd-resurrection-enhanced`): the fresh install
-  stores it, the game reads it when no valid address is stored, and the release package's `INSTALL.txt` links its
-  host guide there. Upgrade step `0011-own-source-url` stores it where a game still holds exactly the old default, or
-  has no row; an address a host set is kept. The credit to Resurrection keeps its three links.
-- **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
-  repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
+- **Old behavior:** some living documents still described earlier behavior: the CI leg task 72 dropped, 42 tables,
+  the update notice's old name, `setup.php` explaining every failed database connection, releases tagged by hand, art
+  credited only to Phoenix 2:33 LLC, the brown palette's contrast ratios, and no `--continue` for an install that
+  stopped partway; five changes of `1.6.0` had no entry here.
+- **New behavior:** every living document was read in full against the code at `1.6.1`, and each statement found
+  stale says what the code does. No game behavior changes.
+- **Why:** issue #121 (2026-12-14): the `1.6.1` release's review was not the full one its record claimed
+  (`docs/MAINT83-20261214.md`).
 
 ### Maintenance task 82: after the `v1.6.1` tag (this modified version)
 
@@ -1271,14 +1260,6 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   Dragonsys, the message from `docs/RELEASE-CHECKLIST.md`, the package and its `.sha256` from
   `scripts/build-release-package.py`, on GitHub only; `INSTALL.txt` says "A release of Resurrection Enhanced."
 - **Why:** issue #16 (2026-12-12), before `1.6.0` is cut. `dev` stays `1.6.0-dev` (`docs/MAINT69-20261212.md`).
-
-### Maintenance task 51: custom art, batch 3, every creature and the Green Dragon (this modified version)
-
-- **Old behavior:** every seeded creature's portrait and the Green Dragon's were SVGs.
-- **New behavior:** all 288 seeded creatures and the Green Dragon show images generated by Dragonsys from
-  `assets/custom/` (WebP, 600x657); the SVGs stay as the fallback.
-- **Why:** issue #47, batch 3 (2026-12-12). `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR
-  (`docs/MAINT51-20261212.md`).
 
 ### Maintenance task 68: game pages show the whole scene, with blurred sides (this modified version)
 
@@ -1450,6 +1431,14 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   price, and fails on one that is not listed or whose guard is gone.
 - **Why:** issue #31 (2026-12-09). `dev` stays `1.6.0-dev`; only a test was added (`docs/MAINT52-20261209.md`).
 
+### Maintenance task 51: custom art, batch 3, every creature and the Green Dragon (this modified version)
+
+- **Old behavior:** every seeded creature's portrait and the Green Dragon's were SVGs.
+- **New behavior:** all 288 seeded creatures and the Green Dragon show images generated by Dragonsys from
+  `assets/custom/` (WebP, 600x657); the SVGs stay as the fallback.
+- **Why:** issue #47, batch 3 (2026-12-12). `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR
+  (`docs/MAINT51-20261212.md`).
+
 ### Maintenance task 50: custom art, batch 2, the races, the creature fallbacks and the scenes (this modified version)
 
 - **Old behavior:** the race portraits, the 10 creature fallbacks and the 20 scene banners were SVGs.
@@ -1498,6 +1487,86 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   edition.
 - **Why:** the owner's request (2026-12-08), after lotgd.net's news page. `dev` stays `1.6.0-dev`, a new feature
   within the same MINOR (`docs/MAINT44-20261208.md`).
+
+### Maintenance task 43: The Reaper's Ledger (this modified version)
+
+- **Old behavior:** the news page listed the news lines; nothing counted the realm's deaths and victories.
+- **New behavior:** the news page's News section links "The Reaper's Ledger" (`news.php?op=ledger`, with "Back to the
+  News"), kept by the death overlord (`deathoverlord`, Ramius by default) "from the news of the realm": three ranked
+  lists of ten, Killed By (the foes that killed the most warriors, with Slain and Souls), Deadliest Ground (where
+  warriors died) and Champions of the Fields (the most victories over other warriors). It reads the news lines the
+  forest, the Green Dragon and player fights already write (`lib/news_ledger.php`), so it counts only what the news
+  still keeps; nothing new is stored, and the rows are cached for ten minutes. A death a module reports in its own
+  news line is not counted.
+- **Why:** the owner's request (2026-12-08), as on lotgd.net. `dev` stays `1.6.0-dev`, a new feature within the same
+  MINOR (`docs/MAINT43-20261208.md`).
+
+### Maintenance task 42: the address bar without `c=` (this modified version)
+
+- **Old behavior:** after following a nav link, the address bar showed the link's `c=<page count>-<time>`.
+- **New behavior:** once a page has loaded, `assets/ui/behaviors.js` rewrites the address bar without `c=`
+  (`history.replaceState`: no new history entry, no reload). The links keep it, so a reload or an old address is still
+  refused as before (`badnav.php`); without the script nothing changes.
+- **Why:** the owner's request (2026-12-08): the counter is harmless but clutters the address. `dev` stays
+  `1.6.0-dev` (`docs/MAINT42-20261208.md`).
+
+### Maintenance task 41: the full width and the header's name (this modified version)
+
+- **Old behavior:** the header, the page frame and the footer stopped at 1440px and centered
+  (`--width-container`); the wordmark's second line read "Resurrection".
+- **New behavior:** all three take the window's width (`--width-container: none` in `assets/ui/tokens.css`), with the
+  same side padding; the nav and character columns keep their widths and the content column takes the rest. The
+  wordmark's second line reads "Resurrection Enhanced" in the page and popup headers and in the safe frame's.
+- **Why:** the owner's requests (2026-12-08). `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR
+  (`docs/MAINT41-20261208.md`).
+
+### Maintenance task 40: the home page's new layout (this modified version)
+
+- **Old behavior:** the sign-in page was a page of the game's frame: its text and the sign-in form in the content
+  column, its links (Create a character among them) in the nav column, and the online list in the character column.
+- **New behavior:** under the village scene, a welcome on the left (the time in the village, "The realm is waiting.",
+  the game in a sentence and the login banner) and a sign-in card on the right ("Enter the realm", any message, the
+  form, the forgot-password link while account mail is on, "New here?" and a Create a character button, access key C;
+  the server-full notice in the form's place while the realm is full); then a row of cards (the next new day, the
+  newest resident, the most recent hero, who is online now), what modules add through the `index` hook and the
+  version line. The page's other links stay navs with their hotkeys, shown as a row under the content; the character
+  column is hidden on this page. On a phone everything stacks.
+- **Why:** the owner's request (2026-12-08): the layout of lotgd.net's home page, not its colors. `dev` stays
+  `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT40-20261208.md`).
+
+### Maintenance task 38: 1.1.2's README.txt leaves the web root (this modified version)
+
+- **Old behavior:** `README.txt`, 1.1.2's own readme, was in the release package's `upload/` and served with the game.
+- **New behavior:** it is no longer uploaded: the package keeps it only beside `upload/`, the host guide lists it
+  under "Do not upload" and "Refused", and the sample server rules refuse `/README.txt`. The file itself is unchanged
+  in the repository. An upgrade does not remove files, so on a server that has it the host deletes it.
+- **Why:** the owner's request (2026-12-08): `README.md` already describes the game. `dev` stays `1.6.0-dev`
+  (`docs/MAINT38-20261208.md`).
+
+### Maintenance task 36: "Down for Maintenance" while an upgrade is pending (this modified version)
+
+- **Old behavior:** while the database was behind the files, every page showed 1.1.2's "Upgrade Needed" with three
+  lines of operator instructions (the command, `--dry-run`, `setup.php`) and "just sit tight", to players too.
+- **New behavior:** every page shows "Down for Maintenance": players read that the game is down for maintenance
+  while an upgrade is applied and that the page takes them back when it is done; one line for administrators links the
+  upgrade page, `setup.php`, and names the command and the host guide. The game stays closed until the upgrade is
+  done, as before. `setup.php` still asks for a top administrator's login and a one-time token file: the owner kept
+  both (2026-12-08).
+- **Why:** the owner's request (2026-12-08): the site should hold everyone at a maintenance message until an
+  administrator completes the upgrade. No stored row changes; `dev` stays `1.6.0-dev` (`docs/MAINT36-20261208.md`).
+
+### Maintenance task 35: the source code address defaults to this version's repository (this modified version)
+
+- **Old behavior:** the source code address (`sourceurl`), which every footer's version line links and the pages
+  link the documents in (the host guide, the release notes, the license files), defaulted to Resurrection's
+  repository (`https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection`). That repository holds neither this version's source nor its
+  tags, so the link showed other code and a document link at `v1.5.0` found no page.
+- **New behavior:** the default is this version's repository (`https://github.com/Dragonsys/lotgd-resurrection-enhanced`): the fresh install
+  stores it, the game reads it when no valid address is stored, and the release package's `INSTALL.txt` links its
+  host guide there. Upgrade step `0011-own-source-url` stores it where a game still holds exactly the old default, or
+  has no row; an address a host set is kept. The credit to Resurrection keeps its three links.
+- **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
+  repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
 ### Maintenance task 34: the update check asks this version's releases (this modified version)
 
@@ -1584,7 +1653,7 @@ The version stays `1.1.1-dev`.
 |---|---|---|---|---|
 | Installing a module that is not bundled (`modules.php`, `lib/module_manager.php`) | Any module file in `modules/` could be installed | Until this task only the 24 bundled modules installed. Now a module on the compatible module list (`lib/compatible_modules.php`, made by `scripts/build-compatible-modules.py`) installs, activates, reinstalls and uninstalls too, when every PHP file of a listed version is in the game folder with its listed SHA-256 (`resurrection_module_compatible()`), checked before the module is loaded; installing also checks the version it declares. A module that is not listed, or whose files differ, is listed with the reason and never loaded | Hosts can run the modules converted and tested for Resurrection, and only the code that was tested | `lib/module_compatibility.php`, `lib/compatible_modules.php`, `scripts/build-compatible-modules.py`; `ModuleCompatibilityTest.php`, `test_compatible_modules_http.py` |
 
-### Maintenance task 25: the Dragon Point page with a module's requirement, and a module's preferences in Preferences
+### Maintenance task 25: the Dragon Point page with a module's requirement, and a module's preferences in Preferences (this modified version)
 
 Two core defects, found while converting other modules for Resurrection and fixed on 2026-12-07
 (`docs/MAINT25-20261207.md`). Each was read against 1.1.2's code at the tag: 1.1.2 had neither, both came with the

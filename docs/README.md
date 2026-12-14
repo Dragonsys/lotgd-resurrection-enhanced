@@ -211,6 +211,8 @@ Kept as written. Dates are when the work was done.
   documents reviewed (issue #116), the compatible module list, the tag and the package (2026-12-14).
 - [MAINT82-20261214.md](MAINT82-20261214.md): maintenance task 82, after the `v1.6.1` tag: the cut recorded, `dev` to
   `1.6.2-dev` (issue #119, 2026-12-14).
+- [MAINT83-20261214.md](MAINT83-20261214.md): maintenance task 83, every living document read in full against
+  `1.6.1` and what was stale fixed (issue #121, 2026-12-14).
 
 ### Kept from the original project
 

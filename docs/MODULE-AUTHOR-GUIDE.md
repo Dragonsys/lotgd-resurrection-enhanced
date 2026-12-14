@@ -18,7 +18,9 @@ be deactivated. A module you write runs on a server of this game only after it i
 the compatible list. The 24 bundled modules are final (`docs/MODULE-POLICY.md`). A module converted and tested in
 Dragonsys/lotgd-modules is added to that repository's compatible list (`compatible-modules.json`) when it is marked
 tested, and the game copies the list into `lib/compatible-modules.json` at each release (maintenance task 53); a
-changed file, even at the same version number, is refused until a list naming the changed code is copied in.
+changed file, even at the same version number, is refused until a list naming the changed code is copied in, or, on a
+server whose host turned on the `modlist_update` setting (off by default; maintenance task 57), until a signed list
+that adds it is downloaded (`lib/compatible_list_update.php`).
 
 Module code is trusted PHP. It runs with the game's full rights over the database and the server, so these rules are
 what keeps a module from undoing the game's protections. They are not a sandbox.
@@ -369,8 +371,8 @@ without it.
 **A behavior of your own** goes in a static script file, loaded with `<script src="..." defer></script>` and driven by
 data attributes on your markup. Put the file under `assets/` in its own folder (`assets/<module>/`), not under
 `modules/`: the sample server rules refuse every request for `modules/`, so a browser would never get it. Give the
-folder its own license file: `assets/LICENSE` covers only the game's art (`assets/scenes/`, `assets/portraits/`,
-`assets/icons/`).
+folder its own license file: `assets/LICENSE` covers only the game's art and icon (`assets/scenes/`,
+`assets/portraits/`, `assets/icons/`, `assets/brand/` and the four icon files in the game's top folder).
 
 **`csp_mode` is the host's call.** The `csp_mode` setting (Settings, "Content Security Policy") is `enforce` by
 default. `report-only` sends the same policy as `Content-Security-Policy-Report-Only`: the browser blocks nothing and
