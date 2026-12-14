@@ -195,6 +195,8 @@ Kept as written. Dates are when the work was done.
   stop (issue #101, 2026-12-13).
 - [MAINT75-20261213.md](MAINT75-20261213.md): maintenance task 75, the staff row's first link opens the Grotto (issue
   #93, 2026-12-13).
+- [MAINT76-20261213.md](MAINT76-20261213.md): maintenance task 76, each race and specialty button sits under its own
+  description (issue #104, 2026-12-13).
 
 ### Kept from the original project
 
