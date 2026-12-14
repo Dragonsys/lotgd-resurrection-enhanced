@@ -13,11 +13,15 @@ if (!$skipgraveyardtext) {
 require_once __DIR__ . '/../favor_meter.php';
 rawoutput(resurrection_favor_meter());
 modulehook("graveyard");
-	if ($session['user']['gravefights']) {
-	if (isset($graveyardCombatContext)) resurrection_graveyard_form('search','Look for Something to Torment',$graveyardCombatContext);
-    else addnav("Look for Something to Torment","graveyard.php?op=search");
+if ($session['user']['gravefights']) {
+	// Maintenance task 79 (issue #107): the search is in the menu too. Its link is the button's: with the page's script
+	// the link and its hotkey press the form (data-rz-nav, as the forest's searches since maintenance task 45); without
+	// it the link shows the graveyard with the button.
+	addnav("Look for Something to Torment","graveyard.php?op=search");
+	if (isset($graveyardCombatContext)) resurrection_graveyard_form('search','Look for Something to Torment',$graveyardCombatContext,'','',false,'graveyard.php?op=search');
 }
 addnav("Places");
+if (!empty($graveyardReturn)) addnav("G?Return to the Graveyard","graveyard.php");
 addnav("W?List Warriors","list.php");
 addnav("S?Return to the Shades","shades.php");
 addnav("M?Enter the Mausoleum","graveyard.php?op=enter");

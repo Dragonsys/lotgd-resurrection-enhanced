@@ -2443,6 +2443,10 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
             f['gprepare'](bufflist=f['encode'](buff)); before=f['gsnapshot']()
             for op in ['','search','fight','run']:
                 code,body=f['request']('graveyard.php'+('?op='+op if op else ''));self.assertEqual(200,code,body[:2000]);self.assertEqual(before,f['gsnapshot']())
+            # Maintenance task 79 (issue #107): the graveyard's own page has the search in the menu too, and no link back to itself.
+            code,body=f['request']('graveyard.php');page=html.unescape(body)
+            self.assertRegex(page,r'<a href="graveyard\.php\?op=search(?:&c=[0-9a-z-]+)?"');self.assertNotIn('Return to the Graveyard',page)
+            self.assertIn('<span hidden data-rz-nav="graveyard.php?op=search"></span>',page)
             data=f['gform']('search'); f['greject'](data|dict(csrf_token='bad'),'search',403)
             for field in ['creatureid','creatureattack','creatureexp','victory','alive','soulpoints','deathpower','type','auto','newtarget']:
                 f['greject'](f['gform']('search')|{field:'999'},'search',400)
@@ -2484,6 +2488,16 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                 if outcome=='victory':
                     self.assertEqual(113,int(after['deathpower']));self.assertEqual('4',after['gravefights']);self.assertEqual(hp-2,terminal()[0]['enemy']['creaturehealth'])
                 else: self.assertEqual('100',after['deathpower']);self.assertEqual('0',after['gravefights']);self.assertEqual('0',after['soulpoints'])
+                # Maintenance task 79 (issue #107): the menu after a torment. The way back to the graveyard always; the next
+                # search while torments are left, its link the one the search form's data-rz-nav names.
+                page=html.unescape(body)
+                self.assertRegex(page,r'<a href="graveyard\.php(?:\?c=[0-9a-z-]+)?"[^>]*>(?:(?!</a>).)*Return to the Graveyard',outcome)
+                search=re.search(r'<a href="graveyard\.php\?op=search(?:&c=[0-9a-z-]+)?"[^>]*>(?:(?!</a>).)*Look for Something to Torment',page)
+                if outcome=='victory':
+                    self.assertIsNotNone(search,outcome)
+                    self.assertRegex(page,r'<form method="POST" action="graveyard\.php\?op=search">(?:(?!</form>).)*<span hidden data-rz-nav="graveyard\.php\?op=search"></span>')
+                else:
+                    self.assertIsNone(search,outcome);self.assertNotIn('data-rz-nav="graveyard.php?op=search"',page)
                 f['greject'](data);f['greject'](old)
 
     def test_graveyard_malformed_state_and_explicit_repair(self):

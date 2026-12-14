@@ -1151,6 +1151,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** the owner's request (2026-12-08), after maintenance task 34: the links should follow this version's
   repository. `dev` stays `1.6.0-dev`, a changed behavior within the same MINOR (`docs/MAINT35-20261208.md`).
 
+### Maintenance task 79: after a torment, the next search and the way back are in the menu (this modified version)
+
+- **Old behavior:** the graveyard's search was a button on the page only (since its secured form); after a torment,
+  won or run, the menu had neither the search nor a way back to the graveyard.
+- **New behavior:** "Look for Something to Torment" is in the menu while torments are left; with the page's script the
+  link and its hotkey press the search form, as the forest's searches do (maintenance task 45). After a torment, Places
+  has "Return to the Graveyard". With no torments left, only the way back is added.
+- **Why:** issue #107 (2026-12-13), found on the test site (`docs/MAINT79-20261213.md`).
+
 ### Maintenance task 78: a button's text is always the button's colour (this modified version)
 
 - **Old behavior:** a button whose label carried a colour code showed it: the healer's "Complete Healing" (the menu

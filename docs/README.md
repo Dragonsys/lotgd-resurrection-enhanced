@@ -201,6 +201,8 @@ Kept as written. Dates are when the work was done.
   and a refused sign-up says what to fix (issue #108, 2026-12-13).
 - [MAINT78-20261213.md](MAINT78-20261213.md): maintenance task 78, a button's text is always the button's colour
   (issue #109, 2026-12-13).
+- [MAINT79-20261213.md](MAINT79-20261213.md): maintenance task 79, after a torment the next search and the way back
+  are in the menu (issue #107, 2026-12-13).
 
 ### Kept from the original project
 
