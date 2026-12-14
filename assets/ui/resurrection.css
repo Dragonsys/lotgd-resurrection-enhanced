@@ -718,7 +718,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .rz-statbar-value { color: var(--text); font-weight: var(--weight-ui-bold); text-align: right; overflow-wrap: anywhere; min-width: 0; }
 .rz-statbar-track { height: var(--bar-height); background: var(--track); border-radius: var(--radius-bar); overflow: hidden; }
 .rz-statbar-fill { height: 100%; max-width: 100%; border-radius: var(--radius-bar); background: var(--health); }
-.rz-statbar-experience .rz-statbar-fill { background: var(--accent); }
+.rz-statbar-experience .rz-statbar-fill, .rz-statbar-favor .rz-statbar-fill { background: var(--accent); }
 .rz-statbar-caption { color: var(--muted); font-size: var(--size-small); }
 .rz-statbar-caption:empty { display: none; }
 /* Phase 6 task 20 (R8): the ready-to-challenge line under the experience bar, in the panel and the phone header. */
@@ -1870,7 +1870,7 @@ a.hotmotd { color: var(--accent); }
   .rz-phonebar-value { color: var(--text); font-weight: var(--weight-ui-bold); font-variant-numeric: lining-nums; white-space: nowrap; }
   .rz-phonebar-track { height: var(--bar-height-compact); background: var(--track); border-radius: var(--radius-bar); overflow: hidden; }
   .rz-phonebar-fill { height: 100%; max-width: 100%; border-radius: var(--radius-bar); background: var(--health); }
-  .rz-phonebar-experience .rz-phonebar-fill { background: var(--accent); }
+  .rz-phonebar-experience .rz-phonebar-fill, .rz-phonebar-favor .rz-phonebar-fill { background: var(--accent); }
   /* The ready-to-challenge line (task 20) spans both bars; its link is a 44 px tap target, as every link here is. */
   .rz-phonehead-bars .rz-levelready { grid-column: 1 / -1; }
   .rz-levelready-link { display: inline-flex; align-items: center; min-height: var(--touch-target); }

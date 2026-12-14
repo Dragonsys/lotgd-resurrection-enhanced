@@ -215,6 +215,8 @@ Kept as written. Dates are when the work was done.
   `1.6.1` and what was stale fixed (issue #121, 2026-12-14).
 - [MAINT84-20261214.md](MAINT84-20261214.md): maintenance task 84, `dev` to `1.7.0-dev`, the next release (issue #123,
   2026-12-14).
+- [MAINT85-20261214.md](MAINT85-20261214.md): maintenance task 85, a dead player's favor bar in place of Experience
+  (issue #98, 2026-12-14).
 
 ### Kept from the original project
 

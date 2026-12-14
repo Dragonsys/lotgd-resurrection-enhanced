@@ -181,6 +181,8 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `docs/MAINT83-20261214.md`, issue #121).
 - [x] Maintenance task 84: `dev` to `1.7.0-dev`, the next release being `1.7.0` (2026-12-14, `docs/MAINT84-20261214.md`,
   issue #123).
+- [x] Maintenance task 85: a dead player's favor bar in place of Experience, in the character panel and the phone header
+  (2026-12-14, `docs/MAINT85-20261214.md`, issue #98).
 
 ## Next
 
