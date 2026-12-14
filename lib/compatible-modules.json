@@ -314,6 +314,16 @@
         }
       }
     ],
+    "bankeagle": [
+      {
+        "version": "2.0.1",
+        "commit": "6552ad9c1f608afd169a7e4df3d42ed16f3a9ce9",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/bankeagle.php": "36048f9d99ab02f167b06d851b14f5d197f044e62ff9eaaebf9acfb298f44adf"
+        }
+      }
+    ],
     "bankedgold": [
       {
         "version": "2.0.1",
@@ -357,6 +367,16 @@
         "min_game": "1.5.0",
         "files": {
           "modules/batteredshrine.php": "b0080cd2000d0ff5e400679cc02848ceb0c8fe2b1a4c06cce18c1cd1b60d117e"
+        }
+      }
+    ],
+    "battlepics": [
+      {
+        "version": "2.0.1",
+        "commit": "6552ad9c1f608afd169a7e4df3d42ed16f3a9ce9",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/battlepics.php": "7b6beb703affac90928ac27adbd66619140ad4da7a7ca5d469fbfc5d33eaeced"
         }
       }
     ],
@@ -863,6 +883,26 @@
         "min_game": "1.5.0",
         "files": {
           "modules/coremove.php": "c1f95145d2b315ed1458e5e312dc9779e7cfc20600543f9848d6456d5357ad63"
+        }
+      }
+    ],
+    "creature_weapondrop": [
+      {
+        "version": "2.0.1",
+        "commit": "6552ad9c1f608afd169a7e4df3d42ed16f3a9ce9",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/creature_weapondrop.php": "1942416a6efc59eb6cfb5d748475b38361e3592482554891997755a4a410c510"
+        }
+      }
+    ],
+    "creatureaddon": [
+      {
+        "version": "2.0.1",
+        "commit": "6552ad9c1f608afd169a7e4df3d42ed16f3a9ce9",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/creatureaddon.php": "ebc213848d2039f3954a9c6c3b13b00919eea30a48d2a880eb8c7787096785cd"
         }
       }
     ],
@@ -1732,6 +1772,26 @@
         }
       }
     ],
+    "forest_ops": [
+      {
+        "version": "2.0.1",
+        "commit": "6552ad9c1f608afd169a7e4df3d42ed16f3a9ce9",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/forest_ops.php": "09cad69e92b05df4400ddef18d9e41803a4d2ea0a104772f740ec27bea745ffa"
+        }
+      }
+    ],
+    "forestbankvulture": [
+      {
+        "version": "2.0.1",
+        "commit": "6552ad9c1f608afd169a7e4df3d42ed16f3a9ce9",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/forestbankvulture.php": "074c665682ec106665789a3e368048cf407c081e17ac7642ba473b82951b6dd0"
+        }
+      }
+    ],
     "forestfire": [
       {
         "version": "2.0.1",
@@ -1775,6 +1835,16 @@
         "min_game": "1.5.0",
         "files": {
           "modules/forestheal.php": "4e84e3475a053bcb0be25658b85a2df90a316a769f04a1d6d562000c2928d1ed"
+        }
+      }
+    ],
+    "forestmod_new": [
+      {
+        "version": "2.0.1",
+        "commit": "6552ad9c1f608afd169a7e4df3d42ed16f3a9ce9",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/forestmod_new.php": "686588072368aefe155973554d1329d3df3322dda79954b0d635cd94cef281e9"
         }
       }
     ],
@@ -2512,6 +2582,16 @@
         }
       }
     ],
+    "interest": [
+      {
+        "version": "2.0.1",
+        "commit": "6552ad9c1f608afd169a7e4df3d42ed16f3a9ce9",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/interest.php": "36ac03ab7275edd95d060ebbb19fa5626d79509b9fdf1b9ac3b9aa8263308199"
+        }
+      }
+    ],
     "itemdat_editor": [
       {
         "version": "1.0.1",
@@ -2939,6 +3019,17 @@
         "min_game": "1.5.0",
         "files": {
           "modules/midgargarden.php": "e83c79e3aff68515d38beca9153f6aec30a89ff6fe92e127ec47e6bb199d4f3d"
+        }
+      }
+    ],
+    "miniboss": [
+      {
+        "version": "6.0.1",
+        "commit": "6552ad9c1f608afd169a7e4df3d42ed16f3a9ce9",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/miniboss.php": "3b1183b74258e89c31a645153b6e174ed01a103b4b8de6b4f9f9529843057375",
+          "modules/miniboss/miniboss.php": "49e62474e7e535e711c7b6000804b7abe7a82ce3d73739ebd2ee1370b009a6e8"
         }
       }
     ],
@@ -3817,6 +3908,16 @@
         "min_game": "1.5.0",
         "files": {
           "modules/samurai.php": "8938c48a4421d20aff1df6adfb95979c038ea5991bde81be4be3b53bc0d4408d"
+        }
+      }
+    ],
+    "savedays": [
+      {
+        "version": "2.0.1",
+        "commit": "6552ad9c1f608afd169a7e4df3d42ed16f3a9ce9",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/savedays.php": "2edd5fa754ca572c22317bed57c3f0ea883ff5e705e40a574b08a195cc18b763"
         }
       }
     ],

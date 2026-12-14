@@ -13,8 +13,9 @@ mid-2000s, and made it run on today's PHP and databases, for other people to hos
 art. Its last release, `1.1.0` (2026-12-05), is where this version starts. Every change from 1.1.2 is recorded in
 `docs/CHANGES-FROM-1.1.2.md`.
 
-Where it stands (2026-12-12): **`1.6.0` is released,** the second release of Resurrection Enhanced, tagged `v1.6.0`
-on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.6.0), after `1.5.0` (2026-12-08).
+Where it stands (2026-12-14): **`1.6.1` is released,** the third release of Resurrection Enhanced, a PATCH
+release tagged `v1.6.1` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.6.1),
+after `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08).
 `dev` works toward the next release: each change is a pull request into it, tested on the owner's test game before it is merged; `main` gets only releases
 (`docs/VERSIONING.md`). The public hosting status, which this version keeps from Resurrection's `1.1.0`: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
 project's gates are in `docs/SECURITY-STATUS.md`, and the host checklist in `docs/HOST-GUIDE.md`, section 14.
@@ -100,6 +101,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 71: after the `v1.6.0` tag (2026-12-12, `docs/MAINT71-20261212.md`): the cut recorded (pull
   request #86 merged `dev` into `main` as `420b3ca`, tagged `v1.6.0`); `dev` made again from `main`, and set to
   `1.6.1-dev`.
+- [x] Maintenance task 81: the `1.6.1` release (2026-12-14, `docs/MAINT81-20261214.md`), a PATCH release of the fixes
+  of tasks 72 to 80: its version commit, the documents reviewed against it (issue #116), the compatible module list
+  from lotgd-modules, then `dev` into `main`, tagged `v1.6.1` by the release cut workflow.
 
 ## Next
 
