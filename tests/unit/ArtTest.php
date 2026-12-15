@@ -180,7 +180,7 @@ final class ArtTest extends TestCase
     private const array PAGES = [
         'inn.php' => ['inn', "The Boar's Head Inn"], 'bank.php' => ['bank', 'Ye Olde Bank'],
         'weapons.php' => ['weapons', "MightyE's Weaponry"], 'armor.php' => ['armor', 'Pegasus Armor'],
-        'healer.php' => ['healer', "Healer's Hut"], 'gardens.php' => ['gardens', 'The Gardens'],
+        'healer.php' => ['healer', "Healer's Hut"], 'getready.php' => ['village', 'Degolburg'], 'gardens.php' => ['gardens', 'The Gardens'],
         'rock.php' => ['rock', 'Curious Looking Rock'], 'train.php' => ['train', "Bluspring's Warrior Training"],
         'stables.php' => ['stables', "Merick's Stables"], 'mercenarycamp.php' => ['mercenarycamp', 'Mercenary Camp'],
         'gypsy.php' => ['gypsy', 'Ze Gypsy Tent'], 'lodge.php' => ['lodge', "JCP's Hunter Lodge"],

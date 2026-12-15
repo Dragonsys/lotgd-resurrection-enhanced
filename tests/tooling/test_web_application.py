@@ -7418,6 +7418,109 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query($argv[1],t
             self.assertEqual('841',state()[0]);self.assertEqual(60,f['decode'](state()[4])[key]['hitpoints'])
             self.assertEqual(409,request(heal,data)[0]);self.assertEqual(409,request(heal)[0]);self.assertEqual('841',state()[0])
 
+    def test_get_ready_http(self):
+        # Maintenance task 95 (#33): the village's one stop before the forest. A GET shows the healer's price, the bank and the
+        # shops' better items and changes nothing; the protected POST heals to full first and then deposits what is left.
+        q=self.query;page='getready.php'
+        shops=[('weapons.php','weapons','weaponid','weaponname','damage','weapon','weapondmg','weaponvalue','attack'),
+               ('armor.php','armor','armorid','armorname','defense','armor','armordef','armorvalue','defense')]
+        with self._service_fixture() as f:
+            request,setup,state,fields,forms,logs=f['request'],f['setup'],f['state'],f['fields'],f['forms'],f['logs']
+            mine=lambda:state('gold','goldinbank','hitpoints')
+            def put(gold,bank,hp,**more):
+                setup(hitpoints=hp,gold=gold,**more);q('UPDATE accounts SET goldinbank=? WHERE acctid=?',[bank,f['player']])
+            text=lambda b:html.unescape(re.sub(r'<[^>]*>','',b))
+            def form():
+                status,body=request(page);self.assertEqual(200,status,body[:2000]);return body,fields(body,page)
+            try:
+                put(1000,40,50);before=mine()
+                # The village links the page, in its gate section.
+                status,body=request('village.php');self.assertEqual(200,status);self.assertIn(page,html.unescape(body));self.assertIn('Get Ready for the Forest',body)
+                # Level 10, 50 of 100 hit points: a complete heal costs round(log(10) x 60) = 138, the price the healer's own page asks.
+                status,body=request(page);self.assertEqual(200,status,body[:2000]);self.assertEqual(before,mine())
+                self.assertIn('138 gold',text(body));self.assertIn('138',request('healer.php')[1]);self.assertIn(page,forms(body))
+                for control in ["name='heal'","name='deposit'","name='keep'"]: self.assertIn(control,body)
+                links=[html.unescape(l) for l in re.findall(r'<a [^>]*href=["\']([^"\']+)',body)]
+                for link in ['healer.php?return=village.php','bank.php','weapons.php','armor.php','forest.php','village.php']:
+                    self.assertTrue(any(l.startswith(link) for l in links),link+' '+str(links))
+                self.assertEqual(before,mine())
+                # The protected fields and the three choices only; the spend needs its one-use intent.
+                body,data=form()
+                self.assertEqual(403,request(page,{'action_token':data['action_token'],'heal':'1'})[0])
+                self.assertEqual(403,request(page,{**data,'csrf_token':'0'*64,'heal':'1'})[0])
+                self.assertEqual(409,request(page,{'csrf_token':data['csrf_token'],'action_token':'0'*64,'heal':'1'})[0])
+                for bad in [{'extra':'1'},{'heal':'yes'},{'deposit':'0'},{'keep':'-5'},{'keep':'12abc'},{'pct':'100'}]:
+                    self.assertEqual(400,request(page,{**data,**bad})[0],bad)
+                self.assertEqual(before,mine())
+                # Heal and deposit: the healer is paid first (138), the bank gets the rest (862).
+                status,body=request(page,{**data,'heal':'1','deposit':'1','keep':''});self.assertEqual(200,status,body[:2000])
+                self.assertEqual(('0','902','100'),mine());self.assertIn('heals you for',text(body));self.assertIn('You deposit',text(body))
+                self.assertEqual(['spent gold on healing (138)','deposited 862 gold in the bank'],[r['message'] for r in logs()[-2:]])
+                self.assertEqual(409,request(page,{**data,'heal':'1','deposit':'1'})[0]);self.assertEqual(('0','902','100'),mine())
+                # Gold to keep stays in hand; the heal alone and the deposit alone work; nothing chosen changes nothing.
+                for gold,bank,hp,choice,after in [(1000,40,50,{'heal':'1','deposit':'1','keep':'200'},('200','702','100')),
+                                                (1000,40,50,{'heal':'1'},('862','40','100')),
+                                                (1000,40,50,{'deposit':'1'},('0','1040','50')),
+                                                (1000,40,50,{'heal':'1','deposit':'1','keep':'900'},('862','40','100')),
+                                                (1000,40,50,{},('1000','40','50'))]:
+                    put(gold,bank,hp);body,data=form();status,body=request(page,{**data,**choice});self.assertEqual(200,status,body[:2000])
+                    self.assertEqual(after,mine(),choice)
+                self.assertIn('You chose nothing',text(body))
+                # A debt is paid down with the gold carried.
+                put(300,-500,100);body,data=form();self.assertNotIn("name='heal'",body);self.assertIn('full health',text(body));self.assertIn('Pay off your debt',text(body))
+                status,body=request(page,{**data,'deposit':'1'});self.assertEqual(200,status);self.assertEqual(('0','-200','100'),mine());self.assertIn('still owe',text(body))
+                # Too little gold for the heal: no heal choice, and a forged one refuses the whole run (nothing is half done).
+                put(137,40,50);body,data=form();self.assertNotIn("name='heal'",body);self.assertIn('1 short',text(body));self.assertIn("name='deposit'",body)
+                self.assertEqual(409,request(page,{**data,'heal':'1','deposit':'1'})[0]);self.assertEqual(('137','40','50'),mine())
+                # Full hit points: no heal choice; a forged one is refused.
+                put(500,40,100);body,data=form();self.assertNotIn("name='heal'",body)
+                self.assertEqual(409,request(page,{**data,'heal':'1'})[0]);self.assertEqual(('500','40','100'),mine())
+                # Nothing to heal and nothing to deposit: no form at all.
+                put(0,40,100);status,body=request(page);self.assertEqual(200,status);self.assertNotIn(page,forms(body));self.assertEqual(('0','40','100'),mine())
+                # A form is stale when the purse, the bank or the hit points changed after it was drawn.
+                for change in ['gold=1001','goldinbank=41','hitpoints=51','level=11']:
+                    put(1000,40,50);body,data=form();q('UPDATE accounts SET '+change+' WHERE acctid=?',[f['player']]);mid=mine()
+                    self.assertEqual(409,request(page,{**data,'heal':'1','deposit':'1'})[0],change);self.assertEqual(mid,mine())
+                # A hurt companion is pointed to the healer's hut.
+                companion={'name':'Pal','hitpoints':20,'maxhitpoints':60,'attack':5,'defense':5,'abilities':{},'healmsg':'','healcompanionmsg':'','magicfailmsg':''}
+                put(1000,40,50,companions=f['encode']({'Pal':companion}));self.assertIn('Pal',form()[0]);self.assertIn('is hurt',text(request(page)[1]))
+                put(1000,40,50)
+                # A late failure on the account write rolls back the heal and the deposit; the spent intent cannot retry.
+                body,data=form()
+                with f['failing']('hitpoints <> 100'):
+                    self.assertEqual(500,request(page,{**data,'heal':'1','deposit':'1'})[0]);self.assertEqual(('1000','40','50'),mine())
+                    self.assertEqual(409,request(page,{**data,'heal':'1','deposit':'1'})[0])
+                self.assertEqual(('1000','40','50'),mine())
+                # The dead are sent to the Shades.
+                put(1000,40,0,alive=0,restorepage='shades.php');status,body=request(page);self.assertTrue(status in (302,303) or ('Land of the Shades' in body and page not in forms(body)),body[:1500]);self.assertEqual(('1000','40','0'),mine())
+                # The shops: the best better item the carried gold buys, the best the bank would also buy, and when neither
+                # exists the cheapest one, marked as the shops mark them (tasks 60 and 63); the purchase stays in the shop.
+                for shop_page,table,idc,namec,statc,item,itemstat,itemvalue,total in shops:
+                    for name,stat,value in [('Ready A',5001,130),('Ready B',5002,230),('Ready C',5003,1330)]:
+                        q(f'INSERT INTO {table} ({namec},value,{statc},level) VALUES (?,?,?,?)',[f'{name} {table}',value,stat,2])
+                short=lambda n:f"<span class='rz-badge rz-shop-mark rz-shop-mark-short'>Upgrade: {n} gold short</span>"
+                def stock(gold,bank,worn=5000):
+                    put(gold,bank,100,dragonkills=2,dragonpoints='a:2:{i:0;s:2:"ff";i:1;s:2:"ff";}')
+                    q("UPDATE accounts SET weapon='Old Stick',weapondmg=?,weaponvalue=40,armor='Old Rags',armordef=?,armorvalue=40 WHERE acctid=?",[worn,worn,f['player']])
+                    status,body=request(page);self.assertEqual(200,status,body[:2000]);return body
+                for table in ['weapons','armor']:
+                    body=stock(1000,300)
+                    self.assertIn("<span class='rz-badge rz-shop-mark'>Upgrade</span>",body)
+                    self.assertIn(f'Ready B {table}',body);self.assertIn(f'Ready C {table}',body);self.assertNotIn(f'Ready A {table}',body)
+                self.assertIn('Upgrade: 300 gold from the bank</span>',body);self.assertIn('keep at least 200 gold',text(body))
+                body=stock(100,0)
+                for table in ['weapons','armor']:
+                    self.assertIn(f'Ready A {table}',body);self.assertNotIn(f'Ready B {table}',body);self.assertNotIn(f'Ready C {table}',body)
+                body=stock(10,0)
+                self.assertIn(short(90),body);self.assertNotIn('Ready B',body);self.assertNotIn('keep at least',text(body))
+                self.assertIn('Nothing better is on offer for you.',text(stock(1000,300,worn=9000)))
+                # The page changes nothing about the shops: no purchase form, only the shops' own pages to go to.
+                self.assertNotIn('op=buy',stock(1000,300))
+            finally:
+                for shop_page,table,idc,namec,*_ in shops: q(f'DELETE FROM {table} WHERE {namec} IN (?,?,?)',[f'Ready {n} {table}' for n in 'ABC'])
+                # The bank and the healer merge a day's gold entries into one row (debuglog()): leave none for the next test.
+                q("DELETE FROM debuglog WHERE actor=? AND (message LIKE 'spent gold on healing%' OR message LIKE 'deposited % gold in the bank')",[f['player']])
+
     def test_gypsy_seance_authority_http(self):
         # 1.1.2 charged for the seance on a GET and opened the seance to anyone the navigation allowed. Now a GET asks; the
         # protected POST pays; the seance is open to the player who paid in this session, until they snap out of it.

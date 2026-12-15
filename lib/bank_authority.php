@@ -53,6 +53,24 @@ function resurrection_bank_search_pattern(string $to): string {
 }
 
 /**
+ * The 1.1.2 deposit, on the locked account inside a player mutation: 0 deposits all the gold in hand; more than the
+ * gold in hand changes nothing. The bank's deposit page and the get-ready page (maintenance task 95) share it. While in
+ * debt the deposit pays the debt down, as the bank's "Pay off Debt" always did.
+ * @return array{short:int}|array{deposited:int} 'short' is the amount asked for when the hand holds less
+ */
+function resurrection_bank_deposit(int $amount): array {
+    global $session;
+    if ($amount==0){
+        $amount=(int)$session['user']['gold'];
+    }
+    if ($amount>$session['user']['gold']) return array('short'=>$amount);
+    debuglog("deposited " . $amount . " gold in the bank");
+    $session['user']['goldinbank']+=$amount;
+    $session['user']['gold']-=$amount;
+    return array('deposited'=>$amount);
+}
+
+/**
  * The 1.1.2 withdrawfinish arithmetic. "0" withdraws the whole balance (or, on the borrow form while in
  * debt, asks for the debt's size); borrowing first withdraws any balance; the total debt may reach
  * level x borrowperlevel. 'refused' is the 1.1.2 inner refusal: its condition is the outer limit negated,

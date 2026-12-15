@@ -205,6 +205,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   attack won or lost, the gold mine and the glowing stream): who killed the player, where, the gold and experience lost
   and the buffs that end, on the death page, once on a killed-away player's next sign-in and in the Shades; one
   per-player record, no upgrade step (2026-12-15, `docs/MAINT94-20261215.md`, issue #29).
+- [x] Maintenance task 95: one stop to get ready before the forest, `getready.php` in the village: heal to full,
+  deposit the gold carried (or keep some) in one confirmation, and the shops' better items marked as the shops mark
+  them (2026-12-15, `docs/MAINT95-20261215.md`, issue #33).
 
 ## Next
 

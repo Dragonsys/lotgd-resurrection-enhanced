@@ -37,11 +37,11 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 
 | Status | Entries |
 |---|---|
-| CLOSED | 108 |
+| CLOSED | 109 |
 | DISABLED | 3 |
 | READ-ONLY | 77 |
 | OPEN | 0 |
-| Total | 188 |
+| Total | 189 |
 
 ## Top-level pages
 
@@ -100,6 +100,8 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `forest.php?op=search\|fight\|run\|newtarget\|dragon\|specialty` | player | combat | CLOSED | `ORDINARY-FOREST-COMBAT-20260927.md`, `SERIALIZED-SCHEMAS-PART4-20261022.md`; `test_ordinary_forest_http_authority_and_context`, `test_forest_specialty_post_authority_and_rollback`. |
 | `gamelog.php` | admin SU_EDIT_CONFIG | no | READ-ONLY | `RESCAN-TASK2-20261022.md`: `cat` and `start` checked and bound; the category links encoded and escaped; `test_gamelog_and_referers_authority_http`. Maintenance task 17 (`MAINT17-20261203.md`): the categories are a filter on the page, with a find (`q`) and a date range (`from`, `to`), all GET and checked (400 otherwise), bound, paged; outside forced navigation as `untranslated.php` is, so any address of it can be linked or bookmarked; `test_records_admin_http.py`. |
 | `gardens.php` | player | commentary | CLOSED | Commentary through the shared helper (`MODERN-CORE-CHECKPOINT-20260913-PHASE2.md`); `SecurityIntegrationTest::testCommentaryAuthorizationAndRawStorage`. No bundled gardens event. |
+| `getready.php` | player (alive) | gold, hit points, bank | CLOSED | Maintenance task 95 (`MAINT95-20261215.md`): the village's "Get Ready for the Forest": a GET shows the healer's price, the bank balance and the shops' better items and changes nothing; the POST (CSRF, a one-use intent bound to the purse, hit points, level, companions, bank balance and the healer's price) heals to full (`resurrection_healer_potion(100)`) and then deposits what is left less the gold to keep (`resurrection_bank_deposit()`), in one locked transaction; `test_get_ready_http`. |
+
 | `graveyard.php` | player (dead) | no | READ-ONLY | `GRAVEYARD-COMBAT-AUTHORITY-20260927.md`. With a pending event (no bundled module has a Graveyard event) or a developer's `eventhandler`, the page renders the header and the Drinks reset below. |
 | `graveyard.php?op=search\|fight\|run` | player (dead) | torment combat | CLOSED | `GRAVEYARD-COMBAT-AUTHORITY-20260927.md`; `test_graveyard_search_round_authority_and_replay`, `test_graveyard_victory_defeat_and_late_rollback`. |
 | `graveyard.php?op=enter` | player (dead) | drunkenness reset on view (1.1.2, kept) | READ-ONLY | The mausoleum; no query takes request input. The page header runs the bundled Drinks `header-graveyard` hook, which sets `drunkeness` to 0 as 1.1.2 did on every Graveyard page: one bound write of a fixed value, kept as 1.1.2 behavior (`PHASE3-MERGE-GATE-20261023.md`, merge gate findings). Reached only through an issued link; a living player is sent to `badnav.php` first. |
