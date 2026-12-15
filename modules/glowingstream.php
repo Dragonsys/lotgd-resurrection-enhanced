@@ -64,6 +64,9 @@ function glowingstream_runevent($type,$link)
 			$session['user']['hitpoints']=0;
 			addnav("Daily News","news.php");
 			addnews("%s encountered strange powers in the forest, and was not seen again.",$session['user']['name']);
+			// Maintenance task 94 (issue #29): the one summary of a death.
+			require_once __DIR__ . '/../lib/death_summary.php';
+			rawoutput(resurrection_death_note('event', '', 'The foul power of the glowing stream', 'in the forest', '', 0, 0));
 			break;
 		case 2:
 			output("`iIt is followed by a dreadful clammy cold`i.");

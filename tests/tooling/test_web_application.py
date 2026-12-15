@@ -11555,6 +11555,117 @@ function MODULE_run() {
             buffs={'adverse':dict(name='Adverse',schema='pvp',effectmsg='',effectnodmgmsg='',effectfailmsg='',rounds=3,allowinpvp=1,minioncount=1,mingoodguydamage=10,maxgoodguydamage=10)}
             f['patch'](f['player'],hitpoints=10,bufflist=f['encode'](buffs)); code,body=f['request']('pvp.php?op=fight',f['pvp_form']()); self.assertEqual(200,code,body[:3000]); self.assertEqual('1136',f['pvp_snapshot']()[1]['gold']); self.assertEqual('1000',f['pvp_snapshot']()[1]['experience'])
 
+    def _death_record(self, who):
+        rows=self.query("SELECT value FROM module_userprefs WHERE userid=? AND modulename='resurrection_death' AND setting='last'",[who])
+        return json.loads(rows[0]['value']) if rows else None
+
+    def _death_panel(self, body):
+        """The summary's facts as (label, value) pairs, unescaped, and its heading; None when the page has no summary."""
+        found=re.search(r"<div class='rz-death' role='region' aria-label='([^']*)'>(.*?)</dl></div>",body,re.S)
+        if not found: return None
+        return html.unescape(found.group(1)),[(html.unescape(a),html.unescape(b)) for a,b in re.findall(r'<dt>(.*?)</dt><dd>(.*?)</dd>',found.group(2),re.S)]
+
+    def test_death_summary_forest_defeat_and_shades_http(self):
+        # Maintenance task 94 (issue #29): the forest's death page ends with the one summary of the death; the Shades show it
+        # again, as "Your last death", without changing it, and the existing death text is still there.
+        with self._ordinary_forest_fixture() as f:
+            player=f['player']
+            enemy=dict(f['enemy'],creatureattack=1000,creaturegold=100,creatureexp=100,creaturename='`@Summary Wolf')
+            buffs={'summaryaura':dict(name='`#Summary Aura',schema='fixture',rounds=50,defmod=1.01),
+                   'summarycharm':dict(name='Summary Charm',schema='fixture',rounds=-1,survivenewday=1,defmod=1.01)}
+            f['prepare']('TS',specialty='',hitpoints=177,badguy=f['encode']({'enemies':[enemy],'options':{'type':'forest','didsurprise':1}}),
+                gold=1000,gems=10,experience=1000,turns=20,bufflist=f['encode'](buffs))
+            self.assertIsNone(self._death_record(player))
+            code,body=f['action'](f['ordinary_form']()); self.assertEqual(200,code,body[:2000])
+            after=f['snapshot']()[0]; self.assertEqual(['0','0','0','900'],[after[k] for k in ['alive','hitpoints','gold','experience']])
+            self.assertIn('All gold on hand has been lost!',body); self.assertIn('You may begin fighting again tomorrow.',body)
+            title,facts=self._death_panel(body); self.assertEqual('You died',title)
+            self.assertEqual(['Killed by','Where','When','Gold lost','Experience lost','Buffs ended','Buffs that last through the new day'],[k for k,_ in facts])
+            self.assertEqual(['Summary Wolf','in the forest'],[v for _,v in facts[:2]])
+            self.assertEqual(['1000','100','Summary Aura','Summary Charm'],[v for _,v in facts[3:]])
+            record=self._death_record(player); self.assertEqual(('forest',True,1000,100),(record['kind'],record['seen'],record['gold'],record['exp']))
+            # The Shades show the same facts every visit and write nothing; the village shows nothing more.
+            self.query('UPDATE accounts SET lastnewday=?,specialty=? WHERE acctid=?',[self._current_game_day(),'TS',player]); stored=f['snapshot']()
+            for _ in range(2):
+                code,body=f['request']('shades.php'); self.assertEqual(200,code,body[:2000]); shades=self._death_panel(body)
+                self.assertEqual('Your last death',shades[0]); self.assertEqual(facts[1:2]+facts[3:],shades[1][1:2]+shades[1][3:])
+            self.assertEqual(stored,f['snapshot']())
+            # Another life (a different number of days lived) is not that death.
+            self.query('UPDATE accounts SET age=age+1 WHERE acctid=?',[player]); code,body=f['request']('shades.php'); self.assertEqual(200,code); self.assertIsNone(self._death_panel(body))
+
+    def test_death_summary_the_dragon_http(self):
+        with self._specialty_accounting_fixture('dragon') as f:
+            player=f['player']; enemy=dict(f['enemy'],creatureattack=100000)
+            f['prepare']('TS',defense=1,hitpoints=1,gold=1000,experience=5000,badguy=f['encode']({'enemies':[enemy],'options':{'type':'dragon','didsurprise':1}}))
+            path='dragon.php?op=fight'; status,body=f['request'](path); self.assertEqual(200,status,body[:2000])
+            code,body=f['request'](path,self._security_fields(body,path)); self.assertEqual(200,code,body[:2000])
+            self.assertIn('You have been slain by',body); self.assertEqual(['0','0','0','5000'],[f['snapshot']()[0][k] for k in ['alive','hitpoints','gold','experience']])
+            title,facts=self._death_panel(body); self.assertEqual('You died',title)
+            self.assertEqual({'Killed by':'The Green Dragon','Where':"in the Green Dragon's cave",'Gold lost':'1000','Experience lost':'0'},
+                {k:v for k,v in facts if k!='When' and k!='Buffs ended'})
+            self.assertEqual('dragon',self._death_record(player)['kind'])
+
+    def test_death_summary_pvp_attacker_and_victim_http(self):
+        with self._pvp_fixture() as f:
+            player=f['player']; target=f['target']
+            try:
+                # The attacker who loses sees the summary on the death page.
+                f['pvp_prepare'](attack=0,defense=1000); f['enter']()
+                buffs=dict(adverse=dict(name='Adverse',schema='pvp',effectmsg='',effectnodmgmsg='',effectfailmsg='',rounds=3,allowinpvp=1,minioncount=1,mingoodguydamage=10,maxgoodguydamage=10))
+                f['patch'](player,hitpoints=10,bufflist=f['encode'](buffs)); data=f['pvp_form']()
+                code,body=f['request']('pvp.php?op=fight',data); self.assertEqual(200,code,body[:3000]); self.assertIn('You have been slain by',body)
+                title,facts=self._death_panel(body); self.assertEqual('You died',title)
+                shown={k:v for k,v in facts}; self.assertEqual(('PvP Victim','in Degolburg','1000','750'),(shown['Killed by'],shown['Where'],shown['Gold lost'],shown['Experience lost']))
+                self.assertEqual(('pvp-attacker',True),(lambda r:(r['kind'],r['seen']))(self._death_record(player)))
+                self.assertIsNone(self._death_record(target))
+                # The victim of an attack, away, has the record waiting: not yet seen, who attacked and what it took.
+                f['pvp_prepare'](level=5,attack=0,defense=1000)
+                f['patch'](target,level=7,experience=1005,gold=100,bufflist=f['encode']({'victimaura':dict(name='`#Victim Aura',schema='fixture',rounds=5,defmod=1.01)})); f['enter']()
+                state=f['decode'](f['pvp_snapshot']()[0]['badguy']); state['enemies'][0]['creaturehealth']=10
+                proof=dict(name='Proof',schema='pvp',effectmsg='',effectnodmgmsg='',effectfailmsg='',rounds=3,allowinpvp=1,minioncount=1,minbadguydamage=10,maxbadguydamage=10)
+                f['patch'](player,badguy=f['encode'](state),bufflist=f['encode']({'proof':proof}))
+                code,body=f['request']('pvp.php?op=fight',f['pvp_form']()); self.assertEqual(200,code,body[:3000]); self.assertIn('You have slain',body)
+                self.assertIsNone(self._death_panel(body),'the winner is shown no summary')
+                row=f['pvp_snapshot']()[1]; self.assertEqual(['0','0','955'],[row['alive'],row['gold'],row['experience']])
+                record=self._death_record(target); name=self.query('SELECT name FROM accounts WHERE acctid=?',[player])[0]['name']
+                self.assertEqual(('pvp-victim',False,'Degolburg',100,50,['Victim Aura'],re.sub(r"`[1234567890!@#$%^&)~QqRVvGgTtjJeElLxXyYkKpPmM?*AabicnHw]",'',name)),
+                    (record['kind'],record['seen'],record['place'],record['gold'],record['exp'],record['ended'],record['by']))
+            finally: self.query('DELETE FROM module_userprefs WHERE userid=?',[target])
+
+    def test_death_summary_is_told_once_to_a_player_killed_away_http(self):
+        # Maintenance task 94 (issue #29): a player killed while away is signed in to the village (the attack leaves their
+        # health) or to the Shades (dead), and told how once or every visit; the graveyard's favor meter stays.
+        with self._yard_fixture('DeathAway') as f:
+            player=f['player']
+            def record(**changes):
+                account=self.query('SELECT age,dragonkills FROM accounts WHERE acctid=?',[player])[0]
+                values={'v':1,'kind':'pvp-victim','by':'Dee','cause':'','where':'','place':'Romar','gold':50,'exp':20,'gems':0,'ended':['Lucky Aura'],
+                    'kept':[],'age':int(account['age']),'dk':int(account['dragonkills']),'t':1700000000,'seen':False}|changes
+                self.query("REPLACE INTO module_userprefs(modulename,setting,userid,value) VALUES ('resurrection_death','last',?,?)",[player,json.dumps(values)])
+            # A living player is told once, on the village page.
+            record(); _,body,_=f['sign_in'](); title,facts=self._death_panel(body)
+            self.assertEqual('While you were away, you were killed',title)
+            self.assertEqual({'Killed by':'Dee','Where':'in Romar','Gold lost':'50','Experience lost':'20','Buffs ended':'Lucky Aura'},{k:v for k,v in facts if k!='When'})
+            self.assertTrue(self._death_record(player)['seen'])
+            def village_again(page):
+                # By the pages' own links: a typed address the page did not offer replays the page kept (badnav.php).
+                _,news,_=f['follow'](page,'news.php'); return f['follow'](news,'village.php')[1]
+            village=village_again(body); self.assertIsNone(self._death_panel(village))
+            # A record the player was shown already (their own death) is not repeated in the village.
+            record(seen=True); self.assertIsNone(self._death_panel(village_again(village)))
+            # A dead player is sent to the Shades, which show it every visit and change nothing; the favor meter is still there.
+            f['request'].logout()
+            self.query("UPDATE accounts SET alive=0,hitpoints=0,deathpower=30,gravefights=5,soulpoints=50,restorepage='',allowednavs='a:1:{s:11:\"village.php\";b:1;}' WHERE acctid=?",[player]); record()
+            path,body,_=f['sign_in'](); self.assertEqual('shades.php',path.split('?')[0]); title,facts=self._death_panel(body)
+            self.assertEqual('Your last death',title); self.assertEqual('Dee',dict(facts)['Killed by'])
+            _,yard,_=f['follow'](body,'graveyard.php'); self.assertIn("class='rz-favor'",yard); self.assertIsNone(self._death_panel(yard))
+            _,again,_=f['follow'](yard,'shades.php'); self.assertEqual(('Your last death',facts),self._death_panel(again))
+            _,yard,_=f['follow'](again,'graveyard.php'); _,mausoleum,_=f['follow'](yard,'graveyard.php?op=enter'); self.assertIn("class='rz-favor'",mausoleum)
+            self.assertFalse(self._death_record(player)['seen'])
+            # An unreadable record is no record.
+            self.query("UPDATE module_userprefs SET value='{\"v\":9}' WHERE userid=? AND modulename='resurrection_death'",[player])
+            _,yard,_=f['follow'](mausoleum,'graveyard.php'); self.assertIsNone(self._death_panel(f['follow'](yard,'shades.php')[1]))
+
     def test_pvp_autorounds_overflow_and_permitted_companion(self):
         with self._pvp_fixture() as f:
             proof=dict(name='Proof',schema='pvp',effectmsg='',effectnodmgmsg='',effectfailmsg='',rounds=30,allowinpvp=1,minioncount=1,minbadguydamage=10,maxbadguydamage=10)

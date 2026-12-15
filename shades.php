@@ -21,6 +21,9 @@ output("Each bears telltale signs of the means by which they met their end.`n`n"
 output("Their souls whisper their torments, haunting your mind with their despair:`n");
 
 output("`nA sepulchral voice intones, \"`QIt is now %s in the world above.`\$\"`n`n",getgametime());
+// Maintenance task 94 (issue #29): how the player died, until they live again.
+require_once __DIR__ . '/lib/death_summary.php';
+rawoutput(resurrection_death_last_html());
 modulehook("shades", array());
 commentdisplay("`n`QNearby, some lost souls lament:`n", "shade","Despair",25,"despairs");
 

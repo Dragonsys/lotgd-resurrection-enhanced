@@ -1055,6 +1055,13 @@ a.hotmotd { color: var(--accent); }
 .rz-favor-cost { color: var(--muted); }
 .rz-favor-status { flex: 0 0 auto; min-width: 8em; text-align: right; color: var(--muted); }
 .rz-favor-ready .rz-favor-status { color: var(--health); font-weight: var(--weight-ui-medium); }
+/* The death summary (maintenance task 94): who or what killed the player and what the death took, as labelled facts. */
+.rz-death { max-width: 480px; margin: 16px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); font-family: var(--font-ui); overflow-wrap: anywhere; }
+.rz-death-title { margin: 0 0 6px; }
+.rz-death-facts { margin: 0; }
+.rz-death-fact { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 4px 0; border-top: 1px solid var(--border); }
+.rz-death-fact > dt { flex: 0 0 11em; color: var(--muted); }
+.rz-death-fact > dd { flex: 1 1 10em; margin: 0; }
 
 /* Popups: one column. */
 .rz-popup .rz-frame { padding-top: 16px; padding-bottom: 16px; }

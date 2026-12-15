@@ -55,6 +55,9 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/staff_shell.php`: the staff area's side navigation and its entries.
   - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/compatible_list_update.php`,
     `lib/abuse_limits.php`, `lib/signin_throttle.php`: described below.
+  - `lib/death_summary.php`: the one summary of a death (who or what killed the player, where, what it took, the buffs
+    that end), recorded by every death path in one preference of the player and shown on the death page, on the
+    village page once for a player killed while away and in the Shades.
   - `lib/privacy_policy.php`: the Privacy Policy page's text (`privacy.php`), its default and placeholders, the editor
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
 - **`src/`** holds classes under `Resurrection\`, one per file, loaded by `src/autoload.php` (the release package

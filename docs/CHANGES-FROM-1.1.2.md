@@ -1129,6 +1129,22 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 94: one summary screen after a death (this modified version)
+
+- **Old behavior:** a player who died was shown the death text of the place (the foe, "All gold on hand has been
+  lost!", the experience percent), a news line went to the paper, and a victim of another player got a mail. The gold
+  and experience lost, the buffs that end and who killed them were spread over those, and nothing said what happened to
+  the buffs.
+- **New behavior:** every way to die writes one record through one helper (`lib/death_summary.php`): the forest, the
+  Dragon, an attack the player started and lost, an attack another player won, and the gold mine's cave-in and the
+  glowing stream's foul water. The player sees one block of labelled facts: who or what killed them, where, when, the
+  gold, gems and experience lost, and the buffs that end (and those that last through the new day). It follows the
+  death text on the death page ("You died"); a player killed while away sees it once on the village page on their next
+  sign-in ("While you were away, you were killed"); and the Shades show it while the player is dead ("Your last
+  death"). The record is one preference of the player, so there is no column, setting or upgrade step. The death text,
+  the news line and the mail are as before. A module that kills its player calls `resurrection_death_note()`.
+- **Why:** issue #29 (`docs/MAINT94-20261215.md`).
+
 ### Maintenance task 93: the battle log folds runs of ordinary rounds (this modified version)
 
 - **Old behavior:** a multi-round fight ("For 5 Rounds", "For 10 Rounds", "Until End") listed every round, each with

@@ -2,6 +2,7 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/specialty_combat.php';
 require_once __DIR__ . '/dragon_outcomes.php';
+require_once __DIR__ . '/death_summary.php';
 
 /** @param array{module:string,skill:int,uses:int}|null $specialty */
 function resurrection_dragon_context(?array $specialty = null): string {
@@ -101,6 +102,8 @@ function resurrection_dragon_round(string $op, string $level, string $auto): voi
             addnews('`%%s`5 has been slain when he encountered `@The Green Dragon`5!!!  His bones now litter the cave entrance, just like the bones of those who came before.`n%s',$session['user']['name'],$taunt);
         }
         debuglog("lost {$session['user']['gold']} gold when they were slain");
+        // Maintenance task 94 (issue #29): what this death takes, for the summary (the Dragon takes no experience).
+        $goldLost = (int)$session['user']['gold'];
         $session['user']['alive'] = false;
         $session['user']['gold'] = 0;
         $session['user']['hitpoints'] = 0;
@@ -108,6 +111,7 @@ function resurrection_dragon_round(string $op, string $level, string $auto): voi
         output('`b`&You have been slain by `@The Green Dragon`&!!!`n');
         output('`4All gold on hand has been lost!`n');
         output('You may begin fighting again tomorrow.');
+        rawoutput(resurrection_death_note('dragon', 'The Green Dragon', '', "in the Green Dragon's cave", '', $goldLost, 0));
     } else {
         // As the Forest, Training, Graveyard and PvP rounds: the state battle.php wrote must pass before it is committed.
         resurrection_dragon_authority('fight');

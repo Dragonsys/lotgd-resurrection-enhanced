@@ -201,6 +201,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 93: the battle log folds runs of three or more ordinary rounds (plain hits, misses, ripostes)
   into one summary line the player can open, with a preference to turn it off (2026-12-15,
   `docs/MAINT93-20261215.md`, issue #34).
+- [x] Maintenance task 94: one summary screen after a death, from every death path (the forest, the Dragon, a player
+  attack won or lost, the gold mine and the glowing stream): who killed the player, where, the gold and experience lost
+  and the buffs that end, on the death page, once on a killed-away player's next sign-in and in the Shades; one
+  per-player record, no upgrade step (2026-12-15, `docs/MAINT94-20261215.md`, issue #29).
 
 ## Next
 

@@ -191,6 +191,18 @@ classes the stylesheet styles, never inline style: no `style` attribute, no `<st
 A label-and-field table that should stack on a phone (each label above its field) takes `.rz-stack`.
 `tests/unit/PresentationTest.php` lists every key.
 
+### A module that ends the player's life
+
+A module that kills its player (it sets `$session['user']['alive']` to false and the hitpoints to 0) gives the player
+the one summary of the death that every other death shows (maintenance task 94, `lib/death_summary.php`). It loads the
+file with `require_once __DIR__ . '/../lib/death_summary.php'` and prints what
+`resurrection_death_note($kind, $by, $cause, $where, $place, $goldLost, $expLost, $gemsLost)` returns with
+`rawoutput()`. `$kind` is `event` for a module, `$by` the killer's name (empty when nothing killed the player), `$cause`
+and `$where` short texts (`'A cave-in'`, `'in the gold mine'`; the game translates them), and the last three the
+gold, experience and gems the death takes, as numbers. Call it where the death is final, after the module has worked
+out what is lost; it stores the record and returns the block, and a failure to store it never stops the death.
+`modules/goldmine.php` and `modules/glowingstream.php` do so.
+
 ### A staff page of your own: the staff shell
 
 Since maintenance task 13 every page only staff can open renders in the staff shell (`lib/staff_shell.php`; the design
