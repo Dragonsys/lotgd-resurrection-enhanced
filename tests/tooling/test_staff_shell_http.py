@@ -621,6 +621,32 @@ class StaffShellHttpTests(unittest.TestCase):
                 status, _, body = player.request(address)
                 self.assertEqual((403, 'This action is not authorized.'), (status, body))
 
+    def test_every_game_page_offers_a_staff_member_the_superuser_links_and_no_other_page_does(self):
+        """TESTS 2b (maintenance task 87, issue #96): the Superuser section was only on the village, the Shades and the
+        news (a copy each). Now page_footer() adds it to every game page: a moderator, from the village, presses the way
+        to six other game pages and finds Moderation and Staff home on each, the links of the account's flags and no New
+        Day (it lacks that flag), in the game's own frame. A player finds none on any of them. A staff page is in
+        the staff shell and has no Superuser section of its own.
+        The unit tests (StaffGameNavTest) cover the fight, the event and the popup, which need a stored fight or event."""
+        for address in ('news.php', 'list.php', 'hof.php', 'prefs.php', 'inn.php', 'clan.php'):
+            with self.subTest(address=address, login=MODERATOR):
+                staff, village = self.sign_in(MODERATOR)
+                path, status, body = self.press(staff, village, address)
+                self.assertEqual((200, address), (status, path.split('?')[0]))
+                self.assertEqual(['rz-page'], re.findall(r'<body class="([^"]*)">', body))
+                ways_in = [(n['address'], n['label']) for n in all_links(body, self.ids) if n['address'] in ('moderate.php', 'superuser.php', 'newday.php')]
+                self.assertEqual([('moderate.php', 'Moderation'), ('superuser.php', 'Staff home')], ways_in)
+            with self.subTest(address=address, login=PLAYER):
+                player, village = self.sign_in(PLAYER)
+                path, status, body = self.press(player, village, address)
+                self.assertEqual((200, address), (status, path.split('?')[0]))
+                self.assertEqual([], [n['address'] for n in all_links(body, self.ids) if n['address'] in ('moderate.php', 'superuser.php', 'newday.php')])
+        # A staff page is in the shell, with no "Superuser" navigation heading of the game pages' kind.
+        staff, village = self.sign_in(MODERATOR)
+        path, status, body = self.press(staff, village, 'moderate.php')
+        self.assertEqual(['rz-page rz-staff'], re.findall(r'<body class="([^"]*)">', body))
+        self.assertNotIn('<h2 class="rz-navhead">Superuser</h2>', body)
+
     def test_a_moderator_sees_only_its_entries_and_is_refused_the_rest(self):
         """TESTS 3: an account with only the comment moderation flag sees Staff home, Moderation, Bios, Nasty words and
         Back to the game, each opening its page in the shell with the Grotto's hotkey of b2780d0, and is refused every other

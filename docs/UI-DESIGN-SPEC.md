@@ -619,6 +619,12 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   calls it, so it is the one switch. A player never sees the shell: a player a module lets open its editor (the drink
   editor's `canedit` preference) gets the player frame and `superusernav()`'s Return to the Mundane, as before. The
   popups never use it.
+- **The game pages' Superuser section** (maintenance task 87, `lib/staff_gamenav.php`). A staff member's way into the
+  staff pages from the game: `page_footer()` adds a "Superuser" navigation section to every ordinary game page, with
+  Moderation (`SU_EDIT_COMMENTS`), Staff home (any flag that gives the Grotto, shown in bold) and New Day
+  (`SU_INFINITE_DAYS`), each through `addnav()` so it is an allowed nav with a hotkey no other link of the page has
+  taken. It is not on staff pages (the shell has its own navigation), popups, operator pages, fights, or forced
+  choices (an event in progress, the new day's questions, a refusal page with its one way out).
 - **Header.** The game's header: the wordmark, then a **Staff** mark (`staffmark` part, `.rz-staffmark`: `--accent`
   fill, `--ground` text, Cinzel bold at `--size-label`, caps, `--radius-badge`), then the Mail control. No race
   portrait, no MoTD or Petition for Help control, no petition badges (Petitions in the navigation says how many wait,

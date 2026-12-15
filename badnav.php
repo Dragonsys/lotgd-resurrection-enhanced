@@ -38,6 +38,9 @@ if ($session['user']['loggedin'] && $session['loggedin']){
 	if (!is_array($session['allowednavs']) ||
 			count($session['allowednavs'])==0 || !is_array($row) || (string)($row['output'] ?? '')==="") {
 		$session['allowednavs']=array();
+		// The one way back is all this page offers: no superuser links (maintenance task 87, issue #96).
+		require_once __DIR__ . '/lib/staff_gamenav.php';
+		resurrection_staff_gamenav_opt_out('forced');
 		page_header("Your Navs Are Corrupted");
 		if ($session['user']['alive']) {
 			villagenav();

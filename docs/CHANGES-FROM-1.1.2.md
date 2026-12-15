@@ -1129,6 +1129,19 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 87: the Superuser menu on every game page (this modified version)
+
+- **Old behavior:** the Superuser section of the navigation (Moderation, Staff home, New Day, each by the account's
+  flags) was on the village, the Shades and the news only, each page with its own copy, as in 1.1.2 (where Staff home
+  was "Superuser Grotto"): on any other game page a staff member went back to one of them first.
+- **New behavior:** `page_footer()` adds the section to every ordinary game page from one helper
+  (`lib/staff_gamenav.php`), with the same links for the same flags and a hotkey no other link of the page holds. It is
+  not on staff pages (they have the staff shell's navigation), popups, operator pages, fights, or forced choices (an
+  event in progress, the new day's questions, a refusal page). Staff home is the bold link on the Shades and the
+  news too.
+- **Why:** issue #96 (2026-12-14), the owner's request: the way into the staff pages from wherever the staff member
+  is, and no way out of a fight or a forced choice through it (`docs/MAINT87-20261214.md`).
+
 ### Maintenance task 86: the stats as rows, like Weapon, Armor and Mount (this modified version)
 
 - **Old behavior:** the character panel showed the stats (Turns or Torments, Spirits, Attack or Psyche, Defense or

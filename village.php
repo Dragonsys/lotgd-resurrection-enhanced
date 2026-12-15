@@ -228,18 +228,8 @@ if (!file_exists("lodge.php")) {
 	addnav("Refer a Friend", "referral.php");
 }
 
-tlschema('nav');
-addnav("Superuser");
-if ($session['user']['superuser'] & SU_EDIT_COMMENTS){
-	addnav(",?Moderation","moderate.php");
-}
-if ($session['user']['superuser']&~SU_DOESNT_GIVE_GROTTO){
-  addnav("X?`bStaff home`b","superuser.php");
-}
-if ($session['user']['superuser'] & SU_INFINITE_DAYS){
-  addnav("/?New Day","newday.php");
-}
-tlschema();
+// The superuser links (Moderation, Staff home, New Day) are added by page_footer() on every game page
+// (lib/staff_gamenav.php, maintenance task 87).
 //let users try to cheat, we protect against this and will know if they try.
 addnav("","superuser.php");
 addnav("","user.php");

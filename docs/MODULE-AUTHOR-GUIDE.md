@@ -211,6 +211,14 @@ links are that navigation, on every staff page. A module's admin page gets the s
   still run: a module that handles the `mundanenav` hook replaces Back to the game, as it replaced Return to the
   Mundane; one that handles the `grottonav` hook adds its own link, which goes under "This page", and Staff home stays.
 - Popups (`popup_header()`) never use the shell.
+- Since maintenance task 87 `page_footer()` adds a "Superuser" section (Moderation, Staff home, New Day, each by the
+  account's flags) to the navigation of every ordinary game page, your module's pages included
+  (`lib/staff_gamenav.php`). It stays off staff pages (any page that called `superusernav()` or `check_su_access()`),
+  popups, operator pages, a fight (the battle screen, or a fight stored for the player) and an event in progress
+  (`specialinc` set), and a refusal page and the new day's pages. If your page is a choice the player must make and
+  none of these covers it, call
+  `resurrection_staff_gamenav_opt_out('forced')` before `page_footer()`: the section is then not added. A link of
+  yours that is already in a "Superuser" section of the page is not added twice.
 
 ```php
 <?php
