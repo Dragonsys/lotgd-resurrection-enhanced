@@ -227,6 +227,8 @@ Kept as written. Dates are when the work was done.
   (issue #105, 2026-12-14).
 - [MAINT90-20261214.md](MAINT90-20261214.md): maintenance task 90, automatic fighting stops below a set health
   (issue #32, 2026-12-14).
+- [MAINT91-20261214.md](MAINT91-20261214.md): maintenance task 91, the character panel totals what the active buffs
+  add up to (issue #28, 2026-12-14).
 
 ### Kept from the original project
 
