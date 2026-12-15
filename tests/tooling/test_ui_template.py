@@ -49,7 +49,7 @@ PART_KEYS = {
     'fighterbar': {'label', 'value', 'percent'}, 'fighterhp': {'label', 'value'}, 'battleactions': {'main', 'groups'},
     'battlemain': {'buttons'}, 'battlegroup': {'id', 'title', 'note', 'buttons'}, 'battlenote': {'text'},
     'battlelog': {'label', 'intro', 'rounds'}, 'battleintro': {'lines'}, 'battlerounds': {'rounds'},
-    'battleround': {'lines'}, 'battleline': {'text'}, 'battleresult': {'kind', 'title', 'lines'},
+    'battleround': {'lines'}, 'battlerun': {'summary', 'hint', 'rounds'}, 'battleline': {'text'}, 'battleresult': {'kind', 'title', 'lines'},
     'battleafter': {'lines'},
     # The staff shell (Maintenance task 13): resurrection_staff_shell_part() in lib/staff_shell.php.
     'staffmark': {'text'}, 'staffnavstart': {'menu', 'label'}, 'staffnavend': set(), 'staffnavhead': {'title'},

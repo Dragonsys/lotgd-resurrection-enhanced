@@ -895,6 +895,16 @@ a.hotmotd { color: var(--accent); }
 .rz-battle-round { padding: 10px 0; border-top: 1px solid var(--border); }
 .rz-battle-intro + .rz-battle-rounds > .rz-battle-round:first-child, .rz-battle-rounds:first-child > .rz-battle-round:first-child { border-top: 0; }
 .rz-battle-line { padding: 2px 0; overflow-wrap: anywhere; }
+/* A run of ordinary rounds the log folded into one line (issue #34): a details element, closed, with the rounds inside. */
+.rz-battle-run { padding: 4px 0; border-top: 1px solid var(--border); }
+.rz-battle-intro + .rz-battle-rounds > .rz-battle-run:first-child, .rz-battle-rounds:first-child > .rz-battle-run:first-child { border-top: 0; }
+.rz-battle-runsummary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: var(--touch-target); padding: 6px 0; cursor: pointer; overflow-wrap: anywhere; }
+.rz-battle-runsummary::marker { color: var(--accent); }
+.rz-battle-runtext { flex: 1 1 16em; }
+.rz-battle-runhint { color: var(--muted); font-size: var(--size-small); text-decoration: underline dotted; }
+.rz-battle-fold[open] .rz-battle-runhint { display: none; }
+.rz-battle-foldrounds { margin-left: 12px; padding-left: 12px; border-left: 2px solid var(--border); }
+.rz-battle-foldrounds > .rz-battle-round:first-child { border-top: 0; }
 
 /* The result block: what followed the last round, headed Victory (--accent) or Defeat (--damage). */
 .rz-battle-result, .rz-battle-after {

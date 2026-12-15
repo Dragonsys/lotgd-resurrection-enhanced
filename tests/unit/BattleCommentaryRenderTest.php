@@ -140,7 +140,8 @@ final class BattleCommentaryRenderTest extends TestCase
     /** "For 5 Rounds": the log is an ordered list, one item per round fought, with no round label. */
     public function testAutomaticFightingLogsEachRoundAsAListItem(): void
     {
-        $this->withPlayer('RzAuto', ['level' => 5, 'hitpoints' => 500, 'maxhitpoints' => 500, 'attack' => 1, 'defense' => 12], function (array $s): void {
+        // One item per round: the fight log's folding of ordinary rounds (issue #34) is off for this player.
+        $this->withPlayer('RzAuto', ['level' => 5, 'hitpoints' => 500, 'maxhitpoints' => 500, 'attack' => 1, 'defense' => 12, 'prefs' => serialize(['fightsummary' => '0'])], function (array $s): void {
             $this->forestFight($s, null, 0);
             $page = $this->submit($s, 'forest.php?op=fight', 'five');
             $document = $this->document($page);

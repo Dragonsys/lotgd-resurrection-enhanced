@@ -1129,6 +1129,18 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 93: the battle log folds runs of ordinary rounds (this modified version)
+
+- **Old behavior:** a multi-round fight ("For 5 Rounds", "For 10 Rounds", "Until End") listed every round, each with
+  its hit lines, in 1.1.2 and in this version until this task. A long fight was a long list of the same two lines.
+- **New behavior:** three or more rounds in a row that hold only plain hits, misses and ripostes are one item in the
+  battle log: "9 rounds: you dealt 142 damage and took 98 damage.", closed, with "Show each round" to open it (a
+  `details` element, no script). A power move, a buff's message, a companion, experience, the health-floor stop, a
+  module's line, the blow that ends the fight and the last round are never folded, so those rounds read as before. One
+  round (Fight) is never folded. Preferences has a new yes or no, "Fold runs of ordinary fight rounds into one summary
+  line", on unless the player turns it off; off is the log as before. No setting, column or upgrade step.
+- **Why:** issue #34 (2026-12-15): long automatic fights are hard to read (`docs/MAINT93-20261215.md`).
+
 ### Maintenance task 92: female hero portraits for each race (this modified version)
 
 - **Old behavior:** a hero's portrait was their race's picture (`assets/custom/portraits/race/<race>.webp`: human, elf,

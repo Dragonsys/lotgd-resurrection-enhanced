@@ -227,7 +227,8 @@ final class FightStopHealthTest extends TestCase
     private function autoRun(string $kind, array $fields, string $floor, string $rounds, string $login): array
     {
         $result = null;
-        $fields += ['prefs' => serialize(['fightstophealth' => $floor])];
+        // The rounds are compared one by one: the fight log's folding of ordinary rounds (issue #34) is off here.
+        $fields += ['prefs' => serialize(['fightstophealth' => $floor, 'fightsummary' => '0'])];
         $this->withPlayer($login, $fields, function (array $s) use ($kind, $rounds, &$result): void {
             if ($kind === 'forest') {
                 $this->page($s, 'forest.php?op=search', null, true);

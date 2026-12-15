@@ -547,7 +547,13 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   fight that the player's health floor stopped (Preferences, "Stop automatic fighting when my health falls below";
   maintenance task 90) ends its last item with one more line, "You stop fighting: your health fell below N percent of
   your hit points, the limit you set in your preferences. Fight on or run?", and the page offers the fight's actions
-  as after any round.
+  as after any round. A run of three or more ordinary rounds (only plain hits, misses and ripostes; never the last
+  round, the blow that ends the fight, or a round with a power move, a buff, a companion, experience or a module's
+  line) is one folded item (maintenance task 93, issue #34): a `details` element, closed, with the same divider and
+  padding as a round, whose summary is a wrapping row at least 44px tall: "N rounds: you dealt X damage and took Y
+  damage." and, muted and dotted-underlined, "Show each round" (hidden once open). Open, it lists the rounds as
+  ordinary round items under a 2px `--border` rule. One round is never folded; Preferences, "Fold runs of ordinary
+  fight rounds into one summary line", turns it off.
   1.1.2's "~ ~ ~ Fight ~ ~ ~" divider, "Next round:" and "End of Round:" (with its hitpoint list) are left out: the
   page title, the cards and the dividers say them. The list's name for assistive technology is "Battle log".
 - **Battle result** (task 10). What the fight printed after its last round, when it ended: a `--header` box with a 1px
