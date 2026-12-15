@@ -581,6 +581,8 @@ are not listed.
 | `upgrades/0013-compatible-list.php` | `db_identifier(db_prefix('compatible_list'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the step creates the `compatible_list` table when it is missing; its definition is written out, and no value is interpolated). |
 | `upgrades/0013-compatible-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the step looks for the `modlist_update` row and adds it when missing, the setting name and value bound). |
 | `upgrades/0014-game-texts.php` | `db_identifier(db_prefix('game_texts'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 67: the step creates the `game_texts` table when it is missing; its definition is written out, and no value is interpolated). |
+| `upgrades/0015-forest-event-streak.php` | `db_identifier(db_prefix('accounts'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 88: the step reads the accounts table's columns and adds `forestdry` when missing; no value is interpolated). |
+| `upgrades/0015-forest-event-streak.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 88: the step looks for the `foreststreakstart` and `foreststreakstep` rows and adds each when missing, the setting name and value bound). |
 | `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
 <!-- /sql-sweep-table -->
 
@@ -915,3 +917,13 @@ runs again, the install reads the table's columns. A third site of `db_identifie
 same file counts the settings table's rows: an install stopped before writing its marker left it empty, and the
 database still counts as empty. No request value reaches the SQL text. The test and its matching are
 unchanged.
+
+## Reviewed list change, 2026-12-14 (Maintenance task 88)
+
+Maintenance task 88 (forest events with fewer long dry streaks, issue #36) adds upgrade step
+`upgrades/0015-forest-event-streak.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit
+("Interpolated into SQL and not reviewed": `upgrades/0015-forest-event-streak.php` `db_identifier(db_prefix('accounts'))`
+and `db_identifier(db_prefix('settings'))`). Both are the fixed table names: the step's SHOW COLUMNS and ALTER TABLE of
+`accounts` (the column's definition written out) and its SELECT and INSERT of the two `settings` rows, every value bound.
+No request value reaches the SQL text. The count's own storage, in `lib/forest_encounter.php`, goes through `saveuser()`'s
+bound update. The test and its matching are unchanged.

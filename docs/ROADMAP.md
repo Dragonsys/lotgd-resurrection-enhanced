@@ -187,6 +187,8 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `docs/MAINT86-20261214.md`, issue #94).
 - [x] Maintenance task 87: the Superuser menu on every game page, from one helper (2026-12-14,
   `docs/MAINT87-20261214.md`, issue #96).
+- [x] Maintenance task 88: forest events with fewer long dry streaks, a per-player count and a rising chance, upgrade
+  step 0015 (2026-12-14, `docs/MAINT88-20261214.md`, issue #36).
 
 ## Next
 

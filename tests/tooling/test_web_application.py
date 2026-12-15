@@ -12081,6 +12081,60 @@ function MODULE_run() {
             self.query('DELETE FROM module_userprefs WHERE modulename=? AND userid=?',['game_fivesix',player])
             self.query('UPDATE modules SET active=0')
 
+    def test_forest_event_streak_http(self):
+        """Maintenance task 88 (issue #36): each account counts its forest searches since its last event (accounts.forestdry).
+        A search that draws no event counts one more; one that draws an event sets the count back to 0; and the chance
+        of the draw rises with the count (lib/forest_event_streak.php), but never from 0 (a host that turned events off).
+        The chance is made certain, so no test hangs on a roll: base 1 with the start at 0 and a step of 99 is 100 once
+        the count is 1 (1 + 99), and base 0 stays 0 whatever the count."""
+        player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
+        original=self.query('SELECT hashorse,specialinc,specialmisc,badguy,turns,forestdry,allowednavs FROM accounts WHERE acctid=?',[player])[0]
+        names=['forestchance','foreststreakstart','foreststreakstep']
+        saved=self.query('SELECT setting,value FROM settings WHERE setting IN (?,?,?)',names)
+        modules=self.query('SELECT modulename,active FROM modules')
+        call=self._security_client()
+        def request(path,data=None):
+            self._security_allow(player,path); status,body=call(path,data)
+            self.assertEqual(200,status,path+' '+body[-3000:]); return body
+        def account(): return self.query('SELECT specialinc,badguy,forestdry FROM accounts WHERE acctid=?',[player])[0]
+        def settings(chance,start,step):
+            for key,value in zip(names,[chance,start,step]):
+                self.query('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[key,str(value)])
+        def search(dry):
+            self.query("UPDATE accounts SET hashorse=0,specialinc='',specialmisc='',badguy='',turns=10,forestdry=? WHERE acctid=?",[dry,player])
+            body=request('forest.php?op=search')
+            fields={**self._security_fields(body,'forest.php?op=search')}
+            request('forest.php?op=search',fields)
+            return account()
+        try:
+            self.query('UPDATE modules SET active=0')
+            self.query('UPDATE modules SET active=1 WHERE modulename=?',['darkhorse'])
+            # No event can be drawn at base 0, however long the streak: the search is a fight and the count grows by one.
+            settings(0,0,99)
+            for dry in (0,5,500):
+                row=search(dry)
+                self.assertEqual(('',dry+1),(row['specialinc'],int(row['forestdry'])),f'base 0, count {dry}')
+                self.assertNotEqual('',row['badguy'],f'base 0, count {dry}: a creature')
+            # The count stops at its limit.
+            row=search(1000); self.assertEqual(1000,int(row['forestdry']))
+            # With base 1 the first search of a new streak (count 0) is a 1 percent draw, so start from a count of 1: the
+            # chance is 1 + 99 = 100, an event is drawn, and the count is back to 0.
+            settings(1,0,99)
+            for dry in (1,7):
+                row=search(dry)
+                self.assertEqual(('module:darkhorse','',0),(row['specialinc'],row['badguy'],int(row['forestdry'])),f'count {dry}: an event')
+            # A step of 0 keeps the chance at its base: a streak far past the start still draws only at the base, which
+            # is 0 here, so nothing is drawn and the count grows.
+            settings(0,0,0)
+            row=search(50); self.assertEqual(('',51),(row['specialinc'],int(row['forestdry'])))
+        finally:
+            for row in modules:
+                self.query('UPDATE modules SET active=? WHERE modulename=?',[row['active'],row['modulename']])
+            self.query('DELETE FROM settings WHERE setting IN (?,?,?)',names)
+            for row in saved:
+                self.query('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
+            self.query('UPDATE accounts SET '+','.join(k+'=?' for k in original)+' WHERE acctid=?',[*original.values(),player])
+
     def test_darkhorse_round_trip_back_to_the_forest_after_every_game_http(self):
         """Phase 6 task 20 (R6): on Jim's rc.1 server, leaving the Dark Horse Tavern after its dice and stones games
         answered 500 on forest.php three times. The exit path (lib/darkhorse_entry.php) read the finished wager without

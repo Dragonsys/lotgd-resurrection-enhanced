@@ -17,7 +17,16 @@ if ($op=="search"){
 			'sobermsg'=>"`&Faced with the prospect of death, you sober up a little.`n",
 			'schema'=>'forest');
 		modulehook("soberup", $args);
-		if (module_events("forest", getsetting("forestchance", 15), false, true) != 0) {
+		// Maintenance task 88 (issue #36): the chance rises with the searches since this player's last event, and an event
+		// sets the count back (lib/forest_event_streak.php). The count is stored in accounts.forestdry.
+		require_once __DIR__ . '/forest_event_streak.php';
+		$dry = (int)($session['user']['forestdry'] ?? 0);
+		$eventChance = resurrection_forest_event_chance((int)getsetting("forestchance", 15), $dry,
+			(int)getsetting("foreststreakstart", 10), (int)getsetting("foreststreakstep", 3));
+		debug("Forest event chance: $eventChance% after $dry searches since the last event.");
+		$eventDrawn = module_events("forest", $eventChance, false, true) != 0;
+		$session['user']['forestdry'] = resurrection_forest_streak_next($dry, $eventDrawn);
+		if ($eventDrawn) {
 			// The drawn event is deferred: stored in specialinc, which the search then shows (maintenance task 45;
 			// until then its "Continue encounter" nav was what checknavs() found).
 			if (!checknavs() && $session['user']['specialinc'] === '') {

@@ -159,6 +159,10 @@ function resurrection_core_layout(): array {
 		"gravefightsperday"=>"Graveyard fights per day,".$bounded('gravefightsperday').'|10',
 		"Random events,subtitle",
 		"forestchance"=>"Chance of a special event in the forest (percent),range,0,100,1",
+		// Maintenance task 88 (issue #36): the chance rises for a player who searches the forest many times with no event
+		// (lib/forest_event_streak.php); a step of 0 turns the rise off.
+		"foreststreakstart"=>"Forest searches with no event before the chance starts to rise,range,0,100,1",
+		"foreststreakstep"=>"Percentage points the chance rises by for each further search,range,0,100,1",
 		"villagechance"=>"Chance of a special event in a village (percent),range,0,100,1",
 		"gravechance"=>"Chance of a special event in the graveyard (percent),range,0,100,1",
 		"gardenchance"=>"Chance of a special event in the gardens (percent),range,0,100,1",
@@ -280,7 +284,7 @@ function resurrection_core_defaults(): array {
 		'instantexp' => '0', 'maxattacks' => '4', 'allowpackofmonsters' => '1', 'multibasemin' => '2', 'multibasemax' => '3',
 		'multislummin' => '0', 'multislummax' => '1', 'multithrillmin' => '1', 'multithrillmax' => '2', 'multisuimin' => '2',
 		'multisuimax' => '4', 'automaster' => '1', 'multimaster' => '1', 'displaymasternews' => '1', 'specialtybonus' => '1',
-		'resurrectionturns' => '-6', 'gravefightsperday' => '10', 'forestchance' => '15', 'villagechance' => '0', 'gravechance' => '0',
+		'resurrectionturns' => '-6', 'gravefightsperday' => '10', 'forestchance' => '15', 'foreststreakstart' => '10', 'foreststreakstep' => '3', 'villagechance' => '0', 'gravechance' => '0',
 		'gardenchance' => '0', 'innchance' => '0', 'innfee' => '5%', 'allowspecialswitch' => '1', 'pvp' => '1', 'pvpday' => '3',
 		'pvpimmunity' => '5', 'pvpminexp' => '1500', 'pvpattgain' => '10', 'pvpattlose' => '15', 'pvpdefgain' => '10', 'pvpdeflose' => '5',
 		'pvptimeout' => '600', 'enablecompanions' => '1', 'companionsallowed' => '1', 'companionslevelup' => '1', 'allowfeed' => '0',

@@ -1129,6 +1129,21 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 88: forest events with fewer long dry streaks (this modified version)
+
+- **Old behavior:** each forest search drew a special event with one fixed chance, `forestchance` (15 by default), as in
+  1.1.2 (`forest.php`), whatever the searches before had drawn: a player could search many times in a row and see none
+  (at 15, one dry run in a hundred is 28 searches or longer).
+- **New behavior:** each account counts its searches since its last forest event (the new column `accounts.forestdry`).
+  Past `foreststreakstart` (default 10) searches with no event, each further search adds `foreststreakstep` (default 3)
+  points to the chance, up to 100; an event sets the count back to 0. Both are in Game Settings, "Random events". A
+  `forestchance` of 0 still means no events, and a step of 0 gives 1.1.2's fixed chance. At the default chance the
+  average goes from 15.0 to 16.1 events per 100 searches, and the dry run that 99 in 100 fit inside from 28 searches to
+  19. A fresh install stores the column and the settings; upgrade step `0015-forest-event-streak` adds them to an
+  existing database.
+- **Why:** issue #36 (2026-12-14): shorter runs with no event, without making events something to farm
+  (`docs/MAINT88-20261214.md`).
+
 ### Maintenance task 87: the Superuser menu on every game page (this modified version)
 
 - **Old behavior:** the Superuser section of the navigation (Moderation, Staff home, New Day, each by the account's
