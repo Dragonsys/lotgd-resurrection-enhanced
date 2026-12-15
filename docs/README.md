@@ -237,6 +237,8 @@ Kept as written. Dates are when the work was done.
   (issue #29, 2026-12-15).
 - [MAINT95-20261215.md](MAINT95-20261215.md): maintenance task 95, one stop to get ready before the forest
   (issue #33, 2026-12-15).
+- [MAINT96-20261215.md](MAINT96-20261215.md): maintenance task 96, a player killed by another player stays dead
+  (issue #135, 2026-12-15).
 
 ### Kept from the original project
 

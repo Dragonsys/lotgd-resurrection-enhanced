@@ -11557,7 +11557,7 @@ function MODULE_run() {
                 f['pvp_reject'](data); data=f['pvp_form'](); code,body=f['request']('pvp.php?op=fight',data|{'gold':999999,'experience':999999,'winner':999}); self.assertEqual(200,code,body[:3000])
                 after=f['pvp_snapshot'](); self.assertEqual(hp-10,terminal()[0]['enemy']['creaturehealth']); self.assertEqual('battle-victory',terminal()[0]['hook'])
                 self.assertEqual(['1','500','1230','5100','9','', 'Degolburg'],[after[0][k] for k in ['alive','hitpoints','gold','experience','playerfights','badguy','location']])
-                self.assertEqual(['0','250','0','950',before[1]['pvpflag'],'Degolburg'],[after[1][k] for k in ['alive','hitpoints','gold','experience','pvpflag','location']])
+                self.assertEqual(['0','0','0','950',before[1]['pvpflag'],'Degolburg'],[after[1][k] for k in ['alive','hitpoints','gold','experience','pvpflag','location']])
                 self.assertEqual(str(f['target']),after[3][-1]['msgto']); self.assertEqual('0',after[3][-1]['msgfrom']); self.assertEqual(str(f['player']),after[3][-1]['originator']); self.assertIn(before[0]['name'],after[3][-1]['body'])
                 news=self.query('SELECT newstext,arguments,accountid FROM news ORDER BY newsid DESC LIMIT 1')[0]; self.assertEqual([before[0]['name'],before[1]['name']],f['decode'](news['arguments'])[:2]); self.assertEqual(str(f['player']),news['accountid'])
                 self.assertEqual(len(before[3])+1,len(after[3])); self.assertEqual(int(before[4][0]['n'])+1,int(after[4][0]['n'])); self.assertEqual(int(before[5][0]['n'])+2,int(after[5][0]['n']))
@@ -11735,9 +11735,60 @@ function MODULE_run() {
                     (record['kind'],record['seen'],record['place'],record['gold'],record['exp'],record['ended'],record['by']))
             finally: self.query('DELETE FROM module_userprefs WHERE userid=?',[target])
 
+    def test_pvp_victim_stays_dead_until_the_new_day_http(self):
+        # Maintenance task 96 (issue #135): the page rule "alive when hitpoints > 0" (common.php) brought a PvP victim killed
+        # with health left back to life on the first page after they signed in. Every other death leaves 0 hitpoints.
+        with self._pvp_fixture() as f:
+            player=f['player']; target=f['target']; password='Synthetic administrator password'
+            try:
+                f['pvp_prepare'](level=5,attack=0,defense=1000)
+                f['patch'](target,level=7,experience=1005,gold=100,hitpoints=250,lastnewday=self._current_game_day(),specialty='TS',
+                    bufflist='a:0:{}',companions='a:0:{}',turns=10,restorepage='',allowednavs='a:1:{s:11:"village.php";b:1;}'); f['enter']()
+                state=f['decode'](f['pvp_snapshot']()[0]['badguy']); state['enemies'][0]['creaturehealth']=10
+                proof=dict(name='Proof',schema='pvp',effectmsg='',effectnodmgmsg='',effectfailmsg='',rounds=3,allowinpvp=1,minioncount=1,minbadguydamage=10,maxbadguydamage=10)
+                f['patch'](player,badguy=f['encode'](state),bufflist=f['encode']({'proof':proof}))
+                code,body=f['request']('pvp.php?op=fight',f['pvp_form']()); self.assertEqual(200,code,body[:3000]); self.assertIn('You have slain',body)
+                def victim(): return {k:str(v) for k,v in self.query('SELECT alive,hitpoints,gold,experience FROM accounts WHERE acctid=?',[target])[0].items()}
+                dead={'alive':'0','hitpoints':'0','gold':'0','experience':'955'}
+                # The attack leaves the victim dead with no health, as the forest, the dragon and a lost attack do.
+                self.assertEqual(dead,victim())
+                # The victim signs in and loads pages: still dead, in the Shades, and told how it happened.
+                request=self._relogin_client()
+                def get(path):
+                    for _ in range(10):
+                        status,location,page=request(path)
+                        if status not in (301,302,303): break
+                        path=location
+                    self.assertEqual(200,status,path+' '+page[:1500])
+                    return path,page
+                request.login('BroaderPvpVictim',password); path,page=get('village.php')
+                self.assertEqual('shades.php',path.split('?')[0],page[:1500])
+                self.assertEqual(dead,victim())
+                title,facts=self._death_panel(page); self.assertEqual('Your last death',title)
+                self.assertEqual(['100','50'],[dict(facts)['Gold lost'],dict(facts)['Experience lost']])
+                for again in ['shades.php','village.php','graveyard.php']:
+                    path,page=get(again); self.assertEqual(dead,victim(),again)
+                # Dead stays dead until the new day, which brings the player back to life as for any other death.
+                self.query('UPDATE accounts SET lastnewday=? WHERE acctid=?',['2000-01-01',target])
+                path,page=get('village.php'); self.assertEqual('newday.php',path.split('?')[0],page[:1500]); self.assertIn('Begin New Day',page)
+                status,location,page=request('newday.php?continue=1',self._security_fields(page)|{'newday':'normal'})
+                self.assertIn(status,(200,303),page[:1500])
+                if status==303: path,page=get(location)
+                row=victim()
+                self.assertEqual('1',row['alive']); self.assertGreater(int(row['hitpoints']),0)
+                # The village then tells them once, by task 94's notice, how they were killed while away.
+                if self._death_panel(page) is None:
+                    # The new day's Continue leads to the page the player was on (the Shades); a living player is sent on to the village.
+                    link=[html.unescape(x) for x in re.findall(r'href=[\'"]((?:shades|village)\.php[^\'"#]*)',page)]; self.assertTrue(link,page[-3000:]); path,page=get(link[0])
+                    self.assertEqual('village.php',path.split('?')[0])
+                title,facts=self._death_panel(page); self.assertEqual('While you were away, you were killed',title,path)
+                self.assertEqual('100',dict(facts)['Gold lost'])
+            finally:
+                self.query('DELETE FROM module_userprefs WHERE userid=?',[target])
+
     def test_death_summary_is_told_once_to_a_player_killed_away_http(self):
-        # Maintenance task 94 (issue #29): a player killed while away is signed in to the village (the attack leaves their
-        # health) or to the Shades (dead), and told how once or every visit; the graveyard's favor meter stays.
+        # Maintenance task 94 (issue #29): a player killed while away is signed in to the village (alive again after the
+        # new day) or to the Shades (dead, as the attack leaves them), and told how once or every visit; the graveyard's favor meter stays.
         with self._yard_fixture('DeathAway') as f:
             player=f['player']
             def record(**changes):

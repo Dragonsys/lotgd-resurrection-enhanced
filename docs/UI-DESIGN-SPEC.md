@@ -612,8 +612,9 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   it: the label in `--muted` (11em), the value beside it, wrapping under it on a phone. The facts are Killed by (or
   Cause), Where, When, Gold lost, Gems lost (only if any), Experience lost, Buffs ended ("None" when none) and Buffs
   that last through the new day (only if any). The label carries every fact, so no color is needed. It shows on the
-  death page after the death text, once on the village page for a player killed while away, and in the Land of the
-  Shades (`rz-death`, `rz-death-title`, `rz-death-facts`, `rz-death-fact`).
+  death page after the death text, in the Land of the Shades while the player is dead (a player killed while away is
+  dead when they sign in) and once on the village page after the new day (`rz-death`, `rz-death-title`,
+  `rz-death-facts`, `rz-death-fact`).
 - **Catch-up links** (maintenance task 66, issue #30). While something is new, the village shows under the fights
   warning a framed list (`--border`, the control radius, the UI font, no bullets) with up to two lines: "You have N new
   messages." with "Read the oldest new one" (opens the mail popup), and "N new posts here." with "Jump to the oldest new
