@@ -221,6 +221,8 @@ Kept as written. Dates are when the work was done.
   (issue #94, 2026-12-14).
 - [MAINT87-20261214.md](MAINT87-20261214.md): maintenance task 87, the Superuser menu on every game page
   (issue #96, 2026-12-14).
+- [MAINT88-20261214.md](MAINT88-20261214.md): maintenance task 88, forest events with fewer long dry streaks
+  (issue #36, 2026-12-14).
 
 ### Kept from the original project
 

@@ -148,6 +148,9 @@ function resurrection_fresh_schema(): array {
     // records as applied. UpgradeTest holds the two to the same schema.
     $tables['accounts']['emailverified'] = ['name' => 'emailverified', 'type' => 'varchar(128)', 'default' => ''];
     foreach (resurrection_account_mail_schema() as $table => $descriptor) { $tables[$table] = $descriptor; }
+    // The forest event streak (Maintenance task 88, issue #36; lib/forest_event_streak.php): each account's searches since
+    // its last forest event, the same column upgrades/0015-forest-event-streak.php adds, which a fresh install records as applied.
+    $tables['accounts']['forestdry'] = ['name' => 'forestdry', 'type' => 'int unsigned', 'default' => '0'];
     // The mail limit (Maintenance task 4, J3; lib/abuse_limits.php) counts one sender's recent mail by this index, the
     // same one upgrades/0005-abuse-limits.php adds, which a fresh install records as applied.
     $tables['mail']['key-originator'] = ['name' => 'originator', 'type' => 'key', 'columns' => 'originator,sent'];
