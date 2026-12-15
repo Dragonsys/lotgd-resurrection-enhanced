@@ -419,7 +419,8 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
      character's name (Cinzel 700, `--size-panel-name` 20px, `--text`, its color codes kept) and the subtitle
      "Level 7 Elf · Mystical Powers": level, race, then " · " and the specialty's name from the `specialtynames` hook
      when the player has one (`--muted`, `--size-panel-sub` 14px). A race not chosen yet (`''`, `0` or `RACE_UNKNOWN`)
-     reads "Not chosen yet", with the unknown portrait.
+     reads "Not chosen yet", with the unknown portrait. A female character's portrait is her own (maintenance task
+     92, issue #106; "Art", Race portrait, below): the same image slot, size and alt text.
   2. **Bars**, below. Under the experience bar, while the player is alive, below level 15 and at the next level's
      requirement, one line (the `levelready` part, `rz-levelready`: `--text`, `--size-small`, bold): "You are ready to
      challenge your master at the Warrior Training.", the place a link to `train.php` where the page already offers
@@ -1082,7 +1083,8 @@ says how many wait (above, "Staff screens").
   The character panel's 18 (`assets/icons/`, Phase 5 task 13) are drawn at 16px beside their labels; the list and
   where each is used are under Character panel, Icons.
 - **Every image slot has a fallback**: a page with no scene of its own shows the fallback scene, a race with no
-  portrait of its own the unknown portrait, a foe with no portrait of its own its type's fallback or the unknown one, a
+  portrait of its own the unknown portrait, a female character with no female portrait her race's, a foe with no
+  portrait of its own its type's fallback or the unknown one, a
   missing icon nothing (the text label stays). A lookup never gives a
   broken URL: a missing file means no image.
 - The scenes, portraits and icons are Phoenix 2:33 LLC's original SVG art, in `assets/` under CC
@@ -1125,6 +1127,15 @@ says how many wait (above, "Staff screens").
   beside the controls, `--portrait-width-phone` (44px) wide, the image only; since task 8 the signed-in phone header
   shows it through its own `phoneportrait` part, the same size, and the header's slot stays hidden on a phone. `width` and `height` attributes: the file's 200x240. Signed out: none. The portrait is
   the player's race lowercased (`human`, `elf`, `dwarf`, `troll`); any other race, or none, gets `unknown`.
+  Since maintenance task 92 (issue #106) a female character (the account's `sex` is 1) has her race's female portrait,
+  `assets/custom/portraits/race/<race>-female.webp` (`human-female`, `elf-female`, `dwarf-female`, `troll-female`),
+  and while she is dead the female shade, `shade-female.webp`, whatever her race. A male character, a race with no
+  female file (a module's race, one not chosen yet) and a female character whose file is missing keep the race's
+  portrait, so a lookup still never gives a broken URL. The page header, the character panel and the phone header
+  choose it the same way, from the account's current `sex` and `alive`, so it changes when either does. A player-
+  against-player victim's card follows the victim's `sex` the same way (a foe is alive, so never the shade). The
+  female files are 1146x1372 with a transparent edge like the race portraits, and have no SVG: the SVG fallback stays
+  the race's.
 - **Alt text** comes from the same data: a scene's is the place's name (the village's and the inn's names from their
   settings, the other places' names translated, and for the fallback the page's own title; a module's hook may give its
   own), a portrait's the race as the character panel
@@ -1136,6 +1147,11 @@ says how many wait (above, "Staff screens").
   so a master's card portrait is square; the race portraits are 1146x1372, the creature fallbacks 1199x1312, the seeded
   creatures and the Green Dragon 600x657 (batch 3, maintenance task 51), the scenes 1200x400, shown whole or trimmed to the banner as the SVGs). It is a raster image, not held to the SVG rules above: listed with its
   SHA-256 in `assets/custom/SHA256SUMS`, at most 400 KB. `tests/tooling/test_custom_art.py` checks them.
+- **Custom art URLs** (maintenance task 92, issue #106): a custom file's `src` carries `?v=` and the first 12 hex
+  characters of the SHA-256 of the file's bytes (`AssetUrl::versioned()`, read once per request), so a file replaced
+  under the same name (the male elf's portrait was) is fetched again by a browser or CDN that kept the old one, and an
+  unchanged file keeps its URL and its cached copy. The `width` and `height` come from the file, not from the URL. The
+  SVGs keep plain URLs. `tests/unit/ArtTest.php` checks both.
 
 ### Foe portraits (Phase 5 task 14)
 
@@ -1147,7 +1163,7 @@ battle screen's foe cards show them ("Fighter cards" above). `Art::foe()` picks 
 
 | Fight | Portrait | File |
 |---|---|---|
-| `pvp` | the victim's race portrait, by the victim's race (task 5's lookup: human, elf, dwarf, troll, else unknown) | `portraits/race/<race>.svg` |
+| `pvp` | the victim's race portrait, by the victim's race (task 5's lookup: human, elf, dwarf, troll, else unknown); a female victim's is her race's female one (task 92) | `portraits/race/<race>.svg`, `custom/portraits/race/<race>-female.webp` |
 | `dragon` | the Green Dragon's | `portraits/creature/green-dragon.svg` |
 | `train` | the master's, by its `creatureid` (the masters table's id, the masterid: 1 to 14 seeded) | `portraits/master/<masterid>.svg` |
 | any other (`forest`, `graveyard`, a module's) | the creature's, by its `creatureid` (288 seeded, 1 to 320 with gaps) | `portraits/creature/<creatureid>.svg` |
