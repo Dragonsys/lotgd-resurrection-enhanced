@@ -124,6 +124,84 @@ function resurrection_change_password(int $id, #[\SensitiveParameter] string $cu
     }
 }
 
+/**
+ * The success path of a sign-in, for an account resurrection_sign_in_check() returned: login.php runs it after the
+ * password and the sign-in limits, and create.php (maintenance task 89, issue #105) after it has made an account and
+ * the same check has passed. It refuses a banned name, address or player ID (checkban() ends the request), reads the
+ * account's stored state (a refusal answers 409 and ends the request), begins the login (a new auth version, which
+ * revokes every earlier session), gives the session a new ID and CSRF token and no earlier action token, loads the
+ * account into the session, and runs the check-login and player-login hooks. It returns once the player is signed
+ * in; the caller redirects.
+ * @param array<string, mixed> $account the row sign_in_check returned
+ */
+function resurrection_sign_in_establish(array $account): void {
+    global $session, $baseaccount;
+    require_once __DIR__ . '/../src/Security/ScalarState.php';
+    require_once __DIR__ . '/../src/Security/NavigationState.php';
+    require_once __DIR__ . '/../src/Security/PreferenceState.php';
+    require_once __DIR__ . '/../src/Game/BuffState.php';
+    require_once __DIR__ . '/../src/Game/DragonPointState.php';
+    require_once __DIR__ . '/checkban.php';
+    checkban($account['login']);
+    checkban();
+    // Read the stored preference and navigation state before the login is recorded.
+    try { $prefs = \Resurrection\Security\PreferenceState::read($account['prefs']); }
+    catch (DomainException $error) { http_response_code(409); exit('Invalid stored preference state. You were not logged in.'); }
+    try {
+        $allowednavs = \Resurrection\Security\NavigationState::read($account['allowednavs']);
+        \Resurrection\Security\NavigationState::restorePage($account['restorepage']);
+    } catch (DomainException $error) { http_response_code(409); exit('Invalid stored navigation state. You were not logged in.'); }
+    try { $bufflist = \Resurrection\Game\BuffState::read($account['bufflist'], $account); }
+    catch (DomainException $error) { http_response_code(409); exit('Invalid stored buff state. You were not logged in.'); }
+    try { $dragonpoints = \Resurrection\Game\DragonPointState::history($account['dragonpoints']); }
+    catch (DomainException $error) { http_response_code(409); exit('Invalid stored Dragon Point state. You were not logged in.'); }
+    $version = resurrection_begin_login((int)$account['acctid'], $account['password']);
+    resurrection_rotate_session();
+    // A new sign-in holds no earlier action token. The kept page's actions are issued afresh once, on its first
+    // replay (badnav.php; Phase 6 task 9).
+    unset($_SESSION['actions']);
+    $_SESSION['kept_page_reissue'] = true;
+    $_SESSION['auth_version'] = $version;
+    unset($account['password']);
+    $session['user'] = $account;
+    $baseaccount = $account;
+    $session['user']['prefs'] = $prefs;
+    $session['user']['dragonpoints'] = $dragonpoints;
+    $session['bufflist'] = $bufflist;
+    $session['allowednavs'] = $allowednavs;
+    modulehook('check-login');
+    $session['loggedin'] = true;
+    $session['user']['loggedin'] = true;
+    $session['lasthit'] = time();
+    $session['sentnotice'] = 0;
+    $_SESSION['auth_privileges'] = (int)$account['superuser'];
+    invalidatedatacache('charlisthomepage');
+    invalidatedatacache('list.php-warsonline');
+    modulehook('player-login');
+}
+
+/**
+ * Signs a player in straight after create.php made their account (maintenance task 89, issue #105), through the
+ * sign-in's own steps and in its order: the sign-in limits (over one, no password is checked, the attempt is logged as
+ * login.php logs it, and the player signs in by hand later), resurrection_sign_in_check() (the password, a locked
+ * account, a sign-up that still has to confirm its address) and resurrection_sign_in_establish(). Not for a
+ * sign-up that must confirm its address: create.php does not call it then.
+ * @return int|null null when the player is signed in (the caller redirects); the whole minutes until the sign-in limit
+ *                  lets the address sign in; 0 when the check did not accept the account
+ */
+function resurrection_sign_in_new_account(string $login, #[\SensitiveParameter] string $password): ?int {
+    require_once __DIR__ . '/signin_throttle.php';
+    $wait = resurrection_signin_throttled($login);
+    if ($wait !== null) {
+        resurrection_signin_record(RESURRECTION_SIGNIN_THROTTLED, $login);
+        return $wait;
+    }
+    $account = resurrection_sign_in_check($login, $password)['account'];
+    if (!$account) { return 0; }
+    resurrection_sign_in_establish($account);
+    return null;
+}
+
 /** Atomically establish a new login generation and revoke earlier sessions. */
 function resurrection_begin_login(int $id, #[\SensitiveParameter] string $verifiedHash): int {
     $db = $GLOBALS['dbinfo']['connection'];

@@ -269,17 +269,19 @@ class AccountVerificationHttpTests(unittest.TestCase):
         self.setting('requireemail', '0')
         self.setting('requirevalidemail', '0')
         for login, extra in [('VerifyNoEmail', {}), ('VerifyStaleEmail', {'email': 'stale@example.org'})]:
+            # A sign-up signs the new account in (maintenance task 89, issue #105): each is its own visit.
+            visitor = Client(self.port)
             _, _, form = visitor.request('create.php')
             status, headers, body = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), 'name': login,
                                                                              'pass1': PASSWORD, 'pass2': PASSWORD, 'sex': '0', **extra})
-            self.assertPage(status, headers, body)
-            self.assertIn('Your account was created.', said(body))
+            self.assertEqual((303, 'village.php'), (status, headers.get('Location')), text(body)[:500])
             row = self.query('SELECT acctid, emailaddress FROM accounts WHERE login=?', [login])
             self.assertEqual(1, len(row), login)
             self.made.append(int(row[0]['acctid']))
             self.assertEqual('', row[0]['emailaddress'], login)
         # Asked for: a sign-up with no address is refused, and says so.
         self.setting('requireemail', '1')
+        visitor = Client(self.port)
         _, _, form = visitor.request('create.php')
         status, headers, body = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), 'name': 'VerifyAsked',
                                                                          'pass1': PASSWORD, 'pass2': PASSWORD, 'email': '', 'sex': '0'})
@@ -318,10 +320,13 @@ class AccountVerificationHttpTests(unittest.TestCase):
                 self.assertNotIn('Check the name, email, and matching passwords', said(body))
                 self.assertIn('<a href="create.php">Back to the sign-up form</a>', body)
                 self.assertEqual([], self.query("SELECT acctid FROM accounts WHERE login='VerifyReason'"))
-        # The form as filled in is made.
+        # No refusal signed anyone in (maintenance task 89, issue #105): the visit still gets the sign-in form.
+        _, _, home = visitor.request('home.php')
+        self.assertIn("action='login.php'", home)
+        # The form as filled in is made, and signs the new account in.
         _, _, form = visitor.request('create.php')
         status, headers, body = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), **good})
-        self.assertPage(status, headers, body)
+        self.assertEqual((303, 'village.php'), (status, headers.get('Location')), text(body)[:500])
         self.made.append(int(self.query("SELECT acctid FROM accounts WHERE login='VerifyReason'")[0]['acctid']))
 
     def test_signup_verification_and_resend(self):
@@ -436,9 +441,9 @@ class AccountVerificationHttpTests(unittest.TestCase):
         visitor = Client(self.port)
         made = []
         for n in range(1, 6):
-            status, headers, body = signup(visitor, f'VerifyLimit{n}')
-            self.assertPage(status, headers, body)
-            self.assertIn('Your account was created.', said(body))
+            # Each sign-up signs its new account in (maintenance task 89, issue #105), so each is its own visit.
+            status, headers, body = signup(Client(self.port), f'VerifyLimit{n}')
+            self.assertEqual((303, 'village.php'), (status, headers.get('Location')), text(body)[:500])
             made.append(int(self.query('SELECT acctid FROM accounts WHERE login=?', [f'VerifyLimit{n}'])[0]['acctid']))
         self.assertEqual([('counted', '127.0.0.1', acctid) for acctid in made], logged())
         refused('VerifyLimit6')
@@ -450,11 +455,101 @@ class AccountVerificationHttpTests(unittest.TestCase):
         refused('VerifyLimit7')
         # The limit is the bounded Game Settings value: at 6 one more is made.
         self.setting('signup_hourly', '6')
-        status, headers, body = signup(visitor, 'VerifyLimit7')
-        self.assertPage(status, headers, body)
-        self.assertIn('Your account was created.', said(body))
+        status, headers, body = signup(Client(self.port), 'VerifyLimit7')
+        self.assertEqual((303, 'village.php'), (status, headers.get('Location')), text(body)[:500])
         self.assertEqual('counted', logged()[-1][0])
         self.assertEqual('', self.error_log.read_text(errors='replace').strip())
+
+    # Maintenance task 89 (issue #105): a sign-up signs the new player in ------------------------------------------------
+
+    def session_id(self, client):
+        return next((cookie.value for cookie in client.jar if cookie.name == 'PHPSESSID'), None)
+
+    def sign_up(self, visitor, login, **extra):
+        """The sign-up form, pressed with its own token: (status, headers, body, the POSTed fields)."""
+        _, _, form = visitor.request('create.php')
+        fields = {'csrf_token': CSRF.search(form).group(1), 'name': login, 'pass1': PASSWORD, 'pass2': PASSWORD, 'email': '', 'sex': '0', **extra}
+        return (*visitor.request('create.php?op=create', fields), fields)
+
+    def test_a_signup_signs_the_new_player_in_by_the_sign_in_path(self):
+        def files():
+            return {path.name[5:] for path in self.sessions.iterdir() if path.name.startswith('sess_')}
+        visitor = Client(self.port)
+        self.assertIsNone(self.session_id(visitor))
+        earlier = files()
+        status, headers, body, fields = self.sign_up(visitor, 'VerifySignedIn')
+        self.assertEqual((303, 'village.php'), (status, headers.get('Location')), text(body)[:500])
+        row = self.query("SELECT acctid,loggedin,authversion,laston FROM accounts WHERE login='VerifySignedIn'")[0]
+        acctid = int(row['acctid'])
+        self.made.append(acctid)
+        # The sign-in's own marks: logged in, a new auth version (which revokes every earlier session), a session of its own.
+        self.assertEqual(('1', 1), (str(row['loggedin']), int(row['authversion'])))
+        session = self.session_id(visitor)
+        self.assertIsNotNone(session)
+        self.assertEqual(earlier | {session}, files())
+        # The first game page: the village (or the new day a new player starts with), no sign-in form, no error.
+        status, headers, page = visitor.request('village.php')
+        while status in (301, 302, 303):
+            status, headers, page = visitor.request(headers['Location'])
+        self.assertEqual(200, status, text(page)[:800])
+        self.assertNotRegex(page, ERROR)
+        self.assertNotIn("action='login.php'", page)
+        self.assertIn('Farmboy VerifySignedIn', text(page))
+        # A replayed sign-up signs no one in: from the same visit the signed-in player is sent back (forced navigation) or the form token is refused (403); from
+        # a visit that still holds the cookies the form was shown with, the name is taken (400). Nothing changes.
+        before = self.query('SELECT loggedin,authversion FROM accounts WHERE acctid=?', [acctid])
+        status, headers, _ = visitor.request('create.php?op=create', fields)
+        self.assertIn(status, (302, 403))
+        self.assertNotEqual('village.php', headers.get('Location'))
+        replay = Client(self.port)
+        _, _, form = replay.request('create.php')
+        status, headers, body = replay.request('create.php?op=create', {**fields, 'csrf_token': CSRF.search(form).group(1)})
+        self.assertEqual(400, status)
+        self.assertIn('Someone already has that character name.', said(body))
+        self.assertNotIn('Location', headers)
+        self.assertIsNone(self.session_id(replay))
+        self.assertEqual(before, self.query('SELECT loggedin,authversion FROM accounts WHERE acctid=?', [acctid]))
+        # A signed-in player cannot sign up another account at all: forced navigation sends the visit back.
+        status, headers, _ = visitor.request('create.php')
+        self.assertEqual((302, 'badnav.php'), (status, re.sub(r'\?c=[0-9a-z-]+$', '', headers.get('Location', ''))))
+        self.assertEqual(session, self.session_id(visitor))
+
+    def test_a_signup_that_must_confirm_its_address_is_not_signed_in(self):
+        self.setting('requirevalidemail', '1')
+        visitor = Client(self.port)
+        status, headers, body, _ = self.sign_up(visitor, 'VerifyConfirmFirst', email='verifyconfirmfirst@example.org')
+        self.assertPage(status, headers, body)
+        self.assertIn('Check your inbox for a link to confirm your address.', said(body))
+        row = self.query("SELECT acctid,loggedin,authversion,emailvalidation FROM accounts WHERE login='VerifyConfirmFirst'")[0]
+        self.made.append(int(row['acctid']))
+        self.assertEqual(('0', 0, 'rz-pending'), (str(row['loggedin']), int(row['authversion']), row['emailvalidation']))
+        self.assertIsNone(self.session_id(visitor))
+        status, _, page = visitor.request('village.php')
+        self.assertIn(status, (302, 303))
+        _, _, home = visitor.request('home.php')
+        self.assertIn("action='login.php'", home)
+        self.wait_for_mail(1)
+
+    def test_a_signup_over_the_sign_in_limit_is_made_but_not_signed_in(self):
+        first = int(self.query('SELECT COALESCE(MAX(eventid),0) AS n FROM faillog')[0]['n'])
+        try:
+            # The address has failed as often as signin_fail_address (20 by default) lets it in 15 minutes.
+            for _ in range(20):
+                self.query("INSERT INTO faillog (date,post,ip,acctid,id) VALUES (NOW(),'invalid_credentials','127.0.0.1',0,?)", ['0' * 32])
+            visitor = Client(self.port)
+            status, headers, body, _ = self.sign_up(visitor, 'VerifyThrottled')
+            self.assertPage(status, headers, body)
+            self.assertRegex(said(body), r'Your account was created\. Return to the login page to sign in\. You were not signed in\. '
+                                         r'Too many attempts\. Try again in 1[45] minutes\.')
+            row = self.query("SELECT acctid,loggedin,authversion FROM accounts WHERE login='VerifyThrottled'")[0]
+            self.made.append(int(row['acctid']))
+            self.assertEqual(('0', 0), (str(row['loggedin']), int(row['authversion'])))
+            self.assertIsNone(self.session_id(visitor))
+            # The refused sign-in is logged as login.php logs one, with the same word and no account.
+            self.assertEqual(['signin_throttled'], [r['post'] for r in self.query(
+                "SELECT post FROM faillog WHERE eventid>? AND post='signin_throttled'", [first])])
+        finally:
+            self.query('DELETE FROM faillog WHERE eventid>?', [first])
 
     def test_account_mail_off_leaves_today_behavior(self):
         # requirevalidemail stored as 1 reads as off while account mail is off: sign-up makes an ordinary account.
@@ -466,8 +561,8 @@ class AccountVerificationHttpTests(unittest.TestCase):
         self.assertNotIn('name="email"', form)
         status, headers, body = visitor.request('create.php?op=create', {'csrf_token': CSRF.search(form).group(1), 'name': 'VerifyOffSignup', 'pass1': PASSWORD,
                                                                         'pass2': PASSWORD, 'email': '', 'sex': '0'})
-        self.assertPage(status, headers, body)
-        self.assertIn('Your account was created.', said(body))
+        # The sign-up signs the new account in (maintenance task 89, issue #105).
+        self.assertEqual((303, 'village.php'), (status, headers.get('Location')), text(body)[:500])
         acctid = int(self.query("SELECT acctid FROM accounts WHERE login='VerifyOffSignup'")[0]['acctid'])
         self.made.append(acctid)
         self.assertEqual(('', '', ''), self.address(acctid))

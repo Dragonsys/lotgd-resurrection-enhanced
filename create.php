@@ -90,6 +90,8 @@ try {
             // The name was free above; a sign-up for the same name at the same moment is the one way the insert fails here.
             try { $id = resurrection_create_account($name, $password, $email, $sex, $verify); }
             catch (RuntimeException $error) { throw new ResurrectionSignupRefused('Someone already has that character name. Choose another.'); }
+            // Held for the sign-in below without leaving the password in a variable the modules' hooks can read.
+            $signin = static fn(): ?int => resurrection_sign_in_new_account($name, $password);
             unset($password, $_POST['pass1'], $_POST['pass2']);
             $args['acctid'] = $id;
             modulehook('process-create', $args);
@@ -97,13 +99,28 @@ try {
             invalidatedatacache('newest');
             resurrection_account_mail_log('signup', 'counted', $id);
             if ($verify) {
+                $signin = null;
                 $days = (int)getsetting('expiretrashacct', 1);
                 rawoutput('<section class="rz-account" aria-labelledby="rz-create-title"><h2 id="rz-create-title">Check your inbox</h2>');
                 rawoutput('<p>Check your inbox for a link to confirm your address. You can sign in once it is confirmed.'
                     . ($days > 0 ? ' Unconfirmed accounts are removed after ' . $days . ($days === 1 ? ' day.' : ' days.') : '') . ' Check your spam folder too.</p></section>');
                 resurrection_account_send_then(static function () use ($id): void { resurrection_account_verify_send($id); }, 0.0);
             } else {
+                // Maintenance task 89 (issue #105): the new player is signed in at once, by login.php's own path
+                // (resurrection_sign_in_new_account()), and lands where a sign-in does. Over a sign-in limit the account
+                // stands and the player signs in by hand. (A signed-in player never reaches this page: forced navigation
+                // sends them back, so no one is switched to another account.)
+                $held = $signin();
+                $signin = null;
+                if ($held === null) {
+                    header('Location: village.php', true, 303);
+                    exit();
+                }
                 output('Your account was created. Return to the login page to sign in.');
+                if ($held > 0) {
+                    output_notl(' ');
+                    output_notl('%s', 'You were not signed in. ' . resurrection_signin_throttle_message($held));
+                }
             }
         } else {
             rawoutput('<form action="create.php?op=create" method="POST">' . resurrection_csrf_field('sign-up'));

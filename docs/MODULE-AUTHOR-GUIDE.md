@@ -86,6 +86,12 @@ answer them only while the Cities module is active, as they answer `validlocatio
 villages places; a module that adds a place should do the same. A mount or companion stored with a place no hook gives
 shows in the editors as available nowhere, with the place named, and a save keeps it until staff choose another.
 
+- **A sign-up signs the player in.** Since maintenance task 89 a sign-up that need not confirm its address
+  (`requirevalidemail` off) signs the new player in by the code `login.php` runs, so the hooks `check-login` and
+  `player-login` also fire in the request that makes the account (`create.php`), after the hook `process-create`, and
+  the request then redirects to `village.php`. A sign-up that must confirm its address does not sign in: neither
+  hook fires for it until the player signs in.
+
 ### What a module no longer gets
 
 - **No install or upgrade on load.** 1.1.2's `injectmodule()` reinstalled a module whenever its file's date changed.
