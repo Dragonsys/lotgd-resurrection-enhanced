@@ -185,6 +185,9 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 		"emailonmail"=>"Send email when you get new Ye Olde Mail?,bool",
 		"systemmail"=>"Send email for system generated messages?,bool",
 		"dirtyemail"=>"Allow profanity in received Ye Olde Poste messages?,bool",
+		"fightstophealth"=>"Stop automatic fighting when my health falls below"
+			."<span class='rz-form-help'>".str_replace(',', '&#44;', htmlspecialchars(translate_inline('A fight of 5 rounds, 10 rounds or until the end stops after the round that leaves your health under this share of your hit points, and waits for you to fight on or run. One round at a time is never stopped. Off by default.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))."</span>"
+			.",enum,0,Off,10,10 percent,20,20 percent,25,25 percent,30,30 percent,40,40 percent,50,50 percent,60,60 percent,70,70 percent,80,80 percent,90,90 percent",
 		"timestamp"=>"Show timestamps in commentary?,enum,0,None,1,Real Time [12/25 1:27pm],2,Relative Time (1h35m)",
 		"timeformat"=>array("Timestamp format (currently displaying time as %s whereas default format is \"[m/d h:ia]\"),string,20",
 			date($session['user']['prefs']['timeformat'],

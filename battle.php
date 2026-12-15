@@ -445,6 +445,16 @@ if ($op != "newtarget") {
 		}
 		if ($count != -1) $count--;
 		if ($needtostopfighting) $count = 0;
+		// The player's health floor (maintenance task 90, issue #32): checked here, after every round of an automatic
+		// fight on the server, so a fight that would go on (rounds left, or until the end) stops with the player alive and
+		// the choice theirs. A single round has no round left, so it is never stopped, and a round that ended the fight
+		// (victory, defeat, the player at 0) leaves it ended. Only a living player: the dead fight on soul points.
+		$stoppercent = resurrection_fight_stop_percent($session['user']['prefs'] ?? null);
+		if (($count > 0 || $count == -1) && !$victory && !$defeat && $session['user']['alive'] &&
+				resurrection_fight_below_floor((int)$session['user']['hitpoints'], (int)$session['user']['maxhitpoints'], $stoppercent)) {
+			$count = 0;
+			output("`n`b`^You stop fighting: your health fell below %s percent of your hit points, the limit you set in your preferences. Fight on or run?`0`b`n", $stoppercent);
+		}
 		if ($enemiesflown) {
 			foreach ($newenemies as $index => $badguy) {
 				if (isset($badguy['fleesifalone']) && $badguy['fleesifalone'] == true) {
