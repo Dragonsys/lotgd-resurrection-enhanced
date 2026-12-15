@@ -198,6 +198,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   left) in rows under the buff list (2026-12-14, `docs/MAINT91-20261214.md`, issue #28).
 - [x] Maintenance task 92: a female portrait for each race and a female shade, shown by the account's sex and life,
   with the race's portrait as the fallback (2026-12-14, `docs/MAINT92-20261214.md`, issue #106).
+- [x] Maintenance task 93: the battle log folds runs of three or more ordinary rounds (plain hits, misses, ripostes)
+  into one summary line the player can open, with a preference to turn it off (2026-12-15,
+  `docs/MAINT93-20261215.md`, issue #34).
 
 ## Next
 

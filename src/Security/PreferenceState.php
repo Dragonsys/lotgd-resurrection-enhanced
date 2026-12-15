@@ -14,7 +14,7 @@ final class PreferenceState
     public const STORED_LENGTH = 65535;
 
     /** Yes/no fields: showform's bool select posts "0" or "1"; holiday_texts.php stores the int 0. */
-    private const FLAGS = ['tabconfig', 'emailonmail', 'systemmail', 'dirtyemail', 'ihavenocheer', 'nojump'];
+    private const FLAGS = ['tabconfig', 'emailonmail', 'systemmail', 'dirtyemail', 'ihavenocheer', 'nojump', 'fightsummary'];
 
     /**
      * The stored `prefs` column. Empty (or NULL) is an account that never saved preferences, as 1.1.2 created it.

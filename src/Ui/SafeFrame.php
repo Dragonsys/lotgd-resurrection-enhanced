@@ -164,6 +164,7 @@ final class SafeFrame
 <!--!battleintro--><div class="rz-battle-intro">{lines}</div>
 <!--!battlerounds--><ol class="rz-battle-rounds">{rounds}</ol>
 <!--!battleround--><li class="rz-battle-round">{lines}</li>
+<!--!battlerun--><li class="rz-battle-run"><details class="rz-battle-fold"><summary class="rz-battle-runsummary"><span class="rz-battle-runtext">{summary}</span> <span class="rz-battle-runhint">{hint}</span></summary><ol class="rz-battle-rounds rz-battle-foldrounds">{rounds}</ol></details></li>
 <!--!battleline--><div class="rz-battle-line">{text}</div>
 <!--!battleresult--><section class="rz-battle-result rz-battle-result-{kind}" aria-label="{title}"><h3 class="rz-battle-resulthead">{title}</h3>{lines}</section>
 <!--!battleafter--><div class="rz-battle-after">{lines}</div>

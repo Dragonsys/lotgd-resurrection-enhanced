@@ -231,6 +231,8 @@ Kept as written. Dates are when the work was done.
   add up to (issue #28, 2026-12-14).
 - [MAINT92-20261214.md](MAINT92-20261214.md): maintenance task 92, female hero portraits for each race
   (issue #106, 2026-12-14).
+- [MAINT93-20261215.md](MAINT93-20261215.md): maintenance task 93, the battle log folds runs of ordinary rounds
+  (issue #34, 2026-12-15).
 
 ### Kept from the original project
 

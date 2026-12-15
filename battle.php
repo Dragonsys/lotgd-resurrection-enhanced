@@ -553,11 +553,17 @@ function battle_player_attacks() {
 		$creaturedmg = report_power_move($atk, $creaturedmg);
 	}
 	if ($creaturedmg==0){
+		// The ordinary lines (plain hits, misses and ripostes) are recorded for the battle log's summary of a run of rounds
+		// (issue #34, lib/battle_view.php); a power move, a buff or any other line is not.
+		$mark = resurrection_battle_mark();
 		output("`4You try to hit `^%s`4 but `\$MISS!`n",$badguy['creaturename']);
+		resurrection_battle_trace('miss', 0, $mark);
 		process_dmgshield($buffset['dmgshield'], 0);
 		process_lifetaps($buffset['lifetap'], 0);
 	}else if ($creaturedmg<0){
+		$mark = resurrection_battle_mark();
 		output("`4You try to hit `^%s`4 but are `\$RIPOSTED `4for `\$%s`4 points of damage!`n",$badguy['creaturename'],(0-$creaturedmg));
+		resurrection_battle_trace('taken', (int)(0-$creaturedmg), $mark, $session['user']['hitpoints'] + $creaturedmg <= 0);
 		$badguy['diddamage']=1;
 		$session['user']['hitpoints']+=$creaturedmg;
 		if ($session['user']['hitpoints'] <= 0) {
@@ -569,7 +575,9 @@ function battle_player_attacks() {
 		process_dmgshield($buffset['dmgshield'],-$creaturedmg);
 		process_lifetaps($buffset['lifetap'],$creaturedmg);
 	}else{
+		$mark = resurrection_battle_mark();
 		output("`4You hit `^%s`4 for `^%s`4 points of damage!`n",$badguy['creaturename'],$creaturedmg);
+		resurrection_battle_trace('dealt', (int)$creaturedmg, $mark, $badguy['creaturehealth'] - $creaturedmg <= 0);
 		$badguy['creaturehealth']-=$creaturedmg;
 		process_dmgshield($buffset['dmgshield'],-$creaturedmg);
 		process_lifetaps($buffset['lifetap'],$creaturedmg);
@@ -627,16 +635,22 @@ function battle_badguy_attacks() {
 		$companions = $newcompanions;
 		if ($defended == false) {
 			if ($selfdmg==0){
+				$mark = resurrection_battle_mark();
 				output("`^%s`4 tries to hit you but `^MISSES!`n",$badguy['creaturename']);
+				resurrection_battle_trace('foemiss', 0, $mark);
 				process_dmgshield($buffset['dmgshield'], 0);
 				process_lifetaps($buffset['lifetap'], 0);
 			}else if ($selfdmg<0){
+				$mark = resurrection_battle_mark();
 				output("`^%s`4 tries to hit you but you `^RIPOSTE`4 for `^%s`4 points of damage!`n",$badguy['creaturename'],(0-$selfdmg));
+				resurrection_battle_trace('dealt', (int)(0-$selfdmg), $mark, $badguy['creaturehealth'] + $selfdmg <= 0);
 				$badguy['creaturehealth']+=$selfdmg;
 				process_lifetaps($buffset['lifetap'], -$selfdmg);
 				process_dmgshield($buffset['dmgshield'], $selfdmg);
 			}else{
+				$mark = resurrection_battle_mark();
 				output("`^%s`4 hits you for `\$%s`4 points of damage!`n",$badguy['creaturename'],$selfdmg);
+				resurrection_battle_trace('taken', (int)$selfdmg, $mark, $session['user']['hitpoints'] - $selfdmg <= 0);
 				$session['user']['hitpoints']-=$selfdmg;
 				if ($session['user']['hitpoints'] <= 0) {
 					$badguy['killedplayer'] = true;
