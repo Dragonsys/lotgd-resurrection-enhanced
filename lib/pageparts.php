@@ -735,6 +735,10 @@ function charstats(){
 		}
 		if ($buffcount==0){
 			$buffs.=appoencode(translate_inline("`^None`0"),true);
+		}else{
+			// Close the last buff's color: appoencode() keeps it open until the next code, and the rows under the list
+			// (issue #28) would stand inside it.
+			$buffs.=appoencode("`0",true);
 		}
 
 		$atk = round($atk, 2);
@@ -1224,6 +1228,155 @@ function resurrection_charpanel_changed($standard, $section, $label){
 }
 
 /**
+ * What the active buffs add up to (issue #28, maintenance task 91): one entry for each effect the player's buffs have
+ * together, from the same list and by the same rules combat uses (lib/battle-buffs.php activate_buffs() multiplies the
+ * modifiers, adds the life taps, damage shields and regeneration; charstats() already multiplies attack and defense
+ * the same way for the Attack and Defense rows). A suspended buff counts for nothing, as in a fight and in charstats().
+ * A field that is not a number (an expression a buff has not had worked out) is left out, and so is a buff that does
+ * nothing by itself (a modifier of exactly 1, a regeneration of 0).
+ *
+ * Totalled: atkmod, defmod, dmgmod, badguyatkmod, badguydefmod, badguydmgmod (each the product of the buffs'
+ * modifiers), lifetap and damageshield (the sums), regen (the sum of the whole numbers, as combat takes them),
+ * minioncount with the damage a minion does to the enemy (the sum, as a range for each round), and invulnerable.
+ * Not totalled, and why: tempstat-attack, tempstat-defense and tempstat-maxhitpoints (already in the stat itself, with
+ * its own note beside the number); compatkmod, compdefmod and the aura (a companion's share; combat ignores
+ * compatkmod/compdefmod); minions that hurt the player or whose damage is below 0 (not a bonus, and the damage is
+ * not what the buff says); the must-hit flags, the allow-in flags, expireafterfight and survivenewday (rules, not
+ * amounts).
+ *
+ * Each entry: 'key' (the field's name, or "minioncount" or "invulnerable"), 'value' (a float for a modifier, life tap
+ * or damage shield, an int for regeneration, array(count, low, high) for minions, true for invulnerable), 'buffs'
+ * (how many buffs contribute) and 'rounds' (the fewest rounds left among them that run out, or null when none does).
+ *
+ * @param array<string, array<string, mixed>> $bufflist the player's buffs, as the session holds them
+ * @return list<array{key: string, value: mixed, buffs: int, rounds: int|null}>
+ */
+function resurrection_buff_totals($bufflist){
+	$product = array('atkmod'=>1.0, 'defmod'=>1.0, 'dmgmod'=>1.0, 'badguyatkmod'=>1.0, 'badguydefmod'=>1.0, 'badguydmgmod'=>1.0);
+	$sum = array('lifetap'=>0.0, 'damageshield'=>0.0);
+	$regen = 0;
+	$minions = array(0, 0, 0);
+	$invulnerable = false;
+	$buffs = array();
+	$rounds = array();
+	$touch = function ($key, $buff) use (&$buffs, &$rounds) {
+		$buffs[$key] = ($buffs[$key] ?? 0) + 1;
+		$left = (int)($buff['rounds'] ?? -1);
+		if ($left >= 0 && (!isset($rounds[$key]) || $left < $rounds[$key])) $rounds[$key] = $left;
+	};
+	foreach (is_array($bufflist) ? $bufflist : array() as $buff) {
+		if (!is_array($buff) || !empty($buff['suspended'])) continue;
+		foreach ($product as $key=>$total) {
+			if (!isset($buff[$key]) || !is_numeric($buff[$key]) || !is_finite((float)$buff[$key]) || (float)$buff[$key] == 1.0) continue;
+			$product[$key] = $total * (float)$buff[$key];
+			$touch($key, $buff);
+		}
+		foreach ($sum as $key=>$total) {
+			if (!isset($buff[$key]) || !is_numeric($buff[$key]) || !is_finite((float)$buff[$key]) || (float)$buff[$key] == 0.0) continue;
+			$sum[$key] = $total + (float)$buff[$key];
+			$touch($key, $buff);
+		}
+		if (isset($buff['regen']) && is_numeric($buff['regen']) && (int)$buff['regen'] != 0) {
+			$regen += (int)$buff['regen'];
+			$touch('regen', $buff);
+		}
+		// A minion hurts the enemy when the buff names a maximum for it (battle-buffs.php); the other kind, which
+		// damages the player, is no bonus. e_rand() rounds both ends and takes them in either order.
+		if (isset($buff['minioncount']) && is_numeric($buff['minioncount']) && (int)$buff['minioncount'] > 0
+			&& isset($buff['maxbadguydamage']) && is_numeric($buff['maxbadguydamage']) && (float)$buff['maxbadguydamage'] != 0.0) {
+			$count = (int)$buff['minioncount'];
+			$min = is_numeric($buff['minbadguydamage'] ?? null) ? (float)round((float)$buff['minbadguydamage']) : 0.0;
+			$max = (float)round((float)$buff['maxbadguydamage']);
+			if ($min >= 0 && $max >= 0) {
+				$minions[0] += $count;
+				$minions[1] += (int)($count * min($min, $max));
+				$minions[2] += (int)($count * max($min, $max));
+				$touch('minioncount', $buff);
+			}
+		}
+		if (!empty($buff['invulnerable'])) {
+			$invulnerable = true;
+			$touch('invulnerable', $buff);
+		}
+	}
+	$entries = array();
+	$add = function ($key, $value) use (&$entries, $buffs, $rounds) {
+		$entries[] = array('key'=>$key, 'value'=>$value, 'buffs'=>$buffs[$key], 'rounds'=>$rounds[$key] ?? null);
+	};
+	foreach ($product as $key=>$total) {
+		// Nothing to show when the tenths of a percent cancel out.
+		if (isset($buffs[$key]) && round(($total - 1) * 100, 1) != 0) $add($key, $total);
+	}
+	foreach ($sum as $key=>$total) {
+		if (isset($buffs[$key]) && round($total * 100, 1) != 0) $add($key, $total);
+	}
+	if (isset($buffs['regen']) && $regen != 0) $add('regen', $regen);
+	if (isset($buffs['minioncount'])) $add('minioncount', $minions);
+	if ($invulnerable) $add('invulnerable', true);
+	return $entries;
+}
+
+/** A modifier's change as a signed percent: 1.2 is "+20%", 0.9 is "-10%", tenths of a percent kept (1.325 is "+32.5%"). */
+function resurrection_buff_percent($multiplier){
+	$percent = round(((float)$multiplier - 1) * 100, 1);
+	return ($percent > 0 ? "+" : "").$percent."%";
+}
+
+/**
+ * The rows under the buff list (issue #28), from resurrection_buff_totals(): the label on the left and the total on the
+ * right in the panel's label/value rows, a gain in the bonus color and a loss in the penalty color, the sign always
+ * written so the color is never the only sign. A total that runs out says so: "(12 rounds left)" for one buff,
+ * "(first ends in 2 rounds)" for several. Nothing when no buff adds up to anything.
+ *
+ * @param array<string, array<string, mixed>> $bufflist the player's buffs
+ * @return string the rows, or an empty string
+ */
+function resurrection_buff_totals_html($bufflist){
+	$labels = array(
+		'atkmod'=>"Buff attack", 'defmod'=>"Buff defense", 'dmgmod'=>"Buff damage",
+		'badguyatkmod'=>"Enemy attack", 'badguydefmod'=>"Enemy defense", 'badguydmgmod'=>"Enemy damage",
+		'lifetap'=>"Life drain", 'damageshield'=>"Damage shield", 'regen'=>"Regeneration",
+		'minioncount'=>"Minions", 'invulnerable'=>"Invulnerable",
+	);
+	// Which way is good: the player's own modifiers up, the enemy's down.
+	$goodbelow = array('badguyatkmod'=>true, 'badguydefmod'=>true, 'badguydmgmod'=>true);
+	$html = "";
+	foreach (resurrection_buff_totals($bufflist) as $total) {
+		$key = $total['key'];
+		$value = $total['value'];
+		switch ($key) {
+			case 'lifetap':
+				$text = sprintf(translate_inline("%s of the damage you deal"), "`@".round($value * 100, 1)."%`0");
+				break;
+			case 'damageshield':
+				$text = sprintf(translate_inline("%s of the damage you take"), "`@".round($value * 100, 1)."%`0");
+				break;
+			case 'regen':
+				$text = sprintf(translate_inline("%s hitpoints a round"), ($value > 0 ? "`@+" : "`\$").$value."`0");
+				break;
+			case 'minioncount':
+				$text = (string)$value[0];
+				if ($value[2] > 0) {
+					$range = $value[1] == $value[2] ? (string)$value[2] : $value[1]."-".$value[2];
+					$text .= " ".sprintf(translate_inline("(%s damage a round)"), $range);
+				}
+				break;
+			case 'invulnerable':
+				$text = "`@".translate_inline("Yes")."`0";
+				break;
+			default:
+				$good = isset($goodbelow[$key]) ? $value < 1 : $value > 1;
+				$text = ($good ? "`@" : "`\$").resurrection_buff_percent($value)."`0";
+		}
+		if ($total['rounds'] !== null) {
+			$text .= " ".sprintf(translate_inline($total['buffs'] > 1 ? "`7(first ends in %s rounds)`0" : "`7(%s rounds left)`0"), $total['rounds']);
+		}
+		$html .= templatereplace("statrow", array("title"=>translate_inline($labels[$key]), "value"=>$text));
+	}
+	return $html;
+}
+
+/**
  * The character panel for the new template (Phase 5 task 7): a header card with the race portrait, the name and
  * "Level N Race &middot; Specialty"; the hitpoints and experience bars (soulpoints and favor when dead, issue #98); the
  * stat rows (turns or torments, spirits, attack or psyche, defense or spirit, gold while alive, gems; tiles until
@@ -1371,7 +1524,9 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 
 	// Buffs, companions, then the rows modules added, each section as getcharstats() renders it.
 	// The headings' parts are getcharstats()'s too, so the icon goes into the title, not a part of its own.
-	$str .= templatereplace("statbuff", array("title"=>resurrection_icon_html("Buffs").translate_inline("`0Buffs"), "value"=>$buffs));
+	// Issue #28: what the active buffs add up to, as rows under the list.
+	$str .= templatereplace("statbuff", array("title"=>resurrection_icon_html("Buffs").translate_inline("`0Buffs"),
+		"value"=>$buffs.resurrection_buff_totals_html($session['bufflist'] ?? array())));
 	$sections = array();
 	if (isset($charstat_info["Companions"])) $sections["Companions"] = $charstat_info["Companions"];
 	foreach ($charstat_info as $section=>$rows) {

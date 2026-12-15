@@ -193,6 +193,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   (2026-12-14, `docs/MAINT89-20261214.md`, issue #105).
 - [x] Maintenance task 90: automatic fighting stops below a health floor the player sets in Preferences, checked per
   round in `battle.php` (2026-12-14, `docs/MAINT90-20261214.md`, issue #32).
+- [x] Maintenance task 91: the character panel totals what the active buffs add up to (combined attack, defense and
+  damage modifiers, the enemy's, life drain, damage shield, regeneration, minions, invulnerability, with the rounds
+  left) in rows under the buff list (2026-12-14, `docs/MAINT91-20261214.md`, issue #28).
 
 ## Next
 

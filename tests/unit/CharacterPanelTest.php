@@ -98,7 +98,11 @@ final class CharacterPanelTest extends TestCase
         self::assertSame(['Weapon' => 'Short Sword', 'Armor' => 'Leather Tunic', 'Mount' => 'Pony'], $this->equipment($html));
         // Then buffs (the suspended one left out), then companions; no other section.
         self::assertSame(['Buffs', 'Companions'], $this->sections($html));
-        self::assertSame('Pony Ride (12 rounds left) Lucky Aura Curse of Ramius (2 rounds left)', $this->section($html, 'Buffs'));
+        self::assertSame('Pony Ride (12 rounds left) Lucky Aura Curse of Ramius (2 rounds left)', $this->buffList($html));
+        // Under the list, what the active buffs add up to (issue #28): the pony's 1.2 and the aura's 0.9, not the
+        // suspended 0.5; the curse does nothing by itself. The Attack row's +2.6 is the same 20% of 13.
+        self::assertSame(['Buff attack' => '+20% (12 rounds left)', 'Buff defense' => '-10%'], $this->buffTotals($html));
+        self::assertStringContainsString("<span class='colLtRed'>-10%</span>", $html);
         self::assertStringNotContainsString('Resting', $html);
         foreach (['Name', 'Level', 'Race', 'Hitpoints', 'Experience', 'Gold', 'Weapon', 'Creature'] as $row) {
             self::assertStringNotContainsString(">$row</span></span><span class=\"rz-statvalue\">", $html, $row);
@@ -262,7 +266,8 @@ final class CharacterPanelTest extends TestCase
             ['equiprow', 'Turns', 'turns'], ['equiprow', 'Spirits', 'spirits'], ['equiprow', 'Attack', 'attack'],
             ['equiprow', 'Defense', 'defense'], ['equiprow', 'Gold', 'gold'], ['equiprow', 'Gems', 'gems'],
             ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'], ['equiprow', 'Mount', 'mount'],
-            ['stathead', 'Buffs', 'buffs'], ['stathead', 'Companions', 'companions'],
+            ['stathead', 'Buffs', 'buffs'], ['statlabel', 'Buff attack', null], ['statlabel', 'Buff defense', null],
+            ['stathead', 'Companions', 'companions'],
             ['statlabel', 'Fido', null], ['statlabel', 'Stone Golem', null], ['statlabel', 'Ghost', null],
         ], $this->icons($this->render(self::players()['alive'])['html']));
         // At the level cap the experience bar keeps its icon.
@@ -304,12 +309,124 @@ final class CharacterPanelTest extends TestCase
             ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'], ['equiprow', 'Mount', 'mount'],
             // The module's equipment row and every row and section of its own: no icon, save the row named Gold.
             ['equiprow', 'Ring', null],
-            ['stathead', 'Buffs', 'buffs'], ['stathead', 'Companions', 'companions'],
+            ['stathead', 'Buffs', 'buffs'], ['statlabel', 'Buff attack', null], ['statlabel', 'Buff defense', null],
+            ['stathead', 'Companions', 'companions'],
             ['statlabel', 'Fido', null], ['statlabel', 'Stone Golem', null], ['statlabel', 'Ghost', null],
             ['stathead', 'Vital Info', null], ['statlabel', 'Charm', null],
             ['stathead', 'Clan Info', null], ['statlabel', 'Clan', null], ['stathead', 'Clan Info', null],
             ['stathead', 'Treasure', null], ['statlabel', 'Gold', 'gold'],
         ], $icons);
+    }
+
+    /** Buffs of several shapes at once, as the panel's totals must add them up (issue #28, maintenance task 91). */
+    private const array SHAPES = [
+        // Multipliers: the player's, and the enemy's.
+        'pony' => ['name' => 'Pony', 'rounds' => 12, 'atkmod' => 1.2, 'defmod' => 1.1, 'schema' => ''],
+        'rage' => ['name' => 'Rage', 'rounds' => 5, 'atkmod' => 1.1, 'dmgmod' => 1.25, 'badguydefmod' => 0.9, 'schema' => ''],
+        'fear' => ['name' => 'Fear', 'rounds' => -1, 'badguyatkmod' => 0.8, 'badguydmgmod' => 1.1, 'schema' => ''],
+        // Flat and shared: regeneration, life drain, damage shield, minions, invulnerability.
+        'troll' => ['name' => 'Troll Blood', 'rounds' => 7, 'regen' => 3, 'lifetap' => 0.1, 'schema' => ''],
+        'bite' => ['name' => 'Vampire Bite', 'rounds' => 3, 'lifetap' => 0.05, 'damageshield' => 0.25, 'regen' => -1, 'schema' => ''],
+        'imps' => ['name' => 'Imps', 'rounds' => 4, 'minioncount' => 2, 'minbadguydamage' => 1, 'maxbadguydamage' => 4, 'schema' => ''],
+        'ward' => ['name' => 'Ward', 'rounds' => 2, 'invulnerable' => 1, 'schema' => ''],
+        // Nothing to add: suspended, a modifier of exactly 1, a minion that hurts the player, a flag that is off.
+        'asleep' => ['name' => 'Asleep', 'rounds' => 9, 'suspended' => 1, 'atkmod' => 3, 'regen' => 50, 'schema' => ''],
+        'plain' => ['name' => 'Plain', 'rounds' => 9, 'atkmod' => 1, 'defmod' => 1.0, 'regen' => 0, 'invulnerable' => 0, 'schema' => ''],
+        'trap' => ['name' => 'Trap', 'rounds' => 9, 'minioncount' => 3, 'mingoodguydamage' => 1, 'maxgoodguydamage' => 5, 'schema' => ''],
+    ];
+
+    public function testTheBuffsCardTotalsWhatEachShapeOfBuffAddsUp(): void
+    {
+        $player = self::players()['alive'];
+        $player['bufflist'] = self::SHAPES;
+        $html = $this->render($player)['html'];
+        // Products of the modifiers (1.2 x 1.1 = 1.32; 1.1 x 1.1; 0.8) and sums, each with the fewest rounds that run out.
+        self::assertSame([
+            'Buff attack' => '+32% (first ends in 5 rounds)',
+            'Buff defense' => '+10% (12 rounds left)',
+            'Buff damage' => '+25% (5 rounds left)',
+            'Enemy attack' => '-20%',
+            'Enemy defense' => '-10% (5 rounds left)',
+            'Enemy damage' => '+10%',
+            'Life drain' => '15% of the damage you deal (first ends in 3 rounds)',
+            'Damage shield' => '25% of the damage you take (3 rounds left)',
+            'Regeneration' => '+2 hitpoints a round (first ends in 3 rounds)',
+            'Minions' => '2 (2-8 damage a round) (4 rounds left)',
+            'Invulnerable' => 'Yes (2 rounds left)',
+        ], $this->buffTotals($html));
+        // The Attack and Defense rows already hold the same multipliers: 13 x 1.32 is the +4.2, 13 x 1.1 the +1.3.
+        self::assertSame('13+4.2 (12--1)', $this->tiles($html)['Attack']);
+        self::assertSame('13+1.3', $this->tiles($html)['Defense']);
+        // Colors: the player's gains and the enemy's losses in the bonus color, the player's losses and the enemy's
+        // gains in the penalty color; the sign is written either way.
+        self::assertStringContainsString("<span class='colLtGreen'>+32%</span>", $html);
+        self::assertStringContainsString("<span class='colLtGreen'>+2</span> hitpoints a round", $html);
+        self::assertStringContainsString("<span class='colLtGreen'>-20%</span>", $html);
+        self::assertStringContainsString("<span class='colLtRed'>+10%</span></span>", $html);
+        // The rows sit inside the Buffs card, after the list, and the list's last color does not run into them.
+        self::assertSame(['Buffs', 'Companions'], $this->sections($html));
+        self::assertStringNotContainsString("<br>\n<div class=\"rz-statrow\">", $html);
+    }
+
+    public function testNoTotalsWhenNoBuffAddsUpToAnything(): void
+    {
+        $player = self::players()['alive'];
+        // No buff at all: "None", no rows.
+        $player['bufflist'] = [];
+        $html = $this->render($player)['html'];
+        self::assertSame('None', $this->section($html, 'Buffs'));
+        self::assertSame([], $this->buffTotals($html));
+        // Only buffs that do nothing, or are suspended: the list shows the active ones, and nothing is totalled.
+        $names = ['asleep', 'plain', 'trap'];
+        $player['bufflist'] = array_intersect_key(self::SHAPES, array_flip($names));
+        $html = $this->render($player)['html'];
+        self::assertSame('Plain (9 rounds left) Trap (9 rounds left)', $this->buffList($html));
+        self::assertSame([], $this->buffTotals($html));
+        // Two modifiers that cancel out to the tenth of a percent show nothing, and the rest still do.
+        $player['bufflist'] = ['up' => ['name' => 'Up', 'rounds' => 4, 'atkmod' => 1.25, 'schema' => ''],
+            'down' => ['name' => 'Down', 'rounds' => 4, 'atkmod' => 0.8, 'schema' => ''],
+            'heal' => ['name' => 'Heal', 'rounds' => -1, 'regen' => 4, 'schema' => '']];
+        self::assertSame(['Regeneration' => '+4 hitpoints a round'], $this->buffTotals($this->render($player)['html']));
+        // A loss is written with its minus sign and in the penalty color.
+        $player['bufflist'] = ['poison' => ['name' => 'Poison', 'rounds' => 6, 'regen' => -2, 'defmod' => 0.75, 'schema' => '']];
+        $html = $this->render($player)['html'];
+        self::assertSame(['Buff defense' => '-25% (6 rounds left)', 'Regeneration' => '-2 hitpoints a round (6 rounds left)'],
+            $this->buffTotals($html));
+        self::assertStringContainsString("<span class='colLtRed'>-25%</span>", $html);
+        self::assertStringContainsString("<span class='colLtRed'>-2</span> hitpoints a round", $html);
+    }
+
+    public function testTheTotalsAreTranslatedAndKeepTheirRoundsWording(): void
+    {
+        $player = self::players()['alive'];
+        $player['bufflist'] = ['pony' => self::SHAPES['pony'], 'troll' => self::SHAPES['troll'], 'imps' => self::SHAPES['imps']];
+        $player['translations'] = ['Buff attack' => 'Angriff durch Buffs', '%s hitpoints a round' => '%s Lebenspunkte pro Runde',
+            '`7(%s rounds left)`0' => '`7(noch %s Runden)`0', '(%s damage a round)' => '(%s Schaden pro Runde)'];
+        self::assertSame([
+            'Angriff durch Buffs' => '+20% (noch 12 Runden)',
+            'Buff defense' => '+10% (noch 12 Runden)',
+            'Life drain' => '10% of the damage you deal (noch 7 Runden)',
+            'Regeneration' => '+3 Lebenspunkte pro Runde (noch 7 Runden)',
+            'Minions' => '2 (2-8 Schaden pro Runde) (noch 4 Runden)',
+        ], $this->buffTotals($this->render($player)['html']));
+    }
+
+    /** The text of the Buffs card's list of buffs, without the totals under it. */
+    private function buffList(string $html): string
+    {
+        self::assertSame(1, preg_match('#<h2 class="rz-stathead">(?:<img class="rz-labelicon"[^>]*>)?Buffs</h2>(.*?)</section>#s', $html, $m));
+        $list = explode('<div class="rz-statrow">', $m[1], 2)[0];
+        return trim((string)preg_replace('/\s+/', ' ', strip_tags($list)));
+    }
+
+    /** @return array<string, string> label => value text of the totals rows in the Buffs card, in order */
+    private function buffTotals(string $html): array
+    {
+        self::assertSame(1, preg_match('#<h2 class="rz-stathead">(?:<img class="rz-labelicon"[^>]*>)?Buffs</h2>(.*?)</section>#s', $html, $m));
+        preg_match_all('#<div class="rz-statrow"><span class="rz-statlabel">(.*?)</span><span class="rz-statvalue">(.*?)</span></div>#s', $m[1], $rows);
+        self::assertSame(substr_count($m[1], 'class="rz-statrow"'), count($rows[1]));
+        return array_combine(array_map(fn (string $v) => trim(strip_tags($v)), $rows[1]),
+            array_map(fn (string $v) => trim((string)preg_replace('/\s+/', ' ', strip_tags($v))), $rows[2]));
     }
 
     /**

@@ -1129,6 +1129,24 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 91: the character panel totals what the active buffs add up to (this modified version)
+
+- **Old behavior:** the character panel listed each active buff by name with its rounds left, and showed Attack and
+  Defense with the buffs' difference ("13+2.6"), in 1.1.2 and in this version until this task. It added up nothing
+  else: a player with several buffs read each one and worked out the combined effect.
+- **New behavior:** under the buff list the panel shows one row for each effect the buffs have together, when it is not
+  neutral: "Buff attack", "Buff defense" and "Buff damage" (the product of the buffs' `atkmod`, `defmod` and `dmgmod`,
+  as a signed percent), "Enemy attack", "Enemy defense" and "Enemy damage" (the product of `badguyatkmod`,
+  `badguydefmod` and `badguydmgmod`), "Life drain" and "Damage shield" (the sums of `lifetap` and `damageshield`, as a
+  share of the damage dealt or taken), "Regeneration" (the sum of `regen`, hitpoints a round), "Minions" (their count
+  and the damage they do a round) and "Invulnerable". A total that runs out shows the rounds left ("(12 rounds left)",
+  or "(first ends in 5 rounds)" when several buffs make it). Suspended buffs count for nothing, as in a fight. Not
+  totalled: temporary stats (the stats' own notes show them), companions' modifiers, minions that hurt the player and
+  the rules' flags (`docs/MAINT91-20261214.md` lists each field and why). Combat, the buffs and the stored buff list are
+  unchanged. No setting, column or upgrade step.
+- **Why:** issue #28 (2026-12-14): players should see what is boosting them and for how many rounds
+  (`docs/MAINT91-20261214.md`).
+
 ### Maintenance task 90: automatic fighting stops below a set health (this modified version)
 
 - **Old behavior:** "For 5 Rounds", "For 10 Rounds" and "Until End" fought every round whatever the player's health,

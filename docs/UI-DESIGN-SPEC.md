@@ -441,6 +441,19 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
     the graveyard's favor meter), full past it, in `--accent` (`rz-statbar-favor`), with the favor icon. The stat rows
     are Torments, Spirits ("DEAD"), Psyche, Spirit and Gems: 1.1.2's meanings in the same components; there is no
     Favor row, the bar showing it (a Favor tile until issue #98).
+  - **Buff totals** (issue #28, maintenance task 91). In the Buffs card, under the list of buffs, one label/value row
+    for each effect the active buffs add up to, in the card's existing `statrow` part (no template part, class or
+    token of its own): the label left (`--muted`), the total right (`--text`, bold, wrapping and right-aligned as any
+    value), a 1px `--border` line above each row, the first one setting the rows off from the list. A gain is in the
+    bonus color (`` `@ ``) and a loss in the penalty color (`` `$ ``), and the sign is always written ("+20%", "-10%",
+    "-2 hitpoints a round"), so no meaning rides on color alone. The player's own modifiers are percents (Buff attack,
+    Buff defense, Buff damage); the enemy's (Enemy attack, Enemy defense, Enemy damage) are percents too, a drop
+    being the gain; then Life drain and Damage shield (a share of the damage dealt or taken), Regeneration (hitpoints
+    a round), Minions (count and damage a round) and Invulnerable ("Yes"). A total that runs out ends with its rounds in
+    the buff list's own rounds style: "(12 rounds left)", or "(first ends in 5 rounds)" for several buffs. No row at all
+    when no active buff adds up to anything (the card says "None" or lists the buffs alone). The Buffs card is the
+    same below `--breakpoint-stack` and `--breakpoint-phone`: the rows are the existing ones, whose values wrap;
+    the phone header shows no buffs.
   - **Icons** (Phase 5 task 13). A 16px icon (`--icon-size-label`) before each standard label, 6px from it and
     centered on its line (`rz-labelicon`), through the template's `labelicon` part and `resurrection_icon_html()`, on
     the label's line at every width (until issue #94 a stat tile narrower than 110px stood its icon above the label).
