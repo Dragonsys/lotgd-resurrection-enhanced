@@ -81,20 +81,7 @@ if ($session['user']['loggedin'])
 	addnav("Preferences","prefs.php");
 addnav("About this game","about.php");
 
-tlschema("nav");
-if ($session['user']['superuser'] & SU_EDIT_COMMENTS){
-	addnav("Superuser");
-	addnav(",?Moderation","moderate.php");
-}
-if ($session['user']['superuser']&~SU_DOESNT_GIVE_GROTTO){
-	addnav("Superuser");
-	addnav("X?Staff home","superuser.php");
-}
-if ($session['user']['superuser'] & SU_INFINITE_DAYS){
-	addnav("Superuser");
-	addnav("/?New Day","newday.php");
-}
-tlschema();
+// The superuser links are added by page_footer() on every game page (lib/staff_gamenav.php, maintenance task 87).
 
 addnav("","news.php");
 

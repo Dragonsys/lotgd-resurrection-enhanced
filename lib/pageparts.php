@@ -229,6 +229,10 @@ function page_footer($saveuser=true){
 		if ($shellstate['fold']['back']) $accesskeys['m'] = 1;
 		$resurrection_nav_nobanner = array('Navigation'=>true);
 	}
+	// The superuser links of an ordinary game page (Maintenance task 87, issue #96): added here, once, for every page that
+	// shows them, before the navs are built. Not on a fight, a forced choice, a popup or a staff page (lib/staff_gamenav.php).
+	require_once __DIR__ . '/staff_gamenav.php';
+	resurrection_staff_gamenav_add();
 	$builtnavs = buildnavs();
 	$pagenav = "";
 	if ($shell) {
@@ -477,8 +481,10 @@ function resurrection_petition_badges(array $petitions, $grotto){
  * @param string $title The title of the popup window
  */
 function popup_header($title="Legend of the Green Dragon"){
-	global $header, $template;
+	global $header, $template, $resurrection_popup_page;
 
+	// A popup is never a page with the superuser links (lib/staff_gamenav.php).
+	$resurrection_popup_page = true;
 	translator_setup();
 	prepare_template();
 
