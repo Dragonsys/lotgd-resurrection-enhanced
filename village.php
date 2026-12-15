@@ -247,6 +247,9 @@ addnav("","stats.php");
 addnav("","viewpetition.php");
 addnav("","weaponeditor.php");
 
+// Maintenance task 94 (issue #29): a player killed while away is told how, once.
+require_once __DIR__ . '/lib/death_summary.php';
+rawoutput(resurrection_death_unseen_html());
 // Maintenance task 64 (#27): forest fights left in the last hour before the new day are about to be lost.
 rawoutput(resurrection_fights_left_warning());
 // Maintenance task 66 (#30): links straight to the oldest new message and the oldest new post here.
