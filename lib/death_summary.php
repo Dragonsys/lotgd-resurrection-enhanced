@@ -8,8 +8,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * RESURRECTION_DEATH_MODULE), so no upgrade step is needed. It is shown
  *   - on the death page itself, for the player who dies in their own request (the forest, the Dragon, a player they
  *     attacked, a module's event), and then marked as seen;
- *   - once on the village page for a player killed while away (the victim of another player), on their next sign-in;
- *   - as "Your last death" in the Land of the Shades for as long as the player is dead.
+ *   - as "Your last death" in the Land of the Shades for as long as the player is dead (the victim of another player is
+ *     dead when they sign in: the attack leaves them no hitpoints, maintenance task 96);
+ *   - once on the village page for a player killed while away, when they are alive again (after the new day);
  * The existing death text, news line and mail are unchanged. A failure to record is logged and never stops the death.
  */
 

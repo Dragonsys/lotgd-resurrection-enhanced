@@ -1129,6 +1129,18 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 96: a player killed by another player stays dead (this modified version)
+
+- **Old behavior:** the winner of an attack marked the victim dead (`alive=0`) and took their gold and experience, but
+  left the victim's hit points as they were. Every page sets `alive` from `hitpoints > 0` (`common.php`), so a victim
+  killed while away with health left was alive again on the first page after they signed in: no Shades, no wait for
+  the new day.
+- **New behavior:** the attack also sets the victim's hit points to 0, as the forest, the Dragon and a lost attack do.
+  The victim signs in to the Shades ("Your last death" shows who killed them and what it cost), stays dead until the
+  new day or a resurrection, and is told once more in the village after the new day. The mail and the news line are
+  as before. No setting, column or upgrade step.
+- **Why:** issue #135 (`docs/MAINT96-20261215.md`).
+
 ### Maintenance task 95: one stop to get ready before the forest (this modified version)
 
 - **Old behavior:** before the forest a player visited the healer's hut (linked from the forest only), the bank and the
@@ -1155,9 +1167,10 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   Dragon, an attack the player started and lost, an attack another player won, and the gold mine's cave-in and the
   glowing stream's foul water. The player sees one block of labelled facts: who or what killed them, where, when, the
   gold, gems and experience lost, and the buffs that end (and those that last through the new day). It follows the
-  death text on the death page ("You died"); a player killed while away sees it once on the village page on their next
-  sign-in ("While you were away, you were killed"); and the Shades show it while the player is dead ("Your last
-  death"). The record is one preference of the player, so there is no column, setting or upgrade step. The death text,
+  death text on the death page ("You died"); the Shades show it while the player is dead ("Your last death"), which
+  is what a player killed while away finds on their next sign-in (maintenance task 96), and the village shows it once
+  more after the new day ("While you were away, you were killed"). The record is one preference of the player, so
+  there is no column, setting or upgrade step. The death text,
   the news line and the mail are as before. A module that kills its player calls `resurrection_death_note()`.
 - **Why:** issue #29 (`docs/MAINT94-20261215.md`).
 

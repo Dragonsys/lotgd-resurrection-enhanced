@@ -208,6 +208,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 95: one stop to get ready before the forest, `getready.php` in the village: heal to full,
   deposit the gold carried (or keep some) in one confirmation, and the shops' better items marked as the shops mark
   them (2026-12-15, `docs/MAINT95-20261215.md`, issue #33).
+- [x] Maintenance task 96: a player killed by another player now has no hit points left, so they stay dead (in the
+  Shades) until the new day instead of being alive again on their first page (2026-12-15,
+  `docs/MAINT96-20261215.md`, issue #135).
 
 ## Next
 

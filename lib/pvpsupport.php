@@ -130,7 +130,9 @@ function pvpvictory($badguy, $killedloc, $options)
 			$mailmessage);
 	// /\- Gunnar Kreitz
 
-	db_query('UPDATE '.db_prefix('accounts').' SET alive=0,gold=gold-?,experience=experience-? WHERE acctid=?',true,[(int)$badguy['creaturegold'],(int)$lostexp,(int)$badguy['acctid']]);
+	// Maintenance task 96 (issue #135): a death leaves no health, as in the forest, the dragon and pvpdefeat(). Every page sets
+	// alive from hitpoints > 0 (common.php), so a victim killed with health left was alive again on their first page.
+	db_query('UPDATE '.db_prefix('accounts').' SET alive=0,hitpoints=0,gold=gold-?,experience=experience-? WHERE acctid=?',true,[(int)$badguy['creaturegold'],(int)$lostexp,(int)$badguy['acctid']]);
 	// Maintenance task 94 (issue #29): the victim sees what this death took at their next sign-in.
 	resurrection_death_note_away((int)$badguy['acctid'], $row, (string)$session['user']['name'], (string)$killedloc, (int)$badguy['creaturegold'], (int)$lostexp);
 	return $args['handled'];
