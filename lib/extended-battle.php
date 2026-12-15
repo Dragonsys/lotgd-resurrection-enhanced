@@ -134,6 +134,31 @@ function unsuspend_companions($susp, $nomsg=false) {
 }
 
 /**
+ * The player's "stop automatic fighting below this health" preference (maintenance task 90, issue #32): the percent of
+ * their maximum hitpoints, 0 for off. Any value that is not a whole number from 1 to 99 reads as off, so a damaged or
+ * hand-edited preference never stops a fight.
+ *
+ * @param mixed $prefs The account's preferences (`$session['user']['prefs']`).
+ */
+function resurrection_fight_stop_percent($prefs): int {
+	if (!is_array($prefs) || !array_key_exists('fightstophealth', $prefs)) return 0;
+	$value = $prefs['fightstophealth'];
+	if (is_string($value) && preg_match('/\A[0-9]{1,2}\z/', $value)) $value = (int)$value;
+	return (is_int($value) && $value >= 1 && $value <= 99) ? $value : 0;
+}
+
+/**
+ * Whether a living player's health is below the floor: strictly less than the percent of the maximum.
+ *
+ * @param int $hitpoints The player's current hitpoints.
+ * @param int $maxhitpoints The player's maximum hitpoints.
+ * @param int $percent The preference, from resurrection_fight_stop_percent().
+ */
+function resurrection_fight_below_floor(int $hitpoints, int $maxhitpoints, int $percent): bool {
+	return $percent > 0 && $maxhitpoints > 0 && $hitpoints > 0 && $hitpoints * 100 < $percent * $maxhitpoints;
+}
+
+/**
  * Automatically chooses the first still living enemy as target for attacks.
  *
  * @param array $localenemies The stack of enemies to find a valid one from.

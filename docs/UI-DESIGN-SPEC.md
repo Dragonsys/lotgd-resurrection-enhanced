@@ -529,7 +529,11 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   each its own row; then an ordered list, one item per round fought in this request, with no label (Jim, task 10
   fix: no "Round N"), each line of the round in its own row, in the colors its codes give. A quiet divider, a 1px
   `--border` line with 10px above and below, separates one round from the next; the first round has none. Fight is
-  one round, "For 5 Rounds" up to five items, drawn the same way. A round that printed nothing shows no item.
+  one round, "For 5 Rounds" up to five items, drawn the same way. A round that printed nothing shows no item. A
+  fight that the player's health floor stopped (Preferences, "Stop automatic fighting when my health falls below";
+  maintenance task 90) ends its last item with one more line, "You stop fighting: your health fell below N percent of
+  your hit points, the limit you set in your preferences. Fight on or run?", and the page offers the fight's actions
+  as after any round.
   1.1.2's "~ ~ ~ Fight ~ ~ ~" divider, "Next round:" and "End of Round:" (with its hitpoint list) are left out: the
   page title, the cards and the dividers say them. The list's name for assistive technology is "Battle log".
 - **Battle result** (task 10). What the fight printed after its last round, when it ended: a `--header` box with a 1px

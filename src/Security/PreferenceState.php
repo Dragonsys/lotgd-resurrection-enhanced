@@ -58,6 +58,12 @@ final class PreferenceState
                 throw new \DomainException('Invalid preference timeoffset.');
             }
         }
+        // The health floor for automatic fighting (maintenance task 90): a whole percent, 0 for off.
+        if (array_key_exists('fightstophealth', $prefs) &&
+            (is_bool($prefs['fightstophealth']) || is_float($prefs['fightstophealth']) ||
+             !preg_match('/\A(?:0|[1-9][0-9]?)\z/', (string)$prefs['fightstophealth']))) {
+            throw new \DomainException('Invalid preference fightstophealth.');
+        }
         if (array_key_exists('timeformat', $prefs) && !is_string($prefs['timeformat'])) {
             throw new \DomainException('Invalid preference timeformat.');
         }

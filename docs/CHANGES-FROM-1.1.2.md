@@ -1129,6 +1129,23 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 90: automatic fighting stops below a set health (this modified version)
+
+- **Old behavior:** "For 5 Rounds", "For 10 Rounds" and "Until End" fought every round whatever the player's health,
+  in 1.1.2 and in this version until this task: a long automatic fight went on until the fight ended or the player was
+  dead. Preferences had no option for it.
+- **New behavior:** Preferences has "Stop automatic fighting when my health falls below": Off (the default), or 10, 20,
+  25, 30, 40, 50, 60, 70, 80 or 90 percent of the player's hit points. With it set, `battle.php` checks the player's
+  health after each round of an automatic fight, on the server. When the fight would go on and the health is under the
+  floor, it stops, adds "You stop fighting: your health fell below N percent of your hit points, the limit you set in
+  your preferences. Fight on or run?" to the battle log, and leaves the fight for the player's choice. It covers the
+  forest, the training master, the Green Dragon and player against player (the graveyard's torment is not covered: the
+  dead fight with soul points). A single Fight is never stopped, and an automatic fight that begins under the floor
+  fights its first round and stops. The preference is in the account's existing `prefs`; no setting, column or upgrade
+  step.
+- **Why:** issue #32 (2026-12-14): one bad hit late in a long automatic fight should not send the player to the Shades
+  (`docs/MAINT90-20261214.md`).
+
 ### Maintenance task 89: a new account signs the player in (this modified version)
 
 - **Old behavior:** after "Create your character" the player was not signed in. 1.1.2 showed a "Click here to log in"

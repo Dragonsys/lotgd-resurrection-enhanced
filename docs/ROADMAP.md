@@ -191,6 +191,8 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   step 0015 (2026-12-14, `docs/MAINT88-20261214.md`, issue #36).
 - [x] Maintenance task 89: a new account signs the player in, through the sign-in's own path shared with `login.php`
   (2026-12-14, `docs/MAINT89-20261214.md`, issue #105).
+- [x] Maintenance task 90: automatic fighting stops below a health floor the player sets in Preferences, checked per
+  round in `battle.php` (2026-12-14, `docs/MAINT90-20261214.md`, issue #32).
 
 ## Next
 

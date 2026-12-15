@@ -225,6 +225,8 @@ Kept as written. Dates are when the work was done.
   (issue #36, 2026-12-14).
 - [MAINT89-20261214.md](MAINT89-20261214.md): maintenance task 89, a new account signs the player in
   (issue #105, 2026-12-14).
+- [MAINT90-20261214.md](MAINT90-20261214.md): maintenance task 90, automatic fighting stops below a set health
+  (issue #32, 2026-12-14).
 
 ### Kept from the original project
 
