@@ -60,6 +60,9 @@ The rules that govern changes are kept outside the repository; what changed from
     village page once for a player killed while away and in the Shades.
   - `lib/privacy_policy.php`: the Privacy Policy page's text (`privacy.php`), its default and placeholders, the editor
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
+  - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`): it calls the healer's
+    potion (`lib/service_authority.php`), the bank's deposit (`lib/bank_authority.php`) and the shops' reach
+    (`lib/equipment_authority.php`).
 - **`src/`** holds classes under `Resurrection\`, one per file, loaded by `src/autoload.php` (the release package
   ships without the folder of Composer's packages, which the tests use):
   - `src/Configuration/`: where the configuration file is and how it is read.

@@ -165,6 +165,8 @@ addnav($texts['gatenav']);
 tlschema();
 
 addnav("F?Forest","forest.php");
+// Maintenance task 95 (#33): the healer, the bank and the shops' reach on one page, before the forest.
+addnav("Y?Get Ready for the Forest","getready.php");
 if (getsetting("pvp",1)){
 	addnav("S?Slay Other Players","pvp.php");
 }

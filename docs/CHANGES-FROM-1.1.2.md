@@ -1129,6 +1129,22 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 95: one stop to get ready before the forest (this modified version)
+
+- **Old behavior:** before the forest a player visited the healer's hut (linked from the forest only), the bank and the
+  weapon and armor shops, five page loads or more, and worked out for themselves what the gold would buy.
+- **New behavior:** the village's gate section has "Get Ready for the Forest" (`getready.php`). It shows the gold
+  carried and in the bank, the healer's price for a complete heal, and for each shop the best better item the gold in
+  hand buys, the best one the bank's gold would also buy, or the cheapest one when neither is within reach, marked as
+  the shops mark them ("Upgrade", "Upgrade: N gold from the bank", "Upgrade: N gold short"). One form with one button:
+  "Heal to full", "Deposit the gold you carry" and the gold to keep in hand. The POST pays the healer first, then
+  deposits what is left less the gold kept, both in one transaction or neither. The price and the potion are the
+  healer's (`healmultiply` hook included) and the deposit is the bank's: both are now shared functions, and the bank's
+  deposit page uses the same one. A shop purchase stays in its shop; the page links the healer, the bank and the shops.
+  The dead are sent to the Shades. No setting, column or upgrade step.
+- **Why:** issue #33 (2026-12-15): one place to get ready, and a warning to buy before depositing
+  (`docs/MAINT95-20261215.md`).
+
 ### Maintenance task 94: one summary screen after a death (this modified version)
 
 - **Old behavior:** a player who died was shown the death text of the place (the foe, "All gold on hand has been

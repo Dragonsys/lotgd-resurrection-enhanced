@@ -235,6 +235,8 @@ Kept as written. Dates are when the work was done.
   (issue #34, 2026-12-15).
 - [MAINT94-20261215.md](MAINT94-20261215.md): maintenance task 94, one summary screen after a death
   (issue #29, 2026-12-15).
+- [MAINT95-20261215.md](MAINT95-20261215.md): maintenance task 95, one stop to get ready before the forest
+  (issue #33, 2026-12-15).
 
 ### Kept from the original project
 

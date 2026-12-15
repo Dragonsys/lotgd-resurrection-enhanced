@@ -35,7 +35,7 @@ final class Art
     public const array PLACES = [
         'home.php' => 'village', 'village.php' => 'village', 'forest.php' => 'forest',
         'inn.php' => 'inn', 'bank.php' => 'bank', 'weapons.php' => 'weapons', 'armor.php' => 'armor',
-        'healer.php' => 'healer', 'gardens.php' => 'gardens', 'rock.php' => 'rock', 'train.php' => 'train',
+        'healer.php' => 'healer', 'getready.php' => 'village', 'gardens.php' => 'gardens', 'rock.php' => 'rock', 'train.php' => 'train',
         'stables.php' => 'stables', 'mercenarycamp.php' => 'mercenarycamp', 'gypsy.php' => 'gypsy', 'lodge.php' => 'lodge',
         'clan.php' => 'clan', 'graveyard.php' => 'graveyard', 'shades.php' => 'shades', 'dragon.php' => 'dragon',
         'pvp.php' => 'fields',

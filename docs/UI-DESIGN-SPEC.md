@@ -588,6 +588,15 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   short", quieter, a dashed `--input-border` outline with `--muted` text (`rz-shop-mark-short`, maintenance task 63,
   issue #25), when all the player's gold (carried, banked and the trade-in) is still N short. It stays on one line and
   wraps below the name on a narrow screen. Other items have none.
+- **Get ready** (maintenance task 95, issue #33). The village's gate section links "Get Ready for the Forest"
+  (`getready.php`, the village scene). The page is one game page: a line of what the player carries, a form with the
+  healer's choice ("Heal to full: N hit points back for N gold") and the bank's ("Deposit the gold you carry", or "Pay
+  off your debt with the gold you carry", and "Gold to keep in hand:" with a 44px number input), and one primary
+  button "Get ready". Each choice is a checkbox inside its label (the 44px tap target, with no colour inside the
+  label), checked by default when it can be done; a choice that cannot be done (full hit points, too little gold, no
+  gold) is a line of text, not a disabled control. Under the form, the shops' table (the shops' own table classes,
+  "Weapon" and "Armor" with their damage or defense and cost) lists the shops' better items with the upgrade marks
+  above. The page has no buy button: the shops, the healer and the bank are navigation links.
 - **Fights-left warning** (maintenance task 64, issue #27). In the last hour before the new day, while the player still
   has forest fights left, the village and the forest show a note above their description (`rz-fights-warning`,
   `role="status"`): "You still have N forest fights left. The new day begins in 0h 42m, and fights left then are lost."

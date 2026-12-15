@@ -45,9 +45,11 @@ def consume(scope):
 
 # file: (writes, [(guard file, its call), ...], what is spent). Every count is exact.
 GUARDED = {
-    'bank.php': (7, [('bank.php', consume("'bank-transfer'")), ('bank.php', consume("'bank-deposit'")),
+    'bank.php': (5, [('bank.php', consume("'bank-transfer'")), ('bank.php', consume("'bank-deposit'")),
                      ('bank.php', consume("$borrowing ? 'bank-borrow' : 'bank-withdraw'"))],
-                 'transfer, deposit, withdraw and borrow'),
+                 'transfer, withdraw and borrow (the deposit is lib/bank_authority.php\'s, below)'),
+    'lib/bank_authority.php': (2, [('bank.php', consume("'bank-deposit'")), ('getready.php', consume("'getready'"))],
+                               'a deposit: the bank\'s page and the get-ready page share it'),
     'inn.php': (1, [('inn.php', consume("'inn-fleedragon'"))], 'charm lost fleeing the Dragon'),
     'pvp.php': (1, [('pvp.php', consume('$scope'))], 'the PvP fight an attack uses'),
     'stables.php': (7, [('stables.php', consume("'stables-confirmbuy'")), ('stables.php', consume("'stables-confirmsell'")),
@@ -65,9 +67,10 @@ GUARDED = {
                                 '100 favor for the resurrection, and the new day it starts'),
     'lib/restore_authority.php': (1, [('lib/graveyard/case_restore.php', consume("'graveyard-restore'"))], 'favor to restore your soul'),
     'lib/service_authority.php': (5, [('healer.php', consume('"healer-buy-$pct"')), ('healer.php', consume("'healer-companion'")),
+                                      ('getready.php', consume("'getready'")),
                                       ('mercenarycamp.php', consume('"mercenary-hire-$id"')),
                                       ('mercenarycamp.php', consume("'mercenary-heal'")), ('gypsy.php', consume("'gypsy-pay'"))],
-                                  'healing, companions and the seance'),
+                                  'healing (the healer\'s page and the get-ready page), companions and the seance'),
     'modules/cedrikspotions.php': (1, [('modules/cedrikspotions.php', consume("'cedrik-purchase'"))], "gems for Cedrik's potions"),
     'modules/crazyaudrey.php': (3, [('modules/crazyaudrey.php', consume('"crazyaudrey-village"'))],
                                 "Crazy Audrey's game in the village (the forest one is a secured event)"),

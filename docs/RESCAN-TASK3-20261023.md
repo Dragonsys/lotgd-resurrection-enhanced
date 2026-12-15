@@ -410,7 +410,7 @@ are not listed.
 | `lib/dbwrapper_pdo.php` | `db_identifier($tablename)` | 1 | server | `db_identifier()` of a caller's table name (letters, digits and `_` only, or an exception). |
 | `lib/dragon_points.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/equipment_authority.php` | `$shop['id']` | 1 | server | Fixed column (`weaponid` or `armorid`) from `resurrection_equipment_shop()`. |
-| `lib/equipment_authority.php` | `db_prefix($shop['table'])` | 2 | server | Fixed table (`weapons` or `armor`) from `resurrection_equipment_shop()`. |
+| `lib/equipment_authority.php` | `db_prefix($shop['table'])` | 3 | server | Fixed table (`weapons` or `armor`) from `resurrection_equipment_shop()`; the third is the get-ready page's `resurrection_equipment_upgrades()` (task 95). |
 | `lib/forest_encounter.php` | `$mintargetlevel` | 3 | server | Integer arithmetic on the account's level and typed integer settings, clamped to 1-17. |
 | `lib/forest_encounter.php` | `$multi` | 1 | server | Integer from `e_rand()` and typed integer settings, at least 1. |
 | `lib/forest_encounter.php` | `$targetlevel` | 3 | server | Integer arithmetic on the account's level, clamped to 1-17. |
