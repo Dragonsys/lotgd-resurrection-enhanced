@@ -604,8 +604,11 @@ New versions can change the database. Upgrades go one release at a time. Read th
 4. **Check**: the "Down for Maintenance" page is gone, the footer shows the new version, and the checks in section 8 pass.
    Browsers fetch the new style sheets, scripts and fonts by themselves: every one of their addresses carries a
    version (`?v=` and part of the file's hash) that changes when the file changes. So the server may let browsers
-   cache `assets/ui/` and `assets/fonts/` for a long time. Images carry no version: let browsers check them again
-   (the server's default), or keep their cache short.
+   cache `assets/ui/` and `assets/fonts/` for a long time. The custom art in `assets/custom/` carries a version too
+   (`?v=` and part of the hash of the file's bytes, since maintenance task 92), so a picture replaced under the same
+   name is fetched again, and the server may let browsers and a CDN cache it for a long time. The other images (the
+   SVG art, the icons and the site icons) carry no version: let browsers check them again (the server's default), or
+   keep their cache short.
 5. When all is well, delete the old folder.
 
 ### The update check

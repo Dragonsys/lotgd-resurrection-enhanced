@@ -79,7 +79,7 @@ final class CharacterPanelTest extends TestCase
         $page = $this->render(self::players()['alive']);
         $html = $page['html'];
         // The header card: the elf's portrait, the name, and level, race and specialty; no Name, Level or Race row.
-        self::assertSame(['src' => 'assets/custom/portraits/race/elf.webp', 'alt' => 'Elf'], $this->portrait($html));
+        self::assertSame(['src' => CustomArt::url('assets/custom/portraits/race/elf.webp'), 'alt' => 'Elf'], $this->portrait($html));
         self::assertSame('Farmboy Aric', $this->text($html, 'rz-statname'));
         self::assertSame('Level 7 Elf · Mystical Powers', $this->text($html, 'rz-statsub'));
         self::assertSame(['charstats', 'specialtynames'], $page['hooks']);
@@ -225,7 +225,7 @@ final class CharacterPanelTest extends TestCase
         foreach (['unchosen', 'blob'] as $player) {
             $page = $this->render(self::players()[$player]);
             self::assertSame('Level 1 Not chosen yet', $this->text($page['html'], 'rz-statsub'), $player);
-            self::assertSame(['src' => 'assets/custom/portraits/race/unknown.webp', 'alt' => 'Not chosen yet'], $this->portrait($page['html']), $player);
+            self::assertSame(['src' => CustomArt::url('assets/custom/portraits/race/unknown.webp'), 'alt' => 'Not chosen yet'], $this->portrait($page['html']), $player);
             self::assertStringNotContainsString('Gelatinous', $page['html'], $player);
             // No specialty: no separator and no specialty hook.
             self::assertSame(['charstats'], $page['hooks'], $player);
@@ -236,6 +236,60 @@ final class CharacterPanelTest extends TestCase
         self::assertSame('Stufe 1, Noch nicht gewählt', $this->text($this->render($translated)['html'], 'rz-statsub'));
         // A specialty code no module names is left out.
         self::assertSame('Level 7 Elf', $this->text($this->render(self::players()['bare'])['html'], 'rz-statsub'));
+    }
+
+    /**
+     * Maintenance task 92 (issue #106): the character panel, the page header and the phone header show one portrait, by
+     * the character's sex and whether she is alive. A female character has her race's female portrait, the female shade
+     * when dead (whatever her race); a male character, a female one of a race with no female portrait (none chosen yet,
+     * a module's race) and an account with no sex keep the race's portrait.
+     */
+    public function testTheHeroPortraitFollowsSexAndLifeEverywhereItShows(): void
+    {
+        $cases = [
+            'alive female' => ['alive', 1, 'elf-female'], 'alive female, digits' => ['alive', '1', 'elf-female'],
+            'alive male' => ['alive', 0, 'elf'], 'alive, no sex stored' => ['alive', null, 'elf'],
+            'dead female' => ['dead', 1, 'shade-female'], 'dead female, digits' => ['dead', '1', 'shade-female'],
+            'dead male' => ['dead', 0, 'elf'],
+            'female, no race chosen yet' => ['unchosen', 1, 'unknown'], 'male, no race chosen yet' => ['unchosen', 0, 'unknown'],
+            'female, a race with no portrait' => ['blob', 1, 'unknown'],
+        ];
+        foreach ($cases as $label => [$player, $sex, $file]) {
+            $input = self::players()[$player];
+            $input['user'] = array_merge($input['user'], ['loggedin' => 1, 'acctid' => 7]);
+            if ($sex === null) { unset($input['user']['sex']); } else { $input['user']['sex'] = $sex; }
+            $page = $this->render($input);
+            $expected = CustomArt::url("assets/custom/portraits/race/$file.webp");
+            self::assertSame([$expected, $expected, $expected], $this->portraitSources($page), $label);
+        }
+        // A dead female unchosen: the shade too.
+        $dead = self::players()['dead'];
+        $dead['user'] = array_merge($dead['user'], ['race' => '0', 'sex' => 1, 'loggedin' => 1, 'acctid' => 7]);
+        self::assertSame([CustomArt::url('assets/custom/portraits/race/shade-female.webp')], array_unique($this->portraitSources($this->render($dead))));
+        // Her portrait changes with her sex: the same account, rendered again.
+        $woman = self::players()['alive'];
+        $woman['user'] = array_merge($woman['user'], ['loggedin' => 1, 'acctid' => 7, 'sex' => 1]);
+        $before = $this->portraitSources($this->render($woman));
+        $woman['user']['sex'] = 0;
+        $after = $this->portraitSources($this->render($woman));
+        self::assertNotSame($before, $after);
+        self::assertSame([CustomArt::url('assets/custom/portraits/race/elf.webp')], array_unique($after));
+    }
+
+    /**
+     * The portrait files of the panel, the page header and the phone header, in that order.
+     *
+     * @param array<string, mixed> $page
+     * @return list<string>
+     */
+    private function portraitSources(array $page): array
+    {
+        $found = [];
+        foreach ([['html', 'rz-statportrait'], ['header', 'rz-portrait-img'], ['phone', 'rz-phonehead-img']] as [$part, $class]) {
+            self::assertSame(1, preg_match_all('#<img class="' . $class . '" src="([^"]*)"#', (string)$page[$part], $m), $part);
+            $found[] = $m[1][0];
+        }
+        return $found;
     }
 
     public function testRowsAModuleAddsAppearInTheirSections(): void

@@ -196,6 +196,8 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 91: the character panel totals what the active buffs add up to (combined attack, defense and
   damage modifiers, the enemy's, life drain, damage shield, regeneration, minions, invulnerability, with the rounds
   left) in rows under the buff list (2026-12-14, `docs/MAINT91-20261214.md`, issue #28).
+- [x] Maintenance task 92: a female portrait for each race and a female shade, shown by the account's sex and life,
+  with the race's portrait as the fallback (2026-12-14, `docs/MAINT92-20261214.md`, issue #106).
 
 ## Next
 

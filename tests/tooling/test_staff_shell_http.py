@@ -480,6 +480,10 @@ class StaffShellHttpTests(unittest.TestCase):
     def staff_home(self, login):
         """Signs a staff member in and presses the village's link to Staff home: (browser, village, Staff home)."""
         browser, village = self.sign_in(login)
+        # The crawl opens other accounts' editors (from a petition); an account an earlier test signed in is still marked
+        # logged in for a quarter of an hour, and its editor says so in a line the pages' error scan takes for a warning.
+        others = [str(acctid) for name, acctid in self.accounts.items() if name != login]
+        self.query('UPDATE accounts SET loggedin=0 WHERE acctid IN (' + ','.join(others) + ')')
         path, status, body = self.press(browser, village, 'superuser.php')
         self.assertEqual((200, 'superuser.php'), (status, path.split('?')[0]))
         return browser, village, body

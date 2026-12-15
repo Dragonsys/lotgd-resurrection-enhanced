@@ -12,9 +12,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  *
  * The stylesheet's own @import lines and the fonts' URLs inside assets/ui/fonts.css carry the same query, written into
  * the files by scripts/asset-versions.py (tests/tooling/test_asset_versions.py fails when one is stale), so a changed
- * font changes fonts.css, which changes resurrection.css, whose new version every page then links. Images keep plain
- * URLs: the art is fixed at 1.0.0 (no new art after it, Jim's decision of 2026-11-13), a stale image breaks nothing, and
- * the host guide says to revalidate them.
+ * font changes fonts.css, which changes resurrection.css, whose new version every page then links. The owner's custom
+ * art (assets/custom/) is versioned through this class too, by Art::file() (maintenance task 92, issue #106): a file
+ * replaced under the same name changes its URL. The SVG art keeps plain URLs: it is fixed at 1.0.0 (Jim's decision of
+ * 2026-11-13), a stale SVG breaks nothing, and the host guide says to revalidate it.
  *
  * The URLs stay relative and on the game's own origin, so the Content Security Policy ('self') is unchanged.
  */

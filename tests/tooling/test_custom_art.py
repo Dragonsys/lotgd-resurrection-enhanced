@@ -2,8 +2,9 @@
 
 src/Ui/Art.php shows assets/custom/<folder>/<name>.webp or .png in place of assets/<folder>/<name>.svg. Every file
 there must be listed, with its SHA-256, in assets/custom/SHA256SUMS; be a real WebP or PNG of at most 400 KB; replace an
-SVG the game has (so it is shown, and the SVG stays as the fallback); and sit under assets/custom/LICENSE, credited in
-NOTICE and assets/README.md.
+SVG the game has (so it is shown, and the SVG stays as the fallback), except the female race portraits and the female
+shade (maintenance task 92), which have no SVG and fall back to the race's portrait; and sit under assets/custom/LICENSE,
+credited in NOTICE and assets/README.md.
 
 Static: runs wherever the suite runs, with or without a supported PHP (Baseline integrity too).
 """
@@ -17,6 +18,11 @@ ASSETS = ROOT / 'assets'
 CUSTOM = ASSETS / 'custom'
 SIZE_LIMIT = 400 * 1024
 CREDIT = 'Art by Dragonsys, CC BY-SA 4.0'
+# Maintenance task 92 (issue #106): the female race portraits and the dead female's shade, 1146x1372 like the race
+# portraits, with a transparent edge. They have no SVG of their own: src/Ui/Art.php shows one for a female character
+# and falls back to the race's portrait (<race>.svg's custom file) when it is missing.
+FEMALE = ['portraits/race/dwarf-female.webp', 'portraits/race/elf-female.webp', 'portraits/race/human-female.webp',
+          'portraits/race/shade-female.webp', 'portraits/race/troll-female.webp']
 
 
 def sums():
@@ -71,11 +77,29 @@ class CustomArtTests(unittest.TestCase):
                          sorted(n for n in listed if str(Path(n).parent) == 'portraits/creature'))
         for n in svgs:
             self.assertEqual((600, 657), webp_size((CUSTOM / f'portraits/creature/{n}.webp').read_bytes()), n)
-        # Batch 2 (maintenance task 50): every race portrait, every creature fallback and every scene.
+        # Batch 2 (maintenance task 50): every race portrait, every creature fallback and every scene; and since
+        # maintenance task 92 the female portraits beside the race portraits.
         for folder in ('portraits/race', 'portraits/creature/fallback', 'scenes'):
             svgs = sorted(p.stem for p in (ASSETS / folder).glob('*.svg'))
-            self.assertEqual([f'{folder}/{n}.webp' for n in svgs],
-                             sorted(n for n in listed if str(Path(n).parent) == folder), folder)
+            expected = [f'{folder}/{n}.webp' for n in svgs] + (FEMALE if folder == 'portraits/race' else [])
+            self.assertEqual(sorted(expected), sorted(n for n in listed if str(Path(n).parent) == folder), folder)
+
+    def test_the_female_portraits_are_race_portraits_with_a_transparent_edge(self):
+        # Maintenance task 92 (issue #106): one for each race with a portrait, and the shade; 1146x1372, WebP with alpha.
+        races = sorted(p.stem for p in (ASSETS / 'portraits/race').glob('*.svg') if p.stem != 'unknown')
+        self.assertEqual(['dwarf', 'elf', 'human', 'troll'], races)
+        self.assertEqual(sorted([f'portraits/race/{r}-female.webp' for r in races] + ['portraits/race/shade-female.webp']),
+                         sorted(FEMALE))
+        for name in FEMALE:
+            data = (CUSTOM / name).read_bytes()
+            self.assertEqual('webp', kind(data), name)
+            self.assertEqual((1146, 1372), webp_size(data), name)
+            # An extended WebP (VP8X) whose flags carry the alpha bit: the background is transparent.
+            self.assertEqual(b'VP8X', data[12:16], name)
+            self.assertTrue(data[20] & 0x10, name + ' has no alpha channel')
+        # The race's own portrait is still there for the fallback, and the SVG under it.
+        for race in races:
+            self.assertTrue((CUSTOM / f'portraits/race/{race}.webp').is_file(), race)
 
     def test_every_file_is_an_image_that_replaces_an_svg(self):
         for name in sums():
@@ -83,7 +107,8 @@ class CustomArtTests(unittest.TestCase):
             data = path.read_bytes()
             self.assertEqual(path.suffix[1:], kind(data), name)
             self.assertLessEqual(len(data), SIZE_LIMIT, name)
-            self.assertTrue((ASSETS / Path(name).with_suffix('.svg')).is_file(), name + ' replaces no SVG')
+            if name not in FEMALE:
+                self.assertTrue((ASSETS / Path(name).with_suffix('.svg')).is_file(), name + ' replaces no SVG')
             # Not both kinds for one name: the WebP would hide the PNG.
             self.assertFalse(path.with_suffix('.png' if path.suffix == '.webp' else '.webp').exists(), name)
 
@@ -91,6 +116,9 @@ class CustomArtTests(unittest.TestCase):
         art = (ROOT / 'src' / 'Ui' / 'Art.php').read_text()
         self.assertIn("public const string CUSTOM = 'custom';", art)
         self.assertIn("public const array CUSTOM_TYPES = ['webp', 'png'];", art)
+        # Maintenance task 92: the female portraits' names.
+        self.assertIn("public const string FEMALE_SUFFIX = '-female';", art)
+        self.assertIn("public const string SHADE = 'shade';", art)
 
     def test_the_license_and_credit(self):
         text = (CUSTOM / 'LICENSE').read_text()

@@ -229,6 +229,8 @@ Kept as written. Dates are when the work was done.
   (issue #32, 2026-12-14).
 - [MAINT91-20261214.md](MAINT91-20261214.md): maintenance task 91, the character panel totals what the active buffs
   add up to (issue #28, 2026-12-14).
+- [MAINT92-20261214.md](MAINT92-20261214.md): maintenance task 92, female hero portraits for each race
+  (issue #106, 2026-12-14).
 
 ### Kept from the original project
 

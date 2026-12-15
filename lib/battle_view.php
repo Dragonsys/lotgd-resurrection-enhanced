@@ -252,10 +252,24 @@ function resurrection_battle_hp(string $label, int|float|string $current, ?float
 }
 
 /**
+ * A PvP victim's `sex` from their account, for the card's portrait only: 0 (male, the race's own portrait) when the
+ * account is not there or the id is not a whole number above 0.
+ */
+function resurrection_battle_victim_sex(mixed $acctid): int {
+	if (is_string($acctid) && preg_match('/\A[1-9][0-9]{0,9}\z/', $acctid) === 1) $acctid = (int)$acctid;
+	if (!is_int($acctid) || $acctid < 1) return 0;
+	$result = db_query('SELECT sex FROM '.db_prefix('accounts').' WHERE acctid=?', true, [$acctid]);
+	$row = db_fetch_assoc($result);
+	return is_array($row) ? (int)$row['sex'] : 0;
+}
+
+/**
  * A foe's portrait on its card (Phase 5 task 14), through the template's fighterportrait part, or nothing: by the
  * fight's type, the creature's, the master's, the Green Dragon's or a PvP victim's race portrait (Art::foe()); a
  * creature with no portrait of its own gets the fallback of the type a module names through the `creatureportrait`
- * hook, or the unknown one. The alt text is the foe's name as the card shows it, its color codes dropped.
+ * hook, or the unknown one. A PvP victim's portrait is the female one when the victim is female (issue #106): the fight's
+ * state holds no sex, so it is read from their account, only for the card. The alt text is the foe's name as the card
+ * shows it, its color codes dropped.
  *
  * @param array<array-key, mixed> $enemy
  */
@@ -263,6 +277,7 @@ function resurrection_battle_portrait(array $enemy, string $fight): string {
 	require_once __DIR__ . '/sanitize.php';
 	require_once __DIR__ . '/../src/Ui/Art.php';
 	$alt = trim(full_sanitize((string)($enemy['creaturename'] ?? '')));
+	if ($fight === \Resurrection\Ui\Art::FIGHT_PVP) $enemy['sex'] = resurrection_battle_victim_sex($enemy['acctid'] ?? null);
 	$art = \Resurrection\Ui\Art::foe($enemy, $fight, $alt, function (array $args) { return modulehook('creatureportrait', $args); });
 	if ($art === null) return '';
 	return templatereplace('fighterportrait', array(
