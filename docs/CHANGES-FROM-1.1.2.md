@@ -1129,6 +1129,20 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 89: a new account signs the player in (this modified version)
+
+- **Old behavior:** after "Create your character" the player was not signed in. 1.1.2 showed a "Click here to log in"
+  button (a form with the name and the password as hidden fields in the page); this version showed "Your account was
+  created. Return to the login page to sign in." and the player typed the name and password again.
+- **New behavior:** the sign-up signs the new player in at once and sends them to `village.php`, which for a new
+  character leads to the first New Day. It uses the sign-in's own path (`resurrection_sign_in_establish()`, shared with
+  `login.php`): the sign-in limits, the password check, the bans, a new `authversion` and session ID, and the
+  `check-login` and `player-login` hooks. A requester over a sign-in limit gets the account and the old page with the
+  wait, not a sign-in. A sign-up that must confirm its address (`requirevalidemail`) is unchanged: "Check your inbox",
+  no sign-in until it is confirmed; the confirmation link does not sign anyone in. No setting, column or upgrade step.
+- **Why:** issue #105 (2026-12-14): a new player is playing right after pressing Create, with no second sign-in
+  (`docs/MAINT89-20261214.md`).
+
 ### Maintenance task 88: forest events with fewer long dry streaks (this modified version)
 
 - **Old behavior:** each forest search drew a special event with one fixed chance, `forestchance` (15 by default), as in

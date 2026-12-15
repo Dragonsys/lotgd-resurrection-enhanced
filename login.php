@@ -79,42 +79,9 @@ try {
         header('Location: index.php', true, 303);
         exit();
     }
-    checkban($account['login']);
-    checkban();
-    // Read the stored preference and navigation state before the login is recorded.
-    try { $prefs = \Resurrection\Security\PreferenceState::read($account['prefs']); }
-    catch (DomainException $error) { http_response_code(409); exit('Invalid stored preference state. You were not logged in.'); }
-    try {
-        $allowednavs = \Resurrection\Security\NavigationState::read($account['allowednavs']);
-        \Resurrection\Security\NavigationState::restorePage($account['restorepage']);
-    } catch (DomainException $error) { http_response_code(409); exit('Invalid stored navigation state. You were not logged in.'); }
-    try { $bufflist = \Resurrection\Game\BuffState::read($account['bufflist'], $account); }
-    catch (DomainException $error) { http_response_code(409); exit('Invalid stored buff state. You were not logged in.'); }
-    try { $dragonpoints = \Resurrection\Game\DragonPointState::history($account['dragonpoints']); }
-    catch (DomainException $error) { http_response_code(409); exit('Invalid stored Dragon Point state. You were not logged in.'); }
-    $version = resurrection_begin_login((int)$account['acctid'], $account['password']);
-    resurrection_rotate_session();
-    // A new sign-in holds no earlier action token. The kept page's actions are issued afresh once, on its first
-    // replay (badnav.php; Phase 6 task 9).
-    unset($_SESSION['actions']);
-    $_SESSION['kept_page_reissue'] = true;
-    $_SESSION['auth_version'] = $version;
-    unset($account['password']);
-    $session['user'] = $account;
-    $baseaccount = $account;
-    $session['user']['prefs'] = $prefs;
-    $session['user']['dragonpoints'] = $dragonpoints;
-    $session['bufflist'] = $bufflist;
-    $session['allowednavs'] = $allowednavs;
-    modulehook('check-login');
-    $session['loggedin'] = true;
-    $session['user']['loggedin'] = true;
-    $session['lasthit'] = time();
-    $session['sentnotice'] = 0;
-    $_SESSION['auth_privileges'] = (int)$account['superuser'];
-    invalidatedatacache('charlisthomepage');
-    invalidatedatacache('list.php-warsonline');
-    modulehook('player-login');
+    // The success path (bans, stored state, session rotation, the sign-in hooks) is lib/accounts.php's, shared with
+    // create.php, which signs a new account in with it (maintenance task 89, issue #105).
+    resurrection_sign_in_establish($account);
     header('Location: village.php', true, 303);
     exit();
 } catch (InvalidArgumentException $error) {

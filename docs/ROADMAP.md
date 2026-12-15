@@ -189,6 +189,8 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `docs/MAINT87-20261214.md`, issue #96).
 - [x] Maintenance task 88: forest events with fewer long dry streaks, a per-player count and a rising chance, upgrade
   step 0015 (2026-12-14, `docs/MAINT88-20261214.md`, issue #36).
+- [x] Maintenance task 89: a new account signs the player in, through the sign-in's own path shared with `login.php`
+  (2026-12-14, `docs/MAINT89-20261214.md`, issue #105).
 
 ## Next
 

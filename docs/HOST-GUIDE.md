@@ -853,7 +853,9 @@ While account mail is on:
   the link again. Unconfirmed sign-ups are removed by daily maintenance after
   **Delete accounts never signed in to after this many days** (`expiretrashacct`) days, 1 by default; at 0 they stay
   until you delete them, and their names stay taken. In Accounts, clearing an account's email validation lets
-  it sign in at once.
+  it sign in at once. With it off, a new player is signed in as soon as the account is made (through the same checks
+  and limits as the sign-in page, so a player from an address over a sign-in limit gets the account and signs in
+  later); the confirmation link of a game that asks for it does not sign anyone in.
 - **Limits.** Each account gets at most 3 recovery or verification mails an hour and 6 a day and 3 address change
   requests a day, each address at most 5 mails a day, and each network address at most 10 recovery requests and 30
   link opens an hour. The whole game sends at most **Most account mail sent per hour**
