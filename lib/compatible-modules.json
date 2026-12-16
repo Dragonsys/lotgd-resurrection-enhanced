@@ -300,6 +300,26 @@
         }
       }
     ],
+    "antidote": [
+      {
+        "version": "2.0.1",
+        "commit": "5226ed5bccf30b1850696c6b8bd2b4bbba3ed344",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/antidote.php": "dd81cf309275eaac9609934fbd9411f75a8f76b2808432ce3ae77f24d2261ff0"
+        }
+      }
+    ],
+    "applebob": [
+      {
+        "version": "5.0.1",
+        "commit": "5226ed5bccf30b1850696c6b8bd2b4bbba3ed344",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/applebob.php": "196bbcbd6e4b203c083a1db736d6fe455ea2f552dc2df4764aa38c70807e54c0"
+        }
+      }
+    ],
     "arcadia": [
       {
         "version": "3.0.1",
@@ -3297,6 +3317,16 @@
         }
       }
     ],
+    "mephisto": [
+      {
+        "version": "2.0.1",
+        "commit": "5226ed5bccf30b1850696c6b8bd2b4bbba3ed344",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/mephisto.php": "9358ea0da7712ecb099dae71af945fbad2ba5e87d28e1da2ca026b680e75bde5"
+        }
+      }
+    ],
     "mercs": [
       {
         "version": "2.0.1",
@@ -4003,6 +4033,26 @@
         }
       }
     ],
+    "quizgame1": [
+      {
+        "version": "4.0.1",
+        "commit": "5226ed5bccf30b1850696c6b8bd2b4bbba3ed344",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/quizgame1.php": "e98a370ca6ecc95cedf224c78ab567c050767d7160d12da1346951575e07fdd0"
+        }
+      }
+    ],
+    "quizload": [
+      {
+        "version": "4.0.1",
+        "commit": "5226ed5bccf30b1850696c6b8bd2b4bbba3ed344",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/quizload.php": "6c90eb1df0e502e7df49c89f271407c9435b849a55de918d863551356ef879e2"
+        }
+      }
+    ],
     "rabbithole": [
       {
         "version": "2.0.1",
@@ -4701,6 +4751,16 @@
         }
       }
     ],
+    "strategyhut": [
+      {
+        "version": "2.0.1",
+        "commit": "5226ed5bccf30b1850696c6b8bd2b4bbba3ed344",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/strategyhut.php": "dcd35c02f9b004cac42009d92bda8a2d8f9db53eaf64d8580d8fec81cbb83e15"
+        }
+      }
+    ],
     "streets": [
       {
         "version": "2.0.1",
@@ -4826,6 +4886,16 @@
         "min_game": "1.5.0",
         "files": {
           "modules/tablet.php": "c7943ae18613c6ea1706628287f61f62aa3ef57591cd32c807005c3d2b879ebc"
+        }
+      }
+    ],
+    "talentwagon": [
+      {
+        "version": "2.0.1",
+        "commit": "5226ed5bccf30b1850696c6b8bd2b4bbba3ed344",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/talentwagon.php": "d3814bdb67e4b6d8ce5d4219f66636a1f9f53bec6878e4083e4fd634487d73ac"
         }
       }
     ],
@@ -5018,6 +5088,16 @@
         "min_game": "1.5.0",
         "files": {
           "modules/tormentsconfig.php": "e2d28d9aa06b2a1836ba2bdcaa84a7771cd4ad03c435b6dc745fc94b9b714a68"
+        }
+      }
+    ],
+    "trading": [
+      {
+        "version": "3.0.1",
+        "commit": "5226ed5bccf30b1850696c6b8bd2b4bbba3ed344",
+        "min_game": "1.5.0",
+        "files": {
+          "modules/trading.php": "c2e42c9563953143fa09bdac788c25e112c5b6983b101f181485008342a5b2e8"
         }
       }
     ],

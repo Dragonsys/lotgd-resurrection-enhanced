@@ -14,7 +14,7 @@ after a death, and a player killed by another player stays dead; the dragon kill
 Day, Petition for Help and the F.A.Q. open inside the game with a way back; the stats as rows, a favor bar for the dead
 and female hero portraits, and the side panel's totals labels never broken inside a word. For hosts: the Superuser
 menu on every game page, the staff menu's keys the same on every staff page, the Cities module allowed on the
-compatible module list, and the list taken again (351 modules). Two upgrade steps from `1.6.1` (0015 and 0016). To be
+compatible module list, and the list taken again (359 modules). Two upgrade steps from `1.6.1` (0015 and 0016). To be
 tagged `v1.7.0` on `main`'s merge of `dev` by the release cut workflow. Notes:
 [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md). Its public hosting status:
 
