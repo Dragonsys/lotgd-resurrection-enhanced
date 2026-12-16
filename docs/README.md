@@ -245,6 +245,8 @@ Kept as written. Dates are when the work was done.
   list (issue #70, 2026-12-15).
 - [MAINT99-20261215.md](MAINT99-20261215.md): maintenance task 99, pop-up pages open inside the game with a way back
   (issue #97, 2026-12-15).
+- [MAINT100-20261215.md](MAINT100-20261215.md): maintenance task 100, the staff menu's keys are the same on every
+  page (issue #142, 2026-12-15).
 
 ### Kept from the original project
 

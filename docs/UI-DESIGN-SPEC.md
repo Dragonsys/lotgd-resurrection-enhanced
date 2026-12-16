@@ -706,9 +706,10 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
 - **Keys and forced navigation.** Each entry is offered through `private_addnav()`, so every page in the shell allows
   every entry it shows, and nothing else changes in what a page allows. Each entry keeps the key the Grotto gave its
   link at `b2780d0` for the same flags; the entries the Grotto did not have take keys after them, and Staff home takes
-  G (the key of Return to the Grotto, which it replaces) where it is free. A page's own links are given their keys
-  first, as before, and an entry whose key one of them took shows no key on that page, so no two links on a page share
-  a key. `superusernav()`'s Return to the Grotto and Return to the Mundane fold into Staff home and Back to the game at
+  G (the key of Return to the Grotto, which it replaces) where it is free. An entry has the same key on every staff
+  page (maintenance task 100, issue #142): the menu's keys are held before the page's own links are built, so a page's
+  link that asks for one takes the next free key of its label, or none, and no two links on a page share a key.
+  `superusernav()`'s Return to the Grotto and Return to the Mundane fold into Staff home and Back to the game at
   the same addresses; a module that handles the `mundanenav` hook replaces Back to the game as it replaced Return to
   the Mundane.
 - **This page.** The page's own links (its `addnav()` links, with their keys and section headings) go in the `pagenav`

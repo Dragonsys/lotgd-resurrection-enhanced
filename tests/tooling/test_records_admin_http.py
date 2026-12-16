@@ -647,7 +647,9 @@ class RecordsAdminHttpTests(unittest.TestCase):
         # The title editor's reset.
         page = self.again(browser, page, ['titleedit.php'])
         reset = [n for n in shell.page_links(page) if n['address'] == 'titleedit.php?op=reset']
-        self.assertEqual([('e', 'Give players the titles of their dragon kills')], [(n['key'], n['label']) for n in reset])
+        # Its key was E until maintenance task 100 (issue #142): E is the Creatures entry's, which the menu holds first.
+        self.assertEqual(['Give players the titles of their dragon kills'], [n['label'] for n in reset])
+        self.assertNotIn(reset[0]['key'].lower(), {entry[4].lower() for entry in shell.staff_nav(page) if entry[4]} | {'e'})
         self.assertNotIn('Reset Users Titles', page)
         titles = self.query('SELECT acctid,title,name FROM accounts ORDER BY acctid')
         path, status, question = self.press(browser, page, 'titleedit.php?op=reset')

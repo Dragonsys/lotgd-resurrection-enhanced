@@ -222,6 +222,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   User Editor's last page hit open inside the game with a way back (Return to the game, the Village, the Forest or the
   Shades; Login Page signed out), not in a pop-up window; no upgrade step (2026-12-15, `docs/MAINT99-20261215.md`,
   issue #97).
+- [x] Maintenance task 100: the staff menu's keys are the same on every staff page: the menu's keys are held before the
+  page's own links are built, so no page's link takes an entry's key (2026-12-15, `docs/MAINT100-20261215.md`,
+  issue #142).
 
 ## Next
 
