@@ -93,7 +93,10 @@ function resurrection_newday_validate(): void {
     global $session, $baseaccount, $companions;
     if (resurrection_dragon_point_state() !== 0 || !$session['user']['race'] || $session['user']['race'] === RACE_UNKNOWN ||
         $session['user']['specialty'] === '') throw new DomainException('Incomplete onboarding.');
-    if (!in_array($session['user']['race'], ['Human','Elf','Dwarf','Troll'], true) ||
+    // Maintenance task 105 (issue #74): the race is one of the four bundled races or one an active race module offers
+    // (the new day's race page sees to a player whose race module is off); the specialty is still a bundled one.
+    require_once __DIR__ . '/race_onboarding.php';
+    if (!is_string($session['user']['race']) || !resurrection_race_known($session['user']['race']) ||
         !in_array($session['user']['specialty'], ['DA','MP','TS'], true)) throw new DomainException('Invalid bundled identity.');
     foreach (['acctid','age','resurrections','dragonkills','turns','playerfights','transferredtoday','amountouttoday',
         'soulpoints','gravefights','seenmaster','maxhitpoints','charm','marriedto'] as $key) NewDayState::integer($session['user'][$key]);

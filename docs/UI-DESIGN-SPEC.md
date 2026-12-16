@@ -1135,8 +1135,9 @@ says how many wait (above, "Staff screens").
   The character panel's 18 (`assets/icons/`, Phase 5 task 13) are drawn at 16px beside their labels; the list and
   where each is used are under Character panel, Icons.
 - **Every image slot has a fallback**: a page with no scene of its own shows the fallback scene, a race with no
-  portrait of its own the unknown portrait, a female character with no female portrait her race's, a foe with no
-  portrait of its own its type's fallback or the unknown one, a
+  portrait of its own the unknown portrait (a race module may name its own file; "Race portrait" below), a
+  female character with no female portrait her race's, a foe with no portrait of its own its type's fallback or the
+  unknown one, a
   missing icon nothing (the text label stays). A lookup never gives a
   broken URL: a missing file means no image.
 - The scenes, portraits and icons are Phoenix 2:33 LLC's original SVG art, in `assets/` under CC
@@ -1178,7 +1179,11 @@ says how many wait (above, "Staff screens").
   panel" above), and the `portrait` part is the header's. Below `--breakpoint-phone` (task 5) it moved into the header
   beside the controls, `--portrait-width-phone` (44px) wide, the image only; since task 8 the signed-in phone header
   shows it through its own `phoneportrait` part, the same size, and the header's slot stays hidden on a phone. `width` and `height` attributes: the file's 200x240. Signed out: none. The portrait is
-  the player's race lowercased (`human`, `elf`, `dwarf`, `troll`); any other race, or none, gets `unknown`.
+  the player's race lowercased (`human`, `elf`, `dwarf`, `troll`); any other race, or none, gets `unknown`, unless
+  the race's module names a portrait of its own with the `raceportrait` hook (maintenance task 105, issue #74): a
+  WebP or PNG in `assets/<module>/`, a regular file at most 400 KB whose type matches its extension and whose sides
+  are 64 to 2048 pixels, shown at the same widths, with `width` and `height` attributes the file's own;
+  a file that fails any check is ignored and the portrait is `unknown`.
   Since maintenance task 92 (issue #106) a female character (the account's `sex` is 1) has her race's female portrait,
   `assets/custom/portraits/race/<race>-female.webp` (`human-female`, `elf-female`, `dwarf-female`, `troll-female`),
   and while she is dead the female shade, `shade-female.webp`, whatever her race. A male character, a race with no

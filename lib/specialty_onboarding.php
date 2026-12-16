@@ -2,6 +2,7 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/player_mutation.php';
 require_once __DIR__ . '/newday_daily.php';
+require_once __DIR__ . '/race_onboarding.php';
 
 /** The specialty 1.1.2 gave a player when no specialty module was installed (lib/newday/setspecialty.php). */
 const RESURRECTION_SPECIALTY_FALLBACK = 'MP';
@@ -76,7 +77,7 @@ function resurrection_specialty_eligible(): void {
     global $session;
     if (empty($session['loggedin']) || empty($session['user']['acctid']) ||
         $session['user']['specialty'] !== '' ||
-        in_array($session['user']['race'], ['', '0', RACE_UNKNOWN], true) ||
+        resurrection_race_missing() ||
         $session['user']['specialinc'] !== '' ||
         count($session['user']['dragonpoints']) < (int)$session['user']['dragonkills']) {
         throw new DomainException('Specialty selection is unavailable.');

@@ -482,7 +482,7 @@ are not listed.
 | `lib/pvpsupport.php` | `$winamount` | 1 | server | `round()` of the account's level and gold. |
 | `lib/pvpsupport.php` | `$wonexp` | 1 | server | `round()` of the account's experience and a typed integer setting. |
 | `lib/pvpsupport.php` | `(int)$badguy['acctid']` | 1 | server | Integer cast. |
-| `lib/race_onboarding.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
+| `lib/race_onboarding.php` | `$lock ? ' FOR UPDATE' : ''` | 2 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/ramius_resurrection.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/referer_tracking.php` | `$table` | 4 | server | `db_prefix('referers')`. |
 | `lib/saveuser.php` | `implode(',', $assignments)` | 1 | server | `db_identifier()` of account columns present in the base row, with placeholders; the values are bound. |

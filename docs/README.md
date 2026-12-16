@@ -258,6 +258,8 @@ Kept as written. Dates are when the work was done.
   to `1.8.0-dev` (issue #151, 2026-12-16).
 - [MAINT104-20261216.md](MAINT104-20261216.md): maintenance task 104, the core behavior Dwellings relies on: the
   sign-out, commentary sections, mail to a sleeper and the `delete_character` hook (issue #73, 2026-12-16).
+- [MAINT105-20261216.md](MAINT105-20261216.md): maintenance task 105, races beyond the four bundled ones: the race
+  page, the new day, portraits, names and the home village for a race module (issue #74, 2026-12-16).
 
 ### Kept from the original project
 

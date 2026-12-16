@@ -1104,6 +1104,24 @@ function resurrection_scene_html(){
 }
 
 /**
+ * The path of the portrait a race module named for its race, for Art::portrait()'s last argument (maintenance task 105,
+ * issue #74): the answer of the `raceportrait` hook, [`race` => the race, `portrait` => ''], whose `portrait` a module
+ * sets to a WebP or PNG file under assets/ (such as assets/<module>/portrait.webp) when `race` is its own. Art::moduleFile()
+ * validates the path; no race, no answer, or an invalid one leaves the unknown portrait. Kept for the request, by race.
+ */
+function resurrection_race_portrait_path($race, $reset = false){
+	static $kept = array();
+	if ($reset) { $kept = array(); return null; }
+	$race = (string)$race;
+	if (in_array($race, array('', '0', RACE_UNKNOWN), true)) return null;
+	if (!array_key_exists($race, $kept)) {
+		$args = modulehook("raceportrait", array("race"=>$race, "portrait"=>""));
+		$kept[$race] = is_array($args) ? ($args['portrait'] ?? null) : null;
+	}
+	return $kept[$race];
+}
+
+/**
  * The signed-in player's race portrait beside their name and race, through the template's portrait part, or nothing
  * (signed out). The alt text is the race as the character panel shows it, and the
  * race's name beside the portrait the same. A female character's portrait is her own (Art::portrait(), issue #106),
@@ -1116,7 +1134,7 @@ function resurrection_portrait_html(){
 	list($race, $racename) = resurrection_charpanel_race((string)($session['user']['race'] ?? ''));
 	$racename = trim(full_sanitize($racename));
 	$portrait = \Resurrection\Ui\Art::portrait($race, $racename, \Resurrection\Ui\Art::isFemale($session['user']['sex'] ?? null),
-		empty($session['user']['alive']));
+		empty($session['user']['alive']), 'resurrection_race_portrait_path');
 	if ($portrait === null) return "";
 	return templatereplace("portrait", array(
 		"src"=>htmlspecialchars($portrait['src'], ENT_QUOTES, "UTF-8"),
@@ -1411,7 +1429,7 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 	// 1.1.2's panel printed a name's markup as HTML; the header has always shown it as text).
 	$name = resurrection_appoencode_closed((string)$name);
 	$portrait = "";
-	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)), \Resurrection\Ui\Art::isFemale($u['sex'] ?? null), !$alive);
+	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)), \Resurrection\Ui\Art::isFemale($u['sex'] ?? null), !$alive, 'resurrection_race_portrait_path');
 	if ($art !== null) {
 		$portrait = templatereplace("statportrait", array(
 			"src"=>htmlspecialchars($art['src'], ENT_QUOTES, "UTF-8"),
@@ -1662,7 +1680,7 @@ function resurrection_phonehead_html(){
 	$count = function ($value) { return number_format((float)round((float)$value)); };
 	list($race, $racename) = resurrection_charpanel_race((string)($u['race'] ?? ''));
 	$portrait = "";
-	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)), \Resurrection\Ui\Art::isFemale($u['sex'] ?? null), !$alive);
+	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)), \Resurrection\Ui\Art::isFemale($u['sex'] ?? null), !$alive, 'resurrection_race_portrait_path');
 	if ($art !== null) {
 		$portrait = templatereplace("phoneportrait", array(
 			"src"=>htmlspecialchars($art['src'], ENT_QUOTES, "UTF-8"),
