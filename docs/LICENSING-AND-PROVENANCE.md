@@ -5,7 +5,7 @@ the sections after it give the reasoning, and the dated sections record each cha
 
 ## Where it stands
 
-As of release 1.7.0 (2026-12-15; the art last changed in maintenance task 92, the rest before task 51):
+As of release 1.7.0 (2026-12-16; the art last changed in maintenance task 92, the rest before task 51):
 
 - **The core.** LoGD 1.1.2's code and text are under Creative Commons Attribution-NonCommercial-ShareAlike 2.0 and the
   terms in `LICENSE.txt`, which is kept byte for byte. Resurrection's modifications and additions are Copyright (c)
