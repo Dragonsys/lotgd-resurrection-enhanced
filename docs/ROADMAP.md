@@ -236,6 +236,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 103: after the `v1.7.0` tag (2026-12-16, `docs/MAINT103-20261216.md`, issue #151): the cut
   recorded (pull request #149 merged `dev` into `main` as `0712bd9`, tagged `v1.7.0`); `dev` made again from `main`,
   and set to `1.8.0-dev`, the next release being `1.8.0`.
+- [x] Maintenance task 104: the core behavior Dwellings relies on (2026-12-16, `docs/MAINT104-20261216.md`, issue #73):
+  Go to Sleep no longer ends in a server error and the player comes back to the dwelling; the `delete_character` hook
+  gets the character's `login` and `name`; commentary sections named while the game runs and mail to an offline
+  player already worked; no upgrade step.
 
 ## Next
 

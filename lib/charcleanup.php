@@ -189,8 +189,13 @@ function char_cleanup(int $id, int $type): bool
         db_query('SELECT clanid FROM ' . db_prefix('clans') . ' WHERE clanid=? FOR UPDATE', true, [$clanid]);
     }
 
-    // Run any modules hooks who want to deal with character deletion, or stop it
-    $return = modulehook("delete_character", array("acctid"=>$id, "deltype"=>$type, "dodel"=>true));
+    // Run any modules hooks who want to deal with character deletion, or stop it. The arguments are the account's ID, the
+    // way it is deleted (CHAR_DELETE_*) and dodel; since maintenance task 104 (issue #73) also its login and its name
+    // (with its colour codes), as stored, because a hook reads them to name the character in what it writes (Dwellings
+    // mails the heir "%s has left this realm") and 1.1.2 passed neither: this game's error handler makes an undefined
+    // key a fatal error, which stops the whole deletion. The account row is still there while the hook runs.
+    $return = modulehook("delete_character", array("acctid"=>$id, "deltype"=>$type, "dodel"=>true,
+        "login"=>(string)($account['login'] ?? ''), "name"=>(string)($account['name'] ?? '')));
     if (!is_array($return) || !($return['dodel'] ?? false)) return false;
 
     // delete the output field from the accounts_output table introduced in 1.1.1

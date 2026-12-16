@@ -10287,11 +10287,18 @@ function MODULE_dohook($hook,$args) {
     $mode=getsetting('fixture_delete_mode','ok');
     if ($mode==='veto' || (string)$args['acctid']===getsetting('fixture_delete_veto','')) $args['dodel']=false;
     if ($mode==='slow') { file_put_contents('tests/fixtures/deletion-running','running'); usleep(2000000); }
+    // With fixture_delete_heir set: what Dwellings' delete_character hook does (maintenance task 104, issue #73). It names the
+    // deleted character from the arguments and mails the heir, a system mail, inside the deletion's transaction.
+    $heir=(int)getsetting('fixture_delete_heir','0');
+    if ($heir>0 && (int)$args['acctid']!==$heir) {
+        require_once 'lib/systemmail.php';
+        systemmail($heir,['`2You own a %s`2','Shack'],['`2%s has left this realm, and you are listed as the beneficiary to their %s in %s.  You are now the owner of %s.',$args['name'],'Shack','Degolburg','Home']);
+    }
     return $args;
 }
 """.replace('MODULE',module))
         setting=lambda k,v:q('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[k,str(v)])
-        saved=q("SELECT setting,value FROM settings WHERE setting IN ('selfdelete','fixture_delete_count','fixture_delete_mode','fixture_delete_veto')")
+        saved=q("SELECT setting,value FROM settings WHERE setting IN ('selfdelete','fixture_delete_count','fixture_delete_mode','fixture_delete_veto','fixture_delete_heir')")
         dag=q("SELECT active FROM modules WHERE modulename='dag'");made=[];clans=[]
         try:
             q("INSERT INTO modules(modulename,active,version,infokeys) VALUES (?,1,'1.0','|name|version|author|category|')",[module])
@@ -10331,7 +10338,7 @@ function MODULE_dohook($hook,$args) {
             path.unlink(missing_ok=True);q('DROP TABLE IF EXISTS fixture_delete_block')
             q('DELETE FROM module_hooks WHERE modulename=?',[module]);q('DELETE FROM modules WHERE modulename=?',[module]);q('DELETE FROM module_userprefs WHERE modulename=?',[module])
             if dag: q("UPDATE modules SET active=? WHERE modulename='dag'",[dag[0]['active']])
-            q("DELETE FROM settings WHERE setting IN ('selfdelete','fixture_delete_count','fixture_delete_mode','fixture_delete_veto')")
+            q("DELETE FROM settings WHERE setting IN ('selfdelete','fixture_delete_count','fixture_delete_mode','fixture_delete_veto','fixture_delete_heir')")
             (ROOT/'tests'/'fixtures'/'deletion-running').unlink(missing_ok=True)
             for row in saved: setting(row['setting'],row['value'])
             for who in made:
@@ -10341,6 +10348,66 @@ function MODULE_dohook($hook,$args) {
             q("DELETE FROM news WHERE newstext IN ('`#%s was unmade by the gods.','`#%s quietly passed from this world.') AND arguments LIKE '%DelFixture%'")
             q("DELETE FROM debuglog WHERE message LIKE 'deleted user%DelFixture%'")
             for cid in clans: q('DELETE FROM clans WHERE clanid=?',[cid])
+
+    def _heir_mail(self,heir,login):
+        """The one system mail the deletion fixture's heir hook (fixture_delete_heir) sent the heir, naming the deleted character."""
+        rows=self.query("SELECT msgfrom,subject,body FROM mail WHERE msgto=? AND body LIKE ?",[heir,'%'+login+'%'])
+        self.assertEqual(1,len(rows),rows);self.assertEqual('0',rows[0]['msgfrom'])
+        self.assertIn('You own a %s',rows[0]['subject']);self.assertIn('has left this realm',rows[0]['body'])
+
+    def test_a_deletion_hook_that_names_the_character_and_mails_an_heir_user_editor_http(self):
+        """Maintenance task 104 (issue #73). Dwellings' delete_character hook reads the deleted character's name from its
+        arguments and mails the heir of what the character owned, a system mail, inside the deletion's transaction. The
+        deletion fixture's hook does the same (fixture_delete_heir). Staff delete the character with the user editor's Del form:
+        the hook ran once, the account and its records are gone, and the heir has the mail that names the character. Before
+        the hook's arguments held the name, the undefined key was a fatal error, the whole deletion was rolled back and the
+        page said nothing was changed."""
+        with self._user_editor_fixture() as f, self._deletion_fixture() as d:
+            q,request,login=(f[k] for k in ['q','request','login'])
+            make,traces,gone,count,setting=(d[k] for k in ['make','traces','gone','count','setting'])
+            delete=lambda who:f'user.php?op=del&userid={who}'
+            owner,heir=make('DelHeirOwner'),make('DelHeirHeir');setting('fixture_delete_heir',heir)
+            login(64);status,body=request('user.php?q=DelHeirOwner');self.assertEqual(200,status,body[:2000])
+            fields={**self._security_fields(body,delete(owner)),'confirmed':'1'}
+            status,body=request(delete(owner),list(fields.items()));self.assertEqual(200,status,body[:2000]);self.assertIn('1 user deleted.',body)
+            self.assertEqual(gone,traces(owner));self.assertEqual(1,count());self._heir_mail(heir,'DelHeirOwner')
+
+    def test_a_deletion_hook_that_names_the_character_and_mails_an_heir_self_http(self):
+        """Maintenance task 104 (issue #73): the same hook, when the player deletes the character from Preferences (selfdelete on)."""
+        with self._deletion_fixture() as d:
+            q=self.query;make,traces,gone,count,setting=(d[k] for k in ['make','traces','gone','count','setting'])
+            me=make('DelHeirSuicide',race='Human',specialty='DA',dragonkills=0,dragonpoints='a:0:{}',restorepage='village.php')
+            heir=make('DelHeirSelfHeir');setting('selfdelete',1);setting('fixture_delete_heir',heir)
+            client=self._security_client(login='DelHeirSuicide',password='Synthetic administrator password')
+            def call(url,data=None):
+                q('UPDATE accounts SET lastnewday=?,alive=1 WHERE acctid=?',[self._current_game_day(),me]);self._security_allow(me,url);return client(url,data)
+            suicide=f'prefs.php?op=suicide&userid={me}'
+            status,body=call('prefs.php');self.assertEqual(200,status,body[:2000])
+            status,body=call(suicide,self._security_fields(body,suicide));self.assertEqual(200,status,body[:2000]);self.assertIn('Delete your character?',body)
+            status,body=call(suicide,{**self._security_fields(body,suicide),'confirmed':'1'})
+            self.assertEqual(303,status,body[:2000]);self.assertEqual(gone,traces(me));self.assertEqual(1,count());self._heir_mail(heir,'DelHeirSuicide')
+
+    def test_a_deletion_hook_that_names_the_character_and_mails_an_heir_expiry_cli(self):
+        """Maintenance task 104 (issue #73): the same hook, when daily maintenance expires the character (not on for 46 days)."""
+        q=self.query;keys=['last_char_expire','expireoldacct','expirenewacct','expiretrashacct']
+        saved=q('SELECT setting,value FROM settings WHERE setting IN (?,?,?,?)',keys);protected=q('SELECT acctid,superuser FROM accounts')
+        setting=lambda k,v:q('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[k,str(v)])
+        try:
+            with self._deletion_fixture() as d:
+                make,traces,gone,count=(d[k] for k in ['make','traces','gone','count'])
+                q('UPDATE accounts SET superuser=superuser|2097152')
+                for key,value in zip(keys,['2000-01-01 00:00:00',45,10,1]): setting(key,value)
+                owner=make('DelHeirExpired',level=5,dragonkills=2,emailaddress='',sentnotice=0);heir=make('DelHeirExempt',superuser=2097152)
+                q('UPDATE accounts SET regdate=DATE_SUB(NOW(),INTERVAL 400 DAY),laston=DATE_SUB(NOW(),INTERVAL 46 DAY) WHERE acctid=?',[owner])
+                q('UPDATE accounts SET laston=NOW() WHERE acctid=?',[heir]);d['setting']('fixture_delete_heir',heir)
+                q('DELETE FROM settings WHERE setting=? OR setting LIKE ?',['maintenance_day','mh:%'])
+                result=subprocess.run([shutil.which('php'),'-d','sendmail_path=/bin/false','cron.php'],cwd=ROOT,capture_output=True,text=True,timeout=120)
+                self.assertEqual(0,result.returncode,result.stderr);self.assertEqual('complete',php_json(result,'cron.php',stderr=False)['maintenance'])
+                self.assertEqual(gone,traces(owner));self.assertEqual(1,count());self._heir_mail(heir,'DelHeirExpired')
+        finally:
+            for row in protected: q('UPDATE accounts SET superuser=? WHERE acctid=?',[row['superuser'],row['acctid']])
+            q('DELETE FROM settings WHERE setting IN (?,?,?,?) OR setting=? OR setting LIKE ?',[*keys,'maintenance_day','mh:%'])
+            for row in saved: setting(row['setting'],row['value'])
 
     def test_account_deletion_authority_http(self):
         with self._user_editor_fixture() as f, self._deletion_fixture() as d:

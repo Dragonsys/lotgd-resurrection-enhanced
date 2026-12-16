@@ -209,6 +209,29 @@ The death helper also counts the death in the player's dragon kill chronicle (ma
 beat may call `resurrection_chronicle_gold($gold)` (an integer, after it adds the gold) to count it in the run's gold
 gained; gold from an event or a shop is not counted.
 
+### A module that owns things: signing out, sections, mail and deletion
+
+A module that lets a player leave something behind (Dwellings: a player sleeps in a dwelling and owns it) can rely on
+this (maintenance task 104, issue #73, `tests/tooling/test_dwellings_core_http.py`):
+
+- **Signing the player out.** Write `loggedin=0`, the `location` and the `restorepage` by SQL, call the `player-logout`
+  hook if you want one, then empty `$session` (assign it an empty array) and call `redirect("index.php")`. `redirect()`
+  copes with the emptied session and the visitor lands on the home page. At the next sign-in the game sends the player
+  to the stored `restorepage` (a page of the game with a printable query, at most 128 characters), through a new day
+  first if one began; the new day's Continue goes to it too. `location` holds at most 25 characters (a column of that
+  size, in strict SQL mode): keep a setting that feeds it to 25 characters or fewer.
+- **Comment sections.** Any name of 1 to 20 letters, digits, `_` or `-` is a section (`dwellings-<id>`, `coffers-<id>`);
+  there is no list to add it to. A post is accepted only after the page drew the section's form (`talkform()`), and
+  the stored comment is at most 200 characters. Add the names and links to Moderation with the `moderate` hook. When a
+  module deletes comments it keeps for the audit, it writes them to `moderatedcomments` in the shape the game's own
+  deletions use (the commentary columns plus `name`, `login`, `clanrank` and `clanshort`), and the audit restores them.
+- **Mail.** `systemmail($to, [$format, ...], [$format, ...])` reaches a player who is not signed in; it is in the
+  mailbox at the next sign-in. It returns false for an account that does not exist.
+- **Deleting a character.** `delete_character` runs once on every path, with the account row still there, inside the
+  deletion's transaction: what the hook writes is rolled back with it if anything fails or a module vetoes. It may
+  call `systemmail()` (to tell an heir) and delete or move the module's own rows. `db_query()` returns an empty array
+  for a SELECT with no rows, so ask whether the result has rows; never end the query with an "or stop" on it.
+
 ### A staff page of your own: the staff shell
 
 Since maintenance task 13 every page only staff can open renders in the staff shell (`lib/staff_shell.php`; the design
@@ -367,7 +390,8 @@ hook that fires (above):
 - The `validateprefs` hook: when staff save a module's preferences for a player in Accounts; set `validation_error` to
   refuse the save with that text.
 - The `delete_character` hook: when an account is deleted, by staff in Accounts, by the player or by expiry, inside
-  the deletion's transaction; set `dodel` to false to stop it, and nothing is deleted.
+  the deletion's transaction, with `acctid`, `deltype`, `login` and `name` (as stored, with colour codes); set `dodel`
+  to false to stop it, and nothing is deleted. "A module that owns things" (above) says what a hook can rely on.
 - The `specialtynames` hook and the `clanranks` hook: Accounts' edit form, for the names it shows.
 - The `moderate` hook: Moderation's list of places, to add a module's own comment sections.
 - The `petitions-descriptions` hook: under the Petitions list's lines on what each status is for.
