@@ -92,8 +92,8 @@ const RESURRECTION_STAFF_PARTS = ['staffmark', 'staffnavstart', 'staffnavend', '
  * The shell's state for this request: null until superusernav() turns it on. With $set, it is first set to $state: a
  * caller that changes it reads it, changes its copy and sets it back.
  *
- * @param array{fold: array<string, bool>, modules: list<array{0: string|list<mixed>, 1: string, 2: string, 3: bool, 4: string}>|null, keys: array<string, string>|null}|null $state
- * @return array{fold: array<string, bool>, modules: list<array{0: string|list<mixed>, 1: string, 2: string, 3: bool, 4: string}>|null, keys: array<string, string>|null}|null
+ * @param array{fold: array<string, bool>, modules: list<array{0: string|list<mixed>, 1: string, 2: string, 3: bool, 4: string}>|null, keys: array<string, string>|null, bare?: bool}|null $state
+ * @return array{fold: array<string, bool>, modules: list<array{0: string|list<mixed>, 1: string, 2: string, 3: bool, 4: string}>|null, keys: array<string, string>|null, bare?: bool}|null
  */
 function resurrection_staff_shell_state(?array $state = null, bool $set = false): ?array {
     static $current = null;
@@ -108,12 +108,23 @@ function resurrection_staff_shell_account(): bool {
         && (((int)($session['user']['superuser'] ?? 0)) & ~SU_DOESNT_GIVE_GROTTO) !== 0;
 }
 
-/** Turns the shell on for this page (superusernav()), for an account in it; whether it is on. */
-function resurrection_staff_shell_begin(): bool {
+/**
+ * Turns the shell on for this page (superusernav()), for an account in it; whether it is on. With $bare (the Translator
+ * Tool, maintenance task 99) the page has the staff frame, the Staff mark and its own links under "This page", and no
+ * side navigation: the page leaves the navigation of the game page the player came from as it was, so the entries would
+ * be links the game refuses.
+ */
+function resurrection_staff_shell_begin(bool $bare = false): bool {
     if (resurrection_staff_shell_state() !== null) return true;
     if (!resurrection_staff_shell_account()) return false;
-    resurrection_staff_shell_state(['fold' => ['home' => false, 'back' => false], 'modules' => null, 'keys' => null], true);
+    resurrection_staff_shell_state(['fold' => ['home' => false, 'back' => false], 'modules' => null, 'keys' => null, 'bare' => $bare], true);
     return true;
+}
+
+/** Whether this page is in the shell without its side navigation (resurrection_staff_shell_begin()). */
+function resurrection_staff_shell_bare(): bool {
+    $state = resurrection_staff_shell_state();
+    return $state !== null && !empty($state['bare']);
 }
 
 /** Whether this page renders in the shell. */
@@ -321,7 +332,8 @@ function resurrection_staff_shell_current(string $script, array $get): string {
         'untranslated.php' => 'untranslated', 'titleedit.php' => 'titles', 'creatures.php' => 'creatures', 'taunt.php' => 'taunts',
         'masters.php' => 'masters', 'mounts.php' => 'mounts', 'companions.php' => 'companions', 'weaponeditor.php' => 'weapons',
         'armoreditor.php' => 'armor', 'badword.php' => 'badwords', 'modules.php' => 'modules', 'referers.php' => 'referers',
-        'stats.php' => 'stats', 'gamelog.php' => 'gamelog', 'looteditor.php' => 'loot', 'motd.php' => 'motd'];
+        'stats.php' => 'stats', 'gamelog.php' => 'gamelog', 'looteditor.php' => 'loot', 'motd.php' => 'motd',
+        'translatortool.php' => 'untranslated'];
     if (isset($map[$script])) return $map[$script];
     if ($script === 'user.php') return resurrection_staff_shell_ban_op($op) ? 'bans' : 'accounts';
     if ($script === 'moderate.php') return $op === 'audit' ? 'audit' : 'moderation';
@@ -409,7 +421,7 @@ function resurrection_staff_shell_heading(string $heading, ?string &$section): s
 function resurrection_staff_shell_nav(): string {
     global $accesskeys, $SCRIPT_NAME;
     $state = resurrection_staff_shell_state();
-    if ($state === null) return '';
+    if ($state === null || !empty($state['bare'])) return '';
     $keys = resurrection_staff_shell_keys();
     // The keys held for the folded links are free again, for the shell's entries.
     if ($state['fold']['home']) unset($accesskeys['g']);
@@ -438,8 +450,8 @@ function resurrection_staff_shell_nav(): string {
         $shown = $id === 'petitions'
             ? sprintf(resurrection_staff_shell_label('Petitions, %s waiting'), resurrection_staff_shell_waiting())
             : resurrection_staff_shell_label($label);
-        // The MoTD editor is the MoTD window, a popup, as the header's MoTD control opened it.
-        $out .= resurrection_staff_shell_item($shown, $link, $keys[$id] ?? '', $current === $id, $id === 'motd', $id === 'motd' ? '550x300' : '500x300');
+        // The Message of the day opens as a page of the game (it was the MoTD window, a popup, until maintenance task 99).
+        $out .= resurrection_staff_shell_item($shown, $link, $keys[$id] ?? '', $current === $id);
     }
     return $out;
 }
@@ -451,6 +463,7 @@ function resurrection_staff_shell_nav(): string {
  * @return array{0: string, 1: string}
  */
 function resurrection_staff_shell_column(): array {
+    if (resurrection_staff_shell_bare()) return ['', ''];
     $charset = getsetting('charset', 'ISO-8859-1');
     $menu = resurrection_staff_shell_label('Menu');
     $tl = tlbutton_pop();

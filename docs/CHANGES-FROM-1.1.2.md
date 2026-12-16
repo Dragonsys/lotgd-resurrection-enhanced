@@ -1129,6 +1129,21 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 99: pop-up pages open inside the game (this modified version)
+
+- **Old behavior:** Ye Olde Mail, the Message of the Day, Petition for Help and the F.A.Q. (and, for staff, the
+  Translator Tool and the User Editor's "View last page hit") opened in a small separate window (550 by 300 on a
+  desktop with a mouse, a new tab elsewhere). The way back was to close the window.
+- **New behavior:** they open in the game's own window, in the middle column, as the Privacy Policy does. Each ends with
+  its way back: "Return to the game" (it shows the page the player left, named "Return to the Forest", "Return to the
+  Village" or "Return to the Shades" where that is the page), and "Return to the Village" when the page they left
+  allowed it. A fight, an event waiting for a choice or a forced page offers only "Return to the game", so it is never
+  left through them. A visitor who is not signed in can still read the F.A.Q. and send a Petition for Help; the way
+  back is the login page. The Translator Tool and the last page hit are staff pages. Nothing the page left is changed.
+  Nothing opens a new window any more; a module that still calls `popup()` gets a link in the same window. No upgrade
+  step.
+- **Why:** issue #97 (`docs/MAINT99-20261215.md`).
+
 ### Maintenance task 98: the Cities module may go on the compatible module list (this modified version)
 
 - **Old behavior:** the module policy and the author guide said the Cities module was never imported and not admitted.

@@ -38,12 +38,12 @@ EXCEPTIONS = {
     'cron.php': (1, GROUP_TWO + ': the command line, not a web page'),
     'installer.php': (1, GROUP_TWO + ': the removed web installer, 403 for every request'),
     'lib/forcednavigation.php': (6, GROUP_TWO + ': stored-state checks inside forced navigation itself'),
-    'lib/motd.php': (7, GROUP_TWO + ': the MoTD popup (OVERRIDE_FORCED_NAV)'),
-    'lib/petition/petition_default.php': (2, GROUP_TWO + ': the petition popup (OVERRIDE_FORCED_NAV)'),
+    'lib/motd.php': (7, GROUP_TWO + ': the MoTD page (OVERRIDE_FORCED_NAV)'),
+    'lib/petition/petition_default.php': (2, GROUP_TWO + ': the petition page (OVERRIDE_FORCED_NAV)'),
     'lib/accounts.php': (4, GROUP_TWO + ': the sign-in path login.php and create.php share (stored-state checks), before a game page is drawn'),
     'login.php': (1, GROUP_TWO + ': the sign-in, before a game page is drawn'),
-    'mail.php': (6, GROUP_TWO + ': player mail, a popup (OVERRIDE_FORCED_NAV)'),
-    'motd.php': (1, GROUP_TWO + ': the MoTD popup (OVERRIDE_FORCED_NAV)'),
+    'mail.php': (6, GROUP_TWO + ': player mail (OVERRIDE_FORCED_NAV)'),
+    'motd.php': (1, GROUP_TWO + ': the MoTD page (OVERRIDE_FORCED_NAV)'),
     'runmodule.php': (1, GROUP_TWO + ': an unknown module, refused before the module page loads'),
     'scripts/install.php': (1, GROUP_TWO + ': a command, 404 to the web'),
     'scripts/upgrade.php': (1, GROUP_TWO + ': a command, 404 to the web'),
@@ -81,14 +81,15 @@ EXCEPTIONS = {
     'train.php': (2, 'before common.php: unknown parameters (no session, frame or player yet); and the load-time '
                      'fallback, plain only when the page never reached forced navigation (else framed by training)'),
     'pvp.php': (1, "the load-time fallback: plain only when the page never reached forced navigation (else framed by PvP's way out)"),
-    # Maintenance task 4 added the third: resurrection_refuse_popup(), the popup's framed refusal (the mail and MoTD limits).
+    # Maintenance task 4 added the third: resurrection_refuse_popup(), the popup's framed refusal (the mail and MoTD limits);
+    # maintenance task 99 renamed it resurrection_refuse_inline(): the same refusal in the game's own frame, with a way back.
     'lib/web_security.php': (3, "the framed helpers' own plain fallback, for a request outside a game page or a frame that fails"),
 }
 
 STATUS_CALL = re.compile(r'\\?\bhttp_response_code\s*\(')
 HEADER_STATUS = re.compile(r"""\\?\bheader\s*\(\s*['"]\s*HTTP/[\d.]+\s+([45]\d\d)""", re.I)
 # Calls that frame the answer, or end the page in the frame, so that what follows is not a bare refusal.
-FRAMED = re.compile(r'\\?\b(?:resurrection_refuse_page|resurrection_refuse_action|resurrection_refuse_popup|resurrection_require_post|page_footer|popup_footer|'
+FRAMED = re.compile(r'\\?\b(?:resurrection_refuse_page|resurrection_refuse_action|resurrection_refuse_inline|resurrection_refuse_popup|resurrection_require_post|page_footer|popup_footer|'
                     r'resurrection_\w+_refuse)\s*\(')
 OUTPUT = '\x01'  # marks output in the stripped code: echo, print, inline HTML
 

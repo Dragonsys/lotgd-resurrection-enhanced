@@ -576,7 +576,7 @@ class RecordsAdminHttpTests(unittest.TestCase):
         self.assertEqual(['superuser.php?op=tlinks', 'superuser.php'], [hop[0] for hop in hops])
         on = hops[-1][3]
         self.assertIn('T links are on.', text(on))
-        self.assertRegex(on, r"<a href='translatortool\.php\?u=[^']+' target='_blank'[^>]* class='t(?:hot)?'>T</a>")
+        self.assertRegex(on, r"<a href='translatortool\.php\?u=[^']+' class='t(?:hot)?'>T</a>")
         path, status, untranslated = self.press(browser, on, 'untranslated.php')
         self.assertIn('translatortool.php?u=', untranslated)
         # The tool a T link opens works as before: it saves a translation.

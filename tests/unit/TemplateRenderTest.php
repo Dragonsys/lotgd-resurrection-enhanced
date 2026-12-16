@@ -87,6 +87,12 @@ final class TemplateRenderTest extends TestCase
                 'DB_USER' => (string)getenv('RESURRECTION_TEST_DB_USER'), 'DB_PASS' => (string)getenv('RESURRECTION_TEST_DB_PASSWORD'),
                 'DB_NAME' => 'resurrection_test', 'DB_PREFIX' => '', 'DB_USEDATACACHE' => 0, 'DB_DATACACHEPATH' => '']));
             chmod($tree . '/dbconnect.php', 0600);
+            // A module's pop-up page: popup_header() and popup_footer() are kept for modules (Maintenance task 99), and no page of
+            // the game uses them now, so the pop-up frame is rendered by this stand-in.
+            $modulePopup = "<?php\ndefine('RESURRECTION_ENTRY', true);\nrequire_once __DIR__ . '/src/autoload.php';\n"
+                . "define('ALLOW_ANONYMOUS', true);\ndefine('OVERRIDE_FORCED_NAV', true);\nrequire_once('common.php');\n"
+                . "popup_header('Module pop-up');\noutput(\"A module's pop-up page.`n\");\npopup_footer();\n";
+            file_put_contents($tree . '/module_popup.php', $modulePopup);
             $state = $this->php($tree, 'echo resurrection_install_state();');
             self::assertContains($state, ['empty', 'installed'], 'The disposable test database must be empty or installed.');
             if ($state === 'empty') {
@@ -132,11 +138,11 @@ final class TemplateRenderTest extends TestCase
             self::assertMatchesRegularExpression('/^Next new day in [0-5]h [0-5]?[0-9]m$/', $before);
             self::assertSame(1, preg_match('#<span class="rz-newday">([^<]*)</span>#', $home, $newday));
             self::assertContains($newday[1], array_unique([$before, $after]));
-            // Signed out: no mail link; MoTD and Petition are real links that open in a new tab, the popup only an
-            // enhancement, and no MoTD window is opened by the page.
+            // Signed out: no mail link; MoTD and Petition are plain links to pages of the game (Maintenance task 99: no new
+            // tab, no window), and no MoTD window is opened by the page.
             self::assertStringNotContainsString("href='mail.php'", $home);
-            self::assertStringContainsString("<a href='motd.php' target='_blank' rel='noopener' class='rz-control rz-control-motd motd' aria-label='MoTD' title='MoTD'", $home);
-            self::assertStringContainsString("<a href='petition.php' target='_blank' rel='noopener' class='rz-control rz-control-petition motd' aria-label='Petition for Help'", $home);
+            self::assertStringContainsString("<a href='motd.php' class='rz-control rz-control-motd motd' aria-label='MoTD' title='MoTD'", $home);
+            self::assertStringContainsString("<a href='petition.php' class='rz-control rz-control-petition motd' aria-label='Petition for Help'", $home);
             self::assertStringNotContainsString("window.open('motd.php'", $home);
             // The village scene, the place's name its alt text; signed out, no portrait. No newest player: no line.
             $this->assertScene($home, 'village', $villagename);
@@ -199,7 +205,7 @@ final class TemplateRenderTest extends TestCase
             $village = $this->render($tree, $work, 'village.php', $session);
             $this->assertCleanPage($village, 'village.php');
             $this->assertMailLink($village, 2, 1);
-            self::assertStringContainsString("<a href='motd.php' target='_blank' rel='noopener' class='rz-control rz-control-motd hotmotd' aria-label='MoTD (unread)'", $village);
+            self::assertStringContainsString("<a href='motd.php' class='rz-control rz-control-motd hotmotd' aria-label='MoTD (unread)'", $village);
             self::assertStringContainsString("<span class='rz-badge rz-badge-dot' aria-hidden='true'></span>", $village);
             self::assertStringNotContainsString("window.open('motd.php'", $village);
             $this->assertPortrait($village, 'dwarf', 'Dwarf', $name);
@@ -255,6 +261,7 @@ final class TemplateRenderTest extends TestCase
                 symlink($root . '/' . $entry, $broken . '/' . $entry);
             }
             copy($tree . '/dbconnect.php', $broken . '/dbconnect.php');
+            file_put_contents($broken . '/module_popup.php', $modulePopup);
             $source = (string)file_get_contents($root . '/templates/resurrection.htm');
             // In the footer and the popup footer.
             self::assertSame(2, substr_count($source, '{copyright}'));
@@ -288,8 +295,8 @@ final class TemplateRenderTest extends TestCase
                 // for the tag the check adds to that list as the XOR of $y2 and $z2. Nothing else is missing.
                 self::assertSame($times, substr_count($logged, $reason), $label);
                 self::assertSame($times, substr_count($logged, 'You do not have ') + substr_count($logged, 'The template file '), $label . ': only that is missing');
-                $popup = $this->render($broken, $work, 'motd.php', null, '', null, $log);
-                $this->assertSafeFrame($popup, 'motd.php, ' . $label, true);
+                $popup = $this->render($broken, $work, 'module_popup.php', null, '', null, $log);
+                $this->assertSafeFrame($popup, 'module_popup.php, ' . $label, true);
                 self::assertStringNotContainsString('errors in your template page', $popup, $label);
                 $this->php($tree, 'db_query("UPDATE accounts SET superuser=?, allowednavs=?, laston=?, lasthit=? WHERE acctid=?", true, [' . self::SU_EDIT_CONFIG . ', serialize(["village.php" => true]), date("Y-m-d H:i:s"), date("Y-m-d H:i:s", time() + 60), ' . $player . ']);');
                 $staff = $this->render($broken, $work, 'village.php', $session, '', null, $log, self::SU_EDIT_CONFIG);
@@ -347,8 +354,16 @@ final class TemplateRenderTest extends TestCase
                 [$name, 'Level 7 Dwarf &middot; 6 torments &middot; 40 favor', [['soul', 'soulpoints', 'Soul', '62 / 85', '73'], ['favor', 'favor', 'Favor with Ramius', '40 / 100', '40']]]);
             $this->php($tree, 'db_query("UPDATE accounts SET alive=1, hitpoints=63 WHERE acctid=?", true, [' . $player . ']);');
 
-            $mail = $this->render($tree, $work, 'mail.php', $session);
-            $this->assertCleanPage($mail, 'mail.php');
+            // Mail is a page of the game since Maintenance task 99: the columns, the character panel, the way back.
+            $mailpage = $this->render($tree, $work, 'mail.php', $session);
+            $this->assertCleanPage($mailpage, 'mail.php');
+            self::assertStringContainsString('<body class="rz-page">', $mailpage);
+            self::assertStringNotContainsString('rz-popup', $mailpage);
+            self::assertStringContainsString('class="rz-columns"', $mailpage);
+            self::assertMatchesRegularExpression('#<a href="badnav\\.php\\?c=[0-9]+-[0-9]{6}"[^>]*class="rz-navitem nav"[^>]*><span class="rz-key" aria-hidden="true">R</span><span class="rz-navlabel">Return to the (game|Village|Forest|Shades)</span></a>#', $mailpage);
+            self::assertStringNotContainsString('target=', substr($mailpage, 0, (int)strpos($mailpage, '<footer')));
+            $mail = $this->render($tree, $work, 'module_popup.php', $session);
+            $this->assertCleanPage($mail, 'module_popup.php');
             self::assertStringContainsString('<body class="rz-page rz-popup">', $mail);
             self::assertStringNotContainsString('class="rz-columns"', $mail);
             // A popup: no scene and no portrait.
@@ -514,7 +529,7 @@ final class TemplateRenderTest extends TestCase
         foreach ($map as $entry) {
             self::assertArrayHasKey($entry[0], $keyed, $script);
             self::assertSame($keyed[$entry[0]], $entry[2], $entry[0]);
-            self::assertContains($entry[1], ['go', 'open', 'popup'], $entry[0]);
+            self::assertSame('go', $entry[1], $entry[0]);
         }
         foreach (['onkeypress', 'keyevent', "class='navhi'"] as $absent) {
             self::assertStringNotContainsString($absent, $page, $script . ': ' . $absent);
@@ -606,7 +621,7 @@ final class TemplateRenderTest extends TestCase
     private function assertMailLink(string $page, int $unread, int $read): void
     {
         $label = "Ye Olde Mail: $unread new, $read old";
-        self::assertSame(1, preg_match("#<a href='mail\\.php' target='_blank' rel='noopener' class='rz-control rz-control-mail (hotmotd|motd)' aria-label='([^']*)' title='([^']*)' data-rz-popup=\"550x300\" data-rz-popup-media=\"desktop\"><svg class='rz-icon'[^>]*>.*?</svg><span class='rz-control-label'>Mail</span>(.*?)</a>#s", $page, $link), 'mail link');
+        self::assertSame(1, preg_match("#<a href='mail\\.php' class='rz-control rz-control-mail (hotmotd|motd)' aria-label='([^']*)' title='([^']*)'><svg class='rz-icon'[^>]*>.*?</svg><span class='rz-control-label'>Mail</span>(.*?)</a>#s", $page, $link), 'mail link');
         self::assertSame($unread > 0 ? 'hotmotd' : 'motd', $link[1]);
         self::assertSame($label, $link[2]);
         self::assertSame($label, $link[3]);

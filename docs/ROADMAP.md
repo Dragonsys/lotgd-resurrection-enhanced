@@ -218,6 +218,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   from it; never bundled): the module policy and the author guide say so, and the host guide has "Before you turn
   Cities on". Documents only; the game-side work is issues #71 to #74 (2026-12-15, `docs/MAINT98-20261215.md`,
   issue #70).
+- [x] Maintenance task 99: mail, the Message of the Day, Petition for Help with its F.A.Q., the Translator Tool and the
+  User Editor's last page hit open inside the game with a way back (Return to the game, the Village, the Forest or the
+  Shades; Login Page signed out), not in a pop-up window; no upgrade step (2026-12-15, `docs/MAINT99-20261215.md`,
+  issue #97).
 
 ## Next
 

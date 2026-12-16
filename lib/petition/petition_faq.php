@@ -1,7 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 tlschema("faq");
-popup_header("Frequently Asked Questions (FAQ)");
+page_header("Frequently Asked Questions (FAQ)");
 output("`^Welcome to Legend of the Green Dragon.`n`n");
 output("`@You wake up one day, and you're in a village for some reason.");
 output("You wander around, bemused, until you stumble upon the main village square.");

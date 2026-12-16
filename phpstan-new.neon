@@ -17,6 +17,7 @@ parameters:
         - lib/dragon_combat.php
         - lib/death_summary.php
         - lib/dragon_chronicle.php
+        - lib/inline_pages.php
         - lib/battle_view.php
         - lib/mail_view.php
         - lib/typed_editor.php

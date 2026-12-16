@@ -14,7 +14,6 @@ require_once __DIR__ . '/../src/Ui/AssetUrl.php';
  *
  */
 
-$nopopups = array();
 $runheaders = array();
 /**
  * Starts page output.  Inits the template and translator modules.
@@ -25,13 +24,7 @@ $runheaders = array();
  *		header-{scriptname}
  */
 function page_header(){
-	global $header,$SCRIPT_NAME,$session,$template, $runheaders, $nopopups, $resurrection_page_title;
-	$nopopups["login.php"]=1;
-	$nopopups["motd.php"]=1;
-	$nopopups["index.php"]=1;
-	$nopopups["create.php"]=1;
-	$nopopups["about.php"]=1;
-	$nopopups["mail.php"]=1;
+	global $header,$SCRIPT_NAME,$session,$template, $runheaders, $resurrection_page_title;
 
 	//in case this didn't already get called (such as on a database error)
 	translator_setup();
@@ -151,27 +144,19 @@ function resurrection_secret_kept_copy(#[\SensitiveParameter] string $page): str
 }
 
 /**
- * Returns an output formatted popup link based on JavaScript
+ * 1.1.2's pop-up link: a script that opened $page in a small window. Nothing opens a pop-up window any more (Maintenance
+ * task 99, issue #97): the game's own pop-ups, mail, the Message of the Day, Petition for Help and the Translator Tool,
+ * are pages of the game with a way back, and this function stays only so a module that still calls it keeps working. It
+ * returns a script that opens $page in the window the player is in; $size is accepted and ignored. A page a module
+ * links this way must be one the player's page allowed (addnav()), as for any other link.
  *
+ * @deprecated Link the page with addnav() or a plain link.
  * @param string $page The URL to open
- * @param string $size The size of the popup window (Default: 550x300)
+ * @param string $size Ignored (1.1.2: the size of the window, default 550x300)
  * @return string
  */
 function popup($page,$size="550x300"){
-	list($name, $features) = popup_window($page, $size);
-	return "window.open('$page','$name','$features').focus()";
-}
-
-/**
- * A popup's window name and features, as popup() opens it: the page with everything but letters and digits removed,
- * and its size. The key map (resurrection_nav_keys()) carries them as data for assets/ui/keys.js (Phase 5 task 6).
- *
- * @return array{0: string, 1: string}
- */
-function popup_window($page,$size="550x300"){
-	//$s = split("x",$size);
-	$s = explode("x",$size);
-	return array(preg_replace("([^[:alnum:]])","",$page), "scrollbars=yes,resizable=yes,width={$s[0]},height={$s[1]}");
+	return "window.location.assign(" . json_encode((string)$page, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) . ")";
 }
 
 /**
@@ -434,7 +419,8 @@ function page_footer($saveuser=true){
 	// This session issued the page now kept, so a later replay never issues its actions afresh.
 	unset($_SESSION['kept_page_reissue']);
 	// A game page outside forced navigation that keeps the page the player came from (privacy.php, maintenance task
-	// 67): the allowed navigation stays that page's, as a popup's does, so badnav.php shows it again with its links.
+	// 67; mail, the MoTD, petitions and the translator since task 99, lib/inline_pages.php): the allowed navigation
+	// stays that page's, so badnav.php shows it again with its links.
 	if (defined('RESURRECTION_KEEP_GAME_NAVS') && OVERRIDE_FORCED_NAV && isset($baseaccount['allowednavs'])) {
 		$session['allowednavs'] = \Resurrection\Security\NavigationState::read($baseaccount['allowednavs']);
 	}
@@ -476,7 +462,9 @@ function resurrection_petition_badges(array $petitions, $grotto){
 }
 
 /**
- * Page header for popup windows.
+ * Page header for popup windows. No page of the game opens in a window any more (Maintenance task 99, issue #97): this
+ * and popup_footer() stay, with the popuphead and popupfoot template parts, for a module whose own page still draws
+ * itself in the small frame.
  *
  * @param string $title The title of the popup window
  */
@@ -541,10 +529,9 @@ function popup_footer(){
 	$header = preg_replace("/{[^} \t\n\r]*}/i","",$header);
 
 	$output=$header.$output.$footer;
-	// A popup page (mail.php, motd.php, petition.php, translatortool.php) runs outside forced navigation and needs no
-	// navs of its own, so it keeps the navs the game page allowed exactly as they were: opening one from the header
-	// never changes what the game page allows. 1.1.2 saved the navs a popup added (the MoTD commentary's refresh
-	// links) into the game page's allowed navs (Phase 5 task 4).
+	// A popup page runs outside forced navigation and needs no navs of its own, so it keeps the navs the game page
+	// allowed exactly as they were: opening one never changes what the game page allows. 1.1.2 saved the navs a popup
+	// added (the MoTD commentary's refresh links) into the game page's allowed navs (Phase 5 task 4).
 	if (OVERRIDE_FORCED_NAV && isset($baseaccount['allowednavs'])) {
 		$session['allowednavs'] = \Resurrection\Security\NavigationState::read($baseaccount['allowednavs']);
 	}
@@ -948,13 +935,13 @@ function petitionlink(){
 }
 
 /**
- * One header control: a real link to a popup page (mail.php, motd.php or petition.php) that works without JavaScript and
- * on a phone. It opens in a new tab or window (target="_blank"), so the game page and the navigation it allows stay as
- * they were: those pages are outside forced navigation (OVERRIDE_FORCED_NAV) and keep no restore page. On a desktop
- * with a mouse (at least 900px wide, hover and a fine pointer), the click opens 1.1.2's small popup window instead
- * (assets/ui/behaviors.js; an inline onclick until Phase 6 task 3); if a blocker stops it, the link opens as usual.
+ * One header control: a real link to a page of the game (mail.php, motd.php or petition.php) that works without
+ * JavaScript and on a phone. It opens in the window the player is in (maintenance task 99; until then a new tab, or the
+ * small pop-up window on a desktop): those pages are outside forced navigation (OVERRIDE_FORCED_NAV), keep no restore
+ * page and leave the navigation of the game page as it was, and each ends with its way back, which shows that game page
+ * again (lib/inline_pages.php).
  *
- * @param string $page The popup page
+ * @param string $page The page
  * @param string $kind mail, motd or petition: the icon and the CSS class
  * @param string $text The visible label (hidden on a phone)
  * @param string $label The accessible name: aria-label and title
@@ -971,8 +958,8 @@ function resurrection_header_control($page, $kind, $text, $label, $badge, $hot){
 	$charset = getsetting("charset", "ISO-8859-1");
 	$label = htmlentities(full_sanitize($label), ENT_QUOTES | ENT_SUBSTITUTE, $charset);
 	$text = htmlentities(full_sanitize($text), ENT_QUOTES | ENT_SUBSTITUTE, $charset);
-	$out = "<a href='$page' target='_blank' rel='noopener' class='rz-control rz-control-$kind ".($hot ? "hotmotd" : "motd")."'"
-		." aria-label='$label' title='$label'".resurrection_popup_attributes("550x300", true).">"
+	$out = "<a href='$page' class='rz-control rz-control-$kind ".($hot ? "hotmotd" : "motd")."'"
+		." aria-label='$label' title='$label'>"
 		."<svg class='rz-icon' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8'"
 		." stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false'>{$icons[$kind]}</svg>"
 		."<span class='rz-control-label'>$text</span>";
@@ -1139,8 +1126,8 @@ function resurrection_portrait_html(){
 }
 
 /**
- * The page's hotkeys as data, in the order the navs were added: [key, "go", url] follows the link,
- * [key, "open", url] opens it in a new window, [key, "popup", url, name, features] opens it as popup() does. The key is
+ * The page's hotkeys as data, in the order the navs were added: [key, "go", url] follows the link (1.1.2 also had "open"
+ * and "popup" entries for the links that opened a window; nothing opens one any more, maintenance task 99). The key is
  * uppercase, as 1.1.2's script compared it; the URL is the link's own, without HTML escaping (Phase 5 task 6).
  *
  * @return list<list<string>>

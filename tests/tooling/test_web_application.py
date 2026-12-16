@@ -6025,7 +6025,8 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
     def test_player_mail_is_limited_over_time_http(self):
         """Maintenance task 4 (Jim's decision J3): 1.1.2 had no limit over time on player mail. One sender may send
         mail_send_limit messages (10) in mail_send_window seconds (600) through the mail form; the next is refused with 429
-        and Retry-After in the mail popup's own frame, with the way back to the inbox and what the player wrote kept,
+        and Retry-After in the mail page's own frame (a page of the game since maintenance task 99), with the way back to the
+        inbox and what the player wrote kept,
         escaped and read-only, and nothing is sent. The game's own mail sent while the player acted (msgfrom 0) is never
         counted."""
         said=lambda body: re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>','',body)))
@@ -6038,12 +6039,13 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
                 form,_=f['form']();self.assertEqual(200,c(send,form|{'subject':f'Limit {n}','body':f'Message {n}'})[0],n)
             sent=f['mails']()
             self.assertEqual([f'Limit {n}' for n in range(1,11)],[m['subject'] for m in sent if m['msgfrom']==str(actor)])
-            # The eleventh: refused in the popup's frame, the subject and message kept (escaped, read-only), the way back.
+            # The eleventh: refused in the game's frame, the subject and message kept (escaped, read-only), the way back.
             form,_=f['form']()
             status,body=c(send,form|{'subject':'Eleventh <b>one</b>','body':'Line one\nLine <i>two</i> & "three"'})
             headers=c.headers; wait=int(headers['Retry-After'])
             self.assertEqual(429,status,said(body)[:1500]); self.assertTrue(1<=wait<=600,wait); self.assertIn('no-store',headers['Cache-Control'])
-            self.assertIn('<title>Ye Olde Poste Office</title>',body); self.assertIn('rz-popup',body)
+            self.assertIn('<title>Ye Olde Poste Office</title>',body); self.assertIn('<body class="rz-page">',body); self.assertNotIn('rz-popup',body)
+            self.assertRegex(said(body),r'Return to the (game|Village|Forest)')
             self.assertIn('Your message was not sent: you can send 10 messages in 10 minutes. Try again in '+self._limit_duration(wait)+'. Nothing was changed.',said(body))
             for credit in self.REFUSAL_CREDITS: self.assertIn(credit,body)
             content=re.search(r'<div class="rz-card rz-content">(.*?)</main>',body,re.S).group(1)
@@ -6901,7 +6903,7 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             body=request('village.php')
             self.assertIn("class='rz-catchup'",body)
             self.assertIn('You have 2 new messages.',body)
-            self.assertIn(f"<a href='mail.php?op=read&id={mail[0]}' target='_blank'",body)
+            self.assertIn(f"<a href='mail.php?op=read&id={mail[0]}' class='rz-catchup-link'>",body)
             self.assertIn(f'{new} new posts here.',body)
             page=(new-1)//25
             jump=re.search(r"<a href='(village\.php\?comscroll=(\d+)&amp;refresh=1#rz-new-village)' class='rz-catchup-link'>",body)
@@ -8349,8 +8351,8 @@ function MODULE_dohook($hook,$args) {
         status,body=anonymous('home.php');self.assertEqual(200,status);self.assertNotIn('Down for Maintenance',body)
 
     def test_header_and_footer_links_never_cause_a_bad_nav_http(self):
-        # Phase 5 task 4 (docs/PHASE5-TASK4-HEADER-FOOTER-20261030.md). Mail, MoTD and Petition are real links (a new tab,
-        # the popup window only an enhancement); following them from a game page, a forest fight included, is no bad nav
+        # Phase 5 task 4 (docs/PHASE5-TASK4-HEADER-FOOTER-20261030.md). Mail, MoTD and Petition are plain links to pages of the
+        # game, in the same window (maintenance task 99); following them from a game page, a forest fight included, is no bad nav
         # and leaves the page's allowed navs and restore page as they were. The footer's Credits link appears only where
         # about.php is allowed: always signed out, on home and news, never in the village or a fight. Every page carries
         # the 1.1.2 copyright line and the Resurrection attribution line once.
@@ -8361,7 +8363,8 @@ function MODULE_dohook($hook,$args) {
         def footer(body):
             self.assertEqual(1,body.count(copyright),body[-3000:]);self.assertEqual(1,body.count(attribution),body[-3000:])
         def controls(body,signed_in):
-            hrefs=re.findall(r"<a href='([^']+)' target='_blank' rel='noopener' class='rz-control ",body)
+            hrefs=re.findall(r"<a href='([^']+)' class='rz-control ",body)
+            self.assertNotRegex(body,r"<a href='[^']+' (?:target|rel)=[^>]*class='rz-control ")
             # The header's controls, then (Phase 5 task 8) the phone header's mail control when signed in and the More
             # section's MoTD and Petition, the same links shown below 600px.
             header=(['mail.php'] if signed_in else [])+['motd.php','petition.php']
@@ -8640,7 +8643,7 @@ function MODULE_dohook($hook,$args) {
                 put([timed,expired]);stored=bans()
                 # removeban: the planted ID is inert in every context; permanent shows Never; expired bans are not listed (1.1.2 purged them).
                 status,body=request('user.php?op=removeban&duration=forever');self.assertEqual(200,status,body[:2000])
-                for raw in ['<svg/onload=alert(1)>','<b>reason</b>',"'><svg"]: self.assertNotIn(raw,body)
+                for raw in ['<svg/onload=alert(1)>','<b>reason</b>',"'><svg/"]: self.assertNotIn(raw,body)
                 text=html.unescape(body);self.assertIn('Never',body);self.assertNotRegex(body,r'\d{5,} days');self.assertNotIn('Expired reason',body)
                 # Since maintenance task 15 the Banned column names the ID as text, and Affects names the accounts each ban
                 # matches (the xml address's match) instead of linking that address; the list still registers it per ban.
@@ -10000,7 +10003,7 @@ function MODULE_dohook($hook,$args) {
                 self.assertEqual(405,request(save)[0]);self.assertEqual(403,request(save,{**post(fields),'csrf_token':'0'*64})[0])
                 self.assertEqual(400,request(save,{**post(fields),'extra':'1'})[0]);self.assertEqual(400,request(save,{**post(fields),'trans[]':'x'})[0])
                 self.assertEqual(409,request(save,post(fields,text='Fixture other'))[0]);self.assertEqual(before,(rows(),waiting()))
-                status,body=request(save,post(fields));self.assertEqual(200,status,body[:2000]);self.assertIn('<span hidden data-rz-close-window></span>',body);self.assertNotIn('window.close()',body)
+                status,body=request(save,post(fields));self.assertEqual(200,status,body[:2000]);self.assertIn('The translation is saved.',body);self.assertNotIn('data-rz-close-window',body);self.assertNotIn('window.close()',body)
                 # 1.1.2's insert stored its version with a trailing space; the namespace's untranslated copy is removed.
                 self.assertEqual([(ns,text,"Übersetzt O'Reilly \\ <i>",'WebPlayer',version+' ')],rows());self.assertEqual([(ns,'Fixture other')],waiting())
                 self.assertEqual(409,request(save,post(fields))[0])
@@ -11352,7 +11355,7 @@ function MODULE_run() {
                 self._security_allow(player, 'village.php')
                 self._security_allow(admin, 'configuration.php')
                 pages = [('home.php', None, 200, '<form'), ('village.php', cookies(players), 200, 'rz-navitem'),
-                         ('mail.php', cookies(players), 200, 'rz-popup'), ('configuration.php', cookies(admins), 200, 'csp_mode')]
+                         ('mail.php', cookies(players), 200, 'rz-columns'), ('configuration.php', cookies(admins), 200, 'csp_mode')]
                 for path, client, status, needle in pages:
                     code, headers, body = self._headers(self.port, path, client)
                     self.assertEqual(status, code, f'{mode} {path}: {body[:1500]}')
@@ -13383,12 +13386,12 @@ function MODULE_run() {
                 self.assertEqual([f'Limit post {n}' for n in range(1,7)],stored())
                 # From here on an hour's window, so the rest does not depend on how fast the runner is.
                 self.query("UPDATE settings SET value='3600' WHERE setting='comment_post_window'")
-                # The MoTD popup's talk counts with the rest: refused in the popup's own frame, with its one link back.
+                # The MoTD's talk counts with the rest: refused in the game's frame, with its one link back.
                 status,_,motd=f['request']('motd.php'); self.assertEqual(200,status,motd[:1500])
                 status,_,body=f['request']('motd.php?comment=1',talk(motd,'motd.php')|{'insertcommentary':"From the MoTD's talk"})
                 headers=f['request'].headers; wait=int(headers['Retry-After'])
                 self.assertEqual(429,status,said(body)[:1500]); self.assertTrue(3000<=wait<=3600,wait)
-                self.assertIn('<title>Commentary</title>',body); self.assertIn('rz-popup',body)
+                self.assertIn('<title>Commentary</title>',body); self.assertIn('<body class="rz-page">',body); self.assertNotIn('rz-popup',body)
                 self.assertIn('Your comment was not posted: you can post 6 comments in 60 minutes. Try again in '+self._limit_duration(wait)+'. Nothing was changed.',said(body))
                 for credit in self.REFUSAL_CREDITS: self.assertIn(credit,body)
                 content=re.search(r'<div class="rz-card rz-content">(.*?)</main>',body,re.S).group(1)

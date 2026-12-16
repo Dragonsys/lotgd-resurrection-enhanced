@@ -39,7 +39,7 @@ tlschema("nav");
 // read the FAQs, and if they first try to speak when dead
 // there is no way for them to unmute themselves without this link.
 addnav("Other");
-addnav("??F.A.Q. (Frequently Asked Questions)", "petition.php?op=faq",false,true);
+addnav("??F.A.Q. (Frequently Asked Questions)", "petition.php?op=faq");
 
 // The superuser links are added by page_footer() on every game page (lib/staff_gamenav.php, maintenance task 87).
 

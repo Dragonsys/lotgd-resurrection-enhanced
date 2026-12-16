@@ -287,8 +287,8 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   unread count from `maillink_counts()` (none at zero); its `aria-label` and `title` are the full sentence ("Ye Olde
   Mail: 2 new, 1 old"). An unread MoTD item gives the MoTD control a dot badge and the `aria-label` "MoTD (unread)";
   the MoTD is never opened automatically. Highlighted controls (`hotmotd`) take an `--accent` outline and label. The
-  badge is `--accent` with `--ground` text, `--size-small` bold, fully rounded. On a desktop with a mouse a click opens
-  1.1.2's popup window instead (550x300); anywhere else the link opens as a page in a new tab. Below
+  badge is `--accent` with `--ground` text, `--size-small` bold, fully rounded. The link opens the page in the game's
+  own window (maintenance task 99; 1.1.2 opened a 550x300 popup window or a new tab). Below
   `--breakpoint-phone` the labels are visually hidden (they stay as the accessible names) and the three controls are
   44px squares on one row, each badge on its corner.
 - **Footer Credits link** (task 4). `{credits}`: a link to `about.php` only where following it is allowed: always for a
@@ -327,7 +327,7 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
     the key exactly as 1.1.2 did and passes it to the `navitem` part as `{key}`. (Until task 15 a skin whose `navitem`
     part had no `{key}` got 1.1.2's in-label marking.)
   - **Hotkeys.** The page carries its key map as JSON data (`<script type="application/json" id="rz-keys">`) and loads
-    the static `assets/ui/keys.js`: a key goes where its nav goes (a popup nav opens its popup window), except while
+    the static `assets/ui/keys.js`: a key goes where its nav goes, except while
     typing in an input or a textarea, or with Alt or Ctrl held. No inline script. Every nav works without JavaScript.
   - **No nav, no column.** A page with no nav item, heading or help text, and nothing in `{navad}` (a forest fight,
     whose actions are forms), has no nav column at all; the content takes its space. No empty card.
@@ -628,9 +628,9 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   "Partial"), with a note under it saying what each column is.
 - **Catch-up links** (maintenance task 66, issue #30). While something is new, the village shows under the fights
   warning a framed list (`--border`, the control radius, the UI font, no bullets) with up to two lines: "You have N new
-  messages." with "Read the oldest new one" (opens the mail popup), and "N new posts here." with "Jump to the oldest new
-  one" (the talk's page holding it, scrolled to the anchor on that post). Each link is 44px tall, weight 500
-  (`rz-catchup`, `rz-catchup-link`). The inbox starts with the button "Read New Mail (N)" (a secondary button: the inbox keeps no primary action), and a message's pager
+  messages." with "Read the oldest new one" (opens that message's mail page), and "N new posts here." with "Jump to
+  the oldest new one" (the talk's page holding it, scrolled to the anchor on that post). Each link is 44px tall,
+  weight 500 (`rz-catchup`, `rz-catchup-link`). The inbox starts with the button "Read New Mail (N)" (a secondary button: the inbox keeps no primary action), and a message's pager
   adds "Next New Message" (`rz-mail-catchup`, `rz-mail-catchup-link`, `rz-mail-next-new`).
 - **Privacy Policy** (maintenance task 67, issue #18). The footer's credit line ends with "Privacy Policy" after Credits
   (12px apart; a full tap target on a phone, as Credits), in every page's footer and the popup footer
@@ -655,9 +655,12 @@ attribution line are as before: a template without `{copyright}` is still refuse
 
 ### Popups and staff screens (Phase 5 task 11)
 
-The popups (mail, petition, MoTD, the translator tool) use the same frame, cards and buttons as every page, in one column.
-The 1.1.2 credit line (`{copyright}`) and the attribution line stay in `popupfoot`. Staff pages render in the staff
-shell since maintenance task 13 (below, "Staff screens"); the popups do not change.
+Mail, petition, the MoTD and the translator tool were popup windows; since maintenance task 99 they are pages of the
+game, in its frame (the columns, the character panel, the phone's tabs), with the way back after their content: "Return
+to the game" and "Return to the Village", "Return to the Forest" or "Return to the Shades" (a visitor: "Login Page"),
+each a navigation link (`docs/MAINT99-20261215.md`). The translator tool is a staff page without the shell's side
+navigation. The 1.1.2 credit line (`{copyright}`) and the attribution line stay in `popupfoot` for a module's popup
+frame. Staff pages render in the staff shell since maintenance task 13 (below, "Staff screens").
 
 ### Staff screens (Maintenance task 13)
 
@@ -688,7 +691,7 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   where the account's flags allow it:
   - **Staff home** (`superuser.php`), alone at the top;
   - **Players:** Accounts, Bans, Petitions ("Petitions, 3 waiting": the unhandled petitions, in words), Moderation,
-    Contributor points, Bios, Message of the day (the MoTD window, a popup, as the header's MoTD control opened it);
+    Contributor points, Bios, Message of the day (the MoTD page of the game, as the header's MoTD control opens it);
   - **World:** Creatures, Masters, Weapons, Armor, Loot (only where `looteditor.php` exists), Mounts, Companions,
     Titles, Taunts, Nasty words, then **Module editors**: one entry for each link a module adds in the `superuser` hook,
     named as the module named it;
@@ -989,6 +992,8 @@ module's admin page (`MODULE-AUTHOR-GUIDE.md`, section 3), builds to.
 
 ### Tabs in popups
 
+(Mail is a page of the game since maintenance task 99; the heading stays for the popup frame a module may draw.)
+
 Mail's Inbox and Write are tabs (`nav.rz-mailtabs`, a `role="tablist"` list): real links (`mail.php`,
 `mail.php?op=address`), each a 44px secondary tab button (`rz-tab-button`), the current one `--accent` filled with
 `aria-selected="true"`, the other `false`. They wrap. Reading a letter keeps Inbox current; the address and write forms
@@ -1023,7 +1028,7 @@ keep Write current. They need no script: each tab is a page.
   under it: a 6px `progress`, `--accent` on `--raised`, fully rounded, its share of 400 as 1.1.2's image was (no
   `rule.gif`). Vote is the poll's one primary. At most 480px wide.
 - Opening the MoTD clears its unread mark as 1.1.2 did (the account's `lastmotd` becomes the newest item's date).
-- The petition popup is a labelled form with Submit as its one primary; its FAQ pages are plain readable text.
+- The petition page is a labelled form with Submit as its one primary; its FAQ pages are plain readable text.
 - The translator tool (staff with the translator's flag only) has visible labels for its namespace, text and
   translation; Save & Close is its one primary, Save No Close secondary.
 

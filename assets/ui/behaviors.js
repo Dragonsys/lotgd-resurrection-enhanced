@@ -1,16 +1,16 @@
 /*
   Resurrection UI: page behaviors (Phase 6 task 3, S1; docs/PHASE6-TASK3-HARDENING-20261106.md).
 
-  Every page and popup loads this file. It does what 1.1.2's inline scripts and inline event handlers (onclick,
+  Every page loads this file. It does what 1.1.2's inline scripts and inline event handlers (onclick,
   onchange, onsubmit, onkeyup) did, so the pages pass a Content Security Policy that runs only the game's own files.
   The markup carries data attributes instead, and this file reads them. Nothing here asks in the browser: since
   maintenance task 21 an action that cannot be undone asks on a page from the server, and one that can be undone does
   not ask (docs/UI-DESIGN-SPEC.md), so the browser question that 1.1.2's confirm calls became in Phase 6 task 3 (two
   data attributes on a link, button or form, read here) is gone.
 
-  - data-rz-popup="WxH": the link opens as popup() opened it, a window named after the page with everything but
-    letters and digits removed (popup_window()). data-rz-popup-media="desktop" does that only on a desktop with a
-    mouse (the header controls); anywhere else, or if the window is blocked, the link is followed.
+  Nothing opens a window any more (maintenance task 99, issue #97): mail, the Message of the Day, Petition for Help and
+  the Translator Tool are pages of the game with a way back, so data-rz-popup and data-rz-close-window are gone.
+
   - data-rz-focus="id" (a hidden marker): the field with that id gets the focus.
   - data-rz-autosubmit: a select sends its form when it changes.
   - data-rz-copy-to="id": a field copies its value to another when it changes.
@@ -23,7 +23,6 @@
     Add Poll Item).
   - data-rz-userinfo="id": a link loads its own XML list of names and writes them into the element (the ban list's
     and the mount editor's owners).
-  - data-rz-close-window (a hidden marker): the popup closes itself (the translator tool after a save).
   - data-rz-mail-warnings='["login", ...]' on the mail form's warning: shown while the recipient (data-rz-mail-to)
     is one of those players.
   - data-rz-points-left="N" on the dragon point form: the "points left to spend" counter (data-rz-points-target,
@@ -72,16 +71,6 @@
 
   function each(selector, fn) { Array.prototype.forEach.call(document.querySelectorAll(selector), fn); }
 
-  // A popup window, as popup() and popup_window() in lib/pageparts.php name and size it.
-  function openPopup(link) {
-    var size = String(link.getAttribute('data-rz-popup') || '550x300').split('x');
-    var name = String(link.getAttribute('href') || '').replace(/[^A-Za-z0-9]/g, '');
-    var features = 'scrollbars=yes,resizable=yes,width=' + size[0] + ',height=' + size[1];
-    var popup = window.open(link.href, name, features);
-    if (popup) { popup.focus(); }
-    return popup;
-  }
-
   // A link that a form on the page stands for (maintenance task 45): the form whose data-rz-nav names the link's page
   // and query, the c= counter aside. Following such a link would show a page with that one button; this sends the
   // form instead, so the nav or its hotkey acts in one step.
@@ -111,18 +100,8 @@
     return true;
   }
 
-  var DESKTOP = '(min-width: 900px) and (hover: hover) and (pointer: fine)';
-
   document.addEventListener('click', function (e) {
     var target = e.target;
-
-    var link = closest(target, 'a[data-rz-popup]');
-    if (link) {
-      var media = link.getAttribute('data-rz-popup-media');
-      if (media === 'desktop' && !(window.matchMedia && window.matchMedia(DESKTOP).matches)) { return; }
-      if (openPopup(link)) { e.preventDefault(); }
-      return;
-    }
 
     var navLink = closest(target, 'a[href]');
     if (navLink && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && !navLink.target &&
@@ -370,8 +349,6 @@
       var field = byId(marker.getAttribute('data-rz-focus'));
       if (field && field.focus) { field.focus(); }
     });
-
-    if (document.querySelector('[data-rz-close-window]')) { window.close(); }
 
     each('form[data-rz-continue]', function (form) {
       setTimeout(function () {

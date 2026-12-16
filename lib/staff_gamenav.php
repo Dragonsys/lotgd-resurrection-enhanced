@@ -28,8 +28,8 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * - `forced`: a page where the player must pick an option: an event in progress (`specialinc`), and any page that
  *   opts out through resurrection_staff_gamenav_opt_out() (the new day's questions do), a refusal page (its one way
  *   out) and the new day's and the resurrection's own pages (their Continue);
- * - `popup`: a popup window (popup_header()); popups end with popup_footer() and never reach page_footer(), so this
- *   is the rule a page that mixes the two meets.
+ * - `popup`: a module's popup window (popup_header()); popups end with popup_footer() and never reach page_footer(), so
+ *   this is the rule a page that mixes the two meets. No page of the game is a popup since maintenance task 99.
  *
  * The links go through addnav(), so each is a nav the page allows and a hotkey is given as to any other link. A link
  * the page already has in its own "Superuser" section is not added twice. No setting, no table and no translated text

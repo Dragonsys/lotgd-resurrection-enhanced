@@ -1,7 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 tlschema("petition");
-popup_header("Petition for Help");
+page_header("Petition for Help");
 $post = httpallpost();
 if ($op === 'submit' || count($post)>0){
     resurrection_require_post('petition');

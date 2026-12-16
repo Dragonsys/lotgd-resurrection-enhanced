@@ -688,7 +688,7 @@ class StaffShellHttpTests(unittest.TestCase):
 
     def each_entry_from_each_page(self, groups):
         """TESTS 4: from the page of each entry in `groups`, every entry the page shows opens its own page (Back to the game
-        the village, the Message of the day its window) and an address the page does not offer is refused."""
+        the village, the Message of the day its page of the game) and an address the page does not offer is refused."""
         browser, village, home = self.staff_home(ADMIN)
         acctid = self.accounts[ADMIN]
         nav = staff_nav(home, self.ids)
@@ -717,7 +717,10 @@ class StaffShellHttpTests(unittest.TestCase):
                         self.assertEqual(['rz-page'], re.findall(r'<body class="([^"]*)">', body))
                         self.assertIn('rz-statsection', body)
                     elif link == 'motd.php':
-                        self.assertIn('<body class="rz-page rz-popup">', body)
+                        # A page of the game since maintenance task 99 (it was a pop-up window).
+                        self.assertEqual('motd.php', opened.split('?')[0])
+                        self.assertEqual(['rz-page'], re.findall(r'<body class="([^"]*)">', body))
+                        self.assertEqual('Message of the day', title(body))
                     else:
                         self.assertEqual(link.split('?')[0], opened.split('?')[0])
                         self.assertEqual(target, [entry[2] for entry in staff_nav(body, self.ids) if entry[5]][0])
