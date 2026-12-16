@@ -13,10 +13,10 @@ mid-2000s, and made it run on today's PHP and databases, for other people to hos
 art. Its last release, `1.1.0` (2026-12-05), is where this version starts. Every change from 1.1.2 is recorded in
 `docs/CHANGES-FROM-1.1.2.md`.
 
-Where it stands (2026-12-15): **`1.6.1` is the latest release,** the third release of Resurrection Enhanced, a
-PATCH release tagged `v1.6.1` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.6.1),
-after `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is `1.7.0`, the fourth release, a MINOR release (maintenance
-task 101): to be merged into `main` and tagged `v1.7.0`.
+Where it stands (2026-12-16): **`1.7.0` is the latest release,** the fourth release of Resurrection Enhanced, a
+MINOR release tagged `v1.7.0` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.7.0),
+after `1.6.1` (2026-12-14), `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is `1.8.0-dev` (maintenance task
+103).
 `dev` works toward the next release: each change is a pull request into it, tested on the owner's test game before it is merged; `main` gets only releases
 (`docs/VERSIONING.md`). The public hosting status, which this version keeps from Resurrection's `1.1.0`: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
 project's gates are in `docs/SECURITY-STATUS.md`, and the host checklist in `docs/HOST-GUIDE.md`, section 14.
@@ -233,6 +233,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 102: a stat row's label in the side panel (Damage shield in the Buffs card) keeps its natural
   width and never breaks inside a word; the value takes the rest of the row; no upgrade step (2026-12-16,
   `docs/MAINT102-20261216.md`, issue #146).
+- [x] Maintenance task 103: after the `v1.7.0` tag (2026-12-16, `docs/MAINT103-20261216.md`, issue #151): the cut
+  recorded (pull request #149 merged `dev` into `main` as `0712bd9`, tagged `v1.7.0`); `dev` made again from `main`,
+  and set to `1.8.0-dev`, the next release being `1.8.0`.
 
 ## Next
 

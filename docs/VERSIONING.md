@@ -1,6 +1,6 @@
 # Versioning
 
-Current version: `1.7.0`
+Current version: `1.8.0-dev`
 
 Resurrection Enhanced has its own version numbers, `MAJOR.MINOR.PATCH`, as Resurrection had. They do not continue Legend of the Green Dragon 1.1.2's: the game it is built from stays "1.1.2 Dragonprime Edition", which the About page still shows and whose authors the
 footer's copyright line credits.
@@ -9,7 +9,7 @@ footer's copyright line credits.
 
 `src/Version.php` sets the version, once. `project.json` and the line above must say the same; `tests/tooling/test_version.py` and `scripts/validate-project.py` fail if they disagree or if the version is not a valid semantic version in one of the forms below. Change it only in a version commit (below).
 
-The footer shows "Version: Resurrection Enhanced 1.7.0" (the version linking the source) and the credit to Resurrection (`sourceurl`; maintenance tasks 28 to 30 replaced Resurrection's "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition" and its separate "View PHP Source" link), and the home page shows the same text after "Game server running version:". The version is only shown, and it names where the pages link the documents (below). Whether a database needs an upgrade is decided by the upgrade steps it has applied, never by this string (`docs/MODERN-INSTALLATION.md`, "Upgrading").
+The footer shows "Version: Resurrection Enhanced 1.8.0-dev" (the version linking the source) and the credit to Resurrection (`sourceurl`; maintenance tasks 28 to 30 replaced Resurrection's "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition" and its separate "View PHP Source" link), and the home page shows the same text after "Game server running version:". The version is only shown, and it names where the pages link the documents (below). Whether a database needs an upgrade is decided by the upgrade steps it has applied, never by this string (`docs/MODERN-INSTALLATION.md`, "Upgrading").
 
 ## What each part means
 
@@ -56,7 +56,7 @@ this repository, because the documents are not on the server. A release or test 
 
 ### Ordering
 
-By SemVer precedence `1.0.0-dev` < `1.0.0-rc.1` < … < `1.0.0-rc.5` < `1.0.0` < `1.1.0-dev` < `1.1.0-rc.1` < `1.1.0-rc.2` < `1.1.0-rc.3` < `1.1.0` < `1.1.1-dev` < `1.5.0-dev` < `1.5.0` < `1.5.1-dev` < `1.6.0-dev` < `1.6.0` < `1.6.1-dev` < `1.6.1` < `1.6.2-dev` < `1.7.0-dev` < `1.7.0`, so a development build after a release never looks older than the release. The project compares versions in two places. The release upgrade check chooses its release tag with `precedence()` in `scripts/release-upgrade-check.py`, where a release sorts after its own test builds and `-dev` is never a tag. Since maintenance task 7, the update check compares the newest release it has seen with the running version with `Version::compare()` (`src/Version.php`): MAJOR, MINOR and PATCH as numbers (`1.10.0` is newer than `1.9.0`), then, with the same three, a `-dev` version before its test builds, the test builds in their order, and the release last, as above. The upgrade itself still decides by applied steps, never by comparing versions.
+By SemVer precedence `1.0.0-dev` < `1.0.0-rc.1` < … < `1.0.0-rc.5` < `1.0.0` < `1.1.0-dev` < `1.1.0-rc.1` < `1.1.0-rc.2` < `1.1.0-rc.3` < `1.1.0` < `1.1.1-dev` < `1.5.0-dev` < `1.5.0` < `1.5.1-dev` < `1.6.0-dev` < `1.6.0` < `1.6.1-dev` < `1.6.1` < `1.6.2-dev` < `1.7.0-dev` < `1.7.0` < `1.8.0-dev`, so a development build after a release never looks older than the release. The project compares versions in two places. The release upgrade check chooses its release tag with `precedence()` in `scripts/release-upgrade-check.py`, where a release sorts after its own test builds and `-dev` is never a tag. Since maintenance task 7, the update check compares the newest release it has seen with the running version with `Version::compare()` (`src/Version.php`): MAJOR, MINOR and PATCH as numbers (`1.10.0` is newer than `1.9.0`), then, with the same three, a `-dev` version before its test builds, the test builds in their order, and the release last, as above. The upgrade itself still decides by applied steps, never by comparing versions.
 
 ## This modified version's numbers and branches
 
@@ -86,10 +86,13 @@ skip numbers as long as it only moves forward. Its numbers follow Semantic Versi
 - **Since `1.6.1`.** `dev` was made again from `main` at `59676eb`, the `1.6.1` merge, and is `1.6.2-dev` from
   maintenance task 82. Maintenance task 84 (issue #123, 2026-12-14) set `1.7.0-dev`: the next release is `1.7.0`, the
   owner's milestone for it, and there is no `1.6.2`.
-- **`1.7.0`.** A MINOR release, its version set on 2026-12-15 (maintenance task 101, issue #145) and to be tagged
-  `v1.7.0` by the release cut workflow: the features and changed behavior of maintenance tasks 84 to 102, which
-  upgrade from `1.6.1` with two upgrade steps (`0015-forest-event-streak` and `0016-dragon-chronicle`). `dev` was
-  `1.7.0-dev` from task 84, the first change that was more than a fix being task 85.
+- **`1.7.0`.** Released on 2026-12-16 (tag `v1.7.0`), a MINOR release, its version set on 2026-12-15 (maintenance
+  task 101, issue #145): the features and changed behavior of maintenance tasks 84 to 102, which upgrade from
+  `1.6.1` with two upgrade steps (`0015-forest-event-streak` and `0016-dragon-chronicle`). `dev` was `1.7.0-dev`
+  from task 84, the first change that was more than a fix being task 85.
+- **Since `1.7.0`.** `dev` was made again from `main` at `0712bd9`, the `1.7.0` merge, and is `1.8.0-dev` from
+  maintenance task 103 (issue #151, 2026-12-16): the next release is `1.8.0`, the owner's milestone for it, and
+  there is no `1.7.1`.
 - **The update check.** Daily maintenance compares this version with this version's own releases on GitHub,
   Dragonsys/lotgd-resurrection-enhanced (`lib/update_check.php`, `src/Update/ReleaseSource.php`; maintenance task 34).
   Before task 34 it asked Resurrection's releases, upstream's numbers, so it reported no update while this version was
@@ -102,7 +105,7 @@ skip numbers as long as it only moves forward. Its numbers follow Semantic Versi
 - A database newer than the code (a downgrade) is refused, by the game and by the upgrade command. The way back is the backup taken before the upgrade.
 - No 1.1.2 database is ever upgraded or migrated. Every install starts fresh.
 
-The upgrade steps, how they are written and how the upgrade path is tested are in `upgrades/README.md`. The release upgrade check (`scripts/release-upgrade-check.py`, run before each merge) installs the latest release tag (`v1.6.1`, a full release, until `1.7.0` is tagged) and upgrades it to the commit under test. While that tag is a test build, it also installs the latest full release and upgrades it, so the path every host of that release will take is tested. With no release tag it would report that there is no release yet.
+The upgrade steps, how they are written and how the upgrade path is tested are in `upgrades/README.md`. The release upgrade check (`scripts/release-upgrade-check.py`, run before each merge) installs the latest release tag (`v1.7.0`, a full release, until the next release is tagged) and upgrades it to the commit under test. While that tag is a test build, it also installs the latest full release and upgrades it, so the path every host of that release will take is tested. With no release tag it would report that there is no release yet.
 
 ## The historical tag
 

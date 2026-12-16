@@ -1227,6 +1227,16 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 103: after the `v1.7.0` tag (this modified version)
+
+- **Old behavior:** `dev` was `1.7.0`, the release's version; the changelog's `1.7.0` entry said "not yet cut", and
+  the README named `1.6.1` as the latest release.
+- **New behavior:** `dev` is `1.8.0-dev`, and the footer and the home page show "Resurrection Enhanced 1.8.0-dev";
+  the changelog dates `1.7.0` as its tag (2026-12-16), and the README names it as the latest release. No upgrade
+  step.
+- **Why:** issue #151 (2026-12-16), the release checklist's first change after a release; the next release is
+  `1.8.0`, the milestone it has, and there is no `1.7.1` (`docs/MAINT103-20261216.md`).
+
 ### Maintenance task 102: a stat row's label never breaks inside a word (this modified version)
 
 - **Old behavior:** in the side panel's Buffs card the total's label (Damage shield with Lightning Aura active, 1200

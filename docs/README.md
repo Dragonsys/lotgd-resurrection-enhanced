@@ -27,10 +27,10 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
-- [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0`, the next release (version set 2026-12-15):
-  what it adds to `1.6.1`, what changes for module authors, how to upgrade (two upgrade steps).
-- [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md): the notes for `1.6.1`, the latest release (2026-12-14), fixes
-  only: what it fixes since `1.6.0`, how to upgrade.
+- [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0`, the latest release (2026-12-16): what it
+  adds to `1.6.1`, what changes for module authors, how to upgrade (two upgrade steps).
+- [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md): the notes for `1.6.1` (2026-12-14), fixes only: what it fixes
+  since `1.6.0`, how to upgrade.
 - [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md): the notes for `1.6.0` (2026-12-12): what it adds to `1.5.0`, how
   to upgrade.
 - [RELEASE-NOTES-1.5.0.md](RELEASE-NOTES-1.5.0.md): the notes for `1.5.0`, the first release of
@@ -254,6 +254,8 @@ Kept as written. Dates are when the work was done.
   documents read in full (issue #145), the compatible module list, the tag and the package (2026-12-15).
 - [MAINT102-20261216.md](MAINT102-20261216.md): maintenance task 102, a stat row's label never breaks inside a word
   (issue #146, 2026-12-16).
+- [MAINT103-20261216.md](MAINT103-20261216.md): maintenance task 103, after the `v1.7.0` tag: the cut recorded, `dev`
+  to `1.8.0-dev` (issue #151, 2026-12-16).
 
 ### Kept from the original project
 
