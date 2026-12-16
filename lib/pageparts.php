@@ -1060,7 +1060,9 @@ function resurrection_fights_left_warning($details=false): string {
 /**
  * What kind of page this is, for its art (src/Ui/Art.php): an operator page (the game is not installed, has no
  * database, or cannot run on it), a superuser or editor page (one that called check_su_access()), or a player page.
- * Popups use popup_header() and popup_footer(), whose template parts have no scene.
+ * A page in the small popup frame (popup_header() and popup_footer(), whose template parts have no scene) is used by
+ * no page of the game since maintenance task 99, only by a module's own page; mail, the MoTD and petitions are player
+ * pages, and the translator is a staff page.
  */
 function resurrection_page_kind(){
 	global $thispage_superuser_level, $resurrection_database_state;
@@ -1071,8 +1073,8 @@ function resurrection_page_kind(){
 }
 
 /**
- * The page's scene banner through the template's scene part, or nothing: on popups, superuser, editor and operator
- * pages, or when no scene file exists. Each scene's alt text is the place's name: the
+ * The page's scene banner through the template's scene part, or nothing: on a module's popup frame, superuser, editor
+ * and operator pages, or when no scene file exists. Each scene's alt text is the place's name: the
  * village's and the inn's from their settings, the other places' names translated (schema "scenes"), and for the
  * fallback the page's own title (Phase 5 task 12). On runmodule.php the scene is the running module's place. A module
  * names its own scene for its pages through the `scene` hook.

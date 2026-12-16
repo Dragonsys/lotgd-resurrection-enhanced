@@ -40,6 +40,11 @@ the player (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded 
 | Mail notification link | `http://` plus the request's `Host` header: a forged Host put any address into the recipient's email | The configured, validated `serverurl`; `serverurl` is never saved from a request | Link spoofing | `RESCAN-TASK2-20261022.md`, `COMPLETION-REPORTING-20261017.md` |
 | Admin repair | No repair path for a damaged stored value | `user.php?op=repair` shows the stored values that fail their schema and repairs each with a POST, CSRF and a one-use intent, logged | Damaged serialized state stops a page instead of being silently reset | `RESCAN-TASK3-20261023.md`, `54e22e6` |
 
+Later change to the Modules row: since maintenance task 26 a module on the compatible module list installs too, when
+its files are exactly the tested ones. The list is copied from Dragonsys/lotgd-modules and can be updated from GitHub
+(tasks 53 and 57), and the Cities module and `cityprefs` may be on it (task 98). The bundled set is still the 24
+modules.
+
 ## Gameplay and display
 
 | Area | 1.1.2 | Now | Why | Source |
@@ -48,6 +53,11 @@ the player (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded 
 | Referer list | Showed only its first site (the site loop's counter was reused) | Shows every site | 1.1.2 defect | `RESCAN-TASK2-20261022.md`, `107ce87` |
 | Copyright line on the not-installed, database error and "Upgrade Needed" pages | Those pages ran before the footer values were set and showed no copyright line | They show the normal footer with the copyright line | The license requires the credit on every page | `UNNECESSARY-FILES-20261024.md` ("Installer pages"), `754bf14` |
 | Footer version | "Version: 1.1.2 Dragonprime Edition" | Resurrection's own version (`1.0.0-dev` today), crediting the 1.1.2 base; the shown version is no longer the install marker | Resurrection has its own version numbers | `PHASE4-TASK2-UPGRADE-SYSTEM-20261029.md`, `VERSIONING.md`, `ca4e660` (accepted through `86f8e74`) |
+
+Later change to the Footer version row: the footer and the home page show "Version: Resurrection Enhanced" with the
+version, the name and the version being one link to the source (maintenance tasks 28 and 29), then the credit "based on
+Resurrection by Phoenix 2:33 LLC and Jim Lunsford" (task 30). The number is in `src/Version.php`; `1.0.0-dev` is long
+gone.
 
 ## Install, upgrade and local play
 
@@ -129,6 +139,46 @@ the player (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded 
 | Moderation list (task 11) | `moderate.php` printed the comments as lines, each with its checkbox and Ban link | In the Resurrection template the moderation page uses task 10's commentary list: one item a comment, its labelled checkbox and its Ban link first, the same links and forms. A 1.1.2 skin is unchanged | Jim's new UI | `UI-DESIGN-SPEC.md` ("Admin tables") |
 | Admin tables on a phone (task 11) | The admin tables were as wide as their columns | In the Resurrection template every admin table scrolls in its own box and no admin page scrolls sideways on a 390px phone (a label for screen readers only could widen the companion editor's page to 474px; the table box now holds it) | Jim's new UI | `UI-DESIGN-SPEC.md` ("Admin tables") |
 
+Later changes to the rows above. The rows stay as written, as the record of their task; each bullet names the later
+task that replaced what they say.
+
+- **Pop-up windows** (the rows "Mail link", "MoTD link and automatic MoTD", "Petition link", "Popup pages and the game
+  page's navs", "Hotkey script (task 6)", "Tap targets on a phone (task 8)", "More section (task 8)", "Mail popup in
+  italics", "Mail tabs and inbox", "Reading a letter", "MoTD items and polls" and "Petition and translator buttons"):
+  maintenance task 99 (issue #97) took the windows away. The header's Mail, MoTD and Petition controls are plain links
+  in the same window. Mail, the MoTD, Petition for Help with its F.A.Q. and, for staff, the Translator Tool are pages
+  of the game in the middle column, each ending with its way back: "Return to the game", "Return to the Village",
+  "Return to the Forest" or "Return to the Shades" where the page the player left allows it, and "Login Page" for a
+  visitor. The page the player left keeps its allowed navs, as the pop-up frame kept them. What these rows say about
+  the tabs, the inbox, the MoTD articles and polls, the buttons and the 44px targets holds on those pages.
+  `assets/ui/keys.js` has the one action `go`, and the "open" and "popup" actions are gone. `popup_header()` and
+  `popup_footer()` stay only for a module's own small-frame page.
+- **Attribution** (the row "Resurrection attribution" here and "Attribution line check" in the close-out): maintenance
+  task 30 replaced the line "A Phoenix 2:33 LLC Project by Jim Lunsford" with the credit "based on Resurrection by
+  Phoenix 2:33 LLC and Jim Lunsford", three links, in the footer's version line and, on its own line, in the popup
+  footer. The template check (`SafeFrame::hasAttribution()`) looks for the new credit in both.
+- **Pictures** (the rows "Scene banners", "Race portraits", "Location scenes" and "Foe portraits"): since maintenance
+  tasks 49 to 51 the scenes, the race portraits, the creature fallbacks and the portraits of every seeded creature,
+  master and the Green Dragon are images generated by Dragonsys in `assets/custom/` (WebP); the SVGs these rows
+  describe are the fallback. The banner shows the whole picture (tasks 62 and 68). Since task 92 a female character
+  sees her race's female portrait, and the female shade while she is dead, in the header, the character panel and the
+  phone header, and a player-against-player victim's fight card follows the victim's sex. The mail, MoTD and petition
+  pages are player pages since task 99 and show the fallback scene; a staff page, the Translator Tool included, shows
+  none.
+- **The character panel** (the rows "Character panel layout (task 7)", "The dead's panel (task 7)", "Character panel
+  icons (task 13)" and "Phone header (task 8)"): the six stat tiles are rows since maintenance task 86 (issue #94):
+  one row a stat, the icon and the label on the left and the value with its note on the right, in the same parts as
+  the Weapon, Armor and Mount rows and before them. A dead player's panel has a favor bar ("Favor with" the death
+  overlord, `deathoverlord`, against the resurrection's 100) in place of the Experience bar and no Favor stat (task
+  85, issue #98); the phone header's second bar is that favor bar while the player is dead. Under the buff list the
+  panel adds one row for each effect the active buffs have together (task 91, issue #28).
+- **The battle log** (the row "Battle log (task 10)"): three or more rounds in a row of only plain hits, misses and
+  ripostes are one closed item, "N rounds: you dealt X damage and took Y damage.", with "Show each round" to open it
+  (task 93, issue #34; a Preferences yes or no turns the folding off). An automatic fight stops under the health the
+  player sets in Preferences (task 90, issue #32).
+- **Game settings tabs** (the row "Game settings tabs (task 11)"): maintenance task 11 replaced the tabs with ten
+  groups on one page, each folding away, with a find box and a help line for every setting.
+
 ### Phase 5 task 15: the 1.1.2 skins removed
 
 | Area | 1.1.2 | Now | Why | Source |
@@ -141,6 +191,9 @@ the player (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded 
 | `theme` field type (task 15) | `showform()` drew a `theme` field as a select of every `templates/*.htm`; the typed settings editor (`SettingDescriptor`) accepted `theme` as an enum of the same files | Removed. In `showform()` a field declared `theme` falls to the default case (a module's `showform_field` extension if one claims it, else a text input); the typed settings editor rejects a `theme` declaration as unsupported, as any unknown type. Nothing in the bundled modules declares one | Its only use was choosing a skin | `PHASE5-TASK15-REMOVE-SKINS-20261105.md` |
 | Old-skin markup paths (task 15) | Until task 15 each Phase 5 component kept 1.1.2's markup in a 1.1.2 skin (every "A 1.1.2 skin is unchanged" above): the nav's in-label hotkey marking and its column, the character panel's `getcharstats()` table, button and label markup, the battle's divider, "Next round:", "End of Round:" and hitpoint listing, the commentary's lines and paging links, the mail table with its scroll images and Check All script, the MoTD's "[ Edit \| Del ]" links and `rule.gif` bars, the staff petition counts as colored text, `showform()`'s tab script and `increase()` buttons, and each `resurrection_presentation()` entry's inline markup | Removed: every page draws the Resurrection components (each branch is listed in the evidence). Kept for modules: `resurrection_presentation()` (each entry its class), `getcharstats()`, `show_enemies()` (now the fighter cards) and `loadtemplate()` (its argument is ignored). Translation keys no longer used: "`` `0`bPetitions:`b ``" and "`` `0`bUser Editor`b ``" (`common`) | No template lacks the parts | `PHASE5-TASK15-REMOVE-SKINS-20261105.md` |
 | `resurrection_presentation()` before a template loads (task 15) | 1.1.2 printed inline markup (`<div align='center'>`, `style=`, `<font size='+1'>`, `bgcolor`). Tasks 9 to 14 printed classes in the Resurrection template and that inline markup otherwise, including on an operator page before any template loaded: center `<div align='center'>`; float-right `<div style='float: right; clear: right;'>`; float-left `<div style='float: left; clear: left;'>`; grid ` bgcolor='#999999'`; inline-form ` style='display:inline'` (also double-quoted); inline-form-flush ` style='display:inline;margin:0'`; link-button and shop-button an unstyled underlined button; larger `<font size='+1'>`; violet `#9900FF`, grey `#787878`, white, gold spans; warning 20px; typed `font-family: fixed-width`; pre-wrap `white-space:pre-wrap`; indent `padding-left: 20pt`; clan-motd 15px margin and padding; clan-textarea `width: 66%`; plain-link `text-decoration: none`; danger-cell `background-color:#FF00FF` | Each entry is its class on every page, with or without a template loaded (danger-cell nothing); an unknown key prints nothing | One markup; the classes need no template to be valid HTML | `PHASE5-TASK15-REMOVE-SKINS-20261105.md`, `tests/unit/PresentationTest.php` |
+
+Correction to the row "`theme` field type (task 15)": the hook through which a module claims a field type in
+`showform()` is `showformextensions` (1.1.2's, unchanged), not `showform_field`.
 
 ### Phase 5 close-out: the safe credit frame
 
@@ -244,6 +297,11 @@ wording change they bring, Jim's go, the version commit and its CI acceptance, a
 | `create.php`, the companion editor and the mount editor at phone width (600px and less) | Label and field side by side in a table | Resurrection before this task: the same, so the labels sat in a narrow column, "Password (12 to 72 bytes):" over three lines. Now each label sits above its field, which takes the full width (`rz-stack`). Desktop is unchanged | A form a player fills in on a phone | `create.php`, `companions.php`, `mounts.php`, `assets/ui/resurrection.css` |
 | The Warriors list, the Hall of Fame, Dag's bounty list and the about page's module list at phone width | A table as wide as its content | Resurrection before this task: the table scrolled sideways in its own box, its right columns cut off at the card's edge. Now it fits the screen (`rz-fit`): the full card width, smaller type, tighter cells, words wrapping between them. The module list's table keeps 1.1.2's markup inside an `rz-fit` box. Admin tables still scroll in their own box | The lists players read on a phone | `list.php`, `hof.php`, `modules/dag/run.php`, `lib/about/about_listmodules.php`, `lib/output.php` (`grid-fit`), `assets/ui/resurrection.css` |
 | CI's `http` jobs (not part of the game) | n/a | Each runs `FreshInstallTest` (the install its shard needs) and its shard; the full PHPUnit suite runs once per leg, in `checks`. Five shards per leg, 14 jobs, from a durations table of each test's largest time over two runs, both legs | Two PHP 8.5 shards took more than 21 minutes at `3dba4d1` | `.github/workflows/modern-core-leg.yml`, `scripts/tooling-shards.py`, `tests/tooling/shard-durations.json` |
+
+Later changes to this table: the "last page" view's link, "View last page hit" on an account's page, opens
+`user.php?op=lastpage` since maintenance task 99, a staff page with the account's name, the stored page in a sandboxed
+frame and "Back to the account"; the frame's source is `user.php?op=lasthit`, with the markers left empty as its row
+says. The CI row's 14 jobs are 21 since maintenance task 10 (three legs of seven jobs).
 
 Task 7 is accepted at `01cd708` (Modern core 42365272202, Baseline integrity 42365272387). What stands between `main`
 and the `v1.0.0-rc.1` tag now: counsel's answers to `docs/LEGAL-REVIEW-PACKET-20261107.md` (S9) and any wording change
@@ -362,6 +420,9 @@ changes; the version stays `1.0.0-rc.1`.
 | The host guide's hosting note | None | The public hosting gates were the project's | The host guide says at its top that Resurrection is finished as a showcase at `1.0.0` and that the gates the code does not meet belong to whoever runs a public server; its upload and served lists and the sample nginx rules name the icon files | Jim's decision of 2026-11-13 on the finish line | `docs/HOST-GUIDE.md`, `docs/hosting/nginx.conf` |
 | The provenance note | None | `THIRD-PARTY-LICENSES.md` called two items "not accounted for" | It and the rc.2 notes say what they are: the authorship of the four images inherited from 1.1.2, and the bundled modules' code by authors other than 1.1.2's own. Both ship as part of the 1.1.2 distribution under its license, as 1.1.2 shipped them. Nothing was removed | State the two open provenance items plainly for hosts | `docs/THIRD-PARTY-LICENSES.md`, `docs/RELEASE-NOTES-1.0.0-rc.2.md` |
 
+Later change to the row "The game's icon (R5)": the dragon eye was replaced by a green L (maintenance task 28), built
+by `scripts/art/build_favicon.py` into the same four files, from `assets/brand/enhanced-l.svg`.
+
 ### Phase 6 task 18: the four known-issue fixes (sign-in throttling, N11, N1, N3 and N8)
 
 Task 17 is accepted at `350a19e` (Modern core 43562699294, all 14 jobs; Baseline integrity 43562699280). The four
@@ -440,6 +501,11 @@ new page a player can see (the refusal); the version stays `1.0.0-rc.2`.
 |---|---|---|---|---|---|
 | A forest search after the game day rolled over | The search was a link, and `forest.php?op=search` ran `checkday()`: a due new day sent the player to `newday.php` first | The search link showed a form and never checked the day; its POST spent the form's action token, then refused the search for the new day with a plain 409, "Forest combat unavailable." | Following a search link (Look for Something to Kill, Go Slumming, Go Thrillseeking, Search Suicidally) after the game day rolled over runs `checkday()` again, as 1.1.2 did. A search posted after the rollover is refused before its token is spent, in the game's frame (the next row). Unfinished onboarding (no race or specialty), which Resurrection's `is_new_day()` also counts, keeps the search form and its later refusal as before (`test_ordinary_forest_search_escape_and_event_handoff`) | Jim's game day rolled over while he was in the forest; he came in through the Dark Horse Tavern and never passed the village, whose page starts a due new day | `lib/forest_combat.php`, `tests/tooling/test_web_application.py` (`test_a_forest_search_after_the_day_rolls_over_is_refused_before_it_is_spent_http`) |
 | A refused action or form on a game page | No action tokens; a stale form did its action again | A bare text page, "Expired or repeated action." (409) or "Invalid form submission." (403), with no link. The refused request kept nothing, so forced navigation sent every later request to `badnav.php`, which replays the kept page, the refused form, its token spent: refused on every press. Only an administrator got out, through the Grotto | The same status, in the game's frame: the credits, "That action has expired. Nothing was changed." and a way out. A 409 is kept as the player's page in place of the refused form, adds the way back to the village (the Shades for the dead) to the navs the last page allowed, and makes it the return page, writing nothing else; a 403 saves nothing at all and links to `badnav.php`, the player's own page with this session's form. The refused action still does nothing, and a stale token stays refused. Pages outside forced navigation (mail, the MoTD, petitions, the translator, `account.php`, signed-out pages, `setup.php`) and `newday.php` keep their plain text | A refused action trapped every player who was not an administrator | `lib/web_security.php` (`resurrection_refuse_action()`), `lib/player_mutation.php`, `lib/forcednavigation.php`, `lib/saveuser.php`, `lib/user_editor.php`, `tests/tooling/test_web_application.py` (`test_a_refused_action_answers_in_the_game_frame_with_a_way_to_the_village_http`, `test_badnav_never_sends_a_player_back_to_a_refused_form_http`) |
+
+Later change to the row above, its last sentence: the mail, MoTD, petition and Translator Tool pages are pages of the
+game since maintenance task 99, and their refusals (the mail and comment limits, the MoTD's Del question) are framed
+too, in the game's frame with a way back (`resurrection_refuse_inline()`). A request with no signed-in player on such
+a page still gets plain text.
 
 ### Phase 6 task 23: the `1.0.0-rc.3` version commit, and the search link after a rollover
 
@@ -578,6 +644,9 @@ no stored row changes, so no upgrade step; the version stays `1.0.0-rc.5`. The t
 | The web setup page's PHP check (F4) | No such page (1.1.2's `installer.php` checked no PHP version) | "(8.4 or 8.5 needed)", and OK for every PHP from 8.4 up, 8.6 too, though `composer.json` allows only 8.4 and 8.5 | PHP 8.4 and 8.5: OK, shown as before. Older: fails, as before. Newer: a warning, "untested; Resurrection supports PHP 8.4 and 8.5", and setup may continue | The check said one thing and did another; a host on an untested PHP now hears so without being stopped | `lib/setup/page.php` (`resurrection_setup_php_check()`); `SetupPreflightTest` |
 | What a special ability needs (F2, recorded, not changed) | Uses only. Each specialty's `fightnav-specialties` hook offered a level while the day's uses were more than the level less one (levels 1, 2, 3 and 5), and its `apply-specialties` hook ran it while `uses >= l`; skill counted only toward the day's uses (`floor(skill / 3)` plus `specialtybonus` for the chosen specialty) (`modules/specialtydarkarts.php`, `specialtymysticpower.php` and `specialtythiefskills.php` at the tag). A new character, skill 0, could spend its one daily bonus use on its first ability | The same as now | Uses and skill: an ability of level `l` is offered, and runs, only while the skill is at least `l` and the uses at least `l`, in the forest and the Green Dragon's fight. A new character with skill 0 cannot spend its bonus use until it has gained a skill point (training's level-up, the Fairy or the Foil Wench give one); with a `specialtybonus` above 1, skill below a level holds that level back however many uses there are | Made in Phase 3 (`f882c35`, 2026-09-14) with the server-side ability forms: the round "rechecks ... strict stored skill/uses" (`SPECIALTY-AUTHORITY.md`, "Forest specialty transaction implementation"), and the tests reject "insufficient skill" (`SPECIALTY-COMBAT-ACCOUNTING.md`). No record weighed it against 1.1.2's rule or said why, and the same document had warned that a stored-skill check needs tests for the zero-skill daily-bonus case. Found in task 31 and kept for `1.0.0` (Jim's decision of 2026-11-20), so gameplay does not move at the last step | `lib/specialty_combat.php` lines 72 and 99 (71 and 98 at `a2b3208`), `lib/dragon_combat.php` line 178 |
 
+Later change to the row "The web setup page's PHP check (F4)": PHP 8.4, 8.5 and 8.6 are OK, and setup warns "untested"
+only from PHP 8.7 (maintenance task 56). The page also shows the database server and its version (task 58).
+
 ### Phase 6 task 33: the `1.0.0` version commit
 
 Task 32 is accepted at `3500e44` (Modern core 44851280261, all 14 jobs; Baseline integrity 44851280175). On Jim's
@@ -637,6 +706,10 @@ index on the mail table, to an install from before.
 | Comments over time | No limit over time. 1.1.2's controls: the posting share (`postinglimit`: one player at most half of the comments on show), an identical comment twice in a row dropped, 200 characters, `maxcolors`, the word filter; a module's mute, which moderators skip | At most `comment_post_limit` (6) comments per account in `comment_post_window` (60) seconds, in every section together, counted from the `commentary` table; checked before the module hook and the double-post check, so nothing runs for a refused comment. Over it: 429 with `Retry-After` and "Your comment was not posted: you can post 6 comments in 60 seconds. Try again in N seconds. Nothing was changed.", in the game's frame with the way back to the page (on the MoTD, in the popup's frame), with the comment shown read-only. Moderators (`SU_EDIT_COMMENTS`) are not limited, as 1.1.2 let them past a mute; a game master's `/game` post is the game's own comment (author 0), neither counted nor limited. 1.1.2's controls are unchanged | A flood of comments had no limit over time (C2); Jim's decision J3. Moderators may need several quick notices to calm a flood, and can delete and ban anyway | `lib/commentary.php`, `lib/abuse_limits.php`, `lib/web_security.php`; `MAINT4-20261130.md` |
 | Player mail over time | No limit over time: an inbox held at most `inboxlimit` (50) messages and a message at most `mailsizelimit` (1,024) bytes | At most `mail_send_limit` (10) messages per sender in `mail_send_window` (600) seconds, counted from the `mail` table by its sender (`originator`) without the game's own mail (`msgfrom` `0`), inside the send's transaction after the sender's account row is locked, before the inbox check. Over it: 429 with `Retry-After` and "Your message was not sent: you can send 10 messages in 10 minutes. Try again in N minutes. Nothing was changed.", in the mail popup's frame with "Return to the Inbox" and the subject and message shown read-only; nothing is sent. The game's own mail never goes through the mail form and the abuse report is a petition, so neither is limited. The inbox and size limits are unchanged | A flood of player mail had no limit over time (C3); Jim's decision J3 | `lib/player_mail.php`, `mail.php`, `lib/abuse_limits.php`, `lib/web_security.php`; `MAINT4-20261130.md` |
 | The limits' settings | None | Five Game Settings values, each read inside its range: **Accounts that can be made from one address in one hour** (`signup_hourly`, Account Creation; 1 to 100), **Comments one player can post in the time below** (`comment_post_limit`; 1 to 100) and **Seconds the comment limit counts back** (`comment_post_window`; 10 to 3,600), both under Commentary/Chat, and **Messages one player can send in the time below** (`mail_send_limit`; 1 to 100) and **Seconds the mail limit counts back** (`mail_send_window`; 60 to 86,400), both under Mail Settings. The fresh install writes the defaults, and upgrade step `0005-abuse-limits` adds a missing row, keeping an existing one, and the mail table's index `originator` (`originator`, `sent`) | An administrator can tune each limit, but never to a value that stops everyone or limits nothing | `lib/settings.php`, `lib/configuration_descriptors.php`, `lib/typed_editor.php`, `lib/installer/installer_default_settings.php`, `lib/installer/fresh_install.php`, `upgrades/0005-abuse-limits.php`; `MAINT4-20261130.md` |
+
+Later change to the rows "Comments over time" and "Player mail over time": their refusals are in the game's frame, not
+in a pop-up's, since maintenance task 99: the MoTD's on the MoTD page, the mail limit's on a page of the game with
+"Return to the Inbox" and the way back.
 
 ### Maintenance task 5: data and text fixes (deleting a character, scheduled cleanups, the Lodge, ban reasons, the login banner)
 
@@ -717,6 +790,10 @@ no upgrade step.
 | The databases a host can use | "A MySQL database" (1.1.2's `README.txt`), no version named | MariaDB 10.11 or 11.4, or MySQL 8.4, all three tested on every change (`1.0.0`: MariaDB 11.4 or MySQL 8.4) | Jim's decision of 2026-12-01: production runs MariaDB 10.11, and Debian 12 and Ubuntu 24.04 ship it, so a query that works only on 11.4 must not reach a host unseen | `MAINT10-20261202.md`, `SUPPORTED-PLATFORMS.md` |
 | CI (not part of the game) | n/a | Modern core runs three legs, PHP 8.4 with MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11, each with the same seven jobs and the same suite: 21 jobs. The release upgrade check, while the newest release tag is a test build, also installs the latest full release and upgrades it to the commit, so after the `v1.1.0-rc.1` tag the upgrade from `1.0.0` is still tested on every change | After the tag the check upgraded only from `v1.1.0-rc.1`, and CI never ran MariaDB 10.11 | `.github/workflows/modern-core.yml`, `scripts/release-upgrade-check.py`, `MAINT10-20261202.md` |
 
+Later change to the row above: Modern core runs PHP 8.5 with MySQL 8.4, PHP 8.4 with MariaDB 10.11 and PHP 8.6 with
+MariaDB 11.4, 21 jobs (maintenance tasks 56 and 72); PHP 8.4 with MariaDB 11.4 is still supported but no longer a leg.
+PHP 8.4, 8.5 and 8.6 are supported.
+
 ### Maintenance task 11: Game Settings regrouped, explained and guarded
 
 Maintenance task 10 is accepted at `f79d853` (Modern core 46797129588, all 21 jobs, the first run with three legs;
@@ -786,6 +863,17 @@ and the flag it needs; the popups do not change; nothing in the database changes
 | The village's, the news' and the Shades' staff links | "X?Superuser Grotto" and ",?Comment Moderation" | "X?Staff home" and ",?Moderation", the same addresses and keys | The pages' new names | `village.php`, `news.php`, `shades.php` |
 | Staff help text that names a place | (Resurrection) "Game Settings, under Web maintenance", "Grotto, Nasty Word Editor", "sent from Game Settings", "(Game Settings, Server and mail)" and the like | The page's new name and place: "the Web maintenance page (in the staff navigation, under Game)", "World, Nasty words", "sent from the Account mail page", "(Settings, Server and mail)" | The text must say where things are now | `lib/game_settings.php`, `lib/account_mail.php`, `lib/account_mail_admin.php`, `lib/update_check.php`, `lib/webcron.php`, `lib/setup/page.php`, `account.php` |
 | The footer of a staff page | The player page's | Unchanged: the same footer, made by the same code and checked the same way (the credit line and license block, the View PHP Source link, the attribution line); a template that fails a check gives the safe frame on staff pages too, which carries the shell's parts | Jim's rule for the overhaul (`CLAUDE.md`) | `StaffShellTemplateTest.php` |
+
+Later changes to the rows above:
+
+- **Hotkeys**: since maintenance task 100 (issue #142) each entry of the staff menu has the same key, or none, on
+  every staff page, and no key is on two links of a page. The menu's keys are held before the page's own links are
+  built, so a page link that asks for one of them takes the next free letter of its label, or none; the row said the
+  menu entry lost it.
+- **The village's, the news' and the Shades' staff links**: since task 87 (issue #96) `page_footer()` adds the
+  "Superuser" section (Moderation, Staff home, New Day, each by the account's flags) to every ordinary game page from
+  `lib/staff_gamenav.php`, and the three pages no longer carry their own copy. It is not on staff pages, fights,
+  forced choices or operator pages.
 
 ### Maintenance task 14: Staff home becomes a dashboard; Game Settings polish
 
@@ -865,6 +953,12 @@ the database changes, so there is no upgrade step: a mount or companion stored w
 | Add a ban's IP heading | "Similar IP's" | "Accounts with a similar IP address" | Plain words | `lib/user/user_setupban.php` |
 | The Message of the day window | Titled "LoGD Message of the Day (MoTD)"; for staff " [ Add MoTD \| Add Poll ]" | Titled "Message of the day", its staff entry's name; "Add a message" and "Add a poll", named buttons at the same addresses | Plain names | `motd.php`; `test_world_admin_http.py::test_the_message_of_the_day_has_a_plain_title_and_named_buttons` |
 
+Later changes to the rows above: the Message of the day is a page of the game, not a window, since maintenance task
+99, titled "Message of the day" as before (the staff menu's entry opens it); and the "Mount and companion
+Availability" row's "not part of this game" means not bundled: the Cities module and `cityprefs` may be on the
+compatible module list since task 98, and with Cities active the race modules answer `stablelocs` and `camplocs` again
+and the forms offer their villages.
+
 ### Maintenance task 17: Game and Records, the translator, and the Game Settings follow-ups
 
 Maintenance task 16 is accepted at `3ae7b2b` (`docs/MAINT16-20261203.md`, "Acceptance"). On Jim's brief of 2026-12-03
@@ -893,6 +987,10 @@ work. Nothing in the database changes, so there is no upgrade step; game log lin
 | The Message of the day's add forms | Ended with "[ Return ]" in the message form | Both end with a link "Back to the Message of the day" | Named links | `lib/motd.php` |
 | The title editor's reset | "Reset Users Titles", a nav link that ran on GET (Resurrection 1.0.0: a confirmation page with the same name) | "Give players the titles of their dragon kills" (the same key, e), a page that asks "Give every player the title of their dragon kills?" and says what it changes, its button and Cancel | Plain words; it changes every account | `titleedit.php` |
 | The mount form | "Mount Editor:" over the form | Gone: the page is titled Mounts | A stray line | `mounts.php` |
+
+Later change to the row "The translator's T links": the Translator Tool opens in the game's own window since
+maintenance task 99, as a staff page in a bare staff frame (no side menu), with its way back; "Save & Close" keeps its
+name and now saves and says "The translation is saved."
 
 ### Maintenance task 18: the docs, the loose ends of task 17, and the `1.1.0-rc.2` version commit
 
@@ -1139,6 +1237,17 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   No upgrade step.
 - **Why:** issue #146 (`docs/MAINT102-20261216.md`).
 
+### Maintenance task 101: the `1.7.0` release (this modified version)
+
+- **Old behavior:** `dev` was `1.7.0-dev`; the latest release was `1.6.1`; the compatible module list was the one
+  copied from Dragonsys/lotgd-modules at `b30b97e` (323 modules, 536 versions). The account editor's "A New Day link"
+  flag said the link is in the village, the Shades and the news, though task 87 put it on every ordinary game page.
+- **New behavior:** the version is `1.7.0`, a MINOR release to be tagged `v1.7.0` on `main`; the notes are
+  `docs/RELEASE-NOTES-1.7.0.md`; the compatible module list is copied from Dragonsys/lotgd-modules at `c12df1e`
+  (351 modules, 586 versions). It upgrades from `1.6.1` with two steps, `0015-forest-event-streak` and
+  `0016-dragon-chronicle`. The flag reads "A New Day link on the game pages".
+- **Why:** issue #145 (2026-12-15), the release of the changes of tasks 84 to 102 (`docs/MAINT101-20261215.md`).
+
 ### Maintenance task 100: the staff menu's keys are the same on every page (this modified version)
 
 - **Old behavior:** a staff page gave the page's own links their keys first and the side menu's entries after them, and
@@ -1182,10 +1291,11 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **New behavior:** each kill also writes one row in the new table `dragon_chronicle`: the date, the game day and the
   game days of the run, its forest fights, its deaths, the biggest hit the character dealt and the gold gained. The
   counts of a run in progress are kept in one preference of the player and written where each thing happens. The bio
-  lists the latest ten kills under "Dragon Kills", and the Hall of Fame has "Dragon Kill Chronicle" (every kill, ranked
-  by game days). A character in the middle of a run when this ships gets partial counts for that run, marked as such
-  in the bio and the Hall of Fame; earlier kills are not reconstructed. Deleting a character deletes its rows. Upgrade
-  step `0016-dragon-chronicle` adds the table to an existing database; a fresh install makes it.
+  lists the latest ten kills in a "Dragon chronicle" block under its Dragon Kills line, and the Hall of Fame has
+  "Dragon Kill Chronicle" (every kill, ranked by game days, then forest fights). A character in the middle of a run
+  when this ships gets partial counts for that run, marked as such in the bio and the Hall of Fame; earlier kills
+  are not reconstructed. Deleting a character deletes its rows. Upgrade step `0016-dragon-chronicle` adds the table
+  to an existing database; a fresh install makes it.
 - **Why:** issue #43 (`docs/MAINT97-20261215.md`).
 
 ### Maintenance task 96: a player killed by another player stays dead (this modified version)
@@ -1853,7 +1963,7 @@ changes, so no upgrade step. The version stays `1.1.1-dev`.
 
 | What | 1.1.2 | Resurrection | Why | Record |
 |---|---|---|---|---|
-| The credit to Resurrection (the template, `src/Ui/SafeFrame.php`, `lib/template.php`) | None | Until this task "A Phoenix 2:33 LLC Project by Jim Lunsford", two links, its own line in the footer and the popup footer. Now "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford", three links: in the footer's version line, and in the popup footer on its own line after "Resurrection Enhanced, ". The template check looks for the new credit and its links in both | The maintainer's wording: this version is a derivative of Resurrection, and section 4(d) names "a credit identifying the use of the Work in the Derivative Work"; both names and links are kept | `test_ui_template.py`, `test_safe_frame.py`, `TemplateRenderTest.php`, `StaffShellTemplateTest.php`, `PopupAdminRenderTest.php` and the page tests that count the credit |
+| The credit to Resurrection (the template, `src/Ui/SafeFrame.php`, `lib/template.php`) | None | Until this task "A Phoenix 2:33 LLC Project by Jim Lunsford", two links, its own line in the footer and the popup footer. Now "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford", three links: in the footer's version line, and in the popup footer on its own line after "Resurrection Enhanced, " (since maintenance task 99 only a module's own small-frame page uses the popup footer). The template check looks for the new credit and its links in both | The maintainer's wording: this version is a derivative of Resurrection, and section 4(d) names "a credit identifying the use of the Work in the Derivative Work"; both names and links are kept | `test_ui_template.py`, `test_safe_frame.py`, `TemplateRenderTest.php`, `StaffShellTemplateTest.php`, `PopupAdminRenderTest.php` and the page tests that count the credit |
 
 ### Maintenance task 29: the version line linked whole (this modified version)
 
@@ -1885,7 +1995,7 @@ of Resurrection. No stored row changes, so no upgrade step. The version stays `1
 | What | 1.1.2 | Resurrection | Why | Record |
 |---|---|---|---|---|
 | The palette (`assets/ui/tokens.css`) | Each skin's own colors | Until this task the warm browns of the one UI. Now the nine surface, border and text tokens are midnight blue, the accent and status colors unchanged, every contrast rule still met | The maintainer's choice of a blue scheme | `docs/UI-DESIGN-SPEC.md`, "Palette"; `test_ui_tokens.py` |
-| The portraits' backdrops and four icons (`assets/portraits/`, `assets/icons/`) | No portraits or icons | A blue arch, blue halos for the six brown creature types, and the icons in the new muted and text colors; the scenes and the tab icon unchanged | To match the palette | `scripts/art/build_creature_portraits.py`, `assets/README.md`; `test_art.py`, `test_portraits.py` |
+| The portraits' backdrops and four icons (`assets/portraits/`, `assets/icons/`) | No portraits or icons | A blue arch, blue halos for the six brown creature types, and the icons in the new muted and text colors; the scenes and the tab icon unchanged | To match the palette. Since maintenance tasks 49 to 51 these SVGs are the fallback behind images generated by Dragonsys | `scripts/art/build_creature_portraits.py`, `assets/README.md`; `test_art.py`, `test_portraits.py` |
 
 ### Maintenance task 26: compatible modules install (this modified version)
 
@@ -1896,7 +2006,7 @@ The version stays `1.1.1-dev`.
 
 | What | 1.1.2 | Resurrection | Why | Record |
 |---|---|---|---|---|
-| Installing a module that is not bundled (`modules.php`, `lib/module_manager.php`) | Any module file in `modules/` could be installed | Until this task only the 24 bundled modules installed. Now a module on the compatible module list (`lib/compatible_modules.php`, made by `scripts/build-compatible-modules.py`) installs, activates, reinstalls and uninstalls too, when every PHP file of a listed version is in the game folder with its listed SHA-256 (`resurrection_module_compatible()`), checked before the module is loaded; installing also checks the version it declares. A module that is not listed, or whose files differ, is listed with the reason and never loaded | Hosts can run the modules converted and tested for Resurrection, and only the code that was tested | `lib/module_compatibility.php`, `lib/compatible_modules.php`, `scripts/build-compatible-modules.py`; `ModuleCompatibilityTest.php`, `test_compatible_modules_http.py` |
+| Installing a module that is not bundled (`modules.php`, `lib/module_manager.php`) | Any module file in `modules/` could be installed | Until this task only the 24 bundled modules installed. Now a module on the compatible module list (`lib/compatible_modules.php`, made by `scripts/build-compatible-modules.py`; since maintenance task 53 `lib/compatible-modules.json`, copied from lotgd-modules by `scripts/update-compatible-modules.py`) installs, activates, reinstalls and uninstalls too, when every PHP file of a listed version is in the game folder with its listed SHA-256 (`resurrection_module_compatible()`), checked before the module is loaded; installing also checks the version it declares. A module that is not listed, or whose files differ, is listed with the reason and never loaded | Hosts can run the modules converted and tested for Resurrection, and only the code that was tested | `lib/module_compatibility.php`, `lib/compatible_modules.php`, `scripts/build-compatible-modules.py`; `ModuleCompatibilityTest.php`, `test_compatible_modules_http.py` |
 
 ### Maintenance task 25: the Dragon Point page with a module's requirement, and a module's preferences in Preferences (this modified version)
 

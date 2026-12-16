@@ -13,9 +13,10 @@ mid-2000s, and made it run on today's PHP and databases, for other people to hos
 art. Its last release, `1.1.0` (2026-12-05), is where this version starts. Every change from 1.1.2 is recorded in
 `docs/CHANGES-FROM-1.1.2.md`.
 
-Where it stands (2026-12-14): **`1.6.1` is released,** the third release of Resurrection Enhanced, a PATCH
-release tagged `v1.6.1` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.6.1),
-after `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08).
+Where it stands (2026-12-15): **`1.6.1` is the latest release,** the third release of Resurrection Enhanced, a
+PATCH release tagged `v1.6.1` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.6.1),
+after `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is `1.7.0`, the fourth release, a MINOR release (maintenance
+task 101): to be merged into `main` and tagged `v1.7.0`.
 `dev` works toward the next release: each change is a pull request into it, tested on the owner's test game before it is merged; `main` gets only releases
 (`docs/VERSIONING.md`). The public hosting status, which this version keeps from Resurrection's `1.1.0`: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
 project's gates are in `docs/SECURITY-STATUS.md`, and the host checklist in `docs/HOST-GUIDE.md`, section 14.
@@ -225,6 +226,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 100: the staff menu's keys are the same on every staff page: the menu's keys are held before the
   page's own links are built, so no page's link takes an entry's key (2026-12-15, `docs/MAINT100-20261215.md`,
   issue #142).
+- [x] Maintenance task 101: the `1.7.0` release (2026-12-15, `docs/MAINT101-20261215.md`, issue #145), a MINOR release
+  of the changes of tasks 84 to 102 with two upgrade steps (0015 and 0016): its version commit, the documents read in
+  full against it, the compatible module list from lotgd-modules, then `dev` into `main`, tagged `v1.7.0` by the
+  release cut workflow.
 - [x] Maintenance task 102: a stat row's label in the side panel (Damage shield in the Buffs card) keeps its natural
   width and never breaks inside a word; the value takes the rest of the row; no upgrade step (2026-12-16,
   `docs/MAINT102-20261216.md`, issue #146).
@@ -238,10 +243,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 
 ## Supported targets
 
-- PHP 8.4 / MariaDB 11.4
-- PHP 8.5 / MySQL 8.4
-- PHP 8.4 / MariaDB 10.11
-- PHP 8.6 / MariaDB 11.4
+- PHP 8.5 / MySQL 8.4 (tested in CI)
+- PHP 8.4 / MariaDB 10.11 (tested in CI)
+- PHP 8.6 / MariaDB 11.4 (tested in CI)
+- PHP 8.4 / MariaDB 11.4 (supported; local play, not tested in CI since task 72)
 
 ### Public hosting
 

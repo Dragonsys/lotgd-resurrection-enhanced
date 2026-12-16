@@ -22,7 +22,8 @@ host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own 
 public. **No independent security review** has been done.
 
 **Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
-whose last release is `1.1.0` (2026-12-05); its own latest release is `1.6.1` (2026-12-14). Two lists say what stands between a server and a public game: the
+whose last release is `1.1.0` (2026-12-05); its own latest release is `1.7.0` (2026-12-15). Two lists say what
+stands between a server and a public game: the
 project's gates, which its code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`,
 "Public hosting: the project's gates"), and the host checklist, which you complete on your own server
 ([section 14](#14-the-host-checklist)). What the game keeps about its players is in
@@ -140,8 +141,9 @@ The game does not use these. If one is uploaded by mistake, the server rules in 
 - `README.txt`: 1.1.2's own readme, kept unchanged in the repository and beside `upload/` in the package. Its install
   steps are 1.1.2's; the credits it gives are in `LICENSE.txt`, `NOTICE` and every page's footer.
 - `*.md`: the project's Markdown document in the top folder (`README.md`; the others are in `docs/`).
-  The short notes inside `assets/` and `upgrades/` come with their folders: the game needs `upgrades/` to exist, even
-  with no upgrade step in it yet, and the server rules refuse Markdown anywhere.
+  The short notes inside `assets/` and `upgrades/` come with their folders: the game needs `upgrades/` and the
+  upgrade steps in it (a fresh install records them as applied, an upgrade runs the ones a database lacks), and the
+  server rules refuse Markdown anywhere.
 
 Upload into a new, empty folder. Leaving the files of an older copy beside the new ones mixes two versions.
 
@@ -399,8 +401,8 @@ changes. The modules' settings are under **Module settings** in This page, close
   If you change the code and publish your changed source, point this setting at it.
 - **The credits.** Every page's footer shows the 1.1.2 copyright line and license block and, in the version line under
   them, the credit to Resurrection, "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford", with its three links
-  (a popup shows it on its own line). Section 4(d) of CC BY-NC-SA 2.0 (quoted in
-  full in `NOTICE`) covers keeping the work's copyright notices intact and giving credit, with the URI the licensor
+  (the small pop-up frame, which a module may still draw for its own page, shows it on its own line). Section 4(d)
+  of CC BY-NC-SA 2.0 (quoted in full in `NOTICE`) covers keeping the work's copyright notices intact and giving credit, with the URI the licensor
   names "to the extent reasonably practicable", and in a derivative work "at a minimum such credit will appear where
   any other comparable authorship credit appears and in a manner at least as prominent as such other comparable
   authorship credit". How the game behaves, not a license term: if the page template is changed so that it lacks
@@ -546,8 +548,9 @@ transaction:
 
 - **Deleted:** the account and what exists only about the player: its saved page, comments, mail sent and received,
   news lines, module preferences, account mail links, debug log lines, poll votes, its petitions with the staff's
-  discussion of them, and its account mail log rows older than a day. The rows from the last day lose the account but
-  still count toward the sign-up and account mail limits, and daily maintenance deletes them at 30 days.
+  discussion of them, its dragon kill chronicle, and its account mail log rows older than a day. The rows from the
+  last day lose the account but still count toward the sign-up and account mail limits, and daily maintenance
+  deletes them at 30 days.
 - **Kept without the player:** what other players and staff rely on. A deleted comment kept for the moderation history
   shows "Deleted character" as its author, and so do the creatures, taunts, translations and modules a deleted staff
   member wrote or installed. Debug log lines about another account, petitions the player closed, clan and MoTD texts
@@ -704,8 +707,8 @@ this first.
   modules' travel, village, commentary and Availability hooks) and the travel events of `darkhorse`, `findgem`,
   `findgold` and `glowingstream` have not been certified with Cities active: that is issue #71. Per-city village text
   and travel events are issue #72, Dwellings (which needs cityprefs) is issue #73, and races beyond the four bundled
-  ones are issue #74. All four are planned for the next release. Until they are done, turning Cities on is at your own
-  risk.
+  ones are issue #74. None of the four is in 1.7.0; all are planned for a later release. Until they are done,
+  turning Cities on is at your own risk.
 - **Back up first.** Take a database backup (section 10) before you install either module, and keep it. cityprefs
   adds a table and Cities stores a home city for each player, so the database changes. Restoring the backup undoes all
   of that, and also everything players did after it was taken. Better: restore the backup into a copy of the game
@@ -1157,7 +1160,8 @@ applies to you (section 6).
 | Daily News lines that name players | `news` | `expirecontent` days (180) | daily maintenance; deleting the character deletes its own lines |
 | Bans: a network address prefix or a browser ID, the reason, the end date and who entered it | `bans` | until the ban ends; a permanent ban until staff lift it | daily maintenance (ended bans); Lift ban |
 | Poll votes | `pollresults` | until the poll or the character is deleted | deleting the character; deleting the poll |
-| The modules' data about a player (a module's own preferences) | `module_userprefs` | as the account | deleting the character; daily maintenance deletes the preferences of modules no longer installed |
+| The modules' data about a player (a module's own preferences), and two records the game keeps in the same table: the summary of the last death and the counts of the Dragon kill run in progress | `module_userprefs` | as the account | deleting the character; daily maintenance deletes a preference an installed module no longer declares; uninstalling a module deletes its preferences |
+| Dragon kill chronicle: for each Dragon kill, the character, the kill's number, its real date and game day, and the run's game days, forest fights, deaths, biggest hit and gold; shown on the bio and in the Hall of Fame | `dragon_chronicle` | as the account | deleting the character; character expiration |
 | The browser ID cookie (`lgi`), set for every visitor, signed in or not | the visitor's browser, and `accounts` and `bans` | 365 days in the browser | the visitor |
 | The session cookie and the form cookie (`rzform`, 2 hours, for a visitor's forms before signing in); `setup.php`'s own session (`rzsetup`) while you install | the visitor's browser; a session file on your server for a signed-in player (section 1) | the session: until sign-out or time-out, and the file until the session folder's cleanup | sign-out; the session folder's cleanup |
 
@@ -1182,10 +1186,13 @@ by what it opens (below, as the tab names them). Only a megauser can grant every
 use it: a flag opens everything its line names.
 
 **Staff home** (`superuser.php`) opens for any flag on the tab but three, which give no staff page: "Debug output at
-the foot of every page", "A New Day link in the village and the Shades and the news" and "The account never expires". It shows what needs attention, each part only to staff whose
+the foot of every page", "A New Day link on the game pages" and "The account never expires". It shows what needs attention, each part only to staff whose
 flags open its page: the health tiles (the Settings flag), what waits for staff (petitions, bans ending this week,
 today's comments) and the game log's last ten lines. Its This page has **Staff chat**, the staff's own comment section.
-**Back to the game** returns to the village.
+**Back to the game** returns to the village. On an ordinary game page, a staff member's navigation also has a
+Superuser section with Moderation, Staff home and New Day, each for the flag that opens it, so the way into the
+staff pages is on every ordinary game page. It is not on a staff page, in a fight or on a page where the player must
+choose how to go on. The staff menu keeps the same hotkey for each entry on every staff page.
 
 | Heading | Page | The flag that opens it (as the Staff flags tab names it) | What it records |
 |---|---|---|---|

@@ -90,7 +90,8 @@ shows in the editors as available nowhere, with the place named, and a save keep
   (`requirevalidemail` off) signs the new player in by the code `login.php` runs, so the hooks `check-login` and
   `player-login` also fire in the request that makes the account (`create.php`), after the hook `process-create`, and
   the request then redirects to `village.php`. A sign-up that must confirm its address does not sign in: neither
-  hook fires for it until the player signs in.
+  hook fires for it until the player signs in. A player held by a sign-in limit stays signed out: the account stands,
+  neither hook fires, and the page tells the player to sign in by hand.
 
 ### What a module no longer gets
 
@@ -223,7 +224,9 @@ links are that navigation, on every staff page. A module's admin page gets the s
   page keeps the player frame and the link `superusernav()` always gave such an account, Return to the Mundane.
 - **List the page in the navigation** by adding its link in the `superuser` hook under the "Module Configurations"
   heading, as in 1.1.2. The shell runs the hook once a page and shows each link it adds under World, "Module editors",
-  with the key the Grotto gave it, marked as the current entry on any page of the module it names. Name the link as
+  with the key the Grotto gave it, marked as the current entry on any page of the module it names. Every key of the
+  menu is held on every staff page (maintenance task 100), so a link of your own page that asks for one of them
+  (`R?Return...`) takes another letter of its label, or none: do not rely on a letter the menu uses. Name the link as
   the page's title (the text you give `page_header()`), so the entry and the page match, as Dag's Bounty Lists and the
   Drink Editor do. Put `admin=true` in its address when the page must open while the module is inactive (`runmodule.php`
   then runs it). What the hook prints shows only on Staff home.
@@ -609,15 +612,16 @@ function mymodule_lanterns_of(int $acctid){
   digits and underscores, and must be on the reviewed list in `docs/RESCAN-TASK3-20261023.md`.
 - `tests/unit/SqlSweepTest.php::testEveryValueInterpolatedIntoSqlIsOnTheReviewedList` scans every shipped PHP file,
   modules included, and fails on any value written into SQL text that is not on that list.
-- Create your tables in `_install()` with `synctable()` or after checking `db_table_exists()`, as the bundled `dag` and
-  `drinks` modules do. `synctable()` changes a table only where it differs from your descriptor, each column read as the
-  server reports it, so a call on a table that already matches changes nothing, on MariaDB and MySQL alike (maintenance
-  task 22e; until then each call altered every column declared NOT NULL, and on MySQL 8.4 every integer declared with a
-  width, and a NOT NULL `enum` you made with capitals got its values in lower case, the stored ones with them). An
-  `enum`'s or a `set`'s values keep the case you write them in, when the game makes, reads or changes a column
-  (maintenance task 22f; until then it wrote them in lower case, so a stored `Mage` read back as `mage`). A table the
-  game made in lower case before then is changed once, at your next `synctable()`, to your descriptor's values, each
-  stored value with them. Name each key `key-<name>`, as 1.1.2 asked.
+- Create your tables in `_install()` with `synctable()` or after checking that the table is missing: the bundled `dag`
+  module looks the table up in `SHOW TABLES`, the `drinks` module calls `db_table_exists()`, and each creates the
+  table only when it is not there. `synctable()` changes a table only where it differs from your descriptor, each
+  column read as the server reports it, so a call on a table that already matches changes nothing, on MariaDB and
+  MySQL alike (maintenance task 22e; until then each call altered every column declared NOT NULL, and on MySQL 8.4
+  every integer declared with a width, and a NOT NULL `enum` you made with capitals got its values in lower case, the
+  stored ones with them). An `enum`'s or a `set`'s values keep the case you write them in, when the game makes, reads
+  or changes a column (maintenance task 22f; until then it wrote them in lower case, so a stored `Mage` read back as
+  `mage`). A table the game made in lower case before then is changed once, at your next `synctable()`, to your
+  descriptor's values, each stored value with them. Name each key `key-<name>`, as 1.1.2 asked.
 
 ## 8. Versions and upgrades
 
