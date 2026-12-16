@@ -31,26 +31,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['setrace']) && (isset
     resurrection_specialty_onboarding();
 }
 if (isset($_GET['setrace'])) resurrection_newday_refuse(403, 'Race selection requires a form.');
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['setrace']) || isset($_POST['onboarding']) ||
-    !$session['user']['race'] || $session['user']['race'] === RACE_UNKNOWN)) {
+// No race the game can use: none chosen yet, or the race of a module that is off or gone (maintenance task 105, issue #74).
+$raceMissing = resurrection_race_missing();
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['setrace']) || isset($_POST['onboarding']) || $raceMissing)) {
     $resline = httpget('resurrection') === 'true' ? '&resurrection=true' : '';
     resurrection_race_onboarding();
 }
 
-if (array_key_exists('resurrection', $_GET) && $session['user']['race'] &&
-    $session['user']['race'] !== RACE_UNKNOWN && $session['user']['specialty'] !== '') {
+if (array_key_exists('resurrection', $_GET) && !$raceMissing && $session['user']['specialty'] !== '') {
     resurrection_ramius('resurrection');
 }
 
 // Normal daily reset owns its method boundary after protected prerequisites.
-if (httpget('resurrection') !== 'true' && $session['user']['race'] &&
-    $session['user']['race'] !== RACE_UNKNOWN && $session['user']['specialty'] !== '') {
+if (httpget('resurrection') !== 'true' && !$raceMissing && $session['user']['specialty'] !== '') {
     require_once 'lib/newday_daily.php';
     resurrection_newday_daily();
 }
 
 // Only protected onboarding presentation remains after the two reset handlers.
 $resline = httpget('resurrection') === 'true' ? '&resurrection=true' : '';
-if (!$session['user']['race'] || $session['user']['race'] === RACE_UNKNOWN) require_once 'lib/newday/setrace.php';
+if ($raceMissing) require_once 'lib/newday/setrace.php';
 else require_once 'lib/newday/setspecialty.php';
 page_footer();

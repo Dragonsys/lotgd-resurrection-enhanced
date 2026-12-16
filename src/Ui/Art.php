@@ -84,6 +84,16 @@ final class Art
     /** The races with their own portrait: the bundled race modules' races, lowercased. Any other race is unknown. */
     public const array RACES = ['human', 'elf', 'dwarf', 'troll'];
     public const string UNKNOWN = 'unknown';
+    /**
+     * A race module's own portrait (maintenance task 105, issue #74; the `raceportrait` hook): a WebP or PNG file in the
+     * game's assets/ folder (a module's files go in assets/<module>/, because the web server refuses modules/), as large
+     * as MODULE_PORTRAIT_BYTES and between MODULE_PORTRAIT_MIN and MODULE_PORTRAIT_MAX pixels each way, as the owner's
+     * own portraits are (CUSTOM_TYPES, at most 400 KB). Anything else is ignored and the race keeps the unknown portrait.
+     */
+    public const array MODULE_PORTRAIT_TYPES = ['webp' => IMAGETYPE_WEBP, 'png' => IMAGETYPE_PNG];
+    public const int MODULE_PORTRAIT_BYTES = 409600;
+    public const int MODULE_PORTRAIT_MIN = 64;
+    public const int MODULE_PORTRAIT_MAX = 2048;
     /** A female portrait's file name is the race's with this suffix (<race>-female); the dead female's is shade-female. */
     public const string FEMALE_SUFFIX = '-female';
     public const string SHADE = 'shade';
@@ -211,6 +221,10 @@ final class Art
     /**
      * A race's portrait, its alt text the race as the character panel shows it, or null when the file is missing.
      *
+     * A race with no portrait of its own (any race but the four bundled ones) gets its module's, when $moduleFile gives
+     * one (maintenance task 105, issue #74): a function of the race that answers the path the module named, validated
+     * by moduleFile(); the unknown portrait otherwise. A female character's own portrait, and the shade, come first.
+     *
      * A female character (maintenance task 92, issue #106) gets the female portrait when its file is there:
      * assets/custom/portraits/race/<race>-female.webp, and while dead assets/custom/portraits/race/shade-female.webp
      * first, whatever her race. A race with no female file (a module's race, unknown) and a character who is not
@@ -218,13 +232,36 @@ final class Art
      *
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
-    public static function portrait(string $race, string $alt, bool $female = false, bool $dead = false): ?array
+    public static function portrait(string $race, string $alt, bool $female = false, bool $dead = false, ?callable $moduleFile = null): ?array
     {
         $name = self::portraitName($race);
         $src = null;
         if ($female && $dead) { $src = self::file('portraits/race', self::SHADE . self::FEMALE_SUFFIX); }
         if ($src === null && $female) { $src = self::file('portraits/race', $name . self::FEMALE_SUFFIX); }
+        if ($src === null && $name === self::UNKNOWN && $moduleFile !== null) { $src = self::moduleFile($moduleFile($race)); }
         return self::portraitFile($src ?? self::file('portraits/race', $name), $alt);
+    }
+
+    /**
+     * The URL (versioned, as the owner's art is) of a portrait file a race module named, or null when it is not one:
+     * a path of the form assets/<folder>/.../<name>.webp or .png (letters, digits, - and _; no dots but the extension's, so
+     * no way out of assets/), a real file of at most MODULE_PORTRAIT_BYTES whose contents are the image its extension
+     * says, MODULE_PORTRAIT_MIN to MODULE_PORTRAIT_MAX pixels each way. Never a broken URL.
+     */
+    public static function moduleFile(mixed $path): ?string
+    {
+        if (!is_string($path) || preg_match('#\Aassets/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\.(webp|png)\z#', $path, $match) !== 1) { return null; }
+        $file = self::ASSETS . '/' . substr($path, strlen('assets/'));
+        if (!is_file($file) || !is_readable($file) || is_link($file)) { return null; }
+        $size = filesize($file);
+        if ($size === false || $size < 1 || $size > self::MODULE_PORTRAIT_BYTES) { return null; }
+        // A module's file may be anything: a read problem is a refusal, whether PHP warns or the game's handler throws.
+        try { $info = @getimagesize($file); } catch (\Throwable) { return null; }
+        if (!is_array($info) || $info[2] !== self::MODULE_PORTRAIT_TYPES[$match[1]]) { return null; }
+        foreach ([$info[0], $info[1]] as $side) {
+            if ($side < self::MODULE_PORTRAIT_MIN || $side > self::MODULE_PORTRAIT_MAX) { return null; }
+        }
+        return AssetUrl::versioned($path);
     }
 
     /**
@@ -271,14 +308,17 @@ final class Art
      * ['creature' => the foe, 'fight' => the fight's type, 'type' => 'unknown'] and may set `type` to one of
      * CREATURE_TYPES.
      *
+     * A PvP victim's race may be a race module's: $moduleFile is portrait()'s.
+     *
      * @param array<array-key, mixed> $enemy
      * @param (callable(array{creature: array<array-key, mixed>, fight: string, type: string}): mixed)|null $hook
+     * @param (callable(string): mixed)|null $moduleFile
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
-    public static function foe(array $enemy, string $fight, string $alt, ?callable $hook = null): ?array
+    public static function foe(array $enemy, string $fight, string $alt, ?callable $hook = null, ?callable $moduleFile = null): ?array
     {
         if ($fight === self::FIGHT_PVP) {
-            return self::portrait(is_scalar($enemy['race'] ?? null) ? (string)$enemy['race'] : '', $alt, self::isFemale($enemy['sex'] ?? null));
+            return self::portrait(is_scalar($enemy['race'] ?? null) ? (string)$enemy['race'] : '', $alt, self::isFemale($enemy['sex'] ?? null), false, $moduleFile);
         }
         if ($fight === self::FIGHT_DRAGON) { return self::dragon($alt); }
         $type = $hook === null ? null : static function () use ($hook, $enemy, $fight): mixed {

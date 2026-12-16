@@ -280,7 +280,7 @@ function resurrection_battle_portrait(array $enemy, string $fight): string {
 	require_once __DIR__ . '/../src/Ui/Art.php';
 	$alt = trim(full_sanitize((string)($enemy['creaturename'] ?? '')));
 	if ($fight === \Resurrection\Ui\Art::FIGHT_PVP) $enemy['sex'] = resurrection_battle_victim_sex($enemy['acctid'] ?? null);
-	$art = \Resurrection\Ui\Art::foe($enemy, $fight, $alt, function (array $args) { return modulehook('creatureportrait', $args); });
+	$art = \Resurrection\Ui\Art::foe($enemy, $fight, $alt, function (array $args) { return modulehook('creatureportrait', $args); }, 'resurrection_race_portrait_path');
 	if ($art === null) return '';
 	return templatereplace('fighterportrait', array(
 		'src'=>htmlspecialchars($art['src'], ENT_QUOTES, 'UTF-8'),

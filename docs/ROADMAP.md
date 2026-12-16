@@ -240,6 +240,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   Go to Sleep no longer ends in a server error and the player comes back to the dwelling; the `delete_character` hook
   gets the character's `login` and `name`; commentary sections named while the game runs and mail to an offline
   player already worked; no upgrade step.
+- [x] Maintenance task 105: races beyond the four bundled ones (2026-12-16, `docs/MAINT105-20261216.md`, issue #74): a
+  race module that names its races (`racenames`) is offered on the race page for a new character and after a Dragon
+  Kill, its held-back races cannot be forced, the new day accepts its races, a player whose race module is off or gone
+  chooses again, a module may supply a validated portrait (`raceportrait`), a race with a village works without
+  Cities, and the module author guide says what a race module must do; no upgrade step.
 
 ## Next
 

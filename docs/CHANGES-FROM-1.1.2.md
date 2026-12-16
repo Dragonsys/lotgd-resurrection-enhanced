@@ -1227,6 +1227,22 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 105: races beyond the four bundled ones (this modified version)
+
+- **Old behavior:** the race page offered Human, Elf, Dwarf and Troll only. A race module that was not bundled could
+  not be offered after a Dragon Kill, and a player whose race was any other name could not take a new day: the new
+  day refused with "Invalid bundled identity". Only the four bundled races had a portrait; every other race showed
+  the unknown one. A player whose race module was turned off or uninstalled stayed refused.
+- **New behavior:** a race module that names its races with the `racenames` hook is offered on the race page beside
+  the bundled ones, for a new character and after a Dragon Kill. A race a module holds back (a minimum of Dragon
+  Kills) cannot be forced with a form made for another race. The new day accepts the module's races, and a player
+  whose race no active module names is shown the race page again instead of being refused. A race module may name
+  a portrait of its own with the new `raceportrait` hook (a WebP or PNG in `assets/<module>/`, validated);
+  otherwise the unknown portrait stays. A race with a village of its own works without the Cities module: a player
+  left in a place that is not one is put in the capital. The module author guide has a section on what a race module
+  must do.
+- **Why:** issue #74 (2026-12-16; `docs/MAINT105-20261216.md`). No upgrade step: no stored row changes.
+
 ### Maintenance task 104: the core behavior Dwellings relies on (this modified version)
 
 - **Old behavior:** a module that signs a player out by emptying the session (`$session = array();`, then

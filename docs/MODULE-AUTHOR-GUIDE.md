@@ -93,6 +93,77 @@ shows in the editors as available nowhere, with the place named, and a save keep
   hook fires for it until the player signs in. A player held by a sign-in limit stays signed out: the account stands,
   neither hook fires, and the page tells the player to sign in by hand.
 
+### A race module
+
+A race module adds a race to the choice on a new character's race page and after a Dragon Kill (maintenance task
+105, issue #74). The four bundled races are the model (`modules/racehuman.php`). It must do these things:
+
+- **Offer the race: `chooserace`.** Print the race's description and its form with
+  `resurrection_race_form('Gnome')`, once, and print nothing when the player may not take the race yet (a minimum of
+  Dragon Kills, a cost). Never print a link or a form of your own for it: the form carries the action token the game
+  checks. The game asks the hook once for each race to see the form and again when the player presses it, so a race
+  you hold back cannot be forced by a forged form.
+- **Name the race: `racenames`.** The game finds a module's races by asking its `racenames` hook, which gets `[]` and
+  returns `['Gnome' => 'Gnome']`. A module with no answer is not a race module. A name is accepted when it is text of
+  1 to 25 characters with no control character, is not "0" or "Horrible Gelatinous Blob" (the "no race yet" names)
+  and is not the name of a bundled race; when two modules name the same race, the first by module name keeps it. The
+  name is the key stored in the player's `race` and the text to translate (below).
+- **Set the race: `setrace`.** Set `$session['user']['race']` to the name, add your own settings (a bonus, a
+  village), and set `$session['user']['location']` to a place that exists (below).
+- **Show the portrait: `raceportrait`.** A race with no portrait shows the unknown one. A module may name its own:
+  the hook gets `['race' => 'Gnome', 'portrait' => '']` and sets `portrait` to the path of a file of its own in
+  `assets/<module>/` (not `modules/`: the server rules refuse that folder), ending in .webp or .png, with
+  letters, digits, `_` and `-` in the folder and file names. The game uses the file only if it is a regular file the
+  game can read, its type matches its extension, it is at most 400 KB and each side is 64 to 2048 pixels (the
+  bundled races' portraits are 200 by 240); the panel shows it 64 pixels wide and the phone header 44, the height
+  from the file's own. Anything else (another type, a path outside `assets/`, a missing or too large file, a path
+  with `..`) is ignored and the unknown portrait shows, so a bad answer never breaks a page. A female character's own
+  portrait or the shade's, where the game has one for the race, is unchanged; a player sees the module's file, with a
+  version stamp, in the character panel, the phone header and a PvP foe card. Give your assets folder its own
+  license file, and a portrait you generated is said to be generated.
+- **Name the race for players.** Every page that shows a race (the character panel, the bio, the warrior list, the
+  Hall of Fame) prints the stored name through `translate_inline()` in the `race` schema, so a
+  translation row with that schema and the name as its text translates it, and with none the name shows as it is.
+  Never store a language key or a markup in the name.
+- **A place for the race to live.** Without the Cities module the game has one village. If your race has a village of
+  its own, answer `validlocation`, `moderate`, `stablelocs` and `travel` only while `is_module_active('cities')`, as
+  the bundled races do; with Cities off those answers are not given, the village is not a place, and a player
+  found there is put back in the capital by `village.php`. After `setrace` the game itself checks the location: a
+  player left in a place no `validlocation` answer names is moved to the capital, so a race that sets its village
+  without checking still works, in the one village (`resurrection_race_location()`). The race's own
+  village navigation belongs behind the same Cities test. This guide does not describe Cities itself.
+- **When the module goes.** A module turned off, or uninstalled without resetting its players, does not leave them
+  stuck: a player whose race is a module race that no active module names is shown the race page again at the next
+  new day (the bundled races stay valid in that case, as in 1.1.2) and chooses a race that exists. Your `_uninstall()`
+  may still set `race` to `'0'` for its players, as a bundled race module does.
+
+```php
+<?php
+function mygnome_dohook($hookname, $args){
+	global $session;
+	switch ($hookname) {
+	case "racenames":
+		$args['Gnome'] = 'Gnome';
+		break;
+	case "chooserace":
+		if ($session['user']['dragonkills'] >= 1) {
+			output("`^Gnome`0: small, quick and good with gems.`n");
+			resurrection_race_form('Gnome');
+		}
+		break;
+	case "setrace":
+		if ($session['user']['race'] === 'Gnome') {
+			output("`^You are a Gnome.`0`n");
+		}
+		break;
+	case "raceportrait":
+		if ($args['race'] === 'Gnome') $args['portrait'] = 'assets/mygnome/portrait.png';
+		break;
+	}
+	return $args;
+}
+```
+
 ### What a module no longer gets
 
 - **No install or upgrade on load.** 1.1.2's `injectmodule()` reinstalled a module whenever its file's date changed.
@@ -152,7 +223,8 @@ A hook not in this list never fires, and a module that registers it is never cal
 `mundanenav`, `newday`, `newday-intercept`, `newday-runonce`, `news-intercept`, `notifyuserprefchange`,
 `onlinecharlist`, `pdkpointrecalc`, `petitionform`, `petitions-descriptions`, `player-login`,
 `player-logout`, `pointsdesc`, `potion`, `pre-newday`, `process-create`, `process-createclan`, `pvpadjust`,
-`pvpcount`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`, `ramiusfavors`,
+`pvpcount`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`, `racenames`,
+`raceportrait`, `ramiusfavors`,
 `rock`, `runevent_{module}`, `scene`, `set-specialty`, `setrace`, `shades`, `showformextensions`, `showsettings`,
 `soberup`, `soldmount`, `specialtycolor`, `specialtynames`, `stable-mount`, `stablelocs`, `stables-desc`,
 `stables-nav`, `stabletext`, `superuser`, `template-{fieldname}`, `titleedit`, `training-defeat`,
