@@ -131,11 +131,13 @@ final class NavigationTest extends TestCase
         self::assertSame("<span class='colLtYellow'>Ye Olde </span><span class='colDkGreen'>Bank</span>", $labels['bank.php?c=7']);
         self::assertSame('<b>Hall of Fame</b>', $labels['hof.php?c=7']);
         self::assertSame('Stables', $labels['stables.php?c=7']);
-        // The popups keep their target; the popup's size is data for assets/ui/behaviors.js, which opens it as 1.1.2's
-        // onClick did (Phase 6 task 3).
-        self::assertStringContainsString("class=\"rz-navitem nav\" target='_blank' data-rz-popup=\"550x300\"><span class=\"rz-key\" aria-hidden=\"true\">a</span>", $page['html']);
+        // A nav that asked for a pop-up window is a plain link to the game's own window since Maintenance task 99 (issue
+        // #97): no target, no window size for assets/ui/behaviors.js, which no longer opens windows.
+        self::assertStringContainsString("class=\"rz-navitem nav\" ><span class=\"rz-key\" aria-hidden=\"true\">a</span>", $page['html']);
         self::assertStringNotContainsString('onClick', $page['html']);
-        self::assertStringContainsString("class=\"rz-navitem nav\" target='_blank'><span class=\"rz-key\" aria-hidden=\"true\">O</span>", $page['html']);
+        self::assertStringContainsString("class=\"rz-navitem nav\" ><span class=\"rz-key\" aria-hidden=\"true\">O</span>", $page['html']);
+        self::assertStringNotContainsString('target=', $page['html']);
+        self::assertStringNotContainsString('data-rz-popup', $page['html']);
         // Headings and help text, the hidden nav allowed but not shown.
         self::assertStringContainsString('<h2 class="rz-navhead">Gates</h2>', $page['html']);
         self::assertStringContainsString('<div class="rz-navhelp">Read the help</div>', $page['html']);
@@ -154,9 +156,9 @@ final class NavigationTest extends TestCase
             $entry = $page['keys'][$n];
             self::assertSame($item['href'], $entry[2], $item['link']);
             if ($item['href'] === 'mail.php') {
-                self::assertSame(['A', 'popup', 'mail.php', 'mailphp', 'scrollbars=yes,resizable=yes,width=550,height=300'], $entry);
+                self::assertSame(['A', 'go', 'mail.php'], $entry);
             } elseif ($item['href'] === 'list.php') {
-                self::assertSame(['O', 'open', 'list.php'], $entry);
+                self::assertSame(['O', 'go', 'list.php'], $entry);
             } else {
                 self::assertSame('go', $entry[1], $item['link']);
             }

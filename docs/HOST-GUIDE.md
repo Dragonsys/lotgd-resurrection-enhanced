@@ -22,7 +22,8 @@ host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own 
 public. **No independent security review** has been done.
 
 **Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
-whose last release is `1.1.0` (2026-12-05); its own latest release is `1.6.1` (2026-12-14). Two lists say what stands between a server and a public game: the
+whose last release is `1.1.0` (2026-12-05); its own latest release is `1.7.0` (2026-12-15). Two lists say what
+stands between a server and a public game: the
 project's gates, which its code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`,
 "Public hosting: the project's gates"), and the host checklist, which you complete on your own server
 ([section 14](#14-the-host-checklist)). What the game keeps about its players is in
@@ -140,8 +141,9 @@ The game does not use these. If one is uploaded by mistake, the server rules in 
 - `README.txt`: 1.1.2's own readme, kept unchanged in the repository and beside `upload/` in the package. Its install
   steps are 1.1.2's; the credits it gives are in `LICENSE.txt`, `NOTICE` and every page's footer.
 - `*.md`: the project's Markdown document in the top folder (`README.md`; the others are in `docs/`).
-  The short notes inside `assets/` and `upgrades/` come with their folders: the game needs `upgrades/` to exist, even
-  with no upgrade step in it yet, and the server rules refuse Markdown anywhere.
+  The short notes inside `assets/` and `upgrades/` come with their folders: the game needs `upgrades/` and the
+  upgrade steps in it (a fresh install records them as applied, an upgrade runs the ones a database lacks), and the
+  server rules refuse Markdown anywhere.
 
 Upload into a new, empty folder. Leaving the files of an older copy beside the new ones mixes two versions.
 
@@ -399,8 +401,8 @@ changes. The modules' settings are under **Module settings** in This page, close
   If you change the code and publish your changed source, point this setting at it.
 - **The credits.** Every page's footer shows the 1.1.2 copyright line and license block and, in the version line under
   them, the credit to Resurrection, "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford", with its three links
-  (a popup shows it on its own line). Section 4(d) of CC BY-NC-SA 2.0 (quoted in
-  full in `NOTICE`) covers keeping the work's copyright notices intact and giving credit, with the URI the licensor
+  (the small pop-up frame, which a module may still draw for its own page, shows it on its own line). Section 4(d)
+  of CC BY-NC-SA 2.0 (quoted in full in `NOTICE`) covers keeping the work's copyright notices intact and giving credit, with the URI the licensor
   names "to the extent reasonably practicable", and in a derivative work "at a minimum such credit will appear where
   any other comparable authorship credit appears and in a manner at least as prominent as such other comparable
   authorship credit". How the game behaves, not a license term: if the page template is changed so that it lacks
@@ -469,10 +471,11 @@ Among the cleanups: referers not seen for a month (or for `expirecontent` days, 
 log) when it deleted something. Until 1.1.0 these three went only when someone opened their pages. Open petitions and
 permanent bans are kept.
 
-Daily maintenance also runs the update check, at most once a day, while **Check for updates** is on (section 9, "The
-update check"). It is the only thing that runs it: no page a player or a staff member opens ever does.
+Daily maintenance also runs the update check, at most once a day, while **Check for new releases once a day**
+(`update_check`) is on (section 9, "The update check"). It is the only thing that runs it: no page a player or a staff
+member opens ever does.
 
-Staff home's **Daily maintenance** tile (Edit Game Configurations) says when maintenance last ran and how (the
+Staff home's **Daily maintenance** tile (the Settings flag) says when maintenance last ran and how (the
 scheduler, `cron.php`, or web maintenance, `webcron.php`), with its result. It says **Needs attention** when it has
 never run, when its last run failed, or when the last run is more than a game day and an hour old ("Late"): a
 schedule every 15 minutes, or even hourly, never gets there, so "Late" means a game day's maintenance can have been
@@ -545,8 +548,9 @@ transaction:
 
 - **Deleted:** the account and what exists only about the player: its saved page, comments, mail sent and received,
   news lines, module preferences, account mail links, debug log lines, poll votes, its petitions with the staff's
-  discussion of them, and its account mail log rows older than a day. The rows from the last day lose the account but
-  still count toward the sign-up and account mail limits, and daily maintenance deletes them at 30 days.
+  discussion of them, its dragon kill chronicle, and its account mail log rows older than a day. The rows from the
+  last day lose the account but still count toward the sign-up and account mail limits, and daily maintenance
+  deletes them at 30 days.
 - **Kept without the player:** what other players and staff rely on. A deleted comment kept for the moderation history
   shows "Deleted character" as its author, and so do the creatures, taunts, translations and modules a deleted staff
   member wrote or installed. Debug log lines about another account, petitions the player closed, clan and MoTD texts
@@ -603,8 +607,11 @@ New versions can change the database. Upgrades go one release at a time. Read th
 4. **Check**: the "Down for Maintenance" page is gone, the footer shows the new version, and the checks in section 8 pass.
    Browsers fetch the new style sheets, scripts and fonts by themselves: every one of their addresses carries a
    version (`?v=` and part of the file's hash) that changes when the file changes. So the server may let browsers
-   cache `assets/ui/` and `assets/fonts/` for a long time. Images carry no version: let browsers check them again
-   (the server's default), or keep their cache short.
+   cache `assets/ui/` and `assets/fonts/` for a long time. The custom art in `assets/custom/` carries a version too
+   (`?v=` and part of the hash of the file's bytes, since maintenance task 92), so a picture replaced under the same
+   name is fetched again, and the server may let browsers and a CDN cache it for a long time. The other images (the
+   SVG art, the icons and the site icons) carry no version: let browsers check them again (the server's default), or
+   keep their cache short.
 5. When all is well, delete the old folder.
 
 ### The update check
@@ -628,7 +635,7 @@ stays the steps above, done by hand.
   a failed check, never a notice, and nothing else in the answer is kept or shown. TLS needs PHP's `openssl`
   extension, as SMTP does; without it every check fails at the configuration stage.
 - **What you see.** Signed in with the Settings flag, or as a megauser, at the top of Staff home and of
-  Settings: "Resurrection X.Y.Z is available. This server runs A.B.C.", with a link to that release's notes and
+  Settings: "Resurrection Enhanced X.Y.Z is available. This server runs A.B.C.", with a link to that release's notes and
   one to this section of the host guide as it reads in that release. Players and other staff never see it. Settings'
   Updates section also says whether the check is on, what it asks, and the last check's time and outcome:
   the latest release, or the stage a failed check stopped at (configuration, connect, TLS, response or version) with
@@ -681,6 +688,44 @@ can be installed without waiting for the next one. It is off by default.
   same address with `.sig` added. `COMPATIBLE_LIST_PUBLIC_KEY` is its Ed25519 public key in base64, and
   `COMPATIBLE_LIST_CAFILE` a CA file, as for the update check. Values that cannot be used make every download fail at
   the configuration stage, before anything connects.
+
+### Before you turn Cities on
+
+The Cities module (`cities`) and cityprefs are not bundled. Since 2026-12-15 (issue #70) they may go on the compatible
+module list (`docs/MODULE-POLICY.md`, "Cities and cityprefs"), and you install them from it as any module that is not
+bundled: you upload the files, and the Modules page installs them only when they match a listed version. Until
+Dragonsys/lotgd-modules lists them (that work is not part of this game), the Modules page does not install them. Read
+this first.
+
+- **What changes.** Players travel between villages. Cities adds a daily travel allowance, a travel page, dangers on
+  the road and a home city for each player. Each of the four bundled race modules (Human, Dwarf, Elf and Troll) then
+  makes its own village a place: players can go there and stay, it has its own village text and its own commentary
+  section, the mount and companion editors offer it under Availability, and a new character who picks that race starts
+  there instead of in the main village. Every page that reads a player's location then has more than one place to
+  deal with.
+- **What has not been certified.** The bundled modules were certified without Cities. Their Cities code paths (the race
+  modules' travel, village, commentary and Availability hooks) and the travel events of `darkhorse`, `findgem`,
+  `findgold` and `glowingstream` have not been certified with Cities active: that is issue #71. Per-city village text
+  and travel events are issue #72, Dwellings (which needs cityprefs) is issue #73, and races beyond the four bundled
+  ones are issue #74. None of the four is in 1.7.0; all are planned for a later release. Until they are done,
+  turning Cities on is at your own risk.
+- **Back up first.** Take a database backup (section 10) before you install either module, and keep it. cityprefs
+  adds a table and Cities stores a home city for each player, so the database changes. Restoring the backup undoes all
+  of that, and also everything players did after it was taken. Better: restore the backup into a copy of the game
+  (a test site), turn Cities on there, play it through, and only then do it on the live game.
+- **Turning it off again.** This is what the code shows; I have not run it with the converted modules, so treat it as
+  untested.
+  - *Deactivate* (the Modules page): the module's hooks stop running, and its settings and every player's preferences
+    stay stored, so activating it later finds them. The race modules answer the place hooks only while Cities is
+    active, so their villages stop being places. The next time a player opens the village (`village.php`), anyone whose
+    location is no longer a place is moved to the main village. Until that visit a player in another city keeps that
+    location, and what the other pages do with it has not been tested. A mount or companion offered only at a race
+    village shows in its editor as "Available nowhere", with the place named, and cannot be bought until staff choose
+    another place.
+  - *Uninstall*: the Modules page asks first and names what it deletes (the module's settings and every player's
+    preferences for it). The original Cities module's uninstall step also moves everyone who is not in the inn to the
+    main village; cityprefs' uninstall drops its table. Whether the converted versions do the same is untested here.
+  - *Dwellings.* Turn Dwellings off before cityprefs, which it needs.
 
 ## 10. Backups and restore
 
@@ -852,7 +897,9 @@ While account mail is on:
   the link again. Unconfirmed sign-ups are removed by daily maintenance after
   **Delete accounts never signed in to after this many days** (`expiretrashacct`) days, 1 by default; at 0 they stay
   until you delete them, and their names stay taken. In Accounts, clearing an account's email validation lets
-  it sign in at once.
+  it sign in at once. With it off, a new player is signed in as soon as the account is made (through the same checks
+  and limits as the sign-in page, so a player from an address over a sign-in limit gets the account and signs in
+  later); the confirmation link of a game that asks for it does not sign anyone in.
 - **Limits.** Each account gets at most 3 recovery or verification mails an hour and 6 a day and 3 address change
   requests a day, each address at most 5 mails a day, and each network address at most 10 recovery requests and 30
   link opens an hour. The whole game sends at most **Most account mail sent per hour**
@@ -893,6 +940,8 @@ and statistics behind the panel login, as for the setup token.
   | `Resurrection: SMTP mail was not sent: the <stage> stage failed (reply <code>): <reason>.` | An SMTP send failed and nothing was sent (section 11). The stage is `config` (the configuration file's mail lines cannot be used: the reason says which rule), `connect`, `TLS` (the certificate is not trusted, does not name the host, or the handshake failed), `auth` (the login was refused) or `send` (the server refused the sender, the recipient or the message). The code is the server's three-digit reply, or `none`. The line never holds the password, the message or a link |
   | `Resurrection: the update check failed at the <stage> stage: <reason>.` | Daily maintenance's update check failed (section 9, "The update check"); the next one is a day later. The stage is `config` (the configuration file's `UPDATE_CHECK_URL` or `UPDATE_CHECK_CAFILE` cannot be used: the reason says which rule), `connect`, `TLS` (the certificate is not trusted, does not name the host, or the handshake failed or ran out of time), `response` (not HTTP 200, not JSON, more than 64 KB, cut short or out of time) or `version` (the tag is not `vMAJOR.MINOR.PATCH`, the page is elsewhere, or it is a draft or a pre-release). The line holds nothing the server sent but its HTTP status code |
   | `Resurrection: the update check stopped at <file>:<line>.` | Something other than a failed check stopped the update check, such as the database refusing to store its result. Daily maintenance itself had finished and is recorded. Report it with the file and line |
+  | `Resurrection: the compatible list's download failed at the <stage> stage: <reason>.` | Daily maintenance's download of the compatible module list failed (section 9, "The compatible module list's download"); the game keeps the list it had, and the next download is a day later. The stage is `config`, `connect`, `TLS`, `response`, `signature` or `list` |
+  | `Resurrection: the compatible list's download stopped at <file>:<line>.` | Something other than a failed download stopped the compatible list's download. Daily maintenance itself had finished and is recorded. Report it with the file and line |
   | `Character expiration failed for one account; it was left unchanged.` | Maintenance could not delete one expired character; it tries again next time |
   | `Runtime error in <file>:<line>` (inside a PHP "Uncaught" line) | A fault in the game or a module: report it with the file and line |
 
@@ -922,7 +971,8 @@ than before. Put the file back from your backup; never install again over a game
 
 **"Database Connection Error".** The configuration file is read, but the database server or the database cannot be
 reached with its values. Check the database server's name, the database, the user and its password in the panel.
-`setup.php` and the commands say which (below).
+The commands say which (below): run `php scripts/upgrade.php --dry-run`, which changes nothing. `setup.php` answers
+404 while the configuration file's database cannot be opened.
 
 **"The game is unavailable: its install is not finished yet".** An install through `setup.php` stopped partway.
 Open `setup.php` again to continue it, or run `php scripts/install.php --continue` (section 5.3).
@@ -982,8 +1032,10 @@ site's PHP-FPM pool. Turn garbage collection on in the pool file, or delete the 
 
 ### When the database connection fails
 
-`setup.php`, `scripts/install.php` and `scripts/upgrade.php` say why the database could not be opened, in fixed words.
-They never show the server name, the user, the password or the database server's own message.
+`scripts/install.php` and `scripts/upgrade.php` say why the database could not be opened, in fixed words. `setup.php`
+says why only when it opens the database from the values typed into its install form; while an existing configuration
+file's database cannot be opened, it answers 404, so use a command (`php scripts/upgrade.php --dry-run`). None of them
+ever shows the server name, the user, the password or the database server's own message.
 
 | What it says | What to do |
 | --- | --- |
@@ -1076,8 +1128,8 @@ move the game or change the server.
 - [ ] **Staff.** Each staff flag granted on purpose, to someone who uses it (section 16); the login banner, the
   Message of the day and the sender address set; someone reads petitions.
 - [ ] **What runs.** Only the 24 bundled modules, and any module from the compatible module list that you chose to
-  install (`docs/MODULE-POLICY.md`, "Compatible modules"); Content Security Policy at Enforce (`csp_mode`, section 6); the
-  1.1.2 data cache off.
+  install (`docs/MODULE-POLICY.md`, "Compatible modules"; for Cities, first read "Before you turn Cities on", section
+  9); Content Security Policy at Enforce (`csp_mode`, section 6); the 1.1.2 data cache off.
 - [ ] **The license.** The credits stay on every page, the source code address (`sourceurl`) points at the source
   your server runs, and you have read `LICENSE.txt` and `NOTICE` (section 6, "Source code address" and "The credits").
 
@@ -1108,7 +1160,8 @@ applies to you (section 6).
 | Daily News lines that name players | `news` | `expirecontent` days (180) | daily maintenance; deleting the character deletes its own lines |
 | Bans: a network address prefix or a browser ID, the reason, the end date and who entered it | `bans` | until the ban ends; a permanent ban until staff lift it | daily maintenance (ended bans); Lift ban |
 | Poll votes | `pollresults` | until the poll or the character is deleted | deleting the character; deleting the poll |
-| The modules' data about a player (a module's own preferences) | `module_userprefs` | as the account | deleting the character; daily maintenance deletes the preferences of modules no longer installed |
+| The modules' data about a player (a module's own preferences), and two records the game keeps in the same table: the summary of the last death and the counts of the Dragon kill run in progress | `module_userprefs` | as the account | deleting the character; daily maintenance deletes a preference an installed module no longer declares; uninstalling a module deletes its preferences |
+| Dragon kill chronicle: for each Dragon kill, the character, the kill's number, its real date and game day, and the run's game days, forest fights, deaths, biggest hit and gold; shown on the bio and in the Hall of Fame | `dragon_chronicle` | as the account | deleting the character; character expiration |
 | The browser ID cookie (`lgi`), set for every visitor, signed in or not | the visitor's browser, and `accounts` and `bans` | 365 days in the browser | the visitor |
 | The session cookie and the form cookie (`rzform`, 2 hours, for a visitor's forms before signing in); `setup.php`'s own session (`rzsetup`) while you install | the visitor's browser; a session file on your server for a signed-in player (section 1) | the session: until sign-out or time-out, and the file until the session folder's cleanup | sign-out; the session folder's cleanup |
 
@@ -1133,10 +1186,13 @@ by what it opens (below, as the tab names them). Only a megauser can grant every
 use it: a flag opens everything its line names.
 
 **Staff home** (`superuser.php`) opens for any flag on the tab but three, which give no staff page: "Debug output at
-the foot of every page", "A New Day link in the village and the Shades and the news" and "The account never expires". It shows what needs attention, each part only to staff whose
+the foot of every page", "A New Day link on the game pages" and "The account never expires". It shows what needs attention, each part only to staff whose
 flags open its page: the health tiles (the Settings flag), what waits for staff (petitions, bans ending this week,
 today's comments) and the game log's last ten lines. Its This page has **Staff chat**, the staff's own comment section.
-**Back to the game** returns to the village.
+**Back to the game** returns to the village. On an ordinary game page, a staff member's navigation also has a
+Superuser section with Moderation, Staff home and New Day, each for the flag that opens it, so the way into the
+staff pages is on every ordinary game page. It is not on a staff page, in a fight or on a page where the player must
+choose how to go on. The staff menu keeps the same hotkey for each entry on every staff page.
 
 | Heading | Page | The flag that opens it (as the Staff flags tab names it) | What it records |
 |---|---|---|---|

@@ -126,6 +126,41 @@ function resurrection_equipment_mark(array $shop, array $row, int $tradein, bool
     return " <span class='" . $class . "'>" . htmlspecialchars(full_sanitize($text), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
 }
 
+/**
+ * What a shop offers that is better than the player's own, for the get-ready page (maintenance task 95, issue #33): the
+ * same items the shop lists (the tier, the shop's item hook, its skip and unavailable flags) and the same reach as
+ * resurrection_equipment_mark(), sorted into three. 'now' is the best item (the most damage or defense) the carried gold
+ * plus the trade-in buys; 'bank' the best one that needs the bank's gold too (a debt counts as none); 'short' the
+ * cheapest better item when neither exists, so the player sees how far off the next step is. Each is the item's row as
+ * the hook left it, or null.
+ * @param array<string, string> $shop
+ * @return array{tradein:int, now:?array<string, mixed>, bank:?array<string, mixed>, short:?array<string, mixed>}
+ */
+function resurrection_equipment_upgrades(array $shop): array {
+    global $session;
+    $tradein = resurrection_equipment_tradein($shop);
+    $found = ['tradein'=>$tradein, 'now'=>null, 'bank'=>null, 'short'=>null];
+    $tier = resurrection_equipment_tier($shop, (int)$session['user']['dragonkills']);
+    $carried = (int)$session['user']['gold'] + $tradein;
+    $banked = max(0, (int)$session['user']['goldinbank']);
+    $rows = db_query('SELECT * FROM ' . db_prefix($shop['table']) . ' WHERE level=?', true, [$tier]);
+    foreach ($rows as $row) {
+        $row = modulehook($shop['hook'], $row);
+        if ((isset($row['skip']) && $row['skip'] === true) || (isset($row['unavailable']) && $row['unavailable'] == true)) continue;
+        if ((int)$row[$shop['stat']] <= (int)$session['user'][$shop['itemstat']]) continue;
+        $value = (int)$row['value'];
+        $slot = $value <= $carried ? 'now' : ($value <= $carried + $banked ? 'bank' : 'short');
+        $kept = $found[$slot];
+        if ($slot === 'short') {
+            if ($kept === null || $value < (int)$kept['value']) $found[$slot] = $row;
+        } elseif ($kept === null || (int)$row[$shop['stat']] > (int)$kept[$shop['stat']] ||
+            ((int)$row[$shop['stat']] === (int)$kept[$shop['stat']] && $value < (int)$kept['value'])) {
+            $found[$slot] = $row;
+        }
+    }
+    return $found;
+}
+
 /** A purchase POST carries only the protected fields; the item is the URL's id. */
 function resurrection_equipment_request(): int {
     if (array_diff(array_keys($_POST), ['csrf_token', 'action_token']) !== []) throw new InvalidArgumentException('Unexpected field.');

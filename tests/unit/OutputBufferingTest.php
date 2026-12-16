@@ -95,8 +95,9 @@ final class OutputBufferingTest extends TestCase
             }
         }
         // The line is 1501 since Phase 6 task 3 put the internal-file guard (S2) on line 2 of every file under lib/, and
-        // Maintenance task 44 the news table's newstime column and its index.
-        self::assertSame(['lib/all_tables.php:1534 "\n"'], $printing);
+        // Maintenance task 44 the news table's newstime column and its index; 1586 since Maintenance task 97 added the
+        // dragon_chronicle table.
+        self::assertSame(['lib/all_tables.php:1586 "\n"'], $printing);
     }
 
     /**

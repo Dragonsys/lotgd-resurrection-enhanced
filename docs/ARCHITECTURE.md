@@ -19,8 +19,9 @@ The rules that govern changes are kept outside the repository; what changed from
 2. **`common.php`** loads the libraries, finds the configuration file (`Resurrection\Configuration\ConfigLocation`:
    `LOGD_DBCONNECT` first, else `dbconnect.php`), connects through PDO (`lib/dbwrapper_pdo.php`, where `db_query()`
    takes its values as bound parameters), and checks the database against the upgrade steps
-   (`resurrection_database_state()`): a database that is behind gets the "Down for Maintenance" page (1.1.2's "Upgrade Needed" until maintenance task 36). It sends the security
-   headers (`Resurrection\Http\SecurityHeaders`), starts the session and runs forced navigation.
+   (`resurrection_database_state()`): a database that is behind gets the "Down for Maintenance" page (1.1.2's "Upgrade
+   Needed" page until maintenance task 36). It sends the security headers (`Resurrection\Http\SecurityHeaders`), starts
+   the session and runs forced navigation.
 3. **The session** (`lib/web_security.php`). `resurrection_start_session()` resumes a session only for a request that
    carries its cookie; a visitor without one runs on a session in memory until something must be kept.
    `resurrection_rotate_session()` gives a new session identifier at sign-in and when the account's staff flags change;
@@ -30,7 +31,8 @@ The rules that govern changes are kept outside the repository; what changed from
    token instead (`Resurrection\Security\AnonymousForm`). A game action that must happen once carries an action token,
    bound to the state it was issued for and spent when used (`Resurrection\Security\ActionToken`,
    `resurrection_action_fields()`, `resurrection_consume_action()`). A refused action answers in the game's frame
-   with a way out (`resurrection_refuse_action()`).
+   with a way out (`resurrection_refuse_action()`; the pages outside forced navigation, such as mail, refuse in the
+   same frame with `resurrection_refuse_inline()`).
 5. **Forced navigation** (`lib/forcednavigation.php`, `do_forced_nav()`). A signed-in player may open only the
    addresses the last page offered: `allowednavs`, read through `Resurrection\Security\NavigationState` and kept with
    the account. Any other address goes to `badnav.php`, which shows the kept page again (the table `accounts_output`,
@@ -53,10 +55,27 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/admin_table.php`: the staff pages' tables, filters and pager, and `resurrection_staff_question()`, the
     question on a page from the server that every action that cannot be undone asks first.
   - `lib/staff_shell.php`: the staff area's side navigation and its entries.
+  - `lib/staff_gamenav.php`: the "Superuser" links (Moderation, Staff home, New Day) that `page_footer()` adds to every
+    ordinary game page for a staff member (`resurrection_staff_gamenav_add()`), and where it keeps them off.
+  - `lib/forest_event_streak.php`: the forest event's chance after searches with no event
+    (`resurrection_forest_event_chance()`), from the count kept in `accounts.forestdry` and the settings
+    `foreststreakstart` and `foreststreakstep`.
   - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/compatible_list_update.php`,
     `lib/abuse_limits.php`, `lib/signin_throttle.php`: described below.
+  - `lib/death_summary.php`: the one summary of a death (who or what killed the player, where, what it took, the buffs
+    that end), recorded by every death path in one preference of the player and shown on the death page, in the
+    Shades and, once after the new day, on the village page for a player killed while away.
+  - `lib/dragon_chronicle.php`: the dragon kill chronicle: the counters of a run (forest fights, deaths, biggest hit,
+    gold gained) kept in one preference of the player and the row a kill writes in the `dragon_chronicle` table, shown
+    on the bio and in the Hall of Fame (`hof.php?op=chronicle`).
+  - `lib/inline_pages.php`: the way back of the pages that were pop-up windows (mail, the Message of the Day,
+    petitions, the Translator Tool): Return to the game, the Village, the Forest or the Shades, or the login page for a
+    visitor, read from the page the player left (`resurrection_way_back_navs()`).
   - `lib/privacy_policy.php`: the Privacy Policy page's text (`privacy.php`), its default and placeholders, the editor
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
+  - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`): it calls the healer's
+    potion (`lib/service_authority.php`), the bank's deposit (`lib/bank_authority.php`) and the shops' reach
+    (`lib/equipment_authority.php`).
 - **`src/`** holds classes under `Resurrection\`, one per file, loaded by `src/autoload.php` (the release package
   ships without the folder of Composer's packages, which the tests use):
   - `src/Configuration/`: where the configuration file is and how it is read.
@@ -65,6 +84,7 @@ The rules that govern changes are kept outside the repository; what changed from
     expressions in buffs and events from a fixed vocabulary in place of 1.1.2's `eval()`.
   - `src/Http/`: request input (`Resurrection\Http\Input`), the security headers, and the typed reading of the
     settings' form declarations (`Resurrection\Http\SettingDescriptor`).
+  - `src/Installation/`: the refusal of an install (`Resurrection\Installation\InstallRefused`).
   - `src/Mail/`: the mail transports.
   - `src/Security/`: the tokens above, passwords (`Resurrection\Security\Passwords`, over `password_hash()`), and
     `Resurrection\Security\ScalarState`, the one place stored PHP-serialized data is decoded, with no objects allowed.
@@ -79,14 +99,16 @@ The rules that govern changes are kept outside the repository; what changed from
 ## The template and the interface
 
 `templates/resurrection.htm` is the one template. `prepare_template()` (`lib/template.php`) checks it whenever the file
-changes: 1.1.2's required parts, the copyright and license checks, and the attribution line with both its links. A
-template that is missing or fails a check is replaced by the safe frame in `src/Ui/SafeFrame.php`, which passes the same
-checks. The interface's styles and scripts are in `assets/ui/`: `assets/ui/tokens.css` (colours, type, spacing),
-`assets/ui/resurrection.css` (layout and components), `assets/ui/fonts.css`, `assets/ui/safeframe.css`, and the scripts
-`assets/ui/keys.js` (navigation keys), `assets/ui/showform.js` (form tabs and the settings search),
-`assets/ui/tabs.js` (the phone's tab bar) and `assets/ui/behaviors.js`. The pages run no inline script or style, so
-they pass the Content Security Policy. The art is SVG in `assets/scenes/`, `assets/portraits/` and `assets/icons/`
-([assets/README.md](../assets/README.md)). The design contract is [UI-DESIGN-SPEC.md](UI-DESIGN-SPEC.md).
+changes: 1.1.2's required parts, the copyright and license checks, and the credit to Resurrection with its three links
+in both the footer and the popup footer. A template that is missing or fails a check is replaced by the safe frame in
+`src/Ui/SafeFrame.php`, which passes the same checks. The interface's styles and scripts are in `assets/ui/`:
+`assets/ui/tokens.css` (colours, type, spacing), `assets/ui/resurrection.css` (layout and components),
+`assets/ui/fonts.css`, `assets/ui/safeframe.css`, and the scripts `assets/ui/keys.js` (navigation keys),
+`assets/ui/showform.js` (form tabs and the settings search), `assets/ui/tabs.js` (the phone's tab bar) and
+`assets/ui/behaviors.js`. The pages run no inline script or style, so they pass the Content Security Policy. The art is
+SVG in `assets/scenes/`, `assets/portraits/` and `assets/icons/`, and the custom art generated by Dragonsys in
+`assets/custom/` is shown in its place wherever a file exists (`Resurrection\Ui\Art`,
+[assets/README.md](../assets/README.md)). The design contract is [UI-DESIGN-SPEC.md](UI-DESIGN-SPEC.md).
 
 ## Modules and hooks
 
@@ -97,6 +119,9 @@ name, `module_addhook()` and `module_addeventhook()` register hooks and events a
 and each player's preferences. A module's own pages run through `runmodule.php`. Staff install, activate, deactivate
 and uninstall modules on the Modules page (`modules.php`, `lib/module_manager.php`). The rules for module authors are
 in [MODULE-AUTHOR-GUIDE.md](MODULE-AUTHOR-GUIDE.md); which modules ship is in [MODULE-POLICY.md](MODULE-POLICY.md).
+A module that is not bundled installs only from the compatible list (`lib/compatible-modules.json`, read by
+`lib/module_compatibility.php`): when every PHP file of a listed version is in the game folder with its listed SHA-256
+(`resurrection_module_admitted()`).
 
 ## Settings and Game Settings
 
@@ -113,12 +138,12 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0011-own-source-url.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0016-dragon-chronicle.php`; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
-`scripts/release-upgrade-check.py` installs the earlier releases from their tags, upgrades each to the commit under
-test and compares the result with a fresh install, table by table and row by row; it runs before every merge. How
-versions and upgrades work: [VERSIONING.md](VERSIONING.md).
+`scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the
+latest full release too), upgrades each to the commit under test and compares the result with a fresh install, table
+by table and row by row; it runs before every merge. How versions and upgrades work: [VERSIONING.md](VERSIONING.md).
 
 ## Install and setup
 
@@ -146,8 +171,9 @@ Once a game day, `resurrection_maintenance_run()` (`lib/maintenance.php`) runs t
 update check (`resurrection_update_check_maintenance()`, `lib/update_check.php`), which asks GitHub for the latest
 release at most once a day and tells staff when a newer one exists, and the compatible list's download
 (`resurrection_compatible_list_update_maintenance()`, `lib/compatible_list_update.php`; off by default), which fetches
-Dragonsys/lotgd-modules's signed list of tested modules and keeps the versions it adds. A scheduler starts it with `cron.php`; a host
-without one calls `webcron.php` with its secret (`lib/webcron.php`). A player's own new day is `newday.php`.
+Dragonsys/lotgd-modules's signed list of tested modules and keeps the versions it adds. A scheduler starts it with
+`cron.php`; a host without one calls `webcron.php` with its secret (`lib/webcron.php`). A player's own new day is
+`newday.php`.
 
 ## Security
 
@@ -178,25 +204,30 @@ Each control's current state is a row in [SECURITY-STATUS.md](SECURITY-STATUS.md
   splits them into five shards by measured time (`tests/tooling/shard-durations.json`), and
   `tests/tooling/test_tooling_shards.py` checks that each test runs exactly once.
 - **`tests/browser/`**: checks in a real browser, run locally: `tests/browser/tap_targets.py`
-  (every link and button at least 44 by 44 pixels on a phone) and `tests/browser/staff_shell.py`.
+  (every link and button at least 44 by 44 pixels on a phone), `tests/browser/staff_shell.py` and
+  `tests/browser/event_triggers.py`.
 - **`tests/support/`**: PHP helpers the tests run, such as `tests/support/database_snapshot.php`, which the release
   upgrade check uses to compare databases.
 
 ## CI, the release and the scripts
 
-The workflows in `.github/workflows/` are Resurrection's CI and release cut, kept as they were; this repository does
-not run them. Each change here is checked by running the same suite locally before it is merged (`CONTRIBUTING.md`,
-"Run the checks"), and a release is tagged and published by hand (`VERSIONING.md`). What the workflows do:
+The workflows in `.github/workflows/` run on GitHub for every pull request and every push to `main` and `dev`
+(maintenance task 46), and a pull request is merged only when they pass (`CONTRIBUTING.md`, "Run the checks"). A
+release is tagged and published by the release cut workflow (`VERSIONING.md`). What the workflows do:
 
-- `.github/workflows/modern-core.yml` runs `.github/workflows/modern-core-leg.yml` on three legs, PHP 8.5
-  with MySQL 8.4, PHP 8.4 with MariaDB 10.11 and PHP 8.6 with MariaDB 11.4: per leg one `checks` job (Composer's validate,
+- `.github/workflows/modern-core.yml` runs `.github/workflows/modern-core-leg.yml` on three legs: PHP 8.5 with MySQL
+  8.4, PHP 8.4 with MariaDB 10.11 and PHP 8.6 with MariaDB 11.4. Per leg: one `checks` job (Composer's validate,
   install and audit, the PHP lint, the release upgrade check in both modes, PHPUnit, both PHPStan gates, the
-  historical source's check and the project's validator) and five `http` jobs (a fresh install, then one shard).
+  historical source's check and the project's validator), five `http` jobs (a fresh install, then one shard) and a
+  `result` job that is the leg's verdict.
 - `.github/workflows/baseline-integrity.yml` checks the historical tag and the 417 files of the 1.1.2 source
   (`scripts/verify-historical-baseline.py`), the project's metadata (`scripts/validate-project.py`), and runs the Python
   tests on the runner's PHP with no database.
-- `.github/workflows/release-cut.yml`, run by hand on `main`, makes a release's annotated tag (v and the version), builds the
-  package twice (`scripts/build-release-package.py`) and publishes the GitHub release "Resurrection Enhanced X.Y.Z"
-  (maintenance task 69, `docs/RELEASE-CHECKLIST.md`). It never moves or recreates a tag.
+- `.github/workflows/sonarqube.yml` runs a SonarQube Cloud scan with the settings in `.github/sonar-project.properties`;
+  while the repository has no SonarQube token secret, the scan is skipped with a notice.
+- `.github/workflows/release-cut.yml`, run by hand on `main`, makes a release's annotated tag (v and the version),
+  builds the package twice (`scripts/build-release-package.py`) and publishes the GitHub release "Resurrection Enhanced
+  X.Y.Z" (maintenance task 69, `docs/RELEASE-CHECKLIST.md`). It never moves or recreates a tag.
 - Other scripts: `scripts/local-play.py` (the game on your own computer with Docker, `local/compose.yaml`),
-  `scripts/lint-php.py`, `scripts/asset-versions.py` and `scripts/art/`.
+  `scripts/lint-php.py`, `scripts/asset-versions.py`, `scripts/update-compatible-modules.py` (copies the compatible
+  list in at each release) and `scripts/art/`.

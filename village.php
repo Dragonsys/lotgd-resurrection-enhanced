@@ -165,6 +165,8 @@ addnav($texts['gatenav']);
 tlschema();
 
 addnav("F?Forest","forest.php");
+// Maintenance task 95 (#33): the healer, the bank and the shops' reach on one page, before the forest.
+addnav("Y?Get Ready for the Forest","getready.php");
 if (getsetting("pvp",1)){
 	addnav("S?Slay Other Players","pvp.php");
 }
@@ -215,7 +217,7 @@ if (getsetting("allowclans",1)) addnav("C?Clan Halls","clan.php");
 tlschema($schemas['infonav']);
 addnav($texts['infonav']);
 tlschema();
-addnav("??F.A.Q. (newbies start here)", "petition.php?op=faq",false,true);
+addnav("??F.A.Q. (newbies start here)", "petition.php?op=faq");
 addnav("N?Daily News","news.php");
 addnav("L?List Warriors","list.php");
 addnav("o?Hall o' Fame","hof.php");
@@ -228,18 +230,8 @@ if (!file_exists("lodge.php")) {
 	addnav("Refer a Friend", "referral.php");
 }
 
-tlschema('nav');
-addnav("Superuser");
-if ($session['user']['superuser'] & SU_EDIT_COMMENTS){
-	addnav(",?Moderation","moderate.php");
-}
-if ($session['user']['superuser']&~SU_DOESNT_GIVE_GROTTO){
-  addnav("X?`bStaff home`b","superuser.php");
-}
-if ($session['user']['superuser'] & SU_INFINITE_DAYS){
-  addnav("/?New Day","newday.php");
-}
-tlschema();
+// The superuser links (Moderation, Staff home, New Day) are added by page_footer() on every game page
+// (lib/staff_gamenav.php, maintenance task 87).
 //let users try to cheat, we protect against this and will know if they try.
 addnav("","superuser.php");
 addnav("","user.php");
@@ -257,6 +249,9 @@ addnav("","stats.php");
 addnav("","viewpetition.php");
 addnav("","weaponeditor.php");
 
+// Maintenance task 94 (issue #29): a player killed while away is told how, once.
+require_once __DIR__ . '/lib/death_summary.php';
+rawoutput(resurrection_death_unseen_html());
 // Maintenance task 64 (#27): forest fights left in the last hour before the new day are about to be lost.
 rawoutput(resurrection_fights_left_warning());
 // Maintenance task 66 (#30): links straight to the oldest new message and the oldest new post here.

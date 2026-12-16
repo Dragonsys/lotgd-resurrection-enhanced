@@ -16,6 +16,9 @@ require_once __DIR__ . '/staff_shell.php';
 function superusernav()
 {
 	global $SCRIPT_NAME, $session;
+	// A staff page (or an editor a module lets a player open) never shows the game pages' superuser links (task 87).
+	require_once __DIR__ . '/staff_gamenav.php';
+	resurrection_staff_gamenav_opt_out('staff');
 	tlschema("nav");
 	addnav("Navigation");
 	$shell = resurrection_staff_shell_begin();

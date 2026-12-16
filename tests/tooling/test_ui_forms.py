@@ -41,7 +41,7 @@ ALLOWED = [
 # viewcommentary() are an operator's, listed for task 11.
 HAND_FIXED = [('create.php', None), ('bank.php', None), ('prefs.php', None), ('lib/commentary.php', 'talkform'),
               ('lib/mail/case_write.php', None), ('lib/mail/case_address.php', None), ('lib/petition/petition_default.php', None),
-              ('lib/inn/inn_room.php', None), ('healer.php', None), ('lib/equipment_authority.php', None)]
+              ('lib/inn/inn_room.php', None), ('healer.php', None), ('lib/equipment_authority.php', None), ('getready.php', None)]
 # Operator controls inside a hand-fixed page, left for task 11 (admin and editor forms) with the others it lists. Task 11
 # labelled the last one (talkform()'s section chooser, in moderate.php's all-sections view); the admin pages are checked
 # in test_ui_popups_admin.py.

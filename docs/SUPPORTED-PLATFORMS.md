@@ -14,14 +14,16 @@ Resurrection supports PHP 8.4, 8.5 and 8.6"); after the warning, setup may conti
 |---|---|---|---|
 | 8.6 | MariaDB 11.4 | Through 2028-12-31 | Through 2030-12-31 |
 | 8.5 | MySQL 8.4 | Through 2027-12-31 | Through 2029-12-31 |
-| 8.4 | MariaDB 11.4 and MariaDB 10.11 | Through 2026-12-31 | Through 2028-12-31 |
+| 8.4 | MariaDB 10.11 (CI); MariaDB 11.4 (local play, not CI) | Through 2026-12-31 | Through 2028-12-31 |
 
-The dates are from PHP's [supported versions](https://www.php.net/supported-versions.php) page (checked 2026-11-20;
-8.6's, released 2026-11-19, checked 2026-12-10). PHP 8.6 is supported since maintenance task 56 (issue #57).
+The dates are from PHP's [supported versions](https://www.php.net/supported-versions.php) page (checked 2026-12-15).
+PHP 8.6 is supported since maintenance task 56 (issue #57).
 
 The game needs the extensions `composer.json` lists: `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and
-`session`. A PHP built without sessions cannot run it. It loads no Composer package when it runs, so a hosted copy has
-no `vendor/` folder, and it does not depend on PHP's output buffering.
+`session`. A PHP built without sessions cannot run it. Two more are optional: `openssl`, for HTTPS (SMTP with TLS,
+the update check and the compatible module list's download), and `sodium`, which checks that list's signature
+(`composer.json`, "suggest"). It loads no Composer package when it runs, so a hosted copy has no `vendor/` folder,
+and it does not depend on PHP's output buffering.
 
 Development also needs Composer 2, the `dom`, `xml`, `xmlwriter` and `tokenizer` extensions, Python 3 and Git. The
 development tools are locked in `composer.lock`: PHPUnit 12.5.35 and PHPStan 2.2.14.
@@ -35,10 +37,15 @@ MariaDB 10.11 or 11.4, or MySQL 8.4. All three are long-term support series: Mar
 MariaDB 10.11 is the version Debian 12 and Ubuntu 24.04 ship; Resurrection added it to its tested pairs on
 2026-12-01.
 
+`setup.php` shows the database server's version once it can connect: MariaDB 10.11 or 11.4, or MySQL 8.4 is "ok"; any
+other server or version is a warning, not a failure, and setup may continue.
+
 What the game expects of the database:
 
 - An empty database, created with the `utf8mb4` character set, and a user allowed only on that database (never root).
-  A fresh install creates 42 tables, InnoDB, `utf8mb4_unicode_ci` (41 until maintenance task 57 added `compatible_list`).
+  A fresh install creates 44 tables, InnoDB, `utf8mb4_unicode_ci` (43 until maintenance task 97 added
+  `dragon_chronicle`, 42 until maintenance task 67 added `game_texts`, 41 until maintenance task 57 added
+  `compatible_list`).
 - Its connection uses PDO with `utf8mb4`, native prepared statements, every value bound, and multi-statement execution
   off.
 - It adds `STRICT_TRANS_TABLES`, `NO_ZERO_DATE`, `NO_ZERO_IN_DATE`, `ERROR_FOR_DIVISION_BY_ZERO` and

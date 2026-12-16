@@ -79,7 +79,7 @@ final class CharacterPanelTest extends TestCase
         $page = $this->render(self::players()['alive']);
         $html = $page['html'];
         // The header card: the elf's portrait, the name, and level, race and specialty; no Name, Level or Race row.
-        self::assertSame(['src' => 'assets/custom/portraits/race/elf.webp', 'alt' => 'Elf'], $this->portrait($html));
+        self::assertSame(['src' => CustomArt::url('assets/custom/portraits/race/elf.webp'), 'alt' => 'Elf'], $this->portrait($html));
         self::assertSame('Farmboy Aric', $this->text($html, 'rz-statname'));
         self::assertSame('Level 7 Elf · Mystical Powers', $this->text($html, 'rz-statsub'));
         self::assertSame(['charstats', 'specialtynames'], $page['hooks']);
@@ -88,17 +88,21 @@ final class CharacterPanelTest extends TestCase
             ['kind' => 'health', 'label' => 'Hitpoints', 'value' => '63 / 70', 'percent' => '90', 'caption' => null],
             ['kind' => 'experience', 'label' => 'Experience', 'value' => '5025 / 6641', 'percent' => '76', 'caption' => null],
         ], $this->bars($html));
-        // The six tiles, in order; attack and defense with the buffs' difference in the bonus and penalty colors, and a
-        // temporary stat's note as charstats() writes it.
+        // The six stat rows, in order (tiles until issue #94); attack and defense with the buffs' difference in the bonus
+        // and penalty colors, and a temporary stat's note as charstats() writes it.
         self::assertSame(['Turns' => '12', 'Spirits' => 'High', 'Attack' => '13+2.6 (12--1)', 'Defense' => '13-1.3',
             'Gold' => '517 (512+5)', 'Gems' => '3'], $this->tiles($html));
-        self::assertStringContainsString('<span class="rz-stattile-value">13<span class=\'colLtGreen\'>+2.6 </span>', $html);
-        self::assertStringContainsString('<span class="rz-stattile-value">13<span class=\'colLtRed\'>-1.3</span>', $html);
+        self::assertStringContainsString('<span class="rz-equiprow-value">13<span class=\'colLtGreen\'>+2.6 </span>', $html);
+        self::assertStringContainsString('<span class="rz-equiprow-value">13<span class=\'colLtRed\'>-1.3</span>', $html);
         // Equipment: weapon, armor and the mount.
         self::assertSame(['Weapon' => 'Short Sword', 'Armor' => 'Leather Tunic', 'Mount' => 'Pony'], $this->equipment($html));
         // Then buffs (the suspended one left out), then companions; no other section.
         self::assertSame(['Buffs', 'Companions'], $this->sections($html));
-        self::assertSame('Pony Ride (12 rounds left) Lucky Aura Curse of Ramius (2 rounds left)', $this->section($html, 'Buffs'));
+        self::assertSame('Pony Ride (12 rounds left) Lucky Aura Curse of Ramius (2 rounds left)', $this->buffList($html));
+        // Under the list, what the active buffs add up to (issue #28): the pony's 1.2 and the aura's 0.9, not the
+        // suspended 0.5; the curse does nothing by itself. The Attack row's +2.6 is the same 20% of 13.
+        self::assertSame(['Buff attack' => '+20% (12 rounds left)', 'Buff defense' => '-10%'], $this->buffTotals($html));
+        self::assertStringContainsString("<span class='colLtRed'>-10%</span>", $html);
         self::assertStringNotContainsString('Resting', $html);
         foreach (['Name', 'Level', 'Race', 'Hitpoints', 'Experience', 'Gold', 'Weapon', 'Creature'] as $row) {
             self::assertStringNotContainsString(">$row</span></span><span class=\"rz-statvalue\">", $html, $row);
@@ -174,9 +178,11 @@ final class CharacterPanelTest extends TestCase
         $capped['user']['seendragon'] = 1;
         self::assertSame(['kind' => 'experience', 'label' => 'Experience', 'value' => '52000', 'percent' => '100',
             'caption' => 'None in the land are mightier than you!'], $this->bars($this->render($capped)['html'])[1]);
+        // Dead at the level cap: the favor bar, as at any level (issue #98).
         $capped['user']['seendragon'] = 0;
         $capped['user']['alive'] = 0;
-        self::assertSame('None in the land are mightier than you!', $this->bars($this->render($capped)['html'])[1]['caption']);
+        self::assertSame(['kind' => 'favor', 'label' => 'Favor with Ramius', 'value' => '30 / 100', 'percent' => '30', 'caption' => null],
+            $this->bars($this->render($capped)['html'])[1]);
         // Translated as the game translates it.
         $capped['user']['alive'] = 1;
         $capped['translations'] = ['Seek Out the Green Dragon' => 'Suche den Grünen Drachen'];
@@ -193,13 +199,20 @@ final class CharacterPanelTest extends TestCase
         $dead = self::players()['dead'];
         $dead['user']['soulpoints'] = 40;
         $html = $this->render($dead)['html'];
-        // Soulpoints against level x 5 + 50, as charstats() works it out; experience as when alive.
+        // Soulpoints against level x 5 + 50, as charstats() works it out; in place of experience, favor with the
+        // overlord of death against the resurrection's 100, with the temporary-stat note (issue #98). No Favor tile.
         self::assertSame([
             ['kind' => 'soul', 'label' => 'Soulpoints', 'value' => '40 / 85', 'percent' => '47', 'caption' => null],
-            ['kind' => 'experience', 'label' => 'Experience', 'value' => '5025 / 6641', 'percent' => '76', 'caption' => null],
+            ['kind' => 'favor', 'label' => 'Favor with Ramius', 'value' => '40 / 100 (30+10)', 'percent' => '40', 'caption' => null],
         ], $this->bars($html));
-        self::assertSame(['Torments' => '5', 'Spirits' => 'DEAD', 'Psyche' => '19', 'Spirit' => '19', 'Favor' => '40 (30+10)',
-            'Gems' => '3'], $this->tiles($html));
+        self::assertSame(['Torments' => '5', 'Spirits' => 'DEAD', 'Psyche' => '19', 'Spirit' => '19', 'Gems' => '3'], $this->tiles($html));
+        self::assertStringNotContainsString('>Experience<', $html);
+        // Favor past the resurrection's cost fills the bar and shows the stored number.
+        $rich = $dead;
+        $rich['user']['deathpower'] = 140;
+        $rich['tempstats'] = [];
+        self::assertSame(['kind' => 'favor', 'label' => 'Favor with Ramius', 'value' => '140 / 100', 'percent' => '100', 'caption' => null],
+            $this->bars($this->render($rich)['html'])[1]);
         self::assertSame(['Weapon' => 'Short Sword', 'Armor' => 'Leather Tunic'], $this->equipment($html));
         foreach (['Hitpoints', 'Turns', 'Attack', 'Defense', 'Gold'] as $absent) {
             self::assertStringNotContainsString(">$absent<", $html, $absent);
@@ -212,7 +225,7 @@ final class CharacterPanelTest extends TestCase
         foreach (['unchosen', 'blob'] as $player) {
             $page = $this->render(self::players()[$player]);
             self::assertSame('Level 1 Not chosen yet', $this->text($page['html'], 'rz-statsub'), $player);
-            self::assertSame(['src' => 'assets/custom/portraits/race/unknown.webp', 'alt' => 'Not chosen yet'], $this->portrait($page['html']), $player);
+            self::assertSame(['src' => CustomArt::url('assets/custom/portraits/race/unknown.webp'), 'alt' => 'Not chosen yet'], $this->portrait($page['html']), $player);
             self::assertStringNotContainsString('Gelatinous', $page['html'], $player);
             // No specialty: no separator and no specialty hook.
             self::assertSame(['charstats'], $page['hooks'], $player);
@@ -223,6 +236,60 @@ final class CharacterPanelTest extends TestCase
         self::assertSame('Stufe 1, Noch nicht gewählt', $this->text($this->render($translated)['html'], 'rz-statsub'));
         // A specialty code no module names is left out.
         self::assertSame('Level 7 Elf', $this->text($this->render(self::players()['bare'])['html'], 'rz-statsub'));
+    }
+
+    /**
+     * Maintenance task 92 (issue #106): the character panel, the page header and the phone header show one portrait, by
+     * the character's sex and whether she is alive. A female character has her race's female portrait, the female shade
+     * when dead (whatever her race); a male character, a female one of a race with no female portrait (none chosen yet,
+     * a module's race) and an account with no sex keep the race's portrait.
+     */
+    public function testTheHeroPortraitFollowsSexAndLifeEverywhereItShows(): void
+    {
+        $cases = [
+            'alive female' => ['alive', 1, 'elf-female'], 'alive female, digits' => ['alive', '1', 'elf-female'],
+            'alive male' => ['alive', 0, 'elf'], 'alive, no sex stored' => ['alive', null, 'elf'],
+            'dead female' => ['dead', 1, 'shade-female'], 'dead female, digits' => ['dead', '1', 'shade-female'],
+            'dead male' => ['dead', 0, 'elf'],
+            'female, no race chosen yet' => ['unchosen', 1, 'unknown'], 'male, no race chosen yet' => ['unchosen', 0, 'unknown'],
+            'female, a race with no portrait' => ['blob', 1, 'unknown'],
+        ];
+        foreach ($cases as $label => [$player, $sex, $file]) {
+            $input = self::players()[$player];
+            $input['user'] = array_merge($input['user'], ['loggedin' => 1, 'acctid' => 7]);
+            if ($sex === null) { unset($input['user']['sex']); } else { $input['user']['sex'] = $sex; }
+            $page = $this->render($input);
+            $expected = CustomArt::url("assets/custom/portraits/race/$file.webp");
+            self::assertSame([$expected, $expected, $expected], $this->portraitSources($page), $label);
+        }
+        // A dead female unchosen: the shade too.
+        $dead = self::players()['dead'];
+        $dead['user'] = array_merge($dead['user'], ['race' => '0', 'sex' => 1, 'loggedin' => 1, 'acctid' => 7]);
+        self::assertSame([CustomArt::url('assets/custom/portraits/race/shade-female.webp')], array_unique($this->portraitSources($this->render($dead))));
+        // Her portrait changes with her sex: the same account, rendered again.
+        $woman = self::players()['alive'];
+        $woman['user'] = array_merge($woman['user'], ['loggedin' => 1, 'acctid' => 7, 'sex' => 1]);
+        $before = $this->portraitSources($this->render($woman));
+        $woman['user']['sex'] = 0;
+        $after = $this->portraitSources($this->render($woman));
+        self::assertNotSame($before, $after);
+        self::assertSame([CustomArt::url('assets/custom/portraits/race/elf.webp')], array_unique($after));
+    }
+
+    /**
+     * The portrait files of the panel, the page header and the phone header, in that order.
+     *
+     * @param array<string, mixed> $page
+     * @return list<string>
+     */
+    private function portraitSources(array $page): array
+    {
+        $found = [];
+        foreach ([['html', 'rz-statportrait'], ['header', 'rz-portrait-img'], ['phone', 'rz-phonehead-img']] as [$part, $class]) {
+            self::assertSame(1, preg_match_all('#<img class="' . $class . '" src="([^"]*)"#', (string)$page[$part], $m), $part);
+            $found[] = $m[1][0];
+        }
+        return $found;
     }
 
     public function testRowsAModuleAddsAppearInTheirSections(): void
@@ -250,10 +317,11 @@ final class CharacterPanelTest extends TestCase
         // companions' own rows have none.
         self::assertSame([
             ['statbar', 'Hitpoints', 'hitpoints'], ['statbar', 'Experience', 'experience'],
-            ['stattile', 'Turns', 'turns'], ['stattile', 'Spirits', 'spirits'], ['stattile', 'Attack', 'attack'],
-            ['stattile', 'Defense', 'defense'], ['stattile', 'Gold', 'gold'], ['stattile', 'Gems', 'gems'],
+            ['equiprow', 'Turns', 'turns'], ['equiprow', 'Spirits', 'spirits'], ['equiprow', 'Attack', 'attack'],
+            ['equiprow', 'Defense', 'defense'], ['equiprow', 'Gold', 'gold'], ['equiprow', 'Gems', 'gems'],
             ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'], ['equiprow', 'Mount', 'mount'],
-            ['stathead', 'Buffs', 'buffs'], ['stathead', 'Companions', 'companions'],
+            ['stathead', 'Buffs', 'buffs'], ['statlabel', 'Buff attack', null], ['statlabel', 'Buff defense', null],
+            ['stathead', 'Companions', 'companions'],
             ['statlabel', 'Fido', null], ['statlabel', 'Stone Golem', null], ['statlabel', 'Ghost', null],
         ], $this->icons($this->render(self::players()['alive'])['html']));
         // At the level cap the experience bar keeps its icon.
@@ -263,7 +331,7 @@ final class CharacterPanelTest extends TestCase
         $translated['translations'] = ['Gold' => 'Gold', 'Gems' => 'Edelsteine', 'Hitpoints' => 'Lebenspunkte', 'Weapon' => 'Waffe'];
         $icons = $this->icons($this->render($translated)['html']);
         self::assertContains(['statbar', 'Lebenspunkte', 'hitpoints'], $icons);
-        self::assertContains(['stattile', 'Edelsteine', 'gems'], $icons);
+        self::assertContains(['equiprow', 'Edelsteine', 'gems'], $icons);
         self::assertContains(['equiprow', 'Waffe', 'weapon'], $icons);
     }
 
@@ -272,9 +340,9 @@ final class CharacterPanelTest extends TestCase
         $dead = self::players()['dead'];
         $dead['user']['soulpoints'] = 40;
         self::assertSame([
-            ['statbar', 'Soulpoints', 'soulpoints'], ['statbar', 'Experience', 'experience'],
-            ['stattile', 'Torments', 'torments'], ['stattile', 'Spirits', 'spirits'], ['stattile', 'Psyche', 'psyche'],
-            ['stattile', 'Spirit', 'spirit'], ['stattile', 'Favor', 'favor'], ['stattile', 'Gems', 'gems'],
+            ['statbar', 'Soulpoints', 'soulpoints'], ['statbar', 'Favor with Ramius', 'favor'],
+            ['equiprow', 'Torments', 'torments'], ['equiprow', 'Spirits', 'spirits'], ['equiprow', 'Psyche', 'psyche'],
+            ['equiprow', 'Spirit', 'spirit'], ['equiprow', 'Gems', 'gems'],
             ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'],
             ['stathead', 'Buffs', 'buffs'],
         ], $this->icons($this->render($dead)['html']));
@@ -290,17 +358,129 @@ final class CharacterPanelTest extends TestCase
         $icons = $this->icons($this->render($module)['html']);
         self::assertSame([
             ['statbar', 'Hitpoints', 'hitpoints'], ['statbar', 'Experience', 'experience'],
-            ['stattile', 'Turns', 'turns'], ['stattile', 'Spirits', 'spirits'], ['stattile', 'Attack', 'attack'],
-            ['stattile', 'Defense', 'defense'], ['stattile', 'Gold', 'gold'], ['stattile', 'Gems', 'gems'],
+            ['equiprow', 'Turns', 'turns'], ['equiprow', 'Spirits', 'spirits'], ['equiprow', 'Attack', 'attack'],
+            ['equiprow', 'Defense', 'defense'], ['equiprow', 'Gold', 'gold'], ['equiprow', 'Gems', 'gems'],
             ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'], ['equiprow', 'Mount', 'mount'],
             // The module's equipment row and every row and section of its own: no icon, save the row named Gold.
             ['equiprow', 'Ring', null],
-            ['stathead', 'Buffs', 'buffs'], ['stathead', 'Companions', 'companions'],
+            ['stathead', 'Buffs', 'buffs'], ['statlabel', 'Buff attack', null], ['statlabel', 'Buff defense', null],
+            ['stathead', 'Companions', 'companions'],
             ['statlabel', 'Fido', null], ['statlabel', 'Stone Golem', null], ['statlabel', 'Ghost', null],
             ['stathead', 'Vital Info', null], ['statlabel', 'Charm', null],
             ['stathead', 'Clan Info', null], ['statlabel', 'Clan', null], ['stathead', 'Clan Info', null],
             ['stathead', 'Treasure', null], ['statlabel', 'Gold', 'gold'],
         ], $icons);
+    }
+
+    /** Buffs of several shapes at once, as the panel's totals must add them up (issue #28, maintenance task 91). */
+    private const array SHAPES = [
+        // Multipliers: the player's, and the enemy's.
+        'pony' => ['name' => 'Pony', 'rounds' => 12, 'atkmod' => 1.2, 'defmod' => 1.1, 'schema' => ''],
+        'rage' => ['name' => 'Rage', 'rounds' => 5, 'atkmod' => 1.1, 'dmgmod' => 1.25, 'badguydefmod' => 0.9, 'schema' => ''],
+        'fear' => ['name' => 'Fear', 'rounds' => -1, 'badguyatkmod' => 0.8, 'badguydmgmod' => 1.1, 'schema' => ''],
+        // Flat and shared: regeneration, life drain, damage shield, minions, invulnerability.
+        'troll' => ['name' => 'Troll Blood', 'rounds' => 7, 'regen' => 3, 'lifetap' => 0.1, 'schema' => ''],
+        'bite' => ['name' => 'Vampire Bite', 'rounds' => 3, 'lifetap' => 0.05, 'damageshield' => 0.25, 'regen' => -1, 'schema' => ''],
+        'imps' => ['name' => 'Imps', 'rounds' => 4, 'minioncount' => 2, 'minbadguydamage' => 1, 'maxbadguydamage' => 4, 'schema' => ''],
+        'ward' => ['name' => 'Ward', 'rounds' => 2, 'invulnerable' => 1, 'schema' => ''],
+        // Nothing to add: suspended, a modifier of exactly 1, a minion that hurts the player, a flag that is off.
+        'asleep' => ['name' => 'Asleep', 'rounds' => 9, 'suspended' => 1, 'atkmod' => 3, 'regen' => 50, 'schema' => ''],
+        'plain' => ['name' => 'Plain', 'rounds' => 9, 'atkmod' => 1, 'defmod' => 1.0, 'regen' => 0, 'invulnerable' => 0, 'schema' => ''],
+        'trap' => ['name' => 'Trap', 'rounds' => 9, 'minioncount' => 3, 'mingoodguydamage' => 1, 'maxgoodguydamage' => 5, 'schema' => ''],
+    ];
+
+    public function testTheBuffsCardTotalsWhatEachShapeOfBuffAddsUp(): void
+    {
+        $player = self::players()['alive'];
+        $player['bufflist'] = self::SHAPES;
+        $html = $this->render($player)['html'];
+        // Products of the modifiers (1.2 x 1.1 = 1.32; 1.1 x 1.1; 0.8) and sums, each with the fewest rounds that run out.
+        self::assertSame([
+            'Buff attack' => '+32% (first ends in 5 rounds)',
+            'Buff defense' => '+10% (12 rounds left)',
+            'Buff damage' => '+25% (5 rounds left)',
+            'Enemy attack' => '-20%',
+            'Enemy defense' => '-10% (5 rounds left)',
+            'Enemy damage' => '+10%',
+            'Life drain' => '15% of the damage you deal (first ends in 3 rounds)',
+            'Damage shield' => '25% of the damage you take (3 rounds left)',
+            'Regeneration' => '+2 hitpoints a round (first ends in 3 rounds)',
+            'Minions' => '2 (2-8 damage a round) (4 rounds left)',
+            'Invulnerable' => 'Yes (2 rounds left)',
+        ], $this->buffTotals($html));
+        // The Attack and Defense rows already hold the same multipliers: 13 x 1.32 is the +4.2, 13 x 1.1 the +1.3.
+        self::assertSame('13+4.2 (12--1)', $this->tiles($html)['Attack']);
+        self::assertSame('13+1.3', $this->tiles($html)['Defense']);
+        // Colors: the player's gains and the enemy's losses in the bonus color, the player's losses and the enemy's
+        // gains in the penalty color; the sign is written either way.
+        self::assertStringContainsString("<span class='colLtGreen'>+32%</span>", $html);
+        self::assertStringContainsString("<span class='colLtGreen'>+2</span> hitpoints a round", $html);
+        self::assertStringContainsString("<span class='colLtGreen'>-20%</span>", $html);
+        self::assertStringContainsString("<span class='colLtRed'>+10%</span></span>", $html);
+        // The rows sit inside the Buffs card, after the list, and the list's last color does not run into them.
+        self::assertSame(['Buffs', 'Companions'], $this->sections($html));
+        self::assertStringNotContainsString("<br>\n<div class=\"rz-statrow\">", $html);
+    }
+
+    public function testNoTotalsWhenNoBuffAddsUpToAnything(): void
+    {
+        $player = self::players()['alive'];
+        // No buff at all: "None", no rows.
+        $player['bufflist'] = [];
+        $html = $this->render($player)['html'];
+        self::assertSame('None', $this->section($html, 'Buffs'));
+        self::assertSame([], $this->buffTotals($html));
+        // Only buffs that do nothing, or are suspended: the list shows the active ones, and nothing is totalled.
+        $names = ['asleep', 'plain', 'trap'];
+        $player['bufflist'] = array_intersect_key(self::SHAPES, array_flip($names));
+        $html = $this->render($player)['html'];
+        self::assertSame('Plain (9 rounds left) Trap (9 rounds left)', $this->buffList($html));
+        self::assertSame([], $this->buffTotals($html));
+        // Two modifiers that cancel out to the tenth of a percent show nothing, and the rest still do.
+        $player['bufflist'] = ['up' => ['name' => 'Up', 'rounds' => 4, 'atkmod' => 1.25, 'schema' => ''],
+            'down' => ['name' => 'Down', 'rounds' => 4, 'atkmod' => 0.8, 'schema' => ''],
+            'heal' => ['name' => 'Heal', 'rounds' => -1, 'regen' => 4, 'schema' => '']];
+        self::assertSame(['Regeneration' => '+4 hitpoints a round'], $this->buffTotals($this->render($player)['html']));
+        // A loss is written with its minus sign and in the penalty color.
+        $player['bufflist'] = ['poison' => ['name' => 'Poison', 'rounds' => 6, 'regen' => -2, 'defmod' => 0.75, 'schema' => '']];
+        $html = $this->render($player)['html'];
+        self::assertSame(['Buff defense' => '-25% (6 rounds left)', 'Regeneration' => '-2 hitpoints a round (6 rounds left)'],
+            $this->buffTotals($html));
+        self::assertStringContainsString("<span class='colLtRed'>-25%</span>", $html);
+        self::assertStringContainsString("<span class='colLtRed'>-2</span> hitpoints a round", $html);
+    }
+
+    public function testTheTotalsAreTranslatedAndKeepTheirRoundsWording(): void
+    {
+        $player = self::players()['alive'];
+        $player['bufflist'] = ['pony' => self::SHAPES['pony'], 'troll' => self::SHAPES['troll'], 'imps' => self::SHAPES['imps']];
+        $player['translations'] = ['Buff attack' => 'Angriff durch Buffs', '%s hitpoints a round' => '%s Lebenspunkte pro Runde',
+            '`7(%s rounds left)`0' => '`7(noch %s Runden)`0', '(%s damage a round)' => '(%s Schaden pro Runde)'];
+        self::assertSame([
+            'Angriff durch Buffs' => '+20% (noch 12 Runden)',
+            'Buff defense' => '+10% (noch 12 Runden)',
+            'Life drain' => '10% of the damage you deal (noch 7 Runden)',
+            'Regeneration' => '+3 Lebenspunkte pro Runde (noch 7 Runden)',
+            'Minions' => '2 (2-8 Schaden pro Runde) (noch 4 Runden)',
+        ], $this->buffTotals($this->render($player)['html']));
+    }
+
+    /** The text of the Buffs card's list of buffs, without the totals under it. */
+    private function buffList(string $html): string
+    {
+        self::assertSame(1, preg_match('#<h2 class="rz-stathead">(?:<img class="rz-labelicon"[^>]*>)?Buffs</h2>(.*?)</section>#s', $html, $m));
+        $list = explode('<div class="rz-statrow">', $m[1], 2)[0];
+        return trim((string)preg_replace('/\s+/', ' ', strip_tags($list)));
+    }
+
+    /** @return array<string, string> label => value text of the totals rows in the Buffs card, in order */
+    private function buffTotals(string $html): array
+    {
+        self::assertSame(1, preg_match('#<h2 class="rz-stathead">(?:<img class="rz-labelicon"[^>]*>)?Buffs</h2>(.*?)</section>#s', $html, $m));
+        preg_match_all('#<div class="rz-statrow"><span class="rz-statlabel">(.*?)</span><span class="rz-statvalue">(.*?)</span></div>#s', $m[1], $rows);
+        self::assertSame(substr_count($m[1], 'class="rz-statrow"'), count($rows[1]));
+        return array_combine(array_map(fn (string $v) => trim(strip_tags($v)), $rows[1]),
+            array_map(fn (string $v) => trim((string)preg_replace('/\s+/', ' ', strip_tags($v))), $rows[2]));
     }
 
     /**
@@ -315,8 +495,8 @@ final class CharacterPanelTest extends TestCase
         $doc = \Dom\HTMLDocument::createFromString('<!DOCTYPE html><html><body>' . $html . '</body></html>', LIBXML_NOERROR, 'UTF-8');
         $found = [];
         $icons = 0;
-        foreach ($doc->querySelectorAll('.rz-statbar-label, .rz-stattile-label, .rz-equiprow-label, .rz-stathead, .rz-statlabel') as $label) {
-            $component = ['rz-statbar-label' => 'statbar', 'rz-stattile-label' => 'stattile', 'rz-equiprow-label' => 'equiprow',
+        foreach ($doc->querySelectorAll('.rz-statbar-label, .rz-equiprow-label, .rz-stathead, .rz-statlabel') as $label) {
+            $component = ['rz-statbar-label' => 'statbar', 'rz-equiprow-label' => 'equiprow',
                 'rz-stathead' => 'stathead', 'rz-statlabel' => 'statlabel'][$label->getAttribute('class')];
             $name = null;
             $first = $label->firstChild;
@@ -371,19 +551,36 @@ final class CharacterPanelTest extends TestCase
             'percent' => $bar[4], 'caption' => isset($bar[5]) ? strip_tags($bar[5]) : null], $m);
     }
 
-    /** @return array<string, string> tile label => value text */
+    /**
+     * The stat rows, label => value text: the first list of rows (issue #94: the stats are rows like the equipment's,
+     * in the same parts; they were two columns of tiles until then, and none is left).
+     *
+     * @return array<string, string>
+     */
     private function tiles(string $html): array
     {
-        preg_match_all('#<div class="rz-stattile"><span class="rz-stattile-label">(?:<img class="rz-labelicon"[^>]*>)?([^<]*)</span><span class="rz-stattile-value">(.*?)</span></div>#s', $html, $m);
-        self::assertSame(substr_count($html, 'class="rz-stattile"'), count($m[1]));
-        return array_combine($m[1], array_map(fn (string $v) => trim(strip_tags($v)), $m[2]));
+        self::assertStringNotContainsString('rz-stattile', $html);
+        return $this->rowlist($html, 0);
     }
 
-    /** @return array<string, string> equipment label => value text */
+    /** @return array<string, string> equipment label => value text: the second list of rows, after the stats' */
     private function equipment(string $html): array
     {
-        preg_match_all('#<div class="rz-equiprow"><span class="rz-equiprow-label">(.*?)</span><span class="rz-equiprow-value">(.*?)</span></div>#s', $html, $m);
-        self::assertSame(substr_count($html, 'class="rz-equiprow"'), count($m[1]));
+        return $this->rowlist($html, 1);
+    }
+
+    /**
+     * One of the card's two lists of rows (equiprows): the stats', then the equipment's; every row is in one of them.
+     *
+     * @return array<string, string> label => value text
+     */
+    private function rowlist(string $html, int $which): array
+    {
+        preg_match_all('#<div class="rz-equiprows">((?:\s*<div class="rz-equiprow">.*?</div>)*)\s*</div>#s', $html, $lists);
+        self::assertCount(2, $lists[1]);
+        self::assertSame(2, substr_count($html, 'class="rz-equiprows"'));
+        preg_match_all('#<div class="rz-equiprow"><span class="rz-equiprow-label">(.*?)</span><span class="rz-equiprow-value">(.*?)</span></div>#s', $lists[1][$which], $m);
+        self::assertSame(substr_count($lists[1][$which], 'class="rz-equiprow"'), count($m[1]));
         return array_combine(array_map(fn (string $v) => trim(strip_tags($v)), $m[1]), array_map(fn (string $v) => trim(strip_tags($v)), $m[2]));
     }
 

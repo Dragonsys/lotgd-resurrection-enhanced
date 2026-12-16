@@ -578,19 +578,15 @@ class AnonymousSessionsHttpTests(unittest.TestCase):
         # Jim's test 5: each form, from the link that leads to it, for a visitor who starts with no cookies. Sign-up and
         # the petition keep no session; the account pages keep one only from the link's grant on.
         self.on()
-        # Sign-up, then sign-in with the new account.
+        # Sign-up, which signs the new account in (maintenance task 89, issue #105): the one session of the new sign-in.
         visitor = Browser(self.port)
         _, _, home = visitor.request('home.php')
         _, _, page = visitor.request(self.link(home, 'create.php'))
-        status, _, done = visitor.request('create.php?op=create', {**self.form(page, 'create.php?op=create'), 'name': 'AnonSignUp',
-                                                                    'pass1': PASSWORD, 'pass2': PASSWORD, 'email': 'anonsignup@example.org'})
-        self.assertEqual(200, status, text(done)[:800])
-        self.assertIn('Your account was created.', text(done))
-        acctid = self.made_by_form('AnonSignUp')
         self.assertEqual([], self.files())
-        hops = self.follow(visitor, self.link(done, 'index.php'))
-        self.assertTrue(hops[-1][0].startswith('home.php'))
-        hops = self.follow(visitor, 'login.php', {**self.form(hops[-1][3], 'login.php'), 'name': 'AnonSignUp', 'password': PASSWORD})
+        hops = self.follow(visitor, 'create.php?op=create', {**self.form(page, 'create.php?op=create'), 'name': 'AnonSignUp',
+                                                             'pass1': PASSWORD, 'pass2': PASSWORD, 'email': 'anonsignup@example.org'})
+        self.assertEqual((303, 'village.php'), (hops[0][1], hops[0][2]['Location']))
+        acctid = self.made_by_form('AnonSignUp')
         self.assertSignedIn(hops, acctid)
         self.assertEqual([visitor.cookies[SESSION]], self.files())
         # A petition.
@@ -690,10 +686,13 @@ class AnonymousSessionsHttpTests(unittest.TestCase):
         signin, signup = self.form(home, 'login.php'), self.form(create, 'create.php?op=create')
         status, _, body = self.assertRefusesEveryBadToken(browser, 'create.php?op=create', {**signup, 'name': 'AnonRefusedSignUp', 'pass1': PASSWORD,
                                                           'pass2': PASSWORD, 'email': 'anonrefusedsignup@example.org'}, 'sign-up', signup['csrf_token'], signin['csrf_token'])
-        self.assertEqual(200, status)
-        self.assertIn('Your account was created.', text(body))
+        # The good form signs the new account in (maintenance task 89, issue #105).
+        self.assertEqual(303, status)
         self.made_by_form('AnonRefusedSignUp')
-        # The sign-out form a visitor gets (login.php?op=logout).
+        # The sign-out form a visitor gets (login.php?op=logout), from a visitor who is not signed in.
+        browser = Browser(self.port)
+        _, _, home = browser.request('home.php')
+        signin = self.form(home, 'login.php')
         _, _, logout = browser.request('login.php?op=logout')
         signout = self.form(logout, 'login.php?op=logout')
         status, headers, _ = self.assertRefusesEveryBadToken(browser, 'login.php?op=logout', signout, 'sign-out', signout['csrf_token'], signin['csrf_token'])
@@ -793,24 +792,30 @@ class AnonymousSessionsHttpTests(unittest.TestCase):
 
     def test_two_tabs_home_then_create_both_forms_submit(self):
         # Jim's test 8: home.php in one tab, then create.php in another. The second page keeps the visit's form cookie,
-        # so both forms submit: the sign-up, then the sign-in with the new account. No session until the sign-in.
-        browser = Browser(self.port)
-        _, _, home = browser.request('home.php')
-        nonce = browser.cookies[FORM]
-        _, _, create = browser.request('create.php')
-        self.assertEqual(nonce, browser.cookies[FORM])
-        self.assertEqual({nonce}, set(self.cookies_set(browser, FORM)), 'the second page sends the same nonce, if any')
-        signin, signup = self.form(home, 'login.php'), self.form(create, 'create.php?op=create')
-        status, _, done = browser.request('create.php?op=create', {**signup, 'name': 'AnonTwoTabs', 'pass1': PASSWORD, 'pass2': PASSWORD,
-                                                                    'email': 'anontwotabs@example.org'})
-        self.assertEqual(200, status, text(done)[:800])
-        self.assertIn('Your account was created.', text(done))
-        acctid = self.made_by_form('AnonTwoTabs')
+        # so both forms submit: the sign-up, which signs the new account in (maintenance task 89, issue #105; no session
+        # until then), and, in another visit's two tabs, the sign-in with a fixture account.
+        def two_tabs():
+            browser = Browser(self.port)
+            _, _, home = browser.request('home.php')
+            nonce = browser.cookies[FORM]
+            _, _, create = browser.request('create.php')
+            self.assertEqual(nonce, browser.cookies[FORM])
+            self.assertEqual({nonce}, set(self.cookies_set(browser, FORM)), 'the second page sends the same nonce, if any')
+            return browser, self.form(home, 'login.php'), self.form(create, 'create.php?op=create')
+        browser, _, signup = two_tabs()
         self.assertEqual([], self.files())
-        hops = self.follow(browser, 'login.php', {**signin, 'name': 'AnonTwoTabs', 'password': PASSWORD})
+        hops = self.follow(browser, 'create.php?op=create', {**signup, 'name': 'AnonTwoTabs', 'pass1': PASSWORD, 'pass2': PASSWORD,
+                                                             'email': 'anontwotabs@example.org'})
+        self.assertEqual((303, 'village.php'), (hops[0][1], hops[0][2]['Location']))
+        acctid = self.made_by_form('AnonTwoTabs')
         self.assertSignedIn(hops, acctid)
         self.assertEqual([browser.cookies[SESSION]], self.files())
-
+        first = browser.cookies[SESSION]
+        player = self.account('AnonTwoTabsPlayer')
+        other, signin, _ = two_tabs()
+        hops = self.follow(other, 'login.php', {**signin, 'name': 'AnonTwoTabsPlayer', 'password': PASSWORD})
+        self.assertSignedIn(hops, player)
+        self.assertEqual(sorted([first, other.cookies[SESSION]]), self.files())
     def test_a_signed_in_players_play_is_unchanged(self):
         # Jim's test 9: navigation by the page's own links (and forced navigation for any other address), staff pages,
         # the time-out and the sign-out. A signed-in player has exactly one session file; the time-out and the sign-out

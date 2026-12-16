@@ -33,8 +33,8 @@ function resurrection_require_post(string $purpose = \Resurrection\Security\Anon
 /**
  * Whether this request is a game page under forced navigation (Phase 6 task 22, R10): a signed-in player's page whose
  * address do_forced_nav() checked against the allowed navs (lib/forcednavigation.php), rendered in the game frame.
- * Not a popup or page outside forced navigation (mail, MoTD, petitions, the translator, account.php, badnav.php,
- * a module that overrides it), not a page before common.php (setup.php, account.php's token exchange), and not a
+ * Not a page outside forced navigation (mail, MoTD, petitions, the translator, account.php, badnav.php,
+ * a module that overrides it: resurrection_refuse_inline() answers those), not a page before common.php (setup.php, account.php's token exchange), and not a
  * visitor signed out. newday.php is a game page too since Phase 6 task 27 (no dead ends): task 22 left its refusals
  * plain because the next request replays its questions with this session's tokens, but a plain page has no link to
  * make that next request, so its refusals answer in the frame with the way back to the new day.
@@ -162,39 +162,57 @@ function resurrection_refuse_page(int $status, string $plain, string $title, str
 }
 
 /**
- * Refuse a popup's request (Maintenance task 4) in the popup's own frame: a popup (mail.php, motd.php) runs outside
- * forced navigation, so resurrection_refuse_page() and resurrection_refuse_action() answer it with plain text and no
- * link (resurrection_refusal_framed()). Here the answer is popup_header() and popup_footer(), with the credits, $title,
- * $message, what the player typed ($kept, as resurrection_refuse_page() shows it) and one way out, $way [label,
- * address], a link inside the popup. The status is unchanged, with `Cache-Control: no-store`, and nothing the request
- * asked for is done: only the navigation is written (saveuser() under RESURRECTION_REFUSAL_PRESENTATION), and
- * popup_footer() keeps the navs the game page allowed. Without a signed-in player, or if the frame itself fails, the
- * answer is $plain.
+ * Refuse a request of a page outside forced navigation (mail.php, motd.php: Maintenance task 4, in the pop-up's own frame
+ * until maintenance task 99, issue #97) in the game's frame: such a page runs outside forced navigation, so
+ * resurrection_refuse_page() and resurrection_refuse_action() answer it with plain text and no link
+ * (resurrection_refusal_framed()). Here the answer is page_header() and page_footer() of a page that keeps the navigation
+ * of the page the player came from (RESURRECTION_NO_KEPT_PAGE and RESURRECTION_KEEP_GAME_NAVS, as mail.php defines them),
+ * with the credits, $title, $message, what the player typed ($kept, as resurrection_refuse_page() shows it), one way
+ * out, $way [label, address], a button in the page, and the way back of lib/inline_pages.php in the navs. The status is
+ * unchanged, with `Cache-Control: no-store`, and nothing the request asked for is done: only the navigation is written
+ * (saveuser() under RESURRECTION_REFUSAL_PRESENTATION). Without a signed-in player, outside such a page, or if the frame
+ * itself fails, the answer is $plain.
  *
  * @param array{0: string, 1: string} $way
  * @param list<array{0: string, 1: string}> $kept
  */
-function resurrection_refuse_popup(int $status, string $plain, string $title, string $message, array $way, array $kept = []): never {
+function resurrection_refuse_inline(int $status, string $plain, string $title, string $message, array $way, array $kept = []): never {
     global $session, $output;
     static $framing = false;
     http_response_code($status);
     header('Cache-Control: no-store');
-    if ($framing || PHP_SAPI === 'cli' || headers_sent() || !function_exists('popup_header') || !function_exists('popup_footer')
+    if ($framing || PHP_SAPI === 'cli' || headers_sent() || !function_exists('page_header') || !function_exists('page_footer')
+            || !defined('RESURRECTION_NO_KEPT_PAGE') || !defined('RESURRECTION_KEEP_GAME_NAVS')
             || empty($session['loggedin']) || empty($session['user']['acctid'])) exit($plain);
     $framing = true;
     try {
+        require_once __DIR__ . '/inline_pages.php';
         if (!defined('RESURRECTION_REFUSAL_PRESENTATION')) define('RESURRECTION_REFUSAL_PRESENTATION', true);
         $output = '';
-        popup_header($title);
+        $GLOBALS['resurrection_battle'] = null;
+        page_header($title);
         output_notl('`$%s`0', translate_inline($message));
         resurrection_refusal_kept($kept);
         rawoutput('<p><a href="' . htmlspecialchars($way[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" class="' . resurrection_button_class(true) . '">'
             . htmlspecialchars(translate_inline($way[0]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a></p>');
-        popup_footer();
+        resurrection_way_back_navs();
+        page_footer();
     } catch (Throwable) {
         // The frame could not be drawn: the plain answer.
     }
     exit($plain);
+}
+
+/**
+ * The refusal of the pop-up pages, as it was named until maintenance task 99: the same as resurrection_refuse_inline(),
+ * kept so a module that calls it keeps working.
+ *
+ * @deprecated Use resurrection_refuse_inline().
+ * @param array{0: string, 1: string} $way
+ * @param list<array{0: string, 1: string}> $kept
+ */
+function resurrection_refuse_popup(int $status, string $plain, string $title, string $message, array $way, array $kept = []): never {
+    resurrection_refuse_inline($status, $plain, $title, $message, $way, $kept);
 }
 
 /**

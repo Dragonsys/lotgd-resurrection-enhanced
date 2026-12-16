@@ -23,7 +23,7 @@ here when it does. Changing an approved value needs Jim.
 | `--ground` | `#0D1117` | Page background | no |
 | `--header` | `#111722` | Header bar, footer, phone tab bar | no |
 | `--panel` | `#151C28` | Nav, content and character panels. The reference color for text contrast | no |
-| `--raised` | `#1C2433` | Stat tiles, table heading rows (labels only; task 9: inputs `--panel`, buttons unfilled) | no |
+| `--raised` | `#1C2433` | Table heading rows (labels only; task 9: inputs `--panel`, buttons unfilled); stat tiles until issue #94 | no |
 | `--track` | `#232D3F` | Empty part of a bar (HP, XP) | no |
 | `--border` | `#2E3A50` | Panel and row borders (decorative) | no |
 | `--input-border` | `#56688A` | Input, button and key-badge outlines | no |
@@ -66,7 +66,7 @@ Not for text:
 - `--border` stays `#3A3329` (1.42:1): panel and row borders are decorative, never the only sign of a control.
 - **Inputs and outlined controls never sit on a `--raised` fill** (Jim, 2026-10-30, task 3). `--input-border` is
   3.04:1 against `--panel` but 2.78:1 against `--raised`, so a control is placed on `--panel`, `--header` or `--ground`
-  (all darker, so the outline clears 3:1), never on a stat tile, a hovered row or another raised surface. Table rows
+  (all darker, so the outline clears 3:1), never on a hovered row or another raised surface. Table rows
   therefore use no `--raised` fill: striped rows alternate `--panel` and `--header`. The one exception (task 9) is a
   table's heading row (`trhead`), which holds labels only, never a control.
 
@@ -82,8 +82,8 @@ The game makes no third-party font or CDN request.
 | Alegreya Sans | 400, 500, 700 | Navigation, stats, forms, buttons, tables, the footer |
 
 The files: `assets/fonts/<family>/`, woff2 only, latin and latin-ext subsets, each family's `OFL.txt` beside them;
-`assets/ui/fonts.css` holds the `@font-face` rules (relative URLs, `font-display: swap`). Sources, versions and
-checksums: `THIRD-PARTY-LICENSES.md`.
+`assets/ui/fonts.css` holds the `@font-face` rules (relative URLs, each with `?v=` and a hash of its file since Phase 6
+task 18; `font-display: swap`). Sources, versions and checksums: `THIRD-PARTY-LICENSES.md`.
 
 Fallback stacks (set here) and weights, as tokens:
 
@@ -120,11 +120,11 @@ Scale (set here). Text never goes below 13px:
 | `--tracking-nav-heading` | `0.16em` | Nav group headings: Cinzel 700, `--size-label`, uppercase, `--muted` (mockup) |
 | `--size-wordmark` | `22px` | Header wordmark "Legend of the Green Dragon", Cinzel 700, `--text` (mockup) |
 | `--tracking-wordmark` | `0.06em` | Its letter spacing (mockup) |
-| `--size-wordmark-sub` | `13px` | "RESURRECTION" under it, Cinzel 500, uppercase, `--accent` (mockup) |
+| `--size-wordmark-sub` | `13px` | "RESURRECTION ENHANCED" under it (the text "Resurrection Enhanced"), Cinzel 500, uppercase, `--accent` (mockup) |
 | `--tracking-wordmark-sub` | `0.2em` | Its letter spacing (mockup) |
 | `--size-panel-name` | `20px` | The character's name in the character panel, Cinzel 700, `--text` (mockup, task 7) |
 | `--size-panel-sub` | `14px` | The line under it, "Level 7 Elf · Mystical Powers", `--muted` (mockup, task 7) |
-| `--size-tile-value` | `18px` | A stat tile's value, Alegreya Sans 700, `--text` (mockup, task 7) |
+| `--size-tile-value` | `18px` | A staff health tile's state and a queue's count, Alegreya Sans 700 (a stat tile's value from task 7 until issue #94) |
 | `--size-phone-name` | `17px` | The character's name in the phone header, Cinzel 700, one line (mockup, task 8) |
 
 ## Color codes (approved values, plus the rest set here)
@@ -195,8 +195,8 @@ centered block, `` `> `` and `` `< `` floated blocks, `` `w `` the player's weap
 ## Layout (approved)
 
 **Header** (`--header`, 1px `--border` bottom, padding `--space-header-y` by `--space-side`): the wordmark at the left
-("Legend of the Green Dragon" over "RESURRECTION"); at the right the mail, MoTD and petition controls (see Components,
-"Header controls"). Staff pages have their own frame, the staff shell: see Components, "Staff screens".
+("Legend of the Green Dragon" over "RESURRECTION ENHANCED"); at the right the mail, MoTD and petition controls (see
+Components, "Header controls"). Staff pages have their own frame, the staff shell: see Components, "Staff screens".
 
 **Frame** (mockup, task 3): the page is `--ground` with `--text` in Alegreya Sans `--size-ui`. The columns sit in a
 container at most `--width-container` wide, centered, with `--space-side` padding (`--space-side-phone` on a phone)
@@ -212,7 +212,7 @@ panel's sections sit in `--panel` cards with `--space-panel` padding. Links are 
 |---|---|---|
 | Nav, left | 220 to 280px (`flex: 1 1 220px`) | Nav groups |
 | Content, center | the rest (`flex: 999 1 560px`, `min-width: 0`) | The page title, then the content card with the scene banner across its top |
-| Character, right | 260 to 320px (`flex: 1 1 260px`) | Portrait, HP and XP bars, stat tiles, equipment, buffs |
+| Character, right | 260 to 320px (`flex: 1 1 260px`) | Portrait, HP and XP bars, stat rows, equipment, buffs |
 
 The columns wrap when the window is too narrow for all three, and below `--breakpoint-stack` each takes the full
 width, with no sideways scroll.
@@ -228,13 +228,15 @@ graveyard. Between `--breakpoint-phone` and `--breakpoint-stack` (a tablet) the 
 header, nav rows and no tab bar. The page never scrolls sideways at 320px or wider; wide tables scroll inside their
 own box.
 
-**Footer** (`--header`, 1px `--border` top, `--muted` text at `--size-small`): at the left the original credit line (the copyright line and license block the template's
-`{copyright}` tag carries, unaltered), the Credits link (`{credits}`, see Components), a Source link (the `sourceurl`
-setting); at the right the version (`Resurrection\Version::display()`), the time to the next new day (`{newday}`,
-task 4) and the page generation time; under them, on its own line, the attribution line (see Components).
+**Footer** (`--header`, 1px `--border` top, `--muted` text at `--size-small`): at the left the original credit line
+(the copyright line and license block the template's `{copyright}` tag carries, unaltered), the Credits link
+(`{credits}`, see Components) and Privacy Policy (`{privacy}`); at the right the version line, "Version:
+{source}{version}, based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford" (the name and the version,
+`Resurrection\Version::display()`, link the `sourceurl` setting; the credit to Resurrection, see Components,
+"Attribution line"), then the time to the next new day (`{newday}`, task 4) and the page generation time.
 
 Sizes, as tokens (column widths approved; the rest set here). CSS custom properties cannot be used inside a media
-query, so the template writes the two breakpoints as literals equal to these tokens:
+query, so the stylesheet writes the two breakpoints as literals equal to these tokens:
 
 | Token | Value | Use |
 |---|---|---|
@@ -247,7 +249,7 @@ query, so the template writes the two breakpoints as literals equal to these tok
 | `--space-card-y` | `32px` | Content card padding, top and bottom (mockup) |
 | `--space-card-x` | `36px` | Content card padding, left and right (mockup) |
 | `--space-card-phone` | `20px` | Content card padding on a phone (mockup) |
-| `--space-panel` | `20px` | Character and nav panel padding (mockup; was 16px) |
+| `--space-panel` | `20px` | Character panel padding (mockup; was 16px); the nav card's is 12px |
 | `--space-panel-phone` | `12px` | Panel padding on a phone |
 | `--radius-panel` | `12px` | Panels and cards (mockup; was 6px) |
 | `--radius-control` | `8px` | Buttons, inputs, nav rows, header controls (mockup; was 4px) |
@@ -279,14 +281,15 @@ query, so the template writes the two breakpoints as literals equal to these tok
 ## Components (approved)
 
 - **Header controls** (Phase 5 task 4). Mail, MoTD and petition are real links (`<a href>` to `mail.php`, `motd.php`,
-  `petition.php`, `target="_blank"`), written by `maillink()`, `motdlink()` and `petitionlink()` in
+  `petition.php`), written by `maillink()`, `motdlink()` and `petitionlink()` in
   `lib/pageparts.php`. Each is a 44px outlined control on the header fill: a line icon (24px grid, 1.8 stroke,
   `currentColor`; an envelope, a scroll, a question mark in a circle), its label, and a badge. Mail's badge is the
   unread count from `maillink_counts()` (none at zero); its `aria-label` and `title` are the full sentence ("Ye Olde
   Mail: 2 new, 1 old"). An unread MoTD item gives the MoTD control a dot badge and the `aria-label` "MoTD (unread)";
   the MoTD is never opened automatically. Highlighted controls (`hotmotd`) take an `--accent` outline and label. The
-  badge is `--accent` with `--ground` text, `--size-small` bold, fully rounded. On a desktop with a mouse a click opens
-  1.1.2's popup window instead (550x300); anywhere else the link opens as a page in a new tab. Below
+  badge is `--accent` with `--ground` text, `--size-small` bold, fully rounded. The link opens the page in the game's
+  own window, with no `target` or window size (maintenance task 99; 1.1.2 opened a 550x300 popup window or a new
+  tab). Below
   `--breakpoint-phone` the labels are visually hidden (they stay as the accessible names) and the three controls are
   44px squares on one row, each badge on its corner.
 - **Footer Credits link** (task 4). `{credits}`: a link to `about.php` only where following it is allowed: always for a
@@ -315,8 +318,8 @@ query, so the template writes the two breakpoints as literals equal to these tok
   - **Rows.** Each nav is a real link, a row at least `--touch-target` (44px) tall and the full width of the card,
     `--radius-control` (8px), `--text`: the key badge, a 10px gap, then the label, which wraps. Hover and keyboard
     focus darken the row to `--ground`; focus also keeps the focus ring. Never `--raised`: the badge outline is
-    3.26:1 against `--ground` and 3.04:1 against `--panel`, but would be 2.78:1 against `--raised`. The key on the
-    darkened row is 8.74:1 and the label 15.03:1.
+    3.37:1 against `--ground` and 3.05:1 against `--panel`, but would be 2.77:1 against `--raised`. The key on the
+    darkened row is 8.71:1 and the label 15.66:1.
   - **Key badge.** A `--key-badge-size` (24px) square, `--radius-badge` (5px), 1px `--input-border` outline, no fill of
     its own (the nav's background shows through), the key in `--accent`, Alegreya Sans 700, `--size-small` (13px),
     shown uppercase. The badge is `aria-hidden`; the link carries `accesskey` and `aria-keyshortcuts` with the same key,
@@ -324,9 +327,11 @@ query, so the template writes the two breakpoints as literals equal to these tok
     labels line up. The label shows plain: no in-label highlight and no "(X) " prefix. `private_addnav()` decides
     the key exactly as 1.1.2 did and passes it to the `navitem` part as `{key}`. (Until task 15 a skin whose `navitem`
     part had no `{key}` got 1.1.2's in-label marking.)
-  - **Hotkeys.** The page carries its key map as JSON data (`<script type="application/json" id="rz-keys">`) and loads
-    the static `assets/ui/keys.js`: a key goes where its nav goes (a popup nav opens its popup window), except while
-    typing in an input or a textarea, or with Alt or Ctrl held. No inline script. Every nav works without JavaScript.
+  - **Hotkeys.** The page loads the static `assets/ui/keys.js` with its key map as JSON in the script element's
+    `data-rz-keys` attribute (Phase 6 task 3; `resurrection_nav_script()`): a key goes where its nav goes (the one
+    action, `go`), except while typing in an input or a textarea, or with Alt or Ctrl held. A key whose nav a form on
+    the page stands for (its `data-rz-nav` mark, maintenance task 45) sends that form. No inline script. Every nav
+    works without JavaScript.
   - **No nav, no column.** A page with no nav item, heading or help text, and nothing in `{navad}` (a forest fight,
     whose actions are forms), has no nav column at all; the content takes its space. No empty card.
 - **Phone header** (Phase 5 task 8). Below `--breakpoint-phone`, signed in, the header bar holds the `phonehead` part
@@ -337,11 +342,12 @@ query, so the template writes the two breakpoints as literals equal to these tok
   `maillink()`). Under them, the HP and XP bars side by side (`phonebar` part): `--bar-height-compact` (6px) tracks,
   the label left (`--muted`) and the numbers right (`--text`, bold), `--size-small`. The numbers and fills are the
   panel's: hitpoints against the maximum, experience against `exp_for_next_level()`, at the level cap the experience
-  alone over a full bar. Dead, the subtitle reads "Level 7 Elf · 6 torments · 40 favor" and the first bar is Soul,
-  soulpoints against level × 5 + 50. Each bar's label has the panel's icon for it before it (task 13: hitpoints,
-  soulpoints when dead, experience; 16px, decorative). Signed out (and in popups) the header keeps the wordmark, on one line, its size
-  shrunk to fit the screen (at most `--size-wordmark`), with the MoTD and Petition controls below it at the right.
-  New translated texts: "%s turns", "%s gold", "%s torments", "%s favor", "HP", "Soul", "XP".
+  alone over a full bar. Dead, the subtitle reads "Level 7 Elf · 6 torments · 40 favor", the first bar is Soul,
+  soulpoints against level × 5 + 50, and the second is the panel's favor bar in place of XP (issue #98). Each bar's
+  label has the panel's icon for it before it (task 13: hitpoints, soulpoints when dead, experience, favor when dead;
+  16px, decorative). Signed out (and in a module's popup frame) the header keeps the wordmark, on one line, its size
+  shrunk to fit the screen (at most `--size-wordmark`), with the MoTD and Petition controls below it at the right. New
+  translated texts: "%s turns", "%s gold", "%s torments", "%s favor", "HP", "Soul", "XP".
 - **Nav tiles** (task 8). Below `--breakpoint-phone` the nav groups lose their card and each nav is a tile in a
   two-column grid, 8px apart: at least `--nav-tile-height` (48px) tall, `--panel` fill, 1px `--border`,
   `--radius-control` (8px), the label wrapping, no key badge (no keyboard). Group headings and help text span both
@@ -349,7 +355,7 @@ query, so the template writes the two breakpoints as literals equal to these tok
 - **More section** (task 8). After the character panel, a `--panel` card (`<section id="rz-more">`, heading "More")
   holding the MoTD and Petition for Help controls, labelled, and the Credits link where the footer's rule allows it
   (task 4: never a bad nav), each a 44px control. Hidden above `--breakpoint-phone` (the header and footer hold them
-  there). Not in popups.
+  there). Not in a module's popup frame (below, "Popups and staff screens").
 - **Tab bar** (Jim, 2026-10-31, task 8). Below `--breakpoint-phone`, a bar fixed to the bottom of the window: `--header`
   fill, 1px `--border` top, the safe area (`env(safe-area-inset-bottom)`) added below it. Its tabs share the width
   equally, each `--tab-height` (52px) tall, the label `--size-small` (13px, the floor: the mockup's 12px would break it)
@@ -363,7 +369,8 @@ query, so the template writes the two breakpoints as literals equal to these tok
   - **More**: the More section (`#rz-more`), always.
 
   The page is padded at the bottom by the bar's height, its 1px border and the safe area, so the footer is never under
-  the bar. No tab bar in popups or on operator pages (not installed, database error, upgrade needed).
+  the bar. No tab bar in a module's popup frame or on operator pages (not installed, database error, upgrade needed).
+  The mail, MoTD and petition pages are game pages since maintenance task 99 and have it.
 - **Buttons** (Phase 5 task 9). Two kinds, both `--touch-target` (44px) tall, 16px padding each side,
   `--radius-control` (8px), Alegreya Sans `--size-ui`, the focus ring:
   - **Primary**: `--accent` fill and border, `--ground` label, weight 700; hover `--accent-hover` (`rz-button-primary`,
@@ -379,8 +386,8 @@ query, so the template writes the two breakpoints as literals equal to these tok
   in a fight, Fight (task 10). Every other button is secondary. Task 9 also made each weapon and armor shop item a
   primary; task 10 (Jim's review of task 9) made them links (**Buy lists**, below).
 - **Inputs** (task 9). Text, password, number and email inputs and selects are `--touch-target` (44px) tall, a
-  textarea at least 88px; `--panel` fill (never `--raised`), 1px `--input-border` outline (3.04:1 on `--panel`, 3.16:1
-  on `--header`), `--radius-control`, `--text`, the focus ring. Placeholder text is `--muted` (6.76:1 on `--panel`).
+  textarea at least 88px; `--panel` fill (never `--raised`), 1px `--input-border` outline (3.05:1 on `--panel`, 3.20:1
+  on `--header`), `--radius-control`, `--text`, the focus ring. Placeholder text is `--muted` (7.10:1 on `--panel`).
   Checkboxes and radios are 20px, in `--accent`, inside their label, and the label is the 44px tap target.
   - **Labels.** Every control a player fills in has a real `<label for>` or sits inside its `<label>`. `showform()`
     gives each control an id (`showform_control_id()`) and its row's label a `for`; a group of choices (checklist,
@@ -397,7 +404,7 @@ query, so the template writes the two breakpoints as literals equal to these tok
   scroll; a table with a heading row, or a grid table, has a 1px `--border` edge and `--radius-control`, so the box's
   end shows. The heading row (`trhead`) is `--raised` with `--muted` labels, `--size-label` (13px), uppercase,
   `--tracking-label`, weight 700. Body rows are a quiet zebra: `trlight` `--panel`, `trdark` `--header`; text on both
-  clears 4.5:1 (`--text` 13.99:1 and 14.53:1). The highlighted row (`trhilight`, the player's own) is `--panel` with a
+  clears 4.5:1 (`--text` 14.14:1 and 14.86:1). The highlighted row (`trhilight`, the player's own) is `--panel` with a
   3px `--accent` marker on its left. Cells keep the alignment the page prints (`align='right'` number columns stay
   right). On a phone a `showform()` form stacks: each label above its control, the control full width.
 - **Presentation as classes** (task 9). What 1.1.2 printed inline is a class in the Resurrection template: `` `c `` is
@@ -407,7 +414,8 @@ query, so the template writes the two breakpoints as literals equal to these tok
   `colLtYellow`). `resurrection_presentation()` in `lib/output.php` is the one map from each to its class. (Until task 15 the
   map also held each entry's 1.1.2 markup for a 1.1.2 skin; `CHANGES-FROM-1.1.2.md` lists it.)
 - **Character panel** (Phase 5 task 7). `charstats()` fills the rows as 1.1.2 did; the template's panel parts
-  (`statheader`, `statportrait`, `statbar`, `statbarcap`, `stattiles`, `stattile`, `equiprows`, `equiprow`) render them
+  (`statheader`, `statportrait`, `statbar`, `statbarcap`, `levelready`, `equiprows`, `equiprow`; `stattiles` and
+  `stattile` until issue #94) render them
   through `resurrection_charpanel()`. (Until task 15 a 1.1.2 skin got `getcharstats()`'s rows, unchanged;
   `getcharstats()` stays for modules.) From the top, one
   `--panel` card (`--space-panel` padding, 16px between its parts):
@@ -415,9 +423,14 @@ query, so the template writes the two breakpoints as literals equal to these tok
      character's name (Cinzel 700, `--size-panel-name` 20px, `--text`, its color codes kept) and the subtitle
      "Level 7 Elf · Mystical Powers": level, race, then " · " and the specialty's name from the `specialtynames` hook
      when the player has one (`--muted`, `--size-panel-sub` 14px). A race not chosen yet (`''`, `0` or `RACE_UNKNOWN`)
-     reads "Not chosen yet", with the unknown portrait.
-  2. **Bars**, below.
-  3. **Stat tiles**, below: two columns, 8px apart. Alive: Turns, Spirits, Attack, Defense, Gold, Gems.
+     reads "Not chosen yet", with the unknown portrait. A female character's portrait is her own (maintenance task
+     92, issue #106; "Art", Race portrait, below): the same image slot, size and alt text.
+  2. **Bars**, below. Under the experience bar, while the player is alive, below level 15 and at the next level's
+     requirement, one line (the `levelready` part, `rz-levelready`: `--text`, `--size-small`, bold): "You are ready to
+     challenge your master at the Warrior Training.", the place a link to `train.php` where the page already offers
+     that nav, plain text elsewhere. The phone header shows the same line under its bars.
+  3. **Stat rows**, below: one row a stat, as the equipment rows (issue #94; two columns of tiles until then). Alive:
+     Turns, Spirits, Attack, Defense, Gold, Gems.
   4. **Equipment rows**, below: Weapon, Armor, and Mount when the player has one, then any row a module added to
      "Equipment Info".
 
@@ -427,14 +440,31 @@ query, so the template writes the two breakpoints as literals equal to these tok
   `charstats` hook shows the module's value in its component (the bar keeps its fill); the components otherwise read
   the account. Below `--breakpoint-stack` the panel stacks after the content and the navs; below `--breakpoint-phone`
   its portrait is hidden (the phone header shows it) and its padding is `--space-panel-phone`.
-  - **The dead.** Soulpoints replace hitpoints in the first bar (maximum level × 5 + 50, as 1.1.2), and the tiles are
-    Torments, Spirits ("DEAD"), Psyche, Spirit, Favor and Gems: 1.1.2's meanings in the same components.
+  - **The dead.** Soulpoints replace hitpoints in the first bar (maximum level × 5 + 50, as 1.1.2). In place of the
+    experience bar, at every level, a favor bar (issue #98): "Favor with" and the `deathoverlord` setting without its
+    color codes ("Favor with Ramius"), the favor against the resurrection's 100 (`RESURRECTION_RESURRECTION_COST`, as
+    the graveyard's favor meter), full past it, in `--accent` (`rz-statbar-favor`), with the favor icon. The stat rows
+    are Torments, Spirits ("DEAD"), Psyche, Spirit and Gems: 1.1.2's meanings in the same components; there is no
+    Favor row, the bar showing it (a Favor tile until issue #98).
+  - **Buff totals** (issue #28, maintenance task 91). In the Buffs card, under the list of buffs, one label/value row
+    for each effect the active buffs add up to, in the card's existing `statrow` part (no template part, class or
+    token of its own): the label left (`--muted`), the total right (`--text`, bold, wrapping and right-aligned as any
+    value), a 1px `--border` line above each row, the first one setting the rows off from the list. A gain is in the
+    bonus color (`` `@ ``) and a loss in the penalty color (`` `$ ``), and the sign is always written ("+20%", "-10%",
+    "-2 hitpoints a round"), so no meaning rides on color alone. The player's own modifiers are percents (Buff attack,
+    Buff defense, Buff damage); the enemy's (Enemy attack, Enemy defense, Enemy damage) are percents too, a drop
+    being the gain; then Life drain and Damage shield (a share of the damage dealt or taken), Regeneration (hitpoints
+    a round), Minions (count and damage a round) and Invulnerable ("Yes"). A total that runs out ends with its rounds in
+    the buff list's own rounds style: "(12 rounds left)", or "(first ends in 5 rounds)" for several buffs. No row at all
+    when no active buff adds up to anything (the card says "None" or lists the buffs alone). The Buffs card is the
+    same below `--breakpoint-stack` and `--breakpoint-phone`: the rows are the existing ones, whose values wrap;
+    the phone header shows no buffs. A row's label keeps its natural width and its words whole (`flex: 0 0 auto`,
+    `overflow-wrap: normal`, at most 60% of the row, then it wraps at spaces); the value takes the rest (issue #146,
+    maintenance task 102).
   - **Icons** (Phase 5 task 13). A 16px icon (`--icon-size-label`) before each standard label, 6px from it and
-    centered on its line (`rz-labelicon`), through the template's `labelicon` part and `resurrection_icon_html()`. A
-    stat tile's label is one uppercase word, and TORMENTS with its icon needs 108px: in a tile whose content is
-    narrower than 110px (the desktop's character column at its narrowest) every tile's icon stands on its own line
-    above the label, 4px over it (a container query on the tile), and in a wider tile it sits before the label. Each
-    is decorative: `<img alt="" aria-hidden="true">` with `width` and `height` 16, since the label beside it carries
+    centered on its line (`rz-labelicon`), through the template's `labelicon` part and `resurrection_icon_html()`, on
+    the label's line at every width (until issue #94 a stat tile narrower than 110px stood its icon above the label).
+    Each is decorative: `<img alt="" aria-hidden="true">` with `width` and `height` 16, since the label beside it carries
     the meaning (and is translated as before). The icon is chosen by the label's English text, color codes dropped,
     lowercased (`Art::iconName()`), so a row a module adds has none unless its label is a standard stat's (a module
     row named "Gold" gets the gold icon; "Charm", "Clan" or "Ring" none). A missing file gives no image, never a broken
@@ -442,16 +472,16 @@ query, so the template writes the two breakpoints as literals equal to these tok
 
     | Icon | Color | Where |
     |---|---|---|
-    | `turns` | `#D9A84E` | Turns tile (alive) |
-    | `torments` | `#E8826A` | Torments tile (dead) |
-    | `spirits` | `#E3CF9A` | Spirits tile (alive and dead) |
-    | `attack` | `#E8826A` | Attack tile (alive) |
-    | `defense` | `#9AA8BF` | Defense tile (alive) |
-    | `psyche` | `#8FB8D9` | Psyche tile (dead) |
-    | `spirit` | `#E4EAF4` | Spirit tile (dead) |
-    | `gold` | `#D9A84E` | Gold tile (alive) |
-    | `favor` | `#D9A84E` | Favor tile (dead) |
-    | `gems` | `#8FB8D9` | Gems tile (alive and dead) |
+    | `turns` | `#D9A84E` | Turns row (alive) |
+    | `torments` | `#E8826A` | Torments row (dead) |
+    | `spirits` | `#E3CF9A` | Spirits row (alive and dead) |
+    | `attack` | `#E8826A` | Attack row (alive) |
+    | `defense` | `#9AA8BF` | Defense row (alive) |
+    | `psyche` | `#8FB8D9` | Psyche row (dead) |
+    | `spirit` | `#E4EAF4` | Spirit row (dead) |
+    | `gold` | `#D9A84E` | Gold row (alive) |
+    | `favor` | `#D9A84E` | Favor bar (dead); the phone header's favor bar |
+    | `gems` | `#8FB8D9` | Gems row (alive and dead) |
     | `hitpoints` | `#7FB069` | Hitpoints bar (alive); the phone header's HP bar |
     | `soulpoints` | `#E4EAF4` | Soulpoints bar (dead); the phone header's Soul bar |
     | `experience` | `#D9A84E` | Experience bar; the phone header's XP bar |
@@ -475,15 +505,15 @@ query, so the template writes the two breakpoints as literals equal to these tok
     a caption under the track (`--muted`, `--size-small`): "Seek Out the Green Dragon" (the forest's nav) while the
     player is alive and has not sought the dragon today, otherwise "None in the land are mightier than you!" (what
     `train.php` says on reaching level 15). 1.1.2 showed only the experience number, at every level.
-- **Stat tiles.** A `--raised` tile with an uppercase Cinzel label (`--muted`) over the value (Alegreya Sans 700).
-  In the character panel (task 7): `--radius-control` (8px), 10px by 12px padding; the label Cinzel 500,
-  `--size-label` (13px, the floor: the mockup's 12px would break it), `--tracking-label`, uppercase; the value
-  `--size-tile-value` (18px), `--text`, lining figures. Attack and defense show the stored value with the buffs'
-  difference beside it in the bonus (`` `@ ``) or penalty (`` `$ ``) color, and a temporary stat's note in its colors,
-  as `charstats()` writes them. Spirits is a word ("Normal", "DEAD").
+- **Stat rows** (issue #94). The stats are rows in the equipment rows' parts and style (below): the icon and label
+  left, the value right, lining figures. Attack and defense show the stored value with the buffs' difference beside
+  it in the bonus (`` `@ ``) or penalty (`` `$ ``) color, and a temporary stat's note in its colors, as `charstats()`
+  writes them. Spirits is a word ("Normal", "DEAD"). Until issue #94 they were `--raised` tiles in two columns, an
+  uppercase Cinzel label over an 18px value.
 - **Equipment rows.** An icon, the item name, and its value (attack or defense), one row each: weapon, armor, mount.
   Task 7: the label left (`--muted`), the item's name right (`--text`, bold, its color codes kept), 8px padding, a 1px
-  `--track` line between rows. Task 13: the icon before the label (Character panel, Icons).
+  `--track` line between rows. Task 13: the icon before the label (Character panel, Icons). The stat rows are a list
+  of their own, above the equipment's, 16px apart (the card's gap).
 - **Fighter cards** (Phase 5 task 10, `lib/battle_view.php`). At the top of every fight that runs `battle.php` (the
   forest, PvP, graveyard torments, training masters, the Green Dragon, module fights), a grid of cards, 16px apart,
   each at least 220px wide (one column on a phone): the player first, then each foe in the fight's order. A card is
@@ -519,7 +549,17 @@ query, so the template writes the two breakpoints as literals equal to these tok
   each its own row; then an ordered list, one item per round fought in this request, with no label (Jim, task 10
   fix: no "Round N"), each line of the round in its own row, in the colors its codes give. A quiet divider, a 1px
   `--border` line with 10px above and below, separates one round from the next; the first round has none. Fight is
-  one round, "For 5 Rounds" up to five items, drawn the same way. A round that printed nothing shows no item.
+  one round, "For 5 Rounds" up to five items, drawn the same way. A round that printed nothing shows no item. A
+  fight that the player's health floor stopped (Preferences, "Stop automatic fighting when my health falls below";
+  maintenance task 90) ends its last item with one more line, "You stop fighting: your health fell below N percent of
+  your hit points, the limit you set in your preferences. Fight on or run?", and the page offers the fight's actions
+  as after any round. A run of three or more ordinary rounds (only plain hits, misses and ripostes; never the last
+  round, the blow that ends the fight, or a round with a power move, a buff, a companion, experience or a module's
+  line) is one folded item (maintenance task 93, issue #34): a `details` element, closed, with the same divider and
+  padding as a round, whose summary is a wrapping row at least 44px tall: "N rounds: you dealt X damage and took Y
+  damage." and, muted and dotted-underlined, "Show each round" (hidden once open). Open, it lists the rounds as
+  ordinary round items under a 2px `--border` rule. One round is never folded; Preferences, "Fold runs of ordinary
+  fight rounds into one summary line", turns it off.
   1.1.2's "~ ~ ~ Fight ~ ~ ~" divider, "Next round:" and "End of Round:" (with its hitpoint list) are left out: the
   page title, the cards and the dividers say them. The list's name for assistive technology is "Battle log".
 - **Battle result** (task 10). What the fight printed after its last round, when it ended: a `--header` box with a 1px
@@ -554,6 +594,15 @@ query, so the template writes the two breakpoints as literals equal to these tok
   short", quieter, a dashed `--input-border` outline with `--muted` text (`rz-shop-mark-short`, maintenance task 63,
   issue #25), when all the player's gold (carried, banked and the trade-in) is still N short. It stays on one line and
   wraps below the name on a narrow screen. Other items have none.
+- **Get ready** (maintenance task 95, issue #33). The village's gate section links "Get Ready for the Forest"
+  (`getready.php`, the village scene). The page is one game page: a line of what the player carries, a form with the
+  healer's choice ("Heal to full: N hit points back for N gold") and the bank's ("Deposit the gold you carry", or "Pay
+  off your debt with the gold you carry", and "Gold to keep in hand:" with a 44px number input), and one primary
+  button "Get ready". Each choice is a checkbox inside its label (the 44px tap target, with no colour inside the
+  label), checked by default when it can be done; a choice that cannot be done (full hit points, too little gold, no
+  gold) is a line of text, not a disabled control. Under the form, the shops' table (the shops' own table classes,
+  "Weapon" and "Armor" with their damage or defense and cost) lists the shops' better items with the upgrade marks
+  above. The page has no buy button: the shops, the healer and the bank are navigation links.
 - **Fights-left warning** (maintenance task 64, issue #27). In the last hour before the new day, while the player still
   has forest fights left, the village and the forest show a note above their description (`rz-fights-warning`,
   `role="status"`): "You still have N forest fights left. The new day begins in 0h 42m, and fights left then are lost."
@@ -563,22 +612,42 @@ query, so the template writes the two breakpoints as literals equal to these tok
   on `--raised` (as the poll bars), and a list of the favor actions, each on a row with a `--border` rule above it: the
   action, its cost in `--muted`, and on the right "Enough favor" in `--health` (weight 500), "N more needed" or "Not
   needed" (restoring a full soul) in `--muted` (`rz-favor`, `rz-favor-bar`, `rz-favor-costs`).
+- **Death summary** (maintenance task 94, issue #29). One frame (`rz-death`, a `role="region"` named by its heading;
+  `--border`, the control radius, the UI font, at most 480px wide) holding a bold heading ("You died", "While you were
+  away, you were killed" or "Your last death") and a list of labelled facts, each on a row with a `--border` rule above
+  it: the label in `--muted` (11em), the value beside it, wrapping under it on a phone. The facts are Killed by (or
+  Cause), Where, When, Gold lost, Gems lost (only if any), Experience lost, Buffs ended ("None" when none) and Buffs
+  that last through the new day (only if any). The label carries every fact, so no color is needed. It shows on the
+  death page after the death text, in the Land of the Shades while the player is dead (a player killed while away is
+  dead when they sign in) and once on the village page after the new day (`rz-death`, `rz-death-title`,
+  `rz-death-facts`, `rz-death-fact`).
+- **Dragon chronicle** (maintenance task 97, issue #43). On a character's bio, under "Dragon Kills": one frame
+  (`rz-chronicle`, a `role="region"` named by its title; `--border`, the control radius, the UI font, at most 480px
+  wide) with a bold title ("Dragon chronicle") and, for each kill (newest first, at most 10), a title line ("Dragon
+  kill 3") over a list of labelled facts: Date, Game date, Game days, Forest fights, Deaths, Biggest hit and Gold
+  gained, and for a partial run a Record line that says in words that the counts began after the first game day. Each
+  fact is a row with the label in `--muted` (9em) and the value beside it, wrapping under it on a phone. A last line in
+  `--muted` ("Showing the latest 10 of 14 dragon kills.") appears when there are more. The label carries every fact, so
+  no color is needed (`rz-chronicle`, `rz-chronicle-title`, `rz-chronicle-kill`, `rz-chronicle-kill-title`,
+  `rz-chronicle-facts`, `rz-chronicle-fact`, `rz-chronicle-more`). The Hall of Fame's "Dragon Kill Chronicle" is the
+  ranking table of the other lists (`rz-fit`): Rank, Name, Days, Fights, Deaths, Best Hit, Gold and Record ("Full" or
+  "Partial"), with a note under it saying what each column is.
 - **Catch-up links** (maintenance task 66, issue #30). While something is new, the village shows under the fights
   warning a framed list (`--border`, the control radius, the UI font, no bullets) with up to two lines: "You have N new
-  messages." with "Read the oldest new one" (opens the mail popup), and "N new posts here." with "Jump to the oldest new
-  one" (the talk's page holding it, scrolled to the anchor on that post). Each link is 44px tall, weight 500
-  (`rz-catchup`, `rz-catchup-link`). The inbox starts with the button "Read New Mail (N)" (a secondary button: the inbox keeps no primary action), and a message's pager
+  messages." with "Read the oldest new one" (opens that message's mail page), and "N new posts here." with "Jump to
+  the oldest new one" (the talk's page holding it, scrolled to the anchor on that post). Each link is 44px tall,
+  weight 500 (`rz-catchup`, `rz-catchup-link`). The inbox starts with the button "Read New Mail (N)" (a secondary button: the inbox keeps no primary action), and a message's pager
   adds "Next New Message" (`rz-mail-catchup`, `rz-mail-catchup-link`, `rz-mail-next-new`).
-- **Privacy Policy** (maintenance task 67, issue #18). The footer's credit line ends with "Privacy Policy" after Credits
-  (12px apart; a full tap target on a phone, as Credits), in every page's footer and the popup footer
-  (`rz-privacy-link`). The policy is the text at a reading width of 46rem in the story font, its headings in the display
-  font (24px above, none above the first) and its lists indented (`rz-privacy`). A signed-in player sees it as a game
-  page (`privacy.php`) in the middle column, with "Return to the game". A visitor sees it on the login page
-  (`home.php?op=privacy`) in place of the welcome: the headline "Privacy Policy", the text with its headings at 1.25em,
-  and "Back to the welcome" (`rz-privacy-back`), beside the sign-in card. The editor on Game, Privacy
-  policy lists the placeholders as the web maintenance status is (one column on a phone), then the text in a box the
-  content's full width and at least 24 lines tall, under its label, with "Save the policy" as the page's primary button
-  and "Restore the default text" as a secondary one (`rz-privacy-form`, `rz-privacy-placeholders`).
+- **Privacy Policy** (maintenance task 67, issue #18). The footer's credit line ends with "Privacy Policy" after
+  Credits (12px apart; a full tap target on a phone, as Credits), in every page's footer and a module's popup footer
+  (`rz-privacy-link`). The policy is the text at a reading width of 46rem in the story font, its headings in the
+  display font (24px above, none above the first) and its lists indented (`rz-privacy`). A signed-in player sees it as
+  a game page (`privacy.php`) in the middle column, with "Return to the game". A visitor sees it on the login page
+  (`home.php?op=privacy`) in place of the welcome: the headline "Privacy Policy", the text with its headings at
+  1.25em, and "Back to the welcome" (`rz-privacy-back`), beside the sign-in card. The editor on Game, Privacy policy
+  lists the placeholders as the web maintenance status is (one column on a phone), then the text in a box the
+  content's full width and at least 24 lines tall, under its label, with "Save the policy" as the page's primary
+  button and "Restore the default text" as a secondary one (`rz-privacy-form`, `rz-privacy-placeholders`).
 
 ### One template (Phase 5 task 15)
 
@@ -592,9 +661,16 @@ attribution line are as before: a template without `{copyright}` is still refuse
 
 ### Popups and staff screens (Phase 5 task 11)
 
-The popups (mail, petition, MoTD, the translator tool) use the same frame, cards and buttons as every page, in one column.
-The 1.1.2 credit line (`{copyright}`) and the attribution line stay in `popupfoot`. Staff pages render in the staff
-shell since maintenance task 13 (below, "Staff screens"); the popups do not change.
+Mail, petition (with its F.A.Q.) and the MoTD were popup windows; since maintenance task 99 (issue #97,
+`lib/inline_pages.php`) they are pages of the game, in its frame (the columns, the character panel, the phone's tabs),
+with the way back after their content: "Return to the game" and "Return to the Village", "Return to the Forest" or
+"Return to the Shades" (a visitor: "Login Page"), each a navigation link (`docs/MAINT99-20261215.md`). The Translator
+Tool and "View last page hit" (`user.php?op=lastpage`) are staff pages: the tool in the staff frame without the
+shell's side navigation, the other in the shell, each with its way back. Nothing in the game opens a window. The only
+pop-up left is a module's own page that still draws itself with `popup_header()`: it gets the `popuphead` and
+`popupfoot` parts, with the 1.1.2 credit line (`{copyright}`) and the attribution line, and no scene, nav column,
+character panel, More section or tab bar. Staff pages render in the staff shell since maintenance task 13 (below,
+"Staff screens").
 
 ### Staff screens (Maintenance task 13)
 
@@ -607,8 +683,14 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
 - **Which pages.** A page is in the shell when it calls `superusernav()` for a signed-in account with a flag that gives
   the Grotto (any flag outside `SU_DOESNT_GIVE_GROTTO`, as `superusernav()` and the village decide it). Every staff page
   calls it, so it is the one switch. A player never sees the shell: a player a module lets open its editor (the drink
-  editor's `canedit` preference) gets the player frame and `superusernav()`'s Return to the Mundane, as before. The
-  popups never use it.
+  editor's `canedit` preference) gets the player frame and `superusernav()`'s Return to the Mundane, as before. A
+  module's popup frame never uses it.
+- **The game pages' Superuser section** (maintenance task 87, `lib/staff_gamenav.php`). A staff member's way into the
+  staff pages from the game: `page_footer()` adds a "Superuser" navigation section to every ordinary game page, with
+  Moderation (`SU_EDIT_COMMENTS`), Staff home (any flag that gives the Grotto, shown in bold) and New Day
+  (`SU_INFINITE_DAYS`), each through `addnav()` so it is an allowed nav with a hotkey no other link of the page has
+  taken. It is not on staff pages (the shell has its own navigation), a module's popup frame, operator pages, fights,
+  or forced choices (an event in progress, the new day's questions, a refusal page with its one way out).
 - **Header.** The game's header: the wordmark, then a **Staff** mark (`staffmark` part, `.rz-staffmark`: `--accent`
   fill, `--ground` text, Cinzel bold at `--size-label`, caps, `--radius-badge`), then the Mail control. No race
   portrait, no MoTD or Petition for Help control, no petition badges (Petitions in the navigation says how many wait,
@@ -619,11 +701,11 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   where the account's flags allow it:
   - **Staff home** (`superuser.php`), alone at the top;
   - **Players:** Accounts, Bans, Petitions ("Petitions, 3 waiting": the unhandled petitions, in words), Moderation,
-    Contributor points, Bios, Message of the day (the MoTD window, a popup, as the header's MoTD control opened it);
+    Contributor points, Bios, Message of the day (the MoTD page of the game, as the header's MoTD control opens it);
   - **World:** Creatures, Masters, Weapons, Armor, Loot (only where `looteditor.php` exists), Mounts, Companions,
     Titles, Taunts, Nasty words, then **Module editors**: one entry for each link a module adds in the `superuser` hook,
     named as the module named it;
-  - **Game:** Settings, Modules, Web maintenance, Account mail, Untranslated texts;
+  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Untranslated texts;
   - **Records:** Game log, Stats, Referring sites, Moderation audit;
   - **Back to the game** (`village.php`), last, set apart by a 1px `--border` line and outlined.
 
@@ -634,9 +716,10 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
 - **Keys and forced navigation.** Each entry is offered through `private_addnav()`, so every page in the shell allows
   every entry it shows, and nothing else changes in what a page allows. Each entry keeps the key the Grotto gave its
   link at `b2780d0` for the same flags; the entries the Grotto did not have take keys after them, and Staff home takes
-  G (the key of Return to the Grotto, which it replaces) where it is free. A page's own links are given their keys
-  first, as before, and an entry whose key one of them took shows no key on that page, so no two links on a page share
-  a key. `superusernav()`'s Return to the Grotto and Return to the Mundane fold into Staff home and Back to the game at
+  G (the key of Return to the Grotto, which it replaces) where it is free. An entry has the same key on every staff
+  page (maintenance task 100, issue #142): the menu's keys are held before the page's own links are built, so a page's
+  link that asks for one takes the next free key of its label, or none, and no two links on a page share a key.
+  `superusernav()`'s Return to the Grotto and Return to the Mundane fold into Staff home and Back to the game at
   the same addresses; a module that handles the `mundanenav` hook replaces Back to the game as it replaced Return to
   the Mundane.
 - **This page.** The page's own links (its `addnav()` links, with their keys and section headings) go in the `pagenav`
@@ -649,9 +732,9 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   content fills the rest; there is no character column.
 - **Below 900px and on a phone.** The navigation is the Menu at the top, full width, above the page title. It is closed
   on every page and opens with a tap, with no script; open, it shows every entry. Below 600px the header is one row
-  under the wordmark (Resurrection, the Staff mark, the Mail control), the open Menu's entries are full-width rows
-  `--nav-tile-height` tall, and This page's links are tiles in two columns. Nothing is wider than the screen at 390px
-  (`tests/browser/staff_shell.py`, a local check with a browser).
+  under the wordmark (Resurrection Enhanced, the Staff mark, the Mail control), the open Menu's entries are full-width
+  rows `--nav-tile-height` tall, and This page's links are tiles in two columns. Nothing is wider than the screen at
+  390px (`tests/browser/staff_shell.py`, a local check with a browser).
 - **Footer.** The game's own footer, made by the same code as a player page's: the 1.1.2 credit line and license block
   (`{copyright}`), the version line with its source link and the credit to Resurrection ("Version: {source}{version}, based on ...", maintenance tasks 28 to 30), the next new day
   and the page time. A template that fails a check gives the safe frame on staff pages too (`src/Ui/SafeFrame.php`, which
@@ -920,6 +1003,8 @@ module's admin page (`MODULE-AUTHOR-GUIDE.md`, section 3), builds to.
 
 ### Tabs in popups
 
+(Mail is a page of the game since maintenance task 99; the heading stays for the popup frame a module may draw.)
+
 Mail's Inbox and Write are tabs (`nav.rz-mailtabs`, a `role="tablist"` list): real links (`mail.php`,
 `mail.php?op=address`), each a 44px secondary tab button (`rz-tab-button`), the current one `--accent` filled with
 `aria-selected="true"`, the other `false`. They wrap. Reading a letter keeps Inbox current; the address and write forms
@@ -935,7 +1020,7 @@ keep Write current. They need no script: each tab is a page.
 - Check All (`data-rz-checkall="msg[]"`, `assets/ui/showform.js`) and Delete Checked are secondary buttons in a row;
   the inbox has no primary action. The form, its fields and its target are 1.1.2's.
 - The note under the list (how many letters, the inbox limit, the days they keep) is a plain `--muted` paragraph,
-  `--size-small`; an empty inbox says so in `--muted`. Nothing in the popup is italic.
+  `--size-small`; an empty inbox says so in `--muted`. Nothing on the mail pages is italic.
 - A letter: its subject as the heading (with New while unread), a `--muted` line with "From:" and the sender, "Sent:" and
   the date, the body between two 1px `--border` lines, then the actions: Reply (the one primary, only on a player's
   letter), Delete and Mark Unread (secondary forms), Report to Admin (secondary, not on the game's own letters), then
@@ -945,8 +1030,8 @@ keep Write current. They need no script: each tab is a page.
 ### MoTD items
 
 - Each item is an `article.rz-motd`, a 1px `--border` line under each but the last. Its title in Cinzel
-  (`--font-display`, `--size-heading`); for staff, Edit and Del as secondary buttons (Del asks first, on a page from the server in
-  the window since maintenance task 20);
+  (`--font-display`, `--size-heading`); for staff, Edit and Del as secondary buttons (Del asks first, on a page from
+  the server since maintenance task 20);
   the author and the date on a `--muted` line, `--size-small`, a middle dot between; the body in Alegreya
   (`--font-story`), its line breaks kept.
 - A poll is the same item with "Poll:" in `--accent` before its title. Its question is the legend of a fieldset; each
@@ -954,9 +1039,10 @@ keep Write current. They need no script: each tab is a page.
   under it: a 6px `progress`, `--accent` on `--raised`, fully rounded, its share of 400 as 1.1.2's image was (no
   `rule.gif`). Vote is the poll's one primary. At most 480px wide.
 - Opening the MoTD clears its unread mark as 1.1.2 did (the account's `lastmotd` becomes the newest item's date).
-- The petition popup is a labelled form with Submit as its one primary; its FAQ pages are plain readable text.
+- The petition page is a labelled form with Submit as its one primary; its FAQ pages are plain readable text.
 - The translator tool (staff with the translator's flag only) has visible labels for its namespace, text and
-  translation; Save & Close is its one primary, Save No Close secondary.
+  translation; Save & Close is its one primary, Save No Close secondary (Save & Close saves and says "The translation
+  is saved.": there is no window to close since maintenance task 99).
 
 ### Admin tables
 
@@ -1035,8 +1121,9 @@ then 1.1.2's header order, Informational before Awaiting Points and Bug). Each b
 count (`.rz-petition-badge-name`, medium weight), for every reader; until task 15 the name was in its `title` and for
 screen readers only. Unhandled (unread) is an `--accent` badge with `--ground` text; the others are
 transparent with a 1px `--input-border` outline and `--text` count. The row wraps and stays in the line on a phone; on
-a game page with the phone header (task 8) the staff row is not shown there, as before. Staff see the row on game
-pages; a staff page in the staff shell has none, and its Petitions entry says how many wait (above, "Staff screens").
+a game page with the phone header (task 8) the staff row is not shown there, as before. Staff with the Petitions flag
+see the row on game pages (other staff have no row); a staff page in the staff shell has none, and its Petitions entry
+says how many wait (above, "Staff screens").
 
 ## Art (approved)
 
@@ -1048,12 +1135,19 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
   The character panel's 18 (`assets/icons/`, Phase 5 task 13) are drawn at 16px beside their labels; the list and
   where each is used are under Character panel, Icons.
 - **Every image slot has a fallback**: a page with no scene of its own shows the fallback scene, a race with no
-  portrait of its own the unknown portrait, a foe with no portrait of its own its type's fallback or the unknown one, a
+  portrait of its own the unknown portrait, a female character with no female portrait her race's, a foe with no
+  portrait of its own its type's fallback or the unknown one, a
   missing icon nothing (the text label stays). A lookup never gives a
   broken URL: a missing file means no image.
-- All art is original SVG drawn by Claude for Jim / Phoenix 2:33 LLC, in `assets/` under CC BY-SA 4.0
-  (`assets/LICENSE`, scope `assets/scenes/`, `assets/portraits/` and `assets/icons/`; Phase 5 task 5). Credit: "Art by
-  Phoenix 2:33 LLC, CC BY-SA 4.0".
+- The scenes, portraits and icons are Phoenix 2:33 LLC's original SVG art, in `assets/` under CC
+  BY-SA 4.0 (`assets/LICENSE`; Phase 5 task 5). Credit: "Art by Phoenix 2:33 LLC, CC BY-SA 4.0". `assets/LICENSE`
+  covers `assets/scenes/`, `assets/portraits/`, `assets/icons/` and `assets/brand/`, and the four icon files in the
+  game's top folder (`favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`). The game's icon, the green L
+  (`assets/brand/` and those four files, maintenance task 28), is Copyright (c) 2026 Dragonsys under the same license,
+  credited "Icon by Dragonsys, CC BY-SA 4.0".
+- The raster art in `assets/custom/` (Custom art, below) is generated art by Dragonsys, under CC BY-SA 4.0 by its own
+  `assets/custom/LICENSE`, credited "Art by Dragonsys, CC BY-SA 4.0". The game shows it in place of the SVG of the
+  same folder and name.
 
 ### Image rules (Phase 5 task 5)
 
@@ -1071,13 +1165,13 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
   at every width). The safe frame's own stylesheet hides the fill, so a page without the stylesheet shows the picture
   once. The `width` and `height` attributes are the file's own size (1200x400 for the generated scenes, 1200x320 for
   the SVG ones), so the banner's space is kept while the picture loads.
-- **Which scene.** `src/Ui/Art.php`, by page script: `home.php` and `village.php` the village, `forest.php` the forest
-  (its fights included), each place's own page its place and a bundled module's page the place it happens in (task 12,
-  "Location scenes" below), every other player page the fallback. No scene on popups, on superuser and editor pages (a
-  page that called `check_su_access()`), or on the operator pages (not installed, database error, upgrade needed,
-  game unavailable). A module names its own scene for its pages through the `scene` hook: it gets `script`, `scene`
-  and `alt`, and may set `scene` to another file in `assets/scenes/` (with `alt`) or to `''` for none; a name with no
-  file is ignored.
+- **Which scene.** `src/Ui/Art.php`, by page script: `home.php`, `village.php` and `getready.php` the village,
+  `forest.php` the forest (its fights included), each place's own page its place and a bundled module's page the place
+  it happens in (task 12, "Location scenes" below), every other player page the fallback. No scene in a module's popup
+  frame, on superuser and editor pages (a page that called `check_su_access()`), or on the operator pages (not
+  installed, database error, upgrade needed, game unavailable). A module names its own scene for its pages through the
+  `scene` hook: it gets `script`, `scene` and `alt`, and may set `scene` to another file in `assets/scenes/` (with
+  `alt`) or to `''` for none; a name with no file is ignored.
 - **Race portrait.** An `<img>` (the template's `portrait` part) at the top of the character panel, in its own
   `--panel` card, `--portrait-width` (64px) wide, beside the player's name (Cinzel 700, `--text`) and race (`--muted`,
   `--size-small`). Since task 7 the panel's portrait is in its header card (the `statportrait` part; "Character
@@ -1085,6 +1179,15 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
   beside the controls, `--portrait-width-phone` (44px) wide, the image only; since task 8 the signed-in phone header
   shows it through its own `phoneportrait` part, the same size, and the header's slot stays hidden on a phone. `width` and `height` attributes: the file's 200x240. Signed out: none. The portrait is
   the player's race lowercased (`human`, `elf`, `dwarf`, `troll`); any other race, or none, gets `unknown`.
+  Since maintenance task 92 (issue #106) a female character (the account's `sex` is 1) has her race's female portrait,
+  `assets/custom/portraits/race/<race>-female.webp` (`human-female`, `elf-female`, `dwarf-female`, `troll-female`),
+  and while she is dead the female shade, `shade-female.webp`, whatever her race. A male character, a race with no
+  female file (a module's race, one not chosen yet) and a female character whose file is missing keep the race's
+  portrait, so a lookup still never gives a broken URL. The page header, the character panel and the phone header
+  choose it the same way, from the account's current `sex` and `alive`, so it changes when either does. A player-
+  against-player victim's card follows the victim's `sex` the same way (a foe is alive, so never the shade). The
+  female files are 1146x1372 with a transparent edge like the race portraits, and have no SVG: the SVG fallback stays
+  the race's.
 - **Alt text** comes from the same data: a scene's is the place's name (the village's and the inn's names from their
   settings, the other places' names translated, and for the fallback the page's own title; a module's hook may give its
   own), a portrait's the race as the character panel
@@ -1096,6 +1199,11 @@ pages; a staff page in the staff shell has none, and its Petitions entry says ho
   so a master's card portrait is square; the race portraits are 1146x1372, the creature fallbacks 1199x1312, the seeded
   creatures and the Green Dragon 600x657 (batch 3, maintenance task 51), the scenes 1200x400, shown whole or trimmed to the banner as the SVGs). It is a raster image, not held to the SVG rules above: listed with its
   SHA-256 in `assets/custom/SHA256SUMS`, at most 400 KB. `tests/tooling/test_custom_art.py` checks them.
+- **Custom art URLs** (maintenance task 92, issue #106): a custom file's `src` carries `?v=` and the first 12 hex
+  characters of the SHA-256 of the file's bytes (`AssetUrl::versioned()`, read once per request), so a file replaced
+  under the same name (the male elf's portrait was) is fetched again by a browser or CDN that kept the old one, and an
+  unchanged file keeps its URL and its cached copy. The `width` and `height` come from the file, not from the URL. The
+  SVGs keep plain URLs. `tests/unit/ArtTest.php` checks both.
 
 ### Foe portraits (Phase 5 task 14)
 
@@ -1107,7 +1215,7 @@ battle screen's foe cards show them ("Fighter cards" above). `Art::foe()` picks 
 
 | Fight | Portrait | File |
 |---|---|---|
-| `pvp` | the victim's race portrait, by the victim's race (task 5's lookup: human, elf, dwarf, troll, else unknown) | `portraits/race/<race>.svg` |
+| `pvp` | the victim's race portrait, by the victim's race (task 5's lookup: human, elf, dwarf, troll, else unknown); a female victim's is her race's female one (task 92) | `portraits/race/<race>.svg`, `custom/portraits/race/<race>-female.webp` |
 | `dragon` | the Green Dragon's | `portraits/creature/green-dragon.svg` |
 | `train` | the master's, by its `creatureid` (the masters table's id, the masterid: 1 to 14 seeded) | `portraits/master/<masterid>.svg` |
 | any other (`forest`, `graveyard`, a module's) | the creature's, by its `creatureid` (288 seeded, 1 to 320 with gaps) | `portraits/creature/<creatureid>.svg` |
@@ -1138,7 +1246,7 @@ With batch 1's village, forest and fallback, these are all the scenes (`assets/s
 
 | Scene | Page | Alt text (the place's name) |
 |---|---|---|
-| `village` | `home.php`, `village.php` | the `villagename` setting (default "Degolburg") |
+| `village` | `home.php`, `village.php`, `getready.php` | the `villagename` setting (default "Degolburg") |
 | `forest` | `forest.php`, its fights and forest specials | "The Forest" |
 | `inn` | `inn.php` | the `innname` setting (default "The Boar's Head Inn") |
 | `bank` | `bank.php` | "Ye Olde Bank" |
@@ -1174,7 +1282,7 @@ The rules:
 - **Third-party modules** keep the `scene` hook: it is asked with the scene the static maps chose and may name another.
 - **Forest specials** (the fairy, the gem and gold finds, the foil wench, the glowing stream, the gold mine, Crazy
   Audrey's forest visit, the Dark Horse's encounter) run inside `forest.php` and show the forest.
-- **No scene** on popups, superuser, editor and operator pages, whatever the script.
+- **No scene** in a module's popup frame, or on superuser, editor and operator pages, whatever the script.
 
 ### Art palette (Phase 5 task 5)
 
@@ -1239,8 +1347,8 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
 
 - Text contrast 4.5:1 or better against the color behind it.
 - Touch targets 44px or more in both directions (nav rows, tabs, buttons, inputs). On a phone (task 8) also the skip
-  link, the footer's Credits and source links, the attribution's two links (taller, never smaller), a form's buttons,
-  the commentary's paging links and the mail popup's Inbox and Write links.
+  link, the footer's Credits and source links, the credit to Resurrection's three links (taller, never smaller), a
+  form's buttons, the commentary's paging links and the mail page's Inbox and Write links.
 - **Tap targets (Phase 6 task 19, N3 and N8 site-wide).** On a phone (390 x 844), every visible link, button, select,
   checkbox and radio on every page is at least 44 x 44 px, a checkbox or radio by its label; the rules sit in
   `assets/ui/resurrection.css` under `--breakpoint-phone` only, so the desktop does not change. The one exemption is
@@ -1254,10 +1362,10 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
   - `viewpetition.php`: an address inside the petition's own text, which the page turns into a mailto link where it
     stands.
 
-  `python3 tests/browser/tap_targets.py` checks it: it crawls every page four roles reach (signed out, a living player,
-  a dead player, a superuser; the popups included) and fails on any other target under 44 x 44. It needs a browser,
-  which CI does not have, so it is a local check, recorded in the task's evidence doc; its `--old-css` mode checks that
-  a phone-only change moves nothing at 1440.
+  `python3 tests/browser/tap_targets.py` checks it: it crawls every page four roles reach (signed out, a living
+  player, a dead player, a superuser; the mail, petition and MoTD pages included) and fails on any other target under
+  44 x 44. It needs a browser, which CI does not have, so it is a local check, recorded in the task's evidence doc;
+  its `--old-css` mode checks that a phone-only change moves nothing at 1440.
 - **The staff shell (maintenance task 13).** At 390 x 844 with scripts off, every staff page an administrator reaches
   by links from Staff home is no wider than the screen, its Menu closed (a 44px target) with the navigation hidden; a
   tap opens the Menu, and its entries work. `python3 tests/browser/staff_shell.py` checks it with a browser, so it is a

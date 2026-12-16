@@ -311,9 +311,14 @@ d8b097b885385688b4ecd8f5a193111dfbee6260910e58d174bec4e2d5dc29d3  ./portraits/ma
 8cbd260c9415be9a84ece10140737ea9cc3aa9a62b6abadd9df128f65fa6ab6c  ./portraits/master/7.webp
 30751a4034be65f946ebe92e36640fccaef26da2acc07cbb3514f2570468ce27  ./portraits/master/8.webp
 82bd7dd261dabbf97e5fb2dc6a18c5ac52d96faf8f1666d3e648ced43d0fe7b7  ./portraits/master/9.webp
+bdde49cbbf9fc33c772c5cff29d0281758c752d43f3978b2b3f4c1e435720f77  ./portraits/race/dwarf-female.webp
 6d15e31f688930feef50190ca9deb468cfe05018eb49307199ebcda523ba50e7  ./portraits/race/dwarf.webp
-17f6806d4a7b879f974c54251b4e503fa45036924c260f58a6b7c4a5d169be27  ./portraits/race/elf.webp
+ef0f7b25709959588edd9b33fc67e16ba48fee76f9024cc2a120a064ddf5f9b5  ./portraits/race/elf-female.webp
+0e044cc6c36200ecd63a9dda76d3b35275664f12bb41b1d88759d983d991a14d  ./portraits/race/elf.webp
+e7d73ea616276549bf630db3fdaad0ed6de6ba2cf5e6bf44441647badf03d12f  ./portraits/race/human-female.webp
 d96450518923a7220458fe61868c92f53f68b580730e7da5b6dfef6940399331  ./portraits/race/human.webp
+e0fc1f306579b42bed6a76c2a1405b11f126422cc72cb3c6b003007a88f2359f  ./portraits/race/shade-female.webp
+f9ee9e66537815de93c85ac60473698976f65136848ac522590f0b3d8cca6d26  ./portraits/race/troll-female.webp
 be379d482c4c4023162492071e84275e0b5817627dbc88c69123789191fb85fc  ./portraits/race/troll.webp
 50733beb817079c46781db1f61c6171b8bc77552d99f41fb4c285d9846a2fe48  ./portraits/race/unknown.webp
 e5782e3658161f35264203e71b96092249270c029fb1d82448c13f68f9de25b6  ./scenes/armor.webp

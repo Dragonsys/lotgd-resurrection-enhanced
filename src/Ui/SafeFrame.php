@@ -115,8 +115,6 @@ final class SafeFrame
 <!--!statportrait--><img class="rz-statportrait" src="{src}" alt="{alt}" width="{width}" height="{height}">
 <!--!statbar--><div class="rz-statbar rz-statbar-{kind}"><div class="rz-statbar-text"><span class="rz-statbar-label">{icon}{label}</span><span class="rz-statbar-value">{current} / {max}{note}</span></div><div class="rz-statbar-track" aria-hidden="true"><div class="rz-statbar-fill rz-fill-{percent}"></div></div></div>
 <!--!statbarcap--><div class="rz-statbar rz-statbar-{kind}"><div class="rz-statbar-text"><span class="rz-statbar-label">{icon}{label}</span><span class="rz-statbar-value">{current}{note}</span></div><div class="rz-statbar-track" aria-hidden="true"><div class="rz-statbar-fill rz-fill-{percent}"></div></div><div class="rz-statbar-caption">{caption}</div></div>
-<!--!stattiles--><div class="rz-stattiles">{tiles}</div>
-<!--!stattile--><div class="rz-stattile"><span class="rz-stattile-label">{icon}{label}</span><span class="rz-stattile-value">{value}{note}</span></div>
 <!--!equiprows--><div class="rz-equiprows">{rows}</div>
 <!--!equiprow--><div class="rz-equiprow"><span class="rz-equiprow-label">{icon}{label}</span><span class="rz-equiprow-value">{value}</span></div>
 <!--!levelready--><p class="rz-levelready">{text}</p>
@@ -166,6 +164,7 @@ final class SafeFrame
 <!--!battleintro--><div class="rz-battle-intro">{lines}</div>
 <!--!battlerounds--><ol class="rz-battle-rounds">{rounds}</ol>
 <!--!battleround--><li class="rz-battle-round">{lines}</li>
+<!--!battlerun--><li class="rz-battle-run"><details class="rz-battle-fold"><summary class="rz-battle-runsummary"><span class="rz-battle-runtext">{summary}</span> <span class="rz-battle-runhint">{hint}</span></summary><ol class="rz-battle-rounds rz-battle-foldrounds">{rounds}</ol></details></li>
 <!--!battleline--><div class="rz-battle-line">{text}</div>
 <!--!battleresult--><section class="rz-battle-result rz-battle-result-{kind}" aria-label="{title}"><h3 class="rz-battle-resulthead">{title}</h3>{lines}</section>
 <!--!battleafter--><div class="rz-battle-after">{lines}</div>

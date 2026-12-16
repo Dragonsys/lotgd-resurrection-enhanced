@@ -11,6 +11,8 @@
  * "specialties": {"MP": "Mystical Powers"}, "module": [["addcharstat", "Label"], ["addcharstat", "Label", "value"],
  * ["setcharstat", "Section", "Label", "value"]]}. The "module" calls run in the charstats hook, as a module's would.
  * Prints JSON: the panel's HTML, anything printed while rendering it, and the hooks the panel called (after the template's).
+ * Also the page header's portrait ("header", resurrection_portrait_html()) and the phone header ("phone",
+ * resurrection_phonehead_html()), which choose the portrait the way the panel does (maintenance task 92, issue #106).
  */
 $input = json_decode((string)stream_get_contents(STDIN), true);
 
@@ -29,6 +31,11 @@ function tlschema($schema = false) {}
 function tlbutton_pop() { return ''; }
 function holidayize($text, $type = 'unknown') { return $text; }
 function getsetting($name, $default) { return $default; }
+// The phone header's mail link (maillink_counts()) reads the player's mail: none.
+function db_prefix($table) { return $table; }
+function db_query_cached($sql, $name, $duration = 900) { return []; }
+function db_fetch_assoc(&$result) { return ['seencount' => 0, 'notseen' => 0]; }
+function db_free_result($result) {}
 function modulehook($name, $args = [], $allowinactive = false, $only = false) {
     global $input, $hooks;
     $hooks[] = $name;
@@ -63,5 +70,7 @@ $hooks = [];
 ob_start();
 $html = charstats();
 $printed = (string)ob_get_clean();
-echo json_encode(['html' => $html, 'output' => $printed . ($output ?? ''), 'hooks' => $hooks],
+$header = resurrection_portrait_html();
+$phone = resurrection_phonehead_html();
+echo json_encode(['html' => $html, 'output' => $printed . ($output ?? ''), 'hooks' => $hooks, 'header' => $header, 'phone' => $phone],
     JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);

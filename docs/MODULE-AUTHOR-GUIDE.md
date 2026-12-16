@@ -18,7 +18,9 @@ be deactivated. A module you write runs on a server of this game only after it i
 the compatible list. The 24 bundled modules are final (`docs/MODULE-POLICY.md`). A module converted and tested in
 Dragonsys/lotgd-modules is added to that repository's compatible list (`compatible-modules.json`) when it is marked
 tested, and the game copies the list into `lib/compatible-modules.json` at each release (maintenance task 53); a
-changed file, even at the same version number, is refused until a list naming the changed code is copied in.
+changed file, even at the same version number, is refused until a list naming the changed code is copied in, or, on a
+server whose host turned on the `modlist_update` setting (off by default; maintenance task 57), until a signed list
+that adds it is downloaded (`lib/compatible_list_update.php`).
 
 Module code is trusted PHP. It runs with the game's full rights over the database and the server, so these rules are
 what keeps a module from undoing the game's protections. They are not a sandbox.
@@ -83,6 +85,13 @@ place where the camps or stables offer it, keyed by the stored value. Since main
 answer them only while the Cities module is active, as they answer `validlocation`, because only Cities makes their
 villages places; a module that adds a place should do the same. A mount or companion stored with a place no hook gives
 shows in the editors as available nowhere, with the place named, and a save keeps it until staff choose another.
+
+- **A sign-up signs the player in.** Since maintenance task 89 a sign-up that need not confirm its address
+  (`requirevalidemail` off) signs the new player in by the code `login.php` runs, so the hooks `check-login` and
+  `player-login` also fire in the request that makes the account (`create.php`), after the hook `process-create`, and
+  the request then redirects to `village.php`. A sign-up that must confirm its address does not sign in: neither
+  hook fires for it until the player signs in. A player held by a sign-in limit stays signed out: the account stands,
+  neither hook fires, and the page tells the player to sign in by hand.
 
 ### What a module no longer gets
 
@@ -183,6 +192,23 @@ classes the stylesheet styles, never inline style: no `style` attribute, no `<st
 A label-and-field table that should stack on a phone (each label above its field) takes `.rz-stack`.
 `tests/unit/PresentationTest.php` lists every key.
 
+### A module that ends the player's life
+
+A module that kills its player (it sets `$session['user']['alive']` to false and the hitpoints to 0) gives the player
+the one summary of the death that every other death shows (maintenance task 94, `lib/death_summary.php`). It loads the
+file with `require_once __DIR__ . '/../lib/death_summary.php'` and prints what
+`resurrection_death_note($kind, $by, $cause, $where, $place, $goldLost, $expLost, $gemsLost)` returns with
+`rawoutput()`. `$kind` is `event` for a module, `$by` the killer's name (empty when nothing killed the player), `$cause`
+and `$where` short texts (`'A cave-in'`, `'in the gold mine'`; the game translates them), and the last three the
+gold, experience and gems the death takes, as numbers. Call it where the death is final, after the module has worked
+out what is lost; it stores the record and returns the block, and a failure to store it never stops the death.
+`modules/goldmine.php` and `modules/glowingstream.php` do so.
+
+The death helper also counts the death in the player's dragon kill chronicle (maintenance task 97,
+`lib/dragon_chronicle.php`), so a module needs nothing more for a death. A module that takes gold from a foe the player
+beat may call `resurrection_chronicle_gold($gold)` (an integer, after it adds the gold) to count it in the run's gold
+gained; gold from an event or a shop is not counted.
+
 ### A staff page of your own: the staff shell
 
 Since maintenance task 13 every page only staff can open renders in the staff shell (`lib/staff_shell.php`; the design
@@ -198,7 +224,9 @@ links are that navigation, on every staff page. A module's admin page gets the s
   page keeps the player frame and the link `superusernav()` always gave such an account, Return to the Mundane.
 - **List the page in the navigation** by adding its link in the `superuser` hook under the "Module Configurations"
   heading, as in 1.1.2. The shell runs the hook once a page and shows each link it adds under World, "Module editors",
-  with the key the Grotto gave it, marked as the current entry on any page of the module it names. Name the link as
+  with the key the Grotto gave it, marked as the current entry on any page of the module it names. Every key of the
+  menu is held on every staff page (maintenance task 100), so a link of your own page that asks for one of them
+  (`R?Return...`) takes another letter of its label, or none: do not rely on a letter the menu uses. Name the link as
   the page's title (the text you give `page_header()`), so the entry and the page match, as Dag's Bounty Lists and the
   Drink Editor do. Put `admin=true` in its address when the page must open while the module is inactive (`runmodule.php`
   then runs it). What the hook prints shows only on Staff home.
@@ -208,7 +236,21 @@ links are that navigation, on every staff page. A module's admin page gets the s
   are in the shell on every staff page, at the addresses `superusernav()` gave. The `grottonav` and `mundanenav` hooks
   still run: a module that handles the `mundanenav` hook replaces Back to the game, as it replaced Return to the
   Mundane; one that handles the `grottonav` hook adds its own link, which goes under "This page", and Staff home stays.
-- Popups (`popup_header()`) never use the shell.
+- Popups (`popup_header()`) never use the shell. Since maintenance task 99 no page of the game is a popup window (mail,
+  the MoTD, petitions and the translator tool are pages of the game with a way back, `lib/inline_pages.php`); the
+  popup frame stays only for a module page that still calls `popup_header()` and `popup_footer()`.
+- A page that should end as those pages do (a page the player opens from anywhere and comes back from) defines
+  `OVERRIDE_FORCED_NAV`, `RESURRECTION_NO_KEPT_PAGE` and `RESURRECTION_KEEP_GAME_NAVS`, requires `lib/inline_pages.php`
+  and calls `resurrection_way_back_navs();` just before `page_footer();`. It adds Return to the game and, where the page
+  the player left allowed it, Return to the Village, the Forest or the Shades; for a visitor, the login page.
+- Since maintenance task 87 `page_footer()` adds a "Superuser" section (Moderation, Staff home, New Day, each by the
+  account's flags) to the navigation of every ordinary game page, your module's pages included
+  (`lib/staff_gamenav.php`). It stays off staff pages (any page that called `superusernav()` or `check_su_access()`),
+  popups, operator pages, a fight (the battle screen, or a fight stored for the player) and an event in progress
+  (`specialinc` set), and a refusal page and the new day's pages. If your page is a choice the player must make and
+  none of these covers it, call
+  `resurrection_staff_gamenav_opt_out('forced')` before `page_footer()`: the section is then not added. A link of
+  yours that is already in a "Superuser" section of the page is not added twice.
 
 ```php
 <?php
@@ -357,7 +399,6 @@ modules included, for each of these.
 
 | What | Attribute | Helper |
 | --- | --- | --- |
-| Open a link as a popup window | `data-rz-popup` | `resurrection_popup_attributes()` |
 | Give a field the focus when the page loads | `data-rz-focus` | `resurrection_focus_marker()` |
 | Send a form when its select changes | `data-rz-autosubmit` | |
 | Copy a field's value to another field | `data-rz-copy-to` | |
@@ -366,11 +407,18 @@ modules included, for each of these.
 `assets/ui/behaviors.js` documents the others at its top. Every behavior is an enhancement: the page must still work
 without it.
 
+**No popup windows.** 1.1.2 opened some links in a small window (`data-rz-popup`, `resurrection_popup_attributes()`, the
+pop-up arguments of `addnav()`, `popup()`). Since maintenance task 99 nothing opens a window: the attribute and its
+script are gone, `resurrection_popup_attributes()` returns an empty string, and `popup()` and the pop-up arguments of
+`addnav()` open the page in the same window, so a module that still uses them keeps working. Link the page with a plain
+link or `addnav()`, and end a page the player opens from anywhere with `resurrection_way_back_navs()` (see the staff
+shell notes above), so the player can get back to where they were.
+
 **A behavior of your own** goes in a static script file, loaded with `<script src="..." defer></script>` and driven by
 data attributes on your markup. Put the file under `assets/` in its own folder (`assets/<module>/`), not under
 `modules/`: the sample server rules refuse every request for `modules/`, so a browser would never get it. Give the
-folder its own license file: `assets/LICENSE` covers only the game's art (`assets/scenes/`, `assets/portraits/`,
-`assets/icons/`).
+folder its own license file: `assets/LICENSE` covers only the game's art and icon (`assets/scenes/`,
+`assets/portraits/`, `assets/icons/`, `assets/brand/` and the four icon files in the game's top folder).
 
 **`csp_mode` is the host's call.** The `csp_mode` setting (Settings, "Content Security Policy") is `enforce` by
 default. `report-only` sends the same policy as `Content-Security-Policy-Report-Only`: the browser blocks nothing and
@@ -394,7 +442,7 @@ changes nothing. A game action also carries a one-use action token, so a repeate
 | `resurrection_content_form()` | the opening `<form method='POST'>` tag with both, the action allowed as a navigation target (`addnav('', $url)`) |
 | `resurrection_consume_action()` | checks both and uses the token up; 409 if it is gone or does not match: on a game page, the same framed message with a way back to the village (or the Shades), kept as the player's last page; elsewhere the plain text "Expired or repeated action." |
 | `resurrection_refuse_page()` | refuses your page's request with a status and message: on a game page, the game's frame with your title, your message and one way out (your `[label, address]`, or the village, the Shades for the dead), kept as the player's page and made the return page, writing only the navigation; elsewhere your plain text. Use it in place of a bare status and text on a page a player can come back to. Its last argument, optional, is what the player typed into the refused form, a list of `[label, text]`, shown under the message read-only so it is not lost (maintenance task 4) |
-| `resurrection_refuse_popup()` | the same for a page that opens in the popup, as `mail.php` and `motd.php` do (maintenance task 4): the popup's own frame with the credits, your title, your message, what the player typed and one way out, your `[label, address]`, a link inside the popup; nothing else is written. Without a signed-in player, your plain text |
+| `resurrection_refuse_inline()` | the same for a page that keeps the page the player left (`OVERRIDE_FORCED_NAV`, `RESURRECTION_NO_KEPT_PAGE` and `RESURRECTION_KEEP_GAME_NAVS`), as `mail.php` and `motd.php` do (maintenance tasks 4 and 99): the game's frame with your title, your message, what the player typed, one way out, your `[label, address]`, and the way back (`resurrection_way_back_navs()`); nothing else is written. Without a signed-in player, your plain text. `resurrection_refuse_popup()` is the same function under its old name |
 | `resurrection_checkday_on_rollover()` | on the GET of a page whose form a new day would refuse: begins the due new day first (`checkday()`, whose Continue comes back to your page), else leaves `checkday()`'s mark, so a replay of the page after the rollover (`badnav.php`, as a sign-in does) begins it first. `resurrection_day_rolled_over()` says whether the game day has rolled over since the player's new day (unfinished race or specialty choices are not a rollover); refuse a POST that arrives after it with `resurrection_refuse_page()`, before your action token is used |
 | `resurrection_player_mutation()` | runs your change in one transaction with the player's account locked and checked again; a `DomainException` rolls it back |
 
@@ -564,15 +612,16 @@ function mymodule_lanterns_of(int $acctid){
   digits and underscores, and must be on the reviewed list in `docs/RESCAN-TASK3-20261023.md`.
 - `tests/unit/SqlSweepTest.php::testEveryValueInterpolatedIntoSqlIsOnTheReviewedList` scans every shipped PHP file,
   modules included, and fails on any value written into SQL text that is not on that list.
-- Create your tables in `_install()` with `synctable()` or after checking `db_table_exists()`, as the bundled `dag` and
-  `drinks` modules do. `synctable()` changes a table only where it differs from your descriptor, each column read as the
-  server reports it, so a call on a table that already matches changes nothing, on MariaDB and MySQL alike (maintenance
-  task 22e; until then each call altered every column declared NOT NULL, and on MySQL 8.4 every integer declared with a
-  width, and a NOT NULL `enum` you made with capitals got its values in lower case, the stored ones with them). An
-  `enum`'s or a `set`'s values keep the case you write them in, when the game makes, reads or changes a column
-  (maintenance task 22f; until then it wrote them in lower case, so a stored `Mage` read back as `mage`). A table the
-  game made in lower case before then is changed once, at your next `synctable()`, to your descriptor's values, each
-  stored value with them. Name each key `key-<name>`, as 1.1.2 asked.
+- Create your tables in `_install()` with `synctable()` or after checking that the table is missing: the bundled `dag`
+  module looks the table up in `SHOW TABLES`, the `drinks` module calls `db_table_exists()`, and each creates the
+  table only when it is not there. `synctable()` changes a table only where it differs from your descriptor, each
+  column read as the server reports it, so a call on a table that already matches changes nothing, on MariaDB and
+  MySQL alike (maintenance task 22e; until then each call altered every column declared NOT NULL, and on MySQL 8.4
+  every integer declared with a width, and a NOT NULL `enum` you made with capitals got its values in lower case, the
+  stored ones with them). An `enum`'s or a `set`'s values keep the case you write them in, when the game makes, reads
+  or changes a column (maintenance task 22f; until then it wrote them in lower case, so a stored `Mage` read back as
+  `mage`). A table the game made in lower case before then is changed once, at your next `synctable()`, to your
+  descriptor's values, each stored value with them. Name each key `key-<name>`, as 1.1.2 asked.
 
 ## 8. Versions and upgrades
 
@@ -598,8 +647,9 @@ and stores the new version. So:
 
 - **The review.** Its provenance, licensing, author attribution, dependencies, runtime compatibility, database
   behavior, security, gameplay behavior and fit with the release goals are reviewed, with every support file and asset.
-  A module is admitted as a specific version, "APPROVED FOR RESURRECTION". Archive-only modules and the Cities module
-  are not admitted.
+  A module is admitted as a specific version, "APPROVED FOR RESURRECTION". Archive-only modules are not admitted. The
+  Cities module and `cityprefs` are not bundled either, but may go on the compatible module list like any other module
+  (`docs/MODULE-POLICY.md`, "Cities and cityprefs").
 - **Certification.** It is certified as the 24 were: install, activate,
   deactivate, reactivate, reinstall, its settings and preferences, its hooks, events and gameplay, and all modules
   active together, with tests in `tests/unit/ModuleCertificationTest.php`.

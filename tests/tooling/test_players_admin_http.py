@@ -66,7 +66,7 @@ OFFERED = {
     65536: 'Modules',
     262144: 'Translation tool and untranslated texts (T links while turned on)',
     8388608: 'Staff home and Staff chat for an account with no other staff flag',
-    256: 'A New Day link in the village and the Shades and the news *',
+    256: 'A New Day link on the game pages *',
     2048: 'Developer tools in play: force an event; abort a fight; god mode and restart in the dragon fight *',
     8192: 'Debug output at the foot of every page',
     16777216: 'No staff warning for players who write to this account',
@@ -461,6 +461,56 @@ class PlayersAdminHttpTests(unittest.TestCase):
         self.assertEqual(200, status)
         self.assertEqual(days, int(self.query('SELECT superuser FROM accounts WHERE acctid=?', [target])[0]['superuser']))
 
+    def test_a_save_changes_the_sex_of_another_account(self):
+        """Issue #106 review: a normal edit of Sex saves and says one field was updated, and so does each save made from the
+        form the last one returned (female, male, female)."""
+        target = self.synthetic_accounts(1)[0]
+        self.query('UPDATE accounts SET sex=0 WHERE acctid=?', [target])
+        browser, page = self.edit_page(MEGA, target)
+        for sex in ('1', '0', '1'):
+            path, status, page = self.submit(browser, page, lambda a: a.startswith(f'user.php?op=save&userid={target}'), {'sex': sex})
+            self.assertEqual(200, status, text(page)[:300])
+            self.assertNotIn('This changed', text(page))
+            self.assertEqual(int(sex), int(self.query('SELECT sex FROM accounts WHERE acctid=?', [target])[0]['sex']))
+            self.assertIn('1 fields in the user', text(page))
+
+    def test_a_save_changes_the_editors_own_characters_sex(self):
+        """Issue #106 review: the same for the staff member's own character (its page says it is probably logged in, which
+        the shared helpers take for an error, so the requests are made directly)."""
+        own = self.accounts[MEGA]
+        self.query('UPDATE accounts SET sex=0 WHERE acctid=?', [own])
+        browser, page = self.staff_page(MEGA, 'user.php')
+        path, status, page = self.submit(browser, page, lambda action: action.startswith('user.php?op=search'), {'q': MEGA})
+        edit = f'user.php?op=edit&userid={own}'
+        href = next(html.unescape(h) for _, h in re.findall(r'<a [^>]*href=(["\'])(.*?)\1', page) if shell.normal(html.unescape(h)) == edit)
+        status, headers, page = browser.request(href)
+        self.assertEqual(200, status, text(page)[:300])
+        for sex in ('1', '0', '1'):
+            action, fields = self.form(page, lambda a: a.startswith(f'user.php?op=save&userid={own}'))
+            fields['sex'] = sex
+            status, headers, page = browser.request(action, list(fields.items()))
+            self.assertEqual(200, status, text(page)[:300])
+            self.assertNotIn('This changed', text(page))
+            self.assertEqual(int(sex), int(self.query('SELECT sex FROM accounts WHERE acctid=?', [own])[0]['sex']))
+            self.assertIn('1 fields in the user', text(page))
+
+    def test_a_save_that_finds_the_account_changed_is_refused_in_the_games_frame_with_the_way_back(self):
+        """Issue #106 review: a field the editor changed that someone else changed since the form was shown is still refused
+        (409, nothing written), as before; the answer is the game's page, naming the field and giving the way back to the
+        account, not a bare line of text."""
+        target = self.synthetic_accounts(1)[0]
+        self.query('UPDATE accounts SET sex=0 WHERE acctid=?', [target])
+        browser, page = self.edit_page(MEGA, target)
+        self.query('UPDATE accounts SET sex=1, gold=77 WHERE acctid=?', [target])
+        path, status, page = self.submit(browser, page, lambda a: a.startswith(f'user.php?op=save&userid={target}'), {'sex': '1', 'gold': '5'})
+        self.assertEqual(409, status)
+        self.assertEqual(('1', '77'), tuple(str(v) for v in self.query('SELECT sex, gold FROM accounts WHERE acctid=?', [target])[0].values()))
+        self.assertIn('<div class="rz-card rz-content">', page, text(page)[:200])
+        words = text(content(page))
+        self.assertIn('Sex changed after you opened this account, so nothing was saved. Open the account again and make the change again.', words)
+        self.assertNotIn('This changed. Reload the user editor before acting.', words)
+        self.assertEqual(200, self.press(browser, page, f'user.php?op=edit&userid={target}')[1])
+
     # TESTS 3: the edit page's three buttons -------------------------------------------------------------------------
 
     def test_the_three_buttons_say_what_they_do_and_mark_email_as_valid_asks_first(self):
@@ -719,7 +769,10 @@ class PlayersAdminHttpTests(unittest.TestCase):
         self.assertEqual([f'Paged {n:02d} {MARKER}' for n in range(5, 30)], [re.search(r'Paged [0-9]{2} ' + MARKER, i).group(0) for i in items])
         self.assertLess(page.rindex("<li class='rz-comment'>"), page.index('class=\'rz-talkform\''))
         self.assertLess(page.index('<h3 class=\'rz-moderate-post\'>Post as staff</h3>'), page.index('class=\'rz-talkform\''))
-        self.assertIn(('Staff chat', 'moderate.php?area=superuser', 'r'), [(item['label'], item['address'], item['key'].lower()) for item in shell.page_links(page)])
+        # Its key was the Grotto link's R until maintenance task 100 (issue #142): R is Armor's in the menu, which holds its keys first.
+        chat = [item for item in shell.page_links(page) if (item['label'], item['address']) == ('Staff chat', 'moderate.php?area=superuser')]
+        self.assertEqual(1, len(chat))
+        self.assertNotIn(chat[0]['key'].lower(), {entry[4].lower() for entry in shell.staff_nav(page) if entry[4]} | {'r'})
         self.assertNotIn('Grotto', text(content(page)))
         older = re.search(r'<a class=\'button\' href="([^"]*)">&lt; Previous</a>', page)
         path, status, page = self.press(browser, page, shell.normal(older.group(1)))

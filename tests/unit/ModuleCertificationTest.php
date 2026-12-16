@@ -413,7 +413,7 @@ final class ModuleCertificationTest extends TestCase
                 modulehook('changesetting', ['setting'=>'villagename','module'=>$module,'old'=>$old,'new'=>$new], false, $module);
                 self::assertSame($new, db_query('SELECT location FROM accounts WHERE acctid=?', true, [$GLOBALS['session']['user']['acctid']])[0]['location']);
                 modulehook('changesetting', ['setting'=>'villagename','module'=>$module,'old'=>$new,'new'=>$old], false, $module);
-                self::assertSame([], modulehook('validlocation', [], false, $module)); // Cities is intentionally absent.
+                self::assertSame([], modulehook('validlocation', [], false, $module)); // Cities is not bundled, so it is absent here.
                 self::assertSame([], modulehook('validforestloc', [], false, $module));
             }
             foreach (['specialtydarkarts'=>'DA','specialtymysticpower'=>'MP','specialtythiefskills'=>'TS'] as $module=>$spec) {

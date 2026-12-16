@@ -30,10 +30,10 @@ plain text, ASCII, with no Markdown, as in the package's `INSTALL.txt`. The bloc
 release cut; the next release's change replaces it.
 
 ```
-Legend of the Green Dragon - Resurrection Enhanced 1.6.1
+Legend of the Green Dragon - Resurrection Enhanced 1.7.0
 
-The third release of Resurrection Enhanced, a modified version of Resurrection, after 1.6.0. A PATCH release by
-Semantic Versioning 2.0.0: fixes only, with no upgrade step.
+The fourth release of Resurrection Enhanced, a modified version of Resurrection, after 1.6.1. A MINOR release by
+Semantic Versioning 2.0.0: new features and changed behavior that upgrade cleanly from 1.6.1.
 
 Public hosting: approved by the maintainer as of 1.1.0. Every project gate is met (docs/SECURITY-STATUS.md). Each host
 completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public.
@@ -43,12 +43,13 @@ Based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford, itself based on Lege
 DragonPrime Edition by Eric Stevens and JT Traub and the DragonPrime Development Team. Licensed under CC BY-NC-SA 2.0
 (LICENSE.txt, NOTICE). Art by Dragonsys, CC BY-SA 4.0 (assets/custom/LICENSE).
 
-Fresh installs, or an upgrade from 1.6.0 (no upgrade step). Fixed since 1.6.0: a web install runs in parts and
-continues after a proxy cuts it off; setup and the install and upgrade commands say why the database connection
-failed; web maintenance answers OK to a correct secret in a flood; sign-up asks for an email only when the game needs
-one and says why it refused; the staff row links the Grotto; the race and specialty buttons, the healer's button and
-the graveyard's menu after a torment. The compatible module list is taken again (323 modules).
-Notes: docs/RELEASE-NOTES-1.6.1.md.
+Fresh installs, or an upgrade from 1.6.1 (two steps, 0015 and 0016). New since 1.6.1: a new account signs in at
+once; one stop to get ready before the forest; forest events with fewer long dry streaks; automatic fighting that
+stops below a set health, a battle log that folds runs of ordinary rounds and buff totals in the character panel; one
+summary after a death, and a player killed by another player stays dead; the dragon kill chronicle; mail, the Message
+of the Day and Petition for Help open inside the game with a way back; the stats as rows, a favor bar for the dead,
+female hero portraits; the Superuser menu on every game page; the Cities module allowed on the compatible module list,
+which is taken again (359 modules). Notes: docs/RELEASE-NOTES-1.7.0.md.
 ```
 
 ## 4. The package and the release

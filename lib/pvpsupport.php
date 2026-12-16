@@ -9,6 +9,7 @@ require_once("lib/pvpwarning.php");
 require_once("lib/substitute.php");
 require_once("lib/systemmail.php");
 require_once("lib/datetime.php");
+require_once __DIR__ . '/death_summary.php';
 
 // This contains functions to support pvp
 function setup_target($name) {
@@ -64,7 +65,7 @@ function pvpvictory($badguy, $killedloc, $options)
 	global $session;
 	// If the victim has logged on and banked some, give the lessor of
 	// the gold amounts.
-	$result = db_query('SELECT gold FROM '.db_prefix('accounts').' WHERE acctid=? FOR UPDATE',true,[(int)$badguy['acctid']]);
+	$result = db_query('SELECT gold,bufflist,age,dragonkills FROM '.db_prefix('accounts').' WHERE acctid=? FOR UPDATE',true,[(int)$badguy['acctid']]);
 	$row = db_fetch_assoc($result);
 	$badguy['creaturegold'] =
 		((int)$row['gold']>(int)$badguy['creaturegold']?
@@ -84,6 +85,8 @@ function pvpvictory($badguy, $killedloc, $options)
 	if ($session['user']['level'] == 15) $winamount = 0;
 	output("`#You receive `^%s`# gold!`n", $winamount);
 	$session['user']['gold']+=$winamount;
+	// Maintenance task 97 (issue #43): a win's gold counts in the dragon kill chronicle.
+	resurrection_chronicle_gold((int)$winamount);
 
 	$exp = round(getsetting("pvpattgain",10)*$badguy['creatureexp']/100,0);
 	if ($session['user']['level'] == 15) $exp = 0;
@@ -129,7 +132,11 @@ function pvpvictory($badguy, $killedloc, $options)
 			$mailmessage);
 	// /\- Gunnar Kreitz
 
-	db_query('UPDATE '.db_prefix('accounts').' SET alive=0,gold=gold-?,experience=experience-? WHERE acctid=?',true,[(int)$badguy['creaturegold'],(int)$lostexp,(int)$badguy['acctid']]);
+	// Maintenance task 96 (issue #135): a death leaves no health, as in the forest, the dragon and pvpdefeat(). Every page sets
+	// alive from hitpoints > 0 (common.php), so a victim killed with health left was alive again on their first page.
+	db_query('UPDATE '.db_prefix('accounts').' SET alive=0,hitpoints=0,gold=gold-?,experience=experience-? WHERE acctid=?',true,[(int)$badguy['creaturegold'],(int)$lostexp,(int)$badguy['acctid']]);
+	// Maintenance task 94 (issue #29): the victim sees what this death took at their next sign-in.
+	resurrection_death_note_away((int)$badguy['acctid'], $row, (string)$session['user']['name'], (string)$killedloc, (int)$badguy['creaturegold'], (int)$lostexp);
 	return $args['handled'];
 }
 
@@ -186,6 +193,9 @@ function pvpdefeat($badguy, $killedloc, $taunt, $options)
 		db_query($sql);
 	}
 
+	// Maintenance task 94 (issue #29): what this death takes, for the summary.
+	$goldLost = (int)$session['user']['gold'];
+	$expBefore = (int)$session['user']['experience'];
 	$session['user']['alive']=false;
 	//debuglog("lost {$session['user']['gold']} ($winamount to winner) gold and $lostexp exp ($wonexp to winner) being slain by ", $badguy['acctid']);
 	
@@ -202,6 +212,7 @@ function pvpdefeat($badguy, $killedloc, $taunt, $options)
 	output("`4%s%% of experience has been lost!`n",
 			getsetting("pvpattlose", 15));
 	output("You may begin fighting again tomorrow.");
+	rawoutput(resurrection_death_note('pvp-attacker', (string)$badguy['creaturename'], '', '', (string)$killedloc, $goldLost, $expBefore - (int)$session['user']['experience']));
 	return $args['handled'];
 }
 

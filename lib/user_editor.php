@@ -153,7 +153,7 @@ function resurrection_user_editor_flag_groups(): array {
         ],
         'Staff and testing' => [
             SU_GIVE_GROTTO => 'Staff home and Staff chat for an account with no other staff flag',
-            SU_INFINITE_DAYS => 'A New Day link in the village and the Shades and the news',
+            SU_INFINITE_DAYS => 'A New Day link on the game pages',
             SU_DEVELOPER => 'Developer tools in play: force an event; abort a fight; god mode and restart in the dragon fight',
             SU_DEBUG_OUTPUT => 'Debug output at the foot of every page',
             SU_OVERRIDE_YOM_WARNING => 'No staff warning for players who write to this account',
@@ -386,6 +386,35 @@ function resurrection_user_editor_fields(int $id, array $snapshot): string {
 }
 
 /**
+ * How a save that failed ends. A stale form (a DomainException: a field the editor changed holds another value than
+ * the form showed, the account is gone, or the editor's own account changed under the lock) is refused with status 409,
+ * as before, but in the game's frame, saying what changed and with the way back to the account, so the editor is not
+ * left on a bare line of text (maintenance task 92, issue #106). Anything else ends as resurrection_admin_failure()
+ * ends it: 400, 404 or 500.
+ * @param array<array-key, mixed> $userinfo
+ */
+function resurrection_user_editor_failure(Throwable $error, int $userid, array $userinfo): never {
+    if (!$error instanceof DomainException) resurrection_admin_failure($error, 'the user editor');
+    $again = ' ' . translate_inline('Open the account again and make the change again.');
+    $way = [translate_inline('Back to the account'), "user.php?op=edit&userid=$userid" . ($GLOBALS['returnpetition'] ?? '')];
+    $message = $error->getMessage();
+    if (preg_match('/\AField changed underneath: ([A-Za-z0-9_]+)\z/', $message, $found) === 1) {
+        $declaration = $userinfo[$found[1]] ?? $found[1];
+        if (is_array($declaration)) $declaration = $declaration[0];
+        $label = trim(strip_tags(html_entity_decode(explode(',', (string)$declaration)[0], ENT_QUOTES, 'UTF-8')));
+        $words = sprintf(translate_inline('%s changed after you opened this account, so nothing was saved.'), $label !== '' ? $label : $found[1]) . $again;
+    } elseif ($message === 'Account removed') {
+        $words = translate_inline('This account no longer exists, so nothing was saved.');
+        $way = [translate_inline('Return to Accounts'), 'user.php'];
+    } elseif (str_starts_with($message, 'Player state changed')) {
+        $words = translate_inline('Your own account changed while this page was open, so nothing was saved.') . $again;
+    } else {
+        $words = translate_inline('This changed while the page was open, so nothing was saved.') . $again;
+    }
+    resurrection_refuse_page(409, 'This changed. Reload the user editor before acting.', 'Accounts', $words, $way);
+}
+
+/**
  * Save the edit form. Only the fields the editor changed from what the form showed are written; a
  * field the editor changed that changed underneath since the form was shown refuses the whole save.
  * Validation precedes every write; the account update, its debug log rows and the editor's own session
@@ -515,7 +544,7 @@ function resurrection_user_editor_save(int $userid, array $userinfo): void {
             }
             return $updates;
         }, $userid);
-    } catch (Throwable $error) { resurrection_admin_failure($error, 'the user editor'); }
+    } catch (Throwable $error) { resurrection_user_editor_failure($error, $userid, $userinfo); }
     if ($updates > 0) {
         if ((int)$session['user']['acctid'] === $userid) {
             $rows = db_query('SELECT authversion FROM ' . db_prefix('accounts') . ' WHERE acctid=?', true, [$userid]);

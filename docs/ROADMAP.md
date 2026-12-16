@@ -13,9 +13,10 @@ mid-2000s, and made it run on today's PHP and databases, for other people to hos
 art. Its last release, `1.1.0` (2026-12-05), is where this version starts. Every change from 1.1.2 is recorded in
 `docs/CHANGES-FROM-1.1.2.md`.
 
-Where it stands (2026-12-14): **`1.6.1` is released,** the third release of Resurrection Enhanced, a PATCH
-release tagged `v1.6.1` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.6.1),
-after `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08).
+Where it stands (2026-12-15): **`1.6.1` is the latest release,** the third release of Resurrection Enhanced, a
+PATCH release tagged `v1.6.1` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.6.1),
+after `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is `1.7.0`, the fourth release, a MINOR release (maintenance
+task 101): to be merged into `main` and tagged `v1.7.0`.
 `dev` works toward the next release: each change is a pull request into it, tested on the owner's test game before it is merged; `main` gets only releases
 (`docs/VERSIONING.md`). The public hosting status, which this version keeps from Resurrection's `1.1.0`: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
 project's gates are in `docs/SECURITY-STATUS.md`, and the host checklist in `docs/HOST-GUIDE.md`, section 14.
@@ -48,10 +49,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `default_bits` in its OpenSSL configuration, so PHP builds that check it for an EC key (8.5.4 with OpenSSL 3.5.5)
   make the SMTP and update check tests' certificates (`docs/MAINT25-20261207.md`, "Found item 4 fixed").
 - [x] Maintenance task 26: compatible modules install (2026-12-07, `docs/MAINT26-20261207.md`). The Modules page
-  installs a module from the compatible module list (`lib/compatible_modules.php`: the 211 tested converted modules of
-  Dragonsys/lotgd-modules at `4dc7453`, each with its tested version and the SHA-256 of every PHP file), but only when
-  its files are exactly a listed version's, checked before it is loaded (`lib/module_compatibility.php`). The list is
-  made by `scripts/build-compatible-modules.py` (until maintenance task 53, below).
+  installs a module from the compatible module list (`lib/compatible_modules.php`, removed in maintenance task 53: the
+  211 tested converted modules of Dragonsys/lotgd-modules at `4dc7453`, each with its tested version and the SHA-256 of
+  every PHP file), but only when its files are exactly a listed version's, checked before it is loaded
+  (`lib/module_compatibility.php`). The list is made by `scripts/build-compatible-modules.py` (until maintenance task
+  53, below).
 - [x] Maintenance task 26b: the compatible module list regenerated for Dragonsys/lotgd-modules `43d8398` (2026-12-07,
   `docs/MAINT26B-20261207.md`): each of the 211 modules adds its new version (a GitHub zip download link and a version
   bump), and its version tested at `4dc7453` stays listed.
@@ -78,7 +80,7 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 32: the `1.5.0` release (2026-12-08, `docs/MAINT32-20261208.md`), the first of Resurrection
   Enhanced: its version commit on `release/1.5.0`, merged into `dev`, then `dev` into `main` and tagged `v1.5.0`.
 - [x] Maintenance task 33: after the `v1.5.0` tag (2026-12-08, `docs/MAINT33-20261208.md`). The cut recorded (pull
-  request #4 merged `dev` into `main` as `513a824`, tagged `v1.5.0`); `dev` made again from `main`, and set to
+  request #4 merged `dev` into `main` as `5eb036f`, tagged `v1.5.0`); `dev` made again from `main`, and set to
   `1.5.1-dev`.
 - [x] Maintenance task 34: the update check asks this version's own releases (2026-12-08,
   `docs/MAINT34-20261208.md`), Dragonsys/lotgd-resurrection-enhanced on GitHub, and its notice names Resurrection
@@ -95,15 +97,142 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `docs/MAINT39-20261208.md`): the README rewritten for Resurrection Enhanced with new screenshots; the original
   project's build records, its release notes up to `1.1.0` and its release checklist removed (they are in Resurrection's
   repository at `v1.1.0`); the living documents name this repository, its version and its process.
+- [x] Maintenance task 40: the home page's new layout, the welcome beside a sign-in card (2026-12-08,
+  `docs/MAINT40-20261208.md`).
+- [x] Maintenance task 41: the pages take the window's full width, and the header reads "Resurrection Enhanced"
+  (2026-12-08, `docs/MAINT41-20261208.md`).
+- [x] Maintenance task 42: the address bar is shown without the links' `c=` counter (2026-12-08,
+  `docs/MAINT42-20261208.md`).
+- [x] Maintenance task 43: The Reaper's Ledger on the news page (2026-12-08, `docs/MAINT43-20261208.md`).
+- [x] Maintenance task 44: the news page as a newspaper, with upgrade step 0012 (2026-12-08,
+  `docs/MAINT44-20261208.md`).
+- [x] Maintenance task 45: fewer clicks in the forest (2026-12-09, `docs/MAINT45-20261209.md`).
+- [x] Maintenance task 46: GitHub Actions on pushes to `dev` and a SonarQube Cloud scan (2026-12-09,
+  `docs/MAINT46-20261209.md`).
+- [x] Maintenance task 47: the project on GitHub only; Gitea mirrors it (2026-12-09, `docs/MAINT47-20261209.md`).
+- [x] Maintenance task 48: the training's menu shows each link once after a fight with your master (issue #15,
+  2026-12-09, `docs/MAINT48-20261209.md`).
+- [x] Maintenance task 49: custom art by Dragonsys in `assets/custom/`, batch 1, the 14 training masters (issue #47,
+  2026-12-09, `docs/MAINT49-20261209.md`).
+- [x] Maintenance task 50: custom art batch 2, the race portraits, the creature fallbacks and the scene banners (issue
+  #47, 2026-12-09, `docs/MAINT50-20261209.md`).
+- [x] Maintenance task 51: custom art batch 3, every creature and the Green Dragon (issue #47, 2026-12-12,
+  `docs/MAINT51-20261212.md`).
+- [x] Maintenance task 52: every irreversible spend is behind a one-time token (issue #31, 2026-12-09,
+  `docs/MAINT52-20261209.md`).
+- [x] Maintenance task 54: a player with no kept page gets the corrupted-navs page, not a fatal error (issue #54,
+  2026-12-10, `docs/MAINT54-20261210.md`).
+- [x] Maintenance task 55: an event started by a staff trigger no longer leaves the place's Refresh refused (issue #55,
+  2026-12-10, `docs/MAINT55-20261210.md`).
+- [x] Maintenance task 56: PHP 8.6 supported and tested (issue #57, 2026-12-10, `docs/MAINT56-20261210.md`).
+- [x] Maintenance task 57: the compatible module list can be updated from GitHub, signed, off by default (issue #20,
+  2026-12-10, `docs/MAINT57-20261210.md`).
+- [x] Maintenance task 58: setup checks the database server's version (issue #60, 2026-12-10,
+  `docs/MAINT58-20261210.md`).
+- [x] Maintenance task 59: the Dark Horse Tavern lets you leave in one click (issue #19, 2026-12-10,
+  `docs/MAINT59-20261210.md`).
+- [x] Maintenance task 60: the weapon and armor shops mark the upgrades within reach (issue #24, 2026-12-10,
+  `docs/MAINT60-20261210.md`).
+- [x] Maintenance task 61: the daily maintenance goes on past a module's out-of-date record (issue #65, 2026-12-10,
+  `docs/MAINT61-20261210.md`).
+- [x] Maintenance task 62: the scene banners show the whole picture (issue #67, 2026-12-11,
+  `docs/MAINT62-20261211.md`).
+- [x] Maintenance task 63: the shops say how much gold an upgrade is short (issue #25, 2026-12-11,
+  `docs/MAINT63-20261211.md`).
+- [x] Maintenance task 64: the village and the forest warn before forest fights left are lost (issue #27, 2026-12-11,
+  `docs/MAINT64-20261211.md`).
+- [x] Maintenance task 65: the graveyard shows a favor meter (issue #26, 2026-12-11, `docs/MAINT65-20261211.md`).
+- [x] Maintenance task 66: straight to new mail and new posts (issue #30, 2026-12-11, `docs/MAINT66-20261211.md`).
+- [x] Maintenance task 67: a Privacy Policy page of the game's own (issue #18, 2026-12-11, `docs/MAINT67-20261211.md`).
+- [x] Maintenance task 68: game pages show the whole scene, with blurred sides (issue #80, 2026-12-12,
+  `docs/MAINT68-20261212.md`).
+- [x] Maintenance task 69: the release cut workflow makes Resurrection Enhanced's releases (issue #16, 2026-12-12,
+  `docs/MAINT69-20261212.md`).
 - [x] Maintenance task 70: the `1.6.0` release (2026-12-12, `docs/MAINT70-20261212.md`), the second of
   Resurrection Enhanced: its version commit, the documents reviewed against it (issue #45), the compatible module
   list from lotgd-modules, then `dev` into `main`, tagged `v1.6.0` by the release cut workflow.
 - [x] Maintenance task 71: after the `v1.6.0` tag (2026-12-12, `docs/MAINT71-20261212.md`): the cut recorded (pull
   request #86 merged `dev` into `main` as `420b3ca`, tagged `v1.6.0`); `dev` made again from `main`, and set to
   `1.6.1-dev`.
+- [x] Maintenance task 72: CI drops the leg of PHP 8.4 with MariaDB 11.4 (issue #88, 2026-12-12,
+  `docs/MAINT72-20261212.md`).
+- [x] Maintenance task 73: web maintenance answers OK to a correct secret in a flood (issue #91, 2026-12-12,
+  `docs/MAINT73-20261212.md`).
+- [x] Maintenance task 74: the web install runs in parts and continues after a stop (issue #101, 2026-12-13,
+  `docs/MAINT74-20261213.md`).
+- [x] Maintenance task 75: the staff row's first link opens the Grotto (issue #93, 2026-12-13,
+  `docs/MAINT75-20261213.md`).
+- [x] Maintenance task 76: each race and specialty button sits under its own description (issue #104, 2026-12-13,
+  `docs/MAINT76-20261213.md`).
+- [x] Maintenance task 77: sign-up asks for an email only when the game does, and a refused sign-up says what to fix
+  (issue #108, 2026-12-13, `docs/MAINT77-20261213.md`).
+- [x] Maintenance task 78: a button's text is always the button's colour (issue #109, 2026-12-13,
+  `docs/MAINT78-20261213.md`).
+- [x] Maintenance task 79: after a torment the next search and the way back are in the menu (issue #107, 2026-12-13,
+  `docs/MAINT79-20261213.md`).
+- [x] Maintenance task 80: a failed database connection says why (issue #100, 2026-12-13,
+  `docs/MAINT80-20261213.md`).
 - [x] Maintenance task 81: the `1.6.1` release (2026-12-14, `docs/MAINT81-20261214.md`), a PATCH release of the fixes
   of tasks 72 to 80: its version commit, the documents reviewed against it (issue #116), the compatible module list
   from lotgd-modules, then `dev` into `main`, tagged `v1.6.1` by the release cut workflow.
+- [x] Maintenance task 82: after the `v1.6.1` tag (2026-12-14, `docs/MAINT82-20261214.md`): the cut recorded (pull
+  request #118 merged `dev` into `main` as `59676eb`, tagged `v1.6.1`); `dev` made again from `main`, and set to
+  `1.6.2-dev`.
+- [x] Maintenance task 83: every living document read in full against `1.6.1` and what was stale fixed (2026-12-14,
+  `docs/MAINT83-20261214.md`, issue #121).
+- [x] Maintenance task 84: `dev` to `1.7.0-dev`, the next release being `1.7.0` (2026-12-14, `docs/MAINT84-20261214.md`,
+  issue #123).
+- [x] Maintenance task 85: a dead player's favor bar in place of Experience, in the character panel and the phone header
+  (2026-12-14, `docs/MAINT85-20261214.md`, issue #98).
+- [x] Maintenance task 86: the stats as rows like Weapon, Armor and Mount, not tiles (2026-12-14,
+  `docs/MAINT86-20261214.md`, issue #94).
+- [x] Maintenance task 87: the Superuser menu on every game page, from one helper (2026-12-14,
+  `docs/MAINT87-20261214.md`, issue #96).
+- [x] Maintenance task 88: forest events with fewer long dry streaks, a per-player count and a rising chance, upgrade
+  step 0015 (2026-12-14, `docs/MAINT88-20261214.md`, issue #36).
+- [x] Maintenance task 89: a new account signs the player in, through the sign-in's own path shared with `login.php`
+  (2026-12-14, `docs/MAINT89-20261214.md`, issue #105).
+- [x] Maintenance task 90: automatic fighting stops below a health floor the player sets in Preferences, checked per
+  round in `battle.php` (2026-12-14, `docs/MAINT90-20261214.md`, issue #32).
+- [x] Maintenance task 91: the character panel totals what the active buffs add up to (combined attack, defense and
+  damage modifiers, the enemy's, life drain, damage shield, regeneration, minions, invulnerability, with the rounds
+  left) in rows under the buff list (2026-12-14, `docs/MAINT91-20261214.md`, issue #28).
+- [x] Maintenance task 92: a female portrait for each race and a female shade, shown by the account's sex and life,
+  with the race's portrait as the fallback (2026-12-14, `docs/MAINT92-20261214.md`, issue #106).
+- [x] Maintenance task 93: the battle log folds runs of three or more ordinary rounds (plain hits, misses, ripostes)
+  into one summary line the player can open, with a preference to turn it off (2026-12-15,
+  `docs/MAINT93-20261215.md`, issue #34).
+- [x] Maintenance task 94: one summary screen after a death, from every death path (the forest, the Dragon, a player
+  attack won or lost, the gold mine and the glowing stream): who killed the player, where, the gold and experience lost
+  and the buffs that end, on the death page, once on a killed-away player's next sign-in and in the Shades; one
+  per-player record, no upgrade step (2026-12-15, `docs/MAINT94-20261215.md`, issue #29).
+- [x] Maintenance task 95: one stop to get ready before the forest, `getready.php` in the village: heal to full,
+  deposit the gold carried (or keep some) in one confirmation, and the shops' better items marked as the shops mark
+  them (2026-12-15, `docs/MAINT95-20261215.md`, issue #33).
+- [x] Maintenance task 96: a player killed by another player now has no hit points left, so they stay dead (in the
+  Shades) until the new day instead of being alive again on their first page (2026-12-15,
+  `docs/MAINT96-20261215.md`, issue #135).
+- [x] Maintenance task 97: the dragon kill chronicle: one row for each Dragon kill (date, game days, forest fights,
+  deaths, biggest hit, gold gained) in its own table, shown on the bio and in the Hall of Fame; counts kept per run in
+  one player preference; upgrade step `0016-dragon-chronicle` (2026-12-15, `docs/MAINT97-20261215.md`, issue #43).
+- [x] Maintenance task 98: the Cities module and `cityprefs` may go on the compatible module list (a host installs them
+  from it; never bundled): the module policy and the author guide say so, and the host guide has "Before you turn
+  Cities on". Documents only; the game-side work is issues #71 to #74 (2026-12-15, `docs/MAINT98-20261215.md`,
+  issue #70).
+- [x] Maintenance task 99: mail, the Message of the Day, Petition for Help with its F.A.Q., the Translator Tool and the
+  User Editor's last page hit open inside the game with a way back (Return to the game, the Village, the Forest or the
+  Shades; Login Page signed out), not in a pop-up window; no upgrade step (2026-12-15, `docs/MAINT99-20261215.md`,
+  issue #97).
+- [x] Maintenance task 100: the staff menu's keys are the same on every staff page: the menu's keys are held before the
+  page's own links are built, so no page's link takes an entry's key (2026-12-15, `docs/MAINT100-20261215.md`,
+  issue #142).
+- [x] Maintenance task 101: the `1.7.0` release (2026-12-15, `docs/MAINT101-20261215.md`, issue #145), a MINOR release
+  of the changes of tasks 84 to 102 with two upgrade steps (0015 and 0016): its version commit, the documents read in
+  full against it, the compatible module list from lotgd-modules, then `dev` into `main`, tagged `v1.7.0` by the
+  release cut workflow.
+- [x] Maintenance task 102: a stat row's label in the side panel (Damage shield in the Buffs card) keeps its natural
+  width and never breaks inside a word; the value takes the rest of the row; no upgrade step (2026-12-16,
+  `docs/MAINT102-20261216.md`, issue #146).
 
 ## Next
 
@@ -114,10 +243,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 
 ## Supported targets
 
-- PHP 8.4 / MariaDB 11.4
-- PHP 8.5 / MySQL 8.4
-- PHP 8.4 / MariaDB 10.11
-- PHP 8.6 / MariaDB 11.4
+- PHP 8.5 / MySQL 8.4 (tested in CI)
+- PHP 8.4 / MariaDB 10.11 (tested in CI)
+- PHP 8.6 / MariaDB 11.4 (tested in CI)
+- PHP 8.4 / MariaDB 11.4 (supported; local play, not tested in CI since task 72)
 
 ### Public hosting
 

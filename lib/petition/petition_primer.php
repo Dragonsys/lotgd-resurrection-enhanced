@@ -1,7 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 tlschema("faq");
-popup_header("New Player Primer");
+page_header("New Player Primer");
 $c = translate_inline("Return to Contents");
 rawoutput("<a href='petition.php?op=faq'>$c</a><hr>");
 output("`n`n`^Welcome to the Legend of the Green Dragon New Player Primer`n`n");

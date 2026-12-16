@@ -15,6 +15,9 @@ parameters:
         - lib/training_combat.php
         - lib/pvp_combat.php
         - lib/dragon_combat.php
+        - lib/death_summary.php
+        - lib/dragon_chronicle.php
+        - lib/inline_pages.php
         - lib/battle_view.php
         - lib/mail_view.php
         - lib/typed_editor.php
@@ -93,6 +96,7 @@ parameters:
         - lib/clan/func.php
         - lib/partner.php
         - lib/dragon_outcomes.php
+        - lib/news_paper.php
         - lib/training_outcomes.php
         - lib/experience.php
         - lib/increment_specialty.php
@@ -123,6 +127,7 @@ parameters:
         - lib/names.php
         - lib/titles.php
         - lib/censor.php
+        - lib/checkban.php
         - lib/showform.php
         - lib/configuration_descriptors.php
         - user.php

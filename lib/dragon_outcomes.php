@@ -5,6 +5,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 if (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'dragon_outcomes.php') {
     http_response_code(404); exit;
 }
+require_once __DIR__ . '/dragon_chronicle.php';
 function resurrection_dragon_create(): void {
     global $session, $badguy;
 	$badguy = array(
@@ -150,6 +151,9 @@ function resurrection_dragon_complete(bool $flawless): void {
 				   ,"regdate"=>1);
 
 	$nochange = modulehook("dk-preserve", $nochange);
+	// Maintenance task 97 (issue #43): the kill's chronicle row, from the age and the counters of this run, before the
+	// reset below sets the age back.
+	resurrection_chronicle_kill();
 	$session['user']['dragonkills']++;
 
 	$session['user']['dragonage'] = $session['user']['age'];

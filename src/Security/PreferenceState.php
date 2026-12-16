@@ -14,7 +14,7 @@ final class PreferenceState
     public const STORED_LENGTH = 65535;
 
     /** Yes/no fields: showform's bool select posts "0" or "1"; holiday_texts.php stores the int 0. */
-    private const FLAGS = ['tabconfig', 'emailonmail', 'systemmail', 'dirtyemail', 'ihavenocheer', 'nojump'];
+    private const FLAGS = ['tabconfig', 'emailonmail', 'systemmail', 'dirtyemail', 'ihavenocheer', 'nojump', 'fightsummary'];
 
     /**
      * The stored `prefs` column. Empty (or NULL) is an account that never saved preferences, as 1.1.2 created it.
@@ -57,6 +57,12 @@ final class PreferenceState
             if (is_bool($offset) || !is_numeric($offset) || !is_finite((float)$offset) || abs((float)$offset) > 1000000) {
                 throw new \DomainException('Invalid preference timeoffset.');
             }
+        }
+        // The health floor for automatic fighting (maintenance task 90): a whole percent, 0 for off.
+        if (array_key_exists('fightstophealth', $prefs) &&
+            (is_bool($prefs['fightstophealth']) || is_float($prefs['fightstophealth']) ||
+             !preg_match('/\A(?:0|[1-9][0-9]?)\z/', (string)$prefs['fightstophealth']))) {
+            throw new \DomainException('Invalid preference fightstophealth.');
         }
         if (array_key_exists('timeformat', $prefs) && !is_string($prefs['timeformat'])) {
             throw new \DomainException('Invalid preference timeformat.');

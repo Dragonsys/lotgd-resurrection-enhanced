@@ -25,9 +25,11 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * Hotkeys: each entry keeps the key the Grotto gave its link at b2780d0, for this account's flags (the Grotto's links in
  * the Grotto's order, as private_addnav() picks keys, after its Return to the Mundane), and the entries the Grotto did
  * not have take one after them: Staff home takes G, the key of the Return to the Grotto link it replaces, where the
- * Grotto did not give G to Modules, and H otherwise. A page's own links keep theirs: they are given their keys first,
- * exactly as before (with G and M held for the two links superusernav() folds into the shell), and an entry whose key
- * one of them has shows no key on that page. So no two links on a page share a key.
+ * Grotto did not give G to Modules, and H otherwise. An entry's key is the same on every staff page (maintenance task
+ * 100, issue #142: until then the page's own links took their keys first, and an entry whose key one of them had showed
+ * none on that page, so the menu's letters changed from page to page). The shell's keys are held before the page's own
+ * links are built (resurrection_staff_shell_hold_keys()), so a page's link that asks for, or would pick, one of them
+ * takes the next free key instead, and released for the entries themselves. So no two links on a page share a key.
  */
 
 /** The Grotto's links at b2780d0, in its order, by the shell entry each became: [entry, text as the Grotto added it]. */
@@ -92,8 +94,8 @@ const RESURRECTION_STAFF_PARTS = ['staffmark', 'staffnavstart', 'staffnavend', '
  * The shell's state for this request: null until superusernav() turns it on. With $set, it is first set to $state: a
  * caller that changes it reads it, changes its copy and sets it back.
  *
- * @param array{fold: array<string, bool>, modules: list<array{0: string|list<mixed>, 1: string, 2: string, 3: bool, 4: string}>|null, keys: array<string, string>|null}|null $state
- * @return array{fold: array<string, bool>, modules: list<array{0: string|list<mixed>, 1: string, 2: string, 3: bool, 4: string}>|null, keys: array<string, string>|null}|null
+ * @param array{fold: array<string, bool>, modules: list<array{0: string|list<mixed>, 1: string, 2: string, 3: bool, 4: string}>|null, keys: array<string, string>|null, bare?: bool}|null $state
+ * @return array{fold: array<string, bool>, modules: list<array{0: string|list<mixed>, 1: string, 2: string, 3: bool, 4: string}>|null, keys: array<string, string>|null, bare?: bool}|null
  */
 function resurrection_staff_shell_state(?array $state = null, bool $set = false): ?array {
     static $current = null;
@@ -108,12 +110,23 @@ function resurrection_staff_shell_account(): bool {
         && (((int)($session['user']['superuser'] ?? 0)) & ~SU_DOESNT_GIVE_GROTTO) !== 0;
 }
 
-/** Turns the shell on for this page (superusernav()), for an account in it; whether it is on. */
-function resurrection_staff_shell_begin(): bool {
+/**
+ * Turns the shell on for this page (superusernav()), for an account in it; whether it is on. With $bare (the Translator
+ * Tool, maintenance task 99) the page has the staff frame, the Staff mark and its own links under "This page", and no
+ * side navigation: the page leaves the navigation of the game page the player came from as it was, so the entries would
+ * be links the game refuses.
+ */
+function resurrection_staff_shell_begin(bool $bare = false): bool {
     if (resurrection_staff_shell_state() !== null) return true;
     if (!resurrection_staff_shell_account()) return false;
-    resurrection_staff_shell_state(['fold' => ['home' => false, 'back' => false], 'modules' => null, 'keys' => null], true);
+    resurrection_staff_shell_state(['fold' => ['home' => false, 'back' => false], 'modules' => null, 'keys' => null, 'bare' => $bare], true);
     return true;
+}
+
+/** Whether this page is in the shell without its side navigation (resurrection_staff_shell_begin()). */
+function resurrection_staff_shell_bare(): bool {
+    $state = resurrection_staff_shell_state();
+    return $state !== null && !empty($state['bare']);
 }
 
 /** Whether this page renders in the shell. */
@@ -289,6 +302,48 @@ function resurrection_staff_shell_keys(): array {
 }
 
 /**
+ * The keys held for the shell's entries on this page, as resurrection_staff_shell_hold_keys() recorded them. With $held,
+ * they are first set to it.
+ *
+ * @param list<string>|null $held
+ * @return list<string>
+ */
+function resurrection_staff_shell_held(?array $held = null): array {
+    static $current = [];
+    if ($held !== null) $current = $held;
+    return $current;
+}
+
+/**
+ * Holds every key the shell's entries have for this account (the folded Return to the Grotto's and Return to the Mundane's
+ * included: they are Staff home's and Back to the game's), before the page's own links are built, so no link of the page
+ * takes one and each entry shows the same key on every staff page (maintenance task 100, issue #142). A key a link
+ * already has stays that link's, as the entry's then shows none. Called by page_footer() before buildnavs().
+ */
+function resurrection_staff_shell_hold_keys(): void {
+    global $accesskeys;
+    $state = resurrection_staff_shell_state();
+    // A page in the shell without its side navigation (a bare one, task 99) shows no entry, so it holds no key.
+    if ($state === null || !empty($state['bare'])) return;
+    if (!is_array($accesskeys ?? null)) $accesskeys = [];
+    $held = [];
+    foreach (resurrection_staff_shell_keys() as $key) {
+        $lower = strtolower($key);
+        if ($key === '' || !empty($accesskeys[$lower])) continue;
+        $accesskeys[$lower] = 1;
+        $held[] = $lower;
+    }
+    resurrection_staff_shell_held($held);
+}
+
+/** Frees the keys resurrection_staff_shell_hold_keys() held, for the entries themselves (resurrection_staff_shell_item()). */
+function resurrection_staff_shell_release_keys(): void {
+    global $accesskeys;
+    foreach (resurrection_staff_shell_held() as $lower) unset($accesskeys[$lower]);
+    resurrection_staff_shell_held([]);
+}
+
+/**
  * A text's translation in a schema, read from the table translate() uses but without its side effects (no translator's
  * T link, no collected untranslated text): for working out keys.
  */
@@ -321,7 +376,8 @@ function resurrection_staff_shell_current(string $script, array $get): string {
         'untranslated.php' => 'untranslated', 'titleedit.php' => 'titles', 'creatures.php' => 'creatures', 'taunt.php' => 'taunts',
         'masters.php' => 'masters', 'mounts.php' => 'mounts', 'companions.php' => 'companions', 'weaponeditor.php' => 'weapons',
         'armoreditor.php' => 'armor', 'badword.php' => 'badwords', 'modules.php' => 'modules', 'referers.php' => 'referers',
-        'stats.php' => 'stats', 'gamelog.php' => 'gamelog', 'looteditor.php' => 'loot', 'motd.php' => 'motd'];
+        'stats.php' => 'stats', 'gamelog.php' => 'gamelog', 'looteditor.php' => 'loot', 'motd.php' => 'motd',
+        'translatortool.php' => 'untranslated'];
     if (isset($map[$script])) return $map[$script];
     if ($script === 'user.php') return resurrection_staff_shell_ban_op($op) ? 'bans' : 'accounts';
     if ($script === 'moderate.php') return $op === 'audit' ? 'audit' : 'moderation';
@@ -407,13 +463,10 @@ function resurrection_staff_shell_heading(string $heading, ?string &$section): s
  * keys.
  */
 function resurrection_staff_shell_nav(): string {
-    global $accesskeys, $SCRIPT_NAME;
+    global $SCRIPT_NAME;
     $state = resurrection_staff_shell_state();
-    if ($state === null) return '';
+    if ($state === null || !empty($state['bare'])) return '';
     $keys = resurrection_staff_shell_keys();
-    // The keys held for the folded links are free again, for the shell's entries.
-    if ($state['fold']['home']) unset($accesskeys['g']);
-    if ($state['fold']['back']) unset($accesskeys['m']);
     $current = resurrection_staff_shell_current((string)$SCRIPT_NAME, $_GET);
     $modules = resurrection_staff_shell_module_links();
     $out = '';
@@ -438,8 +491,8 @@ function resurrection_staff_shell_nav(): string {
         $shown = $id === 'petitions'
             ? sprintf(resurrection_staff_shell_label('Petitions, %s waiting'), resurrection_staff_shell_waiting())
             : resurrection_staff_shell_label($label);
-        // The MoTD editor is the MoTD window, a popup, as the header's MoTD control opened it.
-        $out .= resurrection_staff_shell_item($shown, $link, $keys[$id] ?? '', $current === $id, $id === 'motd', $id === 'motd' ? '550x300' : '500x300');
+        // The Message of the day opens as a page of the game (it was the MoTD window, a popup, until maintenance task 99).
+        $out .= resurrection_staff_shell_item($shown, $link, $keys[$id] ?? '', $current === $id);
     }
     return $out;
 }
@@ -451,6 +504,7 @@ function resurrection_staff_shell_nav(): string {
  * @return array{0: string, 1: string}
  */
 function resurrection_staff_shell_column(): array {
+    if (resurrection_staff_shell_bare()) return ['', ''];
     $charset = getsetting('charset', 'ISO-8859-1');
     $menu = resurrection_staff_shell_label('Menu');
     $tl = tlbutton_pop();

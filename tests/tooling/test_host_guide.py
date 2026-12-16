@@ -127,7 +127,9 @@ def shipped_code():
                     'scripts/install.php', 'scripts/upgrade.php', 'composer.json']:
         for path in sorted(ROOT.glob(pattern)):
             parts.append(path.read_text(encoding='utf-8', errors='replace'))
-    return '\n'.join(parts)
+    # Maintenance task 83: a PHP single-quoted string writes an apostrophe as \', and the log line it prints has the
+    # plain apostrophe the guide quotes ("the compatible list's download ...").
+    return '\n'.join(parts).replace("\\'", "'")
 
 
 class Rules:

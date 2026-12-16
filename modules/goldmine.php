@@ -259,6 +259,9 @@ function goldmine_runevent($type)
 					$session['user']['gems'] -= $gemlost;
 					addnav("Daily News","news.php");
 					addnews("%s was completely buried after becoming greedy digging in the mines.",$session['user']['name']);
+					// Maintenance task 94 (issue #29): the one summary of a death.
+					require_once __DIR__ . '/../lib/death_summary.php';
+					rawoutput(resurrection_death_note('event', '', 'A cave-in', 'in the gold mine', '', (int)$goldlost, 0, (int)$gemlost));
 				} else {
 					if (isset($horsesave) && $horsesave) {
 						$msg = $prefs['savemsg'];

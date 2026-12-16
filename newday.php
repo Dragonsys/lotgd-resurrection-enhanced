@@ -10,6 +10,10 @@ require_once("common.php");
 require_once("lib/http.php");
 require_once("lib/sanitize.php");
 require_once("lib/buffs.php");
+// The new day's questions (race, specialty, Dragon Points) and its Continue are choices the player must make: the page
+// never shows the superuser links (maintenance task 87, issue #96).
+require_once __DIR__ . '/lib/staff_gamenav.php';
+resurrection_staff_gamenav_opt_out('forced');
 
 // Strictly validate explicit resurrection routing before any prerequisite action.
 require_once 'lib/ramius_resurrection.php';

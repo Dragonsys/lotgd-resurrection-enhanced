@@ -27,6 +27,8 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
+- [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0`, the next release (version set 2026-12-15):
+  what it adds to `1.6.1`, what changes for module authors, how to upgrade (two upgrade steps).
 - [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md): the notes for `1.6.1`, the latest release (2026-12-14), fixes
   only: what it fixes since `1.6.0`, how to upgrade.
 - [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md): the notes for `1.6.0` (2026-12-12): what it adds to `1.5.0`, how
@@ -70,8 +72,9 @@ Living documents.
 ### Images
 
 Screenshots of the game for the README, taken from a local install of this tree, and the social preview image for
-the repository's page. They show the game's text and interface (`LICENSE.txt`) and Resurrection's art (CC BY-SA 4.0,
-`assets/LICENSE`); the social preview is made from that art.
+the repository's page. The screenshots show the game's text and interface (`LICENSE.txt`) and the custom art by
+Dragonsys (CC BY-SA 4.0, `assets/custom/LICENSE`); the social preview is made from Resurrection's SVG art (CC BY-SA
+4.0, `assets/LICENSE`).
 
 - [images/village.png](images/village.png): the village square, at desktop width.
 - [images/forest-fight.png](images/forest-fight.png): a forest encounter.
@@ -209,6 +212,48 @@ Kept as written. Dates are when the work was done.
   2026-12-13).
 - [MAINT81-20261214.md](MAINT81-20261214.md): maintenance task 81, the `1.6.1` release: its version commit, the
   documents reviewed (issue #116), the compatible module list, the tag and the package (2026-12-14).
+- [MAINT82-20261214.md](MAINT82-20261214.md): maintenance task 82, after the `v1.6.1` tag: the cut recorded, `dev` to
+  `1.6.2-dev` (issue #119, 2026-12-14).
+- [MAINT83-20261214.md](MAINT83-20261214.md): maintenance task 83, every living document read in full against
+  `1.6.1` and what was stale fixed (issue #121, 2026-12-14).
+- [MAINT84-20261214.md](MAINT84-20261214.md): maintenance task 84, `dev` to `1.7.0-dev`, the next release (issue #123,
+  2026-12-14).
+- [MAINT85-20261214.md](MAINT85-20261214.md): maintenance task 85, a dead player's favor bar in place of Experience
+  (issue #98, 2026-12-14).
+- [MAINT86-20261214.md](MAINT86-20261214.md): maintenance task 86, the stats as rows like Weapon, Armor and Mount
+  (issue #94, 2026-12-14).
+- [MAINT87-20261214.md](MAINT87-20261214.md): maintenance task 87, the Superuser menu on every game page
+  (issue #96, 2026-12-14).
+- [MAINT88-20261214.md](MAINT88-20261214.md): maintenance task 88, forest events with fewer long dry streaks
+  (issue #36, 2026-12-14).
+- [MAINT89-20261214.md](MAINT89-20261214.md): maintenance task 89, a new account signs the player in
+  (issue #105, 2026-12-14).
+- [MAINT90-20261214.md](MAINT90-20261214.md): maintenance task 90, automatic fighting stops below a set health
+  (issue #32, 2026-12-14).
+- [MAINT91-20261214.md](MAINT91-20261214.md): maintenance task 91, the character panel totals what the active buffs
+  add up to (issue #28, 2026-12-14).
+- [MAINT92-20261214.md](MAINT92-20261214.md): maintenance task 92, female hero portraits for each race
+  (issue #106, 2026-12-14).
+- [MAINT93-20261215.md](MAINT93-20261215.md): maintenance task 93, the battle log folds runs of ordinary rounds
+  (issue #34, 2026-12-15).
+- [MAINT94-20261215.md](MAINT94-20261215.md): maintenance task 94, one summary screen after a death
+  (issue #29, 2026-12-15).
+- [MAINT95-20261215.md](MAINT95-20261215.md): maintenance task 95, one stop to get ready before the forest
+  (issue #33, 2026-12-15).
+- [MAINT96-20261215.md](MAINT96-20261215.md): maintenance task 96, a player killed by another player stays dead
+  (issue #135, 2026-12-15).
+- [MAINT97-20261215.md](MAINT97-20261215.md): maintenance task 97, the dragon kill chronicle
+  (issue #43, 2026-12-15).
+- [MAINT98-20261215.md](MAINT98-20261215.md): maintenance task 98, the Cities module may go on the compatible module
+  list (issue #70, 2026-12-15).
+- [MAINT99-20261215.md](MAINT99-20261215.md): maintenance task 99, pop-up pages open inside the game with a way back
+  (issue #97, 2026-12-15).
+- [MAINT100-20261215.md](MAINT100-20261215.md): maintenance task 100, the staff menu's keys are the same on every
+  page (issue #142, 2026-12-15).
+- [MAINT101-20261215.md](MAINT101-20261215.md): maintenance task 101, the `1.7.0` release: its version commit, the
+  documents read in full (issue #145), the compatible module list, the tag and the package (2026-12-15).
+- [MAINT102-20261216.md](MAINT102-20261216.md): maintenance task 102, a stat row's label never breaks inside a word
+  (issue #146, 2026-12-16).
 
 ### Kept from the original project
 

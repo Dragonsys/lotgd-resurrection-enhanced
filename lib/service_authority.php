@@ -56,6 +56,7 @@ function resurrection_service_refuse(int $status, string $message, string $place
         'the camp' => ['mercenarycamp.php', 'Return to the camp', is_string($GLOBALS['texts']['title'] ?? null) ? $GLOBALS['texts']['title'] : 'Mercenary Camp'],
         'the gypsy' => ['gypsy.php', 'Return to the gypsy', "Gypsy Seer's tent"],
         'the healer' => ['healer.php', 'Return to the healer', "Healer's Hut"],
+        'the get-ready page' => ['getready.php', 'Return to Get Ready', 'Get Ready for the Forest'],
     ];
     [$page, $label, $title] = $services[$place] ?? ['village.php', 'Return to the village', 'Legend of the Green Dragon'];
     resurrection_refuse_page($status, $message, $title, $message, !empty($session['user']['alive']) ? [$label, $page] : null);

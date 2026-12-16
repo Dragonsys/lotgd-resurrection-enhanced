@@ -14,7 +14,6 @@ require_once __DIR__ . '/../src/Ui/AssetUrl.php';
  *
  */
 
-$nopopups = array();
 $runheaders = array();
 /**
  * Starts page output.  Inits the template and translator modules.
@@ -25,13 +24,7 @@ $runheaders = array();
  *		header-{scriptname}
  */
 function page_header(){
-	global $header,$SCRIPT_NAME,$session,$template, $runheaders, $nopopups, $resurrection_page_title;
-	$nopopups["login.php"]=1;
-	$nopopups["motd.php"]=1;
-	$nopopups["index.php"]=1;
-	$nopopups["create.php"]=1;
-	$nopopups["about.php"]=1;
-	$nopopups["mail.php"]=1;
+	global $header,$SCRIPT_NAME,$session,$template, $runheaders, $resurrection_page_title;
 
 	//in case this didn't already get called (such as on a database error)
 	translator_setup();
@@ -151,27 +144,19 @@ function resurrection_secret_kept_copy(#[\SensitiveParameter] string $page): str
 }
 
 /**
- * Returns an output formatted popup link based on JavaScript
+ * 1.1.2's pop-up link: a script that opened $page in a small window. Nothing opens a pop-up window any more (Maintenance
+ * task 99, issue #97): the game's own pop-ups, mail, the Message of the Day, Petition for Help and the Translator Tool,
+ * are pages of the game with a way back, and this function stays only so a module that still calls it keeps working. It
+ * returns a script that opens $page in the window the player is in; $size is accepted and ignored. A page a module
+ * links this way must be one the player's page allowed (addnav()), as for any other link.
  *
+ * @deprecated Link the page with addnav() or a plain link.
  * @param string $page The URL to open
- * @param string $size The size of the popup window (Default: 550x300)
+ * @param string $size Ignored (1.1.2: the size of the window, default 550x300)
  * @return string
  */
 function popup($page,$size="550x300"){
-	list($name, $features) = popup_window($page, $size);
-	return "window.open('$page','$name','$features').focus()";
-}
-
-/**
- * A popup's window name and features, as popup() opens it: the page with everything but letters and digits removed,
- * and its size. The key map (resurrection_nav_keys()) carries them as data for assets/ui/keys.js (Phase 5 task 6).
- *
- * @return array{0: string, 1: string}
- */
-function popup_window($page,$size="550x300"){
-	//$s = split("x",$size);
-	$s = explode("x",$size);
-	return array(preg_replace("([^[:alnum:]])","",$page), "scrollbars=yes,resizable=yes,width={$s[0]},height={$s[1]}");
+	return "window.location.assign(" . json_encode((string)$page, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) . ")";
 }
 
 /**
@@ -217,23 +202,28 @@ function page_footer($saveuser=true){
 	}
 
 	// The staff shell (Maintenance task 13, lib/staff_shell.php): on a page that called superusernav() for an account
-	// with the Grotto, the page's own links are built first, as before (the keys of the two links superusernav() folded
-	// into the shell held for them, and their "Navigation" heading not shown), and go under "This page"; the side
-	// navigation's entries follow, through the same nav code, so the page allows each of them.
+	// with the Grotto, the side navigation's keys are held first (maintenance task 100, issue #142: an entry has the
+	// same key on every staff page, the folded Return to the Grotto's and Return to the Mundane's among them), so the
+	// page's own links are built with the keys that are left, and go under "This page" (their "Navigation" heading not
+	// shown); the side navigation's entries follow, through the same nav code, with the keys held, so the page allows
+	// each of them.
 	$operator = resurrection_operator_frame_active();
 	$shell = !$operator && function_exists('resurrection_staff_shell_active') && resurrection_staff_shell_active();
 	if ($shell) {
-		global $accesskeys, $resurrection_nav_nobanner;
-		$shellstate = resurrection_staff_shell_state();
-		if ($shellstate['fold']['home']) $accesskeys['g'] = 1;
-		if ($shellstate['fold']['back']) $accesskeys['m'] = 1;
+		global $resurrection_nav_nobanner;
+		resurrection_staff_shell_hold_keys();
 		$resurrection_nav_nobanner = array('Navigation'=>true);
 	}
+	// The superuser links of an ordinary game page (Maintenance task 87, issue #96): added here, once, for every page that
+	// shows them, before the navs are built. Not on a fight, a forced choice, a popup or a staff page (lib/staff_gamenav.php).
+	require_once __DIR__ . '/staff_gamenav.php';
+	resurrection_staff_gamenav_add();
 	$builtnavs = buildnavs();
 	$pagenav = "";
 	if ($shell) {
 		$resurrection_nav_nobanner = array();
 		$pagenav = resurrection_staff_shell_pagenav($builtnavs);
+		resurrection_staff_shell_release_keys();
 		$builtnavs = resurrection_staff_shell_nav();
 		// A template without the {pagenav} tag still shows the page's own links: after the side navigation's entries.
 		if (strpos($header, "{pagenav}") === false && strpos($footer, "{pagenav}") === false) {
@@ -430,7 +420,8 @@ function page_footer($saveuser=true){
 	// This session issued the page now kept, so a later replay never issues its actions afresh.
 	unset($_SESSION['kept_page_reissue']);
 	// A game page outside forced navigation that keeps the page the player came from (privacy.php, maintenance task
-	// 67): the allowed navigation stays that page's, as a popup's does, so badnav.php shows it again with its links.
+	// 67; mail, the MoTD, petitions and the translator since task 99, lib/inline_pages.php): the allowed navigation
+	// stays that page's, so badnav.php shows it again with its links.
 	if (defined('RESURRECTION_KEEP_GAME_NAVS') && OVERRIDE_FORCED_NAV && isset($baseaccount['allowednavs'])) {
 		$session['allowednavs'] = \Resurrection\Security\NavigationState::read($baseaccount['allowednavs']);
 	}
@@ -472,13 +463,17 @@ function resurrection_petition_badges(array $petitions, $grotto){
 }
 
 /**
- * Page header for popup windows.
+ * Page header for popup windows. No page of the game opens in a window any more (Maintenance task 99, issue #97): this
+ * and popup_footer() stay, with the popuphead and popupfoot template parts, for a module whose own page still draws
+ * itself in the small frame.
  *
  * @param string $title The title of the popup window
  */
 function popup_header($title="Legend of the Green Dragon"){
-	global $header, $template;
+	global $header, $template, $resurrection_popup_page;
 
+	// A popup is never a page with the superuser links (lib/staff_gamenav.php).
+	$resurrection_popup_page = true;
 	translator_setup();
 	prepare_template();
 
@@ -535,10 +530,9 @@ function popup_footer(){
 	$header = preg_replace("/{[^} \t\n\r]*}/i","",$header);
 
 	$output=$header.$output.$footer;
-	// A popup page (mail.php, motd.php, petition.php, translatortool.php) runs outside forced navigation and needs no
-	// navs of its own, so it keeps the navs the game page allowed exactly as they were: opening one from the header
-	// never changes what the game page allows. 1.1.2 saved the navs a popup added (the MoTD commentary's refresh
-	// links) into the game page's allowed navs (Phase 5 task 4).
+	// A popup page runs outside forced navigation and needs no navs of its own, so it keeps the navs the game page
+	// allowed exactly as they were: opening one never changes what the game page allows. 1.1.2 saved the navs a popup
+	// added (the MoTD commentary's refresh links) into the game page's allowed navs (Phase 5 task 4).
 	if (OVERRIDE_FORCED_NAV && isset($baseaccount['allowednavs'])) {
 		$session['allowednavs'] = \Resurrection\Security\NavigationState::read($baseaccount['allowednavs']);
 	}
@@ -729,6 +723,10 @@ function charstats(){
 		}
 		if ($buffcount==0){
 			$buffs.=appoencode(translate_inline("`^None`0"),true);
+		}else{
+			// Close the last buff's color: appoencode() keeps it open until the next code, and the rows under the list
+			// (issue #28) would stand inside it.
+			$buffs.=appoencode("`0",true);
 		}
 
 		$atk = round($atk, 2);
@@ -938,13 +936,13 @@ function petitionlink(){
 }
 
 /**
- * One header control: a real link to a popup page (mail.php, motd.php or petition.php) that works without JavaScript and
- * on a phone. It opens in a new tab or window (target="_blank"), so the game page and the navigation it allows stay as
- * they were: those pages are outside forced navigation (OVERRIDE_FORCED_NAV) and keep no restore page. On a desktop
- * with a mouse (at least 900px wide, hover and a fine pointer), the click opens 1.1.2's small popup window instead
- * (assets/ui/behaviors.js; an inline onclick until Phase 6 task 3); if a blocker stops it, the link opens as usual.
+ * One header control: a real link to a page of the game (mail.php, motd.php or petition.php) that works without
+ * JavaScript and on a phone. It opens in the window the player is in (maintenance task 99; until then a new tab, or the
+ * small pop-up window on a desktop): those pages are outside forced navigation (OVERRIDE_FORCED_NAV), keep no restore
+ * page and leave the navigation of the game page as it was, and each ends with its way back, which shows that game page
+ * again (lib/inline_pages.php).
  *
- * @param string $page The popup page
+ * @param string $page The page
  * @param string $kind mail, motd or petition: the icon and the CSS class
  * @param string $text The visible label (hidden on a phone)
  * @param string $label The accessible name: aria-label and title
@@ -961,8 +959,8 @@ function resurrection_header_control($page, $kind, $text, $label, $badge, $hot){
 	$charset = getsetting("charset", "ISO-8859-1");
 	$label = htmlentities(full_sanitize($label), ENT_QUOTES | ENT_SUBSTITUTE, $charset);
 	$text = htmlentities(full_sanitize($text), ENT_QUOTES | ENT_SUBSTITUTE, $charset);
-	$out = "<a href='$page' target='_blank' rel='noopener' class='rz-control rz-control-$kind ".($hot ? "hotmotd" : "motd")."'"
-		." aria-label='$label' title='$label'".resurrection_popup_attributes("550x300", true).">"
+	$out = "<a href='$page' class='rz-control rz-control-$kind ".($hot ? "hotmotd" : "motd")."'"
+		." aria-label='$label' title='$label'>"
 		."<svg class='rz-icon' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8'"
 		." stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false'>{$icons[$kind]}</svg>"
 		."<span class='rz-control-label'>$text</span>";
@@ -1062,7 +1060,9 @@ function resurrection_fights_left_warning($details=false): string {
 /**
  * What kind of page this is, for its art (src/Ui/Art.php): an operator page (the game is not installed, has no
  * database, or cannot run on it), a superuser or editor page (one that called check_su_access()), or a player page.
- * Popups use popup_header() and popup_footer(), whose template parts have no scene.
+ * A page in the small popup frame (popup_header() and popup_footer(), whose template parts have no scene) is used by
+ * no page of the game since maintenance task 99, only by a module's own page; mail, the MoTD and petitions are player
+ * pages, and the translator is a staff page.
  */
 function resurrection_page_kind(){
 	global $thispage_superuser_level, $resurrection_database_state;
@@ -1073,8 +1073,8 @@ function resurrection_page_kind(){
 }
 
 /**
- * The page's scene banner through the template's scene part, or nothing: on popups, superuser, editor and operator
- * pages, or when no scene file exists. Each scene's alt text is the place's name: the
+ * The page's scene banner through the template's scene part, or nothing: on a module's popup frame, superuser, editor
+ * and operator pages, or when no scene file exists. Each scene's alt text is the place's name: the
  * village's and the inn's from their settings, the other places' names translated (schema "scenes"), and for the
  * fallback the page's own title (Phase 5 task 12). On runmodule.php the scene is the running module's place. A module
  * names its own scene for its pages through the `scene` hook.
@@ -1106,7 +1106,8 @@ function resurrection_scene_html(){
 /**
  * The signed-in player's race portrait beside their name and race, through the template's portrait part, or nothing
  * (signed out). The alt text is the race as the character panel shows it, and the
- * race's name beside the portrait the same.
+ * race's name beside the portrait the same. A female character's portrait is her own (Art::portrait(), issue #106),
+ * the shade's while she is dead; the panel and the phone header choose it the same way.
  */
 function resurrection_portrait_html(){
 	global $session;
@@ -1114,7 +1115,8 @@ function resurrection_portrait_html(){
 	if (empty($session['user']['loggedin']) || empty($session['loggedin'])) return "";
 	list($race, $racename) = resurrection_charpanel_race((string)($session['user']['race'] ?? ''));
 	$racename = trim(full_sanitize($racename));
-	$portrait = \Resurrection\Ui\Art::portrait($race, $racename);
+	$portrait = \Resurrection\Ui\Art::portrait($race, $racename, \Resurrection\Ui\Art::isFemale($session['user']['sex'] ?? null),
+		empty($session['user']['alive']));
 	if ($portrait === null) return "";
 	return templatereplace("portrait", array(
 		"src"=>htmlspecialchars($portrait['src'], ENT_QUOTES, "UTF-8"),
@@ -1127,8 +1129,8 @@ function resurrection_portrait_html(){
 }
 
 /**
- * The page's hotkeys as data, in the order the navs were added: [key, "go", url] follows the link,
- * [key, "open", url] opens it in a new window, [key, "popup", url, name, features] opens it as popup() does. The key is
+ * The page's hotkeys as data, in the order the navs were added: [key, "go", url] follows the link (1.1.2 also had "open"
+ * and "popup" entries for the links that opened a window; nothing opens one any more, maintenance task 99). The key is
  * uppercase, as 1.1.2's script compared it; the URL is the link's own, without HTML escaping (Phase 5 task 6).
  *
  * @return list<list<string>>
@@ -1218,10 +1220,160 @@ function resurrection_charpanel_changed($standard, $section, $label){
 }
 
 /**
+ * What the active buffs add up to (issue #28, maintenance task 91): one entry for each effect the player's buffs have
+ * together, from the same list and by the same rules combat uses (lib/battle-buffs.php activate_buffs() multiplies the
+ * modifiers, adds the life taps, damage shields and regeneration; charstats() already multiplies attack and defense
+ * the same way for the Attack and Defense rows). A suspended buff counts for nothing, as in a fight and in charstats().
+ * A field that is not a number (an expression a buff has not had worked out) is left out, and so is a buff that does
+ * nothing by itself (a modifier of exactly 1, a regeneration of 0).
+ *
+ * Totalled: atkmod, defmod, dmgmod, badguyatkmod, badguydefmod, badguydmgmod (each the product of the buffs'
+ * modifiers), lifetap and damageshield (the sums), regen (the sum of the whole numbers, as combat takes them),
+ * minioncount with the damage a minion does to the enemy (the sum, as a range for each round), and invulnerable.
+ * Not totalled, and why: tempstat-attack, tempstat-defense and tempstat-maxhitpoints (already in the stat itself, with
+ * its own note beside the number); compatkmod, compdefmod and the aura (a companion's share; combat ignores
+ * compatkmod/compdefmod); minions that hurt the player or whose damage is below 0 (not a bonus, and the damage is
+ * not what the buff says); the must-hit flags, the allow-in flags, expireafterfight and survivenewday (rules, not
+ * amounts).
+ *
+ * Each entry: 'key' (the field's name, or "minioncount" or "invulnerable"), 'value' (a float for a modifier, life tap
+ * or damage shield, an int for regeneration, array(count, low, high) for minions, true for invulnerable), 'buffs'
+ * (how many buffs contribute) and 'rounds' (the fewest rounds left among them that run out, or null when none does).
+ *
+ * @param array<string, array<string, mixed>> $bufflist the player's buffs, as the session holds them
+ * @return list<array{key: string, value: mixed, buffs: int, rounds: int|null}>
+ */
+function resurrection_buff_totals($bufflist){
+	$product = array('atkmod'=>1.0, 'defmod'=>1.0, 'dmgmod'=>1.0, 'badguyatkmod'=>1.0, 'badguydefmod'=>1.0, 'badguydmgmod'=>1.0);
+	$sum = array('lifetap'=>0.0, 'damageshield'=>0.0);
+	$regen = 0;
+	$minions = array(0, 0, 0);
+	$invulnerable = false;
+	$buffs = array();
+	$rounds = array();
+	$touch = function ($key, $buff) use (&$buffs, &$rounds) {
+		$buffs[$key] = ($buffs[$key] ?? 0) + 1;
+		$left = (int)($buff['rounds'] ?? -1);
+		if ($left >= 0 && (!isset($rounds[$key]) || $left < $rounds[$key])) $rounds[$key] = $left;
+	};
+	foreach (is_array($bufflist) ? $bufflist : array() as $buff) {
+		if (!is_array($buff) || !empty($buff['suspended'])) continue;
+		foreach ($product as $key=>$total) {
+			if (!isset($buff[$key]) || !is_numeric($buff[$key]) || !is_finite((float)$buff[$key]) || (float)$buff[$key] == 1.0) continue;
+			$product[$key] = $total * (float)$buff[$key];
+			$touch($key, $buff);
+		}
+		foreach ($sum as $key=>$total) {
+			if (!isset($buff[$key]) || !is_numeric($buff[$key]) || !is_finite((float)$buff[$key]) || (float)$buff[$key] == 0.0) continue;
+			$sum[$key] = $total + (float)$buff[$key];
+			$touch($key, $buff);
+		}
+		if (isset($buff['regen']) && is_numeric($buff['regen']) && (int)$buff['regen'] != 0) {
+			$regen += (int)$buff['regen'];
+			$touch('regen', $buff);
+		}
+		// A minion hurts the enemy when the buff names a maximum for it (battle-buffs.php); the other kind, which
+		// damages the player, is no bonus. e_rand() rounds both ends and takes them in either order.
+		if (isset($buff['minioncount']) && is_numeric($buff['minioncount']) && (int)$buff['minioncount'] > 0
+			&& isset($buff['maxbadguydamage']) && is_numeric($buff['maxbadguydamage']) && (float)$buff['maxbadguydamage'] != 0.0) {
+			$count = (int)$buff['minioncount'];
+			$min = is_numeric($buff['minbadguydamage'] ?? null) ? (float)round((float)$buff['minbadguydamage']) : 0.0;
+			$max = (float)round((float)$buff['maxbadguydamage']);
+			if ($min >= 0 && $max >= 0) {
+				$minions[0] += $count;
+				$minions[1] += (int)($count * min($min, $max));
+				$minions[2] += (int)($count * max($min, $max));
+				$touch('minioncount', $buff);
+			}
+		}
+		if (!empty($buff['invulnerable'])) {
+			$invulnerable = true;
+			$touch('invulnerable', $buff);
+		}
+	}
+	$entries = array();
+	$add = function ($key, $value) use (&$entries, $buffs, $rounds) {
+		$entries[] = array('key'=>$key, 'value'=>$value, 'buffs'=>$buffs[$key], 'rounds'=>$rounds[$key] ?? null);
+	};
+	foreach ($product as $key=>$total) {
+		// Nothing to show when the tenths of a percent cancel out.
+		if (isset($buffs[$key]) && round(($total - 1) * 100, 1) != 0) $add($key, $total);
+	}
+	foreach ($sum as $key=>$total) {
+		if (isset($buffs[$key]) && round($total * 100, 1) != 0) $add($key, $total);
+	}
+	if (isset($buffs['regen']) && $regen != 0) $add('regen', $regen);
+	if (isset($buffs['minioncount'])) $add('minioncount', $minions);
+	if ($invulnerable) $add('invulnerable', true);
+	return $entries;
+}
+
+/** A modifier's change as a signed percent: 1.2 is "+20%", 0.9 is "-10%", tenths of a percent kept (1.325 is "+32.5%"). */
+function resurrection_buff_percent($multiplier){
+	$percent = round(((float)$multiplier - 1) * 100, 1);
+	return ($percent > 0 ? "+" : "").$percent."%";
+}
+
+/**
+ * The rows under the buff list (issue #28), from resurrection_buff_totals(): the label on the left and the total on the
+ * right in the panel's label/value rows, a gain in the bonus color and a loss in the penalty color, the sign always
+ * written so the color is never the only sign. A total that runs out says so: "(12 rounds left)" for one buff,
+ * "(first ends in 2 rounds)" for several. Nothing when no buff adds up to anything.
+ *
+ * @param array<string, array<string, mixed>> $bufflist the player's buffs
+ * @return string the rows, or an empty string
+ */
+function resurrection_buff_totals_html($bufflist){
+	$labels = array(
+		'atkmod'=>"Buff attack", 'defmod'=>"Buff defense", 'dmgmod'=>"Buff damage",
+		'badguyatkmod'=>"Enemy attack", 'badguydefmod'=>"Enemy defense", 'badguydmgmod'=>"Enemy damage",
+		'lifetap'=>"Life drain", 'damageshield'=>"Damage shield", 'regen'=>"Regeneration",
+		'minioncount'=>"Minions", 'invulnerable'=>"Invulnerable",
+	);
+	// Which way is good: the player's own modifiers up, the enemy's down.
+	$goodbelow = array('badguyatkmod'=>true, 'badguydefmod'=>true, 'badguydmgmod'=>true);
+	$html = "";
+	foreach (resurrection_buff_totals($bufflist) as $total) {
+		$key = $total['key'];
+		$value = $total['value'];
+		switch ($key) {
+			case 'lifetap':
+				$text = sprintf(translate_inline("%s of the damage you deal"), "`@".round($value * 100, 1)."%`0");
+				break;
+			case 'damageshield':
+				$text = sprintf(translate_inline("%s of the damage you take"), "`@".round($value * 100, 1)."%`0");
+				break;
+			case 'regen':
+				$text = sprintf(translate_inline("%s hitpoints a round"), ($value > 0 ? "`@+" : "`\$").$value."`0");
+				break;
+			case 'minioncount':
+				$text = (string)$value[0];
+				if ($value[2] > 0) {
+					$range = $value[1] == $value[2] ? (string)$value[2] : $value[1]."-".$value[2];
+					$text .= " ".sprintf(translate_inline("(%s damage a round)"), $range);
+				}
+				break;
+			case 'invulnerable':
+				$text = "`@".translate_inline("Yes")."`0";
+				break;
+			default:
+				$good = isset($goodbelow[$key]) ? $value < 1 : $value > 1;
+				$text = ($good ? "`@" : "`\$").resurrection_buff_percent($value)."`0";
+		}
+		if ($total['rounds'] !== null) {
+			$text .= " ".sprintf(translate_inline($total['buffs'] > 1 ? "`7(first ends in %s rounds)`0" : "`7(%s rounds left)`0"), $total['rounds']);
+		}
+		$html .= templatereplace("statrow", array("title"=>translate_inline($labels[$key]), "value"=>$text));
+	}
+	return $html;
+}
+
+/**
  * The character panel for the new template (Phase 5 task 7): a header card with the race portrait, the name and
- * "Level N Race &middot; Specialty"; the hitpoints (soulpoints when dead) and experience bars; six stat tiles (turns or
- * torments, spirits, attack or psyche, defense or spirit, gold or favor, gems); the equipment rows; then buffs,
- * companions and every row a module added, as label/value rows in their sections. Bars and tiles get numbers from
+ * "Level N Race &middot; Specialty"; the hitpoints and experience bars (soulpoints and favor when dead, issue #98); the
+ * stat rows (turns or torments, spirits, attack or psyche, defense or spirit, gold while alive, gems; tiles until
+ * issue #94); the equipment rows; then buffs,
+ * companions and every row a module added, as label/value rows in their sections. Bars and stat rows get numbers from
  * the account; the bonus, penalty and temporary-stat notes keep charstats()'s color codes.
  *
  * @param array<string, array<string, mixed>> $standard the rows as charstats() set them, before the charstats hook
@@ -1259,7 +1411,7 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 	// 1.1.2's panel printed a name's markup as HTML; the header has always shown it as text).
 	$name = resurrection_appoencode_closed((string)$name);
 	$portrait = "";
-	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)));
+	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)), \Resurrection\Ui\Art::isFemale($u['sex'] ?? null), !$alive);
 	if ($art !== null) {
 		$portrait = templatereplace("statportrait", array(
 			"src"=>htmlspecialchars($art['src'], ENT_QUOTES, "UTF-8"),
@@ -1271,7 +1423,7 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 	$str = templatereplace("statstart");
 	$str .= templatereplace("statheader", array("portrait"=>$portrait, "name"=>$name."`0", "subtitle"=>$subtitle."`0"));
 
-	// The bars: hitpoints (soulpoints when dead), then experience.
+	// The bars: hitpoints, then experience (soulpoints and favor when dead).
 	if ($alive) {
 		$label = "Hitpoints";
 		$current = $u['hitpoints'];
@@ -1290,7 +1442,10 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 
 	$exp = $u['experience'];
 	$expnote = check_temp_stat("experience",1);
-	if ((int)$u['level'] >= 15) {
+	if (!$alive) {
+		// Issue #98: experience means nothing in the Shades; a dead player works toward favor with the overlord of death.
+		$str .= resurrection_charpanel_bar(resurrection_favor_bar($changed("Personal Info", "Favor")));
+	} elseif ((int)$u['level'] >= 15) {
 		// The level cap: no level follows, so the bar is full and says what the game says there.
 		if ($alive && empty($u['seendragon'])) $caption = translate_inline("Seek Out the Green Dragon", "forest");
 		else $caption = translate_inline("None in the land are mightier than you!", "train");
@@ -1307,39 +1462,41 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 		$str .= resurrection_levelready_html();
 	}
 
-	// The tiles: a number each (spirits a word), with the bonus, penalty or temporary-stat note beside it.
+	// The stats: a number each (spirits a word), with the bonus, penalty or temporary-stat note beside it.
 	// As charstats() writes them: the stored value and the buffs' difference beside it, or the value alone.
 	$modified = function ($base, $value) use ($num) {
 		if ($value < $base) return array($num($base), "`\$".round($value-$base,1));
 		if ($value > $base) return array($num($base), "`@+".round($value-$base,1));
 		return array($num($value), "");
 	};
-	$tiles = array();
+	$stats = array();
 	if ($alive) {
-		$tiles[] = array("Vital Info", "Turns", $num($u['turns']), check_temp_stat("turns",1));
+		$stats[] = array("Vital Info", "Turns", $num($u['turns']), check_temp_stat("turns",1));
 	} else {
-		$tiles[] = array("Vital Info", "Torments", $num($u['gravefights']), check_temp_stat("gravefights",1));
+		$stats[] = array("Vital Info", "Torments", $num($u['gravefights']), check_temp_stat("gravefights",1));
 	}
-	$tiles[] = array("Vital Info", "Spirits", translate_inline($spirits[(int)$u['spirits']] ?? (string)$u['spirits']), "");
+	$stats[] = array("Vital Info", "Spirits", translate_inline($spirits[(int)$u['spirits']] ?? (string)$u['spirits']), "");
 	if ($alive) {
 		list($value, $note) = $modified($u['attack'], $modded['attack']);
-		$tiles[] = array("Vital Info", "Attack", $value, $note.check_temp_stat("attack",1));
+		$stats[] = array("Vital Info", "Attack", $value, $note.check_temp_stat("attack",1));
 		list($value, $note) = $modified($u['defense'], $modded['defense']);
-		$tiles[] = array("Vital Info", "Defense", $value, $note.check_temp_stat("defense",1));
-		$tiles[] = array("Personal Info", "Gold", $num($u['gold']), check_temp_stat("gold",1));
+		$stats[] = array("Vital Info", "Defense", $value, $note.check_temp_stat("defense",1));
+		$stats[] = array("Personal Info", "Gold", $num($u['gold']), check_temp_stat("gold",1));
 	} else {
-		$tiles[] = array("Vital Info", "Psyche", $num(10+round(($u['level']-1)*1.5)), "");
-		$tiles[] = array("Vital Info", "Spirit", $num(10+round(($u['level']-1)*1.5)), "");
-		$tiles[] = array("Personal Info", "Favor", $num($u['deathpower']), check_temp_stat("deathpower",1));
+		$stats[] = array("Vital Info", "Psyche", $num(10+round(($u['level']-1)*1.5)), "");
+		$stats[] = array("Vital Info", "Spirit", $num(10+round(($u['level']-1)*1.5)), "");
+		// No Favor row: the favor bar in place of Experience shows it (issue #98).
 	}
-	$tiles[] = array("Personal Info", "Gems", $num($u['gems']), check_temp_stat("gems",1));
-	$tilestr = "";
-	foreach ($tiles as $tile) {
-		list($section, $label, $value, $note) = $tile;
+	$stats[] = array("Personal Info", "Gems", $num($u['gems']), check_temp_stat("gems",1));
+	// Issue #94: one row a stat, as the equipment's (the same parts, so they look the same): the icon and label on the
+	// left on one line, the value and its note on the right. Until then they were two columns of tiles (stattile).
+	$statrows = "";
+	foreach ($stats as $stat) {
+		list($section, $label, $value, $note) = $stat;
 		if (($v = $changed($section, $label)) !== null) { $value = $v; $note = ""; }
-		$tilestr .= templatereplace("stattile", array("icon"=>resurrection_icon_html($label), "label"=>translate_inline($label), "value"=>$value."`0", "note"=>$note."`0"));
+		$statrows .= templatereplace("equiprow", array("icon"=>resurrection_icon_html($label), "label"=>translate_inline($label), "value"=>$value."`0".$note."`0"));
 	}
-	$str .= templatereplace("stattiles", array("tiles"=>$tilestr));
+	$str .= templatereplace("equiprows", array("rows"=>$statrows));
 
 	// The equipment rows, and any row a module added to Equipment Info.
 	$equipment = array(array("Weapon", "Weapon", $u['weapon']), array("Armor", "Armor", $u['armor']));
@@ -1359,7 +1516,9 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 
 	// Buffs, companions, then the rows modules added, each section as getcharstats() renders it.
 	// The headings' parts are getcharstats()'s too, so the icon goes into the title, not a part of its own.
-	$str .= templatereplace("statbuff", array("title"=>resurrection_icon_html("Buffs").translate_inline("`0Buffs"), "value"=>$buffs));
+	// Issue #28: what the active buffs add up to, as rows under the list.
+	$str .= templatereplace("statbuff", array("title"=>resurrection_icon_html("Buffs").translate_inline("`0Buffs"),
+		"value"=>$buffs.resurrection_buff_totals_html($session['bufflist'] ?? array())));
 	$sections = array();
 	if (isset($charstat_info["Companions"])) $sections["Companions"] = $charstat_info["Companions"];
 	foreach ($charstat_info as $section=>$rows) {
@@ -1435,6 +1594,29 @@ function resurrection_icon_html($label){
 }
 
 /**
+ * Issue #98: the dead player's favor bar, in place of the experience bar in the character panel and the phone header.
+ * Favor (deathpower) out of the resurrection's cost, as the graveyard's favor meter shows it (lib/favor_meter.php),
+ * full past it; the label names the overlord of death ("Favor with Ramius" by default).
+ *
+ * @param string|null $changed a module's value for the Favor row, shown in place of "favor / 100" as for the other bars
+ * @return array{kind: string, icon: string, label: string, current: string, max?: string, percent: string, note: string}
+ */
+function resurrection_favor_bar($changed = null){
+	global $session;
+	require_once __DIR__ . '/favor_meter.php';
+	$favor = (float)($session['user']['deathpower'] ?? 0);
+	// The name without its color codes, as the graveyard's meter and the panel's other labels show it.
+	require_once __DIR__ . '/sanitize.php';
+	$overlord = sanitize((string)getsetting('deathoverlord', '`$Ramius'));
+	$bar = array("kind"=>"favor", "icon"=>resurrection_icon_html("Favor"),
+		"label"=>sprintf(translate_inline("Favor with %s"), $overlord),
+		"current"=>(string)round($favor, 1), "max"=>(string)RESURRECTION_RESURRECTION_COST,
+		"percent"=>resurrection_charpanel_percent($favor, RESURRECTION_RESURRECTION_COST), "note"=>check_temp_stat("deathpower",1));
+	if ($changed !== null) { $bar['current'] = $changed; unset($bar['max']); }
+	return $bar;
+}
+
+/**
  * One bar of the panel: the statbar part ("current / max") when it has a maximum, otherwise the statbarcap part (the
  * value alone, with a caption under the bar: the level cap's wording, or nothing).
  *
@@ -1466,7 +1648,7 @@ function resurrection_charpanel_extras($standard, $section){
  * The compact character header a phone shows in place of the wordmark (Phase 5 task 8), through the template's
  * phonehead part, or nothing (signed out). The race portrait, the name on one line,
  * "Level 7 Elf · 14 turns · 1,247 gold" (torments and favor when dead), the mail control, and two compact bars:
- * hitpoints (soulpoints when dead) and experience, as the character panel reads them from the account.
+ * hitpoints and experience (soulpoints and favor when dead), as the character panel reads them from the account.
  */
 function resurrection_phonehead_html(){
 	global $session;
@@ -1480,7 +1662,7 @@ function resurrection_phonehead_html(){
 	$count = function ($value) { return number_format((float)round((float)$value)); };
 	list($race, $racename) = resurrection_charpanel_race((string)($u['race'] ?? ''));
 	$portrait = "";
-	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)));
+	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)), \Resurrection\Ui\Art::isFemale($u['sex'] ?? null), !$alive);
 	if ($art !== null) {
 		$portrait = templatereplace("phoneportrait", array(
 			"src"=>htmlspecialchars($art['src'], ENT_QUOTES, "UTF-8"),
@@ -1505,14 +1687,18 @@ function resurrection_phonehead_html(){
 	} else {
 		$bars = array(array("soul", "Soulpoints", translate_inline("Soul"), $u['soulpoints'], $u['level'] * 5 + 50));
 	}
-	if ((int)$u['level'] >= 15) $bars[] = array("experience", "Experience", translate_inline("XP"), $u['experience'], null);
+	if (!$alive) {
+		// Issue #98: favor with the overlord of death in place of XP, as the character panel shows it.
+		$favor = resurrection_favor_bar();
+		$bars[] = array("favor", "Favor", $favor['label'], $u['deathpower'], RESURRECTION_RESURRECTION_COST);
+	} elseif ((int)$u['level'] >= 15) $bars[] = array("experience", "Experience", translate_inline("XP"), $u['experience'], null);
 	else $bars[] = array("experience", "Experience", translate_inline("XP"), $u['experience'], exp_for_next_level((int)$u['level'], (int)$u['dragonkills']));
 	$barstr = "";
 	foreach ($bars as $bar) {
 		list($kind, $icon, $label, $current, $max) = $bar;
 		$barstr .= templatereplace("phonebar", array(
 			"kind"=>$kind,
-			// The panel's icon for the bar: hitpoints (soulpoints when dead) and experience.
+			// The panel's icon for the bar: hitpoints and experience (soulpoints and favor when dead).
 			"icon"=>resurrection_icon_html($icon),
 			"label"=>$plain($label),
 			// The level cap has no maximum: the experience alone over a full bar, as the panel shows it.

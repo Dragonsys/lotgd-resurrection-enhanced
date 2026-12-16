@@ -21,6 +21,9 @@ output("Each bears telltale signs of the means by which they met their end.`n`n"
 output("Their souls whisper their torments, haunting your mind with their despair:`n");
 
 output("`nA sepulchral voice intones, \"`QIt is now %s in the world above.`\$\"`n`n",getgametime());
+// Maintenance task 94 (issue #29): how the player died, until they live again.
+require_once __DIR__ . '/lib/death_summary.php';
+rawoutput(resurrection_death_last_html());
 modulehook("shades", array());
 commentdisplay("`n`QNearby, some lost souls lament:`n", "shade","Despair",25,"despairs");
 
@@ -36,20 +39,9 @@ tlschema("nav");
 // read the FAQs, and if they first try to speak when dead
 // there is no way for them to unmute themselves without this link.
 addnav("Other");
-addnav("??F.A.Q. (Frequently Asked Questions)", "petition.php?op=faq",false,true);
+addnav("??F.A.Q. (Frequently Asked Questions)", "petition.php?op=faq");
 
-if ($session['user']['superuser'] & SU_EDIT_COMMENTS){
-	addnav("Superuser");
-	addnav(",?Moderation","moderate.php");
-}
-if ($session['user']['superuser']&~SU_DOESNT_GIVE_GROTTO){
-	addnav("Superuser");
-  addnav("X?Staff home","superuser.php");
-}
-if ($session['user']['superuser'] & SU_INFINITE_DAYS){
-	addnav("Superuser");
-  addnav("/?New Day","newday.php");
-}
+// The superuser links are added by page_footer() on every game page (lib/staff_gamenav.php, maintenance task 87).
 
 tlschema();
 

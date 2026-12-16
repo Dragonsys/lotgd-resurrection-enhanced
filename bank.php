@@ -228,17 +228,8 @@ if ($op==""){
 	$depositdebt = translate_inline("`@Elessa`6 records your deposit of `^%s `6gold in her ledger. \"`@Thank you, `&%s`@.  You now have a debt of `\$%s`@ gold to the bank and `^%s`@ gold in hand.`6\"");
 	$depositbalance= translate_inline("`@Elessa`6 records your deposit of `^%s `6gold in her ledger. \"`@Thank you, `&%s`@.  You now have a balance of `^%s`@ gold in the bank and `^%s`@ gold in hand.`6\"");
 	try {
-		$deposit = resurrection_bank_mutation(function () use ($amount) {
-			global $session;
-			if ($amount==0){
-				$amount=(int)$session['user']['gold'];
-			}
-			if ($amount>$session['user']['gold']) return array('short'=>$amount);
-			debuglog("deposited " . $amount . " gold in the bank");
-			$session['user']['goldinbank']+=$amount;
-			$session['user']['gold']-=$amount;
-			return array('deposited'=>$amount);
-		});
+		// The deposit itself is lib/bank_authority.php's, which the get-ready page runs too.
+		$deposit = resurrection_bank_mutation(fn () => resurrection_bank_deposit($amount));
 	} catch (Throwable $error) { resurrection_bank_failure($error); }
 	if (isset($deposit['short'])){
 		output_notl($notenough,$session['user']['gold'],$deposit['short']);

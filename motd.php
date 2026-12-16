@@ -5,8 +5,12 @@ require_once __DIR__ . '/src/autoload.php';
 // translator ready
 // mail ready
 define("ALLOW_ANONYMOUS",true);
+// Maintenance task 99 (issue #97): the Message of the Day is a page of the game, not a pop-up window (see mail.php).
 define("OVERRIDE_FORCED_NAV",true);
+define("RESURRECTION_NO_KEPT_PAGE",true);
+define("RESURRECTION_KEEP_GAME_NAVS",true);
 require_once("common.php");
+require_once("lib/inline_pages.php");
 require_once("lib/commentary.php");
 require_once("lib/nltoappon.php");
 require_once("lib/http.php");
@@ -18,9 +22,9 @@ $op = httpget('op');
 $id = httpget('id');
 
 addcommentary();
-// Maintenance task 16: a plain title, the staff navigation's name for this window (1.1.2: "LoGD Message of the Day
+// Maintenance task 16: a plain title, the staff navigation's name for this page (1.1.2: "LoGD Message of the Day
 // (MoTD)").
-popup_header("Message of the day");
+page_header("Message of the day");
 
 if ($session['user']['superuser'] & SU_POST_MOTD) {
 	// The two links as named buttons, at the same addresses (1.1.2: " [ Add MoTD | Add Poll ]").
@@ -119,5 +123,6 @@ $row = db_fetch_assoc($result);
 // With no MoTD at all, PHP 5 read null here; PHP 8 stopped the page.
 $session['user']['lastmotd']=$row['motddate'] ?? null;
 
-popup_footer();
+resurrection_way_back_navs();
+page_footer();
 ?>

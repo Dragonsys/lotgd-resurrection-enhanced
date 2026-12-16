@@ -235,6 +235,18 @@ def page_links(body, ids=None):
     return items(section(body, '<nav class="rz-pagenav"'), ids)
 
 
+def keeps_keys(recorded, found, menu):
+    """Whether a page's own links have the keys b2780d0 gave them, as the game now gives them (maintenance task 100, issue
+    #142): the staff menu's keys are fixed, held before the page's links are built, so a link that asked for one of them has
+    another key of its label, or none, and so can the links after it (each takes the first key still free). `recorded`,
+    `found`: the keys of the page's links, in order; `menu`: the page's menu keys. A page that asked for none of the menu's
+    keys has every key as recorded; one that did has none of the menu's."""
+    recorded, found = [key.lower() for key in recorded], [key.lower() for key in found]
+    if not set(recorded) & menu:
+        return recorded == found
+    return not set(found) & menu
+
+
 def all_links(body, ids=None):
     """Every navigation link on the page (the shell's, the page's, the game's), in order."""
     return items(body, ids)
@@ -480,6 +492,10 @@ class StaffShellHttpTests(unittest.TestCase):
     def staff_home(self, login):
         """Signs a staff member in and presses the village's link to Staff home: (browser, village, Staff home)."""
         browser, village = self.sign_in(login)
+        # The crawl opens other accounts' editors (from a petition); an account an earlier test signed in is still marked
+        # logged in for a quarter of an hour, and its editor says so in a line the pages' error scan takes for a warning.
+        others = [str(acctid) for name, acctid in self.accounts.items() if name != login]
+        self.query('UPDATE accounts SET loggedin=0 WHERE acctid IN (' + ','.join(others) + ')')
         path, status, body = self.press(browser, village, 'superuser.php')
         self.assertEqual((200, 'superuser.php'), (status, path.split('?')[0]))
         return browser, village, body
@@ -621,6 +637,32 @@ class StaffShellHttpTests(unittest.TestCase):
                 status, _, body = player.request(address)
                 self.assertEqual((403, 'This action is not authorized.'), (status, body))
 
+    def test_every_game_page_offers_a_staff_member_the_superuser_links_and_no_other_page_does(self):
+        """TESTS 2b (maintenance task 87, issue #96): the Superuser section was only on the village, the Shades and the
+        news (a copy each). Now page_footer() adds it to every game page: a moderator, from the village, presses the way
+        to six other game pages and finds Moderation and Staff home on each, the links of the account's flags and no New
+        Day (it lacks that flag), in the game's own frame. A player finds none on any of them. A staff page is in
+        the staff shell and has no Superuser section of its own.
+        The unit tests (StaffGameNavTest) cover the fight, the event and the popup, which need a stored fight or event."""
+        for address in ('news.php', 'list.php', 'hof.php', 'prefs.php', 'inn.php', 'clan.php'):
+            with self.subTest(address=address, login=MODERATOR):
+                staff, village = self.sign_in(MODERATOR)
+                path, status, body = self.press(staff, village, address)
+                self.assertEqual((200, address), (status, path.split('?')[0]))
+                self.assertEqual(['rz-page'], re.findall(r'<body class="([^"]*)">', body))
+                ways_in = [(n['address'], n['label']) for n in all_links(body, self.ids) if n['address'] in ('moderate.php', 'superuser.php', 'newday.php')]
+                self.assertEqual([('moderate.php', 'Moderation'), ('superuser.php', 'Staff home')], ways_in)
+            with self.subTest(address=address, login=PLAYER):
+                player, village = self.sign_in(PLAYER)
+                path, status, body = self.press(player, village, address)
+                self.assertEqual((200, address), (status, path.split('?')[0]))
+                self.assertEqual([], [n['address'] for n in all_links(body, self.ids) if n['address'] in ('moderate.php', 'superuser.php', 'newday.php')])
+        # A staff page is in the shell, with no "Superuser" navigation heading of the game pages' kind.
+        staff, village = self.sign_in(MODERATOR)
+        path, status, body = self.press(staff, village, 'moderate.php')
+        self.assertEqual(['rz-page rz-staff'], re.findall(r'<body class="([^"]*)">', body))
+        self.assertNotIn('<h2 class="rz-navhead">Superuser</h2>', body)
+
     def test_a_moderator_sees_only_its_entries_and_is_refused_the_rest(self):
         """TESTS 3: an account with only the comment moderation flag sees Staff home, Moderation, Bios, Nasty words and
         Back to the game, each opening its page in the shell with the Grotto's hotkey of b2780d0, and is refused every other
@@ -658,7 +700,7 @@ class StaffShellHttpTests(unittest.TestCase):
 
     def each_entry_from_each_page(self, groups):
         """TESTS 4: from the page of each entry in `groups`, every entry the page shows opens its own page (Back to the game
-        the village, the Message of the day its window) and an address the page does not offer is refused."""
+        the village, the Message of the day its page of the game) and an address the page does not offer is refused."""
         browser, village, home = self.staff_home(ADMIN)
         acctid = self.accounts[ADMIN]
         nav = staff_nav(home, self.ids)
@@ -687,7 +729,10 @@ class StaffShellHttpTests(unittest.TestCase):
                         self.assertEqual(['rz-page'], re.findall(r'<body class="([^"]*)">', body))
                         self.assertIn('rz-statsection', body)
                     elif link == 'motd.php':
-                        self.assertIn('<body class="rz-page rz-popup">', body)
+                        # A page of the game since maintenance task 99 (it was a pop-up window).
+                        self.assertEqual('motd.php', opened.split('?')[0])
+                        self.assertEqual(['rz-page'], re.findall(r'<body class="([^"]*)">', body))
+                        self.assertEqual('Message of the day', title(body))
                     else:
                         self.assertEqual(link.split('?')[0], opened.split('?')[0])
                         self.assertEqual(target, [entry[2] for entry in staff_nav(body, self.ids) if entry[5]][0])
@@ -731,9 +776,15 @@ class StaffShellHttpTests(unittest.TestCase):
                 # Links moved into the page's filter (below) are compared as its chips, not as This page's.
                 mine = [[n[0], n[1].lower(), RENAMED.get((n[0], n[2]), n[2])] for n in page['navs']
                         if (n[0], n[2]) not in FOLDED and not FILTERED.match(n[0]) and not DK_FILTERED.match(n[2]) and address != 'superuser.php']
-                same = [[n['address'], n['key'].lower(), n['label']] for n in own] == mine
+                # The menu's keys on this page (maintenance task 100): a link of the page never has one of them.
+                menu = {entry[4].lower() for entry in staff_nav(body, self.ids) if entry[4]}
+                same = [[n['address'], n['label']] for n in own] == [[n[0], n[2]] for n in mine]
                 compared += same
                 with self.subTest(role=role, page=address):
+                    if same:
+                        self.assertTrue(keeps_keys([n[1] for n in mine], [n['key'] for n in own], menu),
+                                        f'{[n[1] for n in mine]} became {[n["key"] for n in own]}, menu {sorted(menu)}')
+                    self.assertFalse(menu & {n['key'].lower() for n in own if n['key']}, address)
                     for link, key, label in page['navs']:
                         if address == 'superuser.php' or (link, label) in FOLDED:
                             # A Grotto link, or a link superusernav() added: the shell's entry at that address.
@@ -757,10 +808,40 @@ class StaffShellHttpTests(unittest.TestCase):
                         label = RENAMED.get((link, label), label)
                         found = [n for n in own if n['address'] == link and n['label'] == label] or [n for n in own if n['address'] == link]
                         self.assertTrue(found, f'{label} ({link}) is not in This page')
-                        if same:
-                            self.assertEqual(key.lower(), found[0]['key'].lower(), label)
             # The record's pages hold the same rows nearly everywhere: on most of them every hotkey was compared.
             self.assertGreater(compared, 0.75 * len(pages), role)
+
+    def test_each_entry_has_the_same_key_on_every_staff_page(self):
+        """Maintenance task 100 (issue #142): the staff menu's letters are fixed. On every page of the record, for an
+        administrator and a moderator, each entry of the side navigation shows the same key as on every other page (or none
+        on every other page), and no key is on two links of a page. The pages of the report: the Masters, Weapons, Armor,
+        Mounts and Companions editors, whose own links asked for letters the menu's entries had (Armor's R, for one, went
+        missing on the Masters page at 6ce8341, where the page's links took their keys before the menu's entries did)."""
+        report = ('masters.php', 'weaponeditor.php', 'armoreditor.php', 'mounts.php', 'companions.php')
+        for login, role in ((ADMIN, 'admin'), (MODERATOR, 'moderator')):
+            browser, village, home = self.staff_home(login)
+            pages = self.fixture(role)
+            seen = {}
+            visited = []
+            shown = ([], home)
+            for address, page in pages.items():
+                shown = self.reach(browser, shown, page['path'])
+                body = shown[1]
+                visited.append(address)
+                with self.subTest(role=role, page=address):
+                    keys = [n['key'].lower() for n in all_links(body, self.ids) if n['key']]
+                    self.assertEqual(sorted(set(keys)), sorted(keys), 'a key is on two links of the page')
+                    for entry in staff_nav(body, self.ids):
+                        seen.setdefault(entry[3], {}).setdefault(entry[4].lower(), []).append(address)
+            if role == 'admin':
+                self.assertTrue(set(report) <= set(visited), set(report) - set(visited))
+            for entry, found in seen.items():
+                with self.subTest(role=role, entry=entry):
+                    self.assertEqual(1, len(found), f'{entry} shows more than one key from page to page: ' + str({k: v[:3] for k, v in found.items()}))
+            if role == 'admin':
+                # The entries of the report have a key each, on all their pages: Masters, Weapons, Armor and Mounts.
+                for entry in report[:4]:
+                    self.assertNotIn('', seen[entry], entry)
 
     def test_module_admin_pages_render_in_the_shell_with_their_own_links(self):
         """TESTS 7: Dag's bounty lists and the drink editor, the module admin pages that call superusernav(), are entries
@@ -777,7 +858,12 @@ class StaffShellHttpTests(unittest.TestCase):
                 self.assertShell(body, ADMIN, link, village)
                 own = [[n['address'], n['key'], n['label']] for n in page_links(body, self.ids)]
                 self.assertTrue(own)
-                self.assertEqual([n for n in recorded[link]['navs'] if (n[0], n[2]) not in FOLDED and not DAG_VIEWS.match(n[0])], own)
+                wanted = [n for n in recorded[link]['navs'] if (n[0], n[2]) not in FOLDED and not DAG_VIEWS.match(n[0])]
+                self.assertEqual([[n[0], n[2]] for n in wanted], [[n[0], n[2]] for n in own])
+                # Their keys are b2780d0's, but for one the menu has (maintenance task 100: Refresh List's R is Armor's).
+                menu = {entry[4].lower() for entry in staff_nav(body, self.ids) if entry[4]}
+                self.assertTrue(keeps_keys([n[1] for n in wanted], [n[1] for n in own], menu),
+                                f'{[n[1] for n in wanted]} became {[n[1] for n in own]}, menu {sorted(menu)}')
                 chips = [html.unescape(href) for href, _ in CHIP.findall(body)]
                 for address, key, label in recorded[link]['navs']:
                     if DAG_VIEWS.match(address):

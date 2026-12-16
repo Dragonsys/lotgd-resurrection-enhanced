@@ -38,7 +38,8 @@ PART_KEYS = {
     # resurrection_icon_html() in lib/pageparts.php.
     'statbar': {'kind', 'icon', 'label', 'current', 'max', 'note', 'percent'},
     'statbarcap': {'kind', 'icon', 'label', 'current', 'note', 'percent', 'caption'},
-    'stattile': {'icon', 'label', 'value', 'note'}, 'equiprow': {'icon', 'label', 'value'},
+    # Issue #94: the stats are equiprow rows too; the stattile part is gone.
+    'equiprow': {'icon', 'label', 'value'},
     'labelicon': {'src', 'width', 'height'},
     # The ready-to-challenge line (Phase 6 task 20, R8): resurrection_levelready_html() in lib/pageparts.php.
     'levelready': {'text'},
@@ -48,7 +49,7 @@ PART_KEYS = {
     'fighterbar': {'label', 'value', 'percent'}, 'fighterhp': {'label', 'value'}, 'battleactions': {'main', 'groups'},
     'battlemain': {'buttons'}, 'battlegroup': {'id', 'title', 'note', 'buttons'}, 'battlenote': {'text'},
     'battlelog': {'label', 'intro', 'rounds'}, 'battleintro': {'lines'}, 'battlerounds': {'rounds'},
-    'battleround': {'lines'}, 'battleline': {'text'}, 'battleresult': {'kind', 'title', 'lines'},
+    'battleround': {'lines'}, 'battlerun': {'summary', 'hint', 'rounds'}, 'battleline': {'text'}, 'battleresult': {'kind', 'title', 'lines'},
     'battleafter': {'lines'},
     # The staff shell (Maintenance task 13): resurrection_staff_shell_part() in lib/staff_shell.php.
     'staffmark': {'text'}, 'staffnavstart': {'menu', 'label'}, 'staffnavend': set(), 'staffnavhead': {'title'},
@@ -292,8 +293,11 @@ class TemplateTests(unittest.TestCase):
         self.assertIn("document.addEventListener('keypress'", keys)
         # 1.1.2's rule: no key while typing in an input or a textarea, or with Alt or Ctrl held.
         self.assertIn("if (name === 'INPUT' || name === 'TEXTAREA' || e.altKey || e.ctrlKey) { return; }", keys)
-        for action in ("'go'", "'open'", "'popup'"):
-            self.assertIn(action, keys)
+        # Every key goes to its link in the same window; 1.1.2's 'open' and 'popup' actions went with the pop-up windows
+        # (Maintenance task 99).
+        self.assertIn("'go'", keys)
+        for action in ("'open'", "'popup'", 'window.open'):
+            self.assertNotIn(action, keys)
         for unsafe in ('eval(', 'innerHTML', 'document.write', 'new Function', 'http:', 'https:', 'import '):
             self.assertNotIn(unsafe, keys, unsafe)
 

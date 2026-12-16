@@ -268,7 +268,7 @@ if ($op==""){
 		output("No account (sent by a visitor who was not signed in)");
 	}
 	if ($row['login']>"") {
-		rawoutput(" <a href=\"mail.php?op=write&to=".rawurlencode($row['login'])."&body=".rawurlencode("\n\n----- $yourpeti -----\n$reppet")."&subject=RE:+".rawurlencode($peti)."\" target=\"_blank\"".resurrection_popup_attributes().">" . resurrection_admin_text($write) . "</a>");
+		rawoutput(" <a href=\"mail.php?op=write&to=".rawurlencode($row['login'])."&body=".rawurlencode("\n\n----- $yourpeti -----\n$reppet")."&subject=RE:+".rawurlencode($peti)."\">" . resurrection_admin_text($write) . "</a>");
 	}
 	rawoutput("</dd>");
 	$field(translate_inline("Sent"));

@@ -10,6 +10,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  *  2. the actions: Fight (the one primary) and Run in a row, then automatic fighting, the specialty skills and the
  *     superuser actions, each a labelled group of secondary buttons (resurrection_battle_action());
  *  3. the battle log: the lines before the first round, then an ordered list, one item per round, each line a row;
+ *     a run of three or more ordinary rounds is folded into one item with a summary (issue #34, see below);
  *  4. the result block: what was printed after the last round (victory or defeat, gold, experience, gems, death).
  *
  * What the page printed before the fight comes first, as it was; what a route prints after resurrection_battle_close()
@@ -29,6 +30,7 @@ function resurrection_battle_open(): void {
 	$resurrection_battle = array(
 		'prefix'=>(string)$output, 'phase'=>'after', 'intro'=>'', 'rounds'=>array(), 'after'=>'', 'tail'=>'',
 		'enemies'=>null, 'fight'=>'', 'counter'=>1, 'actions'=>array(), 'notes'=>array(), 'victory'=>false, 'defeat'=>false,
+		'trace'=>array(),
 	);
 	$output = '';
 }
@@ -252,10 +254,24 @@ function resurrection_battle_hp(string $label, int|float|string $current, ?float
 }
 
 /**
+ * A PvP victim's `sex` from their account, for the card's portrait only: 0 (male, the race's own portrait) when the
+ * account is not there or the id is not a whole number above 0.
+ */
+function resurrection_battle_victim_sex(mixed $acctid): int {
+	if (is_string($acctid) && preg_match('/\A[1-9][0-9]{0,9}\z/', $acctid) === 1) $acctid = (int)$acctid;
+	if (!is_int($acctid) || $acctid < 1) return 0;
+	$result = db_query('SELECT sex FROM '.db_prefix('accounts').' WHERE acctid=?', true, [$acctid]);
+	$row = db_fetch_assoc($result);
+	return is_array($row) ? (int)$row['sex'] : 0;
+}
+
+/**
  * A foe's portrait on its card (Phase 5 task 14), through the template's fighterportrait part, or nothing: by the
  * fight's type, the creature's, the master's, the Green Dragon's or a PvP victim's race portrait (Art::foe()); a
  * creature with no portrait of its own gets the fallback of the type a module names through the `creatureportrait`
- * hook, or the unknown one. The alt text is the foe's name as the card shows it, its color codes dropped.
+ * hook, or the unknown one. A PvP victim's portrait is the female one when the victim is female (issue #106): the fight's
+ * state holds no sex, so it is read from their account, only for the card. The alt text is the foe's name as the card
+ * shows it, its color codes dropped.
  *
  * @param array<array-key, mixed> $enemy
  */
@@ -263,6 +279,7 @@ function resurrection_battle_portrait(array $enemy, string $fight): string {
 	require_once __DIR__ . '/sanitize.php';
 	require_once __DIR__ . '/../src/Ui/Art.php';
 	$alt = trim(full_sanitize((string)($enemy['creaturename'] ?? '')));
+	if ($fight === \Resurrection\Ui\Art::FIGHT_PVP) $enemy['sex'] = resurrection_battle_victim_sex($enemy['acctid'] ?? null);
 	$art = \Resurrection\Ui\Art::foe($enemy, $fight, $alt, function (array $args) { return modulehook('creatureportrait', $args); });
 	if ($art === null) return '';
 	return templatereplace('fighterportrait', array(
@@ -336,6 +353,108 @@ function resurrection_battle_actions(): string {
 	return templatereplace('battleactions', array('main'=>$main, 'groups'=>$groups));
 }
 
+/**
+ * Issue #34: what battle.php says about the ordinary lines it prints. A round that holds nothing but ordinary lines
+ * (a hit or a riposte the player lands or takes, a plain miss) can be folded into a run's summary; any other line (a
+ * power move, a buff's message, a companion, experience, a module's text) is never recorded, so it is never folded.
+ * The kinds: 'dealt' and 'taken' (damage), 'miss' (the player's) and 'foemiss'.
+ */
+
+/** The page buffer's length now: the start of the line the caller prints next (resurrection_battle_trace()). */
+function resurrection_battle_mark(): int {
+	global $output;
+	return strlen((string)$output);
+}
+
+/**
+ * Records the one line printed since $from as an ordinary line of the round under way. $key marks a line that must
+ * stay visible (the blow that brings someone down): its round is never folded. Nothing outside a round of the screen.
+ */
+function resurrection_battle_trace(string $kind, int $amount, int $from, bool $key = false): void {
+	global $resurrection_battle, $output;
+	if ($resurrection_battle === null || !is_int($resurrection_battle['phase'])) return;
+	$lines = resurrection_battle_lines((string)substr((string)$output, $from));
+	if (count($lines) !== 1) return;
+	$resurrection_battle['trace'][$resurrection_battle['phase']][] = array('kind'=>$kind, 'amount'=>$amount, 'key'=>$key,
+		'text'=>resurrection_battle_text($lines[0]));
+}
+
+/** A line's text with no markup, entities decoded, white space single: how the recorded and the printed lines meet. */
+function resurrection_battle_text(string $line): string {
+	$text = html_entity_decode(strip_tags($line), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+	return trim((string)preg_replace('/\s+/u', ' ', str_replace("\xc2\xa0", ' ', $text)));
+}
+
+/** The player's preference: fold runs of ordinary rounds (on unless "fightsummary" is stored as 0). */
+function resurrection_battle_summary_on(mixed $prefs): bool {
+	if (!is_array($prefs) || !array_key_exists('fightsummary', $prefs)) return true;
+	return !in_array($prefs['fightsummary'], array(0, '0', false, ''), true);
+}
+
+/**
+ * The totals of a round that holds only ordinary lines, or null when it holds anything else: a line battle.php did not
+ * record (every buff, companion, power move, experience and module line is one), a line that brought someone down, or
+ * no line at all. Each recorded line is used once, so a second line with the same words is a line of its own.
+ *
+ * @param list<string> $lines The round's lines, as resurrection_battle_lines() gives them.
+ * @param list<array{kind: string, amount: int, key: bool, text: string}> $trace
+ * @return array{dealt: int, taken: int}|null
+ */
+function resurrection_battle_ordinary(array $lines, array $trace): ?array {
+	if ($lines === array() || count($lines) !== count($trace)) return null;
+	$totals = array('dealt'=>0, 'taken'=>0);
+	foreach ($lines as $line) {
+		$text = resurrection_battle_text($line);
+		$found = null;
+		foreach ($trace as $index=>$entry) if ($entry['text'] === $text) { $found = $index; break; }
+		if ($found === null || $trace[$found]['key']) return null;
+		if ($trace[$found]['kind'] === 'dealt') $totals['dealt'] += $trace[$found]['amount'];
+		elseif ($trace[$found]['kind'] === 'taken') $totals['taken'] += $trace[$found]['amount'];
+		unset($trace[$found]);
+	}
+	return $totals;
+}
+
+/**
+ * The round items of the log: a run of three or more rounds that hold only ordinary lines is one folded item, every
+ * other round an item of its own. The last round is never in a run. Call it inside the battle log's translation schema.
+ *
+ * @param list<array{rows: string, totals: array{dealt: int, taken: int}|null}> $items The rounds that printed something.
+ * @param bool $fold The player's preference (resurrection_battle_summary_on()).
+ */
+function resurrection_battle_fold(array $items, bool $fold): string {
+	$html = '';
+	$run = array();
+	$last = count($items) - 1;
+	foreach ($items as $position=>$item) {
+		if ($fold && $item['totals'] !== null && $position < $last) { $run[] = $item; continue; }
+		$html .= resurrection_battle_run_html($run).templatereplace('battleround', array('lines'=>$item['rows']));
+		$run = array();
+	}
+	return $html.resurrection_battle_run_html($run);
+}
+
+/**
+ * A run of ordinary rounds as the log shows it: three or more are one closed details item with the rounds' totals,
+ * fewer are the rounds as they were.
+ *
+ * @param list<array{rows: string, totals: array{dealt: int, taken: int}|null}> $run
+ */
+function resurrection_battle_run_html(array $run): string {
+	$rows = '';
+	$dealt = 0;
+	$taken = 0;
+	foreach ($run as $item) {
+		$rows .= templatereplace('battleround', array('lines'=>$item['rows']));
+		$dealt += $item['totals']['dealt'] ?? 0;
+		$taken += $item['totals']['taken'] ?? 0;
+	}
+	if (count($run) < 3) return $rows;
+	return templatereplace('battlerun', array('rounds'=>$rows,
+		'summary'=>htmlspecialchars(sprintf_translate('%s rounds: you dealt %s damage and took %s damage.', count($run), $dealt, $taken), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+		'hint'=>htmlspecialchars(translate_inline('Show each round'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')));
+}
+
 /** Lines as rows of the log or the result block. */
 function resurrection_battle_rows(string $html): string {
 	$out = '';
@@ -346,15 +465,21 @@ function resurrection_battle_rows(string $html): string {
 /** The battle log: the opening lines, then one item per round. */
 function resurrection_battle_log(): string {
 	global $resurrection_battle;
+	global $session;
 	$intro = resurrection_battle_rows($resurrection_battle['intro']);
-	$rounds = '';
 	tlschema('battle');
-	foreach ($resurrection_battle['rounds'] as $round) {
+	// Each round that printed something (a foe past its attacks printed nothing: no item): its rows, and its totals
+	// when it holds only ordinary lines.
+	$items = array();
+	foreach ($resurrection_battle['rounds'] as $number=>$round) {
 		$rows = resurrection_battle_rows($round);
-		// A round that printed nothing (a foe past its attacks) shows no item.
 		if ($rows === '') continue;
-		$rounds .= templatereplace('battleround', array('lines'=>$rows));
+		$items[] = array('rows'=>$rows, 'totals'=>resurrection_battle_ordinary(resurrection_battle_lines($round),
+			$resurrection_battle['trace'][$number] ?? array()));
 	}
+	// Issue #34: a run of three or more ordinary rounds is one folded item with the rounds' totals, unless the player
+	// turned it off. The last round is always shown, so the end of the fight is in plain view; a single round never folds.
+	$rounds = resurrection_battle_fold($items, resurrection_battle_summary_on($session['user']['prefs'] ?? null));
 	$label = translate_inline('Battle log');
 	tlschema();
 	if ($intro === '' && $rounds === '') return '';

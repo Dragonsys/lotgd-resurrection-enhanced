@@ -168,6 +168,10 @@ switch($op) {
 	case "debuglog":
 		require("lib/user/user_debuglog.php");
 		break;
+	case "lastpage":
+		// Maintenance task 99: the last page hit, in the staff area (it was a pop-up window of the raw document).
+		require("lib/user/user_lastpage.php");
+		break;
 	case "repair":
 		// Stored state that fails its schema: each failing value and its one fixed repair (lib/stored_state_repair.php).
 		require_once("lib/stored_state_repair.php");

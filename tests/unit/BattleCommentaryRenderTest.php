@@ -140,7 +140,8 @@ final class BattleCommentaryRenderTest extends TestCase
     /** "For 5 Rounds": the log is an ordered list, one item per round fought, with no round label. */
     public function testAutomaticFightingLogsEachRoundAsAListItem(): void
     {
-        $this->withPlayer('RzAuto', ['level' => 5, 'hitpoints' => 500, 'maxhitpoints' => 500, 'attack' => 1, 'defense' => 12], function (array $s): void {
+        // One item per round: the fight log's folding of ordinary rounds (issue #34) is off for this player.
+        $this->withPlayer('RzAuto', ['level' => 5, 'hitpoints' => 500, 'maxhitpoints' => 500, 'attack' => 1, 'defense' => 12, 'prefs' => serialize(['fightsummary' => '0'])], function (array $s): void {
             $this->forestFight($s, null, 0);
             $page = $this->submit($s, 'forest.php?op=fight', 'five');
             $document = $this->document($page);
@@ -273,13 +274,29 @@ final class BattleCommentaryRenderTest extends TestCase
     /** Phase 5 task 14: a PvP victim's card shows their race portrait. */
     public function testPvpFightShowsTheVictimsRacePortrait(): void
     {
-        $this->withSettings(['pvp' => '1', 'pvpimmunity' => '5'], function (): void {
+        $this->pvpVictimsPortrait(0, CustomArt::url('assets/custom/portraits/race/elf.webp'));
+    }
+
+    /** Maintenance task 92 (issue #106): a female victim's card shows her race's female portrait. */
+    public function testPvpFightShowsAFemaleVictimsFemalePortrait(): void
+    {
+        $this->pvpVictimsPortrait(1, CustomArt::url('assets/custom/portraits/race/elf-female.webp'));
+    }
+
+    /** Whether the PvP victim of the fight being checked is female (pvpVictimsPortrait()). */
+    private bool $femaleVictim = false;
+
+    /** A PvP fight against an elf of this sex ($sex, the account's value: 0 male, 1 female): her card's portrait is $portrait. */
+    private function pvpVictimsPortrait(int $sex, string $portrait): void
+    {
+        $this->femaleVictim = $sex === 1;
+        $this->withSettings(['pvp' => '1', 'pvpimmunity' => '5'], function () use ($sex, $portrait): void {
             $victim = (int)self::php('require_once "lib/accounts.php"; $id = resurrection_create_account("RzVictim", ' . var_export(self::PASSWORD, true) . ');'
-                . ' db_query("UPDATE accounts SET level=5, maxhitpoints=10000, hitpoints=250, attack=40, defense=20, alive=1, loggedin=0, locked=0, slaydragon=0, age=20, dragonkills=0, pk=0, pvpflag=?, location=?, race=?, badguy=? WHERE acctid=?", true, ["2000-01-01 00:00:00", "Degolburg", "Elf", "", $id]); echo $id;');
+                . ' db_query("UPDATE accounts SET level=5, maxhitpoints=10000, hitpoints=250, attack=40, defense=20, alive=1, loggedin=0, locked=0, slaydragon=0, age=20, dragonkills=0, pk=0, pvpflag=?, location=?, race=?, sex=?, badguy=? WHERE acctid=?", true, ["2000-01-01 00:00:00", "Degolburg", "Elf", ' . $sex . ', "", $id]); echo $id;');
             self::assertGreaterThan(0, $victim);
             try {
                 $fields = ['level' => 5, 'hitpoints' => 500, 'maxhitpoints' => 500, 'attack' => 1, 'defense' => 20, 'playerfights' => 10, 'location' => 'Degolburg', 'age' => 20];
-                $this->withPlayer('RzAttacker', $fields, function (array $s) use ($victim): void {
+                $this->withPlayer('RzAttacker', $fields, function (array $s) use ($victim, $portrait): void {
                     // The attack form is bound to both accounts as they are: a first page view first, which fills a new
                     // account's preferences, so the form's view does not change the attacker it was issued for.
                     $this->page($s, 'village.php', null, true);
@@ -289,7 +306,7 @@ final class BattleCommentaryRenderTest extends TestCase
                     self::assertNotSame('', $state['badguy'], 'the PvP fight goes on');
                     self::assertSame('Elf', $state['enemies'][0]['race']);
                     $this->assertCards($this->document($page), $state, 'pvp', 'pvp');
-                    self::assertSame('assets/custom/portraits/race/elf.webp', $this->document($page)->querySelector('.rz-fighter-foe img')?->getAttribute('src'));
+                    self::assertSame($portrait, $this->document($page)->querySelector('.rz-fighter-foe img')?->getAttribute('src'));
                 });
             } finally {
                 self::php('foreach (["mail" => "msgto=? OR msgfrom=?", "news" => "accountid=? OR accountid=?"] as $t => $w) db_query("DELETE FROM " . db_identifier($t) . " WHERE " . $w, true, [' . $victim . ', ' . $victim . ']);'
@@ -462,7 +479,8 @@ final class BattleCommentaryRenderTest extends TestCase
      * The portrait a foe's card must show, worked out here from the foe as the state stores it, not from Art: a forest
      * or graveyard creature's by creatureid, a master's by masterid, the Green Dragon's, a PvP victim's race portrait.
      * Where assets/custom/ holds a WebP or PNG of the same folder and name (maintenance task 49), that file at its own
-     * size; otherwise the SVG at 200x240.
+     * size; otherwise the SVG at 200x240. A female PvP victim's (maintenance task 92; $this->femaleVictim, as the fight's
+     * state holds no sex) is her race's female custom file.
      *
      * @param array<string, mixed> $enemy
      * @return array{0: string, 1: string, 2: string}
@@ -476,10 +494,11 @@ final class BattleCommentaryRenderTest extends TestCase
             'pvp' => 'assets/portraits/race/' . strtolower((string)$enemy['race']) . '.svg',
         };
         self::assertFileExists(self::ROOT . '/' . $path);
+        $stem = substr($path, strlen('assets/'), -strlen('.svg')) . ($fight === 'pvp' && $this->femaleVictim ? '-female' : '');
         foreach (['webp', 'png'] as $type) {
-            $custom = 'assets/custom/' . substr($path, strlen('assets/'), -strlen('svg')) . $type;
+            $custom = 'assets/custom/' . $stem . '.' . $type;
             $size = is_file(self::ROOT . '/' . $custom) ? getimagesize(self::ROOT . '/' . $custom) : false;
-            if (is_array($size)) { return [$custom, (string)$size[0], (string)$size[1]]; }
+            if (is_array($size)) { return [CustomArt::url($custom), (string)$size[0], (string)$size[1]]; }
         }
         return [$path, '200', '240'];
     }

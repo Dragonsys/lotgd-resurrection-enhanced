@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace Resurrection\Ui;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
+require_once __DIR__ . '/AssetUrl.php';
 
 /**
  * The game's art in assets/ (CC BY-SA 4.0, assets/LICENSE): which scene banner a page shows and which portrait a race
@@ -11,6 +12,11 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  *
  * The owner's own art (maintenance task 49, issue #47) replaces it one file at a time: assets/custom/<folder>/<name>.webp
  * or .png, when there is one, is shown in place of assets/<folder>/<name>.svg, at its own size (CUSTOM_TYPES).
+ *
+ * Its URL carries ?v= and the first 12 hex characters of the SHA-256 of the file's bytes (maintenance task 92, issue
+ * #106; AssetUrl::versioned(), computed once per request), so a file replaced under the same name is fetched again by
+ * a browser or a CDN that kept the old one, and an unchanged file keeps its URL and its cached copy. The SVGs keep
+ * plain URLs.
  */
 final class Art
 {
@@ -18,7 +24,11 @@ final class Art
 
     /** A player page: it shows its scene. */
     public const string PLAYER = 'player';
-    /** A popup (mail, MoTD, petition, the translator): no scene. */
+    /**
+     * A page in the small popup frame (popup_header(), which no page of the game uses since maintenance task 99; only a
+     * module's own page may): no scene. Mail, the MoTD and petitions are player pages with the fallback scene, and the
+     * translator is a staff page.
+     */
     public const string POPUP = 'popup';
     /** A superuser or editor page, one that called check_su_access(): no scene. */
     public const string SUPERUSER = 'superuser';
@@ -29,7 +39,7 @@ final class Art
     public const array PLACES = [
         'home.php' => 'village', 'village.php' => 'village', 'forest.php' => 'forest',
         'inn.php' => 'inn', 'bank.php' => 'bank', 'weapons.php' => 'weapons', 'armor.php' => 'armor',
-        'healer.php' => 'healer', 'gardens.php' => 'gardens', 'rock.php' => 'rock', 'train.php' => 'train',
+        'healer.php' => 'healer', 'getready.php' => 'village', 'gardens.php' => 'gardens', 'rock.php' => 'rock', 'train.php' => 'train',
         'stables.php' => 'stables', 'mercenarycamp.php' => 'mercenarycamp', 'gypsy.php' => 'gypsy', 'lodge.php' => 'lodge',
         'clan.php' => 'clan', 'graveyard.php' => 'graveyard', 'shades.php' => 'shades', 'dragon.php' => 'dragon',
         'pvp.php' => 'fields',
@@ -74,6 +84,11 @@ final class Art
     /** The races with their own portrait: the bundled race modules' races, lowercased. Any other race is unknown. */
     public const array RACES = ['human', 'elf', 'dwarf', 'troll'];
     public const string UNKNOWN = 'unknown';
+    /** A female portrait's file name is the race's with this suffix (<race>-female); the dead female's is shade-female. */
+    public const string FEMALE_SUFFIX = '-female';
+    public const string SHADE = 'shade';
+    /** The accounts' `sex` value for a female character (SEX_FEMALE). */
+    public const int FEMALE_SEX = 1;
 
     /**
      * The foe portraits (Phase 5 task 14, docs/PHASE5-TASK14-PORTRAITS-20261105.md), drawn from the parts kit
@@ -187,13 +202,29 @@ final class Art
         return in_array($name, self::RACES, true) ? $name : self::UNKNOWN;
     }
 
+    /** Whether an account's `sex` value is female (SEX_FEMALE, lib/constants.php: 1; 0 is male): the int or its digits. */
+    public static function isFemale(mixed $sex): bool
+    {
+        return $sex === self::FEMALE_SEX || $sex === (string)self::FEMALE_SEX;
+    }
+
     /**
      * A race's portrait, its alt text the race as the character panel shows it, or null when the file is missing.
+     *
+     * A female character (maintenance task 92, issue #106) gets the female portrait when its file is there:
+     * assets/custom/portraits/race/<race>-female.webp, and while dead assets/custom/portraits/race/shade-female.webp
+     * first, whatever her race. A race with no female file (a module's race, unknown) and a character who is not
+     * female get the race's portrait, as before.
+     *
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
-    public static function portrait(string $race, string $alt): ?array
+    public static function portrait(string $race, string $alt, bool $female = false, bool $dead = false): ?array
     {
-        return self::portraitFile(self::file('portraits/race', self::portraitName($race)), $alt);
+        $name = self::portraitName($race);
+        $src = null;
+        if ($female && $dead) { $src = self::file('portraits/race', self::SHADE . self::FEMALE_SUFFIX); }
+        if ($src === null && $female) { $src = self::file('portraits/race', $name . self::FEMALE_SUFFIX); }
+        return self::portraitFile($src ?? self::file('portraits/race', $name), $alt);
     }
 
     /**
@@ -234,10 +265,11 @@ final class Art
 
     /**
      * The portrait of a foe on the battle screen's card, by the fight's type ($options['type']): a PvP victim the
-     * player's race portrait (portrait(), by the victim's race), the Green Dragon its own, a training master the
-     * master's (by its creatureid), every other foe the creature's (by its creatureid). $hook is the
-     * `creatureportrait` module hook: for a foe with no portrait of its own it gets ['creature' => the foe,
-     * 'fight' => the fight's type, 'type' => 'unknown'] and may set `type` to one of CREATURE_TYPES.
+     * player's race portrait (portrait(), by the victim's race, the female one when the foe's `sex` is female), the
+     * Green Dragon its own, a training master the master's (by its creatureid), every other foe the creature's (by its
+     * creatureid). $hook is the `creatureportrait` module hook: for a foe with no portrait of its own it gets
+     * ['creature' => the foe, 'fight' => the fight's type, 'type' => 'unknown'] and may set `type` to one of
+     * CREATURE_TYPES.
      *
      * @param array<array-key, mixed> $enemy
      * @param (callable(array{creature: array<array-key, mixed>, fight: string, type: string}): mixed)|null $hook
@@ -245,7 +277,9 @@ final class Art
      */
     public static function foe(array $enemy, string $fight, string $alt, ?callable $hook = null): ?array
     {
-        if ($fight === self::FIGHT_PVP) { return self::portrait(is_scalar($enemy['race'] ?? null) ? (string)$enemy['race'] : '', $alt); }
+        if ($fight === self::FIGHT_PVP) {
+            return self::portrait(is_scalar($enemy['race'] ?? null) ? (string)$enemy['race'] : '', $alt, self::isFemale($enemy['sex'] ?? null));
+        }
         if ($fight === self::FIGHT_DRAGON) { return self::dragon($alt); }
         $type = $hook === null ? null : static function () use ($hook, $enemy, $fight): mixed {
             $args = $hook(['creature' => $enemy, 'fight' => $fight, 'type' => self::UNKNOWN]);
@@ -286,6 +320,7 @@ final class Art
 
     /**
      * A file's size: an SVG's is $default (its viewBox); a custom file's its own, or $default when it cannot be read.
+     * $src is the URL file() gave: a custom file's carries a version, which is not part of its path.
      *
      * @param array{int, int} $default
      * @return array{int, int}
@@ -293,7 +328,7 @@ final class Art
     private static function size(string $src, array $default): array
     {
         if (str_ends_with($src, '.svg')) { return $default; }
-        $info = @getimagesize(self::ASSETS . '/' . substr($src, strlen('assets/')));
+        $info = @getimagesize(self::ASSETS . '/' . substr(explode('?', $src, 2)[0], strlen('assets/')));
         return is_array($info) && $info[0] > 0 && $info[1] > 0 ? [$info[0], $info[1]] : $default;
     }
 
@@ -320,15 +355,16 @@ final class Art
     }
 
     /**
-     * The file for a name as a URL: the owner's own (assets/custom/<folder>/<name>.webp or .png) when there is one, else
-     * assets/<folder>/<name>.svg, or null when the name is not a plain file name or no file is there.
+     * The file for a name as a URL: the owner's own (assets/custom/<folder>/<name>.webp or .png, with ?v= and its
+     * version: AssetUrl::versioned()) when there is one, else assets/<folder>/<name>.svg, or null when the name is not
+     * a plain file name or no file is there.
      */
     private static function file(string $folder, string $name): ?string
     {
         if (preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $name) !== 1) { return null; }
         foreach (self::CUSTOM_TYPES as $type) {
             $path = self::CUSTOM . '/' . $folder . '/' . $name . '.' . $type;
-            if (is_file(self::ASSETS . '/' . $path)) { return 'assets/' . $path; }
+            if (is_file(self::ASSETS . '/' . $path)) { return AssetUrl::versioned('assets/' . $path); }
         }
         $path = $folder . '/' . $name . '.svg';
         return is_file(self::ASSETS . '/' . $path) ? 'assets/' . $path : null;

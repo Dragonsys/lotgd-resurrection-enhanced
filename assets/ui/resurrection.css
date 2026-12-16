@@ -681,7 +681,13 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   border-top: 1px solid var(--border);
 }
 .rz-stathead + .rz-statrow { border-top: 0; }
-.rz-statlabel { color: var(--muted); }
+/*
+  A row's label keeps its natural width and never breaks inside a word (issue #146). The Buffs card sets
+  overflow-wrap: anywhere on its list so a long unbroken value cannot widen the panel, and a label inherits it: with
+  the value's long text beside it the label shrank to a few letters ("Damag / e shield"). So the label sizes to its
+  text, wraps only at spaces and only past 60% of the row, and the value takes the rest and wraps at word boundaries.
+*/
+.rz-statlabel { color: var(--muted); flex: 0 0 auto; max-width: 60%; overflow-wrap: normal; }
 .rz-statvalue { text-align: right; font-weight: var(--weight-ui-bold); overflow-wrap: anywhere; min-width: 0; }
 .rz-statbuff { overflow-wrap: anywhere; }
 
@@ -694,8 +700,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 /*
   The character panel (Phase 5 task 7): one card from the top, holding the header (portrait, name, "Level N Race,
-  Specialty"), the HP (soulpoints when dead) and XP bars, six stat tiles in two columns and the equipment rows; then
-  buffs, companions and the rows modules added, each in its own card as above. Bars and tiles show numbers as text, so
+  Specialty"), the HP and XP bars (soulpoints and favor when dead), the stat rows and the equipment rows; then
+  buffs, companions and the rows modules added, each in its own card as above. Bars and rows show numbers as text, so
   no meaning rides on color alone; a bar's fill never passes 100%.
 */
 .rz-statcard { display: flex; flex-direction: column; gap: 16px; padding: var(--space-panel); min-width: 0; }
@@ -718,7 +724,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .rz-statbar-value { color: var(--text); font-weight: var(--weight-ui-bold); text-align: right; overflow-wrap: anywhere; min-width: 0; }
 .rz-statbar-track { height: var(--bar-height); background: var(--track); border-radius: var(--radius-bar); overflow: hidden; }
 .rz-statbar-fill { height: 100%; max-width: 100%; border-radius: var(--radius-bar); background: var(--health); }
-.rz-statbar-experience .rz-statbar-fill { background: var(--accent); }
+.rz-statbar-experience .rz-statbar-fill, .rz-statbar-favor .rz-statbar-fill { background: var(--accent); }
 .rz-statbar-caption { color: var(--muted); font-size: var(--size-small); }
 .rz-statbar-caption:empty { display: none; }
 /* Phase 6 task 20 (R8): the ready-to-challenge line under the experience bar, in the panel and the phone header. */
@@ -749,28 +755,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .rz-fill-95 { width: 95%; } .rz-fill-96 { width: 96%; } .rz-fill-97 { width: 97%; } .rz-fill-98 { width: 98%; } .rz-fill-99 { width: 99%; }
 .rz-fill-100 { width: 100%; }
 
-.rz-stattiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.rz-stattile {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 10px 12px;
-  background: var(--raised);
-  border-radius: var(--radius-control);
-}
-.rz-stattile-label {
-  font-family: var(--font-display);
-  font-weight: var(--weight-display);
-  font-size: var(--size-label);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.rz-stattile-value { color: var(--text); font-size: var(--size-tile-value); font-weight: var(--weight-ui-bold); overflow-wrap: anywhere; }
-/* Alegreya Sans's default figures are old-style; numbers in bars and tiles use lining figures, so 12 reads at the size of High. */
-.rz-statbar-value, .rz-stattile-value, .rz-equiprow-value { font-variant-numeric: lining-nums; }
+/* Alegreya Sans's default figures are old-style; numbers in bars and rows use lining figures, so 12 reads at the size of High. */
+.rz-statbar-value, .rz-equiprow-value { font-variant-numeric: lining-nums; }
 
+/* The stat rows and the equipment rows (issue #94: the stats were two columns of tiles until then): one row each. */
 .rz-equiprows { display: flex; flex-direction: column; }
 .rz-equiprow {
   display: flex;
@@ -785,7 +773,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .rz-equiprow-value { color: var(--text); font-weight: var(--weight-ui-bold); text-align: right; overflow-wrap: anywhere; min-width: 0; }
 
 /*
-  The character panel's icons (task 13): 16px before a tile's, bar's or equipment row's label and the Buffs and
+  The character panel's icons (task 13): 16px before a bar's, stat row's or equipment row's label and the Buffs and
   Companions headings, 6px from the text, centered on its line. Decorative: the label carries the meaning.
 */
 .rz-labelicon {
@@ -794,16 +782,6 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   height: var(--icon-size-label);
   margin-right: 6px;
   vertical-align: -3px;
-}
-/*
-  A stat tile's label is one uppercase word: TORMENTS, the longest, is 86px of text, 108px with its icon. In a tile
-  narrower than that (the desktop's character column at its narrowest) the icon stands on its own line above the
-  label, in every tile alike, so no tile breaks between the icon and its word; in a wider tile it sits before the label.
-*/
-.rz-stattile { container-type: inline-size; }
-.rz-stattile .rz-labelicon { display: block; margin: 0 0 4px; }
-@container (min-width: 110px) {
-  .rz-stattile .rz-labelicon { display: inline-block; margin: 0 6px 0 0; }
 }
 
 /* Footer */
@@ -923,6 +901,16 @@ a.hotmotd { color: var(--accent); }
 .rz-battle-round { padding: 10px 0; border-top: 1px solid var(--border); }
 .rz-battle-intro + .rz-battle-rounds > .rz-battle-round:first-child, .rz-battle-rounds:first-child > .rz-battle-round:first-child { border-top: 0; }
 .rz-battle-line { padding: 2px 0; overflow-wrap: anywhere; }
+/* A run of ordinary rounds the log folded into one line (issue #34): a details element, closed, with the rounds inside. */
+.rz-battle-run { padding: 4px 0; border-top: 1px solid var(--border); }
+.rz-battle-intro + .rz-battle-rounds > .rz-battle-run:first-child, .rz-battle-rounds:first-child > .rz-battle-run:first-child { border-top: 0; }
+.rz-battle-runsummary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: var(--touch-target); padding: 6px 0; cursor: pointer; overflow-wrap: anywhere; }
+.rz-battle-runsummary::marker { color: var(--accent); }
+.rz-battle-runtext { flex: 1 1 16em; }
+.rz-battle-runhint { color: var(--muted); font-size: var(--size-small); text-decoration: underline dotted; }
+.rz-battle-fold[open] .rz-battle-runhint { display: none; }
+.rz-battle-foldrounds { margin-left: 12px; padding-left: 12px; border-left: 2px solid var(--border); }
+.rz-battle-foldrounds > .rz-battle-round:first-child { border-top: 0; }
 
 /* The result block: what followed the last round, headed Victory (--accent) or Defeat (--damage). */
 .rz-battle-result, .rz-battle-after {
@@ -1073,6 +1061,23 @@ a.hotmotd { color: var(--accent); }
 .rz-favor-cost { color: var(--muted); }
 .rz-favor-status { flex: 0 0 auto; min-width: 8em; text-align: right; color: var(--muted); }
 .rz-favor-ready .rz-favor-status { color: var(--health); font-weight: var(--weight-ui-medium); }
+/* The death summary (maintenance task 94): who or what killed the player and what the death took, as labelled facts. */
+.rz-death { max-width: 480px; margin: 16px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); font-family: var(--font-ui); overflow-wrap: anywhere; }
+.rz-death-title { margin: 0 0 6px; }
+.rz-death-facts { margin: 0; }
+.rz-death-fact { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 4px 0; border-top: 1px solid var(--border); }
+.rz-death-fact > dt { flex: 0 0 11em; color: var(--muted); }
+.rz-death-fact > dd { flex: 1 1 10em; margin: 0; }
+/* The dragon kill chronicle on a bio (maintenance task 97): one frame, a block of labelled facts for each kill. */
+.rz-chronicle { max-width: 480px; margin: 16px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); font-family: var(--font-ui); overflow-wrap: anywhere; }
+.rz-chronicle-title { margin: 0 0 6px; }
+.rz-chronicle-kill { padding-top: 6px; border-top: 1px solid var(--border); }
+.rz-chronicle-kill-title { margin: 0 0 2px; }
+.rz-chronicle-facts { margin: 0 0 8px; }
+.rz-chronicle-fact { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 2px 0; }
+.rz-chronicle-fact > dt { flex: 0 0 9em; color: var(--muted); }
+.rz-chronicle-fact > dd { flex: 1 1 10em; margin: 0; }
+.rz-chronicle-more { margin: 4px 0 0; color: var(--muted); }
 
 /* Popups: one column. */
 .rz-popup .rz-frame { padding-top: 16px; padding-bottom: 16px; }
@@ -1870,7 +1875,7 @@ a.hotmotd { color: var(--accent); }
   .rz-phonebar-value { color: var(--text); font-weight: var(--weight-ui-bold); font-variant-numeric: lining-nums; white-space: nowrap; }
   .rz-phonebar-track { height: var(--bar-height-compact); background: var(--track); border-radius: var(--radius-bar); overflow: hidden; }
   .rz-phonebar-fill { height: 100%; max-width: 100%; border-radius: var(--radius-bar); background: var(--health); }
-  .rz-phonebar-experience .rz-phonebar-fill { background: var(--accent); }
+  .rz-phonebar-experience .rz-phonebar-fill, .rz-phonebar-favor .rz-phonebar-fill { background: var(--accent); }
   /* The ready-to-challenge line (task 20) spans both bars; its link is a 44 px tap target, as every link here is. */
   .rz-phonehead-bars .rz-levelready { grid-column: 1 / -1; }
   .rz-levelready-link { display: inline-flex; align-items: center; min-height: var(--touch-target); }

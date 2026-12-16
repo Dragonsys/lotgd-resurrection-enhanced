@@ -7,6 +7,7 @@ require_once __DIR__ . '/../src/Compatibility/array_cursor.php';
 require_once("lib/taunt.php");
 require_once("lib/e_rand.php");
 require_once("lib/pageparts.php");
+require_once __DIR__ . '/death_summary.php';
 require_once("lib/output.php");
 
 function forestvictory($enemies,$denyflawless=false){
@@ -100,6 +101,8 @@ function forestvictory($enemies,$denyflawless=false){
 		$session['user']['experience']+=($exp+$expbonus);
 	}
 	$session['user']['gold']+=$gold;
+	// Maintenance task 97 (issue #43): the creatures' purses count in the dragon kill chronicle.
+	resurrection_chronicle_gold((int)$gold);
 	// Increase the level for each enemy by one half, so flawless fights can be achieved for
 	// fighting multiple low-level critters
 	if (!$creaturelevel)
@@ -155,12 +158,16 @@ function forestdefeat($enemies,$where="in the forest",$finishpage=true){
 	addnews("`%%s`5 has been slain %s by %s.`n%s",$session['user']['name'],$where,$badguy['creaturename'],$taunt);
 	$session['user']['alive']=false;
 	debuglog("lost gold when they were slain $where",false,false,"forestlose",-$session['user']['gold']);
+	// Maintenance task 94 (issue #29): what this death takes, for the summary.
+	$goldLost = (int)$session['user']['gold'];
+	$expBefore = (int)$session['user']['experience'];
 	$session['user']['gold']=0;
 	$session['user']['hitpoints']=0;
 	$session['user']['experience']=round($session['user']['experience']*(1-($percent/100)),0);
 	output("`4All gold on hand has been lost!`n");
 	output("`4%s %% of experience has been lost!`b`n",$percent);
 	output("You may begin fighting again tomorrow.");
+	rawoutput(resurrection_death_note('forest', (string)$badguy['creaturename'], '', (string)$where, '', $goldLost, $expBefore - (int)$session['user']['experience']));
 	if ($finishpage) page_footer();
 }
 

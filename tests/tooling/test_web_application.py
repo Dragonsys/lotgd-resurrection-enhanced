@@ -1786,7 +1786,8 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             status,body=visitor('create.php'); self.assertEqual(200,status,body[:2000]); self.assertNotIn('Account creation is unavailable',body)
             csrf=re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})',body).group(1)
             status,body=visitor('create.php?op=create',{'csrf_token':csrf,'name':login,'pass1':password,'pass2':password,'email':'locked@example.invalid','sex':'0'})
-            self.assertEqual(200,status,body[:2000]); self.assertIn('Your account was created',body)
+            # The sign-up signs the new account in (maintenance task 89, issue #105).
+            self.assertEqual(303,status,body[:2000]); self.assertEqual('village.php',visitor.headers.get('Location'))
             self.assertEqual(1,len(self.query('SELECT acctid FROM accounts WHERE login=?',[login])))
             # Game Settings still shows it locked off with the row at 1.
             status,body=request(base); self.assertEqual(200,status,body[:2000])
@@ -6024,7 +6025,8 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
     def test_player_mail_is_limited_over_time_http(self):
         """Maintenance task 4 (Jim's decision J3): 1.1.2 had no limit over time on player mail. One sender may send
         mail_send_limit messages (10) in mail_send_window seconds (600) through the mail form; the next is refused with 429
-        and Retry-After in the mail popup's own frame, with the way back to the inbox and what the player wrote kept,
+        and Retry-After in the mail page's own frame (a page of the game since maintenance task 99), with the way back to the
+        inbox and what the player wrote kept,
         escaped and read-only, and nothing is sent. The game's own mail sent while the player acted (msgfrom 0) is never
         counted."""
         said=lambda body: re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>','',body)))
@@ -6037,12 +6039,13 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
                 form,_=f['form']();self.assertEqual(200,c(send,form|{'subject':f'Limit {n}','body':f'Message {n}'})[0],n)
             sent=f['mails']()
             self.assertEqual([f'Limit {n}' for n in range(1,11)],[m['subject'] for m in sent if m['msgfrom']==str(actor)])
-            # The eleventh: refused in the popup's frame, the subject and message kept (escaped, read-only), the way back.
+            # The eleventh: refused in the game's frame, the subject and message kept (escaped, read-only), the way back.
             form,_=f['form']()
             status,body=c(send,form|{'subject':'Eleventh <b>one</b>','body':'Line one\nLine <i>two</i> & "three"'})
             headers=c.headers; wait=int(headers['Retry-After'])
             self.assertEqual(429,status,said(body)[:1500]); self.assertTrue(1<=wait<=600,wait); self.assertIn('no-store',headers['Cache-Control'])
-            self.assertIn('<title>Ye Olde Poste Office</title>',body); self.assertIn('rz-popup',body)
+            self.assertIn('<title>Ye Olde Poste Office</title>',body); self.assertIn('<body class="rz-page">',body); self.assertNotIn('rz-popup',body)
+            self.assertRegex(said(body),r'Return to the (game|Village|Forest)')
             self.assertIn('Your message was not sent: you can send 10 messages in 10 minutes. Try again in '+self._limit_duration(wait)+'. Nothing was changed.',said(body))
             for credit in self.REFUSAL_CREDITS: self.assertIn(credit,body)
             content=re.search(r'<div class="rz-card rz-content">(.*?)</main>',body,re.S).group(1)
@@ -6900,7 +6903,7 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             body=request('village.php')
             self.assertIn("class='rz-catchup'",body)
             self.assertIn('You have 2 new messages.',body)
-            self.assertIn(f"<a href='mail.php?op=read&id={mail[0]}' target='_blank'",body)
+            self.assertIn(f"<a href='mail.php?op=read&id={mail[0]}' class='rz-catchup-link'>",body)
             self.assertIn(f'{new} new posts here.',body)
             page=(new-1)//25
             jump=re.search(r"<a href='(village\.php\?comscroll=(\d+)&amp;refresh=1#rz-new-village)' class='rz-catchup-link'>",body)
@@ -7416,6 +7419,109 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query($argv[1],t
             status,body=request(heal+'&compcost=1',form(heal));self.assertEqual(200,status,body[:2000]);self.assertIn('is ready to battle once again',body)
             self.assertEqual('841',state()[0]);self.assertEqual(60,f['decode'](state()[4])[key]['hitpoints'])
             self.assertEqual(409,request(heal,data)[0]);self.assertEqual(409,request(heal)[0]);self.assertEqual('841',state()[0])
+
+    def test_get_ready_http(self):
+        # Maintenance task 95 (#33): the village's one stop before the forest. A GET shows the healer's price, the bank and the
+        # shops' better items and changes nothing; the protected POST heals to full first and then deposits what is left.
+        q=self.query;page='getready.php'
+        shops=[('weapons.php','weapons','weaponid','weaponname','damage','weapon','weapondmg','weaponvalue','attack'),
+               ('armor.php','armor','armorid','armorname','defense','armor','armordef','armorvalue','defense')]
+        with self._service_fixture() as f:
+            request,setup,state,fields,forms,logs=f['request'],f['setup'],f['state'],f['fields'],f['forms'],f['logs']
+            mine=lambda:state('gold','goldinbank','hitpoints')
+            def put(gold,bank,hp,**more):
+                setup(hitpoints=hp,gold=gold,**more);q('UPDATE accounts SET goldinbank=? WHERE acctid=?',[bank,f['player']])
+            text=lambda b:html.unescape(re.sub(r'<[^>]*>','',b))
+            def form():
+                status,body=request(page);self.assertEqual(200,status,body[:2000]);return body,fields(body,page)
+            try:
+                put(1000,40,50);before=mine()
+                # The village links the page, in its gate section.
+                status,body=request('village.php');self.assertEqual(200,status);self.assertIn(page,html.unescape(body));self.assertIn('Get Ready for the Forest',body)
+                # Level 10, 50 of 100 hit points: a complete heal costs round(log(10) x 60) = 138, the price the healer's own page asks.
+                status,body=request(page);self.assertEqual(200,status,body[:2000]);self.assertEqual(before,mine())
+                self.assertIn('138 gold',text(body));self.assertIn('138',request('healer.php')[1]);self.assertIn(page,forms(body))
+                for control in ["name='heal'","name='deposit'","name='keep'"]: self.assertIn(control,body)
+                links=[html.unescape(l) for l in re.findall(r'<a [^>]*href=["\']([^"\']+)',body)]
+                for link in ['healer.php?return=village.php','bank.php','weapons.php','armor.php','forest.php','village.php']:
+                    self.assertTrue(any(l.startswith(link) for l in links),link+' '+str(links))
+                self.assertEqual(before,mine())
+                # The protected fields and the three choices only; the spend needs its one-use intent.
+                body,data=form()
+                self.assertEqual(403,request(page,{'action_token':data['action_token'],'heal':'1'})[0])
+                self.assertEqual(403,request(page,{**data,'csrf_token':'0'*64,'heal':'1'})[0])
+                self.assertEqual(409,request(page,{'csrf_token':data['csrf_token'],'action_token':'0'*64,'heal':'1'})[0])
+                for bad in [{'extra':'1'},{'heal':'yes'},{'deposit':'0'},{'keep':'-5'},{'keep':'12abc'},{'pct':'100'}]:
+                    self.assertEqual(400,request(page,{**data,**bad})[0],bad)
+                self.assertEqual(before,mine())
+                # Heal and deposit: the healer is paid first (138), the bank gets the rest (862).
+                status,body=request(page,{**data,'heal':'1','deposit':'1','keep':''});self.assertEqual(200,status,body[:2000])
+                self.assertEqual(('0','902','100'),mine());self.assertIn('heals you for',text(body));self.assertIn('You deposit',text(body))
+                self.assertEqual(['spent gold on healing (138)','deposited 862 gold in the bank'],[r['message'] for r in logs()[-2:]])
+                self.assertEqual(409,request(page,{**data,'heal':'1','deposit':'1'})[0]);self.assertEqual(('0','902','100'),mine())
+                # Gold to keep stays in hand; the heal alone and the deposit alone work; nothing chosen changes nothing.
+                for gold,bank,hp,choice,after in [(1000,40,50,{'heal':'1','deposit':'1','keep':'200'},('200','702','100')),
+                                                (1000,40,50,{'heal':'1'},('862','40','100')),
+                                                (1000,40,50,{'deposit':'1'},('0','1040','50')),
+                                                (1000,40,50,{'heal':'1','deposit':'1','keep':'900'},('862','40','100')),
+                                                (1000,40,50,{},('1000','40','50'))]:
+                    put(gold,bank,hp);body,data=form();status,body=request(page,{**data,**choice});self.assertEqual(200,status,body[:2000])
+                    self.assertEqual(after,mine(),choice)
+                self.assertIn('You chose nothing',text(body))
+                # A debt is paid down with the gold carried.
+                put(300,-500,100);body,data=form();self.assertNotIn("name='heal'",body);self.assertIn('full health',text(body));self.assertIn('Pay off your debt',text(body))
+                status,body=request(page,{**data,'deposit':'1'});self.assertEqual(200,status);self.assertEqual(('0','-200','100'),mine());self.assertIn('still owe',text(body))
+                # Too little gold for the heal: no heal choice, and a forged one refuses the whole run (nothing is half done).
+                put(137,40,50);body,data=form();self.assertNotIn("name='heal'",body);self.assertIn('1 short',text(body));self.assertIn("name='deposit'",body)
+                self.assertEqual(409,request(page,{**data,'heal':'1','deposit':'1'})[0]);self.assertEqual(('137','40','50'),mine())
+                # Full hit points: no heal choice; a forged one is refused.
+                put(500,40,100);body,data=form();self.assertNotIn("name='heal'",body)
+                self.assertEqual(409,request(page,{**data,'heal':'1'})[0]);self.assertEqual(('500','40','100'),mine())
+                # Nothing to heal and nothing to deposit: no form at all.
+                put(0,40,100);status,body=request(page);self.assertEqual(200,status);self.assertNotIn(page,forms(body));self.assertEqual(('0','40','100'),mine())
+                # A form is stale when the purse, the bank or the hit points changed after it was drawn.
+                for change in ['gold=1001','goldinbank=41','hitpoints=51','level=11']:
+                    put(1000,40,50);body,data=form();q('UPDATE accounts SET '+change+' WHERE acctid=?',[f['player']]);mid=mine()
+                    self.assertEqual(409,request(page,{**data,'heal':'1','deposit':'1'})[0],change);self.assertEqual(mid,mine())
+                # A hurt companion is pointed to the healer's hut.
+                companion={'name':'Pal','hitpoints':20,'maxhitpoints':60,'attack':5,'defense':5,'abilities':{},'healmsg':'','healcompanionmsg':'','magicfailmsg':''}
+                put(1000,40,50,companions=f['encode']({'Pal':companion}));self.assertIn('Pal',form()[0]);self.assertIn('is hurt',text(request(page)[1]))
+                put(1000,40,50)
+                # A late failure on the account write rolls back the heal and the deposit; the spent intent cannot retry.
+                body,data=form()
+                with f['failing']('hitpoints <> 100'):
+                    self.assertEqual(500,request(page,{**data,'heal':'1','deposit':'1'})[0]);self.assertEqual(('1000','40','50'),mine())
+                    self.assertEqual(409,request(page,{**data,'heal':'1','deposit':'1'})[0])
+                self.assertEqual(('1000','40','50'),mine())
+                # The dead are sent to the Shades.
+                put(1000,40,0,alive=0,restorepage='shades.php');status,body=request(page);self.assertTrue(status in (302,303) or ('Land of the Shades' in body and page not in forms(body)),body[:1500]);self.assertEqual(('1000','40','0'),mine())
+                # The shops: the best better item the carried gold buys, the best the bank would also buy, and when neither
+                # exists the cheapest one, marked as the shops mark them (tasks 60 and 63); the purchase stays in the shop.
+                for shop_page,table,idc,namec,statc,item,itemstat,itemvalue,total in shops:
+                    for name,stat,value in [('Ready A',5001,130),('Ready B',5002,230),('Ready C',5003,1330)]:
+                        q(f'INSERT INTO {table} ({namec},value,{statc},level) VALUES (?,?,?,?)',[f'{name} {table}',value,stat,2])
+                short=lambda n:f"<span class='rz-badge rz-shop-mark rz-shop-mark-short'>Upgrade: {n} gold short</span>"
+                def stock(gold,bank,worn=5000):
+                    put(gold,bank,100,dragonkills=2,dragonpoints='a:2:{i:0;s:2:"ff";i:1;s:2:"ff";}')
+                    q("UPDATE accounts SET weapon='Old Stick',weapondmg=?,weaponvalue=40,armor='Old Rags',armordef=?,armorvalue=40 WHERE acctid=?",[worn,worn,f['player']])
+                    status,body=request(page);self.assertEqual(200,status,body[:2000]);return body
+                for table in ['weapons','armor']:
+                    body=stock(1000,300)
+                    self.assertIn("<span class='rz-badge rz-shop-mark'>Upgrade</span>",body)
+                    self.assertIn(f'Ready B {table}',body);self.assertIn(f'Ready C {table}',body);self.assertNotIn(f'Ready A {table}',body)
+                self.assertIn('Upgrade: 300 gold from the bank</span>',body);self.assertIn('keep at least 200 gold',text(body))
+                body=stock(100,0)
+                for table in ['weapons','armor']:
+                    self.assertIn(f'Ready A {table}',body);self.assertNotIn(f'Ready B {table}',body);self.assertNotIn(f'Ready C {table}',body)
+                body=stock(10,0)
+                self.assertIn(short(90),body);self.assertNotIn('Ready B',body);self.assertNotIn('keep at least',text(body))
+                self.assertIn('Nothing better is on offer for you.',text(stock(1000,300,worn=9000)))
+                # The page changes nothing about the shops: no purchase form, only the shops' own pages to go to.
+                self.assertNotIn('op=buy',stock(1000,300))
+            finally:
+                for shop_page,table,idc,namec,*_ in shops: q(f'DELETE FROM {table} WHERE {namec} IN (?,?,?)',[f'Ready {n} {table}' for n in 'ABC'])
+                # The bank and the healer merge a day's gold entries into one row (debuglog()): leave none for the next test.
+                q("DELETE FROM debuglog WHERE actor=? AND (message LIKE 'spent gold on healing%' OR message LIKE 'deposited % gold in the bank')",[f['player']])
 
     def test_gypsy_seance_authority_http(self):
         # 1.1.2 charged for the seance on a GET and opened the seance to anyone the navigation allowed. Now a GET asks; the
@@ -8245,8 +8351,8 @@ function MODULE_dohook($hook,$args) {
         status,body=anonymous('home.php');self.assertEqual(200,status);self.assertNotIn('Down for Maintenance',body)
 
     def test_header_and_footer_links_never_cause_a_bad_nav_http(self):
-        # Phase 5 task 4 (docs/PHASE5-TASK4-HEADER-FOOTER-20261030.md). Mail, MoTD and Petition are real links (a new tab,
-        # the popup window only an enhancement); following them from a game page, a forest fight included, is no bad nav
+        # Phase 5 task 4 (docs/PHASE5-TASK4-HEADER-FOOTER-20261030.md). Mail, MoTD and Petition are plain links to pages of the
+        # game, in the same window (maintenance task 99); following them from a game page, a forest fight included, is no bad nav
         # and leaves the page's allowed navs and restore page as they were. The footer's Credits link appears only where
         # about.php is allowed: always signed out, on home and news, never in the village or a fight. Every page carries
         # the 1.1.2 copyright line and the Resurrection attribution line once.
@@ -8257,7 +8363,8 @@ function MODULE_dohook($hook,$args) {
         def footer(body):
             self.assertEqual(1,body.count(copyright),body[-3000:]);self.assertEqual(1,body.count(attribution),body[-3000:])
         def controls(body,signed_in):
-            hrefs=re.findall(r"<a href='([^']+)' target='_blank' rel='noopener' class='rz-control ",body)
+            hrefs=re.findall(r"<a href='([^']+)' class='rz-control ",body)
+            self.assertNotRegex(body,r"<a href='[^']+' (?:target|rel)=[^>]*class='rz-control ")
             # The header's controls, then (Phase 5 task 8) the phone header's mail control when signed in and the More
             # section's MoTD and Petition, the same links shown below 600px.
             header=(['mail.php'] if signed_in else [])+['motd.php','petition.php']
@@ -8536,7 +8643,7 @@ function MODULE_dohook($hook,$args) {
                 put([timed,expired]);stored=bans()
                 # removeban: the planted ID is inert in every context; permanent shows Never; expired bans are not listed (1.1.2 purged them).
                 status,body=request('user.php?op=removeban&duration=forever');self.assertEqual(200,status,body[:2000])
-                for raw in ['<svg/onload=alert(1)>','<b>reason</b>',"'><svg"]: self.assertNotIn(raw,body)
+                for raw in ['<svg/onload=alert(1)>','<b>reason</b>',"'><svg/"]: self.assertNotIn(raw,body)
                 text=html.unescape(body);self.assertIn('Never',body);self.assertNotRegex(body,r'\d{5,} days');self.assertNotIn('Expired reason',body)
                 # Since maintenance task 15 the Banned column names the ID as text, and Affects names the accounts each ban
                 # matches (the xml address's match) instead of linking that address; the list still registers it per ban.
@@ -8636,8 +8743,9 @@ function MODULE_dohook($hook,$args) {
                 # Each visitor form's token works only for that form, so the sign-up takes create.php's own (above, under a ban,
                 # checkban() answers before the form's check).
                 q('DELETE FROM bans');call,_=visitor(legacy);status,_,form=call('create.php');self.assertEqual(200,status,form[:2000])
-                csrf=re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})',form).group(1);status,_,body=call('create.php?op=create',fields(csrf))
-                f['targets'].extend(r['acctid'] for r in created());self.assertEqual(200,status,body[:2000]);self.assertIn('Your account was created.',body);self.assertEqual(1,len(created()))
+                csrf=re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})',form).group(1);status,location,body=call('create.php?op=create',fields(csrf))
+                # With the bans gone the sign-up is made, and signs the new account in (maintenance task 89, issue #105).
+                f['targets'].extend(r['acctid'] for r in created());self.assertEqual((303,'village.php'),(status,location),body[:2000]);self.assertEqual(1,len(created()))
             finally:
                 q('DELETE FROM bans');put(saved);q("DELETE FROM debuglog WHERE actor=? AND message LIKE 'entered a ban:%'",[player])
                 q("DELETE FROM settings WHERE setting='newestplayer'");[q("INSERT INTO settings (setting,value) VALUES ('newestplayer',?)",[r['value']]) for r in newest]
@@ -9895,7 +10003,7 @@ function MODULE_dohook($hook,$args) {
                 self.assertEqual(405,request(save)[0]);self.assertEqual(403,request(save,{**post(fields),'csrf_token':'0'*64})[0])
                 self.assertEqual(400,request(save,{**post(fields),'extra':'1'})[0]);self.assertEqual(400,request(save,{**post(fields),'trans[]':'x'})[0])
                 self.assertEqual(409,request(save,post(fields,text='Fixture other'))[0]);self.assertEqual(before,(rows(),waiting()))
-                status,body=request(save,post(fields));self.assertEqual(200,status,body[:2000]);self.assertIn('<span hidden data-rz-close-window></span>',body);self.assertNotIn('window.close()',body)
+                status,body=request(save,post(fields));self.assertEqual(200,status,body[:2000]);self.assertIn('The translation is saved.',body);self.assertNotIn('data-rz-close-window',body);self.assertNotIn('window.close()',body)
                 # 1.1.2's insert stored its version with a trailing space; the namespace's untranslated copy is removed.
                 self.assertEqual([(ns,text,"Übersetzt O'Reilly \\ <i>",'WebPlayer',version+' ')],rows());self.assertEqual([(ns,'Fixture other')],waiting())
                 self.assertEqual(409,request(save,post(fields))[0])
@@ -10535,6 +10643,8 @@ function MODULE_dohook($hook,$args) {
             q("INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,'x',?,'1')",[module,who])
             q("INSERT INTO account_tokens(acctid,purpose,tokenhash,address,authversion,created,expires) VALUES (?,'recover',?,'',0,NOW(),DATE_ADD(NOW(),INTERVAL 1 HOUR))",
               [who,os.urandom(32).hex()])
+            # A Dragon kill in the chronicle (Maintenance task 97): the character's own history, which goes with it.
+            q("INSERT INTO dragon_chronicle(acctid,dk,killed,gameday,days,fights,deaths,hit,gold,partial) VALUES (?,1,UNIX_TIMESTAMP(),5,20,80,2,150,4000,0)",[who])
             def records():
                 rows=lambda sql,*a:q(sql,list(a))
                 like=marker+' %'
@@ -10546,6 +10656,7 @@ function MODULE_dohook($hook,$args) {
                     'news':len(rows('SELECT newsid FROM news WHERE accountid=? AND newstext=?',who,f'{marker} news')),
                     'module_userprefs':len(rows('SELECT userid FROM module_userprefs WHERE userid=?',who)),
                     'account_tokens':len(rows('SELECT tokenid FROM account_tokens WHERE acctid=?',who)),
+                    'dragon_chronicle':len(rows('SELECT id FROM dragon_chronicle WHERE acctid=?',who)),
                     'debuglog':sorted((r['message'],r['actor'],r['target']) for r in rows('SELECT message,actor,target FROM debuglog WHERE message LIKE ?',like)),
                     'account_mail_log':sorted((r['requesterkey'],r['acctid']) for r in rows('SELECT requesterkey,acctid FROM account_mail_log WHERE requesterkey LIKE ?',like)),
                     'pollresults':len(rows('SELECT resultid FROM pollresults WHERE account=?',who)),
@@ -10563,7 +10674,7 @@ function MODULE_dohook($hook,$args) {
                     'bans':rows('SELECT * FROM bans WHERE banreason LIKE ? ORDER BY banreason',like),
                 }
             whole=records()
-            self.assertEqual({'accounts':1,'accounts_output':1,'commentary':1,'mail':[f'{marker} received',f'{marker} sent'],'news':1,'module_userprefs':1,'account_tokens':1,
+            self.assertEqual({'accounts':1,'accounts_output':1,'commentary':1,'mail':[f'{marker} received',f'{marker} sent'],'news':1,'module_userprefs':1,'account_tokens':1,'dragon_chronicle':1,
                               'debuglog':sorted([(f'{marker} own',str(who),'0'),(f'{marker} self',str(who),str(who)),(f'{marker} to other',str(who),str(other)),(f'{marker} about',str(other),str(who))]),
                               'account_mail_log':[(f'{marker} new',str(who)),(f'{marker} old',str(who))],'pollresults':1,
                               'petitions':[(f'{marker} closed',str(other),str(who)),(f'{marker} own',str(who),'0')],'petition discussion':1,
@@ -10575,7 +10686,7 @@ function MODULE_dohook($hook,$args) {
             # The rule: what exists only about the player goes; what other players or staff rely on stays, with the
             # account's ID set to 0 and its name or login replaced by the placeholder; bans stay whole.
             gone=self.DELETED_CHARACTER
-            treated={**whole,'accounts':0,'accounts_output':0,'commentary':0,'mail':[],'news':0,'module_userprefs':0,'account_tokens':0,
+            treated={**whole,'accounts':0,'accounts_output':0,'commentary':0,'mail':[],'news':0,'module_userprefs':0,'account_tokens':0,'dragon_chronicle':0,
                      'debuglog':sorted([(f'{marker} to other','0',str(other)),(f'{marker} about',str(other),'0')]),
                      'account_mail_log':[(f'{marker} new','0')],'pollresults':0,'petitions':[(f'{marker} closed',str(other),'0')],'petition discussion':0,
                      'moderatedcomments':sorted([(self._php_serialize({**mine,'name':gone,'login':gone}),str(other)),(self._php_serialize(theirs),'0')]),
@@ -10594,7 +10705,8 @@ function MODULE_dohook($hook,$args) {
                              ('DELETE FROM module_userprefs WHERE modulename=? OR userid IN (?,?)',[module,who,other]),
                              ('DELETE FROM mail WHERE subject LIKE ? OR msgto IN (?,?) OR msgfrom IN (?,?)',[like,who,other,str(who),str(other)]),
                              ('DELETE FROM news WHERE newstext LIKE ? OR accountid IN (?,?) OR arguments LIKE ?',[like,who,other,'%'+login+'%']),
-                             ('DELETE FROM account_tokens WHERE acctid IN (?,?)',[who,other]),('DELETE FROM gamelog WHERE message=?',[marker]),
+                             ('DELETE FROM account_tokens WHERE acctid IN (?,?)',[who,other]),('DELETE FROM dragon_chronicle WHERE acctid IN (?,?)',[who,other]),
+                             ('DELETE FROM gamelog WHERE message=?',[marker]),
                              ('DELETE FROM bans WHERE banreason LIKE ?',[like]),('DELETE FROM accounts_output WHERE acctid IN (?,?)',[who,other]),
                              ('DELETE FROM accounts WHERE acctid IN (?,?)',[who,other])]:
                 q(sql,args)
@@ -11243,7 +11355,7 @@ function MODULE_run() {
                 self._security_allow(player, 'village.php')
                 self._security_allow(admin, 'configuration.php')
                 pages = [('home.php', None, 200, '<form'), ('village.php', cookies(players), 200, 'rz-navitem'),
-                         ('mail.php', cookies(players), 200, 'rz-popup'), ('configuration.php', cookies(admins), 200, 'csp_mode')]
+                         ('mail.php', cookies(players), 200, 'rz-columns'), ('configuration.php', cookies(admins), 200, 'csp_mode')]
                 for path, client, status, needle in pages:
                     code, headers, body = self._headers(self.port, path, client)
                     self.assertEqual(status, code, f'{mode} {path}: {body[:1500]}')
@@ -11452,7 +11564,7 @@ function MODULE_run() {
                 f['pvp_reject'](data); data=f['pvp_form'](); code,body=f['request']('pvp.php?op=fight',data|{'gold':999999,'experience':999999,'winner':999}); self.assertEqual(200,code,body[:3000])
                 after=f['pvp_snapshot'](); self.assertEqual(hp-10,terminal()[0]['enemy']['creaturehealth']); self.assertEqual('battle-victory',terminal()[0]['hook'])
                 self.assertEqual(['1','500','1230','5100','9','', 'Degolburg'],[after[0][k] for k in ['alive','hitpoints','gold','experience','playerfights','badguy','location']])
-                self.assertEqual(['0','250','0','950',before[1]['pvpflag'],'Degolburg'],[after[1][k] for k in ['alive','hitpoints','gold','experience','pvpflag','location']])
+                self.assertEqual(['0','0','0','950',before[1]['pvpflag'],'Degolburg'],[after[1][k] for k in ['alive','hitpoints','gold','experience','pvpflag','location']])
                 self.assertEqual(str(f['target']),after[3][-1]['msgto']); self.assertEqual('0',after[3][-1]['msgfrom']); self.assertEqual(str(f['player']),after[3][-1]['originator']); self.assertIn(before[0]['name'],after[3][-1]['body'])
                 news=self.query('SELECT newstext,arguments,accountid FROM news ORDER BY newsid DESC LIMIT 1')[0]; self.assertEqual([before[0]['name'],before[1]['name']],f['decode'](news['arguments'])[:2]); self.assertEqual(str(f['player']),news['accountid'])
                 self.assertEqual(len(before[3])+1,len(after[3])); self.assertEqual(int(before[4][0]['n'])+1,int(after[4][0]['n'])); self.assertEqual(int(before[5][0]['n'])+2,int(after[5][0]['n']))
@@ -11552,6 +11664,168 @@ function MODULE_run() {
             f['pvp_prepare'](level=15,attack=0,defense=1000); f['patch'](f['target'],level=15); f['enter']()
             buffs={'adverse':dict(name='Adverse',schema='pvp',effectmsg='',effectnodmgmsg='',effectfailmsg='',rounds=3,allowinpvp=1,minioncount=1,mingoodguydamage=10,maxgoodguydamage=10)}
             f['patch'](f['player'],hitpoints=10,bufflist=f['encode'](buffs)); code,body=f['request']('pvp.php?op=fight',f['pvp_form']()); self.assertEqual(200,code,body[:3000]); self.assertEqual('1136',f['pvp_snapshot']()[1]['gold']); self.assertEqual('1000',f['pvp_snapshot']()[1]['experience'])
+
+    def _death_record(self, who):
+        rows=self.query("SELECT value FROM module_userprefs WHERE userid=? AND modulename='resurrection_death' AND setting='last'",[who])
+        return json.loads(rows[0]['value']) if rows else None
+
+    def _death_panel(self, body):
+        """The summary's facts as (label, value) pairs, unescaped, and its heading; None when the page has no summary."""
+        found=re.search(r"<div class='rz-death' role='region' aria-label='([^']*)'>(.*?)</dl></div>",body,re.S)
+        if not found: return None
+        return html.unescape(found.group(1)),[(html.unescape(a),html.unescape(b)) for a,b in re.findall(r'<dt>(.*?)</dt><dd>(.*?)</dd>',found.group(2),re.S)]
+
+    def test_death_summary_forest_defeat_and_shades_http(self):
+        # Maintenance task 94 (issue #29): the forest's death page ends with the one summary of the death; the Shades show it
+        # again, as "Your last death", without changing it, and the existing death text is still there.
+        with self._ordinary_forest_fixture() as f:
+            player=f['player']
+            enemy=dict(f['enemy'],creatureattack=1000,creaturegold=100,creatureexp=100,creaturename='`@Summary Wolf')
+            buffs={'summaryaura':dict(name='`#Summary Aura',schema='fixture',rounds=50,defmod=1.01),
+                   'summarycharm':dict(name='Summary Charm',schema='fixture',rounds=-1,survivenewday=1,defmod=1.01)}
+            f['prepare']('TS',specialty='',hitpoints=177,badguy=f['encode']({'enemies':[enemy],'options':{'type':'forest','didsurprise':1}}),
+                gold=1000,gems=10,experience=1000,turns=20,bufflist=f['encode'](buffs))
+            self.assertIsNone(self._death_record(player))
+            code,body=f['action'](f['ordinary_form']()); self.assertEqual(200,code,body[:2000])
+            after=f['snapshot']()[0]; self.assertEqual(['0','0','0','900'],[after[k] for k in ['alive','hitpoints','gold','experience']])
+            self.assertIn('All gold on hand has been lost!',body); self.assertIn('You may begin fighting again tomorrow.',body)
+            title,facts=self._death_panel(body); self.assertEqual('You died',title)
+            self.assertEqual(['Killed by','Where','When','Gold lost','Experience lost','Buffs ended','Buffs that last through the new day'],[k for k,_ in facts])
+            self.assertEqual(['Summary Wolf','in the forest'],[v for _,v in facts[:2]])
+            self.assertEqual(['1000','100','Summary Aura','Summary Charm'],[v for _,v in facts[3:]])
+            record=self._death_record(player); self.assertEqual(('forest',True,1000,100),(record['kind'],record['seen'],record['gold'],record['exp']))
+            # The Shades show the same facts every visit and write nothing; the village shows nothing more.
+            self.query('UPDATE accounts SET lastnewday=?,specialty=? WHERE acctid=?',[self._current_game_day(),'TS',player]); stored=f['snapshot']()
+            for _ in range(2):
+                code,body=f['request']('shades.php'); self.assertEqual(200,code,body[:2000]); shades=self._death_panel(body)
+                self.assertEqual('Your last death',shades[0]); self.assertEqual(facts[1:2]+facts[3:],shades[1][1:2]+shades[1][3:])
+            self.assertEqual(stored,f['snapshot']())
+            # Another life (a different number of days lived) is not that death.
+            self.query('UPDATE accounts SET age=age+1 WHERE acctid=?',[player]); code,body=f['request']('shades.php'); self.assertEqual(200,code); self.assertIsNone(self._death_panel(body))
+
+    def test_death_summary_the_dragon_http(self):
+        with self._specialty_accounting_fixture('dragon') as f:
+            player=f['player']; enemy=dict(f['enemy'],creatureattack=100000)
+            f['prepare']('TS',defense=1,hitpoints=1,gold=1000,experience=5000,badguy=f['encode']({'enemies':[enemy],'options':{'type':'dragon','didsurprise':1}}))
+            path='dragon.php?op=fight'; status,body=f['request'](path); self.assertEqual(200,status,body[:2000])
+            code,body=f['request'](path,self._security_fields(body,path)); self.assertEqual(200,code,body[:2000])
+            self.assertIn('You have been slain by',body); self.assertEqual(['0','0','0','5000'],[f['snapshot']()[0][k] for k in ['alive','hitpoints','gold','experience']])
+            title,facts=self._death_panel(body); self.assertEqual('You died',title)
+            self.assertEqual({'Killed by':'The Green Dragon','Where':"in the Green Dragon's cave",'Gold lost':'1000','Experience lost':'0'},
+                {k:v for k,v in facts if k!='When' and k!='Buffs ended'})
+            self.assertEqual('dragon',self._death_record(player)['kind'])
+
+    def test_death_summary_pvp_attacker_and_victim_http(self):
+        with self._pvp_fixture() as f:
+            player=f['player']; target=f['target']
+            try:
+                # The attacker who loses sees the summary on the death page.
+                f['pvp_prepare'](attack=0,defense=1000); f['enter']()
+                buffs=dict(adverse=dict(name='Adverse',schema='pvp',effectmsg='',effectnodmgmsg='',effectfailmsg='',rounds=3,allowinpvp=1,minioncount=1,mingoodguydamage=10,maxgoodguydamage=10))
+                f['patch'](player,hitpoints=10,bufflist=f['encode'](buffs)); data=f['pvp_form']()
+                code,body=f['request']('pvp.php?op=fight',data); self.assertEqual(200,code,body[:3000]); self.assertIn('You have been slain by',body)
+                title,facts=self._death_panel(body); self.assertEqual('You died',title)
+                shown={k:v for k,v in facts}; self.assertEqual(('PvP Victim','in Degolburg','1000','750'),(shown['Killed by'],shown['Where'],shown['Gold lost'],shown['Experience lost']))
+                self.assertEqual(('pvp-attacker',True),(lambda r:(r['kind'],r['seen']))(self._death_record(player)))
+                self.assertIsNone(self._death_record(target))
+                # The victim of an attack, away, has the record waiting: not yet seen, who attacked and what it took.
+                f['pvp_prepare'](level=5,attack=0,defense=1000)
+                f['patch'](target,level=7,experience=1005,gold=100,bufflist=f['encode']({'victimaura':dict(name='`#Victim Aura',schema='fixture',rounds=5,defmod=1.01)})); f['enter']()
+                state=f['decode'](f['pvp_snapshot']()[0]['badguy']); state['enemies'][0]['creaturehealth']=10
+                proof=dict(name='Proof',schema='pvp',effectmsg='',effectnodmgmsg='',effectfailmsg='',rounds=3,allowinpvp=1,minioncount=1,minbadguydamage=10,maxbadguydamage=10)
+                f['patch'](player,badguy=f['encode'](state),bufflist=f['encode']({'proof':proof}))
+                code,body=f['request']('pvp.php?op=fight',f['pvp_form']()); self.assertEqual(200,code,body[:3000]); self.assertIn('You have slain',body)
+                self.assertIsNone(self._death_panel(body),'the winner is shown no summary')
+                row=f['pvp_snapshot']()[1]; self.assertEqual(['0','0','955'],[row['alive'],row['gold'],row['experience']])
+                record=self._death_record(target); name=self.query('SELECT name FROM accounts WHERE acctid=?',[player])[0]['name']
+                self.assertEqual(('pvp-victim',False,'Degolburg',100,50,['Victim Aura'],re.sub(r"`[1234567890!@#$%^&)~QqRVvGgTtjJeElLxXyYkKpPmM?*AabicnHw]",'',name)),
+                    (record['kind'],record['seen'],record['place'],record['gold'],record['exp'],record['ended'],record['by']))
+            finally: self.query('DELETE FROM module_userprefs WHERE userid=?',[target])
+
+    def test_pvp_victim_stays_dead_until_the_new_day_http(self):
+        # Maintenance task 96 (issue #135): the page rule "alive when hitpoints > 0" (common.php) brought a PvP victim killed
+        # with health left back to life on the first page after they signed in. Every other death leaves 0 hitpoints.
+        with self._pvp_fixture() as f:
+            player=f['player']; target=f['target']; password='Synthetic administrator password'
+            try:
+                f['pvp_prepare'](level=5,attack=0,defense=1000)
+                f['patch'](target,level=7,experience=1005,gold=100,hitpoints=250,lastnewday=self._current_game_day(),specialty='TS',
+                    bufflist='a:0:{}',companions='a:0:{}',turns=10,restorepage='',allowednavs='a:1:{s:11:"village.php";b:1;}'); f['enter']()
+                state=f['decode'](f['pvp_snapshot']()[0]['badguy']); state['enemies'][0]['creaturehealth']=10
+                proof=dict(name='Proof',schema='pvp',effectmsg='',effectnodmgmsg='',effectfailmsg='',rounds=3,allowinpvp=1,minioncount=1,minbadguydamage=10,maxbadguydamage=10)
+                f['patch'](player,badguy=f['encode'](state),bufflist=f['encode']({'proof':proof}))
+                code,body=f['request']('pvp.php?op=fight',f['pvp_form']()); self.assertEqual(200,code,body[:3000]); self.assertIn('You have slain',body)
+                def victim(): return {k:str(v) for k,v in self.query('SELECT alive,hitpoints,gold,experience FROM accounts WHERE acctid=?',[target])[0].items()}
+                dead={'alive':'0','hitpoints':'0','gold':'0','experience':'955'}
+                # The attack leaves the victim dead with no health, as the forest, the dragon and a lost attack do.
+                self.assertEqual(dead,victim())
+                # The victim signs in and loads pages: still dead, in the Shades, and told how it happened.
+                request=self._relogin_client()
+                def get(path):
+                    for _ in range(10):
+                        status,location,page=request(path)
+                        if status not in (301,302,303): break
+                        path=location
+                    self.assertEqual(200,status,path+' '+page[:1500])
+                    return path,page
+                request.login('BroaderPvpVictim',password); path,page=get('village.php')
+                self.assertEqual('shades.php',path.split('?')[0],page[:1500])
+                self.assertEqual(dead,victim())
+                title,facts=self._death_panel(page); self.assertEqual('Your last death',title)
+                self.assertEqual(['100','50'],[dict(facts)['Gold lost'],dict(facts)['Experience lost']])
+                for again in ['shades.php','village.php','graveyard.php']:
+                    path,page=get(again); self.assertEqual(dead,victim(),again)
+                # Dead stays dead until the new day, which brings the player back to life as for any other death.
+                self.query('UPDATE accounts SET lastnewday=? WHERE acctid=?',['2000-01-01',target])
+                path,page=get('village.php'); self.assertEqual('newday.php',path.split('?')[0],page[:1500]); self.assertIn('Begin New Day',page)
+                status,location,page=request('newday.php?continue=1',self._security_fields(page)|{'newday':'normal'})
+                self.assertIn(status,(200,303),page[:1500])
+                if status==303: path,page=get(location)
+                row=victim()
+                self.assertEqual('1',row['alive']); self.assertGreater(int(row['hitpoints']),0)
+                # The village then tells them once, by task 94's notice, how they were killed while away.
+                if self._death_panel(page) is None:
+                    # The new day's Continue leads to the page the player was on (the Shades); a living player is sent on to the village.
+                    link=[html.unescape(x) for x in re.findall(r'href=[\'"]((?:shades|village)\.php[^\'"#]*)',page)]; self.assertTrue(link,page[-3000:]); path,page=get(link[0])
+                    self.assertEqual('village.php',path.split('?')[0])
+                title,facts=self._death_panel(page); self.assertEqual('While you were away, you were killed',title,path)
+                self.assertEqual('100',dict(facts)['Gold lost'])
+            finally:
+                self.query('DELETE FROM module_userprefs WHERE userid=?',[target])
+
+    def test_death_summary_is_told_once_to_a_player_killed_away_http(self):
+        # Maintenance task 94 (issue #29): a player killed while away is signed in to the village (alive again after the
+        # new day) or to the Shades (dead, as the attack leaves them), and told how once or every visit; the graveyard's favor meter stays.
+        with self._yard_fixture('DeathAway') as f:
+            player=f['player']
+            def record(**changes):
+                account=self.query('SELECT age,dragonkills FROM accounts WHERE acctid=?',[player])[0]
+                values={'v':1,'kind':'pvp-victim','by':'Dee','cause':'','where':'','place':'Romar','gold':50,'exp':20,'gems':0,'ended':['Lucky Aura'],
+                    'kept':[],'age':int(account['age']),'dk':int(account['dragonkills']),'t':1700000000,'seen':False}|changes
+                self.query("REPLACE INTO module_userprefs(modulename,setting,userid,value) VALUES ('resurrection_death','last',?,?)",[player,json.dumps(values)])
+            # A living player is told once, on the village page.
+            record(); _,body,_=f['sign_in'](); title,facts=self._death_panel(body)
+            self.assertEqual('While you were away, you were killed',title)
+            self.assertEqual({'Killed by':'Dee','Where':'in Romar','Gold lost':'50','Experience lost':'20','Buffs ended':'Lucky Aura'},{k:v for k,v in facts if k!='When'})
+            self.assertTrue(self._death_record(player)['seen'])
+            def village_again(page):
+                # By the pages' own links: a typed address the page did not offer replays the page kept (badnav.php).
+                _,news,_=f['follow'](page,'news.php'); return f['follow'](news,'village.php')[1]
+            village=village_again(body); self.assertIsNone(self._death_panel(village))
+            # A record the player was shown already (their own death) is not repeated in the village.
+            record(seen=True); self.assertIsNone(self._death_panel(village_again(village)))
+            # A dead player is sent to the Shades, which show it every visit and change nothing; the favor meter is still there.
+            f['request'].logout()
+            self.query("UPDATE accounts SET alive=0,hitpoints=0,deathpower=30,gravefights=5,soulpoints=50,restorepage='',allowednavs='a:1:{s:11:\"village.php\";b:1;}' WHERE acctid=?",[player]); record()
+            path,body,_=f['sign_in'](); self.assertEqual('shades.php',path.split('?')[0]); title,facts=self._death_panel(body)
+            self.assertEqual('Your last death',title); self.assertEqual('Dee',dict(facts)['Killed by'])
+            _,yard,_=f['follow'](body,'graveyard.php'); self.assertIn("class='rz-favor'",yard); self.assertIsNone(self._death_panel(yard))
+            _,again,_=f['follow'](yard,'shades.php'); self.assertEqual(('Your last death',facts),self._death_panel(again))
+            _,yard,_=f['follow'](again,'graveyard.php'); _,mausoleum,_=f['follow'](yard,'graveyard.php?op=enter'); self.assertIn("class='rz-favor'",mausoleum)
+            self.assertFalse(self._death_record(player)['seen'])
+            # An unreadable record is no record.
+            self.query("UPDATE module_userprefs SET value='{\"v\":9}' WHERE userid=? AND modulename='resurrection_death'",[player])
+            _,yard,_=f['follow'](mausoleum,'graveyard.php'); self.assertIsNone(self._death_panel(f['follow'](yard,'shades.php')[1]))
 
     def test_pvp_autorounds_overflow_and_permitted_companion(self):
         with self._pvp_fixture() as f:
@@ -12080,6 +12354,220 @@ function MODULE_run() {
                 self.query('INSERT INTO module_settings (modulename,setting,value) VALUES (?,?,?)',['game_fivesix',row['setting'],row['value']])
             self.query('DELETE FROM module_userprefs WHERE modulename=? AND userid=?',['game_fivesix',player])
             self.query('UPDATE modules SET active=0')
+
+    def _chronicle_run(self, player):
+        """The player's dragon kill chronicle counters for the run in progress (Maintenance task 97), or None."""
+        rows=self.query("SELECT value FROM module_userprefs WHERE userid=? AND modulename='resurrection_chronicle' AND setting='run'",[player])
+        return json.loads(rows[0]['value']) if rows else None
+
+    def test_dragon_chronicle_counts_forest_fights_http(self):
+        """Maintenance task 97 (issue #43): a forest search that meets a creature is a forest fight of the run (the search
+        that takes one of the day's fights); a search that draws an event takes none and counts none. The first count begins
+        the run's record at the player's age, so a run counted from its first day is a complete one."""
+        player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
+        original=self.query('SELECT hashorse,specialinc,specialmisc,badguy,turns,forestdry,age,allowednavs FROM accounts WHERE acctid=?',[player])[0]
+        names=['forestchance','foreststreakstart','foreststreakstep']
+        saved=self.query('SELECT setting,value FROM settings WHERE setting IN (?,?,?)',names)
+        modules=self.query('SELECT modulename,active FROM modules')
+        prefs=self.query("SELECT * FROM module_userprefs WHERE userid=? AND modulename='resurrection_chronicle'",[player])
+        call=self._security_client()
+        def request(path,data=None):
+            self._security_allow(player,path); status,body=call(path,data)
+            self.assertEqual(200,status,path+' '+body[-3000:]); return body
+        def settings(chance,start,step):
+            for key,value in zip(names,[chance,start,step]):
+                self.query('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[key,str(value)])
+        def search(dry):
+            self.query("UPDATE accounts SET hashorse=0,specialinc='',specialmisc='',badguy='',turns=10,forestdry=? WHERE acctid=?",[dry,player])
+            body=request('forest.php?op=search')
+            request('forest.php?op=search',self._security_fields(body,'forest.php?op=search'))
+            return self.query('SELECT specialinc,badguy,turns FROM accounts WHERE acctid=?',[player])[0]
+        try:
+            self.query('UPDATE modules SET active=0'); self.query('UPDATE modules SET active=1 WHERE modulename=?',['darkhorse'])
+            self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename='resurrection_chronicle'",[player])
+            self.query('UPDATE accounts SET age=1 WHERE acctid=?',[player])
+            self.assertIsNone(self._chronicle_run(player))
+            settings(0,0,99)
+            row=search(0); self.assertNotEqual('',row['badguy']); self.assertEqual('9',row['turns'])
+            self.assertEqual({'v':1,'from':1,'fights':1,'deaths':0,'hit':0,'gold':0},self._chronicle_run(player))
+            row=search(0); self.assertEqual('9',row['turns'])
+            self.assertEqual(2,self._chronicle_run(player)['fights'])
+            # An event takes no fight from the day, and counts none.
+            settings(1,0,99)
+            row=search(1); self.assertEqual(('module:darkhorse','','10'),(row['specialinc'],row['badguy'],row['turns']))
+            self.assertEqual(2,self._chronicle_run(player)['fights'])
+        finally:
+            for row in modules: self.query('UPDATE modules SET active=? WHERE modulename=?',[row['active'],row['modulename']])
+            self.query('DELETE FROM settings WHERE setting IN (?,?,?)',names)
+            for row in saved: self.query('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
+            self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename='resurrection_chronicle'",[player])
+            for row in prefs: self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?)',[row['modulename'],row['setting'],player,row['value']])
+            self.query('UPDATE accounts SET hashorse=?,specialinc=?,specialmisc=?,badguy=?,turns=?,forestdry=?,age=?,allowednavs=? WHERE acctid=?',
+                       [*original.values(),player])
+
+    def test_dragon_chronicle_counts_the_biggest_hit_the_gold_and_deaths_http(self):
+        """Maintenance task 97 (issue #43): a blow the player deals counts toward the run's biggest hit (the greatest one),
+        the gold taken from a beaten forest creature counts as gold gained, and a death counts as a death (here the forest's).
+        The counters are one preference of the player, written as each thing happens."""
+        with self._specialty_accounting_fixture() as f:
+            player=f['player']; request=f['request']
+            self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename IN ('resurrection_chronicle','resurrection_death')",[player])
+            damage=lambda body:[int(n) for n in re.findall(r'You hit .*? for (\d+) points of damage',re.sub(r'<[^>]+>','',body))]
+            weak=dict(f['enemy'],creaturehealth=1,creatureattack=1,creaturedefense=1,creaturegold=0)
+            def fight(enemy,**changes):
+                f['prepare']('DA',badguy=f['encode']({'enemies':[enemy],'options':{'type':'forest','didsurprise':1}}),age=7,**changes)
+                status,body=self._ordinary_attack(request); self.assertEqual(200,status,body[:2000]); return body
+            strong=dict(hitpoints=500,maxhitpoints=500,attack=100,defense=100,gold=0)
+            # A beaten creature: the blow and the purse count (the gold the player received is what the account gained).
+            body=fight(dict(weak,creaturegold=500),**strong)
+            gained=int(self.query('SELECT gold FROM accounts WHERE acctid=?',[player])[0]['gold'])
+            hits=damage(body); self.assertTrue(hits,body[:2000])
+            run=self._chronicle_run(player)
+            self.assertEqual({'v':1,'from':7,'fights':0,'deaths':0,'hit':max(hits),'gold':gained},run)
+            # A later fight adds its purse; a smaller blow leaves the biggest hit as it was, and a bigger one raises it.
+            self.query("UPDATE module_userprefs SET value=? WHERE userid=? AND modulename='resurrection_chronicle' AND setting='run'",[json.dumps(dict(run,hit=10**6,gold=1000)),player])
+            body=fight(dict(weak,creaturegold=500),**strong)
+            again=self._chronicle_run(player)
+            self.assertEqual(10**6,again['hit']); self.assertEqual(1000+int(self.query('SELECT gold FROM accounts WHERE acctid=?',[player])[0]['gold']),again['gold'])
+            self.query("UPDATE module_userprefs SET value=? WHERE userid=? AND modulename='resurrection_chronicle' AND setting='run'",[json.dumps(dict(run,hit=1)),player])
+            body=fight(weak,**strong)
+            self.assertEqual(max(damage(body)),self._chronicle_run(player)['hit'])
+            # A death in the forest counts one death, and leaves the rest of the run as it was.
+            before=self._chronicle_run(player)
+            fight(dict(f['enemy'],creaturehealth=100000,creatureattack=100000,creaturedefense=100000),hitpoints=1,maxhitpoints=500,attack=1,defense=1,gold=50)
+            self.assertEqual('0',self.query('SELECT alive FROM accounts WHERE acctid=?',[player])[0]['alive'])
+            after=self._chronicle_run(player)
+            self.assertEqual((before['from'],before['fights'],before['deaths']+1,before['gold']),(after['from'],after['fights'],after['deaths'],after['gold']))
+            self.assertGreaterEqual(after['hit'],before['hit'])
+            self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename IN ('resurrection_chronicle','resurrection_death')",[player])
+
+    def test_dragon_chronicle_kill_bio_and_hall_of_fame_http(self):
+        """Maintenance task 97 (issue #43): the Dragon kill writes one row for the run (its days, its forest fights, its deaths,
+        its biggest hit and its gold) and ends the run; a run that began counting after its first game day is partial. The
+        character's bio lists the chronicle newest first, and the Hall of Fame has a list of the kills by game days."""
+        with self._specialty_accounting_fixture('dragon') as f:
+            player=f['player']; request=f['request']; encode=f['encode']
+            damage=lambda body:[int(n) for n in re.findall(r'You hit .*? for (\d+) points of damage',re.sub(r'<[^>]+>','',body))]
+            def combat(**changes): return encode({'enemies':[dict(f['enemy'],**changes)],'options':{'type':'dragon','didsurprise':1}})
+            def run_pref(value): self.query("INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES ('resurrection_chronicle','run',?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)",[player,json.dumps(value)])
+            def fight(path='dragon.php?op=fight'):
+                status,body=request(path); self.assertEqual(200,status,body[:2000])
+                status,body=request(path,self._security_fields(body,path)); self.assertEqual(200,status,body[:2000]); return body
+            def kill(**changes):
+                f['prepare']('DA',badguy=combat(creaturehealth=1,creatureattack=1,creaturedefense=1),hitpoints=150,maxhitpoints=150,attack=100,defense=100,gold=1000,gems=10,charm=0,**changes)
+                body=fight(); hits=damage(body)
+                status,body=request('dragon.php?op=prologue1'); self.assertEqual(200,status,body[:2000])
+                status,body=request('dragon.php?op=prologue1',self._security_fields(body,'dragon.php?op=prologue1')); self.assertEqual(200,status,body[:2000])
+                return hits
+            rows=lambda:self.query('SELECT dk,days,fights,deaths,hit,gold,partial,killed,gameday FROM dragon_chronicle WHERE acctid=? ORDER BY id',[player])
+            try:
+                self.query('DELETE FROM dragon_chronicle WHERE acctid=?',[player])
+                self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename IN ('resurrection_chronicle','resurrection_death')",[player])
+                # A run counted from its first game day: its row holds the counters, the days are the account's age, and the
+                # run ends with the kill (its preference is deleted and the age is back to 0).
+                run_pref({'v':1,'from':1,'fights':12,'deaths':2,'hit':1000000,'gold':900})
+                kill(dragonkills=0,age=25)
+                first=rows(); self.assertEqual(1,len(first),first)
+                self.assertEqual(['1','25','12','2','1000000','900','0'],[first[0][k] for k in ['dk','days','fights','deaths','hit','gold','partial']])
+                self.assertLess(abs(int(first[0]['killed'])-time.time()),600)
+                self.assertIsNone(self._chronicle_run(player))
+                self.assertEqual(['1','0'],[self.query('SELECT dragonkills,age FROM accounts WHERE acctid=?',[player])[0][k] for k in ['dragonkills','age']])
+                # A run with nothing counted before the kill but the Dragon's own blows, started late (age 40): partial. The
+                # biggest hit is the one landed in the Dragon's fight.
+                hits=kill(dragonkills=1,age=40)
+                second=rows(); self.assertEqual(2,len(second),second)
+                self.assertEqual(['2','40','0','0',str(max(hits)),'0','1'],[second[1][k] for k in ['dk','days','fights','deaths','hit','gold','partial']])
+                self.assertIsNone(self._chronicle_run(player))
+                # The bio, newest kill first, with every fact labelled and the partial run said in words.
+                view=self._security_client()
+                def page(path):
+                    # A kill sends the player back to the race, specialty and Dragon Point choices, and a page for a signed-in
+                    # player then redirects to the new day: the choices are made here (two kills, two points).
+                    self.query('UPDATE accounts SET lastnewday=?,race=?,specialty=?,dragonpoints=? WHERE acctid=?',
+                               [self._current_game_day(),'Human','DA','a:2:{i:0;s:2:"hp";i:1;s:2:"hp";}',player])
+                    self._security_allow(player,path); status,body=view(path); self.assertEqual(200,status,path+' '+str(view.headers.get('Location'))+' '+body[:1500]); return body
+                bio=page('bio.php?char=WebPlayer')
+                text=re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',bio))
+                self.assertIn('Dragon chronicle',text); self.assertIn("class='rz-chronicle'",bio)
+                self.assertLess(text.index('Dragon kill 2'),text.index('Dragon kill 1'))
+                for label in ['Date','Game date','Game days','Forest fights','Deaths','Biggest hit','Gold gained']: self.assertIn(label,text)
+                self.assertEqual(1,text.count('Partial: counting began after the first game day of this run'))
+                self.assertRegex(text,r'Game days 25 Forest fights 12 Deaths 2 Biggest hit 1000000 Gold gained 900')
+                self.assertRegex(text,r'Game days 40 Forest fights 0 Deaths 0 Biggest hit %d Gold gained 0'%max(hits))
+                # The Hall of Fame: the kills by game days, fewest first (the Worst sort reverses it), a column that says
+                # whether the record is partial, and its link in the rankings.
+                hof=page('hof.php?op=chronicle')
+                self.assertIn('hof.php?op=chronicle&amp;subop=most&amp;page=1',hof); self.assertIn('Dragon Kill Chronicle',hof)
+                self.assertIn('The fastest dragon kills in the land',hof)
+                def table(page):
+                    cells=[re.findall(r"<td align='right'>(.*?)</td>",row) for row in re.findall(r"<tr class='(?:trlight|trdark|hilight)'>(.*?)</tr>",page,re.S)]
+                    return [c for c in cells if c]
+                self.assertEqual([['25','12','2','1000000','900','Full'],['40','0','0',str(max(hits)),'0','Partial']],table(hof))
+                slow=page('hof.php?op=chronicle&subop=least')
+                self.assertIn('The slowest dragon kills in the land',slow)
+                self.assertEqual(list(reversed(table(hof))),table(slow))
+                self.assertIn('A Partial record began counting after',hof)
+                # Nobody's kills are listed once the rows are gone.
+                self.query('DELETE FROM dragon_chronicle WHERE acctid=?',[player])
+                empty=page('hof.php?op=chronicle'); self.assertIn('No dragon kills have been recorded yet.',empty)
+                bio=page('bio.php?char=WebPlayer'); self.assertNotIn('Dragon chronicle',bio)
+            finally:
+                self.query('DELETE FROM dragon_chronicle WHERE acctid=?',[player])
+                self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename IN ('resurrection_chronicle','resurrection_death')",[player])
+
+    def test_forest_event_streak_http(self):
+        """Maintenance task 88 (issue #36): each account counts its forest searches since its last event (accounts.forestdry).
+        A search that draws no event counts one more; one that draws an event sets the count back to 0; and the chance
+        of the draw rises with the count (lib/forest_event_streak.php), but never from 0 (a host that turned events off).
+        The chance is made certain, so no test hangs on a roll: base 1 with the start at 0 and a step of 99 is 100 once
+        the count is 1 (1 + 99), and base 0 stays 0 whatever the count."""
+        player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
+        original=self.query('SELECT hashorse,specialinc,specialmisc,badguy,turns,forestdry,allowednavs FROM accounts WHERE acctid=?',[player])[0]
+        names=['forestchance','foreststreakstart','foreststreakstep']
+        saved=self.query('SELECT setting,value FROM settings WHERE setting IN (?,?,?)',names)
+        modules=self.query('SELECT modulename,active FROM modules')
+        call=self._security_client()
+        def request(path,data=None):
+            self._security_allow(player,path); status,body=call(path,data)
+            self.assertEqual(200,status,path+' '+body[-3000:]); return body
+        def account(): return self.query('SELECT specialinc,badguy,forestdry FROM accounts WHERE acctid=?',[player])[0]
+        def settings(chance,start,step):
+            for key,value in zip(names,[chance,start,step]):
+                self.query('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[key,str(value)])
+        def search(dry):
+            self.query("UPDATE accounts SET hashorse=0,specialinc='',specialmisc='',badguy='',turns=10,forestdry=? WHERE acctid=?",[dry,player])
+            body=request('forest.php?op=search')
+            fields={**self._security_fields(body,'forest.php?op=search')}
+            request('forest.php?op=search',fields)
+            return account()
+        try:
+            self.query('UPDATE modules SET active=0')
+            self.query('UPDATE modules SET active=1 WHERE modulename=?',['darkhorse'])
+            # No event can be drawn at base 0, however long the streak: the search is a fight and the count grows by one.
+            settings(0,0,99)
+            for dry in (0,5,500):
+                row=search(dry)
+                self.assertEqual(('',dry+1),(row['specialinc'],int(row['forestdry'])),f'base 0, count {dry}')
+                self.assertNotEqual('',row['badguy'],f'base 0, count {dry}: a creature')
+            # The count stops at its limit.
+            row=search(1000); self.assertEqual(1000,int(row['forestdry']))
+            # With base 1 the first search of a new streak (count 0) is a 1 percent draw, so start from a count of 1: the
+            # chance is 1 + 99 = 100, an event is drawn, and the count is back to 0.
+            settings(1,0,99)
+            for dry in (1,7):
+                row=search(dry)
+                self.assertEqual(('module:darkhorse','',0),(row['specialinc'],row['badguy'],int(row['forestdry'])),f'count {dry}: an event')
+            # A step of 0 keeps the chance at its base: a streak far past the start still draws only at the base, which
+            # is 0 here, so nothing is drawn and the count grows.
+            settings(0,0,0)
+            row=search(50); self.assertEqual(('',51),(row['specialinc'],int(row['forestdry'])))
+        finally:
+            for row in modules:
+                self.query('UPDATE modules SET active=? WHERE modulename=?',[row['active'],row['modulename']])
+            self.query('DELETE FROM settings WHERE setting IN (?,?,?)',names)
+            for row in saved:
+                self.query('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
+            self.query('UPDATE accounts SET '+','.join(k+'=?' for k in original)+' WHERE acctid=?',[*original.values(),player])
 
     def test_darkhorse_round_trip_back_to_the_forest_after_every_game_http(self):
         """Phase 6 task 20 (R6): on Jim's rc.1 server, leaving the Dark Horse Tavern after its dice and stones games
@@ -12898,12 +13386,12 @@ function MODULE_run() {
                 self.assertEqual([f'Limit post {n}' for n in range(1,7)],stored())
                 # From here on an hour's window, so the rest does not depend on how fast the runner is.
                 self.query("UPDATE settings SET value='3600' WHERE setting='comment_post_window'")
-                # The MoTD popup's talk counts with the rest: refused in the popup's own frame, with its one link back.
+                # The MoTD's talk counts with the rest: refused in the game's frame, with its one link back.
                 status,_,motd=f['request']('motd.php'); self.assertEqual(200,status,motd[:1500])
                 status,_,body=f['request']('motd.php?comment=1',talk(motd,'motd.php')|{'insertcommentary':"From the MoTD's talk"})
                 headers=f['request'].headers; wait=int(headers['Retry-After'])
                 self.assertEqual(429,status,said(body)[:1500]); self.assertTrue(3000<=wait<=3600,wait)
-                self.assertIn('<title>Commentary</title>',body); self.assertIn('rz-popup',body)
+                self.assertIn('<title>Commentary</title>',body); self.assertIn('<body class="rz-page">',body); self.assertNotIn('rz-popup',body)
                 self.assertIn('Your comment was not posted: you can post 6 comments in 60 minutes. Try again in '+self._limit_duration(wait)+'. Nothing was changed.',said(body))
                 for credit in self.REFUSAL_CREDITS: self.assertIn(credit,body)
                 content=re.search(r'<div class="rz-card rz-content">(.*?)</main>',body,re.S).group(1)
@@ -13967,13 +14455,11 @@ function MODULE_run() {
                 return found
             body = page('create.php')
             csrf = re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})', body).group(1)
-            body = page('create.php?op=create', {'csrf_token': csrf, 'name': login, 'pass1': password, 'pass2': password,
-                                                 'email': 'fresh@example.invalid', 'sex': '0'})
-            self.assertIn('Your account was created', body)
-            # The sign-in form's own token (Maintenance task 2: a visitor's token works only for its own form).
-            signin = re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})', page('home.php')).group(1)
-            status, _ = request('login.php', {'csrf_token': signin, 'name': login, 'password': password})
-            self.assertEqual(303, status)
+            # The sign-up signs the new player in (maintenance task 89, issue #105), with no second sign-in.
+            status, body = request('create.php?op=create', {'csrf_token': csrf, 'name': login, 'pass1': password, 'pass2': password,
+                                                            'email': 'fresh@example.invalid', 'sex': '0'})
+            self.assertEqual(303, status, body[:2000])
+            self.assertEqual('village.php', request.headers.get('Location'))
             # First login: New Day, where every active race and specialty is offered, as for any new character.
             status, body = request('village.php')
             self.assertEqual(302, status, body[:2000])
@@ -14047,11 +14533,11 @@ function MODULE_run() {
             request = self._relogin_client()
             _, _, body = request('create.php')
             csrf = re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})', body).group(1)
-            status, _, body = request('create.php?op=create', {'csrf_token': csrf, 'name': login, 'pass1': password,
-                                      'pass2': password, 'email': 'relogin@example.invalid', 'sex': '0'})
-            self.assertIn('Your account was created', body)
+            status, location, body = request('create.php?op=create', {'csrf_token': csrf, 'name': login, 'pass1': password,
+                                             'pass2': password, 'email': 'relogin@example.invalid', 'sex': '0'})
+            # The sign-up signs the new player in (maintenance task 89, issue #105): the first sign-in of this test.
+            self.assertEqual((303, 'village.php'), (status, location), body[:1500])
             player = self.query('SELECT acctid FROM accounts WHERE login=?', [login])[0]['acctid']
-            request.login(login, password)
             self.assertEqual((302, 'newday.php'), request('village.php')[:2])
             status, _, body = request('newday.php')
             self.assertEqual(200, status, body[:1500])
@@ -14197,18 +14683,21 @@ function MODULE_run() {
         class NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, *args):
                 return None
+        def browser(jar):
+            client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect)
+            def request(path, fields=None, extra_headers=None):
+                data = None if fields is None else urllib.parse.urlencode(fields).encode()
+                req = urllib.request.Request(f'http://127.0.0.1:{self.port}/' + path, data=data, headers=extra_headers or {})
+                try:
+                    response = client.open(req, timeout=15)
+                except urllib.error.HTTPError as response_error:
+                    response = response_error
+                body = response.read().decode('utf-8', errors='replace')
+                self.assertNotRegex(body, r'(?i)(fatal error|warning:|deprecated:|notice:|runtime error in)', body[:2500])
+                return response.status, response.headers, body
+            return request
         jar = http.cookiejar.CookieJar()
-        client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect)
-        def request(path, fields=None, extra_headers=None):
-            data = None if fields is None else urllib.parse.urlencode(fields).encode()
-            req = urllib.request.Request(f'http://127.0.0.1:{self.port}/' + path, data=data, headers=extra_headers or {})
-            try:
-                response = client.open(req, timeout=15)
-            except urllib.error.HTTPError as response_error:
-                response = response_error
-            body = response.read().decode('utf-8', errors='replace')
-            self.assertNotRegex(body, r'(?i)(fatal error|warning:|deprecated:|notice:|runtime error in)', body[:2500])
-            return response.status, response.headers, body
+        request = browser(jar)
         def token(body):
             match = re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})', body)
             self.assertIsNotNone(match, body[:500])
@@ -14253,11 +14742,27 @@ function MODULE_run() {
         self.assertEqual(200, status, headers.get('Location', 'Unexpected HTTP status'))
         csrf = token(body)
         password = "Synthetic web O'Reilly \\ password"
-        status, _, body = request('create.php?op=create', {'csrf_token': csrf, 'name': 'WebPlayer',
-                                    'pass1': password, 'pass2': password, 'email': 'web@example.invalid', 'sex': '0'})
-        self.assertEqual(200, status, headers.get('Location', 'Unexpected HTTP status'))
-        self.assertIn('Your account was created', body)
+        # The sign-up signs the new account in (maintenance task 89, issue #105), through the sign-in's own path, so a
+        # visit of its own makes it, with the session id an attacker chose: it is not the one the player ends up with.
+        # The visit below is signed out, as every later step of this test needs it.
+        maker_jar = http.cookiejar.CookieJar()
+        maker = browser(maker_jar)
+        status, headers_, body = maker('home.php', extra_headers={'Cookie': 'PHPSESSID=attackerchosenid1234567890123456'})
+        self.assertEqual(200, status)
+        maker_initial = next(c.value for c in maker_jar if c.name == 'PHPSESSID')
+        status, _, body = maker('create.php')
+        status, headers_, body = maker('create.php?op=create', {'csrf_token': token(body), 'name': 'WebPlayer',
+                                       'pass1': password, 'pass2': password, 'email': 'web@example.invalid', 'sex': '0'})
+        self.assertEqual((303, 'village.php'), (status, headers_['Location']), body[:1500])
         self.assertNotIn(password, body)
+        maker_session = next(c.value for c in maker_jar if c.name == 'PHPSESSID')
+        self.assertNotIn(maker_session, (maker_initial, 'attackerchosenid1234567890123456'))
+        self.assertEqual(1, int(self.query('SELECT authversion FROM accounts WHERE login=?', ['WebPlayer'])[0]['authversion']))
+        # The sign-out ends that visit's session, and it alone.
+        status, _, body = maker('login.php?op=logout')
+        status, headers_, _ = maker('login.php?op=logout', {'csrf_token': token(body)})
+        self.assertEqual((303, 'index.php'), (status, headers_['Location']))
+        self.assertEqual(initial_id, session_id())
         # The sign-up was counted (Maintenance task 4): the account stays for every later web test, the count does not.
         self.assertEqual(['counted'], [row['result'] for row in self.query("SELECT result FROM account_mail_log WHERE purpose='signup'")])
         self._forget_signups()

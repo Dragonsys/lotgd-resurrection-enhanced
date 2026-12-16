@@ -1,7 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 tlschema("faq");
-popup_header("Specific and Technical Questions");
+page_header("Specific and Technical Questions");
 $c = translate_inline("Return to Contents");
 rawoutput("<a href='petition.php?op=faq'>$c</a><hr>");
 output("`n`n`c`bSpecific and technical questions`b`c`n");
@@ -30,12 +30,8 @@ output("`^4. Nothing is responding for hours now - what should I do ?`n");
 output("`@Go outside play a bit in Real Life (tm). When you get back it will work again - if not it's a serious problem.");
 output("Any server problems are caught less then 5 minutes after occurring, so if there is a problem, it's known - and we are working on it.");
 output("Every mail and ye olde mail reporting the same problem is just making it harder for us to work.`n`n");
-output("`^5. Why is the site giving me so many popups?`n");
-output("`@Please turn off your popup blocker. These aren't ads.`n");
-output("We use popup windows in the game for the following purposes:`n");
-output("a) To file a petition.`n");
-output("b) To write and receive Ye Olde Mail.`n");
-output("c) To make sure you see our newest Message of the Day (MoTD).`n");
-output("That last one is very important, since until you've viewed it the window will continue to try to open on every page load. These messages are for server announcements such as outages, current known bugs (which you really don't have to petition about, since we already know of them), and other things that the staff think you need to know about right away.`n`n");
+output("`^5. Where are the pop-up windows?`n");
+output("`@There are none. Petition for Help, Ye Olde Mail and the Message of the Day (MoTD) open in the game's own window, and each one ends with a way back to the page you were on.`n");
+output("An unread MoTD is marked on the MoTD link at the top of every page, and its messages are for server announcements such as outages, current known bugs (which you really don't have to petition about, since we already know of them), and other things that the staff think you need to know about right away.`n`n");
 rawoutput("<hr><a href='petition.php?op=faq'>$c</a>");
 ?>

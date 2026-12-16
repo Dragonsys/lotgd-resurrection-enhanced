@@ -172,12 +172,14 @@ class ArtTests(unittest.TestCase):
         self.assertEqual(sorted(names), files)
         pageparts = (ROOT / 'lib' / 'pageparts.php').read_text()
         literal = re.findall(r'resurrection_icon_html\("([^"$]+)"\)', pageparts)
-        self.assertEqual(['Experience', 'Buffs'], sorted(set(literal), key=literal.index))
+        # Issue #98: the dead player's favor bar (resurrection_favor_bar()) names the favor icon, the Favor tile gone.
+        self.assertEqual(['Experience', 'Buffs', 'Favor'], sorted(set(literal), key=literal.index))
         # The labels the panel and the phone header build their rows from: each names an icon.
         labels = re.findall(r'array\("(?:Vital|Personal) Info", "([A-Za-z]+)"', pageparts)
         labels += re.findall(r'array\("(?:Weapon|Armor|Creature)", "([A-Za-z]+)"', pageparts)
         labels += re.findall(r'\$label = "([A-Za-z]+)";', pageparts)
         labels += re.findall(r'array\("(?:health|soul|experience)", "([A-Za-z]+)", translate_inline', pageparts)
+        labels += re.findall(r'array\("favor", "([A-Za-z]+)", \$favor\[', pageparts)
         self.assertEqual(sorted(set(names) - {'buffs', 'companions'}), sorted({label.lower() for label in labels}))
         for label in literal + labels + ['Companions']:
             self.assertIn(label.lower(), names, label)

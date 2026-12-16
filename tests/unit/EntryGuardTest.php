@@ -56,7 +56,9 @@ final class EntryGuardTest extends TestCase
         self::assertContains('account.php', $entries);
         // Maintenance task 67: the Privacy Policy page.
         self::assertContains('privacy.php', $entries);
-        self::assertCount(66, $entries);
+        // Maintenance task 95: the get-ready page.
+        self::assertContains('getready.php', $entries);
+        self::assertCount(67, $entries);
         // PHPUnit's own entry point.
         self::assertSame(self::DEFINE, $this->firstStatement($root . '/tests/bootstrap.php'));
         self::assertStringContainsString('bootstrap="tests/bootstrap.php"', (string)file_get_contents($root . '/phpunit.xml'));

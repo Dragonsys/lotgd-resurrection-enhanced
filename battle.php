@@ -18,6 +18,7 @@ require_once("lib/battle-skills.php");
 require_once("lib/buffs.php");
 require_once("lib/extended-battle.php");
 require_once("lib/battle_view.php");
+require_once("lib/dragon_chronicle.php");
 
 //just in case we're called from within a function.Yuck is this ugly.
 global $badguy,$enemies,$newenemies,$session,$creatureattack,$creatureatkmod, $beta;
@@ -445,6 +446,16 @@ if ($op != "newtarget") {
 		}
 		if ($count != -1) $count--;
 		if ($needtostopfighting) $count = 0;
+		// The player's health floor (maintenance task 90, issue #32): checked here, after every round of an automatic
+		// fight on the server, so a fight that would go on (rounds left, or until the end) stops with the player alive and
+		// the choice theirs. A single round has no round left, so it is never stopped, and a round that ended the fight
+		// (victory, defeat, the player at 0) leaves it ended. Only a living player: the dead fight on soul points.
+		$stoppercent = resurrection_fight_stop_percent($session['user']['prefs'] ?? null);
+		if (($count > 0 || $count == -1) && !$victory && !$defeat && $session['user']['alive'] &&
+				resurrection_fight_below_floor((int)$session['user']['hitpoints'], (int)$session['user']['maxhitpoints'], $stoppercent)) {
+			$count = 0;
+			output("`n`b`^You stop fighting: your health fell below %s percent of your hit points, the limit you set in your preferences. Fight on or run?`0`b`n", $stoppercent);
+		}
 		if ($enemiesflown) {
 			foreach ($newenemies as $index => $badguy) {
 				if (isset($badguy['fleesifalone']) && $badguy['fleesifalone'] == true) {
@@ -543,11 +554,17 @@ function battle_player_attacks() {
 		$creaturedmg = report_power_move($atk, $creaturedmg);
 	}
 	if ($creaturedmg==0){
+		// The ordinary lines (plain hits, misses and ripostes) are recorded for the battle log's summary of a run of rounds
+		// (issue #34, lib/battle_view.php); a power move, a buff or any other line is not.
+		$mark = resurrection_battle_mark();
 		output("`4You try to hit `^%s`4 but `\$MISS!`n",$badguy['creaturename']);
+		resurrection_battle_trace('miss', 0, $mark);
 		process_dmgshield($buffset['dmgshield'], 0);
 		process_lifetaps($buffset['lifetap'], 0);
 	}else if ($creaturedmg<0){
+		$mark = resurrection_battle_mark();
 		output("`4You try to hit `^%s`4 but are `\$RIPOSTED `4for `\$%s`4 points of damage!`n",$badguy['creaturename'],(0-$creaturedmg));
+		resurrection_battle_trace('taken', (int)(0-$creaturedmg), $mark, $session['user']['hitpoints'] + $creaturedmg <= 0);
 		$badguy['diddamage']=1;
 		$session['user']['hitpoints']+=$creaturedmg;
 		if ($session['user']['hitpoints'] <= 0) {
@@ -559,8 +576,12 @@ function battle_player_attacks() {
 		process_dmgshield($buffset['dmgshield'],-$creaturedmg);
 		process_lifetaps($buffset['lifetap'],$creaturedmg);
 	}else{
+		$mark = resurrection_battle_mark();
 		output("`4You hit `^%s`4 for `^%s`4 points of damage!`n",$badguy['creaturename'],$creaturedmg);
+		resurrection_battle_trace('dealt', (int)$creaturedmg, $mark, $badguy['creaturehealth'] - $creaturedmg <= 0);
 		$badguy['creaturehealth']-=$creaturedmg;
+		// Maintenance task 97 (issue #43): the blow counts toward the dragon kill chronicle's biggest hit.
+		resurrection_chronicle_hit((int)$creaturedmg, (string)($options['type'] ?? ''));
 		process_dmgshield($buffset['dmgshield'],-$creaturedmg);
 		process_lifetaps($buffset['lifetap'],$creaturedmg);
 	}
@@ -617,16 +638,23 @@ function battle_badguy_attacks() {
 		$companions = $newcompanions;
 		if ($defended == false) {
 			if ($selfdmg==0){
+				$mark = resurrection_battle_mark();
 				output("`^%s`4 tries to hit you but `^MISSES!`n",$badguy['creaturename']);
+				resurrection_battle_trace('foemiss', 0, $mark);
 				process_dmgshield($buffset['dmgshield'], 0);
 				process_lifetaps($buffset['lifetap'], 0);
 			}else if ($selfdmg<0){
+				$mark = resurrection_battle_mark();
 				output("`^%s`4 tries to hit you but you `^RIPOSTE`4 for `^%s`4 points of damage!`n",$badguy['creaturename'],(0-$selfdmg));
+				resurrection_battle_trace('dealt', (int)(0-$selfdmg), $mark, $badguy['creaturehealth'] + $selfdmg <= 0);
 				$badguy['creaturehealth']+=$selfdmg;
+				resurrection_chronicle_hit((int)(0-$selfdmg), (string)($options['type'] ?? ''));
 				process_lifetaps($buffset['lifetap'], -$selfdmg);
 				process_dmgshield($buffset['dmgshield'], $selfdmg);
 			}else{
+				$mark = resurrection_battle_mark();
 				output("`^%s`4 hits you for `\$%s`4 points of damage!`n",$badguy['creaturename'],$selfdmg);
+				resurrection_battle_trace('taken', (int)$selfdmg, $mark, $session['user']['hitpoints'] - $selfdmg <= 0);
 				$session['user']['hitpoints']-=$selfdmg;
 				if ($session['user']['hitpoints'] <= 0) {
 					$badguy['killedplayer'] = true;
