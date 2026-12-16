@@ -241,6 +241,8 @@ Kept as written. Dates are when the work was done.
   (issue #135, 2026-12-15).
 - [MAINT97-20261215.md](MAINT97-20261215.md): maintenance task 97, the dragon kill chronicle
   (issue #43, 2026-12-15).
+- [MAINT98-20261215.md](MAINT98-20261215.md): maintenance task 98, the Cities module may go on the compatible module
+  list (issue #70, 2026-12-15).
 
 ### Kept from the original project
 
