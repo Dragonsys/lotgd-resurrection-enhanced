@@ -1243,8 +1243,8 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   copied from Dragonsys/lotgd-modules at `b30b97e` (323 modules, 536 versions). The account editor's "A New Day link"
   flag said the link is in the village, the Shades and the news, though task 87 put it on every ordinary game page.
 - **New behavior:** the version is `1.7.0`, a MINOR release to be tagged `v1.7.0` on `main`; the notes are
-  `docs/RELEASE-NOTES-1.7.0.md`; the compatible module list is copied from Dragonsys/lotgd-modules at `c12df1e`
-  (351 modules, 586 versions). It upgrades from `1.6.1` with two steps, `0015-forest-event-streak` and
+  `docs/RELEASE-NOTES-1.7.0.md`; the compatible module list is copied from Dragonsys/lotgd-modules at `abc0e28`
+  (359 modules, 594 versions). It upgrades from `1.6.1` with two steps, `0015-forest-event-streak` and
   `0016-dragon-chronicle`. The flag reads "A New Day link on the game pages".
 - **Why:** issue #145 (2026-12-15), the release of the changes of tasks 84 to 102 (`docs/MAINT101-20261215.md`).
 

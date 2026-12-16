@@ -49,7 +49,7 @@ stops below a set health, a battle log that folds runs of ordinary rounds and bu
 summary after a death, and a player killed by another player stays dead; the dragon kill chronicle; mail, the Message
 of the Day and Petition for Help open inside the game with a way back; the stats as rows, a favor bar for the dead,
 female hero portraits; the Superuser menu on every game page; the Cities module allowed on the compatible module list,
-which is taken again (351 modules). Notes: docs/RELEASE-NOTES-1.7.0.md.
+which is taken again (359 modules). Notes: docs/RELEASE-NOTES-1.7.0.md.
 ```
 
 ## 4. The package and the release

@@ -60,8 +60,8 @@ Grouped by who notices. Every change from 1.1.2, with the old behavior, the new 
   name is fetched again, and a server or CDN may cache the art for a long time. More: [task 92](MAINT92-20261214.md).
 - **Cities.** The Cities module and `cityprefs` may go on the compatible module list; they are never bundled. The host
   guide has "Before you turn Cities on" (section 9). More: [task 98](MAINT98-20261215.md).
-- **The compatible module list** is copied from Dragonsys/lotgd-modules again at this release: 351 modules and 586
-  versions at `c12df1e`, 28 modules and 50 versions more than `1.6.1` (`lib/compatible-modules.json`). Cities and
+- **The compatible module list** is copied from Dragonsys/lotgd-modules again at this release: 359 modules and 594
+  versions at `abc0e28`, 36 modules and 58 versions more than `1.6.1` (`lib/compatible-modules.json`). Cities and
   `cityprefs` are not on it yet.
 
 ### For module authors
