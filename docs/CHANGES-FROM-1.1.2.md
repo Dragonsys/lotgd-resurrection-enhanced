@@ -1227,6 +1227,19 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 104: the core behavior Dwellings relies on (this modified version)
+
+- **Old behavior:** a module that signs a player out by emptying the session (`$session = array();`, then
+  `redirect()`, as Dwellings' Go to Sleep does) ended in a server error, because `redirect()` read session keys that
+  were gone and the error handler makes that fatal; the player was signed out, and saw the 500 page. A
+  `delete_character` hook got only `acctid`, `deltype` and `dodel`, so a hook that names the deleted character (as
+  Dwellings' does, to mail the heir) threw, and the deletion was rolled back on all three paths.
+- **New behavior:** `redirect()` gives an emptied session the keys every request starts with, so the sign-out goes to
+  the home page, and the player comes back to the stored location and return page at the next sign-in. The hook also
+  gets `login` and `name`. Commentary sections named while the game runs and mail to an offline player were checked
+  and already worked. No upgrade step.
+- **Why:** issue #73 (`docs/MAINT104-20261216.md`).
+
 ### Maintenance task 103: after the `v1.7.0` tag (this modified version)
 
 - **Old behavior:** `dev` was `1.7.0`, the release's version; the changelog's `1.7.0` entry said "not yet cut", and

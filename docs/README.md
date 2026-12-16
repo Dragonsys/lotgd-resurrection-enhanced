@@ -256,6 +256,8 @@ Kept as written. Dates are when the work was done.
   (issue #146, 2026-12-16).
 - [MAINT103-20261216.md](MAINT103-20261216.md): maintenance task 103, after the `v1.7.0` tag: the cut recorded, `dev`
   to `1.8.0-dev` (issue #151, 2026-12-16).
+- [MAINT104-20261216.md](MAINT104-20261216.md): maintenance task 104, the core behavior Dwellings relies on: the
+  sign-out, commentary sections, mail to a sleeper and the `delete_character` hook (issue #73, 2026-12-16).
 
 ### Kept from the original project
 

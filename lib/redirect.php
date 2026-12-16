@@ -5,6 +5,12 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // mail ready
 function redirect($location,$reason=false){
 	global $session,$REQUEST_URI;
+	// A module that signs a player out empties the session first ($session = array(), the 1.1.2 idiom: Dwellings' Go to
+	// Sleep). There is nothing left to keep, so the session gets the keys every request starts with (common.php) and the
+	// redirect goes on as for any visitor who is not signed in. Without them each read below was an undefined key, which
+	// this game's error handler turns into a fatal error: the 500 page, with the player already signed out.
+	$session += ['loggedin' => false, 'debug' => '', 'allowednavs' => [], 'bufflist' => []];
+	$session['user'] ??= [];
 	// This function is deliberately not localized.  It is meant as error
 	// handling.
 	if (strpos($location,"badnav.php")===false) {
