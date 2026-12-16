@@ -454,7 +454,9 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
     the buff list's own rounds style: "(12 rounds left)", or "(first ends in 5 rounds)" for several buffs. No row at all
     when no active buff adds up to anything (the card says "None" or lists the buffs alone). The Buffs card is the
     same below `--breakpoint-stack` and `--breakpoint-phone`: the rows are the existing ones, whose values wrap;
-    the phone header shows no buffs.
+    the phone header shows no buffs. A row's label keeps its natural width and its words whole (`flex: 0 0 auto`,
+    `overflow-wrap: normal`, at most 60% of the row, then it wraps at spaces); the value takes the rest (issue #146,
+    maintenance task 102).
   - **Icons** (Phase 5 task 13). A 16px icon (`--icon-size-label`) before each standard label, 6px from it and
     centered on its line (`rz-labelicon`), through the template's `labelicon` part and `resurrection_icon_html()`, on
     the label's line at every width (until issue #94 a stat tile narrower than 110px stood its icon above the label).

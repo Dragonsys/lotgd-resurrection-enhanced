@@ -1129,6 +1129,16 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 102: a stat row's label never breaks inside a word (this modified version)
+
+- **Old behavior:** in the side panel's Buffs card the total's label (Damage shield with Lightning Aura active, 1200
+  pixels wide) inherited the card's `overflow-wrap: anywhere`, shrank beside the long value and broke inside a word:
+  "Damag" over "e shield".
+- **New behavior:** a stat row's label keeps its natural width and its words whole (it wraps at spaces only past 60% of
+  the row), and the value takes the rest and wraps at its spaces, right-aligned as before. The other rows look the same.
+  No upgrade step.
+- **Why:** issue #146 (`docs/MAINT102-20261216.md`).
+
 ### Maintenance task 100: the staff menu's keys are the same on every page (this modified version)
 
 - **Old behavior:** a staff page gave the page's own links their keys first and the side menu's entries after them, and

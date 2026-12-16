@@ -276,6 +276,22 @@ class UiTokenTests(unittest.TestCase):
         for a, b in ((bonus, text), (penalty, text), (bonus, penalty)):
             self.assertGreater(distance(a, b), 20, (a, b))
 
+    def test_stat_row_label_never_breaks_inside_a_word(self):
+        # Issue #146 (task 102): the Buffs card sets overflow-wrap: anywhere on its list (.rz-statbuff), the totals rows
+        # sit inside it, and a row's label inherited that: beside "200% of the damage you take (4 rounds left)" the
+        # label "Damage shield" shrank to "Damag / e shield". The label keeps its natural width, wraps only at spaces
+        # and never inside a word; the value takes the rest of the row.
+        css = without_comments((ROOT / 'assets' / 'ui' / 'resurrection.css').read_text())
+        rule = re.search(r'\.rz-statlabel \{([^}]*)\}', css)
+        self.assertIsNotNone(rule, 'The stat row label rule is missing')
+        body = rule.group(1)
+        self.assertRegex(body, r'flex:\s*0 0 auto;', 'The label must not shrink below its text')
+        self.assertRegex(body, r'overflow-wrap:\s*normal;', 'The label must not inherit a mid-word break')
+        self.assertRegex(body, r'max-width:\s*\d+%;', 'A very long label still has to leave the value room')
+        # The cause stays in place for the value: a long unbroken value must still wrap rather than widen the panel.
+        self.assertRegex(css, r'\.rz-statbuff \{\s*overflow-wrap: anywhere;\s*\}')
+        self.assertRegex(css, r'\.rz-statvalue \{[^}]*overflow-wrap: anywhere;[^}]*min-width: 0;')
+
     def test_the_image_sizes(self):
         # The race portrait 64px wide in the character panel and 44px in the phone header (Jim, 2026-10-30, task 5).
         # The scene banner was 240px tall (150px on a phone) with the picture cropped to fill it, until maintenance task
