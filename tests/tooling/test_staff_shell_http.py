@@ -235,6 +235,18 @@ def page_links(body, ids=None):
     return items(section(body, '<nav class="rz-pagenav"'), ids)
 
 
+def keeps_keys(recorded, found, menu):
+    """Whether a page's own links have the keys b2780d0 gave them, as the game now gives them (maintenance task 100, issue
+    #142): the staff menu's keys are fixed, held before the page's links are built, so a link that asked for one of them has
+    another key of its label, or none, and so can the links after it (each takes the first key still free). `recorded`,
+    `found`: the keys of the page's links, in order; `menu`: the page's menu keys. A page that asked for none of the menu's
+    keys has every key as recorded; one that did has none of the menu's."""
+    recorded, found = [key.lower() for key in recorded], [key.lower() for key in found]
+    if not set(recorded) & menu:
+        return recorded == found
+    return not set(found) & menu
+
+
 def all_links(body, ids=None):
     """Every navigation link on the page (the shell's, the page's, the game's), in order."""
     return items(body, ids)
@@ -764,9 +776,15 @@ class StaffShellHttpTests(unittest.TestCase):
                 # Links moved into the page's filter (below) are compared as its chips, not as This page's.
                 mine = [[n[0], n[1].lower(), RENAMED.get((n[0], n[2]), n[2])] for n in page['navs']
                         if (n[0], n[2]) not in FOLDED and not FILTERED.match(n[0]) and not DK_FILTERED.match(n[2]) and address != 'superuser.php']
-                same = [[n['address'], n['key'].lower(), n['label']] for n in own] == mine
+                # The menu's keys on this page (maintenance task 100): a link of the page never has one of them.
+                menu = {entry[4].lower() for entry in staff_nav(body, self.ids) if entry[4]}
+                same = [[n['address'], n['label']] for n in own] == [[n[0], n[2]] for n in mine]
                 compared += same
                 with self.subTest(role=role, page=address):
+                    if same:
+                        self.assertTrue(keeps_keys([n[1] for n in mine], [n['key'] for n in own], menu),
+                                        f'{[n[1] for n in mine]} became {[n["key"] for n in own]}, menu {sorted(menu)}')
+                    self.assertFalse(menu & {n['key'].lower() for n in own if n['key']}, address)
                     for link, key, label in page['navs']:
                         if address == 'superuser.php' or (link, label) in FOLDED:
                             # A Grotto link, or a link superusernav() added: the shell's entry at that address.
@@ -790,10 +808,40 @@ class StaffShellHttpTests(unittest.TestCase):
                         label = RENAMED.get((link, label), label)
                         found = [n for n in own if n['address'] == link and n['label'] == label] or [n for n in own if n['address'] == link]
                         self.assertTrue(found, f'{label} ({link}) is not in This page')
-                        if same:
-                            self.assertEqual(key.lower(), found[0]['key'].lower(), label)
             # The record's pages hold the same rows nearly everywhere: on most of them every hotkey was compared.
             self.assertGreater(compared, 0.75 * len(pages), role)
+
+    def test_each_entry_has_the_same_key_on_every_staff_page(self):
+        """Maintenance task 100 (issue #142): the staff menu's letters are fixed. On every page of the record, for an
+        administrator and a moderator, each entry of the side navigation shows the same key as on every other page (or none
+        on every other page), and no key is on two links of a page. The pages of the report: the Masters, Weapons, Armor,
+        Mounts and Companions editors, whose own links asked for letters the menu's entries had (Armor's R, for one, went
+        missing on the Masters page at 6ce8341, where the page's links took their keys before the menu's entries did)."""
+        report = ('masters.php', 'weaponeditor.php', 'armoreditor.php', 'mounts.php', 'companions.php')
+        for login, role in ((ADMIN, 'admin'), (MODERATOR, 'moderator')):
+            browser, village, home = self.staff_home(login)
+            pages = self.fixture(role)
+            seen = {}
+            visited = []
+            shown = ([], home)
+            for address, page in pages.items():
+                shown = self.reach(browser, shown, page['path'])
+                body = shown[1]
+                visited.append(address)
+                with self.subTest(role=role, page=address):
+                    keys = [n['key'].lower() for n in all_links(body, self.ids) if n['key']]
+                    self.assertEqual(sorted(set(keys)), sorted(keys), 'a key is on two links of the page')
+                    for entry in staff_nav(body, self.ids):
+                        seen.setdefault(entry[3], {}).setdefault(entry[4].lower(), []).append(address)
+            if role == 'admin':
+                self.assertTrue(set(report) <= set(visited), set(report) - set(visited))
+            for entry, found in seen.items():
+                with self.subTest(role=role, entry=entry):
+                    self.assertEqual(1, len(found), f'{entry} shows more than one key from page to page: ' + str({k: v[:3] for k, v in found.items()}))
+            if role == 'admin':
+                # The entries of the report have a key each, on all their pages: Masters, Weapons, Armor and Mounts.
+                for entry in report[:4]:
+                    self.assertNotIn('', seen[entry], entry)
 
     def test_module_admin_pages_render_in_the_shell_with_their_own_links(self):
         """TESTS 7: Dag's bounty lists and the drink editor, the module admin pages that call superusernav(), are entries
@@ -810,7 +858,12 @@ class StaffShellHttpTests(unittest.TestCase):
                 self.assertShell(body, ADMIN, link, village)
                 own = [[n['address'], n['key'], n['label']] for n in page_links(body, self.ids)]
                 self.assertTrue(own)
-                self.assertEqual([n for n in recorded[link]['navs'] if (n[0], n[2]) not in FOLDED and not DAG_VIEWS.match(n[0])], own)
+                wanted = [n for n in recorded[link]['navs'] if (n[0], n[2]) not in FOLDED and not DAG_VIEWS.match(n[0])]
+                self.assertEqual([[n[0], n[2]] for n in wanted], [[n[0], n[2]] for n in own])
+                # Their keys are b2780d0's, but for one the menu has (maintenance task 100: Refresh List's R is Armor's).
+                menu = {entry[4].lower() for entry in staff_nav(body, self.ids) if entry[4]}
+                self.assertTrue(keeps_keys([n[1] for n in wanted], [n[1] for n in own], menu),
+                                f'{[n[1] for n in wanted]} became {[n[1] for n in own]}, menu {sorted(menu)}')
                 chips = [html.unescape(href) for href, _ in CHIP.findall(body)]
                 for address, key, label in recorded[link]['navs']:
                     if DAG_VIEWS.match(address):

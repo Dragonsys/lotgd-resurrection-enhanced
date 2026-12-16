@@ -1129,6 +1129,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 100: the staff menu's keys are the same on every page (this modified version)
+
+- **Old behavior:** a staff page gave the page's own links their keys first and the side menu's entries after them, and
+  an entry whose key one of the page's links had taken showed none on that page: Armor's R was there on one page and
+  gone on the Masters page.
+- **New behavior:** the menu's keys are held before the page's links are built, so each entry has the same key (or none)
+  on every staff page and no key is on two links of a page. A page's own link that asked for one of the menu's keys
+  takes the next free key of its label, or none; every other link of the page keeps its key. The entries, their order
+  and their keys are as before. The player's side menu is unchanged. No upgrade step.
+- **Why:** issue #142 (`docs/MAINT100-20261215.md`).
+
 ### Maintenance task 99: pop-up pages open inside the game (this modified version)
 
 - **Old behavior:** Ye Olde Mail, the Message of the Day, Petition for Help and the F.A.Q. (and, for staff, the

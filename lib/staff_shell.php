@@ -25,9 +25,11 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * Hotkeys: each entry keeps the key the Grotto gave its link at b2780d0, for this account's flags (the Grotto's links in
  * the Grotto's order, as private_addnav() picks keys, after its Return to the Mundane), and the entries the Grotto did
  * not have take one after them: Staff home takes G, the key of the Return to the Grotto link it replaces, where the
- * Grotto did not give G to Modules, and H otherwise. A page's own links keep theirs: they are given their keys first,
- * exactly as before (with G and M held for the two links superusernav() folds into the shell), and an entry whose key
- * one of them has shows no key on that page. So no two links on a page share a key.
+ * Grotto did not give G to Modules, and H otherwise. An entry's key is the same on every staff page (maintenance task
+ * 100, issue #142: until then the page's own links took their keys first, and an entry whose key one of them had showed
+ * none on that page, so the menu's letters changed from page to page). The shell's keys are held before the page's own
+ * links are built (resurrection_staff_shell_hold_keys()), so a page's link that asks for, or would pick, one of them
+ * takes the next free key instead, and released for the entries themselves. So no two links on a page share a key.
  */
 
 /** The Grotto's links at b2780d0, in its order, by the shell entry each became: [entry, text as the Grotto added it]. */
@@ -300,6 +302,48 @@ function resurrection_staff_shell_keys(): array {
 }
 
 /**
+ * The keys held for the shell's entries on this page, as resurrection_staff_shell_hold_keys() recorded them. With $held,
+ * they are first set to it.
+ *
+ * @param list<string>|null $held
+ * @return list<string>
+ */
+function resurrection_staff_shell_held(?array $held = null): array {
+    static $current = [];
+    if ($held !== null) $current = $held;
+    return $current;
+}
+
+/**
+ * Holds every key the shell's entries have for this account (the folded Return to the Grotto's and Return to the Mundane's
+ * included: they are Staff home's and Back to the game's), before the page's own links are built, so no link of the page
+ * takes one and each entry shows the same key on every staff page (maintenance task 100, issue #142). A key a link
+ * already has stays that link's, as the entry's then shows none. Called by page_footer() before buildnavs().
+ */
+function resurrection_staff_shell_hold_keys(): void {
+    global $accesskeys;
+    $state = resurrection_staff_shell_state();
+    // A page in the shell without its side navigation (a bare one, task 99) shows no entry, so it holds no key.
+    if ($state === null || !empty($state['bare'])) return;
+    if (!is_array($accesskeys ?? null)) $accesskeys = [];
+    $held = [];
+    foreach (resurrection_staff_shell_keys() as $key) {
+        $lower = strtolower($key);
+        if ($key === '' || !empty($accesskeys[$lower])) continue;
+        $accesskeys[$lower] = 1;
+        $held[] = $lower;
+    }
+    resurrection_staff_shell_held($held);
+}
+
+/** Frees the keys resurrection_staff_shell_hold_keys() held, for the entries themselves (resurrection_staff_shell_item()). */
+function resurrection_staff_shell_release_keys(): void {
+    global $accesskeys;
+    foreach (resurrection_staff_shell_held() as $lower) unset($accesskeys[$lower]);
+    resurrection_staff_shell_held([]);
+}
+
+/**
  * A text's translation in a schema, read from the table translate() uses but without its side effects (no translator's
  * T link, no collected untranslated text): for working out keys.
  */
@@ -419,13 +463,10 @@ function resurrection_staff_shell_heading(string $heading, ?string &$section): s
  * keys.
  */
 function resurrection_staff_shell_nav(): string {
-    global $accesskeys, $SCRIPT_NAME;
+    global $SCRIPT_NAME;
     $state = resurrection_staff_shell_state();
     if ($state === null || !empty($state['bare'])) return '';
     $keys = resurrection_staff_shell_keys();
-    // The keys held for the folded links are free again, for the shell's entries.
-    if ($state['fold']['home']) unset($accesskeys['g']);
-    if ($state['fold']['back']) unset($accesskeys['m']);
     $current = resurrection_staff_shell_current((string)$SCRIPT_NAME, $_GET);
     $modules = resurrection_staff_shell_module_links();
     $out = '';

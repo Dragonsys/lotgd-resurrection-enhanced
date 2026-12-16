@@ -769,7 +769,10 @@ class PlayersAdminHttpTests(unittest.TestCase):
         self.assertEqual([f'Paged {n:02d} {MARKER}' for n in range(5, 30)], [re.search(r'Paged [0-9]{2} ' + MARKER, i).group(0) for i in items])
         self.assertLess(page.rindex("<li class='rz-comment'>"), page.index('class=\'rz-talkform\''))
         self.assertLess(page.index('<h3 class=\'rz-moderate-post\'>Post as staff</h3>'), page.index('class=\'rz-talkform\''))
-        self.assertIn(('Staff chat', 'moderate.php?area=superuser', 'r'), [(item['label'], item['address'], item['key'].lower()) for item in shell.page_links(page)])
+        # Its key was the Grotto link's R until maintenance task 100 (issue #142): R is Armor's in the menu, which holds its keys first.
+        chat = [item for item in shell.page_links(page) if (item['label'], item['address']) == ('Staff chat', 'moderate.php?area=superuser')]
+        self.assertEqual(1, len(chat))
+        self.assertNotIn(chat[0]['key'].lower(), {entry[4].lower() for entry in shell.staff_nav(page) if entry[4]} | {'r'})
         self.assertNotIn('Grotto', text(content(page)))
         older = re.search(r'<a class=\'button\' href="([^"]*)">&lt; Previous</a>', page)
         path, status, page = self.press(browser, page, shell.normal(older.group(1)))

@@ -202,16 +202,16 @@ function page_footer($saveuser=true){
 	}
 
 	// The staff shell (Maintenance task 13, lib/staff_shell.php): on a page that called superusernav() for an account
-	// with the Grotto, the page's own links are built first, as before (the keys of the two links superusernav() folded
-	// into the shell held for them, and their "Navigation" heading not shown), and go under "This page"; the side
-	// navigation's entries follow, through the same nav code, so the page allows each of them.
+	// with the Grotto, the side navigation's keys are held first (maintenance task 100, issue #142: an entry has the
+	// same key on every staff page, the folded Return to the Grotto's and Return to the Mundane's among them), so the
+	// page's own links are built with the keys that are left, and go under "This page" (their "Navigation" heading not
+	// shown); the side navigation's entries follow, through the same nav code, with the keys held, so the page allows
+	// each of them.
 	$operator = resurrection_operator_frame_active();
 	$shell = !$operator && function_exists('resurrection_staff_shell_active') && resurrection_staff_shell_active();
 	if ($shell) {
-		global $accesskeys, $resurrection_nav_nobanner;
-		$shellstate = resurrection_staff_shell_state();
-		if ($shellstate['fold']['home']) $accesskeys['g'] = 1;
-		if ($shellstate['fold']['back']) $accesskeys['m'] = 1;
+		global $resurrection_nav_nobanner;
+		resurrection_staff_shell_hold_keys();
 		$resurrection_nav_nobanner = array('Navigation'=>true);
 	}
 	// The superuser links of an ordinary game page (Maintenance task 87, issue #96): added here, once, for every page that
@@ -223,6 +223,7 @@ function page_footer($saveuser=true){
 	if ($shell) {
 		$resurrection_nav_nobanner = array();
 		$pagenav = resurrection_staff_shell_pagenav($builtnavs);
+		resurrection_staff_shell_release_keys();
 		$builtnavs = resurrection_staff_shell_nav();
 		// A template without the {pagenav} tag still shows the page's own links: after the side navigation's entries.
 		if (strpos($header, "{pagenav}") === false && strpos($footer, "{pagenav}") === false) {
