@@ -179,6 +179,30 @@ final class DeathSummaryTest extends TestCase
     }
 
     /** Every death path records through the one helper, and the two pages that show it call it. */
+    public function testEachDeathIsCountedInTheDragonKillChronicle(): void
+    {
+        // Maintenance task 97 (issue #43): the death's helper also counts the death in the run of the account that died, at
+        // that account's age: the player's own death from the session, a victim's from the row the attack locked.
+        $out = $this->render(['session' => self::session(['age' => 12]), 'steps' => [
+            ['run', 7],
+            ['note', 'forest', 'Pirate Rat', '', 'in the forest', '', 100, 40, 0],
+            ['run', 7],
+            ['note', 'dragon', 'The Green Dragon', '', "in the Green Dragon's cave", '', 10, 0, 0],
+            ['run', 7],
+            ['away', 9, ['bufflist' => '', 'age' => 3, 'dragonkills' => 0], 'Aric', 'Romar', 20, 5],
+            ['run', 9],
+            ['run', 7],
+        ]]);
+        [$victim, $player] = [$out['results'][6], $out['results'][7]];
+        self::assertNull($out['results'][0]);
+        self::assertSame(['v' => 1, 'from' => 12, 'fights' => 0, 'deaths' => 1, 'hit' => 0, 'gold' => 0], $out['results'][2]);
+        self::assertSame(2, $out['results'][4]['deaths']);
+        self::assertSame(['v' => 1, 'from' => 3, 'fights' => 0, 'deaths' => 1, 'hit' => 0, 'gold' => 0], $victim);
+        self::assertSame(2, $player['deaths']);
+        // Counting it never changes what the death summary reports: three records were written, one for each death.
+        self::assertSame(3, $out['writes']);
+    }
+
     public function testEveryDeathPathCallsTheHelper(): void
     {
         $paths = [

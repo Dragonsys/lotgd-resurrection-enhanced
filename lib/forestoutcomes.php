@@ -101,6 +101,8 @@ function forestvictory($enemies,$denyflawless=false){
 		$session['user']['experience']+=($exp+$expbonus);
 	}
 	$session['user']['gold']+=$gold;
+	// Maintenance task 97 (issue #43): the creatures' purses count in the dragon kill chronicle.
+	resurrection_chronicle_gold((int)$gold);
 	// Increase the level for each enemy by one half, so flawless fights can be achieved for
 	// fighting multiple low-level critters
 	if (!$creaturelevel)

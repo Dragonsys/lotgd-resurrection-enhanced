@@ -58,6 +58,9 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/death_summary.php`: the one summary of a death (who or what killed the player, where, what it took, the buffs
     that end), recorded by every death path in one preference of the player and shown on the death page, in the
     Shades and, once after the new day, on the village page for a player killed while away.
+  - `lib/dragon_chronicle.php`: the dragon kill chronicle: the counters of a run (forest fights, deaths, biggest hit,
+    gold gained) kept in one preference of the player and the row a kill writes in the `dragon_chronicle` table, shown
+    on the bio and in the Hall of Fame (`hof.php?op=chronicle`).
   - `lib/privacy_policy.php`: the Privacy Policy page's text (`privacy.php`), its default and placeholders, the editor
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
   - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`): it calls the healer's
@@ -121,7 +124,7 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0015-forest-event-streak.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0016-dragon-chronicle.php`; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the

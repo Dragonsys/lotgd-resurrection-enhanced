@@ -8,6 +8,7 @@ require_once __DIR__ . '/src/Compatibility/array_cursor.php';
 // mail ready
 require_once("common.php");
 require_once("lib/sanitize.php");
+require_once("lib/dragon_chronicle.php");
 
 tlschema("bio");
 
@@ -109,6 +110,10 @@ if ($target = db_fetch_assoc($result)) {
 
   if ($target['dragonkills']>0)
 	  output("`^Dragon Kills: `@%s`n",$target['dragonkills']);
+
+  // Maintenance task 97 (issue #43): the character's dragon kill chronicle, newest first.
+  rawoutput(resurrection_chronicle_html(resurrection_chronicle_for((int)$target['acctid'], RESURRECTION_CHRONICLE_BIO_LIMIT),
+	  resurrection_chronicle_count_for((int)$target['acctid'])));
 
   if ($target['bio']>"")
 	  output("`^Bio: `@`n%s`n",soap($target['bio']));

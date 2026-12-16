@@ -85,6 +85,8 @@ function pvpvictory($badguy, $killedloc, $options)
 	if ($session['user']['level'] == 15) $winamount = 0;
 	output("`#You receive `^%s`# gold!`n", $winamount);
 	$session['user']['gold']+=$winamount;
+	// Maintenance task 97 (issue #43): a win's gold counts in the dragon kill chronicle.
+	resurrection_chronicle_gold((int)$winamount);
 
 	$exp = round(getsetting("pvpattgain",10)*$badguy['creatureexp']/100,0);
 	if ($session['user']['level'] == 15) $exp = 0;

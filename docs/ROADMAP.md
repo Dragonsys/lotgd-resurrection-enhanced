@@ -211,6 +211,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 96: a player killed by another player now has no hit points left, so they stay dead (in the
   Shades) until the new day instead of being alive again on their first page (2026-12-15,
   `docs/MAINT96-20261215.md`, issue #135).
+- [x] Maintenance task 97: the dragon kill chronicle: one row for each Dragon kill (date, game days, forest fights,
+  deaths, biggest hit, gold gained) in its own table, shown on the bio and in the Hall of Fame; counts kept per run in
+  one player preference; upgrade step `0016-dragon-chronicle` (2026-12-15, `docs/MAINT97-20261215.md`, issue #43).
 
 ## Next
 

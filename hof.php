@@ -27,7 +27,7 @@ $playersperpage = 50;
 // Request values are checked here and the page's rows are read with a bound LIMIT; 1.1.2 put the op and subop into
 // navigation links unchecked and gave a database error for a negative page.
 try {
-	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'kills', 'money', 'gems', 'charm', 'tough', 'resurrects', 'days'], '');
+	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'kills', 'money', 'gems', 'charm', 'tough', 'resurrects', 'days', 'chronicle'], '');
 	$subop = \Resurrection\Http\Input::choice($_GET, 'subop', ['', 'most', 'least'], '');
 	$page = \Resurrection\Http\Input::integer($_GET, 'page', 0, 0);
 } catch (InvalidArgumentException $error) {
@@ -43,6 +43,10 @@ if ($op == "kills") {
 	$extra = " AND dragonkills > 0";
 } elseif ($op == "days") {
 	$extra = " AND dragonkills > 0 AND bestdragonage > 0";
+} elseif ($op == "chronicle") {
+	// Maintenance task 97 (issue #43): the list holds one row for each Dragon kill, not for each player.
+	$sql = "SELECT count(" . db_prefix("dragon_chronicle") . ".id) AS c FROM " . db_prefix("dragon_chronicle") . " INNER JOIN " . db_prefix("accounts")
+		. " ON " . db_prefix("accounts") . ".acctid = " . db_prefix("dragon_chronicle") . ".acctid WHERE $standardwhere";
 }
 $result = db_query($sql.$extra);
 $row = db_fetch_assoc($result);
@@ -65,6 +69,7 @@ addnav("Charm", "hof.php?op=charm&subop=$subop&page=1");
 addnav("Toughness", "hof.php?op=tough&subop=$subop&page=1");
 addnav("Resurrections", "hof.php?op=resurrects&subop=$subop&page=1");
 addnav("Dragon Kill Speed", "hof.php?op=days&subop=$subop&page=1");
+addnav("Dragon Kill Chronicle", "hof.php?op=chronicle&subop=$subop&page=1");
 addnav("Sorting");
 addnav("Best", "hof.php?op=$op&subop=most&page=$page");
 addnav("Worst", "hof.php?op=$op&subop=least&page=$page");
@@ -147,7 +152,7 @@ function display_table($title, $sql, $none=false, $foot=false,
 	if ($foot !== false) output_notl("`n`c%s`c", $foot);
 }
 
-if ($op=="days") {
+if ($op=="days" || $op=="chronicle") {
 	if ($subop == "least") {
 		$order = "DESC";
 		$meop = ">=";
@@ -225,6 +230,21 @@ if ($op=="money"){
 	$headers = array("Best Days");
 	$none = "There are no heroes in the land.";
 	$table = array($title, $sql, $none, false, $headers, false);
+} elseif ($op=="chronicle") {
+	// Maintenance task 97 (issue #43): the Dragon kills one by one, the fewest game days first (the most for Worst), then
+	// the fewest forest fights, then the earliest. A partial record (counting began after its run's first game day) says
+	// so in its last column, since its days are exact but its other counts are not.
+	$chron = db_prefix("dragon_chronicle");
+	$acc = db_prefix("accounts");
+	$partial = translate_inline("Partial");
+	$full = translate_inline("Full");
+	$limitparams = array_merge(array($partial, $full), $limitparams);
+	$sql = "SELECT $acc.name AS name, $chron.days AS data1, $chron.fights AS data2, $chron.deaths AS data3, $chron.hit AS data4, $chron.gold AS data5, IF($chron.partial, CAST(? AS CHAR), CAST(? AS CHAR)) AS data6 FROM $chron INNER JOIN $acc ON $acc.acctid = $chron.acctid WHERE $standardwhere ORDER BY $chron.days $order, $chron.fights $order, $chron.killed $order, $chron.id $order LIMIT $limit";
+	$title = $subop == "least" ? "The slowest dragon kills in the land" : "The fastest dragon kills in the land";
+	$headers = array("Days", "Fights", "Deaths", "Best Hit", "Gold", "Record");
+	$foot = "Each row is one dragon kill. Days are the game days of the run, Fights its forest fights, Deaths the times the hero died in it, Best Hit the most damage of one blow and Gold the gold taken from foes. A Partial record began counting after its run's first game day, so its Fights, Deaths, Best Hit and Gold cover only part of the run.";
+	$none = "No dragon kills have been recorded yet.";
+	$table = array($title, $sql, $none, $foot, $headers, false);
 } else {
 	$unk = translate_inline("Unknown");
 	$limitparams = array_merge(array($unk, $unk), $limitparams);

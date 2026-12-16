@@ -239,6 +239,8 @@ Kept as written. Dates are when the work was done.
   (issue #33, 2026-12-15).
 - [MAINT96-20261215.md](MAINT96-20261215.md): maintenance task 96, a player killed by another player stays dead
   (issue #135, 2026-12-15).
+- [MAINT97-20261215.md](MAINT97-20261215.md): maintenance task 97, the dragon kill chronicle
+  (issue #43, 2026-12-15).
 
 ### Kept from the original project
 

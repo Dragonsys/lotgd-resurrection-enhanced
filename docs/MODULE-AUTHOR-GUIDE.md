@@ -203,6 +203,11 @@ gold, experience and gems the death takes, as numbers. Call it where the death i
 out what is lost; it stores the record and returns the block, and a failure to store it never stops the death.
 `modules/goldmine.php` and `modules/glowingstream.php` do so.
 
+The death helper also counts the death in the player's dragon kill chronicle (maintenance task 97,
+`lib/dragon_chronicle.php`), so a module needs nothing more for a death. A module that takes gold from a foe the player
+beat may call `resurrection_chronicle_gold($gold)` (an integer, after it adds the gold) to count it in the run's gold
+gained; gold from an event or a shop is not counted.
+
 ### A staff page of your own: the staff shell
 
 Since maintenance task 13 every page only staff can open renders in the staff shell (`lib/staff_shell.php`; the design
