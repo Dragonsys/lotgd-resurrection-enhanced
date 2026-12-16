@@ -422,7 +422,7 @@ function motd_del($id) {
 		if ($row === null) throw new OutOfBoundsException('Unknown item.');
 	} catch (Throwable $error) { resurrection_motd_failure($error); }
 	resurrection_consume_action('motd-del-'.$id, resurrection_motd_context($row));
-	// Maintenance task 20: Del asks on a page from the server first, in the popup (its intent, spent above, is issued again
+	// Maintenance task 20: Del asks on a page from the server first, on the MoTD page (its intent, spent above, is issued again
 	// for the answer); Cancel goes back to the Message of the day.
 	require_once __DIR__ . '/admin_table.php';
 	$poll = (int)$row['motdtype'] === 1;

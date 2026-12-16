@@ -61,6 +61,9 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/dragon_chronicle.php`: the dragon kill chronicle: the counters of a run (forest fights, deaths, biggest hit,
     gold gained) kept in one preference of the player and the row a kill writes in the `dragon_chronicle` table, shown
     on the bio and in the Hall of Fame (`hof.php?op=chronicle`).
+  - `lib/inline_pages.php`: the way back of the pages that were pop-up windows (mail, the Message of the Day,
+    petitions, the Translator Tool): Return to the game, the Village, the Forest or the Shades, or the login page for a
+    visitor, read from the page the player left (`resurrection_way_back_navs()`).
   - `lib/privacy_policy.php`: the Privacy Policy page's text (`privacy.php`), its default and placeholders, the editor
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
   - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`): it calls the healer's

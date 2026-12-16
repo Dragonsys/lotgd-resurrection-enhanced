@@ -217,7 +217,8 @@ function tlbutton_push($indata,$hot=false,$namespace=FALSE){
 				$uri = comscroll_sanitize($uri);
 				$link = "translatortool.php?u=".
 					rawurlencode($uri)."&t=".rawurlencode($indata);
-				$link = "<a href='$link' target='_blank'".resurrection_popup_attributes()." class='t".
+				// The Translator Tool opens in the game's own window, in the staff frame, with its way back (task 99).
+				$link = "<a href='$link' class='t".
 					($hot?"hot":"")."'>T</a>";
 			}
 			array_push($translatorbuttons,$link);

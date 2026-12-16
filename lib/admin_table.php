@@ -105,7 +105,9 @@ function resurrection_admin_post(string $label, string $url, string $fields): st
  *   context]), and confirmed=1; Cancel, beside it, is a link back to $back, where the staff member was.
  * - A confirmed value other than 1 is refused (400), with the way back, before anything changes.
  *
- * $title is the page's title for the refusal; $popup draws the question in a popup's frame (the Message of the day).
+ * $title is the page's title for the refusal; $popup draws the question on a page outside forced navigation that keeps the
+ * navigation of the page the player came from (the Message of the day, a page of the game since maintenance task 99; it was
+ * a pop-up window), with its way back. The parameter keeps its old name.
  * @param list<string> $lines
  * @param array{0: string, 1: string}|null $intent
  * @param array<string, string> $hidden
@@ -115,7 +117,7 @@ function resurrection_staff_question(string $url, string $title, string $questio
     if (array_key_exists('confirmed', $_POST)) {
         if ($_POST['confirmed'] === '1') return;
         $way = [translate_inline('Go back'), $back];
-        if ($popup) resurrection_refuse_popup(400, 'Invalid request.', $title, 'That answer is not one the question offered. Nothing was changed.', $way);
+        if ($popup) resurrection_refuse_inline(400, 'Invalid request.', $title, 'That answer is not one the question offered. Nothing was changed.', $way);
         resurrection_refuse_page(400, 'Invalid request.', $title, 'That answer is not one the question offered. Nothing was changed.', $way);
     }
     addnav('', $url);
@@ -131,7 +133,10 @@ function resurrection_staff_question(string $url, string $title, string $questio
         . "<input type='hidden' name='confirmed' value='1'><button type='submit' class='button'>" . resurrection_admin_text($button) . "</button> "
         . "<a class='button' href=\"" . resurrection_admin_text($back) . "\">" . resurrection_admin_text(translate_inline('Cancel')) . "</a></form></section>";
     rawoutput($out);
-    if ($popup) popup_footer();
+    if ($popup) {
+        require_once __DIR__ . '/inline_pages.php';
+        resurrection_way_back_navs();
+    }
     page_footer();
 }
 

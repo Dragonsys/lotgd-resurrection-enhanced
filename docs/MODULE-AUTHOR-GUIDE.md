@@ -233,7 +233,13 @@ links are that navigation, on every staff page. A module's admin page gets the s
   are in the shell on every staff page, at the addresses `superusernav()` gave. The `grottonav` and `mundanenav` hooks
   still run: a module that handles the `mundanenav` hook replaces Back to the game, as it replaced Return to the
   Mundane; one that handles the `grottonav` hook adds its own link, which goes under "This page", and Staff home stays.
-- Popups (`popup_header()`) never use the shell.
+- Popups (`popup_header()`) never use the shell. Since maintenance task 99 no page of the game is a popup window (mail,
+  the MoTD, petitions and the translator tool are pages of the game with a way back, `lib/inline_pages.php`); the
+  popup frame stays only for a module page that still calls `popup_header()` and `popup_footer()`.
+- A page that should end as those pages do (a page the player opens from anywhere and comes back from) defines
+  `OVERRIDE_FORCED_NAV`, `RESURRECTION_NO_KEPT_PAGE` and `RESURRECTION_KEEP_GAME_NAVS`, requires `lib/inline_pages.php`
+  and calls `resurrection_way_back_navs();` just before `page_footer();`. It adds Return to the game and, where the page
+  the player left allowed it, Return to the Village, the Forest or the Shades; for a visitor, the login page.
 - Since maintenance task 87 `page_footer()` adds a "Superuser" section (Moderation, Staff home, New Day, each by the
   account's flags) to the navigation of every ordinary game page, your module's pages included
   (`lib/staff_gamenav.php`). It stays off staff pages (any page that called `superusernav()` or `check_su_access()`),
@@ -390,7 +396,6 @@ modules included, for each of these.
 
 | What | Attribute | Helper |
 | --- | --- | --- |
-| Open a link as a popup window | `data-rz-popup` | `resurrection_popup_attributes()` |
 | Give a field the focus when the page loads | `data-rz-focus` | `resurrection_focus_marker()` |
 | Send a form when its select changes | `data-rz-autosubmit` | |
 | Copy a field's value to another field | `data-rz-copy-to` | |
@@ -398,6 +403,13 @@ modules included, for each of these.
 
 `assets/ui/behaviors.js` documents the others at its top. Every behavior is an enhancement: the page must still work
 without it.
+
+**No popup windows.** 1.1.2 opened some links in a small window (`data-rz-popup`, `resurrection_popup_attributes()`, the
+pop-up arguments of `addnav()`, `popup()`). Since maintenance task 99 nothing opens a window: the attribute and its
+script are gone, `resurrection_popup_attributes()` returns an empty string, and `popup()` and the pop-up arguments of
+`addnav()` open the page in the same window, so a module that still uses them keeps working. Link the page with a plain
+link or `addnav()`, and end a page the player opens from anywhere with `resurrection_way_back_navs()` (see the staff
+shell notes above), so the player can get back to where they were.
 
 **A behavior of your own** goes in a static script file, loaded with `<script src="..." defer></script>` and driven by
 data attributes on your markup. Put the file under `assets/` in its own folder (`assets/<module>/`), not under
@@ -427,7 +439,7 @@ changes nothing. A game action also carries a one-use action token, so a repeate
 | `resurrection_content_form()` | the opening `<form method='POST'>` tag with both, the action allowed as a navigation target (`addnav('', $url)`) |
 | `resurrection_consume_action()` | checks both and uses the token up; 409 if it is gone or does not match: on a game page, the same framed message with a way back to the village (or the Shades), kept as the player's last page; elsewhere the plain text "Expired or repeated action." |
 | `resurrection_refuse_page()` | refuses your page's request with a status and message: on a game page, the game's frame with your title, your message and one way out (your `[label, address]`, or the village, the Shades for the dead), kept as the player's page and made the return page, writing only the navigation; elsewhere your plain text. Use it in place of a bare status and text on a page a player can come back to. Its last argument, optional, is what the player typed into the refused form, a list of `[label, text]`, shown under the message read-only so it is not lost (maintenance task 4) |
-| `resurrection_refuse_popup()` | the same for a page that opens in the popup, as `mail.php` and `motd.php` do (maintenance task 4): the popup's own frame with the credits, your title, your message, what the player typed and one way out, your `[label, address]`, a link inside the popup; nothing else is written. Without a signed-in player, your plain text |
+| `resurrection_refuse_inline()` | the same for a page that keeps the page the player left (`OVERRIDE_FORCED_NAV`, `RESURRECTION_NO_KEPT_PAGE` and `RESURRECTION_KEEP_GAME_NAVS`), as `mail.php` and `motd.php` do (maintenance tasks 4 and 99): the game's frame with your title, your message, what the player typed, one way out, your `[label, address]`, and the way back (`resurrection_way_back_navs()`); nothing else is written. Without a signed-in player, your plain text. `resurrection_refuse_popup()` is the same function under its old name |
 | `resurrection_checkday_on_rollover()` | on the GET of a page whose form a new day would refuse: begins the due new day first (`checkday()`, whose Continue comes back to your page), else leaves `checkday()`'s mark, so a replay of the page after the rollover (`badnav.php`, as a sign-in does) begins it first. `resurrection_day_rolled_over()` says whether the game day has rolled over since the player's new day (unfinished race or specialty choices are not a rollover); refuse a POST that arrives after it with `resurrection_refuse_page()`, before your action token is used |
 | `resurrection_player_mutation()` | runs your change in one transaction with the player's account locked and checked again; a `DomainException` rolls it back |
 

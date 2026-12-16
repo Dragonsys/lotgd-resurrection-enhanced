@@ -168,11 +168,17 @@ final class StaffGameNavTest extends TestCase
         self::assertStringContainsString("resurrection_staff_gamenav_opt_out('staff');", $this->source('lib/superusernav.php'));
         self::assertStringContainsString("resurrection_staff_gamenav_opt_out('forced');", $this->source('newday.php'));
         self::assertStringContainsString("resurrection_staff_gamenav_opt_out('forced');", $this->source('badnav.php'));
-        $popups = array_merge(['mail.php', 'motd.php', 'translatortool.php', 'petition.php'], array_map(
+        // Mail, the MoTD, petitions and the translator are pages of the game since Maintenance task 99 (issue #97): they end in
+        // page_footer() like every game page and no longer open a pop-up window. Only a module's popup_header() page skips it.
+        $pages = array_merge(['mail.php', 'motd.php', 'translatortool.php', 'petition.php'], array_map(
             static fn (string $path): string => 'lib/petition/' . basename($path), glob(self::ROOT . '/lib/petition/*.php') ?: []));
-        foreach ($popups as $file) {
+        foreach ($pages as $file) {
             $code = $this->source($file);
-            self::assertStringNotContainsString('page_footer(', $code, $file);
+            self::assertStringNotContainsString('popup_header(', $code, $file);
+            self::assertStringNotContainsString('popup_footer(', $code, $file);
+        }
+        foreach (['mail.php', 'motd.php', 'translatortool.php', 'petition.php'] as $file) {
+            self::assertStringContainsString('page_footer(', $this->source($file), $file);
         }
     }
 

@@ -6,9 +6,10 @@
   lib/pageparts.php: a list of [key, action, url, ...], the key uppercase. This file does
   what 1.1.2's inline document.onkeypress script did with the same keys:
 
-  - "go": follow the link (window.location);
-  - "open": open the link in a new window (window.open(url));
-  - "popup": open it as popup() does (window.open(url, name, features).focus()).
+  - "go": follow the link (window.location).
+
+  1.1.2 also had "open" and "popup" actions, for the links that opened a window; nothing opens one any more
+  (maintenance task 99, issue #97).
 
   Like 1.1.2, a key does nothing while typing in an input or a textarea, or with Alt or Ctrl held, and a key that
   goes somewhere is not also typed. A "go" key whose link a form on the page stands for (its data-rz-nav mark, maintenance
@@ -70,11 +71,6 @@
     e.preventDefault();
     if (action[0] === 'go') {
       if (!sendNavForm(action[1])) { window.location = action[1]; }
-    } else if (action[0] === 'open') {
-      window.open(action[1]);
-    } else if (action[0] === 'popup') {
-      var popup = window.open(action[1], action[2], action[3]);
-      if (popup) { popup.focus(); }
     }
   });
 }());

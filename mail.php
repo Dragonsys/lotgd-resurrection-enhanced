@@ -4,9 +4,15 @@ require_once __DIR__ . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
+// Maintenance task 99 (issue #97): Ye Olde Mail is a page of the game, not a pop-up window: outside forced navigation,
+// keeping no kept page and leaving the navigation of the page the player came from as it was, as privacy.php does, and
+// ending with its way back (lib/inline_pages.php).
 define("OVERRIDE_FORCED_NAV",true);
+define("RESURRECTION_NO_KEPT_PAGE",true);
+define("RESURRECTION_KEEP_GAME_NAVS",true);
 require_once("common.php");
 require_once("lib/http.php");
+require_once("lib/inline_pages.php");
 
 tlschema("mail");
 
@@ -21,12 +27,12 @@ try {
     if ($op === 'write') $mailDraft = resurrection_mail_draft();
     if ($op === 'send') require 'lib/mail/case_send.php';
 } catch (ResurrectionMailLimited $error) {
-    // The mail limit (Maintenance task 4): 429 in the popup's frame, with what the player wrote and the way back to the
+    // The mail limit (Maintenance task 4): 429 in the game's frame, with what the player wrote and the way back to the
     // inbox. Nothing was sent.
     require_once 'lib/web_security.php';
     resurrection_limit_retry_after($error->wait);
     $message = resurrection_mail_limited_message($error->wait);
-    resurrection_refuse_popup(429, $message, 'Ye Olde Poste Office', $message, ['Return to the Inbox', 'mail.php'],
+    resurrection_refuse_inline(429, $message, 'Ye Olde Poste Office', $message, ['Return to the Inbox', 'mail.php'],
         [['Subject, not sent:', $error->subject], ['Message, not sent:', $error->body]]);
 } catch (InvalidArgumentException $error) {
     http_response_code(400); exit('Invalid mail request.');
@@ -49,7 +55,7 @@ if (in_array($op, ['del', 'process', 'unread'], true)) {
     exit();
 }
 
-popup_header("Ye Olde Poste Office");
+page_header("Ye Olde Poste Office");
 $inbox = translate_inline("Inbox");
 $write = translate_inline("Write");
 
@@ -91,5 +97,6 @@ default:
 	require("lib/mail/case_default.php");
 	break;
 }
-popup_footer();
+resurrection_way_back_navs();
+page_footer();
 ?>

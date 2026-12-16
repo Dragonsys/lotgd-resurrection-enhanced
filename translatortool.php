@@ -4,13 +4,22 @@ require_once __DIR__ . '/src/autoload.php';
 // addnews ready
 // translator ready
 // mail ready
+// Maintenance task 99 (issue #97): the Translator Tool is a page of the game, not a pop-up window. It opens from a T link
+// on any page, so it runs outside forced navigation and leaves the navigation of that page as it was (a translator in a
+// fight is never taken out of it), in the staff frame with no side navigation (its entries would need navs the page left
+// does not allow), and ends with its way back (lib/inline_pages.php).
 define("OVERRIDE_FORCED_NAV",true);
+define("RESURRECTION_NO_KEPT_PAGE",true);
+define("RESURRECTION_KEEP_GAME_NAVS",true);
 require_once("common.php");
 require_once("lib/http.php");
 require_once("lib/admin_tools.php");
+require_once("lib/inline_pages.php");
+require_once("lib/staff_shell.php");
 tlschema("translatortool");
 
 check_su_access(SU_IS_TRANSLATOR);
+resurrection_staff_shell_begin(true);
 
 /**
  * The translation rows a save for this namespace and text would touch, as 1.1.2 selected them: this language, the
@@ -29,7 +38,7 @@ function resurrection_translatortool_context(string $uri, string $text, array $r
 	return resurrection_tool_context([LANGUAGE, $uri, $text, array_map(fn($row) => [(string)$row['tid'], (string)$row['uri'], (string)$row['intext'], (string)$row['outtext']], $rows)]);
 }
 
-/** One intent per namespace and text, so several translator popups can be open at once. */
+/** One intent per namespace and text, so the tool can be open for several texts at once (in several tabs). */
 function resurrection_translatortool_scope(string $uri, string $text): string {
 	return 'translatortool-' . substr(hash('sha256', $uri . "\0" . $text), 0, 32);
 }
@@ -39,7 +48,7 @@ $op=httpget("op");
 if ($op===false) $op = "";
 if (!is_string($op)) { http_response_code(400); exit('Invalid request.'); }
 if ($op==""){
-	popup_header("Translator Tool");
+	page_header("Translator Tool");
 	// `u` and `t` are checked text (namespace column 255, text column 64 KiB). 1.1.2 decoded them a second time and
 	// stripped slashes added by magic quotes; the translator button encodes them once, so they are used as received.
 	$uri = resurrection_tool_text($_GET, 'u', 255);
@@ -62,7 +71,8 @@ if ($op==""){
 	rawoutput("<input type='submit' value=\"$saveclose\" class='".resurrection_button_class(true)."'>");
 	rawoutput("<input type='submit' value=\"$savenotclose\" class='button' name='savenotclose'>");
 	rawoutput("</form>");
-	popup_footer();
+	resurrection_way_back_navs();
+	page_footer();
 }elseif ($op=='save'){
 	// 1.1.2 took any POST, without CSRF, and pasted uri, text and trans into its SQL. The save is now bound to the form
 	// that was shown for this namespace and text, and its reads and writes are one transaction.
@@ -118,13 +128,15 @@ if ($op==""){
 		header("Location: translatortool.php?op=list&u=".rawurlencode($page));
 		exit();
 	}else{
-		popup_header("Updated");
-		// The window closes itself (assets/ui/behaviors.js; 1.1.2 printed an inline window.close()).
-		rawoutput("<span hidden data-rz-close-window></span>");
-		popup_footer();
+		// 1.1.2 closed its window here (an inline window.close(), then assets/ui/behaviors.js); the page says it is saved and
+		// ends with its way back (maintenance task 99).
+		page_header("Updated");
+		output("The translation is saved.");
+		resurrection_way_back_navs();
+		page_footer();
 	}
 }elseif($op=="list"){
-	popup_header("Translation List");
+	page_header("Translation List");
 	$u = resurrection_tool_text($_GET, 'u', 255);
 	$sql = "SELECT uri,count(*) AS c FROM " . db_prefix("translations") . " WHERE language=? GROUP BY uri ORDER BY uri ASC";
 	$result = db_query($sql, true, [LANGUAGE]);
@@ -174,7 +186,8 @@ if ($op==""){
 		rawoutput("<tr><td colspan='5'>$norows</td></tr>");
 	}
 	rawoutput("</table>");
-	popup_footer();
+	resurrection_way_back_navs();
+	page_footer();
 }else{
 	http_response_code(400);
 	exit('Invalid request.');

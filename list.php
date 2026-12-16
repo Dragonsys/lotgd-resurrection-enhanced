@@ -153,7 +153,7 @@ for($i=0;$i<$max;$i++){
 	output_notl("`^%s`0", $row['level']);
 	rawoutput("</td><td>");
 	if ($session['user']['loggedin']) {
-		rawoutput("<a href=\"mail.php?op=write&to=".rawurlencode($row['login'])."\" class=\"rz-tap\" target=\"_blank\"".resurrection_popup_attributes().">");
+		rawoutput("<a href=\"mail.php?op=write&to=".rawurlencode($row['login'])."\" class=\"rz-tap\">");
 		rawoutput("<img src='images/newscroll.GIF' width='16' height='16' alt='$writemail' border='0'></a>");
 		rawoutput("<a href='bio.php?char=".$row['acctid']."'>");
 		addnav("","bio.php?char=".$row['acctid']."");

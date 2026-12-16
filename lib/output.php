@@ -230,8 +230,9 @@ function resurrection_form_script(){
 
 /**
  * The page behaviors (Phase 6 task 3, S1): assets/ui/behaviors.js does what 1.1.2's inline scripts and inline event
- * handlers did, from the data attributes the helpers below write. page_header() and popup_header() load it on every
- * page, so the pages pass the Content Security Policy (src/Http/SecurityHeaders.php).
+ * handlers did, from the data attributes the helpers below write (not the pop-up windows: maintenance task 99).
+ * page_header() and popup_header() load it on every page, so the pages pass the Content Security Policy
+ * (src/Http/SecurityHeaders.php).
  *
  * @return string
  */
@@ -259,13 +260,14 @@ function resurrection_attribute_value(string $value): string {
 }
 
 /**
- * A link that opens as popup() opens it: in a window named after the page, of this size (assets/ui/behaviors.js).
- * $desktop opens it so only on a desktop with a mouse, as the header controls do (resurrection_header_control()).
- * Double quotes, as the other data attributes: the header control's link then never ends in '> before its icon.
+ * The attributes that made a link open in a pop-up window (data-rz-popup, read by assets/ui/behaviors.js). Nothing opens
+ * a pop-up window any more (Maintenance task 99, issue #97), so there are none: the function returns an empty string and
+ * stays only so a module that still prints it keeps working, with a plain link that opens in the player's own window.
+ *
+ * @deprecated A plain link needs no attributes.
  */
 function resurrection_popup_attributes(string $size = "550x300", bool $desktop = false): string {
-	if (!preg_match('/\A[0-9]+x[0-9]+\z/', $size)) $size = "550x300";
-	return ' data-rz-popup="' . $size . '"' . ($desktop ? ' data-rz-popup-media="desktop"' : '');
+	return '';
 }
 
 /** A hidden marker: the field with this id gets the focus when the page loads (1.1.2's inline .focus() scripts). */
@@ -758,8 +760,8 @@ function addnavheader($text, $collapse=true,$translate=TRUE)
  * @param string $text (optional) The display string for the nav or nav banner
  * @param string $link (optional) The URL of the link
  * @param bool $priv Indicates if the name contains HTML
- * @param bool $pop Indicates if the URL should generate a popup
- * @param string $popsize If a popup - the size of the popup window
+ * @param bool $pop Ignored since maintenance task 99: nothing opens a pop-up window any more (1.1.2: the URL opened in one)
+ * @param string $popsize Ignored (1.1.2: the size of the pop-up window)
  *
  * @see badnav, apponencode
  */
@@ -1187,22 +1189,16 @@ function private_addnav($text,$link=false,$priv=false,$pop=false,$popsize="500x3
 			}else{
 				// The page's key map (resurrection_nav_keys() in lib/pageparts.php, read by assets/ui/keys.js): what
 				// 1.1.2's inline key script did for this key, as data. 1.1.2 stored the script line itself.
-				if ($pop){
-					if ($popsize==""){
-						$quickkeys[$key]=array("open", $link);
-					}else{
-						$quickkeys[$key]=array_merge(array("popup", $link), popup_window($link,$popsize));
-					}
-				}else{
-					$quickkeys[$key]=array("go", $link.$extra);
-				}
+				// Nothing opens a pop-up window any more (Maintenance task 99): a link given as one is an ordinary nav, so
+				// its key goes where the link goes, in the player's own window.
+				$quickkeys[$key]=array("go", $link.$extra);
 			}
 			$parts = array(
 				"text"=>resurrection_nav_label($label,$priv),
-				"link"=>HTMLEntities($link.($pop!=true?$extra:""), ENT_COMPAT, getsetting("charset", "ISO-8859-1")),
+				"link"=>HTMLEntities($link.$extra, ENT_COMPAT, getsetting("charset", "ISO-8859-1")),
 				"accesskey"=>$keyrep,
-				// A popup nav opens as popup() did, from data for assets/ui/behaviors.js (Phase 6 task 3); 1.1.2 wrote an onClick.
-				"popup"=>($pop==true ? "target='_blank'".($popsize>""?resurrection_popup_attributes($popsize):"") : "")
+				// 1.1.2 opened a popup nav in a window; since maintenance task 99 it is an ordinary link (the template's {popup} is empty).
+				"popup"=>""
 				);
 			// The badge (aria-hidden in the part) shows the key; the link's name is the label alone, and
 			// aria-keyshortcuts names the key beside accesskey.

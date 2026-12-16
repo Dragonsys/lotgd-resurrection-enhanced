@@ -293,8 +293,11 @@ class TemplateTests(unittest.TestCase):
         self.assertIn("document.addEventListener('keypress'", keys)
         # 1.1.2's rule: no key while typing in an input or a textarea, or with Alt or Ctrl held.
         self.assertIn("if (name === 'INPUT' || name === 'TEXTAREA' || e.altKey || e.ctrlKey) { return; }", keys)
-        for action in ("'go'", "'open'", "'popup'"):
-            self.assertIn(action, keys)
+        # Every key goes to its link in the same window; 1.1.2's 'open' and 'popup' actions went with the pop-up windows
+        # (Maintenance task 99).
+        self.assertIn("'go'", keys)
+        for action in ("'open'", "'popup'", 'window.open'):
+            self.assertNotIn(action, keys)
         for unsafe in ('eval(', 'innerHTML', 'document.write', 'new Function', 'http:', 'https:', 'import '):
             self.assertNotIn(unsafe, keys, unsafe)
 

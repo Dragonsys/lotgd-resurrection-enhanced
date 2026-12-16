@@ -243,6 +243,8 @@ Kept as written. Dates are when the work was done.
   (issue #43, 2026-12-15).
 - [MAINT98-20261215.md](MAINT98-20261215.md): maintenance task 98, the Cities module may go on the compatible module
   list (issue #70, 2026-12-15).
+- [MAINT99-20261215.md](MAINT99-20261215.md): maintenance task 99, pop-up pages open inside the game with a way back
+  (issue #97, 2026-12-15).
 
 ### Kept from the original project
 

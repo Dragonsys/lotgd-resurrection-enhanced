@@ -77,8 +77,8 @@ function resurrection_catch_up(string $page, string $section, int $limit): strin
 	$first = $newmail > 0 ? resurrection_mail_oldest_unread((int)$session['user']['acctid']) : 0;
 	if ($first > 0) {
 		$says = $newmail == 1 ? translate_inline("You have 1 new message.") : sprintf(translate_inline("You have %s new messages."), $newmail);
-		$lines[] = $text($says) . " <a href='mail.php?op=read&id=$first' target='_blank' rel='noopener' class='rz-catchup-link'"
-			. resurrection_popup_attributes("550x300", true) . ">" . $text(translate_inline("Read the oldest new one")) . "</a>";
+		$lines[] = $text($says) . " <a href='mail.php?op=read&id=$first' class='rz-catchup-link'>"
+			. $text(translate_inline("Read the oldest new one")) . "</a>";
 	}
 	$blocked = modulehook("blockcommentarea", ["section" => $section]);
 	$newposts = (isset($blocked['block']) && $blocked['block'] == "yes") ? 0 : resurrection_commentary_new_count($section);
