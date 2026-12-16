@@ -247,6 +247,8 @@ Kept as written. Dates are when the work was done.
   (issue #97, 2026-12-15).
 - [MAINT100-20261215.md](MAINT100-20261215.md): maintenance task 100, the staff menu's keys are the same on every
   page (issue #142, 2026-12-15).
+- [MAINT102-20261216.md](MAINT102-20261216.md): maintenance task 102, a stat row's label never breaks inside a word
+  (issue #146, 2026-12-16).
 
 ### Kept from the original project
 

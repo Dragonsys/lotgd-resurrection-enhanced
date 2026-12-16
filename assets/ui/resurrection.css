@@ -681,7 +681,13 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   border-top: 1px solid var(--border);
 }
 .rz-stathead + .rz-statrow { border-top: 0; }
-.rz-statlabel { color: var(--muted); }
+/*
+  A row's label keeps its natural width and never breaks inside a word (issue #146). The Buffs card sets
+  overflow-wrap: anywhere on its list so a long unbroken value cannot widen the panel, and a label inherits it: with
+  the value's long text beside it the label shrank to a few letters ("Damag / e shield"). So the label sizes to its
+  text, wraps only at spaces and only past 60% of the row, and the value takes the rest and wraps at word boundaries.
+*/
+.rz-statlabel { color: var(--muted); flex: 0 0 auto; max-width: 60%; overflow-wrap: normal; }
 .rz-statvalue { text-align: right; font-weight: var(--weight-ui-bold); overflow-wrap: anywhere; min-width: 0; }
 .rz-statbuff { overflow-wrap: anywhere; }
 

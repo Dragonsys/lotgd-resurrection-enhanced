@@ -225,6 +225,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 100: the staff menu's keys are the same on every staff page: the menu's keys are held before the
   page's own links are built, so no page's link takes an entry's key (2026-12-15, `docs/MAINT100-20261215.md`,
   issue #142).
+- [x] Maintenance task 102: a stat row's label in the side panel (Damage shield in the Buffs card) keeps its natural
+  width and never breaks inside a word; the value takes the rest of the row; no upgrade step (2026-12-16,
+  `docs/MAINT102-20261216.md`, issue #146).
 
 ## Next
 
