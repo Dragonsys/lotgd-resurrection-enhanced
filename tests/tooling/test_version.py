@@ -47,7 +47,7 @@ def current():
 class VersionTests(unittest.TestCase):
     def test_code_project_and_docs_agree_on_a_valid_version(self):
         self.assertEqual([], problems(*current()))
-        self.assertEqual('1.7.0-dev', CODE.search(current()[0]).group(1))
+        self.assertEqual('1.7.0', CODE.search(current()[0]).group(1))
 
     def test_a_disagreement_or_an_invalid_version_fails(self):
         code, project, doc = current()
@@ -93,7 +93,7 @@ class VersionTests(unittest.TestCase):
         # first release, "released". Maintenance task 33: dev after the v1.5.0 tag is 1.5.1-dev, still "released".
         # Maintenance task 34: the update check asks this version's own releases, a changed behavior, so 1.6.0-dev.
         # Maintenance task 70: 1.6.0, the second release, "released". Task 71: dev is 1.6.1-dev. Task 81: 1.6.1, the third.
-        # Task 82: dev is 1.6.2-dev. Task 84: dev is 1.7.0-dev, the next release being 1.7.0.
+        # Task 82: dev is 1.6.2-dev. Task 84: dev is 1.7.0-dev, the next release being 1.7.0. Task 101: 1.7.0, the fourth.
         spec = importlib.util.spec_from_file_location('validate_project', ROOT / 'scripts' / 'validate-project.py')
         validator = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(validator)
@@ -107,7 +107,8 @@ class VersionTests(unittest.TestCase):
                                ('1.1.0-rc.3', 'release-candidate'), ('1.1.0', 'released'), ('1.1.1-dev', 'released'),
                                ('1.5.0-dev', 'released'), ('1.5.0', 'released'),
                                ('1.5.1-dev', 'released'), ('1.6.0-dev', 'released'), ('1.6.0', 'released'), ('1.6.1-dev', 'released'),
-                               ('1.6.1', 'released'), ('1.6.2-dev', 'released'), ('1.7.0-dev', 'released')]:
+                               ('1.6.1', 'released'), ('1.6.2-dev', 'released'), ('1.7.0-dev', 'released'),
+                               ('1.7.0', 'released')]:
             with self.subTest(f'{version} {phase}'):
                 self.assertIsNone(validator.phase_problem(version, phase))
         for version, phase in [('1.0.0', 'release-candidate'), ('1.0.0-rc.6', 'released'), ('1.0.0', 'release'),

@@ -1,6 +1,7 @@
 # Upgrade steps
 
-Each file here is one numbered database upgrade step. `php scripts/upgrade.php` applies the steps a database does not have yet, in number order, and records each in the database's `upgrade_steps` table once it has fully succeeded. A fresh install records every step in this directory as applied, because its schema already has them. The design and its reasons are in `docs/PHASE4-TASK2-UPGRADE-SYSTEM-20261029.md`. A host upgrades by the host guide, `docs/HOST-GUIDE.md`, section 9 ("Upgrade"); `docs/MODERN-INSTALLATION.md`, "Upgrading", covers local play and the command in more depth.
+Each file here is one numbered database upgrade step. `php scripts/upgrade.php` applies the steps a database does not have yet, in number order, and records each in the database's `upgrade_steps` table once it has fully succeeded. A fresh install records every step in this directory as applied, because its schema already has them. The design and its reasons are in `docs/PHASE4-TASK2-UPGRADE-SYSTEM-20261029.md`. A host upgrades by the host guide, `docs/HOST-GUIDE.md`, section 9 ("Upgrade"); `docs/MODERN-INSTALLATION.md`, "Upgrading", covers local play and the command in more depth. The records named below that are not in `docs/` (the `PHASE` files and
+the early `MAINT` files) are in Resurrection's repository at the tag `v1.1.0` (`docs/README.md` says where).
 
 The steps:
 
@@ -40,6 +41,8 @@ The steps:
   ```
 
 - **Check before change.** MySQL and MariaDB commit every table change (`CREATE`, `ALTER`, `DROP`, `RENAME`) the moment it runs, so a step that stops partway cannot be rolled back. The next upgrade runs the step again from the start, so each change must first check whether it is already there, as above. A step that only changes rows may use a transaction of its own.
+- List the step by its ID in the tests that name every step: `tests/unit/UpgradeTest.php` and the two step lists in
+  `tests/unit/FreshInstallTest.php`.
 - Change the fresh install in the same commit, so that a fresh install and an upgraded database end up the same (`lib/installer/fresh_install.php`, its seed data, or a bundled module). The equivalence test in `tests/unit/UpgradeTest.php` and the release upgrade check (`scripts/release-upgrade-check.py`) hold the two to that.
 - A step throws to fail. It is then not recorded, nothing after it runs, and the command reports the last good step.
 - Never edit a step that is on `main`; add a new one. A database that already ran a step will not run it again.

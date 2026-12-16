@@ -24,7 +24,11 @@ final class Art
 
     /** A player page: it shows its scene. */
     public const string PLAYER = 'player';
-    /** A popup (mail, MoTD, petition, the translator): no scene. */
+    /**
+     * A page in the small popup frame (popup_header(), which no page of the game uses since maintenance task 99; only a
+     * module's own page may): no scene. Mail, the MoTD and petitions are player pages with the fallback scene, and the
+     * translator is a staff page.
+     */
     public const string POPUP = 'popup';
     /** A superuser or editor page, one that called check_su_access(): no scene. */
     public const string SUPERUSER = 'superuser';

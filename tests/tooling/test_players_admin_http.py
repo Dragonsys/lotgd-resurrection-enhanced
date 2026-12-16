@@ -66,7 +66,7 @@ OFFERED = {
     65536: 'Modules',
     262144: 'Translation tool and untranslated texts (T links while turned on)',
     8388608: 'Staff home and Staff chat for an account with no other staff flag',
-    256: 'A New Day link in the village and the Shades and the news *',
+    256: 'A New Day link on the game pages *',
     2048: 'Developer tools in play: force an event; abort a fight; god mode and restart in the dragon fight *',
     8192: 'Debug output at the foot of every page',
     16777216: 'No staff warning for players who write to this account',

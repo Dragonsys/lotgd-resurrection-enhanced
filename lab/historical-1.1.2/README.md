@@ -1,11 +1,11 @@
 # Private historical characterization lab
 
-**Status: untested scaffold. Runtime execution is blocked in the foundation workspace. NOT APPROVED FOR PUBLIC GAME HOSTING.**
+**Status: untested scaffold. Runtime execution is blocked in the foundation workspace. A research tool, never a way to host the game.**
 
 It was never run: Resurrection checked 1.1.2's behavior by reading the source at the historical tag. The scaffold stays
 because `tests/tooling/test_lab.py` checks that its inputs fail closed. The rest of this note is kept as written.
 
-The source comes only from the annotated `historical-source-1.1.2` tag. No archive modules are added. [Runtime investigation](RUNTIME-INVESTIGATION.md) records observed blockers and candidate selection. Characterization plan defines evidence requirements.
+The source comes only from the annotated `historical-source-1.1.2` tag. No archive modules are added. [Runtime investigation](RUNTIME-INVESTIGATION.md) records observed blockers and candidate selection. The characterization plan (`CHARACTERIZATION-PLAN.md`, one of Resurrection's records, removed in maintenance task 39; it is in this repository's history) defined the evidence requirements.
 
 ## Safe static preparation
 

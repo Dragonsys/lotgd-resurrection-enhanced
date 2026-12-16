@@ -27,6 +27,8 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
+- [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0`, the next release (version set 2026-12-15):
+  what it adds to `1.6.1`, what changes for module authors, how to upgrade (two upgrade steps).
 - [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md): the notes for `1.6.1`, the latest release (2026-12-14), fixes
   only: what it fixes since `1.6.0`, how to upgrade.
 - [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md): the notes for `1.6.0` (2026-12-12): what it adds to `1.5.0`, how
@@ -70,8 +72,9 @@ Living documents.
 ### Images
 
 Screenshots of the game for the README, taken from a local install of this tree, and the social preview image for
-the repository's page. They show the game's text and interface (`LICENSE.txt`) and Resurrection's art (CC BY-SA 4.0,
-`assets/LICENSE`); the social preview is made from that art.
+the repository's page. The screenshots show the game's text and interface (`LICENSE.txt`) and the custom art by
+Dragonsys (CC BY-SA 4.0, `assets/custom/LICENSE`); the social preview is made from Resurrection's SVG art (CC BY-SA
+4.0, `assets/LICENSE`).
 
 - [images/village.png](images/village.png): the village square, at desktop width.
 - [images/forest-fight.png](images/forest-fight.png): a forest encounter.
@@ -247,6 +250,8 @@ Kept as written. Dates are when the work was done.
   (issue #97, 2026-12-15).
 - [MAINT100-20261215.md](MAINT100-20261215.md): maintenance task 100, the staff menu's keys are the same on every
   page (issue #142, 2026-12-15).
+- [MAINT101-20261215.md](MAINT101-20261215.md): maintenance task 101, the `1.7.0` release: its version commit, the
+  documents read in full (issue #145), the compatible module list, the tag and the package (2026-12-15).
 - [MAINT102-20261216.md](MAINT102-20261216.md): maintenance task 102, a stat row's label never breaks inside a word
   (issue #146, 2026-12-16).
 

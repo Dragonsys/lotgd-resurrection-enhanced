@@ -5,7 +5,7 @@ the sections after it give the reasoning, and the dated sections record each cha
 
 ## Where it stands
 
-As of maintenance task 51 (2026-12-12):
+As of release 1.7.0 (2026-12-15; the art last changed in maintenance task 92, the rest before task 51):
 
 - **The core.** LoGD 1.1.2's code and text are under Creative Commons Attribution-NonCommercial-ShareAlike 2.0 and the
   terms in `LICENSE.txt`, which is kept byte for byte. Resurrection's modifications and additions are Copyright (c)
@@ -54,6 +54,11 @@ Eric Stevens and JT Traub are original game authors; DragonPrime developers and 
 The archive has no clean blanket license grant established for all 187 modules. `core_module` metadata and author credits are provenance clues, not sufficient independent rights clearance. Exact copies already in the core retain that distribution context but are not permission to erase individual attribution.
 
 Admission requires a component record: path/hash, source commit, credited author, explicit/contextual license evidence, dependencies, asset/content rights, modifications and unresolved questions. Status must not imply rights cleared merely because code executes.
+
+Since maintenance task 98 (2026-12-15, `MAINT98-20261215.md`) the Cities module (`cities`) and its companion
+`cityprefs` may go on the compatible module list (`MODULE-POLICY.md`, "Cities and cityprefs"). That changes no rights
+position: a host installs them from the list, this repository never bundles them, and their archive questions are those
+of any archive module.
 
 Known unresolved archive questions include avatar artwork use scope, riddle content provenance and contradictory funddrive distribution wording. No such extra module/content is imported here. Unresolved components may be omitted from Resurrection releases while remaining preserved in the original archive.
 

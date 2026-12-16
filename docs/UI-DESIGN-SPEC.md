@@ -82,8 +82,8 @@ The game makes no third-party font or CDN request.
 | Alegreya Sans | 400, 500, 700 | Navigation, stats, forms, buttons, tables, the footer |
 
 The files: `assets/fonts/<family>/`, woff2 only, latin and latin-ext subsets, each family's `OFL.txt` beside them;
-`assets/ui/fonts.css` holds the `@font-face` rules (relative URLs, `font-display: swap`). Sources, versions and
-checksums: `THIRD-PARTY-LICENSES.md`.
+`assets/ui/fonts.css` holds the `@font-face` rules (relative URLs, each with `?v=` and a hash of its file since Phase 6
+task 18; `font-display: swap`). Sources, versions and checksums: `THIRD-PARTY-LICENSES.md`.
 
 Fallback stacks (set here) and weights, as tokens:
 
@@ -281,14 +281,15 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
 ## Components (approved)
 
 - **Header controls** (Phase 5 task 4). Mail, MoTD and petition are real links (`<a href>` to `mail.php`, `motd.php`,
-  `petition.php`, `target="_blank"`), written by `maillink()`, `motdlink()` and `petitionlink()` in
+  `petition.php`), written by `maillink()`, `motdlink()` and `petitionlink()` in
   `lib/pageparts.php`. Each is a 44px outlined control on the header fill: a line icon (24px grid, 1.8 stroke,
   `currentColor`; an envelope, a scroll, a question mark in a circle), its label, and a badge. Mail's badge is the
   unread count from `maillink_counts()` (none at zero); its `aria-label` and `title` are the full sentence ("Ye Olde
   Mail: 2 new, 1 old"). An unread MoTD item gives the MoTD control a dot badge and the `aria-label` "MoTD (unread)";
   the MoTD is never opened automatically. Highlighted controls (`hotmotd`) take an `--accent` outline and label. The
   badge is `--accent` with `--ground` text, `--size-small` bold, fully rounded. The link opens the page in the game's
-  own window (maintenance task 99; 1.1.2 opened a 550x300 popup window or a new tab). Below
+  own window, with no `target` or window size (maintenance task 99; 1.1.2 opened a 550x300 popup window or a new
+  tab). Below
   `--breakpoint-phone` the labels are visually hidden (they stay as the accessible names) and the three controls are
   44px squares on one row, each badge on its corner.
 - **Footer Credits link** (task 4). `{credits}`: a link to `about.php` only where following it is allowed: always for a
@@ -326,9 +327,11 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
     labels line up. The label shows plain: no in-label highlight and no "(X) " prefix. `private_addnav()` decides
     the key exactly as 1.1.2 did and passes it to the `navitem` part as `{key}`. (Until task 15 a skin whose `navitem`
     part had no `{key}` got 1.1.2's in-label marking.)
-  - **Hotkeys.** The page carries its key map as JSON data (`<script type="application/json" id="rz-keys">`) and loads
-    the static `assets/ui/keys.js`: a key goes where its nav goes, except while
-    typing in an input or a textarea, or with Alt or Ctrl held. No inline script. Every nav works without JavaScript.
+  - **Hotkeys.** The page loads the static `assets/ui/keys.js` with its key map as JSON in the script element's
+    `data-rz-keys` attribute (Phase 6 task 3; `resurrection_nav_script()`): a key goes where its nav goes (the one
+    action, `go`), except while typing in an input or a textarea, or with Alt or Ctrl held. A key whose nav a form on
+    the page stands for (its `data-rz-nav` mark, maintenance task 45) sends that form. No inline script. Every nav
+    works without JavaScript.
   - **No nav, no column.** A page with no nav item, heading or help text, and nothing in `{navad}` (a forest fight,
     whose actions are forms), has no nav column at all; the content takes its space. No empty card.
 - **Phone header** (Phase 5 task 8). Below `--breakpoint-phone`, signed in, the header bar holds the `phonehead` part
@@ -340,11 +343,11 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   the label left (`--muted`) and the numbers right (`--text`, bold), `--size-small`. The numbers and fills are the
   panel's: hitpoints against the maximum, experience against `exp_for_next_level()`, at the level cap the experience
   alone over a full bar. Dead, the subtitle reads "Level 7 Elf · 6 torments · 40 favor", the first bar is Soul,
-  soulpoints against level × 5 + 50, and the second is the panel's favor bar in place of XP
-  (issue #98). Each bar's label has the panel's icon for it before it (task 13: hitpoints, soulpoints when dead,
-  experience, favor when dead; 16px, decorative). Signed out (and in popups) the header keeps the wordmark, on one
-  line, its size shrunk to fit the screen (at most `--size-wordmark`), with the MoTD and Petition controls below it at the right.
-  New translated texts: "%s turns", "%s gold", "%s torments", "%s favor", "HP", "Soul", "XP".
+  soulpoints against level × 5 + 50, and the second is the panel's favor bar in place of XP (issue #98). Each bar's
+  label has the panel's icon for it before it (task 13: hitpoints, soulpoints when dead, experience, favor when dead;
+  16px, decorative). Signed out (and in a module's popup frame) the header keeps the wordmark, on one line, its size
+  shrunk to fit the screen (at most `--size-wordmark`), with the MoTD and Petition controls below it at the right. New
+  translated texts: "%s turns", "%s gold", "%s torments", "%s favor", "HP", "Soul", "XP".
 - **Nav tiles** (task 8). Below `--breakpoint-phone` the nav groups lose their card and each nav is a tile in a
   two-column grid, 8px apart: at least `--nav-tile-height` (48px) tall, `--panel` fill, 1px `--border`,
   `--radius-control` (8px), the label wrapping, no key badge (no keyboard). Group headings and help text span both
@@ -352,7 +355,7 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
 - **More section** (task 8). After the character panel, a `--panel` card (`<section id="rz-more">`, heading "More")
   holding the MoTD and Petition for Help controls, labelled, and the Credits link where the footer's rule allows it
   (task 4: never a bad nav), each a 44px control. Hidden above `--breakpoint-phone` (the header and footer hold them
-  there). Not in popups.
+  there). Not in a module's popup frame (below, "Popups and staff screens").
 - **Tab bar** (Jim, 2026-10-31, task 8). Below `--breakpoint-phone`, a bar fixed to the bottom of the window: `--header`
   fill, 1px `--border` top, the safe area (`env(safe-area-inset-bottom)`) added below it. Its tabs share the width
   equally, each `--tab-height` (52px) tall, the label `--size-small` (13px, the floor: the mockup's 12px would break it)
@@ -366,7 +369,8 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   - **More**: the More section (`#rz-more`), always.
 
   The page is padded at the bottom by the bar's height, its 1px border and the safe area, so the footer is never under
-  the bar. No tab bar in popups or on operator pages (not installed, database error, upgrade needed).
+  the bar. No tab bar in a module's popup frame or on operator pages (not installed, database error, upgrade needed).
+  The mail, MoTD and petition pages are game pages since maintenance task 99 and have it.
 - **Buttons** (Phase 5 task 9). Two kinds, both `--touch-target` (44px) tall, 16px padding each side,
   `--radius-control` (8px), Alegreya Sans `--size-ui`, the focus ring:
   - **Primary**: `--accent` fill and border, `--ground` label, weight 700; hover `--accent-hover` (`rz-button-primary`,
@@ -634,16 +638,16 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   the oldest new one" (the talk's page holding it, scrolled to the anchor on that post). Each link is 44px tall,
   weight 500 (`rz-catchup`, `rz-catchup-link`). The inbox starts with the button "Read New Mail (N)" (a secondary button: the inbox keeps no primary action), and a message's pager
   adds "Next New Message" (`rz-mail-catchup`, `rz-mail-catchup-link`, `rz-mail-next-new`).
-- **Privacy Policy** (maintenance task 67, issue #18). The footer's credit line ends with "Privacy Policy" after Credits
-  (12px apart; a full tap target on a phone, as Credits), in every page's footer and the popup footer
-  (`rz-privacy-link`). The policy is the text at a reading width of 46rem in the story font, its headings in the display
-  font (24px above, none above the first) and its lists indented (`rz-privacy`). A signed-in player sees it as a game
-  page (`privacy.php`) in the middle column, with "Return to the game". A visitor sees it on the login page
-  (`home.php?op=privacy`) in place of the welcome: the headline "Privacy Policy", the text with its headings at 1.25em,
-  and "Back to the welcome" (`rz-privacy-back`), beside the sign-in card. The editor on Game, Privacy
-  policy lists the placeholders as the web maintenance status is (one column on a phone), then the text in a box the
-  content's full width and at least 24 lines tall, under its label, with "Save the policy" as the page's primary button
-  and "Restore the default text" as a secondary one (`rz-privacy-form`, `rz-privacy-placeholders`).
+- **Privacy Policy** (maintenance task 67, issue #18). The footer's credit line ends with "Privacy Policy" after
+  Credits (12px apart; a full tap target on a phone, as Credits), in every page's footer and a module's popup footer
+  (`rz-privacy-link`). The policy is the text at a reading width of 46rem in the story font, its headings in the
+  display font (24px above, none above the first) and its lists indented (`rz-privacy`). A signed-in player sees it as
+  a game page (`privacy.php`) in the middle column, with "Return to the game". A visitor sees it on the login page
+  (`home.php?op=privacy`) in place of the welcome: the headline "Privacy Policy", the text with its headings at
+  1.25em, and "Back to the welcome" (`rz-privacy-back`), beside the sign-in card. The editor on Game, Privacy policy
+  lists the placeholders as the web maintenance status is (one column on a phone), then the text in a box the
+  content's full width and at least 24 lines tall, under its label, with "Save the policy" as the page's primary
+  button and "Restore the default text" as a secondary one (`rz-privacy-form`, `rz-privacy-placeholders`).
 
 ### One template (Phase 5 task 15)
 
@@ -657,12 +661,16 @@ attribution line are as before: a template without `{copyright}` is still refuse
 
 ### Popups and staff screens (Phase 5 task 11)
 
-Mail, petition, the MoTD and the translator tool were popup windows; since maintenance task 99 they are pages of the
-game, in its frame (the columns, the character panel, the phone's tabs), with the way back after their content: "Return
-to the game" and "Return to the Village", "Return to the Forest" or "Return to the Shades" (a visitor: "Login Page"),
-each a navigation link (`docs/MAINT99-20261215.md`). The translator tool is a staff page without the shell's side
-navigation. The 1.1.2 credit line (`{copyright}`) and the attribution line stay in `popupfoot` for a module's popup
-frame. Staff pages render in the staff shell since maintenance task 13 (below, "Staff screens").
+Mail, petition (with its F.A.Q.) and the MoTD were popup windows; since maintenance task 99 (issue #97,
+`lib/inline_pages.php`) they are pages of the game, in its frame (the columns, the character panel, the phone's tabs),
+with the way back after their content: "Return to the game" and "Return to the Village", "Return to the Forest" or
+"Return to the Shades" (a visitor: "Login Page"), each a navigation link (`docs/MAINT99-20261215.md`). The Translator
+Tool and "View last page hit" (`user.php?op=lastpage`) are staff pages: the tool in the staff frame without the
+shell's side navigation, the other in the shell, each with its way back. Nothing in the game opens a window. The only
+pop-up left is a module's own page that still draws itself with `popup_header()`: it gets the `popuphead` and
+`popupfoot` parts, with the 1.1.2 credit line (`{copyright}`) and the attribution line, and no scene, nav column,
+character panel, More section or tab bar. Staff pages render in the staff shell since maintenance task 13 (below,
+"Staff screens").
 
 ### Staff screens (Maintenance task 13)
 
@@ -675,14 +683,14 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
 - **Which pages.** A page is in the shell when it calls `superusernav()` for a signed-in account with a flag that gives
   the Grotto (any flag outside `SU_DOESNT_GIVE_GROTTO`, as `superusernav()` and the village decide it). Every staff page
   calls it, so it is the one switch. A player never sees the shell: a player a module lets open its editor (the drink
-  editor's `canedit` preference) gets the player frame and `superusernav()`'s Return to the Mundane, as before. The
-  popups never use it.
+  editor's `canedit` preference) gets the player frame and `superusernav()`'s Return to the Mundane, as before. A
+  module's popup frame never uses it.
 - **The game pages' Superuser section** (maintenance task 87, `lib/staff_gamenav.php`). A staff member's way into the
   staff pages from the game: `page_footer()` adds a "Superuser" navigation section to every ordinary game page, with
   Moderation (`SU_EDIT_COMMENTS`), Staff home (any flag that gives the Grotto, shown in bold) and New Day
   (`SU_INFINITE_DAYS`), each through `addnav()` so it is an allowed nav with a hotkey no other link of the page has
-  taken. It is not on staff pages (the shell has its own navigation), popups, operator pages, fights, or forced
-  choices (an event in progress, the new day's questions, a refusal page with its one way out).
+  taken. It is not on staff pages (the shell has its own navigation), a module's popup frame, operator pages, fights,
+  or forced choices (an event in progress, the new day's questions, a refusal page with its one way out).
 - **Header.** The game's header: the wordmark, then a **Staff** mark (`staffmark` part, `.rz-staffmark`: `--accent`
   fill, `--ground` text, Cinzel bold at `--size-label`, caps, `--radius-badge`), then the Mail control. No race
   portrait, no MoTD or Petition for Help control, no petition badges (Petitions in the navigation says how many wait,
@@ -1012,7 +1020,7 @@ keep Write current. They need no script: each tab is a page.
 - Check All (`data-rz-checkall="msg[]"`, `assets/ui/showform.js`) and Delete Checked are secondary buttons in a row;
   the inbox has no primary action. The form, its fields and its target are 1.1.2's.
 - The note under the list (how many letters, the inbox limit, the days they keep) is a plain `--muted` paragraph,
-  `--size-small`; an empty inbox says so in `--muted`. Nothing in the popup is italic.
+  `--size-small`; an empty inbox says so in `--muted`. Nothing on the mail pages is italic.
 - A letter: its subject as the heading (with New while unread), a `--muted` line with "From:" and the sender, "Sent:" and
   the date, the body between two 1px `--border` lines, then the actions: Reply (the one primary, only on a player's
   letter), Delete and Mark Unread (secondary forms), Report to Admin (secondary, not on the game's own letters), then
@@ -1022,8 +1030,8 @@ keep Write current. They need no script: each tab is a page.
 ### MoTD items
 
 - Each item is an `article.rz-motd`, a 1px `--border` line under each but the last. Its title in Cinzel
-  (`--font-display`, `--size-heading`); for staff, Edit and Del as secondary buttons (Del asks first, on a page from the server in
-  the window since maintenance task 20);
+  (`--font-display`, `--size-heading`); for staff, Edit and Del as secondary buttons (Del asks first, on a page from
+  the server since maintenance task 20);
   the author and the date on a `--muted` line, `--size-small`, a middle dot between; the body in Alegreya
   (`--font-story`), its line breaks kept.
 - A poll is the same item with "Poll:" in `--accent` before its title. Its question is the legend of a fieldset; each
@@ -1033,7 +1041,8 @@ keep Write current. They need no script: each tab is a page.
 - Opening the MoTD clears its unread mark as 1.1.2 did (the account's `lastmotd` becomes the newest item's date).
 - The petition page is a labelled form with Submit as its one primary; its FAQ pages are plain readable text.
 - The translator tool (staff with the translator's flag only) has visible labels for its namespace, text and
-  translation; Save & Close is its one primary, Save No Close secondary.
+  translation; Save & Close is its one primary, Save No Close secondary (Save & Close saves and says "The translation
+  is saved.": there is no window to close since maintenance task 99).
 
 ### Admin tables
 
@@ -1156,13 +1165,13 @@ says how many wait (above, "Staff screens").
   at every width). The safe frame's own stylesheet hides the fill, so a page without the stylesheet shows the picture
   once. The `width` and `height` attributes are the file's own size (1200x400 for the generated scenes, 1200x320 for
   the SVG ones), so the banner's space is kept while the picture loads.
-- **Which scene.** `src/Ui/Art.php`, by page script: `home.php` and `village.php` the village, `forest.php` the forest
-  (its fights included), each place's own page its place and a bundled module's page the place it happens in (task 12,
-  "Location scenes" below), every other player page the fallback. No scene on popups, on superuser and editor pages (a
-  page that called `check_su_access()`), or on the operator pages (not installed, database error, upgrade needed,
-  game unavailable). A module names its own scene for its pages through the `scene` hook: it gets `script`, `scene`
-  and `alt`, and may set `scene` to another file in `assets/scenes/` (with `alt`) or to `''` for none; a name with no
-  file is ignored.
+- **Which scene.** `src/Ui/Art.php`, by page script: `home.php`, `village.php` and `getready.php` the village,
+  `forest.php` the forest (its fights included), each place's own page its place and a bundled module's page the place
+  it happens in (task 12, "Location scenes" below), every other player page the fallback. No scene in a module's popup
+  frame, on superuser and editor pages (a page that called `check_su_access()`), or on the operator pages (not
+  installed, database error, upgrade needed, game unavailable). A module names its own scene for its pages through the
+  `scene` hook: it gets `script`, `scene` and `alt`, and may set `scene` to another file in `assets/scenes/` (with
+  `alt`) or to `''` for none; a name with no file is ignored.
 - **Race portrait.** An `<img>` (the template's `portrait` part) at the top of the character panel, in its own
   `--panel` card, `--portrait-width` (64px) wide, beside the player's name (Cinzel 700, `--text`) and race (`--muted`,
   `--size-small`). Since task 7 the panel's portrait is in its header card (the `statportrait` part; "Character
@@ -1237,7 +1246,7 @@ With batch 1's village, forest and fallback, these are all the scenes (`assets/s
 
 | Scene | Page | Alt text (the place's name) |
 |---|---|---|
-| `village` | `home.php`, `village.php` | the `villagename` setting (default "Degolburg") |
+| `village` | `home.php`, `village.php`, `getready.php` | the `villagename` setting (default "Degolburg") |
 | `forest` | `forest.php`, its fights and forest specials | "The Forest" |
 | `inn` | `inn.php` | the `innname` setting (default "The Boar's Head Inn") |
 | `bank` | `bank.php` | "Ye Olde Bank" |
@@ -1273,7 +1282,7 @@ The rules:
 - **Third-party modules** keep the `scene` hook: it is asked with the scene the static maps chose and may name another.
 - **Forest specials** (the fairy, the gem and gold finds, the foil wench, the glowing stream, the gold mine, Crazy
   Audrey's forest visit, the Dark Horse's encounter) run inside `forest.php` and show the forest.
-- **No scene** on popups, superuser, editor and operator pages, whatever the script.
+- **No scene** in a module's popup frame, or on superuser, editor and operator pages, whatever the script.
 
 ### Art palette (Phase 5 task 5)
 
@@ -1339,7 +1348,7 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
 - Text contrast 4.5:1 or better against the color behind it.
 - Touch targets 44px or more in both directions (nav rows, tabs, buttons, inputs). On a phone (task 8) also the skip
   link, the footer's Credits and source links, the credit to Resurrection's three links (taller, never smaller), a
-  form's buttons, the commentary's paging links and the mail popup's Inbox and Write links.
+  form's buttons, the commentary's paging links and the mail page's Inbox and Write links.
 - **Tap targets (Phase 6 task 19, N3 and N8 site-wide).** On a phone (390 x 844), every visible link, button, select,
   checkbox and radio on every page is at least 44 x 44 px, a checkbox or radio by its label; the rules sit in
   `assets/ui/resurrection.css` under `--breakpoint-phone` only, so the desktop does not change. The one exemption is
@@ -1353,10 +1362,10 @@ Colors that are also UI tokens are named; transparency comes from `opacity` and 
   - `viewpetition.php`: an address inside the petition's own text, which the page turns into a mailto link where it
     stands.
 
-  `python3 tests/browser/tap_targets.py` checks it: it crawls every page four roles reach (signed out, a living player,
-  a dead player, a superuser; the popups included) and fails on any other target under 44 x 44. It needs a browser,
-  which CI does not have, so it is a local check, recorded in the task's evidence doc; its `--old-css` mode checks that
-  a phone-only change moves nothing at 1440.
+  `python3 tests/browser/tap_targets.py` checks it: it crawls every page four roles reach (signed out, a living
+  player, a dead player, a superuser; the mail, petition and MoTD pages included) and fails on any other target under
+  44 x 44. It needs a browser, which CI does not have, so it is a local check, recorded in the task's evidence doc;
+  its `--old-css` mode checks that a phone-only change moves nothing at 1440.
 - **The staff shell (maintenance task 13).** At 390 x 844 with scripts off, every staff page an administrator reaches
   by links from Staff home is no wider than the screen, its Menu closed (a 44px target) with the navigation hidden; a
   tap opens the Menu, and its entries work. `python3 tests/browser/staff_shell.py` checks it with a browser, so it is a

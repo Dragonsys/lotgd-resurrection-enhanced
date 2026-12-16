@@ -153,7 +153,7 @@ function resurrection_user_editor_flag_groups(): array {
         ],
         'Staff and testing' => [
             SU_GIVE_GROTTO => 'Staff home and Staff chat for an account with no other staff flag',
-            SU_INFINITE_DAYS => 'A New Day link in the village and the Shades and the news',
+            SU_INFINITE_DAYS => 'A New Day link on the game pages',
             SU_DEVELOPER => 'Developer tools in play: force an event; abort a fight; god mode and restart in the dragon fight',
             SU_DEBUG_OUTPUT => 'Debug output at the foot of every page',
             SU_OVERRIDE_YOM_WARNING => 'No staff warning for players who write to this account',
