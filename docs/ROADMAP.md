@@ -214,6 +214,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 97: the dragon kill chronicle: one row for each Dragon kill (date, game days, forest fights,
   deaths, biggest hit, gold gained) in its own table, shown on the bio and in the Hall of Fame; counts kept per run in
   one player preference; upgrade step `0016-dragon-chronicle` (2026-12-15, `docs/MAINT97-20261215.md`, issue #43).
+- [x] Maintenance task 98: the Cities module and `cityprefs` may go on the compatible module list (a host installs them
+  from it; never bundled): the module policy and the author guide say so, and the host guide has "Before you turn
+  Cities on". Documents only; the game-side work is issues #71 to #74 (2026-12-15, `docs/MAINT98-20261215.md`,
+  issue #70).
 
 ## Next
 

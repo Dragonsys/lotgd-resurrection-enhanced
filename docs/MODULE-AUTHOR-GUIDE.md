@@ -631,8 +631,9 @@ and stores the new version. So:
 
 - **The review.** Its provenance, licensing, author attribution, dependencies, runtime compatibility, database
   behavior, security, gameplay behavior and fit with the release goals are reviewed, with every support file and asset.
-  A module is admitted as a specific version, "APPROVED FOR RESURRECTION". Archive-only modules and the Cities module
-  are not admitted.
+  A module is admitted as a specific version, "APPROVED FOR RESURRECTION". Archive-only modules are not admitted. The
+  Cities module and `cityprefs` are not bundled either, but may go on the compatible module list like any other module
+  (`docs/MODULE-POLICY.md`, "Cities and cityprefs").
 - **Certification.** It is certified as the 24 were: install, activate,
   deactivate, reactivate, reinstall, its settings and preferences, its hooks, events and gameplay, and all modules
   active together, with tests in `tests/unit/ModuleCertificationTest.php`.

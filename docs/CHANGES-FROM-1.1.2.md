@@ -1129,6 +1129,16 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 98: the Cities module may go on the compatible module list (this modified version)
+
+- **Old behavior:** the module policy and the author guide said the Cities module was never imported and not admitted.
+  No code refused it, but the policy ruled it out, and so `cityprefs` and Dwellings, which need it.
+- **New behavior:** the Cities module and `cityprefs` may go on the compatible module list like any other module that
+  is not bundled; a host installs them from the list and they are never bundled. Archive-only modules stay excluded.
+  The host guide has a new section, "Before you turn Cities on": what changes, what is not yet certified (issues #71
+  to #74), the backup to take first and what turning it off does. No game behavior changes.
+- **Why:** issue #70 (`docs/MAINT98-20261215.md`).
+
 ### Maintenance task 97: the dragon kill chronicle (this modified version)
 
 - **Old behavior:** a Dragon kill added one to the character's kill count, lowered their best days if it was fewer, gave

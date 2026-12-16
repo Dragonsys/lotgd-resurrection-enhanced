@@ -686,6 +686,44 @@ can be installed without waiting for the next one. It is off by default.
   `COMPATIBLE_LIST_CAFILE` a CA file, as for the update check. Values that cannot be used make every download fail at
   the configuration stage, before anything connects.
 
+### Before you turn Cities on
+
+The Cities module (`cities`) and cityprefs are not bundled. Since 2026-12-15 (issue #70) they may go on the compatible
+module list (`docs/MODULE-POLICY.md`, "Cities and cityprefs"), and you install them from it as any module that is not
+bundled: you upload the files, and the Modules page installs them only when they match a listed version. Until
+Dragonsys/lotgd-modules lists them (that work is not part of this game), the Modules page does not install them. Read
+this first.
+
+- **What changes.** Players travel between villages. Cities adds a daily travel allowance, a travel page, dangers on
+  the road and a home city for each player. Each of the four bundled race modules (Human, Dwarf, Elf and Troll) then
+  makes its own village a place: players can go there and stay, it has its own village text and its own commentary
+  section, the mount and companion editors offer it under Availability, and a new character who picks that race starts
+  there instead of in the main village. Every page that reads a player's location then has more than one place to
+  deal with.
+- **What has not been certified.** The bundled modules were certified without Cities. Their Cities code paths (the race
+  modules' travel, village, commentary and Availability hooks) and the travel events of `darkhorse`, `findgem`,
+  `findgold` and `glowingstream` have not been certified with Cities active: that is issue #71. Per-city village text
+  and travel events are issue #72, Dwellings (which needs cityprefs) is issue #73, and races beyond the four bundled
+  ones are issue #74. All four are planned for the next release. Until they are done, turning Cities on is at your own
+  risk.
+- **Back up first.** Take a database backup (section 10) before you install either module, and keep it. cityprefs
+  adds a table and Cities stores a home city for each player, so the database changes. Restoring the backup undoes all
+  of that, and also everything players did after it was taken. Better: restore the backup into a copy of the game
+  (a test site), turn Cities on there, play it through, and only then do it on the live game.
+- **Turning it off again.** This is what the code shows; I have not run it with the converted modules, so treat it as
+  untested.
+  - *Deactivate* (the Modules page): the module's hooks stop running, and its settings and every player's preferences
+    stay stored, so activating it later finds them. The race modules answer the place hooks only while Cities is
+    active, so their villages stop being places. The next time a player opens the village (`village.php`), anyone whose
+    location is no longer a place is moved to the main village. Until that visit a player in another city keeps that
+    location, and what the other pages do with it has not been tested. A mount or companion offered only at a race
+    village shows in its editor as "Available nowhere", with the place named, and cannot be bought until staff choose
+    another place.
+  - *Uninstall*: the Modules page asks first and names what it deletes (the module's settings and every player's
+    preferences for it). The original Cities module's uninstall step also moves everyone who is not in the inn to the
+    main village; cityprefs' uninstall drops its table. Whether the converted versions do the same is untested here.
+  - *Dwellings.* Turn Dwellings off before cityprefs, which it needs.
+
 ## 10. Backups and restore
 
 Back up the database and the configuration file. The database holds every account, so keep backups private.
@@ -1087,8 +1125,8 @@ move the game or change the server.
 - [ ] **Staff.** Each staff flag granted on purpose, to someone who uses it (section 16); the login banner, the
   Message of the day and the sender address set; someone reads petitions.
 - [ ] **What runs.** Only the 24 bundled modules, and any module from the compatible module list that you chose to
-  install (`docs/MODULE-POLICY.md`, "Compatible modules"); Content Security Policy at Enforce (`csp_mode`, section 6); the
-  1.1.2 data cache off.
+  install (`docs/MODULE-POLICY.md`, "Compatible modules"; for Cities, first read "Before you turn Cities on", section
+  9); Content Security Policy at Enforce (`csp_mode`, section 6); the 1.1.2 data cache off.
 - [ ] **The license.** The credits stay on every page, the source code address (`sourceurl`) points at the source
   your server runs, and you have read `LICENSE.txt` and `NOTICE` (section 6, "Source code address" and "The credits").
 
