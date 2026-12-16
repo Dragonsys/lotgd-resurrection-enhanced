@@ -330,10 +330,12 @@ are not listed.
 | `common.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
 | `common.php` | `getsetting('charset','ISO-8859-1')` | 1 | not SQL | The `Content-Type` header text (`charset=`), not a query. |
 | `gamelog.php` | `$where` | 2 | server | Maintenance task 17: empty or the fixed `WHERE` of `resurrection_game_log_where()` (`lib/gamelog_view.php`), placeholders only; the category, the dates and the find are bound, and the page's offset and size are bound in the `LIMIT`. |
+| `hof.php` | `$acc` | 3 | server | `db_prefix('accounts')`, a fixed table name (Maintenance task 97: the chronicle list joins the accounts table). |
+| `hof.php` | `$chron` | 12 | server | `db_prefix('dragon_chronicle')`, a fixed table name (Maintenance task 97: the chronicle list's columns and join). |
 | `hof.php` | `$extra` | 5 | server | Empty or one of two fixed `dragonkills`/`bestdragonage` predicates chosen by the checked `op`. |
-| `hof.php` | `$limit` | 7 | server | The fixed `?,?`; the offset and page size are bound. |
+| `hof.php` | `$limit` | 8 | server | The fixed `?,?`; the offset and page size are bound. |
 | `hof.php` | `$meop` | 7 | server | `<=` or `>=`, chosen by the checked `op` and `subop`. |
-| `hof.php` | `$order` | 28 | server | `ASC` or `DESC`, chosen by the checked `op` and `subop`. |
+| `hof.php` | `$order` | 32 | server | `ASC` or `DESC`, chosen by the checked `op` and `subop`. |
 | `hof.php` | `$racesel` | 2 | server | Fixed `IF(race ...)` expression with the constant `RACE_UNKNOWN`. |
 | `hof.php` | `$session['user']['bestdragonage']` | 1 | server | Integer column of the signed-in account row. |
 | `hof.php` | `$session['user']['charm']` | 1 | server | Integer column of the signed-in account row. |
@@ -344,7 +346,7 @@ are not listed.
 | `hof.php` | `$session['user']['resurrections']` | 1 | server | Integer column of the signed-in account row. |
 | `hof.php` | `$sexsel` | 1 | server | Fixed `IF(sex, ...)` expression. |
 | `hof.php` | `$sql` | 1 | server | The fixed count query above it (only `$standardwhere`). |
-| `hof.php` | `$standardwhere` | 15 | server | Fixed predicate built from the constant `SU_HIDE_FROM_LEADERBOARD`. |
+| `hof.php` | `$standardwhere` | 17 | server | Fixed predicate built from the constant `SU_HIDE_FROM_LEADERBOARD`. |
 | `hof.php` | `$superusermask` | 1 | server | The constant `SU_HIDE_FROM_LEADERBOARD`. |
 | `home.php` | `$newplayer` | 1 | server | `(int)` of the `newestplayer` setting. |
 | `lib/account_mail.php` | `$log` | 2 | server | `db_identifier(db_prefix('account_mail_log'))`: the Account mail status's last test mail and 24-hour counts; the time is bound. |
@@ -583,6 +585,7 @@ are not listed.
 | `upgrades/0014-game-texts.php` | `db_identifier(db_prefix('game_texts'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 67: the step creates the `game_texts` table when it is missing; its definition is written out, and no value is interpolated). |
 | `upgrades/0015-forest-event-streak.php` | `db_identifier(db_prefix('accounts'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 88: the step reads the accounts table's columns and adds `forestdry` when missing; no value is interpolated). |
 | `upgrades/0015-forest-event-streak.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 88: the step looks for the `foreststreakstart` and `foreststreakstep` rows and adds each when missing, the setting name and value bound). |
+| `upgrades/0016-dragon-chronicle.php` | `db_identifier(db_prefix('dragon_chronicle'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 97: the step creates the `dragon_chronicle` table when it is missing; its definition is written out, and no value is interpolated). |
 | `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
 <!-- /sql-sweep-table -->
 
@@ -927,3 +930,10 @@ and `db_identifier(db_prefix('settings'))`). Both are the fixed table names: the
 `accounts` (the column's definition written out) and its SELECT and INSERT of the two `settings` rows, every value bound.
 No request value reaches the SQL text. The count's own storage, in `lib/forest_encounter.php`, goes through `saveuser()`'s
 bound update. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-15 (Maintenance task 97)
+
+Maintenance task 97 (the dragon kill chronicle, issue #43) adds upgrade step `upgrades/0016-dragon-chronicle.php`, whose
+`CREATE TABLE` names the table through `db_identifier(db_prefix('dragon_chronicle'))`: the fixed table name, with the
+definition written out and no value interpolated. The chronicle's own queries in `lib/dragon_chronicle.php`,
+`bio.php`, `hof.php` and `lib/charcleanup.php` bind every value. The test and its matching are unchanged.

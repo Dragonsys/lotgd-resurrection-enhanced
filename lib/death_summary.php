@@ -12,7 +12,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  *     dead when they sign in: the attack leaves them no hitpoints, maintenance task 96);
  *   - once on the village page for a player killed while away, when they are alive again (after the new day);
  * The existing death text, news line and mail are unchanged. A failure to record is logged and never stops the death.
+ * Each death is also counted in the dragon kill chronicle's run of the player (lib/dragon_chronicle.php, task 97).
  */
+
+require_once __DIR__ . '/dragon_chronicle.php';
 
 const RESURRECTION_DEATH_MODULE = 'resurrection_death';
 const RESURRECTION_DEATH_SETTING = 'last';
@@ -138,6 +141,7 @@ function resurrection_death_note(string $kind, string $by, string $cause, string
 		is_array($session['bufflist'] ?? null) ? $session['bufflist'] : [], (int)($session['user']['age'] ?? 0),
 		(int)($session['user']['dragonkills'] ?? 0), time(), true);
 	resurrection_death_store((int)($session['user']['acctid'] ?? 0), $record);
+	resurrection_chronicle_death((int)($session['user']['acctid'] ?? 0), (int)($session['user']['age'] ?? 0));
 	return resurrection_death_summary_html($record, 'You died');
 }
 
@@ -149,6 +153,7 @@ function resurrection_death_note_away(int $acctid, array $account, string $by, s
 	$stored = \Resurrection\Security\ScalarState::read($account['bufflist'] ?? '');
 	resurrection_death_store($acctid, resurrection_death_build('pvp-victim', $by, '', '', $place, $goldLost, $expLost, 0,
 		is_array($stored) ? $stored : [], (int)($account['age'] ?? 0), (int)($account['dragonkills'] ?? 0), time(), false));
+	resurrection_chronicle_death($acctid, (int)($account['age'] ?? 0));
 }
 
 /**

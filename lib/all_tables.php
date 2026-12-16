@@ -1499,6 +1499,58 @@ return array(
 			'columns'=>'name'
 			)
 		),
+	// Maintenance task 97 (issue #43; lib/dragon_chronicle.php): one row for each Dragon kill. acctid is the character, dk
+	// the number of the kill (the Dragon kills after it), killed its real time (UNIX), gameday its day on the game clock
+	// (lib/news_paper.php), days the run's game days, fights its forest fights, deaths its deaths, hit its biggest blow,
+	// gold the gold it took from foes, and partial 1 when counting began after the run's first game day. Upgrade step
+	// 0016 makes the same table on a database from before it.
+	'dragon_chronicle'=>array(
+		'id'=>array(
+			'name'=>'id', 'type'=>'int(11) unsigned', 'extra'=>'auto_increment'
+			),
+		'acctid'=>array(
+			'name'=>'acctid', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'dk'=>array(
+			'name'=>'dk', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'killed'=>array(
+			'name'=>'killed', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'gameday'=>array(
+			'name'=>'gameday', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'days'=>array(
+			'name'=>'days', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'fights'=>array(
+			'name'=>'fights', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'deaths'=>array(
+			'name'=>'deaths', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'hit'=>array(
+			'name'=>'hit', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'gold'=>array(
+			'name'=>'gold', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'partial'=>array(
+			'name'=>'partial', 'type'=>'tinyint(4) unsigned', 'default'=>'0'
+			),
+		'key-PRIMARY'=>array(
+			'name'=>'PRIMARY',
+			'type'=>'primary key',
+			'unique'=>'1',
+			'columns'=>'id'
+			),
+		'key-account'=>array(
+			'name'=>'account', 'type'=>'key', 'columns'=>'acctid,killed'
+			),
+		'key-days'=>array(
+			'name'=>'days', 'type'=>'key', 'columns'=>'days,fights'
+			),
+		),
 	'titles'=>array(
 		'titleid'=>array(
 			'name'=>'titleid', 'type'=>'int(11) unsigned',

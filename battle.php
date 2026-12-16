@@ -18,6 +18,7 @@ require_once("lib/battle-skills.php");
 require_once("lib/buffs.php");
 require_once("lib/extended-battle.php");
 require_once("lib/battle_view.php");
+require_once("lib/dragon_chronicle.php");
 
 //just in case we're called from within a function.Yuck is this ugly.
 global $badguy,$enemies,$newenemies,$session,$creatureattack,$creatureatkmod, $beta;
@@ -579,6 +580,8 @@ function battle_player_attacks() {
 		output("`4You hit `^%s`4 for `^%s`4 points of damage!`n",$badguy['creaturename'],$creaturedmg);
 		resurrection_battle_trace('dealt', (int)$creaturedmg, $mark, $badguy['creaturehealth'] - $creaturedmg <= 0);
 		$badguy['creaturehealth']-=$creaturedmg;
+		// Maintenance task 97 (issue #43): the blow counts toward the dragon kill chronicle's biggest hit.
+		resurrection_chronicle_hit((int)$creaturedmg, (string)($options['type'] ?? ''));
 		process_dmgshield($buffset['dmgshield'],-$creaturedmg);
 		process_lifetaps($buffset['lifetap'],$creaturedmg);
 	}
@@ -645,6 +648,7 @@ function battle_badguy_attacks() {
 				output("`^%s`4 tries to hit you but you `^RIPOSTE`4 for `^%s`4 points of damage!`n",$badguy['creaturename'],(0-$selfdmg));
 				resurrection_battle_trace('dealt', (int)(0-$selfdmg), $mark, $badguy['creaturehealth'] + $selfdmg <= 0);
 				$badguy['creaturehealth']+=$selfdmg;
+				resurrection_chronicle_hit((int)(0-$selfdmg), (string)($options['type'] ?? ''));
 				process_lifetaps($buffset['lifetap'], -$selfdmg);
 				process_dmgshield($buffset['dmgshield'], $selfdmg);
 			}else{

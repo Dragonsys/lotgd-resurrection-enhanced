@@ -1062,6 +1062,16 @@ a.hotmotd { color: var(--accent); }
 .rz-death-fact { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 4px 0; border-top: 1px solid var(--border); }
 .rz-death-fact > dt { flex: 0 0 11em; color: var(--muted); }
 .rz-death-fact > dd { flex: 1 1 10em; margin: 0; }
+/* The dragon kill chronicle on a bio (maintenance task 97): one frame, a block of labelled facts for each kill. */
+.rz-chronicle { max-width: 480px; margin: 16px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); font-family: var(--font-ui); overflow-wrap: anywhere; }
+.rz-chronicle-title { margin: 0 0 6px; }
+.rz-chronicle-kill { padding-top: 6px; border-top: 1px solid var(--border); }
+.rz-chronicle-kill-title { margin: 0 0 2px; }
+.rz-chronicle-facts { margin: 0 0 8px; }
+.rz-chronicle-fact { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 2px 0; }
+.rz-chronicle-fact > dt { flex: 0 0 9em; color: var(--muted); }
+.rz-chronicle-fact > dd { flex: 1 1 10em; margin: 0; }
+.rz-chronicle-more { margin: 4px 0 0; color: var(--muted); }
 
 /* Popups: one column. */
 .rz-popup .rz-frame { padding-top: 16px; padding-bottom: 16px; }

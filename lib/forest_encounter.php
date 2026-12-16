@@ -42,6 +42,9 @@ if ($op=="search"){
 			}
 		}else{
 			$session['user']['turns']--;
+			// Maintenance task 97 (issue #43): a forest fight for the dragon kill chronicle's run.
+			require_once __DIR__ . '/dragon_chronicle.php';
+			resurrection_chronicle_fight();
 			$battle=true;
 			if (e_rand(0,2)==1){
 				$plev = (e_rand(1,5)==1?1:0);

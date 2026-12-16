@@ -1129,6 +1129,19 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 97: the dragon kill chronicle (this modified version)
+
+- **Old behavior:** a Dragon kill added one to the character's kill count, lowered their best days if it was fewer, gave
+  a title and wrote a news line. Nothing kept how a single run went.
+- **New behavior:** each kill also writes one row in the new table `dragon_chronicle`: the date, the game day and the
+  game days of the run, its forest fights, its deaths, the biggest hit the character dealt and the gold gained. The
+  counts of a run in progress are kept in one preference of the player and written where each thing happens. The bio
+  lists the latest ten kills under "Dragon Kills", and the Hall of Fame has "Dragon Kill Chronicle" (every kill, ranked
+  by game days). A character in the middle of a run when this ships gets partial counts for that run, marked as such
+  in the bio and the Hall of Fame; earlier kills are not reconstructed. Deleting a character deletes its rows. Upgrade
+  step `0016-dragon-chronicle` adds the table to an existing database; a fresh install makes it.
+- **Why:** issue #43 (`docs/MAINT97-20261215.md`).
+
 ### Maintenance task 96: a player killed by another player stays dead (this modified version)
 
 - **Old behavior:** the winner of an attack marked the victim dead (`alive=0`) and took their gold and experience, but

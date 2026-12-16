@@ -115,7 +115,7 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `healer.php` | player | hit points clamp | CLOSED | This task. As in 1.1.2, hit points above the maximum are set back to it for free (no request input). The return target is `''` or `village.php`; `test_healer_potion_and_companion_authority_http`. |
 | `healer.php?op=buy\|companion` | player | gold, hit points, companion | CLOSED | This task: GET asks; POST + CSRF + intent; potion size from a fixed list; server price (the URL's `compcost` is ignored); locked transaction; `test_healer_potion_and_companion_authority_http`. |
 | `hof.php` | player | no | READ-ONLY | This task: `op`, `subop` and `page` checked; the page LIMIT bound; `test_list_hall_of_fame_and_news_bound_requests_http`. |
-| `hof.php?op=kills\|money\|gems\|charm\|tough\|resurrects\|days&subop=most\|least` | player | no | READ-ONLY | Same; the order and comparison come from the fixed `subop`. |
+| `hof.php?op=kills\|money\|gems\|charm\|tough\|resurrects\|days\|chronicle&subop=most\|least` | player | no | READ-ONLY | Same; the order and comparison come from the fixed `subop`. |
 | `home.php` | anonymous | no | READ-ONLY | The online count is cached from server values. Until Phase 5 task 15 a skin choice (POST + CSRF) set the visitor's own `template` cookie; the chooser is removed and a posted `template` field is ignored (`PHASE5-TASK15-REMOVE-SKINS-20261105.md`). |
 | `home.php?op=privacy` | anonymous | no | READ-ONLY | Maintenance task 67 (`MAINT67-20261211.md`): the Privacy Policy in place of the welcome, the sign-in card beside it; `test_privacy_policy_http`. |
 | `home.php?op=timeout` | anonymous | no | READ-ONLY | The timeout notice. |

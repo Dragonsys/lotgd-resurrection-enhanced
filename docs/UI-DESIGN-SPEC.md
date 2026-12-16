@@ -615,6 +615,17 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   death page after the death text, in the Land of the Shades while the player is dead (a player killed while away is
   dead when they sign in) and once on the village page after the new day (`rz-death`, `rz-death-title`,
   `rz-death-facts`, `rz-death-fact`).
+- **Dragon chronicle** (maintenance task 97, issue #43). On a character's bio, under "Dragon Kills": one frame
+  (`rz-chronicle`, a `role="region"` named by its title; `--border`, the control radius, the UI font, at most 480px
+  wide) with a bold title ("Dragon chronicle") and, for each kill (newest first, at most 10), a title line ("Dragon
+  kill 3") over a list of labelled facts: Date, Game date, Game days, Forest fights, Deaths, Biggest hit and Gold
+  gained, and for a partial run a Record line that says in words that the counts began after the first game day. Each
+  fact is a row with the label in `--muted` (9em) and the value beside it, wrapping under it on a phone. A last line in
+  `--muted` ("Showing the latest 10 of 14 dragon kills.") appears when there are more. The label carries every fact, so
+  no color is needed (`rz-chronicle`, `rz-chronicle-title`, `rz-chronicle-kill`, `rz-chronicle-kill-title`,
+  `rz-chronicle-facts`, `rz-chronicle-fact`, `rz-chronicle-more`). The Hall of Fame's "Dragon Kill Chronicle" is the
+  ranking table of the other lists (`rz-fit`): Rank, Name, Days, Fights, Deaths, Best Hit, Gold and Record ("Full" or
+  "Partial"), with a note under it saying what each column is.
 - **Catch-up links** (maintenance task 66, issue #30). While something is new, the village shows under the fights
   warning a framed list (`--border`, the control radius, the UI font, no bullets) with up to two lines: "You have N new
   messages." with "Read the oldest new one" (opens the mail popup), and "N new posts here." with "Jump to the oldest new

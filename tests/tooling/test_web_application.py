@@ -10640,6 +10640,8 @@ function MODULE_dohook($hook,$args) {
             q("INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,'x',?,'1')",[module,who])
             q("INSERT INTO account_tokens(acctid,purpose,tokenhash,address,authversion,created,expires) VALUES (?,'recover',?,'',0,NOW(),DATE_ADD(NOW(),INTERVAL 1 HOUR))",
               [who,os.urandom(32).hex()])
+            # A Dragon kill in the chronicle (Maintenance task 97): the character's own history, which goes with it.
+            q("INSERT INTO dragon_chronicle(acctid,dk,killed,gameday,days,fights,deaths,hit,gold,partial) VALUES (?,1,UNIX_TIMESTAMP(),5,20,80,2,150,4000,0)",[who])
             def records():
                 rows=lambda sql,*a:q(sql,list(a))
                 like=marker+' %'
@@ -10651,6 +10653,7 @@ function MODULE_dohook($hook,$args) {
                     'news':len(rows('SELECT newsid FROM news WHERE accountid=? AND newstext=?',who,f'{marker} news')),
                     'module_userprefs':len(rows('SELECT userid FROM module_userprefs WHERE userid=?',who)),
                     'account_tokens':len(rows('SELECT tokenid FROM account_tokens WHERE acctid=?',who)),
+                    'dragon_chronicle':len(rows('SELECT id FROM dragon_chronicle WHERE acctid=?',who)),
                     'debuglog':sorted((r['message'],r['actor'],r['target']) for r in rows('SELECT message,actor,target FROM debuglog WHERE message LIKE ?',like)),
                     'account_mail_log':sorted((r['requesterkey'],r['acctid']) for r in rows('SELECT requesterkey,acctid FROM account_mail_log WHERE requesterkey LIKE ?',like)),
                     'pollresults':len(rows('SELECT resultid FROM pollresults WHERE account=?',who)),
@@ -10668,7 +10671,7 @@ function MODULE_dohook($hook,$args) {
                     'bans':rows('SELECT * FROM bans WHERE banreason LIKE ? ORDER BY banreason',like),
                 }
             whole=records()
-            self.assertEqual({'accounts':1,'accounts_output':1,'commentary':1,'mail':[f'{marker} received',f'{marker} sent'],'news':1,'module_userprefs':1,'account_tokens':1,
+            self.assertEqual({'accounts':1,'accounts_output':1,'commentary':1,'mail':[f'{marker} received',f'{marker} sent'],'news':1,'module_userprefs':1,'account_tokens':1,'dragon_chronicle':1,
                               'debuglog':sorted([(f'{marker} own',str(who),'0'),(f'{marker} self',str(who),str(who)),(f'{marker} to other',str(who),str(other)),(f'{marker} about',str(other),str(who))]),
                               'account_mail_log':[(f'{marker} new',str(who)),(f'{marker} old',str(who))],'pollresults':1,
                               'petitions':[(f'{marker} closed',str(other),str(who)),(f'{marker} own',str(who),'0')],'petition discussion':1,
@@ -10680,7 +10683,7 @@ function MODULE_dohook($hook,$args) {
             # The rule: what exists only about the player goes; what other players or staff rely on stays, with the
             # account's ID set to 0 and its name or login replaced by the placeholder; bans stay whole.
             gone=self.DELETED_CHARACTER
-            treated={**whole,'accounts':0,'accounts_output':0,'commentary':0,'mail':[],'news':0,'module_userprefs':0,'account_tokens':0,
+            treated={**whole,'accounts':0,'accounts_output':0,'commentary':0,'mail':[],'news':0,'module_userprefs':0,'account_tokens':0,'dragon_chronicle':0,
                      'debuglog':sorted([(f'{marker} to other','0',str(other)),(f'{marker} about',str(other),'0')]),
                      'account_mail_log':[(f'{marker} new','0')],'pollresults':0,'petitions':[(f'{marker} closed',str(other),'0')],'petition discussion':0,
                      'moderatedcomments':sorted([(self._php_serialize({**mine,'name':gone,'login':gone}),str(other)),(self._php_serialize(theirs),'0')]),
@@ -10699,7 +10702,8 @@ function MODULE_dohook($hook,$args) {
                              ('DELETE FROM module_userprefs WHERE modulename=? OR userid IN (?,?)',[module,who,other]),
                              ('DELETE FROM mail WHERE subject LIKE ? OR msgto IN (?,?) OR msgfrom IN (?,?)',[like,who,other,str(who),str(other)]),
                              ('DELETE FROM news WHERE newstext LIKE ? OR accountid IN (?,?) OR arguments LIKE ?',[like,who,other,'%'+login+'%']),
-                             ('DELETE FROM account_tokens WHERE acctid IN (?,?)',[who,other]),('DELETE FROM gamelog WHERE message=?',[marker]),
+                             ('DELETE FROM account_tokens WHERE acctid IN (?,?)',[who,other]),('DELETE FROM dragon_chronicle WHERE acctid IN (?,?)',[who,other]),
+                             ('DELETE FROM gamelog WHERE message=?',[marker]),
                              ('DELETE FROM bans WHERE banreason LIKE ?',[like]),('DELETE FROM accounts_output WHERE acctid IN (?,?)',[who,other]),
                              ('DELETE FROM accounts WHERE acctid IN (?,?)',[who,other])]:
                 q(sql,args)
@@ -12347,6 +12351,166 @@ function MODULE_run() {
                 self.query('INSERT INTO module_settings (modulename,setting,value) VALUES (?,?,?)',['game_fivesix',row['setting'],row['value']])
             self.query('DELETE FROM module_userprefs WHERE modulename=? AND userid=?',['game_fivesix',player])
             self.query('UPDATE modules SET active=0')
+
+    def _chronicle_run(self, player):
+        """The player's dragon kill chronicle counters for the run in progress (Maintenance task 97), or None."""
+        rows=self.query("SELECT value FROM module_userprefs WHERE userid=? AND modulename='resurrection_chronicle' AND setting='run'",[player])
+        return json.loads(rows[0]['value']) if rows else None
+
+    def test_dragon_chronicle_counts_forest_fights_http(self):
+        """Maintenance task 97 (issue #43): a forest search that meets a creature is a forest fight of the run (the search
+        that takes one of the day's fights); a search that draws an event takes none and counts none. The first count begins
+        the run's record at the player's age, so a run counted from its first day is a complete one."""
+        player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
+        original=self.query('SELECT hashorse,specialinc,specialmisc,badguy,turns,forestdry,age,allowednavs FROM accounts WHERE acctid=?',[player])[0]
+        names=['forestchance','foreststreakstart','foreststreakstep']
+        saved=self.query('SELECT setting,value FROM settings WHERE setting IN (?,?,?)',names)
+        modules=self.query('SELECT modulename,active FROM modules')
+        prefs=self.query("SELECT * FROM module_userprefs WHERE userid=? AND modulename='resurrection_chronicle'",[player])
+        call=self._security_client()
+        def request(path,data=None):
+            self._security_allow(player,path); status,body=call(path,data)
+            self.assertEqual(200,status,path+' '+body[-3000:]); return body
+        def settings(chance,start,step):
+            for key,value in zip(names,[chance,start,step]):
+                self.query('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[key,str(value)])
+        def search(dry):
+            self.query("UPDATE accounts SET hashorse=0,specialinc='',specialmisc='',badguy='',turns=10,forestdry=? WHERE acctid=?",[dry,player])
+            body=request('forest.php?op=search')
+            request('forest.php?op=search',self._security_fields(body,'forest.php?op=search'))
+            return self.query('SELECT specialinc,badguy,turns FROM accounts WHERE acctid=?',[player])[0]
+        try:
+            self.query('UPDATE modules SET active=0'); self.query('UPDATE modules SET active=1 WHERE modulename=?',['darkhorse'])
+            self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename='resurrection_chronicle'",[player])
+            self.query('UPDATE accounts SET age=1 WHERE acctid=?',[player])
+            self.assertIsNone(self._chronicle_run(player))
+            settings(0,0,99)
+            row=search(0); self.assertNotEqual('',row['badguy']); self.assertEqual('9',row['turns'])
+            self.assertEqual({'v':1,'from':1,'fights':1,'deaths':0,'hit':0,'gold':0},self._chronicle_run(player))
+            row=search(0); self.assertEqual('9',row['turns'])
+            self.assertEqual(2,self._chronicle_run(player)['fights'])
+            # An event takes no fight from the day, and counts none.
+            settings(1,0,99)
+            row=search(1); self.assertEqual(('module:darkhorse','','10'),(row['specialinc'],row['badguy'],row['turns']))
+            self.assertEqual(2,self._chronicle_run(player)['fights'])
+        finally:
+            for row in modules: self.query('UPDATE modules SET active=? WHERE modulename=?',[row['active'],row['modulename']])
+            self.query('DELETE FROM settings WHERE setting IN (?,?,?)',names)
+            for row in saved: self.query('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
+            self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename='resurrection_chronicle'",[player])
+            for row in prefs: self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?)',[row['modulename'],row['setting'],player,row['value']])
+            self.query('UPDATE accounts SET hashorse=?,specialinc=?,specialmisc=?,badguy=?,turns=?,forestdry=?,age=?,allowednavs=? WHERE acctid=?',
+                       [*original.values(),player])
+
+    def test_dragon_chronicle_counts_the_biggest_hit_the_gold_and_deaths_http(self):
+        """Maintenance task 97 (issue #43): a blow the player deals counts toward the run's biggest hit (the greatest one),
+        the gold taken from a beaten forest creature counts as gold gained, and a death counts as a death (here the forest's).
+        The counters are one preference of the player, written as each thing happens."""
+        with self._specialty_accounting_fixture() as f:
+            player=f['player']; request=f['request']
+            self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename IN ('resurrection_chronicle','resurrection_death')",[player])
+            damage=lambda body:[int(n) for n in re.findall(r'You hit .*? for (\d+) points of damage',re.sub(r'<[^>]+>','',body))]
+            weak=dict(f['enemy'],creaturehealth=1,creatureattack=1,creaturedefense=1,creaturegold=0)
+            def fight(enemy,**changes):
+                f['prepare']('DA',badguy=f['encode']({'enemies':[enemy],'options':{'type':'forest','didsurprise':1}}),age=7,**changes)
+                status,body=self._ordinary_attack(request); self.assertEqual(200,status,body[:2000]); return body
+            strong=dict(hitpoints=500,maxhitpoints=500,attack=100,defense=100,gold=0)
+            # A beaten creature: the blow and the purse count (the gold the player received is what the account gained).
+            body=fight(dict(weak,creaturegold=500),**strong)
+            gained=int(self.query('SELECT gold FROM accounts WHERE acctid=?',[player])[0]['gold'])
+            hits=damage(body); self.assertTrue(hits,body[:2000])
+            run=self._chronicle_run(player)
+            self.assertEqual({'v':1,'from':7,'fights':0,'deaths':0,'hit':max(hits),'gold':gained},run)
+            # A later fight adds its purse; a smaller blow leaves the biggest hit as it was, and a bigger one raises it.
+            self.query("UPDATE module_userprefs SET value=? WHERE userid=? AND modulename='resurrection_chronicle' AND setting='run'",[json.dumps(dict(run,hit=10**6,gold=1000)),player])
+            body=fight(dict(weak,creaturegold=500),**strong)
+            again=self._chronicle_run(player)
+            self.assertEqual(10**6,again['hit']); self.assertEqual(1000+int(self.query('SELECT gold FROM accounts WHERE acctid=?',[player])[0]['gold']),again['gold'])
+            self.query("UPDATE module_userprefs SET value=? WHERE userid=? AND modulename='resurrection_chronicle' AND setting='run'",[json.dumps(dict(run,hit=1)),player])
+            body=fight(weak,**strong)
+            self.assertEqual(max(damage(body)),self._chronicle_run(player)['hit'])
+            # A death in the forest counts one death, and leaves the rest of the run as it was.
+            before=self._chronicle_run(player)
+            fight(dict(f['enemy'],creaturehealth=100000,creatureattack=100000,creaturedefense=100000),hitpoints=1,maxhitpoints=500,attack=1,defense=1,gold=50)
+            self.assertEqual('0',self.query('SELECT alive FROM accounts WHERE acctid=?',[player])[0]['alive'])
+            after=self._chronicle_run(player)
+            self.assertEqual((before['from'],before['fights'],before['deaths']+1,before['gold']),(after['from'],after['fights'],after['deaths'],after['gold']))
+            self.assertGreaterEqual(after['hit'],before['hit'])
+            self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename IN ('resurrection_chronicle','resurrection_death')",[player])
+
+    def test_dragon_chronicle_kill_bio_and_hall_of_fame_http(self):
+        """Maintenance task 97 (issue #43): the Dragon kill writes one row for the run (its days, its forest fights, its deaths,
+        its biggest hit and its gold) and ends the run; a run that began counting after its first game day is partial. The
+        character's bio lists the chronicle newest first, and the Hall of Fame has a list of the kills by game days."""
+        with self._specialty_accounting_fixture('dragon') as f:
+            player=f['player']; request=f['request']; encode=f['encode']
+            damage=lambda body:[int(n) for n in re.findall(r'You hit .*? for (\d+) points of damage',re.sub(r'<[^>]+>','',body))]
+            def combat(**changes): return encode({'enemies':[dict(f['enemy'],**changes)],'options':{'type':'dragon','didsurprise':1}})
+            def run_pref(value): self.query("INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES ('resurrection_chronicle','run',?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)",[player,json.dumps(value)])
+            def fight(path='dragon.php?op=fight'):
+                status,body=request(path); self.assertEqual(200,status,body[:2000])
+                status,body=request(path,self._security_fields(body,path)); self.assertEqual(200,status,body[:2000]); return body
+            def kill(**changes):
+                f['prepare']('DA',badguy=combat(creaturehealth=1,creatureattack=1,creaturedefense=1),hitpoints=150,maxhitpoints=150,attack=100,defense=100,gold=1000,gems=10,charm=0,**changes)
+                body=fight(); hits=damage(body)
+                status,body=request('dragon.php?op=prologue1'); self.assertEqual(200,status,body[:2000])
+                status,body=request('dragon.php?op=prologue1',self._security_fields(body,'dragon.php?op=prologue1')); self.assertEqual(200,status,body[:2000])
+                return hits
+            rows=lambda:self.query('SELECT dk,days,fights,deaths,hit,gold,partial,killed,gameday FROM dragon_chronicle WHERE acctid=? ORDER BY id',[player])
+            try:
+                self.query('DELETE FROM dragon_chronicle WHERE acctid=?',[player])
+                self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename IN ('resurrection_chronicle','resurrection_death')",[player])
+                # A run counted from its first game day: its row holds the counters, the days are the account's age, and the
+                # run ends with the kill (its preference is deleted and the age is back to 0).
+                run_pref({'v':1,'from':1,'fights':12,'deaths':2,'hit':1000000,'gold':900})
+                kill(dragonkills=0,age=25)
+                first=rows(); self.assertEqual(1,len(first),first)
+                self.assertEqual(['1','25','12','2','1000000','900','0'],[first[0][k] for k in ['dk','days','fights','deaths','hit','gold','partial']])
+                self.assertLess(abs(int(first[0]['killed'])-time.time()),600)
+                self.assertIsNone(self._chronicle_run(player))
+                self.assertEqual(['1','0'],[self.query('SELECT dragonkills,age FROM accounts WHERE acctid=?',[player])[0][k] for k in ['dragonkills','age']])
+                # A run with nothing counted before the kill but the Dragon's own blows, started late (age 40): partial. The
+                # biggest hit is the one landed in the Dragon's fight.
+                hits=kill(dragonkills=1,age=40)
+                second=rows(); self.assertEqual(2,len(second),second)
+                self.assertEqual(['2','40','0','0',str(max(hits)),'0','1'],[second[1][k] for k in ['dk','days','fights','deaths','hit','gold','partial']])
+                self.assertIsNone(self._chronicle_run(player))
+                # The bio, newest kill first, with every fact labelled and the partial run said in words.
+                view=self._security_client()
+                def page(path):
+                    # A kill sends the player back to the race, specialty and Dragon Point choices, and a page for a signed-in
+                    # player then redirects to the new day: the choices are made here (two kills, two points).
+                    self.query('UPDATE accounts SET lastnewday=?,race=?,specialty=?,dragonpoints=? WHERE acctid=?',
+                               [self._current_game_day(),'Human','DA','a:2:{i:0;s:2:"hp";i:1;s:2:"hp";}',player])
+                    self._security_allow(player,path); status,body=view(path); self.assertEqual(200,status,path+' '+str(view.headers.get('Location'))+' '+body[:1500]); return body
+                bio=page('bio.php?char=WebPlayer')
+                text=re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',bio))
+                self.assertIn('Dragon chronicle',text); self.assertIn("class='rz-chronicle'",bio)
+                self.assertLess(text.index('Dragon kill 2'),text.index('Dragon kill 1'))
+                for label in ['Date','Game date','Game days','Forest fights','Deaths','Biggest hit','Gold gained']: self.assertIn(label,text)
+                self.assertEqual(1,text.count('Partial: counting began after the first game day of this run'))
+                self.assertRegex(text,r'Game days 25 Forest fights 12 Deaths 2 Biggest hit 1000000 Gold gained 900')
+                self.assertRegex(text,r'Game days 40 Forest fights 0 Deaths 0 Biggest hit %d Gold gained 0'%max(hits))
+                # The Hall of Fame: the kills by game days, fewest first (the Worst sort reverses it), a column that says
+                # whether the record is partial, and its link in the rankings.
+                hof=page('hof.php?op=chronicle')
+                self.assertIn('hof.php?op=chronicle&amp;subop=most&amp;page=1',hof); self.assertIn('Dragon Kill Chronicle',hof)
+                self.assertIn('The fastest dragon kills in the land',hof)
+                def table(page):
+                    cells=[re.findall(r"<td align='right'>(.*?)</td>",row) for row in re.findall(r"<tr class='(?:trlight|trdark|hilight)'>(.*?)</tr>",page,re.S)]
+                    return [c for c in cells if c]
+                self.assertEqual([['25','12','2','1000000','900','Full'],['40','0','0',str(max(hits)),'0','Partial']],table(hof))
+                slow=page('hof.php?op=chronicle&subop=least')
+                self.assertIn('The slowest dragon kills in the land',slow)
+                self.assertEqual(list(reversed(table(hof))),table(slow))
+                self.assertIn('A Partial record began counting after',hof)
+                # Nobody's kills are listed once the rows are gone.
+                self.query('DELETE FROM dragon_chronicle WHERE acctid=?',[player])
+                empty=page('hof.php?op=chronicle'); self.assertIn('No dragon kills have been recorded yet.',empty)
+                bio=page('bio.php?char=WebPlayer'); self.assertNotIn('Dragon chronicle',bio)
+            finally:
+                self.query('DELETE FROM dragon_chronicle WHERE acctid=?',[player])
+                self.query("DELETE FROM module_userprefs WHERE userid=? AND modulename IN ('resurrection_chronicle','resurrection_death')",[player])
 
     def test_forest_event_streak_http(self):
         """Maintenance task 88 (issue #36): each account counts its forest searches since its last event (accounts.forestdry).

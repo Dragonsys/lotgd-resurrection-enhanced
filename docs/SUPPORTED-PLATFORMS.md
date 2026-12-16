@@ -38,8 +38,9 @@ MariaDB 10.11 is the version Debian 12 and Ubuntu 24.04 ship; Resurrection added
 What the game expects of the database:
 
 - An empty database, created with the `utf8mb4` character set, and a user allowed only on that database (never root).
-  A fresh install creates 43 tables, InnoDB, `utf8mb4_unicode_ci` (42 until maintenance task 67 added `game_texts`,
-  41 until maintenance task 57 added `compatible_list`).
+  A fresh install creates 44 tables, InnoDB, `utf8mb4_unicode_ci` (43 until maintenance task 97 added
+  `dragon_chronicle`, 42 until maintenance task 67 added `game_texts`, 41 until maintenance task 57 added
+  `compatible_list`).
 - Its connection uses PDO with `utf8mb4`, native prepared statements, every value bound, and multi-statement execution
   off.
 - It adds `STRICT_TRANS_TABLES`, `NO_ZERO_DATE`, `NO_ZERO_IN_DATE`, `ERROR_FOR_DIVISION_BY_ZERO` and
