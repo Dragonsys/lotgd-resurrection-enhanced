@@ -268,6 +268,8 @@ Kept as written. Dates are when the work was done.
 - [MAINT108-20261216.md](MAINT108-20261216.md): maintenance task 108, a player's choices remembered across Dragon
   kills: the last race and specialty listed first on the new day's pages, and what the kill already keeps (issue #37,
   2026-12-16).
+- [MAINT109-20261217.md](MAINT109-20261217.md): maintenance task 109, the dragon's cave shows its own two buttons, Enter
+  the cave and Run away like a baby, not the forest's searches (issue #158, 2026-12-17).
 
 ### Kept from the original project
 

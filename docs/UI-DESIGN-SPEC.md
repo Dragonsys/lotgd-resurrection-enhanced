@@ -640,6 +640,11 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   Every choice keeps its own button and form; nothing is preselected. A choice whose module is off is not on the page
   and nothing is said. Preferences, "Offer my last race and specialty first after a Dragon kill" (a yes/no, Yes by
   default, with a help line under its label), turns it off.
+- **The dragon's cave** (maintenance task 109, issue #158). The Green Dragon's cave screen, after its text ("What do you
+  do?"), has one row (`rz-forest-cave`, the searches' row: wrapping, 0.5rem apart) of its two choices: "Enter the cave",
+  the primary button (a link to the cave's page), and "Run away like a baby", the secondary one (the inn's flight, a
+  form). The forest's searches are not on this screen, as buttons or menu entries; the menu holds the two choices, The
+  Forest and Return to the village. The labels carry the choice, not color.
 - **Catch-up links** (maintenance task 66, issue #30). While something is new, the village shows under the fights
   warning a framed list (`--border`, the control radius, the UI font, no bullets) with up to two lines: "You have N new
   messages." with "Read the oldest new one" (opens that message's mail page), and "N new posts here." with "Jump to
