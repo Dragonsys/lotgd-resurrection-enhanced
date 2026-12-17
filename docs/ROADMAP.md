@@ -253,6 +253,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   issue #71): the race villages' text and newest player (a gone account, none yet), the Dark Horse Tavern's way back on
   Cities' road, the Human module's mounts when its village is removed or renamed; the villages' places, the editors'
   places, the travel chances and the 24 modules' lifecycle with Cities on already worked; no upgrade step.
+- [x] Maintenance task 108: a player's choices remembered across Dragon kills (2026-12-16, `docs/MAINT108-20261216.md`,
+  issue #37): the race and the specialty the kill resets are listed first, marked "Your last choice", on the new day's
+  pages (a Preferences choice turns it off); the mount and the fight preferences are kept by the kill already; no
+  upgrade step.
 
 ## Next
 

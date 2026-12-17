@@ -42,7 +42,8 @@ Everything Resurrection `1.1.0` has (below), and:
 - **A newspaper, a new home page and a Privacy Policy page** of the game's own, with fewer clicks in the forest.
 - **More help while playing:** one stop to get ready before the forest, an optional health floor for automatic
   fights, a battle log that folds runs of ordinary rounds, buff totals in the character panel, one summary after a
-  death, a chronicle of Dragon kills, and mail, the Message of the Day and Petition for Help inside the game's window.
+  death, a chronicle of Dragon kills, your last race and specialty listed first after one, and mail, the Message of
+  the Day and Petition for Help inside the game's window.
 - **Its own version numbers,** from `1.5.0`, following Semantic Versioning 2.0.0 ([versioning](docs/VERSIONING.md)).
 
 Each change has its record in `docs/` (maintenance tasks 25 on, listed in the [documents index](docs/README.md)), and

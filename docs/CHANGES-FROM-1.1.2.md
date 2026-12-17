@@ -1227,6 +1227,20 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 108: a player's choices remembered across Dragon kills (this modified version)
+
+- **Old behavior:** a Dragon kill resets the race and the specialty, so the new life began with the race page and the
+  specialty page of the new day, each listing its choices in module name order, whatever the player had been. The
+  mount and the preferences (the health floor for automatic fighting among them) were kept by the reset, and no
+  stored wish for a mount exists.
+- **New behavior:** the kill notes the race and the specialty the character had, and the two pages list that choice
+  first and mark it "Your last choice", with a line saying so; the player still chooses, and nothing is chosen for them.
+  A race or specialty whose module is off is not listed first. Preferences has "Offer my last race and specialty first
+  after a Dragon kill", on until turned off; off, the notes are dropped and the pages are as before. The mount and the
+  fight preferences needed nothing (kept already; a test records it). No upgrade step: the notes are two entries of
+  the account's preferences.
+- **Why:** issue #37 (2026-12-16; `docs/MAINT108-20261216.md`).
+
 ### Maintenance task 107: the bundled modules certified with Cities active (this modified version)
 
 - **Old behavior:** with the Cities module active, the village page of a race module stopped with a fatal error when the

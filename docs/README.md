@@ -265,6 +265,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT107-20261216.md](MAINT107-20261216.md): maintenance task 107, the bundled modules certified with Cities active:
   the race villages, the editors' places, the travel events, the Dark Horse Tavern's way back and the lifecycle of
   the 24 (issue #71, 2026-12-16).
+- [MAINT108-20261216.md](MAINT108-20261216.md): maintenance task 108, a player's choices remembered across Dragon
+  kills: the last race and specialty listed first on the new day's pages, and what the kill already keeps (issue #37,
+  2026-12-16).
 
 ### Kept from the original project
 
