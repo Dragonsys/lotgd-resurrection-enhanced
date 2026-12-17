@@ -380,6 +380,10 @@ if ($session['user']['hitpoints']>0){
 	$session['user']['alive']=false;
 }
 
+// A fight a module left behind (Cities' travel ambush) is cleared before any page of the game reads it (task 106, #72).
+require_once("lib/module_fights.php");
+resurrection_discard_left_module_fight();
+
 // The buff list, checked and normalized (src/Game/BuffState.php). 1.1.2 turned any stored value that was not an array
 // into no buffs; its only such value was the empty column (create.php, newday.php), which still reads as none.
 // Anything else stops the page: a reset would silently drop a player's buffs.

@@ -304,6 +304,48 @@ this (maintenance task 104, issue #73, `tests/tooling/test_dwellings_core_http.p
   call `systemmail()` (to tell an heir) and delete or move the module's own rows. `db_query()` returns an empty array
   for a SELECT with no rows, so ask whether the result has rows; never end the query with an "or stop" on it.
 
+### A module that makes more villages: what Cities can rely on
+
+A module that turns the one village into several (the Cities module: a travel page, a home city for each player, a
+town's own text) can rely on this (maintenance task 106, issue #72, `tests/tooling/test_cities_core_http.py`, with a
+converted copy of Cities):
+
+- **A village other than the default one.** A location is a place when a `validlocation` answer names it; `village.php`
+  puts a player whose location is none in the capital. Then `villagetext` and `villagetext-<location>` change the texts
+  (`text`, `title`, `clock`, the nav headings `gatenav`, `fightnav`, `marketnav`, `tavernnav`, `infonav`, `othernav`,
+  the names of the inn, the stables, the mercenary camp and the two shops, `section` for the village's commentary), each
+  with its translation schema in `$args['schemas']`. The same hook is the place to hide features with `blocknav()`
+  (`forest.php`, `train.php`, `weapons.php`, `armor.php`, `inn.php`, `stables.php`, `rock.php`, `hof.php`,
+  `mercenarycamp.php`, `clan.php`): a blocked nav is not drawn on the village. The get-ready page (`getready.php`) runs
+  the same hooks, so what you block there is not offered by it either; hide the forest and its link from the village
+  goes too. The `village` hook adds the village's links (a Travel link, say) after those.
+- **The `travel` event type.** `module_events("travel", $chance, $baseLink)` draws a travel event by the same rules as
+  the forest's: the chance is a percentage, and a module's event gives its own with
+  `module_addeventhook('travel', 'return 20;')`. The bundled
+  secured events (`findgem`, `findgold`, `glowingstream`; `resurrection_secured_event()`) ask the player to continue
+  with an action token before they run, and only under a base link the game knows: the forest's and,
+  for the `travel` type, Cities' own,
+  `runmodule.php?module=cities&city=<urlencoded city>&d=<empty, 0 or 1>&continue=1&`.
+  Any other (another module's travel page, say) is refused with "Event unavailable."; the list is
+  `resurrection_event_base_link_valid()`, and a page is added there with a test. A staff member with the Developer
+  flag sees a form for every travel event from `module_display_events()`; a post of one from anybody
+  else is refused. An event of your own that is not secured needs no more than 1.1.2 asked.
+- **The new day.** The `newday` hook has `$args['resurrection']`, `''` for a new day and `'true'` for Ramius's early
+  resurrection, which is not one: reset the day's counters (`traveltoday`) only when it is not `'true'`.
+- **A fight on the road.** A module may fight a creature it makes with `battle.php`: store the fight in
+  `$session['user']['badguy']` as `['enemies'=>[...], 'options'=>['type'=>'<yours>', ...]]`. End it the forest's way:
+  `forestvictory()` and `forestdefeat($enemies, ['travelling to %s', $city])` give the same death and victory as the
+  forest's (the death summary, the news, the gold and experience loss; the player lands in the Shades), and a
+  successful run is yours to end. The game clears a stored fight of the type `travel` (the list is
+  `RESURRECTION_MODULE_FIGHT_TYPES` in `lib/module_fights.php`; a type of your own is added there with a test) when the
+  player next opens a page of the game that is not `runmodule.php`, so the forest is not locked after the fight; still set `badguy` to `''` when your fight ends, because `runmodule.php` pages of other
+  modules do not clear it. The `fightnav()` links of a page that is not the forest's are plain links to your page: the
+  player is limited to the links the page drew (forced navigation), but they carry no action token. If your fight
+  spends something, put it behind a POST form with an action token as the forest's do (`lib/forest_combat.php`).
+- **Not given.** `validatesettings` does not fire, so a rule between two of your settings (a danger chance not below a
+  safe chance) must be checked where you read them. The bundled modules were certified without Cities (issue #71); the
+  Dark Horse's return link, in particular, knows only the forest and the travel page of the game.
+
 ### A staff page of your own: the staff shell
 
 Since maintenance task 13 every page only staff can open renders in the staff shell (`lib/staff_shell.php`; the design

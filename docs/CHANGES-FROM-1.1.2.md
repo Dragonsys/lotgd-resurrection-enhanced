@@ -1227,6 +1227,23 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 106: the core behavior Cities relies on (this modified version)
+
+- **Old behavior:** with the Cities module active, a secured travel event (`findgem`, `findgold`, `glowingstream`),
+  drawn on the road or started from the travel page by a developer, ended in "Event unavailable." (403), because the
+  event runner knew only two base links. The "Get Ready for the Forest" page did not run the village's text hooks, so
+  in a village that hides the forest and the shops (Cities' capital) the village still linked to it and it offered the
+  forest and both shops. A travel fight Cities leaves stored in `badguy` after a victory, an escape or a death made
+  the next forest search answer "Forest combat unavailable" and refused a dead player's Ramius resurrection.
+- **New behavior:** the travel event type also runs under Cities' own address, in exactly the shape Cities builds
+  (`resurrection_event_base_link_valid()`); a drawn event asks to be continued, then runs, and the Developer flag's
+  list works. The get-ready page runs the same hooks as the village (`resurrection_village_texts()`), so what the
+  village blocks is not offered there, and the village does not link to it when the forest is blocked. A stored
+  travel fight (the type Cities stores) is cleared when the player opens a page of the game, not the module's own
+  (`resurrection_discard_left_module_fight()`). Village texts and hidden features, the new day's reset of the day's
+  travels, a forest death and running away were checked and already worked. No upgrade step.
+- **Why:** issue #72 (2026-12-16; `docs/MAINT106-20261216.md`).
+
 ### Maintenance task 105: races beyond the four bundled ones (this modified version)
 
 - **Old behavior:** the race page offered Human, Elf, Dwarf and Troll only. A race module that was not bundled could

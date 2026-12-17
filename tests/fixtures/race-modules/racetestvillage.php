@@ -1,8 +1,9 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 // A synthetic race module for the tests (maintenance task 105, issue #74): a race with a village of its own whose setrace
-// hook puts the player there whether or not the village is a place. Its validlocation answer is a setting, which stands
-// for "the Cities module is active", so a test can have the village a place or not.
+// hook puts the player there whether or not the village is a place. Its validlocation answer is given while the Cities
+// module is active, as the real race modules' is, or while its `isplace` setting is on (task 105's tests stand for
+// Cities with that setting); maintenance task 106 (issue #72) runs it with a converted copy of Cities as well.
 
 function racetestvillage_getmoduleinfo(){
 	return array(
@@ -46,10 +47,11 @@ function racetestvillage_dohook($hookname,$args){
 		if ($session['user']['race'] == $race) {
 			output("`&You are a Testling.`n");
 			$session['user']['location'] = get_module_setting("villagename");
+			if (is_module_active("cities")) set_module_pref("homecity", get_module_setting("villagename"), "cities");
 		}
 		break;
 	case "validlocation":
-		if (get_module_setting("isplace")) $args[get_module_setting("villagename")] = "village-$race";
+		if (get_module_setting("isplace") || is_module_active("cities")) $args[get_module_setting("villagename")] = "village-$race";
 		break;
 	}
 	return $args;
