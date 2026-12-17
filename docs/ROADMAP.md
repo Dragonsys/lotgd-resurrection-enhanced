@@ -245,6 +245,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   Kill, its held-back races cannot be forced, the new day accepts its races, a player whose race module is off or gone
   chooses again, a module may supply a validated portrait (`raceportrait`), a race with a village works without
   Cities, and the module author guide says what a race module must do; no upgrade step.
+- [x] Maintenance task 106: the core behavior Cities relies on (2026-12-16, `docs/MAINT106-20261216.md`, issue #72): the
+  secured travel events run under Cities' address (a developer's list included), the get-ready page offers only what
+  the village does, a travel fight left stored no longer closes the forest or Ramius; per-city village text, the new
+  day's reset and a forest death on the road already worked; no upgrade step.
 
 ## Next
 

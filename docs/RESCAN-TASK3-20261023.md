@@ -117,7 +117,8 @@ Server values bound anyway (taken off the list rather than reviewed): the module
 setting and object names from bundled module code, `(float)` values, account IDs; 1.1.2 pasted some names without
 escaping, so a quote in one failed the query: `RescanTask3Test::testModulePreferenceApiBindsNamesAndValues`), the title
 lookups in `lib/titles.php` (the kill count and a module's `ref`: `testTitlesBindTheReference`), the newest-player
-lookups in the four race modules (`newestplayer`, an account ID `create.php` writes), and `battle_spawn()` in
+lookups in the village (`lib/village_texts.php`, bound in maintenance task 106) and the four race modules
+(`newestplayer`, an account ID `create.php` writes), and `battle_spawn()` in
 `lib/extended-battle.php` (no caller).
 
 The admin pages bound in earlier tasks (`bio.php`, `mounts.php?op=xml`, the task 2 tools) were checked again by the
@@ -561,7 +562,6 @@ are not listed.
 | `translatortool.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `untranslated.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `viewpetition.php` | `$sort` | 1 | server | Repeated fixed ` WHEN ? THEN ?`; the status values are bound. |
-| `village.php` | `$newestplayer` | 1 | server | The `newestplayer` setting, written only by `create.php` as the new account's integer ID (not in the settings editor); the page also requires a non-zero integer. |
 | `upgrades/0001-account-mail.php` | `$tail` | 2 | server | The fixed table options (`ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`) of the step's two literal CREATE TABLE statements. |
 | `upgrades/0001-account-mail.php` | `db_identifier(db_prefix('account_mail_log'))` | 1 | server | `db_identifier()` of a fixed table name (the step creates it). |
 | `upgrades/0001-account-mail.php` | `db_identifier(db_prefix('account_tokens'))` | 1 | server | `db_identifier()` of a fixed table name (the step creates it). |

@@ -46,6 +46,19 @@ function resurrection_event_refuse(int $status, string $message, string $baseLin
 }
 
 /**
+ * Whether $baseLink is the address of a place that runs the events of $type: the forest, the reserved `travel.php?`
+ * and, for the `travel` type, the Cities module's travel page (maintenance task 106, issue #72),
+ * `runmodule.php?module=cities&city=<the city, urlencoded or none>&d=<0, 1 or none>&continue=1&`, exactly the address
+ * Cities builds. Cities fills `city` and `d` from the request, so any other shape is refused: an address with a
+ * parameter of the visitor's own choosing in it never carries a secured event's action.
+ */
+function resurrection_event_base_link_valid(string $type, string $baseLink): bool {
+    if (in_array($baseLink,['forest.php?','travel.php?'],true)) return true;
+    return $type==='travel' &&
+        preg_match('~\Arunmodule\.php\?module=cities&city=[A-Za-z0-9%._+-]{0,100}&d=[01]?&continue=1&\z~',$baseLink)===1;
+}
+
+/**
  * Dispatch a single current-event action. GET only presents an explicit confirmation, and so does a developer's trigger
  * (resurrection_event_trigger(), maintenance task 22c).
  */
@@ -59,7 +72,7 @@ function resurrection_run_event(string $module,string $type,string $baseLink,cal
     $context=$_SESSION['event_action'] ?? null;
     if (empty($session['loggedin']) || !is_module_active($module) || !is_array($context) ||
         ($context['module'] ?? '')!==$module || ($context['type'] ?? '')!==$type ||
-        !in_array($baseLink,['forest.php?','travel.php?'],true)) {
+        !resurrection_event_base_link_valid($type,$baseLink)) {
         resurrection_event_refuse(403, 'Event unavailable.', $baseLink);
     }
     try { $op=\Resurrection\Http\Input::choice($_GET,'op',$operations[$module],''); }

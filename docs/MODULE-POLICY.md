@@ -50,8 +50,10 @@ village a place players can travel to, and the game had not certified its module
   open and in the milestone for `1.8.0`: #71 certifies the bundled modules with Cities active (the race modules'
   `travel`, `validlocation`, `moderate`, `stablelocs` and `camplocs` hooks, the travel events of `darkhorse`,
   `findgem`, `findgold` and `glowingstream`, and the mount and companion editors' "Available nowhere" place); #72
-  checks the core game behaviour Cities relies on (per-city village text, travel events); #73 checks the core game
-  behaviour Dwellings relies on; #74 is races beyond the four bundled ones. Until they are done a host turns Cities on at their own risk
+  checks the core game behaviour Cities relies on (per-city village text, travel events; done, maintenance task 106,
+  `docs/MAINT106-20261216.md`); #73 checks the core game behaviour Dwellings relies on (done, maintenance task 104,
+  `docs/MAINT104-20261216.md`); #74 is races beyond the four bundled ones (done, maintenance task 105,
+  `docs/MAINT105-20261216.md`). Until #71 is done too a host turns Cities on at their own risk
   ([`HOST-GUIDE.md`](HOST-GUIDE.md), "Before you turn Cities on").
 
 ## What admitting a module would take

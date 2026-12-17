@@ -705,9 +705,11 @@ this first.
   deal with.
 - **What has not been certified.** The bundled modules were certified without Cities. Their Cities code paths (the race
   modules' travel, village, commentary and Availability hooks) and the travel events of `darkhorse`, `findgem`,
-  `findgold` and `glowingstream` have not been certified with Cities active: that is issue #71. Per-city village text
-  and travel events are issue #72, Dwellings (which needs cityprefs) is issue #73, and races beyond the four bundled
-  ones are issue #74. None of the four is in 1.7.0; all are planned for a later release. Until they are done,
+  `findgold` and `glowingstream` have not been certified with Cities active: that is issue #71. What the game itself
+  does for Cities (per-city village text, the secured travel events, the new day's reset, a fight on the road and a
+  forest death) was checked and fixed for 1.8.0 (issue #72, `docs/MAINT106-20261216.md`), as were the core behavior
+  Dwellings (which needs cityprefs) relies on (issue #73, `docs/MAINT104-20261216.md`) and races beyond the four
+  bundled ones (issue #74, `docs/MAINT105-20261216.md`). None of the four is in 1.7.0. Until #71 is done too,
   turning Cities on is at your own risk.
 - **Back up first.** Take a database backup (section 10) before you install either module, and keep it. cityprefs
   adds a table and Cities stores a home city for each player, so the database changes. Restoring the backup undoes all

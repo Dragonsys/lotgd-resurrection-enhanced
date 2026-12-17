@@ -76,6 +76,11 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`): it calls the healer's
     potion (`lib/service_authority.php`), the bank's deposit (`lib/bank_authority.php`) and the shops' reach
     (`lib/equipment_authority.php`).
+  - `lib/village_texts.php`: the village's texts and the navs its `villagetext` hooks block
+    (`resurrection_village_texts()`), run by `village.php` and by `getready.php`, so a village that hides the forest or
+    a shop hides it on both pages (maintenance task 106).
+  - `lib/module_fights.php`: clears a stored fight of a type the game lists as a module's (Cities' travel fight)
+    when the player opens a page of the game, called from `common.php` (maintenance task 106).
 - **`src/`** holds classes under `Resurrection\`, one per file, loaded by `src/autoload.php` (the release package
   ships without the folder of Composer's packages, which the tests use):
   - `src/Configuration/`: where the configuration file is and how it is read.

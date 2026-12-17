@@ -14,6 +14,12 @@ tlschema("getready");
 checkday();
 // The village's own rule: the dead are sent to the Shades.
 if (!$session['user']['alive']) redirect("shades.php");
+// The village the player is in may hide the forest or a shop (Cities does, for its capital and its other cities): the villagetext
+// hooks run here too, so that their blocked navs are blocked on this page as on the village (maintenance task 106, #72).
+tlschema("village");
+require_once("lib/village_texts.php");
+resurrection_village_texts();
+tlschema();
 page_header("Get Ready for the Forest");
 
 // The healer's price (1.1.2's formula and its healmultiply hook), worked out by the server; a POST is bound to it.
@@ -70,6 +76,11 @@ if ($bank >= 0) {
 }
 
 // One form, one confirmation: the healer is paid first, then the bank is given what is left.
+// A village that hides a shop (Cities' capital hides both) does not list its wares either.
+$shops = [];
+foreach ([[['weapon', "Weapon", "Damage"], 'weapons.php'], [['armor', "Armor", "Defense"], 'armor.php']] as [$shop, $link]) {
+	if (!is_blocked($link)) $shops[] = $shop;
+}
 $formopen = $canheal || $gold > 0;
 if ($formopen) {
 	output_notl("`0");
@@ -115,56 +126,63 @@ if ($gold > 0) {
 if ($formopen) {
 	output_notl("`0");
 	rawoutput("<p><button type='submit' class='" . resurrection_button_class(true) . "'>" . $plain("Get ready") . "</button></p></form>");
-} else {
+} elseif ($shops !== []) {
 	output("`n`3There is nothing to do here but to look at the shops, below.`n");
+} else {
+	output("`n`3There is nothing to do here.`n");
 }
 
 // The shops: what each has that is better than your own, as the shop itself marks it. The purchase stays in the shop.
-output("`n`^`bThe shops`b`0`n");
-$shops = [['weapon', "Weapon", "Damage"], ['armor', "Armor", "Defense"]];
-rawoutput("<table border='0' cellpadding='0'>");
-$needs = [];
-$tradeins = [];
-foreach ($shops as [$kind, $kindlabel, $statlabel]) {
-	$shop = resurrection_equipment_shop($kind);
-	$upgrades = resurrection_equipment_upgrades($shop);
-	$tradeins[$kind] = $upgrades['tradein'];
-	rawoutput("<tr class='trhead'><td>");
-	output_notl("`b%s`b", translate_inline($kindlabel));
-	rawoutput("</td><td align='center'>");
-	output_notl("`b%s`b", translate_inline($statlabel));
-	rawoutput("</td><td align='right'>");
-	output_notl("`b%s`b", translate_inline("Cost"));
-	rawoutput("</td></tr>");
-	$listed = 0;
-	foreach (['now', 'bank', 'short'] as $slot) {
-		$row = $upgrades[$slot];
-		if ($row === null || ($slot === 'short' && $listed > 0)) continue;
-		rawoutput("<tr class='" . ($listed % 2 == 1 ? "trlight" : "trdark") . "'><td>");
-		output_notl("`&%s`0", $row[$shop['name']]);
-		rawoutput(resurrection_equipment_mark($shop, $row, $upgrades['tradein'], true));
+if ($shops !== []) {
+	output("`n`^`bThe shops`b`0`n");
+	rawoutput("<table border='0' cellpadding='0'>");
+	$needs = [];
+	$tradeins = [];
+	foreach ($shops as [$kind, $kindlabel, $statlabel]) {
+		$shop = resurrection_equipment_shop($kind);
+		$upgrades = resurrection_equipment_upgrades($shop);
+		$tradeins[$kind] = $upgrades['tradein'];
+		rawoutput("<tr class='trhead'><td>");
+		output_notl("`b%s`b", translate_inline($kindlabel));
 		rawoutput("</td><td align='center'>");
-		output_notl("`&%s`0", $row[$shop['stat']]);
+		output_notl("`b%s`b", translate_inline($statlabel));
 		rawoutput("</td><td align='right'>");
-		if (isset($row['alternatetext']) && $row['alternatetext'] > "") {
-			output("`&%s`0", $row['alternatetext']);
-		} else {
-			output_notl("`&%s`0", $row['value']);
+		output_notl("`b%s`b", translate_inline("Cost"));
+		rawoutput("</td></tr>");
+		$listed = 0;
+		foreach (['now', 'bank', 'short'] as $slot) {
+			$row = $upgrades[$slot];
+			if ($row === null || ($slot === 'short' && $listed > 0)) continue;
+			rawoutput("<tr class='" . ($listed % 2 == 1 ? "trlight" : "trdark") . "'><td>");
+			output_notl("`&%s`0", $row[$shop['name']]);
+			rawoutput(resurrection_equipment_mark($shop, $row, $upgrades['tradein'], true));
+			rawoutput("</td><td align='center'>");
+			output_notl("`&%s`0", $row[$shop['stat']]);
+			rawoutput("</td><td align='right'>");
+			if (isset($row['alternatetext']) && $row['alternatetext'] > "") {
+				output("`&%s`0", $row['alternatetext']);
+			} else {
+				output_notl("`&%s`0", $row['value']);
+			}
+			rawoutput("</td></tr>");
+			if ($slot === 'now') $needs[] = [$row[$shop['name']], resurrection_getready_needed($row, $upgrades['tradein'])];
+			++$listed;
 		}
-		rawoutput("</td></tr>");
-		if ($slot === 'now') $needs[] = [$row[$shop['name']], resurrection_getready_needed($row, $upgrades['tradein'])];
-		++$listed;
+		if ($listed == 0) {
+			rawoutput("<tr class='trdark'><td colspan='3'>");
+			output("`3Nothing better is on offer for you.`0");
+			rawoutput("</td></tr>");
+		}
 	}
-	if ($listed == 0) {
-		rawoutput("<tr class='trdark'><td colspan='3'>");
-		output("`3Nothing better is on offer for you.`0");
-		rawoutput("</td></tr>");
+	rawoutput("</table>");
+	if (isset($tradeins['weapon'], $tradeins['armor'])) {
+		output("`3Trade-in value: weapon `^%s`3 gold, armor `^%s`3 gold. A shop buys with the gold in your hand, so buy before you deposit.`n", $tradeins['weapon'], $tradeins['armor']);
+	} else {
+		output("`3A shop buys with the gold in your hand, so buy before you deposit.`n");
 	}
-}
-rawoutput("</table>");
-output("`3Trade-in value: weapon `^%s`3 gold, armor `^%s`3 gold. A shop buys with the gold in your hand, so buy before you deposit.`n", $tradeins['weapon'], $tradeins['armor']);
-foreach ($needs as [$name, $needed]) {
-	output("`3To buy the `&%s`3 after the deposit, keep at least `^%s`3 gold in hand.`n", $name, $needed);
+	foreach ($needs as [$name, $needed]) {
+		output("`3To buy the `&%s`3 after the deposit, keep at least `^%s`3 gold in hand.`n", $name, $needed);
+	}
 }
 
 tlschema("nav");

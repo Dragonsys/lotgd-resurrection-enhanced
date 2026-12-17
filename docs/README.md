@@ -260,6 +260,8 @@ Kept as written. Dates are when the work was done.
   sign-out, commentary sections, mail to a sleeper and the `delete_character` hook (issue #73, 2026-12-16).
 - [MAINT105-20261216.md](MAINT105-20261216.md): maintenance task 105, races beyond the four bundled ones: the race
   page, the new day, portraits, names and the home village for a race module (issue #74, 2026-12-16).
+- [MAINT106-20261216.md](MAINT106-20261216.md): maintenance task 106, the core behavior Cities relies on: the village
+  and the get-ready page, the travel events, the new day and the fight on the road (issue #72, 2026-12-16).
 
 ### Kept from the original project
 
