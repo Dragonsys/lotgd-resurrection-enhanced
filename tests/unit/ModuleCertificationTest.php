@@ -566,4 +566,44 @@ final class ModuleCertificationTest extends TestCase
         }
     }
 
+    /**
+     * Maintenance task 107 (issue #71): the four bundled modules with a `travel` event, which only Cities' road draws. The
+     * chances they register (findgem and findgold 20, glowingstream 100, darkhorse 100 for a player whose mount cannot find the
+     * tavern and 0 for one whose mount can) and the shares the draw gives them, which are the chances over their sum.
+     */
+    public function testTheTravelEventsOfTheBundledModulesHaveTheirChancesAndShares(): void
+    {
+        $modules = ['darkhorse', 'findgem', 'findgold', 'glowingstream'];
+        foreach ($modules as $module) self::assertTrue(activate_module($module));
+        try {
+            self::assertSame(['darkhorse' => 'bundled:darkhorse-without-tavern-mount', 'findgem' => 'return 20;', 'findgold' => 'return 20;', 'glowingstream' => 'return 100;'],
+                array_column(db_query("SELECT modulename,event_chance FROM module_event_hooks WHERE event_type='travel' AND modulename IN ('darkhorse','findgem','findgold','glowingstream') ORDER BY modulename"), 'event_chance', 'modulename'));
+            $GLOBALS['playermount'] = ['mountid' => 1];
+            $GLOBALS['session']['user']['hashorse'] = 1;
+            foreach ([0, 1] as $finds) {
+                set_module_objpref('mounts', 1, 'findtavern', $finds, 'darkhorse');
+                $events = module_collect_events('travel');
+                $raw = array_column($events, 'rawchance', 'modulename');
+                $norm = array_column($events, 'normchance', 'modulename');
+                ksort($raw);
+                ksort($norm);
+                $order = ['darkhorse', 'findgem', 'findgold', 'glowingstream'];
+                $want = $finds === 0 ? [100, 20, 20, 100] : [0, 20, 20, 100];
+                self::assertSame($order, array_keys($raw));
+                self::assertEquals($want, array_values($raw), 'raw chances, mount finds the tavern: ' . $finds);
+                $sum = array_sum($want);
+                foreach ($order as $index => $module) self::assertEqualsWithDelta($want[$index] / $sum * 100, $norm[$module], 0.001, $module);
+                self::assertEqualsWithDelta(100.0, array_sum($norm), 0.01);
+            }
+            // Without a mount the tavern is the player's to find.
+            $GLOBALS['session']['user']['hashorse'] = 0;
+            $GLOBALS['playermount'] = [];
+            self::assertEquals(100, array_column(module_collect_events('travel'), 'rawchance', 'modulename')['darkhorse']);
+        } finally {
+            set_module_objpref('mounts', 1, 'findtavern', 0, 'darkhorse');
+            $GLOBALS['session']['user']['hashorse'] = 0;
+            foreach ($modules as $module) deactivate_module($module);
+        }
+    }
+
 }

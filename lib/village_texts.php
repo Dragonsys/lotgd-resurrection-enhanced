@@ -112,5 +112,8 @@ function resurrection_village_texts(): array {
 	$texts = modulehook("villagetext",$origtexts);
 	//and now a special hook for the village
 	$texts = modulehook("villagetext-{$session['user']['location']}",$texts);
+	// A race module with no newest player yet answers the 0 it stored: nobody, not a name (maintenance task 107, issue #71;
+	// PHP 8 takes 0 for more than "", so village.php told every visitor that "0" was wandering the village).
+	if (in_array($texts['newestplayer'] ?? '', [0, '0', null, false], true)) $texts['newestplayer'] = '';
 	return $texts;
 }

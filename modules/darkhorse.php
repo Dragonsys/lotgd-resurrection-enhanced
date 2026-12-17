@@ -232,6 +232,12 @@ function darkhorse_bartender($from){
 // already the tavern's name (Phase 5 task 4 removed headings that repeat the page title).
 function darkhorse_runevent($type, $link, $showname=true){
 	global $session;
+	// Maintenance task 107 (issue #71): the tavern found on Cities' road runs on the address Cities builds, and its links, its
+	// games' and its way back are made from it, so no other address is run (Cities fills the address from the request).
+	if ($type === 'travel') {
+		require_once 'lib/event_security.php';
+		if (!resurrection_event_base_link_valid($type, $link)) resurrection_event_refuse(403, 'Event unavailable.', $link);
+	}
 	$from = $link;
 	$gameret = substr($link, 0, -1);
 	$session['user']['specialinc']="module:darkhorse";

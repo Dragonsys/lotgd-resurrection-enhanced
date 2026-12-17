@@ -1227,6 +1227,23 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 107: the bundled modules certified with Cities active (this modified version)
+
+- **Old behavior:** with the Cities module active, the village page of a race module stopped with a fatal error when the
+  account of the village's newest player was gone, and told every visitor that "0" was wandering through a village
+  nobody had joined yet. The Dark Horse Tavern found on Cities' road answered "Game unavailable." in its games and
+  refusals, under "The Forest", with a link back to the forest, because its way back knew only the forest and the
+  travel page. The Human module left the mounts of its stables at a village that was uninstalled or renamed, so they
+  were available nowhere.
+- **New behavior:** the four race modules name nobody when the newest player is gone or none joined, and the village
+  page turns a stored `0` into no name for any race module. The tavern accepts Cities' own page, in exactly the shape
+  Cities builds it, as its way back: its games, its refusals and its way out lead back to the road and on with the
+  journey. The Human module moves its mounts to every stables when it is uninstalled and to the new name when the
+  village is renamed. The villages' texts, navs, travel, squares, stables and camp, the editors' places, the travel
+  events' chances and each module's install, activate, deactivate and reinstall with Cities on were checked and
+  already worked. No upgrade step.
+- **Why:** issue #71 (2026-12-16; `docs/MAINT107-20261216.md`).
+
 ### Maintenance task 106: the core behavior Cities relies on (this modified version)
 
 - **Old behavior:** with the Cities module active, a secured travel event (`findgem`, `findgold`, `glowingstream`),

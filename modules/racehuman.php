@@ -45,6 +45,9 @@ function racehuman_uninstall(){
 	db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location=?', true, [$vname, $gname]);
 	if ($session['user']['location'] == $gname)
 		$session['user']['location'] = $vname;
+	// Maintenance task 107 (issue #71): the mounts the village's stables sold go to every stables, as the Dwarf module's
+	// companions go to every camp; stored at a village that is no place any more they were available nowhere.
+	db_query('UPDATE ' . db_prefix('mounts') . ' SET mountlocation=? WHERE mountlocation=?', true, ['all', $gname]);
 	// Force anyone who was a Human to rechoose race
 	$sql = "UPDATE  " . db_prefix("accounts") . " SET race='" . RACE_UNKNOWN . "' WHERE race='Human'";
 	db_query($sql);
@@ -75,6 +78,8 @@ function racehuman_dohook($hookname,$args){
 			if ($session['user']['location'] == $args['old'])
 				$session['user']['location'] = $args['new'];
 			db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location=?', true, [$args['new'], $args['old']]);
+			// Maintenance task 107 (issue #71): the stables follow the village's new name, as the Dwarf module's camp does.
+			db_query('UPDATE ' . db_prefix('mounts') . ' SET mountlocation=? WHERE mountlocation=?', true, [$args['new'], $args['old']]);
 			if (is_module_active("cities")) {
 				db_query('UPDATE ' . db_prefix('module_userprefs') . ' SET value=? WHERE modulename=? AND setting=? AND value=?', true, [$args['new'], 'cities', 'homecity', $args['old']]);
 			}
@@ -181,10 +186,14 @@ function racehuman_dohook($hookname,$args){
 					" WHERE acctid=?";
 				$result = db_query_cached($sql, "newest-$city", 900, [(int)$new]);
 				$row = db_fetch_assoc($result);
-				$args['newestplayer'] = $row['name'];
-				$args['newestid']=$new;
+				// Maintenance task 107: the newest player's account may be gone, and nobody is named then (1.1.2 read the
+				// name of a row that is not there, which stopped the village's page).
+				$args['newestplayer'] = $row ? $row['name'] : "";
+				$args['newestid'] = $row ? $new : "";
 			} else {
-				$args['newestplayer'] = $new;
+				// Nobody yet: the stored 0 is no name (maintenance task 107; PHP 8 takes 0 for more than "", so the page told
+				// every visitor that "0" was wandering the village).
+				$args['newestplayer'] = "";
 				$args['newestid']="";
 			}
 			if ($new == $session['user']['acctid']) {

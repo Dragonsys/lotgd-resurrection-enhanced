@@ -262,6 +262,9 @@ Kept as written. Dates are when the work was done.
   page, the new day, portraits, names and the home village for a race module (issue #74, 2026-12-16).
 - [MAINT106-20261216.md](MAINT106-20261216.md): maintenance task 106, the core behavior Cities relies on: the village
   and the get-ready page, the travel events, the new day and the fight on the road (issue #72, 2026-12-16).
+- [MAINT107-20261216.md](MAINT107-20261216.md): maintenance task 107, the bundled modules certified with Cities active:
+  the race villages, the editors' places, the travel events, the Dark Horse Tavern's way back and the lifecycle of
+  the 24 (issue #71, 2026-12-16).
 
 ### Kept from the original project
 

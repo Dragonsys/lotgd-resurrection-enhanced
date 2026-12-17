@@ -46,14 +46,15 @@ village a place players can travel to, and the game had not certified its module
   they are listed, the Modules page does not install them.
 - **What stays excluded.** Archive-only modules, as above. The list's rules, the bundled registry and the Modules
   page's refusals are unchanged.
-- **The game's own work.** With Cities on, the bundled modules behave differently, and that is tracked in four issues,
-  open and in the milestone for `1.8.0`: #71 certifies the bundled modules with Cities active (the race modules'
-  `travel`, `validlocation`, `moderate`, `stablelocs` and `camplocs` hooks, the travel events of `darkhorse`,
-  `findgem`, `findgold` and `glowingstream`, and the mount and companion editors' "Available nowhere" place); #72
-  checks the core game behaviour Cities relies on (per-city village text, travel events; done, maintenance task 106,
-  `docs/MAINT106-20261216.md`); #73 checks the core game behaviour Dwellings relies on (done, maintenance task 104,
-  `docs/MAINT104-20261216.md`); #74 is races beyond the four bundled ones (done, maintenance task 105,
-  `docs/MAINT105-20261216.md`). Until #71 is done too a host turns Cities on at their own risk
+- **The game's own work.** With Cities on, the bundled modules behave differently, and that was tracked in four issues
+  in the milestone for `1.8.0`: #71 certified the bundled modules with Cities active (done, maintenance task 107,
+  `docs/MAINT107-20261216.md`: the race modules' `travel`, `validlocation`, `moderate`, `stablelocs` and `camplocs`
+  hooks, the travel events of `darkhorse`, `findgem`, `findgold` and `glowingstream`, and the mount and companion
+  editors' "Available nowhere" place); #72 checked the core game behaviour Cities relies on (per-city village text,
+  travel events; done, maintenance task 106, `docs/MAINT106-20261216.md`); #73 checked the core game behaviour
+  Dwellings relies on (done, maintenance task 104, `docs/MAINT104-20261216.md`); #74 is races beyond the four bundled
+  ones (done, maintenance task 105, `docs/MAINT105-20261216.md`). A host can rely on the bundled modules with Cities on
+  as listed; Cities itself must come from the compatible list and is still the module's own code
   ([`HOST-GUIDE.md`](HOST-GUIDE.md), "Before you turn Cities on").
 
 ## What admitting a module would take

@@ -180,10 +180,14 @@ function raceelf_dohook($hookname,$args){
 					" WHERE acctid=?";
 				$result = db_query_cached($sql, "newest-$city", 900, [(int)$new]);
 				$row = db_fetch_assoc($result);
-				$args['newestplayer'] = $row['name'];
-				$args['newestid']=$new;
+				// Maintenance task 107: the newest player's account may be gone, and nobody is named then (1.1.2 read the
+				// name of a row that is not there, which stopped the village's page).
+				$args['newestplayer'] = $row ? $row['name'] : "";
+				$args['newestid'] = $row ? $new : "";
 			} else {
-				$args['newestplayer'] = $new;
+				// Nobody yet: the stored 0 is no name (maintenance task 107; PHP 8 takes 0 for more than "", so the page told
+				// every visitor that "0" was wandering the village).
+				$args['newestplayer'] = "";
 				$args['newestid']="";
 			}
 			if ($new == $session['user']['acctid']) {
