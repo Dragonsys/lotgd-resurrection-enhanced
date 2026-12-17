@@ -10122,6 +10122,112 @@ echo json_encode(systemmail((int)$argv[1],['Trusted %s','notice'],['Hello %s','J
             custom=kill('`%Lord`0 Fixture Custom','Farmboy','`%Lord`0')
             self.assertEqual(['1',title,'`%Lord`0 Fixture Custom`0'],[custom[k] for k in ['dragonkills','title','name']])
 
+    def test_dragon_kill_keeps_the_mount_and_the_fight_preferences_http(self):
+        """Maintenance task 108 (issue #37), what is not re-chosen: the Dragon kill resets the account to its defaults except
+        the columns it keeps, and keeps hashorse (the mount the player was saving for or rides) and prefs (the health floor
+        for automatic fighting, folded rounds, every other preference). So neither needs remembering, and neither is."""
+        with self._specialty_accounting_fixture('dragon') as f:
+            player=f['player'];request=f['request'];encode=f['encode']
+            stored={'fightstophealth':'40','fightsummary':'0','timestamp':'2','language':'en'}
+            f['prepare']('DA',race='Elf',hashorse=3,prefs=encode(stored),hitpoints=10,maxhitpoints=150,gold=7,
+                badguy=encode({'dragonVictory':False,'dragonkills':0,'dragonEncounter':'a'*32}))
+            status,body=request('dragon.php?op=prologue1');self.assertEqual(200,status,body[:2000])
+            status,body=request('dragon.php?op=prologue1',self._security_fields(body,'dragon.php?op=prologue1'));self.assertEqual(200,status,body[:2000])
+            row=self.query('SELECT hashorse,dragonkills,specialty,race,level,prefs FROM accounts WHERE acctid=?',[player])[0]
+            self.assertEqual(('3','1','','0','1'),(row['hashorse'],row['dragonkills'],row['specialty'],row['race'],row['level']))
+            kept=f['decode'](row['prefs']);self.assertEqual(stored,{k:v for k,v in kept.items() if k in stored})
+
+    def test_dragon_kill_offers_the_last_race_and_specialty_first_http(self):
+        """Maintenance task 108 (issue #37): the Dragon kill resets the race and the specialty, so the new life starts with
+        the race page and the specialty page of the new day. The race and the specialty the player had are listed first and
+        marked "Your last choice"; the player still chooses. The account's mount (hashorse) and its preferences (the health
+        floor for automatic fighting among them) are not reset by the kill, which this records too. A player who turned
+        remembering off, a race or specialty whose module is off and a forged note get the pages as they always were."""
+        with self._specialty_accounting_fixture('dragon') as f:
+            player=f['player'];request=f['request'];decode=f['decode'];encode=f['encode']
+            races={'racedwarf':'Dwarf','raceelf':'Elf','racehuman':'Human','racetroll':'Troll'}
+            self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?,?,?)',list(races))
+            account=lambda: self.query('SELECT race,specialty,dragonkills,hashorse FROM accounts WHERE acctid=?',[player])[0]
+            prefs=lambda: {k:v for k,v in decode(self.query('SELECT prefs FROM accounts WHERE acctid=?',[player])[0]['prefs']).items() if k not in ('ihavenocheer','timeformat')}
+            def kill(race,specialty,stored):
+                f['prepare'](specialty,race=race,hashorse=2,prefs=encode(stored),hitpoints=10,maxhitpoints=150,
+                    badguy=encode({'dragonVictory':False,'dragonkills':0,'dragonEncounter':'a'*32}))
+                status,body=request('dragon.php?op=prologue1');self.assertEqual(200,status,body[:2000])
+                status,body=request('dragon.php?op=prologue1',self._security_fields(body,'dragon.php?op=prologue1'));self.assertEqual(200,status,body[:2000])
+                # The new life's first question needs the dragon point spent (the points page comes first and is not under test).
+                self.query('UPDATE accounts SET dragonpoints=? WHERE acctid=?',[encode(['ff']),player])
+                return account()
+            def page(field):
+                """The new day's page as a list of the choices in page order, those marked as the last choice, and the page text."""
+                self._security_allow(player,'newday.php');status,body=request('newday.php');self.assertEqual(200,status,body[:2000])
+                found={};marked=[]
+                for action,part in re.findall(r'<form\b[^>]*action="([^"]+)"[^>]*>(.*?)</form>',body,re.S):
+                    choice=re.search(r'name="'+field+r'" value="([^"]+)"',part)
+                    if not choice or html.unescape(action)!='newday.php?continue=1': continue
+                    found[choice[1]]=self._security_fields(part)|{'onboarding':'race' if field=='setrace' else 'specialty',field:choice[1]}
+                    if 'Your last choice' in part: marked.append(choice[1])
+                return found,marked,html.unescape(re.sub(r'<[^>]+>','',body))
+            def choose(forms,which):
+                self._security_allow(player,'newday.php?continue=1');status,body=request('newday.php?continue=1',forms[which])
+                self.assertEqual(200,status,body[:2000])
+            plain={'fightstophealth':'30','fightsummary':'0'}
+            default_races=['Dwarf','Elf','Human','Troll'];default_specialties=['DA','MP','TS']
+            # The kill resets the race and the specialty; the mount and the preferences stay; the two are noted.
+            after=kill('Troll','TS',plain)
+            self.assertEqual(('0','','1','2'),(after['race'],after['specialty'],after['dragonkills'],after['hashorse']))
+            self.assertEqual(plain|{'lastrace':'Troll','lastspecialty':'TS'},prefs())
+            # The race page lists the remembered race first, says so in words, and the player still chooses.
+            forms,marked,text=page('setrace')
+            self.assertEqual(['Troll','Dwarf','Elf','Human'],list(forms));self.assertEqual(['Troll'],marked)
+            self.assertIn('Last time you chose Troll, so that choice is listed first. It is still yours to make.',text)
+            self.assertEqual(1,text.count('Your last choice'))
+            choose(forms,'Elf');self.assertEqual('Elf',account()['race'])
+            forms,marked,text=page('setspecialty')
+            self.assertEqual(['TS','DA','MP'],list(forms));self.assertEqual(['TS'],marked)
+            self.assertIn('Last time you chose Thieving Skills, so that choice is listed first. It is still yours to make.',text)
+            choose(forms,'MP');self.assertEqual(('Elf','MP'),(account()['race'],account()['specialty']))
+            # The next kill notes the choices that were made, whatever the last notes said.
+            after=kill('Elf','MP',prefs())
+            self.assertEqual(plain|{'lastrace':'Elf','lastspecialty':'MP'},prefs());self.assertEqual('2',after['hashorse'])
+            forms,marked,_=page('setrace');self.assertEqual(['Elf','Dwarf','Human','Troll'],list(forms));self.assertEqual(['Elf'],marked)
+            choose(forms,'Human')
+            forms,marked,_=page('setspecialty');self.assertEqual(['MP','DA','TS'],list(forms));self.assertEqual(['MP'],marked)
+            # A player who does not want it: the kill drops the notes, and notes that are there are not used.
+            kill('Troll','TS',plain|{'rememberchoices':'0','lastrace':'Dwarf','lastspecialty':'DA'})
+            self.assertEqual(plain|{'rememberchoices':'0'},prefs())
+            forms,marked,text=page('setrace');self.assertEqual(default_races,list(forms));self.assertEqual([],marked);self.assertNotIn('Last time',text)
+            self.query('UPDATE accounts SET prefs=? WHERE acctid=?',[encode(plain|{'rememberchoices':'0','lastrace':'Troll','lastspecialty':'TS'}),player])
+            forms,marked,_=page('setrace');self.assertEqual((default_races,[]),(list(forms),marked))
+            choose(forms,'Human')
+            forms,marked,_=page('setspecialty');self.assertEqual((default_specialties,[]),(list(forms),marked))
+            # A race or a specialty whose module is off is not offered, so nothing is listed first or marked.
+            notes=plain|{'lastrace':'Troll','lastspecialty':'TS'}
+            kill('Troll','TS',notes);self.query('UPDATE modules SET active=0 WHERE modulename IN (?,?)',['racetroll','specialtythiefskills'])
+            forms,marked,text=page('setrace');self.assertEqual((['Dwarf','Elf','Human'],[]),(list(forms),marked));self.assertNotIn('Last time',text)
+            choose(forms,'Dwarf')
+            forms,marked,text=page('setspecialty');self.assertEqual((['DA','MP'],[]),(list(forms),marked));self.assertNotIn('Last time',text)
+            self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)',['racetroll','specialtythiefskills'])
+            # A forged note names nothing the pages offer, so it changes nothing and breaks nothing.
+            for forged in ['Nonesuch','<b>x</b>']:
+                kill('Troll','TS',plain)
+                self.query('UPDATE accounts SET prefs=? WHERE acctid=?',[encode(plain|{'lastrace':forged,'lastspecialty':forged}),player])
+                forms,marked,_=page('setrace');self.assertEqual((default_races,[]),(list(forms),marked))
+            # Preferences: on until turned off, and turning it off drops the notes.
+            self.query('UPDATE accounts SET prefs=?,race=?,specialty=? WHERE acctid=?',[encode(plain|{'lastrace':'Troll','lastspecialty':'TS'}),'Human','MP',player])
+            self._security_allow(player,'prefs.php');status,body=request('prefs.php');self.assertEqual(200,status,body[:2000])
+            self.assertIn('Offer my last race and specialty first after a Dragon kill',html.unescape(body))
+            select=re.search(r'<select[^>]*name=[\'"]rememberchoices[\'"][^>]*>(.*?)</select>',body,re.S);self.assertIsNotNone(select,body[:3000])
+            self.assertRegex(select[1],r'<option[^>]*value=[\'"]1[\'"][^>]*selected')
+            csrf=re.search(r'name=[\'"]csrf_token[\'"] value=[\'"]([a-f0-9]{64})',body).group(1)
+            self._security_allow(player,'prefs.php?op=save');status,body=request('prefs.php?op=save',{'csrf_token':csrf,'rememberchoices':'1'})
+            self.assertEqual(200,status,body[:2000]);self.assertEqual(plain|{'lastrace':'Troll','lastspecialty':'TS','rememberchoices':'1'},prefs())
+            self._security_allow(player,'prefs.php?op=save');status,body=request('prefs.php?op=save',{'csrf_token':csrf,'rememberchoices':'0'})
+            self.assertEqual(200,status,body[:2000]);self.assertEqual(plain|{'rememberchoices':'0'},prefs())
+            # The stored note is checked like the other preferences: nothing but a plain race or specialty is saved.
+            for field,value in [('lastrace','x'*26),('lastspecialty','x'*21),('lastrace',"a\nb"),('lastrace',''),('rememberchoices','maybe')]:
+                self._security_allow(player,'prefs.php?op=save');status,body=request('prefs.php?op=save',{'csrf_token':csrf,field:value})
+                self.assertEqual(400,status,(field,body[:1500]));self.assertEqual(plain|{'rememberchoices':'0'},prefs())
+
     def test_bio_return_link_stays_on_known_pages_http(self):
         # 1.1.2 used whatever followed the last "/" of ret as the Return nav and allowed it, so a link to
         # bio.php?ret=/motd.php?x=/forest.php?op=fight let a player into the forest fight. Only known on-site pages return.

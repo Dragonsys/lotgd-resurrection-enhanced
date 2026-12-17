@@ -24,6 +24,11 @@ function resurrection_specialty_choices(bool $lock = false): array {
     return $choices;
 }
 
+/** The name of a shipped specialty, before translation. */
+function resurrection_specialty_label(string $specialty): string {
+    return ['DA'=>'Dark Arts','MP'=>'Mystical Powers','TS'=>'Thieving Skills'][$specialty] ?? $specialty;
+}
+
 /** @param array<string, string> $choices */
 function resurrection_specialty_context(array $choices): string {
     global $session;
@@ -47,7 +52,9 @@ function resurrection_specialty_form(string $specialty): void {
         resurrection_action_fields('specialty-onboarding', resurrection_specialty_context($choices)) .
         '<input type="hidden" name="onboarding" value="specialty"><input type="hidden" name="setspecialty" value="' .
         htmlspecialchars($specialty, ENT_QUOTES, 'UTF-8') . '"><button class="button">' .
-        htmlspecialchars(translate_inline(['DA'=>'Dark Arts','MP'=>'Mystical Powers','TS'=>'Thieving Skills'][$specialty]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</button></form><br>');
+        htmlspecialchars(translate_inline(resurrection_specialty_label($specialty)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</button>' .
+        // Maintenance task 108 (issue #37): the specialty the player had at their last Dragon kill says so, in words.
+        (resurrection_remembered_specialty() === $specialty ? ' ' . resurrection_remember_mark() : '') . '</form><br>');
 }
 
 /**
@@ -129,7 +136,15 @@ function resurrection_specialty_onboarding(): void {
                 resurrection_onboarding_fallback_form('specialty', 'setspecialty', RESURRECTION_SPECIALTY_FALLBACK, $context);
             } else {
                 output('What do you recall doing as a child?`n`n');
-                foreach ($choices as $module) modulehook('choose-specialty', [], false, $module);
+                // Maintenance task 108 (issue #37): the specialty the player had at their last Dragon kill, if a module
+                // still offers it, is listed first and says so; the others follow as before, and nothing is chosen for them.
+                $remembered = resurrection_remembered_specialty();
+                if ($remembered !== '' && isset($choices[$remembered])) {
+                    output('`&Last time you chose %s, so that choice is listed first. It is still yours to make.`0`n`n', translate_inline(resurrection_specialty_label($remembered)));
+                } else $remembered = '';
+                foreach (resurrection_remember_first(array_values($choices), $remembered === '' ? '' : $choices[$remembered]) as $module) {
+                    modulehook('choose-specialty', [], false, $module);
+                }
             }
         } else {
             resurrection_require_post();

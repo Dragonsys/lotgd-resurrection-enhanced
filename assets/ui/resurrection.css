@@ -481,6 +481,8 @@ img.rz-stats-bar { display: inline-block; vertical-align: middle; height: 8px; m
   makes the page wider than the screen.
 */
 .rz-form-help { display: block; max-width: 60ch; margin: 2px 0 0; color: var(--muted); font-size: var(--size-small); font-weight: normal; }
+/* The race or specialty the player had at their last Dragon kill (maintenance task 108): words after the button. */
+.rz-remembered { margin-left: 8px; color: var(--muted); font-size: var(--size-small); font-weight: normal; }
 .rz-yesno { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .rz-yesno > label { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch-target); }
 .rz-stored-value { margin: 0; overflow-wrap: anywhere; }

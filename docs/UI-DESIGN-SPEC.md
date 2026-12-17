@@ -632,6 +632,14 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   `rz-chronicle-facts`, `rz-chronicle-fact`, `rz-chronicle-more`). The Hall of Fame's "Dragon Kill Chronicle" is the
   ranking table of the other lists (`rz-fit`): Rank, Name, Days, Fights, Deaths, Best Hit, Gold and Record ("Full" or
   "Partial"), with a note under it saying what each column is.
+- **Last choice** (maintenance task 108, issue #37). After a Dragon kill the new day's race page and specialty page list
+  the race and the specialty the character had first. Above the choices a line in the page's text says it ("Last time
+  you chose Troll, so that choice is listed first. It is still yours to make."), and the choice's own form ends, after
+  its button, in the words "Your last choice" (`rz-remembered`: `--muted`, the small size, 8px from the button, normal
+  weight, wrapping below the button on a narrow screen). The words carry the fact, so no color or position alone does.
+  Every choice keeps its own button and form; nothing is preselected. A choice whose module is off is not on the page
+  and nothing is said. Preferences, "Offer my last race and specialty first after a Dragon kill" (a yes/no, Yes by
+  default, with a help line under its label), turns it off.
 - **Catch-up links** (maintenance task 66, issue #30). While something is new, the village shows under the fights
   warning a framed list (`--border`, the control radius, the UI font, no bullets) with up to two lines: "You have N new
   messages." with "Read the oldest new one" (opens that message's mail page), and "N new posts here." with "Jump to

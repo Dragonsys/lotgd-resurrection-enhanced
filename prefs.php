@@ -18,6 +18,7 @@ require_once 'lib/charcleanup.php';
 require_once 'lib/player_mutation.php';
 // Every refusal here answers in the game's frame with the way back to the preferences (Phase 6 task 27, no dead ends).
 require_once 'lib/prefs_email.php';
+require_once 'lib/remembered_choices.php';
 if ($_POST || httpget('op') === 'suicide') { resurrection_require_post(); }
 foreach ($_POST as $key => $value) {
     if (!is_string($value)) resurrection_prefs_refuse(400, 'Invalid preference.');
@@ -153,6 +154,8 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 				. prevent_colors(htmlspecialchars((string)$val, ENT_QUOTES, 'UTF-8')));
 			$session['user']['prefs'][$key]=$candidate[$key];
 		}
+		// Maintenance task 108 (issue #37): turning "remember my race and specialty" off drops what the last Dragon kill noted.
+		if (!resurrection_remembering()) unset($session['user']['prefs'][RESURRECTION_REMEMBER_RACE], $session['user']['prefs'][RESURRECTION_REMEMBER_SPECIALTY]);
 		// Each changed module preference, the notifyuserprefchange hook told first, as 1.1.2 did.
 		resurrection_prefs_module_save($modulePatch);
 		$bio = ($_POST['bio'] ?? '');
@@ -191,6 +194,9 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 		"fightsummary"=>"Fold runs of ordinary fight rounds into one summary line"
 			."<span class='rz-form-help'>".str_replace(',', '&#44;', htmlspecialchars(translate_inline('Three or more rounds in a row that hold only plain hits and misses are folded into one line with the damage dealt and taken; open it to read every round. Rounds with a critical hit, a riposte, a buff, experience or any other line are always shown in full, and so is the last round. On by default.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))."</span>"
 			.",bool",
+		"rememberchoices"=>"Offer my last race and specialty first after a Dragon kill"
+			."<span class='rz-form-help'>".str_replace(',', '&#44;', htmlspecialchars(translate_inline('A Dragon kill starts you over, and the new day asks for your race and your specialty again. With this on, the race and the specialty you had are listed first on those pages and marked as your last choice. You still choose; nothing is chosen for you. Turn it off and the game forgets them. On by default.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))."</span>"
+			.",bool",
 		"timestamp"=>"Show timestamps in commentary?,enum,0,None,1,Real Time [12/25 1:27pm],2,Relative Time (1h35m)",
 		"timeformat"=>array("Timestamp format (currently displaying time as %s whereas default format is \"[m/d h:ia]\"),string,20",
 			date($session['user']['prefs']['timeformat'],
@@ -209,6 +215,8 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 	if (!isset($prefs['tabconfig'])) $prefs['tabconfig'] = 1;
 	// Folding long fights' ordinary rounds is on until the player turns it off (issue #34).
 	if (!isset($prefs['fightsummary'])) $prefs['fightsummary'] = 1;
+	// Offering the last race and specialty first is on until the player turns it off (issue #37).
+	if (!isset($prefs['rememberchoices'])) $prefs['rememberchoices'] = 1;
 
 	// Okay, allow modules to add prefs one at a time.
 	// We are going to do it this way to *ensure* that modules don't conflict

@@ -14,7 +14,7 @@ final class PreferenceState
     public const STORED_LENGTH = 65535;
 
     /** Yes/no fields: showform's bool select posts "0" or "1"; holiday_texts.php stores the int 0. */
-    private const FLAGS = ['tabconfig', 'emailonmail', 'systemmail', 'dirtyemail', 'ihavenocheer', 'nojump', 'fightsummary'];
+    private const FLAGS = ['tabconfig', 'emailonmail', 'systemmail', 'dirtyemail', 'ihavenocheer', 'nojump', 'fightsummary', 'rememberchoices'];
 
     /**
      * The stored `prefs` column. Empty (or NULL) is an account that never saved preferences, as 1.1.2 created it.
@@ -63,6 +63,14 @@ final class PreferenceState
             (is_bool($prefs['fightstophealth']) || is_float($prefs['fightstophealth']) ||
              !preg_match('/\A(?:0|[1-9][0-9]?)\z/', (string)$prefs['fightstophealth']))) {
             throw new \DomainException('Invalid preference fightstophealth.');
+        }
+        // The race and the specialty the last Dragon kill noted (maintenance task 108): plain text that fits the account's
+        // race (25 characters) and specialty (20) columns, which the race and specialty pages only compare with their choices.
+        foreach (['lastrace' => 25, 'lastspecialty' => 20] as $key => $length) {
+            if (array_key_exists($key, $prefs) && (!is_string($prefs[$key]) || $prefs[$key] === '' || mb_strlen($prefs[$key], 'UTF-8') > $length ||
+                preg_match('//u', $prefs[$key]) !== 1 || preg_match('/[\x00-\x1f\x7f]/', $prefs[$key]) === 1)) {
+                throw new \DomainException("Invalid preference $key.");
+            }
         }
         if (array_key_exists('timeformat', $prefs) && !is_string($prefs['timeformat'])) {
             throw new \DomainException('Invalid preference timeformat.');

@@ -68,6 +68,9 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/dragon_chronicle.php`: the dragon kill chronicle: the counters of a run (forest fights, deaths, biggest hit,
     gold gained) kept in one preference of the player and the row a kill writes in the `dragon_chronicle` table, shown
     on the bio and in the Hall of Fame (`hof.php?op=chronicle`).
+  - `lib/remembered_choices.php`: the race and the specialty a Dragon kill resets, noted before the reset in two entries
+    of the player's preferences (`lastrace`, `lastspecialty`) and listed first, marked "Your last choice", on the race
+    page and the specialty page of the new day, unless the player turned `rememberchoices` off in Preferences.
   - `lib/inline_pages.php`: the way back of the pages that were pop-up windows (mail, the Message of the Day,
     petitions, the Translator Tool): Return to the game, the Village, the Forest or the Shades, or the login page for a
     visitor, read from the page the player left (`resurrection_way_back_navs()`).

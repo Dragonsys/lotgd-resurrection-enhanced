@@ -2,6 +2,7 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/player_mutation.php';
 require_once __DIR__ . '/newday_daily.php';
+require_once __DIR__ . '/remembered_choices.php';
 
 /** The race modules the game ships, by module: the four whose races the game has always known. */
 const RESURRECTION_BUNDLED_RACES = ['racehuman'=>'Human', 'raceelf'=>'Elf', 'racedwarf'=>'Dwarf', 'racetroll'=>'Troll'];
@@ -152,7 +153,9 @@ function resurrection_race_form(string $race): void {
         resurrection_action_fields('race-onboarding', resurrection_race_context($choices)) .
         '<input type="hidden" name="onboarding" value="race"><input type="hidden" name="setrace" value="' .
         htmlspecialchars($race, ENT_QUOTES, 'UTF-8') . '"><button class="button">' .
-        htmlspecialchars(translate_inline($race), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</button></form><br>');
+        htmlspecialchars(translate_inline($race), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</button>' .
+        // Maintenance task 108 (issue #37): the race the player had at their last Dragon kill says so, in words.
+        (resurrection_remembered_race() === $race ? ' ' . resurrection_remember_mark() : '') . '</form><br>');
 }
 
 function resurrection_race_eligible(): void {
@@ -211,7 +214,14 @@ function resurrection_race_onboarding(): void {
                 resurrection_onboarding_fallback_form('race', 'setrace', RESURRECTION_RACE_FALLBACK, $context);
             } else {
                 output('Where do you recall growing up?`n`n');
-                foreach (array_values(array_unique(array_values($choices))) as $module) modulehook('chooserace', [], false, $module);
+                // Maintenance task 108 (issue #37): the race the player had at their last Dragon kill, if it is offered, is
+                // listed first and says so; the others follow as before, and nothing is chosen for the player.
+                $remembered = resurrection_remembered_race();
+                if ($remembered !== '' && isset($choices[$remembered])) {
+                    output('`&Last time you chose %s, so that choice is listed first. It is still yours to make.`0`n`n', translate_inline($remembered));
+                } else $remembered = '';
+                $modules = resurrection_remember_first(array_values(array_unique(array_values($choices))), $remembered === '' ? '' : $choices[$remembered]);
+                foreach ($modules as $module) modulehook('chooserace', [], false, $module);
             }
         } else {
             resurrection_require_post();
