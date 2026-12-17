@@ -343,8 +343,11 @@ converted copy of Cities):
   player is limited to the links the page drew (forced navigation), but they carry no action token. If your fight
   spends something, put it behind a POST form with an action token as the forest's do (`lib/forest_combat.php`).
 - **Not given.** `validatesettings` does not fire, so a rule between two of your settings (a danger chance not below a
-  safe chance) must be checked where you read them. The bundled modules were certified without Cities (issue #71); the
-  Dark Horse's return link, in particular, knows only the forest and the travel page of the game.
+  safe chance) must be checked where you read them. The bundled modules were certified with Cities active (issue #71,
+  `docs/MAINT107-20261216.md`): the Dark Horse Tavern's way back accepts the forest, the travel page and Cities' own
+  page in the shape Cities builds it (`resurrection_darkhorse_return_valid()`), and nothing else. A race module
+  names the newest player in `villagetext` as `""` when there is none: the village page turns a stored `0` into no name
+  too, and a gone account must not stop the page.
 
 ### A staff page of your own: the staff shell
 

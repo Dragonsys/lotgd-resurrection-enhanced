@@ -3,14 +3,32 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 require_once __DIR__.'/player_mutation.php';
 
 /**
+ * Where the tavern's way back may lead (maintenance task 107, issue #71): the forest (`forest.php`), the reserved
+ * `travel.php`, and, for the tavern found on the road, the Cities module's travel page, the address Cities gives the
+ * event (resurrection_event_base_link_valid(), without its last `&`). The games and the refusals lead back to it, so
+ * nothing else may be stored there.
+ */
+function resurrection_darkhorse_return_valid(mixed $value): bool {
+    if (!is_string($value)) return false;
+    if (in_array($value, ['forest.php', 'travel.php'], true)) return true;
+    require_once __DIR__ . '/event_security.php';
+    return str_starts_with($value, 'runmodule.php?') && resurrection_event_base_link_valid('travel', $value . '&');
+}
+
+/** The tavern's page `op=<op>` on the way back: the forest's address takes `?`, the road's, which has a query, `&`. */
+function resurrection_darkhorse_return_url(string $return, string $op): string {
+    return $return . (str_contains($return, '?') ? '&' : '?') . 'op=' . $op;
+}
+
+/**
  * A Dark Horse Tavern refusal in the game's frame (Phase 6 task 27, no dead ends): the same status and message, with one
  * way out: the tavern's main room while the player is in it (its GET only shows it, through the forest's event), else
  * the forest; the village for the dead.
  */
 function resurrection_darkhorse_refuse(int $status, string $message): never {
     global $session;
-    $return = in_array($_SESSION['darkhorse_return'] ?? '', ['forest.php', 'travel.php'], true) ? $_SESSION['darkhorse_return'] : 'forest.php';
-    $way = ($session['user']['specialinc'] ?? '') === 'module:darkhorse' ? ['Return to the Main Room', $return . '?op=tavern'] : ['Return to the forest', 'forest.php'];
+    $return = resurrection_darkhorse_return_valid($_SESSION['darkhorse_return'] ?? '') ? $_SESSION['darkhorse_return'] : 'forest.php';
+    $way = ($session['user']['specialinc'] ?? '') === 'module:darkhorse' ? ['Return to the Main Room', resurrection_darkhorse_return_url($return, 'tavern')] : ['Return to the forest', 'forest.php'];
     resurrection_refuse_page($status, $message, 'The Forest', $message, !empty($session['user']['alive']) ? $way : null);
 }
 
