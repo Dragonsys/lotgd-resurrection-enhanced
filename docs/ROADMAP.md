@@ -257,6 +257,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   issue #37): the race and the specialty the kill resets are listed first, marked "Your last choice", on the new day's
   pages (a Preferences choice turns it off); the mount and the fight preferences are kept by the kill already; no
   upgrade step.
+- [x] Maintenance task 109: the dragon's cave shows its own two buttons (2026-12-17, `docs/MAINT109-20261217.md`, issue
+  #158): Enter the cave and Run away like a baby replace the forest's searches under the cave's text and in its menu;
+  the other forest pages keep their searches; no upgrade step.
 
 ## Next
 

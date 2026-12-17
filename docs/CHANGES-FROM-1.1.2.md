@@ -1227,6 +1227,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 109: the dragon's cave shows its own two buttons (this modified version)
+
+- **Old behavior:** the Green Dragon's cave screen ended on "What do you do?" and offered Enter the cave and Run away
+  like a baby in the menu only. The buttons under the text were the forest's searches (Look for Something to Kill, Go
+  Slumming, Go Thrillseeking), which were also in the menu.
+- **New behavior:** the cave's buttons are Enter the cave (the primary one, to `dragon.php`) and Run away like a baby
+  (the inn's one-time flight, a form pressed from the cave's page). The searches are neither buttons nor menu entries on
+  that screen; the menu is the two choices, The Forest and Return to the village. The forest and every other forest
+  page keep their searches. The flight is still once, for this encounter only, with its tokens. No upgrade step.
+- **Why:** issue #158 (2026-12-17; `docs/MAINT109-20261217.md`).
+
 ### Maintenance task 108: a player's choices remembered across Dragon kills (this modified version)
 
 - **Old behavior:** a Dragon kill resets the race and the specialty, so the new life began with the race page and the

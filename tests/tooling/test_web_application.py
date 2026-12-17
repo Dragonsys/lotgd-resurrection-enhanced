@@ -13321,6 +13321,79 @@ function MODULE_run() {
                 self.assertEqual('1',str(f['account']('alive')['alive']))
                 _,village,_=f['follow'](page,'village.php'); self.assertIn('<title>Degolburg Square',village)
 
+    def _dragon_cave(self, f):
+        """The Green Dragon's cave screen as a level 15 player reaches it (village, forest, Seek Out the Green Dragon): the
+        forest page before it and the cave page after it, with the forest's search forms counted on the first."""
+        self.query("UPDATE accounts SET level=15,experience=100000,seendragon=0,hitpoints=150,maxhitpoints=150,charm=4 WHERE acctid=?",[f['player']])
+        _,village,_=f['sign_in']()
+        _,forest,_=f['follow'](village,'forest.php')
+        _,seek,_=f['follow'](forest,'forest.php?op=dragon')
+        status,cave=f['post']('forest.php?op=dragon',f['form'](seek,'forest.php?op=dragon')); self.assertEqual(200,status,cave[:1500])
+        return forest,cave
+
+    def test_the_dragon_cave_offers_its_two_buttons_and_not_the_forest_searches_http(self):
+        """Maintenance task 109 (issue #158): the Green Dragon's cave screen ends on "What do you do?" and its menu
+        offered Enter the cave and Run away like a baby, but its buttons were the forest's searches (Look for
+        Something to Kill, Go Slumming, Go Thrillseeking), and the searches were menu entries too. Now the buttons are
+        Enter the cave (the primary one, to dragon.php) and Run away like a baby (the inn's one-time flight, its own
+        form, pressed from here); the searches are neither buttons nor menu entries on this screen, and the forest
+        keeps them everywhere else."""
+        def search_forms(body): return re.findall(r'<form method="POST" action="forest\.php\?op=search">',body)
+        def plain(links): return [re.sub(r'[?&]c=[0-9a-z-]+$','',link) for link in links]
+        with self._yard_fixture('CaveButtons') as f:
+            forest,cave=self._dragon_cave(f)
+            # The forest before the cave: its three searches as buttons, and the way to the Dragon.
+            self.assertEqual(3,len(search_forms(forest)),forest[-3000:]); self.assertIn('class="rz-forest-search"',forest)
+            for label in ('Look for Something to Kill','Go Slumming','Go Thrillseeking'): self.assertIn('>'+label+'</button>',forest)
+            text=re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>','',cave)))
+            self.assertIn('What do you do?',text)
+            # The buttons: Enter the cave first and primary, then Run away like a baby.
+            self.assertEqual(1,len(re.findall(r'<a class="button rz-button-primary" href="dragon\.php\?c=[0-9a-z-]+">Enter the cave</a>',cave)),cave[-3000:])
+            flee=re.findall(r'<form method="POST" action="inn\.php\?op=fleedragon">(.*?)</form>',cave,re.S)
+            self.assertEqual(1,len(flee),cave[-3000:])
+            self.assertIn('<span hidden data-rz-nav="inn.php?op=fleedragon"></span>',flee[0])
+            self.assertIn('<button class="button">Run away like a baby</button>',flee[0])
+            self.assertRegex(cave,r'<div class="rz-forest-cave"><a class="button rz-button-primary"[^>]*>Enter the cave</a>\s*<form method="POST" action="inn\.php\?op=fleedragon">')
+            # No search, as a button or a menu entry; the menu keeps its two entries, the forest and the village.
+            self.assertEqual([],search_forms(cave)); self.assertNotIn('rz-forest-search',cave)
+            for label in ('Look for Something to Kill','Go Slumming','Go Thrillseeking','Search ','Seek Out the Green Dragon'): self.assertNotIn(label,text)
+            self.assertEqual([],[link for link in f['navs'](cave) if link.startswith('forest.php?op=')])
+            self.assertEqual(['dragon.php','inn.php?op=fleedragon','forest.php','village.php'],plain(f['navs'](cave)),cave[-3000:])
+
+    def test_the_dragon_cave_buttons_lead_where_the_menu_leads_http(self):
+        """Maintenance task 109 (issue #158): Enter the cave is a link to dragon.php (the cave, its Confront form), The
+        Forest from the cave is the forest, whose searches are buttons again, and Run away like a baby, pressed on the
+        cave page itself, flees to the inn once, with its action token required, as inn.php's own page does."""
+        def search_forms(body): return re.findall(r'<form method="POST" action="forest\.php\?op=search">',body)
+        with self._yard_fixture('CaveEnter') as f:
+            _,cave=self._dragon_cave(f)
+            enter=re.findall(r'<a class="button rz-button-primary" href="(dragon\.php\?c=[0-9a-z-]+)">Enter the cave</a>',cave)
+            before=f['account']('charm','seendragon','location','gold','turns','badguy')
+            _,begin,_=f['get'](html.unescape(enter[0])); self.assertIn('action="dragon.php?op=begin"',begin)
+            self.assertEqual(before,f['account']('charm','seendragon','location','gold','turns','badguy'))
+        with self._yard_fixture('CaveForest') as f:
+            _,cave=self._dragon_cave(f)
+            _,forest,_=f['follow'](cave,'forest.php')
+            self.assertEqual(3,len(search_forms(forest)),forest[-3000:]); self.assertNotIn('Seek Out the Green Dragon',forest)
+        with self._yard_fixture('CaveRunAway') as f:
+            _,cave=self._dragon_cave(f)
+            flee=re.findall(r'<form method="POST" action="inn\.php\?op=fleedragon">(.*?)</form>',cave,re.S)
+            self.assertEqual(1,len(flee),cave[-3000:])
+            fields=self._security_fields(flee[0])
+            before=f['account']('charm','seendragon','location','gold','turns','badguy')
+            status,_,refused=f['request']('inn.php?op=fleedragon',{'action_token':fields['action_token']}); self.assertEqual(403,status,refused[:1500])
+            status,_,refused=f['request']('inn.php?op=fleedragon',{'csrf_token':fields['csrf_token']}); self.assertEqual(409,status,refused[:1500])
+            self.assertEqual(before,f['account']('charm','seendragon','location','gold','turns','badguy'))
+            status,_,fled=f['request']('inn.php?op=fleedragon',fields); self.assertEqual(200,status,fled[:1500])
+            self.assertIn('as if the Devil himself',fled)
+            after=f['account']('charm','seendragon','location','badguy')
+            self.assertEqual('3',str(after['charm'])); self.assertEqual('1',str(after['seendragon'])); self.assertEqual('',after['badguy'])
+            # Once only: the form pressed again, or the page asked for again, is not another flight (the replay is sent back by
+            # the navigation check, or refused by the encounter's own); nothing is spent twice.
+            for replay in (f['request']('inn.php?op=fleedragon',fields),f['request']('inn.php?op=fleedragon')):
+                self.assertIn(replay[0],(302,303,409),replay[2][:1500]); self.assertNotIn('as if the Devil himself',replay[2])
+            self.assertEqual('3',str(f['account']('charm')['charm']))
+
     def test_fleeing_the_dragon_after_the_rollover_begins_the_new_day_and_answers_in_the_frame_http(self):
         """Phase 6 task 26, the sweep after R12: inn.php's flight from the Dragon (op=fleedragon) answered before
         checkday(): after the rollover its page still offered the old day's encounter, and once the encounter was gone

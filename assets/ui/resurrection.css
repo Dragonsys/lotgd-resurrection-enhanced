@@ -2005,5 +2005,6 @@ a.hotmotd { color: var(--accent); }
 }
 
 /* The forest's searches as buttons (maintenance task 45): one click looks for a fight. */
-.rz-forest-search { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
-.rz-forest-search form { margin: 0; }
+/* The Green Dragon's cave screen (maintenance task 109): its two choices, laid out as the searches are. */
+.rz-forest-search, .rz-forest-cave { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.rz-forest-search form, .rz-forest-cave form { margin: 0; }
