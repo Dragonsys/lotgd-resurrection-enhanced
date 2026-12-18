@@ -1186,7 +1186,8 @@ says how many wait (above, "Staff screens").
   installed, database error, upgrade needed, game unavailable). A module names its own scene for its pages through the
   `scene` hook: it gets `script`, `scene` and `alt`, and may set `scene` to another file in `assets/scenes/` (with
   `alt`) or to `''` for none; a name with no file is ignored. Since maintenance task 110 (issue #95) a page may choose
-  a more particular scene ("More particular scenes" below); the hook gets the scene that is shown.
+  a more particular scene ("More particular scenes" below); the hook gets the scene that is shown. Since task 111
+  (issue #162) it may also set `file` to a banner of the module's own ("A module's own banner" below).
 - **Race portrait.** An `<img>` (the template's `portrait` part) at the top of the character panel, in its own
   `--panel` card, `--portrait-width` (64px) wide, beside the player's name (Cinzel 700, `--text`) and race (`--muted`,
   `--size-small`). Since task 7 the panel's portrait is in its header card (the `statportrait` part; "Character
@@ -1299,7 +1300,8 @@ The rules:
   the one `runmodule.php` ran, recorded before its run function, so a hook that loads another module does not change
   it. The drink editor (`act=editor`) is an editor page and shows none, also for a player with the module's own edit
   preference, who never passes `check_su_access()`. Every other module page shows the fallback, named by its title.
-- **Third-party modules** keep the `scene` hook: it is asked with the scene the static maps chose and may name another.
+- **Third-party modules** keep the `scene` hook: it is asked with the scene the static maps chose and may name another,
+  or since task 111 a banner of their own ("A module's own banner" below).
 - **Forest specials** (the fairy, the gem and gold finds, the foil wench, the glowing stream, the gold mine, Crazy
   Audrey's forest visit) run inside `forest.php` and show the forest. The Dark Horse's encounter does too, until its
   scene has a file: it names that scene itself for every page it draws (`Art::EVENT_SCENES`, task 110).
@@ -1339,6 +1341,23 @@ village is worked out from the player's location (`resurrection_race_village_sce
 the page whose place it replaces. An encounter that runs inside another page names its own scene for all its pages
 (`EVENT_SCENES`: the Dark Horse Tavern), wherever it runs. The popup frame, superuser, editor and operator pages still
 show none.
+
+### A module's own banner (maintenance task 111)
+
+Issue #162: a module with a place of its own can show its own banner picture, as a race module can bring its own
+portrait (task 105). The `scene` hook sets `file` to `assets/<module>/<name>.webp` (or `.png`). The banner slot is the
+same, so the rules above hold: the same `<img>`, at the file's own `width` and `height`, shown whole up to
+`--scene-max-height`, with the fill copy beside it on a wide card. Because the slot is made for 3:1 art, the game
+accepts a banner only from 2.5:1 to 3.5:1, 600 to 2400 pixels wide and 200 to 800 high (half to double the 1200x400
+scenes), at most 400 KB, WebP or PNG, in the folder of the module that named it, never a link. Its URL carries the
+version stamp the owner's art has. The alt text is the hook's `alt` (escaped, color codes removed) or the page's own
+title. A banner that fails any check is not shown, and the page shows what it would show without it.
+
+The order: a valid `file`, then the hook's `scene` (`''` for none), then the page's more particular scene (task 110)
+when its file exists, then the page's usual scene. `Art::moduleScene()` checks the file; `resurrection_scene_hook()`
+(`lib/pageparts.php`) asks the hook module by module so the file is checked against the folder of the module that
+named it. The popup frame, a module's editor page, and superuser and operator pages still show none. Phone width:
+no new CSS; the banner is the existing slot, 100% wide with its height from the file's own shape.
 
 ### Art palette (Phase 5 task 5)
 

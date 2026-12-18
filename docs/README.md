@@ -273,6 +273,8 @@ Kept as written. Dates are when the work was done.
 - [MAINT110-20261217.md](MAINT110-20261217.md): maintenance task 110, 20 more scenes in code: a page's op, state or
   module chooses its own scene, shown once its file is in `assets/custom/scenes/`, the earlier scene until then; the
   follow-up: the Dark Horse Tavern's scene in the forest and its unreadable records (issue #95, 2026-12-17).
+- [MAINT111-20261217.md](MAINT111-20261217.md): maintenance task 111, a module's own scene banner: the `scene` hook's
+  `file` key, its checks, its order and its tests (issue #162, 2026-12-17).
 
 ### Kept from the original project
 

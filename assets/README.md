@@ -61,7 +61,9 @@ assets/
 bank, `pvp.php` the fields, and so on; a bundled module's page the scene of the place it happens in, Seth's song and
 Violet at the inn for example; every other player page the fallback, the mail, Message of the Day and petition pages
 included (pages of the game since maintenance task 99); a module's pop-up window, superuser, editor and operator pages
-none; a module can name its own scene with the `scene` hook), and the portrait by race (the race lowercased; any other race, or none, gets
+none; a module can name its own scene with the `scene` hook, or since maintenance task 111 a banner of its own in
+`assets/<module>/`, 600 to 2400 by 200 to 800 pixels, WebP or PNG, at most 400 KB),
+and the portrait by race (the race lowercased; any other race, or none, gets
 `unknown`; since maintenance task 92 the female one for a female character, and the female shade while she is
 dead), and since Phase 5 task 13 the character panel's icons by name (`Art::icon()`: one of the 18 names below,
 otherwise nothing), and since Phase 5 task 14 a foe's portrait on its battle card (a seeded creature's by creatureid,
