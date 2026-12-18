@@ -68,6 +68,12 @@ otherwise nothing), and since Phase 5 task 14 a foe's portrait on its battle car
 a seeded master's by masterid, the Green Dragon's, a PvP victim's race portrait; any other creature the fallback of
 the type a module names with the `creatureportrait` hook, or `unknown`). `docs/UI-DESIGN-SPEC.md` has the image rules, the icon list and where each is used, the scene list with its mapping rules, and the art palette.
 
+Since maintenance task 110 (issue #95) 20 more scenes, with no SVG, can be added to `custom/scenes/` as 1200x400 WebP
+files named for the scene (`mausoleum`, `ritual`, `veteransclub`, `innroom`, `bartender`, `seance`, `clanhall`, `news`,
+`hof`, `mail`, `warriors`, `darkhorse`, `crazyaudrey`, `cedrikspotions`, `dag`, `outhouse`, `romar`, `qexelcrag`,
+`glorfindal`, `glukmoore`): the game shows one where its place is (`docs/MAINT110-20261217.md`), and the scene the page
+showed before while its file is missing.
+
 ## Batch 1 (Phase 5 task 5)
 
 | File | SHA-256 |

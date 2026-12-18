@@ -19,7 +19,7 @@ function resurrection_darkhorse_game(string $game): array {
         $state=\Resurrection\Game\DarkHorseState::read((string)$session['user']['specialmisc'],(int)$session['user']['acctid']);
         if (($state['active'] ?? false) && $state['game']!==$game) throw new DomainException('Wrong game.');
         return $state;
-    } catch (DomainException $error) { resurrection_darkhorse_refuse(409, 'Invalid or conflicting wager.'); }
+    } catch (DomainException $error) { resurrection_darkhorse_refuse_wager(409, 'Invalid or conflicting wager.'); }
 }
 /**
  * A refused game request in the game's frame (Phase 6 task 28, no dead ends, part 2): the status and message, and one

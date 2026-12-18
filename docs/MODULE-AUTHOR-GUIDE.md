@@ -57,7 +57,9 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   show and that scene's alt text. Set `scene` to another scene in `assets/scenes/` (by its file name without the
   extension, such as `forest`), with your own `alt` if you like, or to `''` for no scene. A scene that does not exist is ignored. The
   hook is asked only on player pages. A module's own page shows the fallback scene unless its module is listed in
-  `Art::MODULES` or this hook names one.
+  `Art::MODULES` or this hook names one. Since maintenance task 110 (issue #95) the scene you are given is the one
+  that will be shown: a page's more particular scene (the mausoleum, the inn's room, a race village, and so on) when
+  its file is in `assets/custom/scenes/`, otherwise the page's usual one; you may name any scene that has a file.
 - **The `creatureportrait` hook.** A foe's card shows a portrait. A creature with no portrait of its own (any creature a
   module adds) gets the portrait of its type. The hook gets `['creature' => ..., 'fight' => ..., 'type' => 'unknown']`;
   set `type` to one of `Art::CREATURE_TYPES`: humanoid, beast, undead, spirit, monster, demon, construct, plant,
@@ -649,7 +651,10 @@ would need a reason of its own. Their ways out show the order at work:
 - The Dark Horse games (`game_dice`, `game_stones`, `game_fivesix`): the game's own page while the tavern is open, since
   its GET only shows the game's form (`resurrection_darkhorse_game_refuse()`); a stored wager the game cannot read goes
   to the tavern's Main Room instead, as do the tavern's own refusals (`resurrection_darkhorse_refuse()`), or the
-  forest once the player has left it.
+  forest once the player has left it. A refusal about the wager itself (`resurrection_darkhorse_refuse_wager()`)
+  also offers what puts it right, before the Main Room: the old man for an active wager, and for a record that
+  cannot be read the tavern's `op=record`, which clears it (task 110, issue #95); the tavern's exit clears such a
+  record itself and refuses only an active one. `resurrection_refuse_page()` takes a list of ways for that.
 - Cedrik's potions and Seth's song: their own page (the potions, the bard). The lovers: the inn, because their page's
   GET checks the same state and would refuse again. A drink: the bartender, or the bar a race module's `drinks-text`
   hook names. Each goes through `resurrection_inn_refuse()`, whose title is the inn's name.

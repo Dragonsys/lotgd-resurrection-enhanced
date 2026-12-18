@@ -270,6 +270,9 @@ Kept as written. Dates are when the work was done.
   2026-12-16).
 - [MAINT109-20261217.md](MAINT109-20261217.md): maintenance task 109, the dragon's cave shows its own two buttons, Enter
   the cave and Run away like a baby, not the forest's searches (issue #158, 2026-12-17).
+- [MAINT110-20261217.md](MAINT110-20261217.md): maintenance task 110, 20 more scenes in code: a page's op, state or
+  module chooses its own scene, shown once its file is in `assets/custom/scenes/`, the earlier scene until then; the
+  follow-up: the Dark Horse Tavern's scene in the forest and its unreadable records (issue #95, 2026-12-17).
 
 ### Kept from the original project
 

@@ -57,7 +57,7 @@ function game_stones_run(){
         $stones = ($wager['active'] ?? false) ? \Resurrection\Game\StonesState::decode($wager['data']) : [];
     } catch (DomainException $error) {
         // Not the game's own page, whose GET reads the same state and would refuse it again: the Main Room.
-        resurrection_darkhorse_refuse(409, 'Invalid Stones state. Nothing was changed.');
+        resurrection_darkhorse_refuse_wager(409, 'Invalid Stones state. Nothing was changed.');
     }
     $result = null;
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {

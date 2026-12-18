@@ -124,7 +124,10 @@ function resurrection_refuse_action(int $status, string $plain, ?array $way = nu
  * $kept, each [label, text], is what the player typed into the refused form, shown under the message read-only so it is
  * not lost (Maintenance task 4: a comment over the commentary limit; resurrection_refusal_kept()).
  *
- * @param array{0: string, 1: string}|null $way
+ * $way may also be a list of ways, each [label, address], each a nav, the first the return page (maintenance task 110,
+ * issue #95): a refusal with a way to put right what it refused and a way back.
+ *
+ * @param array{0: string, 1: string}|list<array{0: string, 1: string}>|null $way
  * @param list<array{0: string, 1: string}> $kept
  */
 function resurrection_refuse_page(int $status, string $plain, string $title, string $message, ?array $way = null, array $kept = []): never {
@@ -148,8 +151,9 @@ function resurrection_refuse_page(int $status, string $plain, string $title, str
         output_notl('`$%s`0', translate_inline($message));
         resurrection_refusal_kept($kept);
         if ($way !== null) {
-            addnav($way[0], $way[1]);
-            $session['user']['restorepage'] = $way[1];
+            $ways = is_array($way[0] ?? null) ? $way : [$way];
+            foreach ($ways as $one) addnav($one[0], $one[1]);
+            $session['user']['restorepage'] = $ways[0][1];
         } else {
             villagenav();
             $session['user']['restorepage'] = !empty($session['user']['alive']) ? 'village.php' : 'shades.php';
