@@ -284,6 +284,14 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `docs/MAINT114-20261218.md`, issue #166): while the database is behind, a top administrator's login and password
   typed on the page and the backup box run the upgrade, with the failure limit (10 in 15 minutes, `faillog`), the
   HTTPS rule and the CSRF token as before; a first install still needs the token file; no upgrade step.
+- [x] Maintenance task 115: the daily contracts, a new bundled module (2026-12-18, `docs/MAINT115-20261218.md`,
+  issue #39):
+  each new day a player is given a few goals from a pool (win forest fights, a thrillseeking or a suicidal fight, find
+  a forest event, deposit gold, win a PvP fight, collect a bounty at Dag's), counted through the hooks and collected
+  one by one at a village board (with a banner of its own, `contracts`) for gold and experience by level, with a bonus
+  gem for the whole day; the module's author is Eric Baugh; the new hooks
+  `forestwin`, `forestevent` and `bankdeposit`; the module is installed and on after an install and an upgrade
+  (step `0018-daily-contracts-module`).
 
 ## Next
 

@@ -648,6 +648,15 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   bounties") is the same kind of table (Target, Gold) under "Bounties you won", then one form whose button says the
   total ("Collect 500 gold"); a repeated form is the game's framed refusal. The nav choices "Collect your bounties"
   (only while something waits) and "The bounty board" (while the setting is on) are in Dag's Bounties group.
+- **The contract board** (maintenance task 115, issue #39). The village's Info group has "Contract Board" (with
+  "(N to collect)" in its text while contracts wait), and the page (`runmodule.php?module=contracts`) is one table in
+  the phone-fitting grid (`rz-grid rz-fit`) with the caption "Today's contracts" and the header cells (`th scope="col"`)
+  Contract, Progress and Status. A row says the contract in a sentence, its progress as "2 of 5" and its state in words,
+  Not done yet, Done or Collected; a color repeats the word and never replaces it. A finished contract that is not yet
+  collected has a Collect button under its state, in a form of its own (a POST with a one-use token for that
+  contract), whose accessible name is "Collect the reward for: " and the contract. The lines under the table say what
+  a contract pays at the player's level, the bonus gem and whether today's is paid, and that what is not collected is
+  lost at the next new day. A refused form is the game's framed refusal with the way back to the board.
 - **The dragon's cave** (maintenance task 109, issue #158). The Green Dragon's cave screen, after its text ("What do you
   do?"), has one row (`rz-forest-cave`, the searches' row: wrapping, 0.5rem apart) of its two choices: "Enter the cave",
   the primary button (a link to the cave's page), and "Run away like a baby", the secondary one (the inn's flight, a
@@ -1302,12 +1311,13 @@ The rules:
   the others are the village's nav labels, translated with the `scenes` schema as "The Forest" is. Color codes are
   left out.
 - **Module pages** (`runmodule.php`) take the scene of the place the module's page happens in, by a static map of the
-  bundled modules (`Art::MODULES`; since task 110 eight of them have a scene of their own, "More particular scenes"
-  below, when its file is there): Cedrik's potions, Dag Durnick's bounties, the drinks, Violet and Seth (`lovers`)
-  and Seth's song at the inn; Crazy Audrey's visit in the village square; the outhouses in the forest. The module is
-  the one `runmodule.php` ran, recorded before its run function, so a hook that loads another module does not change
-  it. The drink editor (`act=editor`) is an editor page and shows none, also for a player with the module's own edit
-  preference, who never passes `check_su_access()`. Every other module page shows the fallback, named by its title.
+  bundled modules (`Art::MODULES`; since task 110 eight of them, and since task 115 the contract board, have a scene
+  of their own, "More particular scenes" below, when its file is there): Cedrik's potions, Dag Durnick's bounties, the
+  drinks, Violet and Seth (`lovers`) and Seth's song at the inn; Crazy Audrey's visit in the village square; the
+  outhouses in the forest. The module is the one `runmodule.php` ran, recorded before its run function, so a hook
+  that loads another module does not change it. The drink editor (`act=editor`) is an editor page and shows none,
+  also for a player with the module's own edit preference, who never passes `check_su_access()`. Every other module
+  page shows the fallback, named by its title.
 - **Third-party modules** keep the `scene` hook: it is asked with the scene the static maps chose and may name another,
   or since task 111 a banner of their own ("A module's own banner" below).
 - **Forest specials** (the fairy, the gem and gold finds, the foil wench, the glowing stream, the gold mine, Crazy
@@ -1336,6 +1346,7 @@ tavern's, which are their modules' own settings (a renamed village is named anew
 | `darkhorse` | the tavern's every page, found in the forest or on Cities' road, and its games' pages | the forest, the fallback |
 | `crazyaudrey` | the `crazyaudrey` module's pages | `village` |
 | `cedrikspotions`, `dag` | those modules' pages | `inn` |
+| `contracts` | the `contracts` module's page, every op (task 115, issue #39) | the fallback |
 | `outhouse` | the `outhouse` module's pages | `forest` |
 | `romar`, `qexelcrag`, `glorfindal`, `glukmoore` | `village.php` in a race village (below) | `village` |
 

@@ -5191,7 +5191,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
     def test_normal_newday_get_core_living_dead_and_hook_inventory(self):
         with self._normal_day_fixture() as f, self._seeded_module_actions('pre-newday') as seed:
             hooks=self.query("SELECT h.modulename,h.location FROM module_hooks h JOIN modules m USING(modulename) WHERE m.active=1 AND h.location IN ('newday','newday-intercept') ORDER BY h.modulename")
-            expected=['crazyaudrey','dag','drinks','game_fivesix','lovers','outhouse','raceelf','racehuman','racetroll','sethsong','specialtydarkarts','specialtymysticpower','specialtythiefskills']
+            expected=['contracts','crazyaudrey','dag','drinks','game_fivesix','lovers','outhouse','raceelf','racehuman','racetroll','sethsong','specialtydarkarts','specialtymysticpower','specialtythiefskills']
             self.assertEqual(expected,[r['modulename'] for r in hooks]);self.assertEqual({'newday'},{r['location'] for r in hooks})
             for alive in [1,0]:
                 f['prepare']();self.query('UPDATE accounts SET alive=?,hitpoints=? WHERE acctid=?',[alive,8 if alive else 0,f['player']]);seed(1)

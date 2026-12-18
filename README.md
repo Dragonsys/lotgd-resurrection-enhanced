@@ -45,6 +45,10 @@ Everything Resurrection `1.1.0` has (below), and:
   fights, a battle log that folds runs of ordinary rounds, buff totals in the character panel, one summary after a
   death, a chronicle of Dragon kills, your last race and specialty listed first after one, and mail, the Message of
   the Day and Petition for Help inside the game's window.
+- **Daily contracts.** A village board gives each player a few goals every new day (win forest fights, find a forest
+  event, deposit gold, win a PvP fight, collect a bounty), each collected once for gold and experience by level, with a
+  bonus gem for a whole day done. It is a bundled module that is on after an install or an upgrade and that staff can
+  turn off.
 - **Its own version numbers,** from `1.5.0`, following Semantic Versioning 2.0.0 ([versioning](docs/VERSIONING.md)).
 
 Each change has its record in `docs/` (maintenance tasks 25 on, listed in the [documents index](docs/README.md)), and

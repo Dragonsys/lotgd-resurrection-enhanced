@@ -194,6 +194,7 @@ function resurrection_forest_combat(): never {
         if (($type!=='' && $op!=='search') || ($rounds!=='' && ($op!=='fight' || !getsetting('autofight',0))) ||
             ($rounds==='full' && getsetting('autofightfull',0)!=1)) throw new InvalidArgumentException();
         if ($op==='search' && is_new_day()) throw new DomainException('Begin the new day first.');
+        $eventBefore=(string)$session['user']['specialinc'];
         resurrection_player_mutation(function () use ($context,$entry,$op,$type,$rounds) {
             global $session,$companions,$options,$newenemies;
             if (resurrection_forest_context($entry)!==$context) throw new DomainException();
@@ -242,7 +243,15 @@ function resurrection_forest_combat(): never {
             else resurrection_forest_state();
             } finally { restore_buff_fields(); }
         });
-        if ($op==='search' && $session['user']['specialinc']!=='') resurrection_forest_search_event();
+        if ($op==='search' && $session['user']['specialinc']!=='') {
+            // Maintenance task 115 (issue #39): the search drew an event. The search has committed, so a module that counts
+            // it (the daily contracts) never undoes it: a failure there is logged and the event shows as before.
+            if ($eventBefore==='') {
+                try { modulehook('forestevent',['acctid'=>(int)$session['user']['acctid'],'event'=>(string)$session['user']['specialinc']]); }
+                catch (Throwable $error) { error_log('forestevent hook failed: '.get_class($error)); }
+            }
+            resurrection_forest_search_event();
+        }
         if ($op==='dragon') resurrection_forest_cave_choices();
         else resurrection_forest_round_navs();
     } catch (InvalidArgumentException) { resurrection_forest_refuse(400,'Invalid Forest action.'); }

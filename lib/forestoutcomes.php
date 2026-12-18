@@ -132,6 +132,9 @@ function forestvictory($enemies,$denyflawless=false){
 		output("Even raw they have some restorative properties.`n");
 		$session['user']['hitpoints'] = 1;
 	}
+	// Maintenance task 115 (issue #39): the win, for a module that counts it (the daily contracts). It runs inside the
+	// fight's transaction, so what a module writes in answer is kept or rolled back with the win.
+	modulehook("forestwin", array("acctid"=>(int)$session['user']['acctid'], "search"=>$search === '' ? 'normal' : $search, "foes"=>$count));
 }
 
 function forestdefeat($enemies,$where="in the forest",$finishpage=true){

@@ -93,6 +93,8 @@ final class Art
     public const array MODULE_SCENES = [
         'darkhorse' => 'darkhorse', 'game_dice' => 'darkhorse', 'game_fivesix' => 'darkhorse', 'game_stones' => 'darkhorse',
         'crazyaudrey' => 'crazyaudrey', 'cedrikspotions' => 'cedrikspotions', 'dag' => 'dag', 'outhouse' => 'outhouse',
+        // Maintenance task 115 (issue #39): the contract board's, every op of its page.
+        'contracts' => 'contracts',
     ];
 
     /**
@@ -149,6 +151,7 @@ final class Art
         'clanhall' => 'The Clan Hall', 'news' => 'The Daily News', 'hof' => 'The Hall of Fame', 'mail' => 'Ye Olde Poste Office',
         'warriors' => 'Warriors of the Realm', 'darkhorse' => 'The Dark Horse Tavern', 'crazyaudrey' => "Crazy Audrey's Garden",
         'cedrikspotions' => "Cedrik's Potions", 'dag' => "Dag's Bounty Board", 'outhouse' => 'The Outhouse',
+        'contracts' => 'The Contract Board',
         'romar' => 'Romar', 'qexelcrag' => 'Qexelcrag', 'glorfindal' => 'Glorfindal', 'glukmoore' => 'Glukmoore',
     ];
 

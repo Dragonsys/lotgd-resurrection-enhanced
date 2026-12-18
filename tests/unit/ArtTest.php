@@ -31,7 +31,8 @@ final class ArtTest extends TestCase
     private SceneFiles $files;
 
     /**
-     * The 20 more particular scenes of maintenance task 110 (issue #95) have their art generated and added separately.
+     * The more particular scenes (maintenance task 110's 20, issue #95, and the contract board's, task 115) have their
+     * art generated and added separately.
      * Every test starts with none of their files there, so the tests that pin the older scenes hold whether or not the
      * art has arrived, and the new tests make the files they need (show()) in the test's own setup. The real files, if
      * any, are put back afterwards (SceneFiles).
@@ -241,7 +242,7 @@ final class ArtTest extends TestCase
 
     /** The other bundled modules: their pages, where they have any, show the fallback. */
     private const array FALLBACK_MODULES = [
-        'darkhorse', 'game_dice', 'game_fivesix', 'game_stones', 'fairy', 'findgem', 'findgold', 'foilwench', 'glowingstream',
+        'contracts', 'darkhorse', 'game_dice', 'game_fivesix', 'game_stones', 'fairy', 'findgem', 'findgold', 'foilwench', 'glowingstream',
         'goldmine', 'racedwarf', 'raceelf', 'racehuman', 'racetroll', 'specialtydarkarts', 'specialtymysticpower',
         'specialtythiefskills',
     ];
@@ -314,8 +315,8 @@ final class ArtTest extends TestCase
             self::assertSame(Art::FALLBACK, Art::place('runmodule.php', $module), $module);
             self::assertSame($fallback, Art::scene('runmodule.php', Art::PLAYER, self::names([], 'Daily News'), null, $module), $module);
         }
-        // Every bundled module is listed once here or in the mapped list: 24.
-        self::assertCount(24, array_unique(array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES)));
+        // Every bundled module is listed once here or in the mapped list: 25.
+        self::assertCount(25, array_unique(array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES)));
         $bundled = array_map(static fn (string $f): string => basename($f, '.php'), glob(Art::ASSETS . '/../modules/*.php') ?: []);
         sort($bundled);
         $listed = array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES);
@@ -335,13 +336,13 @@ final class ArtTest extends TestCase
         }
     }
 
-    /** Maintenance task 110 (issue #95): the 20 more particular scenes. */
+    /** Maintenance task 110 (issue #95): the 20 more particular scenes, and task 115's `contracts`. */
     private const array NEW_SCENES = [
-        'bartender', 'cedrikspotions', 'clanhall', 'crazyaudrey', 'dag', 'darkhorse', 'glorfindal', 'glukmoore', 'hof', 'innroom',
+        'bartender', 'cedrikspotions', 'clanhall', 'contracts', 'crazyaudrey', 'dag', 'darkhorse', 'glorfindal', 'glukmoore', 'hof', 'innroom',
         'mail', 'mausoleum', 'news', 'outhouse', 'qexelcrag', 'ritual', 'romar', 'seance', 'veteransclub', 'warriors',
     ];
 
-    public function testTheNewScenesAreTheTwentyDecidedEachNamedAndWithNoSvg(): void
+    public function testTheNewScenesAreEachNamedAndWithNoSvg(): void
     {
         self::assertSame(self::NEW_SCENES, self::newScenes());
         foreach (self::NEW_SCENES as $scene) {
@@ -373,7 +374,8 @@ final class ArtTest extends TestCase
         self::assertSame('The Page', Art::scene('news.php', Art::PLAYER, self::names([], 'The Page'))['alt'] ?? null);
         self::assertSame("The Boar's Head Inn", Art::scene('inn.php', Art::PLAYER, self::names(), null, '', ['op' => 'room'])['alt'] ?? null);
         foreach (['darkhorse' => 'fallback', 'game_dice' => 'fallback', 'game_fivesix' => 'fallback', 'game_stones' => 'fallback',
-                  'crazyaudrey' => 'village', 'cedrikspotions' => 'inn', 'dag' => 'inn', 'outhouse' => 'forest'] as $module => $old) {
+                  'crazyaudrey' => 'village', 'cedrikspotions' => 'inn', 'dag' => 'inn', 'outhouse' => 'forest',
+                  'contracts' => 'fallback'] as $module => $old) {
             self::assertSame($old, self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, $module)), $module);
         }
         // A state the page chose, with no file for it.
@@ -448,10 +450,35 @@ final class ArtTest extends TestCase
         self::assertSame('fallback', self::shown(Art::scene('prefs.php', Art::PLAYER, self::names())));
     }
 
+    /** Maintenance task 115 (issue #39): the contract board's own banner, on every op of its page. */
+    public function testTheContractBoardHasItsOwnSceneOnEveryOp(): void
+    {
+        $board = static fn (array $request, string $kind = Art::PLAYER): ?array
+            => Art::scene('runmodule.php', $kind, self::names([], 'The Contract Board'), null, 'contracts', $request);
+        // With no file: the fallback, named for the page.
+        foreach ([[], ['op' => 'collect'], ['op' => 'anything']] as $request) {
+            self::assertSame('fallback', self::shown($board($request)), json_encode($request));
+            self::assertSame('The Contract Board', $board($request)['alt'] ?? null);
+        }
+        $this->show('contracts');
+        foreach ([[], ['op' => ''], ['op' => 'collect'], ['op' => 'anything'], ['goal' => 'win']] as $request) {
+            self::assertSame(['src' => CustomArt::url('assets/custom/scenes/contracts.webp'), 'alt' => 'The Contract Board',
+                'width' => 1200, 'height' => 400], $board($request), json_encode($request));
+        }
+        // It is the board's alone: another module keeps its own, and the board's name only counts on runmodule.php.
+        self::assertSame('fallback', self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, 'fairy')));
+        self::assertSame('inn', self::shown(Art::scene('inn.php', Art::PLAYER, self::names(), null, 'contracts')));
+        // No scene in a popup frame or on superuser, editor and operator pages.
+        foreach ([Art::POPUP, Art::SUPERUSER, Art::OPERATOR] as $kind) { self::assertNull($board([], $kind), $kind); }
+        self::assertSame('The Contract Board', Art::NAMES['contracts']);
+        self::assertFileDoesNotExist(Art::ASSETS . '/scenes/contracts.svg');
+    }
+
     public function testTheModulesWithTheirOwnScenes(): void
     {
         $expected = ['darkhorse' => 'darkhorse', 'game_dice' => 'darkhorse', 'game_fivesix' => 'darkhorse', 'game_stones' => 'darkhorse',
-            'crazyaudrey' => 'crazyaudrey', 'cedrikspotions' => 'cedrikspotions', 'dag' => 'dag', 'outhouse' => 'outhouse'];
+            'crazyaudrey' => 'crazyaudrey', 'cedrikspotions' => 'cedrikspotions', 'dag' => 'dag', 'outhouse' => 'outhouse',
+            'contracts' => 'contracts'];
         $this->show(...array_values(array_unique($expected)));
         foreach ($expected as $module => $scene) {
             self::assertSame($scene, self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, $module)), $module);

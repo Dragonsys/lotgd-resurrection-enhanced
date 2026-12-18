@@ -1,9 +1,10 @@
 """The modules a fresh install activates are 1.1.2's recommended modules, limited to the bundled ones.
 
 1.1.2's installer.php lists `$recommended_modules`, and its module stage (lib/installer/installer_stage_8.php) selects
-that list for activation on a fresh install. Resurrection ships 24 bundled modules (resurrection_bundled_modules()).
-resurrection_recommended_modules() must be exactly the bundled modules on 1.1.2's list, in the bundled order, read from
-the historical tag, not copied by hand.
+that list for activation on a fresh install. Resurrection ships 25 bundled modules (resurrection_bundled_modules()).
+resurrection_recommended_modules() must be exactly the bundled modules on 1.1.2's list plus the modules this version adds
+and turns on for everyone (ADDED_AND_RECOMMENDED), in the bundled order, the 1.1.2 part read from the historical tag, not
+copied by hand.
 """
 from pathlib import Path
 import re
@@ -13,6 +14,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 TAG = 'historical-source-1.1.2'
 BUNDLED = ROOT / 'lib' / 'installer' / 'bundled_modules.php'
+# Bundled modules that are newer than 1.1.2 and are on for every install and upgrade (task 115: the daily contracts).
+ADDED_AND_RECOMMENDED = ['contracts']
 
 
 def historical(path):
@@ -39,9 +42,10 @@ class RecommendedModuleTests(unittest.TestCase):
         source = BUNDLED.read_text()
         bundled = php_list(source, 'resurrection_bundled_modules')
         recommended = php_list(source, 'resurrection_recommended_modules')
-        self.assertEqual(24, len(bundled))
-        self.assertEqual([name for name in bundled if name in listed], recommended)
-        self.assertEqual(['game_fivesix'], [name for name in bundled if name not in listed])
+        self.assertEqual(25, len(bundled))
+        self.assertEqual([name for name in bundled if name in listed or name in ADDED_AND_RECOMMENDED], recommended)
+        self.assertEqual(['contracts', 'game_fivesix'], [name for name in bundled if name not in listed])
+        self.assertEqual(['game_fivesix'], [name for name in bundled if name not in recommended])
 
     def test_112_selected_the_list_on_a_fresh_install(self):
         stage = historical('lib/installer/installer_stage_8.php')

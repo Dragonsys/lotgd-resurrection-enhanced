@@ -285,6 +285,10 @@ Kept as written. Dates are when the work was done.
 - [MAINT114-20261218.md](MAINT114-20261218.md): maintenance task 114, an upgrade from `setup.php` needs a top
   administrator's sign-in and no token file; what each `setup.php` mode needs, the failure limit, the tests (issue #166,
   2026-12-18).
+- [MAINT115-20261218.md](MAINT115-20261218.md): maintenance task 115, the daily contracts, a new bundled module: a
+  contract board in the village, goals drawn at each new day, counted by the forest, bank, PvP and bounty hooks and
+  collected once each for gold and experience by level, a bonus gem for a whole day; the new hooks `forestwin`,
+  `forestevent` and `bankdeposit`; upgrade step 0018 (issue #39, 2026-12-18).
 
 ### Kept from the original project
 

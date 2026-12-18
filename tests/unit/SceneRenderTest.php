@@ -39,10 +39,11 @@ final class SceneRenderTest extends TestCase
         $saved = null;
         $active = null;
         $potions = null;
+        $contracts = null;
         $human = null;
         $clan = 0;
         $citiesFile = self::ROOT . '/modules/cities.php';
-        $scenes = new SceneFiles(['innroom', 'cedrikspotions', 'mausoleum', 'veteransclub', 'romar', 'clanhall']);
+        $scenes = new SceneFiles(['innroom', 'cedrikspotions', 'contracts', 'mausoleum', 'veteransclub', 'romar', 'clanhall']);
         try {
             self::assertFileDoesNotExist($citiesFile, 'Cities is not a bundled module.');
             $scenes->setAside();
@@ -119,6 +120,18 @@ final class SceneRenderTest extends TestCase
             $this->assertScene($shop, 'cedrikspotions', "Cedrik's Potions");
             // The module whose scene has no file yet, beside it, keeps the inn's.
             $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=sethsong'), 'inn', 'The Prancing Pony');
+
+            // Maintenance task 115 (issue #39): the contract board, its page: the fallback while contracts.webp is
+            // not there (named for the page), its own banner when it is.
+            $contracts = $this->php($tree, '$r = db_query("SELECT active FROM modules WHERE modulename=?", true, ["contracts"]); echo count($r) === 1 ? $r[0]["active"] : "missing";');
+            self::assertContains($contracts, ['0', '1'], 'The bundled contracts module is installed.');
+            $this->php($tree, 'db_query("UPDATE modules SET active=1 WHERE modulename=?", true, ["contracts"]);');
+            $board = $this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=contracts');
+            self::assertStringContainsString('The Contract Board', $board);
+            $this->assertScene($board, 'fallback', 'The Contract Board');
+            $scenes->put('contracts');
+            $board = $this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=contracts');
+            $this->assertScene($board, 'contracts', 'The Contract Board');
 
             // The rock: the Veteran's Club for a player with a Dragon Kill, the curious rock for one with none.
             $rock = $this->visit($tree, $work, $player, $session, 'rock.php');
@@ -204,6 +217,9 @@ final class SceneRenderTest extends TestCase
             if ($potions === '0' || $potions === '1') {
                 $cleanup[] = $this->php($tree, 'db_query("UPDATE modules SET active=? WHERE modulename=?", true, [' . (int)$potions . ', "cedrikspotions"]); echo "potions restored";', false);
             }
+            if ($contracts === '0' || $contracts === '1') {
+                $cleanup[] = $this->php($tree, 'db_query("UPDATE modules SET active=? WHERE modulename=?", true, [' . (int)$contracts . ', "contracts"]); echo "contracts restored";', false);
+            }
             if ($active === '0' || $active === '1') {
                 $cleanup[] = $this->php($tree, 'db_query("UPDATE modules SET active=? WHERE modulename=?", true, [' . (int)$active . ', "sethsong"]); echo "module restored";', false);
             }
@@ -228,6 +244,7 @@ final class SceneRenderTest extends TestCase
         }
         self::assertSame(array_merge(['scene files restored'], $human === '0' || $human === '1' ? ['human restored'] : [],
             $potions === '0' || $potions === '1' ? ['potions restored'] : [],
+            $contracts === '0' || $contracts === '1' ? ['contracts restored'] : [],
             $active === '0' || $active === '1' ? ['module restored'] : [], $player > 0 ? ['removed'] : [],
             is_array($saved) && !$installed ? ['settings restored'] : [], $installed ? ['empty'] : []), $cleanup);
     }

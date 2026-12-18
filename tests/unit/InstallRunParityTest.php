@@ -125,7 +125,7 @@ final class InstallRunParityTest extends TestCase
             [$code, $out, $err] = self::process([PHP_BINARY, 'scripts/install.php', '--modules=none', $config], $environment);
             self::assertSame([0, ''], [$code, $err], $out);
             foreach ($secrets as $secret) { self::assertStringNotContainsString($secret, $out); }
-            self::assertSame(['tables' => count(resurrection_fresh_schema()) + 2, 'modules_installed' => 24, 'modules_active' => 0,
+            self::assertSame(['tables' => count(resurrection_fresh_schema()) + 2, 'modules_installed' => 25, 'modules_active' => 0,
                 'administrator' => 1, 'state' => 'installed'], $service);
             self::assertSame($service + ['modules' => 'none', 'config' => 'existing'], json_decode($out, true, 512, JSON_THROW_ON_ERROR));
             $GLOBALS['settings'] = null;

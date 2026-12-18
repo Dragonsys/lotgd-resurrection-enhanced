@@ -4,17 +4,19 @@ Which modules ship with Resurrection, and what admitting another one would take.
 
 ## What ships
 
-The 24 modules bundled with LoGD 1.1.2, and no others.
+The 24 modules bundled with LoGD 1.1.2, and one this modified version adds: `contracts`, the daily contracts
+(maintenance task 115, issue #39, `MAINT115-20261218.md`). No others.
 
-- All 24 are certified: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (`BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS, Phase 3).
-- A fresh install activates the 23 that 1.1.2's installer recommended. `game_fivesix`, the one bundled module not on that list, is installed and inactive; `--modules=none` installs all 24 inactive (`PHASE4-TASK1B-FRESH-INSTALL-20261029.md`).
+- All 24 from 1.1.2 were certified: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (`BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS, Phase 3). `contracts` goes through the same certification test (`tests/unit/ModuleCertificationTest.php`, all 25 active together).
+- A fresh install activates the 23 that 1.1.2's installer recommended and `contracts`, 24 of the 25. `game_fivesix`, the one bundled module not on that list, is installed and inactive; `--modules=none` installs all 25 inactive (`PHASE4-TASK1B-FRESH-INSTALL-20261029.md`).
 - Bundled and compatible modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, or it is on the compatible module list and its files are exactly a listed version's (`resurrection_module_admitted()`, below); any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced (`MODULE-MANAGER-AUTHORITY-20261017.md`).
-- Module code is trusted PHP: it runs with the game's full rights over the database and the server. The certification covers these 24 only.
+- Module code is trusted PHP: it runs with the game's full rights over the database and the server. The certification covers these 25 only.
 
 ## No other module is admitted
 
-Resurrection certified these 24 and added no other module up to its `1.1.0` release. They are final: no module is
-added to the bundled set. Other modules install only from the compatible module list (below). Archive-only modules are
+Resurrection certified these 24 and added no other module up to its `1.1.0` release; this modified version
+added the daily contracts (task 115) on my decision in issue #39. They are final: no module is added to the bundled
+set. Other modules install only from the compatible module list (below). Archive-only modules are
 never imported, and nothing comes from the separate module archive (`PROVENANCE.md`, "Module archive") to raise the
 module count: no advertising, mightyblogs, charrestore, TopWebGames or payment modules, remote integrations or
 developer utilities. The Cities module (`cities`) and its companion `cityprefs` are not ruled out: they may go on the

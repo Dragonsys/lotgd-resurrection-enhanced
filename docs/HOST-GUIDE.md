@@ -634,6 +634,16 @@ New versions can change the database. Upgrades go one release at a time. Read th
    keep their cache short.
 5. When all is well, delete the old folder.
 
+### The daily contracts module
+
+Since `1.8.0` the game bundles one more module, Daily Contracts (`contracts`): the village's Contract Board gives each
+player a few goals every new day (win forest fights, find a forest event, deposit gold, win a PvP fight, collect a
+bounty at Dag Durnick's table), each collected once at the board for gold and experience by level, with a bonus gem for
+a whole day done. A fresh install installs and turns it on with the recommended modules (`--modules=none` installs it
+off), and the upgrade (step `0018-daily-contracts-module`) installs it and turns it on in a game from before. To keep it
+off, deactivate it on the Modules page after the upgrade; the upgrade never turns it on again. Its settings (how many
+goals, the rewards, and a switch and a target for each kind) are on the Modules page, in its settings.
+
 ### The update check
 
 The game tells its administrators when a newer release is out. It never downloads or installs anything: upgrading
@@ -1159,7 +1169,7 @@ move the game or change the server.
   only by you) and rotated. An access log holds the one-use links from account mail while they work (section 11).
 - [ ] **Staff.** Each staff flag granted on purpose, to someone who uses it (section 16); the login banner, the
   Message of the day and the sender address set; someone reads petitions.
-- [ ] **What runs.** Only the 24 bundled modules, and any module from the compatible module list that you chose to
+- [ ] **What runs.** Only the 25 bundled modules, and any module from the compatible module list that you chose to
   install (`docs/MODULE-POLICY.md`, "Compatible modules"; for Cities, first read "Before you turn Cities on", section
   9); Content Security Policy at Enforce (`csp_mode`, section 6); the 1.1.2 data cache off.
 - [ ] **The license.** The credits stay on every page, the source code address (`sourceurl`) points at the source
