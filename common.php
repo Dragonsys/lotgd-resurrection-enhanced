@@ -330,14 +330,14 @@ if ($resurrection_database_state !== 'current'){
 	if (PHP_SAPI === 'cli' || defined('RESURRECTION_WEBCRON')) { throw new RuntimeException('The game cannot run on this database: ' . $resurrection_database_state . '.'); }
 	if ($resurrection_database_state === 'behind') {
 		// Maintenance task 36 (the owner's request of 2026-12-08): while an upgrade is pending the whole game is closed.
-		// Players see that it is down for maintenance; administrators get the upgrade page, setup.php, which still asks
-		// for a top administrator's login and a one-time token file (Phase 6 task 5b; the owner kept both), or the
+		// Players see that it is down for maintenance; administrators get the upgrade page, setup.php, which asks
+		// for a top administrator's login and password (maintenance task 114, issue #166: no token file), or the
 		// command. Until task 36 the page was 1.1.2's "Upgrade Needed", with the operator's instructions for everyone.
 		page_header("Down for Maintenance");
 		output("`#The game is down for maintenance while an upgrade is applied. Please check back soon: this page reloads by itself and takes you back to the game when the upgrade is done.`n`n");
 		// Phase 6 task 16 (R2): the host guide, online at this version's tag (lib/source_link.php).
 		require_once("lib/source_link.php");
-		output("`7Administrators: apply the upgrade on the %s (a top administrator's login and a one-time token file), or with `^php scripts/upgrade.php --backup-confirmed`7 on the server's command line, as %s describes.`n`n", "<a href='setup.php'>upgrade page</a>", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "Upgrade"', '9-upgrade'), true);
+		output("`7Administrators: apply the upgrade on the %s (sign in there as a top administrator), or with `^php scripts/upgrade.php --backup-confirmed`7 on the server's command line, as %s describes.`n`n", "<a href='setup.php'>upgrade page</a>", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "Upgrade"', '9-upgrade'), true);
 		rawoutput("<meta http-equiv='refresh' content='30; url=" . htmlspecialchars((string)$session['user']['restorepage'], ENT_QUOTES) . "'>");
 	} else {
 		// Not an upgrade: this version refuses the database, and waiting does not change that.

@@ -100,7 +100,7 @@ The historical web installer returns 403 before bootstrap, even if an installati
 
 ### Without a shell: setup.php
 
-A host with only a hosting panel installs, or upgrades, from the browser with `setup.php`, which runs the same install and upgrade services as the commands above. The steps (the token file, HTTPS, the form, the maintenance choice, a failed install) are in the host guide, [`HOST-GUIDE.md`](HOST-GUIDE.md), sections 5.2, 5.3 and 9; the page's rules and tests are in `PHASE6-TASK5B-SETUP-PAGE-20261106.md`.
+A host with only a hosting panel installs, or upgrades, from the browser with `setup.php`, which runs the same install and upgrade services as the commands above. An install needs the one-use token file `resurrection-setup.php`; an upgrade needs no token file, only a top administrator's login and password typed on the page (maintenance task 114). The steps (the token file, HTTPS, the form, the maintenance choice, a failed install, the upgrade's sign-in) are in the host guide, [`HOST-GUIDE.md`](HOST-GUIDE.md), sections 5.2, 5.3 and 9; the page's rules and tests are in `PHASE6-TASK5B-SETUP-PAGE-20261106.md`.
 
 ## Authentication and sessions
 
@@ -128,7 +128,7 @@ A database advisory lock serializes maintenance. A completed game-day marker mak
 
 A new version of Resurrection can change the database. Each change is a numbered upgrade step in `upgrades/`; a bundled module's change is a raised module version. A database records the steps it has applied in its `upgrade_steps` table. Once the new version's files are in place, the game compares that record and the bundled modules' versions with its own:
 
-- **Behind** (steps or module upgrades pending): every page shows "Down for Maintenance" (1.1.2's "Upgrade Needed" until maintenance task 36): players are told the game is down for maintenance, and a line for administrators links the upgrade page (`setup.php`) and names the command below, and returns players to the game once the upgrade is done. `cron.php` refuses to run maintenance.
+- **Behind** (steps or module upgrades pending): every page shows "Down for Maintenance" (1.1.2's "Upgrade Needed" until maintenance task 36): players are told the game is down for maintenance, and a line for administrators links the upgrade page (`setup.php`, where a top administrator signs in; no file is created) and names the command below, and returns players to the game once the upgrade is done. `cron.php` refuses to run maintenance.
 - **Ahead** (the database has a step this version does not have, or a newer bundled module): "Game Unavailable". This is a downgrade, and it is refused: run the newer version again, or restore the backup taken before it upgraded the database.
 - A 1.1.2 database stays unsupported, and an incomplete install stays refused. Neither is upgraded.
 

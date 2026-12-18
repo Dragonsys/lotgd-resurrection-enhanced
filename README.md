@@ -32,7 +32,8 @@ Everything Resurrection `1.1.0` has (below), and:
 - **Two core fixes for modules:** the Dragon Point page with a hooked module that declares a requirement, and a
   module's preferences saved from Preferences.
 - **"Down for Maintenance" while an upgrade is pending.** Players see a maintenance page that reloads by itself;
-  administrators get a link to the upgrade page (`setup.php`: a top administrator's login and a one-time token file).
+  administrators get a link to the upgrade page (`setup.php`, where a top administrator signs in; an upgrade needs no
+  token file).
 - **Its own releases.** The staff update check asks this repository's releases, and the footer's version line,
   "Resurrection Enhanced" and the version, links this repository's source; upgrade step `0011-own-source-url` points
   an existing game's source address here.

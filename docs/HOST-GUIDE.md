@@ -292,6 +292,9 @@ Choose one: with a shell (5.1) or without one (5.2). Both run the same install.
 
 ### 5.2 Without a shell: `setup.php`
 
+This section is the first install. An upgrade through `setup.php` needs no token file: it asks for a top
+administrator's login and password instead (section 9).
+
 1. Turn on HTTPS for the site.
 2. Create the database and its user in the panel (section 1).
 3. Upload the files (section 2).
@@ -328,9 +331,19 @@ Choose one: with a shell (5.1) or without one (5.2). Both run the same install.
 
 **Rules `setup.php` keeps.** It answers only while the game is not installed, or while its database is behind (an
 upgrade). Once the game is installed and current it is an empty 404. Plain HTTP is refused, except from the server
-itself. After 10 wrong attempts in 15 minutes against one token file it refuses that file for the rest of the 15
-minutes ("Too many attempts"); a new token file starts a new count. Install failures are counted in
-`resurrection-setup-failures.php` beside the token file, which the install deletes when it succeeds.
+itself. What each state needs:
+
+| State | What `setup.php` needs |
+|---|---|
+| No configuration file, or an empty database (first install) | the token file `resurrection-setup.php` and its value, then the install form |
+| An install that stopped partway | the token file again, then it continues from its last finished part |
+| Installed, with the database behind the files (an upgrade) | a top administrator's login and password typed on the page, and the backup box; no token file |
+| Installed and current, or anything else | nothing: an empty 404 |
+
+For an install, after 10 wrong attempts in 15 minutes against one token file the page refuses that file for the rest
+of the 15 minutes ("Too many attempts"); a new token file starts a new count. Install failures are counted in
+`resurrection-setup-failures.php` beside the token file, which the install deletes when it succeeds. For an upgrade
+the failed sign-ins are counted in the `faillog` table instead (section 9).
 
 ### 5.3 If an install fails
 
@@ -598,12 +611,19 @@ New versions can change the database. Upgrades go one release at a time. Read th
      `php scripts/upgrade.php --dry-run` lists what is pending and changes nothing;
      `php scripts/upgrade.php --backup-confirmed` applies it. If a step fails, the command stops, names the step and
      changes nothing after it: fix the cause and run it again (applied steps are skipped), or restore the backup.
-   - **Without a shell**, open `https://your-site/setup.php`. It shows what the upgrade changes. Create a new
-     `resurrection-setup.php` as for the install (section 5.2), type its value, an administrator's login and password
-     (an account with the top administrator flag, as the first administrator has), tick the backup box and press
-     Upgrade. The upgrade runs in parts, so no request runs longer than the host allows: press Continue each time the
-     page shows "Applied N of M". A part cut off by the host's time limit is not recorded and runs again on the next
-     Continue. When the page says the database is current, the token file is deleted.
+   - **Without a shell**, open `https://your-site/setup.php`. It shows what the upgrade changes. Sign in on the page:
+     type an administrator's login and password (an account with the top administrator flag, as the first
+     administrator has), tick the backup box and press Upgrade. No token file is needed or created for an upgrade.
+     The login and password are checked once, before any step runs, and are stored nowhere. A wrong login or password
+     counts as a failed attempt in the `faillog` table; after 10 in 15 minutes the page refuses every sign-in, even
+     the right one, until the 15 minutes have passed (the command line is not affected). The upgrade runs in parts,
+     so no request runs longer than the host allows: press Continue each time the page shows "Applied N of M". A part
+     cut off by the host's time limit is not recorded and runs again on the next Continue. When the page says the
+     database is current, the upgrade is done. If a `resurrection-setup.php` from the install is still in the folder,
+     the page says an upgrade does not use it and it can be deleted; the upgrade never reads it for the sign-in and
+     never deletes it. The one use left for that file during an upgrade is the optional third line,
+     `https-terminated-upstream` (section 5.2), for a host whose TLS ends at a proxy and whose PHP sees plain HTTP:
+     the page offers the file only on its "needs HTTPS" screen.
 4. **Check**: the "Down for Maintenance" page is gone, the footer shows the new version, and the checks in section 8 pass.
    Browsers fetch the new style sheets, scripts and fonts by themselves: every one of their addresses carries a
    version (`?v=` and part of the file's hash) that changes when the file changes. So the server may let browsers
@@ -1000,16 +1020,21 @@ sent back to the game when it is done.
   empty database.
 
 **"This page needs HTTPS" (`setup.php`, 403).** Open it with `https://`. If HTTPS already ends at a proxy in front of
-the site and PHP sees plain HTTP, add the third line `https-terminated-upstream` to the token file (section 5.2). For
+the site and PHP sees plain HTTP, add the third line `https-terminated-upstream` to the token file (section 5.2; for an
+upgrade you do not type the file's value anywhere). For
 the game itself, make the server tell PHP `HTTPS=on` (the sample rules do), so the session and form cookies are marked
 Secure; never decide it from a header the visitor can send.
 
 **`setup.php` answers an empty page (404).** That is on purpose whenever the game is installed and current, or the
 configuration file or database cannot be used. Open the home page to see which.
 
-**The token is refused.** The page says why: no file yet, a file PHP cannot read, lines that are not exactly as shown,
-older than 60 minutes, more than 5 minutes ahead of the server's clock, or already used. Create a new file with a new
-value.
+**The token is refused (an install).** An upgrade asks for no token. The page says why: no file yet, a file PHP
+cannot read, lines that are not exactly as shown, older than 60 minutes, more than 5 minutes ahead of the server's
+clock, or already used. Create a new file with a new value.
+
+**"Too many failed sign-in attempts on this page" (an upgrade, 429).** Ten wrong logins or passwords were typed on
+`setup.php` within 15 minutes. Wait for the window to pass, or apply the upgrade with `php scripts/upgrade.php
+--backup-confirmed`, which the limit does not touch.
 
 **"Too many attempts" on sign-in.** A sign-in limit holds (section 6): wait the minutes it
 names. If every player gets it at once, the server probably sees one proxy's address for all of them (section 6,

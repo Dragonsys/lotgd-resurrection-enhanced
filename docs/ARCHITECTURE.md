@@ -162,8 +162,10 @@ by table and row by row; it runs before every merge. How versions and upgrades w
 Installs are fresh only. One service does the install, `resurrection_install_run()` (`lib/installer/install_run.php`),
 and one the upgrade, `resurrection_upgrade_run()`; the front ends only read their input and print the result. From a
 shell: `scripts/install.php` and `scripts/upgrade.php`. Without one: `setup.php` (`lib/setup/`), which answers only
-while the game is not installed or its database is behind, and asks for the token file `resurrection-setup.php` that
-the host makes (`lib/setup/token.php`). 1.1.2's `installer.php` answers 403. How a host installs:
+while the game is not installed or its database is behind. An install asks for the token file `resurrection-setup.php`
+that the host makes (`lib/setup/token.php`); an upgrade asks for a top administrator's login and password instead and
+no file (maintenance task 114; the failure limit counts under `resurrection_setup_signin_key()`, `lib/setup/guard.php`).
+1.1.2's `installer.php` answers 403. How a host installs:
 [HOST-GUIDE.md](HOST-GUIDE.md).
 
 ## Mail

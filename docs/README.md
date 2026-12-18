@@ -282,6 +282,9 @@ Kept as written. Dates are when the work was done.
   table with a one-use form (a PvP win marks them won and pays nothing), a notoriety score, and a bounty board with
   Most wanted, Most notorious, Inn attackers and Gold hoarders; the `bountyclaimed` hook; Dag 1.4, no core upgrade step
   (issue #40, 2026-12-18).
+- [MAINT114-20261218.md](MAINT114-20261218.md): maintenance task 114, an upgrade from `setup.php` needs a top
+  administrator's sign-in and no token file; what each `setup.php` mode needs, the failure limit, the tests (issue #166,
+  2026-12-18).
 
 ### Kept from the original project
 
