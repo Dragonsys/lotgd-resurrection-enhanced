@@ -4,8 +4,13 @@ function dag_run_private(){
 	require_once("modules/dag/misc_functions.php");
 	global $session;
     require_once 'modules/dag/security.php';
+    require_once 'modules/dag/board.php';
     if (httpget('op') === 'finalize') {
         resurrection_consume_action('dag-place', (string)$session['user']['acctid']);
+    }
+    // Collecting won bounties (issue #40) pays gold, so it is a POST with its own one-use token: a repeated form is refused.
+    if (httpget('op') === 'collect') {
+        resurrection_consume_action('dag-collect', (string)$session['user']['acctid']);
     }
 	if (httpget('manage')!="true"){
 		page_header("Dag Durnick's Table");
@@ -209,6 +214,44 @@ function dag_run_private(){
 				}
 			}
 		}
+	}elseif ($op=="owed") {
+		// The bounties the player won and has not collected (issue #40), their total, and the form that collects them.
+		$owed = dag_uncollected_bounties((int)$session['user']['acctid']);
+		if ($owed === []) {
+			output("Dag Durnick pats his cloak and shakes his head.");
+			output("`7\"Nothin' be waitin' fer ye, friend.  Win th' bounties first, then come see old Dag.\"`0`n");
+		} else {
+			output("Dag Durnick fishes his leather bound book from under his cloak and runs a finger down the page.");
+			output("`7\"Aye, here ye be.  These ones be yours, fair an' square.\"`0`n`n");
+			$total = dag_bounty_owed_table($owed);
+			output("`n`7\"That be `^%s gold`7 all told.  Say th' word an' it be yours.\"`0`n`n", number_format($total));
+			rawoutput("<form action='runmodule.php?module=dag&op=collect' method='POST'>");
+			rawoutput(resurrection_action_fields('dag-collect', (string)$session['user']['acctid']));
+			$button = sprintf_translate("Collect %s gold", number_format($total));
+			rawoutput("<input type='submit' class='button' value=\"" . htmlspecialchars($button, ENT_QUOTES, 'UTF-8') . "\">");
+			rawoutput("</form>");
+			addnav("","runmodule.php?module=dag&op=collect");
+		}
+	}elseif ($op=="collect") {
+		try { $collected = dag_collect_bounties(); }
+		catch (DomainException $error) { dag_refuse(409, 'The bounties were not collected. Nothing was changed.'); }
+		if ($collected['gold'] < 1) {
+			output("Dag Durnick pats his cloak and shakes his head.");
+			output("`7\"Nothin' be waitin' fer ye, friend.  Ye already took what be yours.\"`0`n");
+		} else {
+			output("Dag Durnick counts the coins out onto the table, one stack for each name.`n`n");
+			dag_bounty_owed_table($collected['bounties']);
+			output("`n`7\"`^%s gold`7, an' every coin fair.  Pleasure doin' business.\"`0`n", number_format($collected['gold']));
+			output("`@You put the gold in your purse.`0`n");
+			if ($collected['left'] > 0) {
+				output("`7\"Yer purse be full.  Th' rest be stayin' with me until ye've room.\"`0`n");
+			}
+		}
+	}elseif ($op=="board") {
+		if (!get_module_setting("boardshow")) {
+			dag_refuse(404, 'Dag Durnick has taken the bounty board down. Nothing was changed.');
+		}
+		dag_board_page();
 	}else{
 		output("You stroll over to Dag Durnick, who doesn't even bother to look up at you.");
 		output("He takes a long pull on his pipe.`n");
@@ -228,9 +271,16 @@ function dag_run_private(){
 		 output("\"`3Well, it be lookin like ye have `^%s gold`3 on yer head currently. Ye might wanna be watchin yourself.\"", $curbounty);
 		}
 		// ***END ADD***
+		// Bounties won and not yet collected (issue #40): Dag pays them here, not at the win.
+		$owed = dag_uncollected_bounties((int)$session['user']['acctid']);
+		if ($owed !== []) {
+			output("`n`n\"`3An' ye have bounties waitin'.  `^%s gold`3 be sittin' in me book fer ye, whenever ye be wantin' it.\"", number_format(array_sum(array_column($owed, 'amount'))));
+		}
 		addnav("Bounties");
 		addnav("Check the Wanted List","runmodule.php?module=dag&op=list");
 		addnav("Set a Bounty","runmodule.php?module=dag&op=addbounty");
+		if ($owed !== []) addnav("l?Collect your bounties","runmodule.php?module=dag&op=owed");
+		if (get_module_setting("boardshow")) addnav("B?The bounty board","runmodule.php?module=dag&op=board");
 	}
 	modulehook('dagnav');
 	if ($op == "list") {

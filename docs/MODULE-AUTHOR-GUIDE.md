@@ -93,6 +93,17 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   module adds) gets the portrait of its type. The hook gets `['creature' => ..., 'fight' => ..., 'type' => 'unknown']`;
   set `type` to one of `Art::CREATURE_TYPES`: humanoid, beast, undead, spirit, monster, demon, construct, plant,
   dragon or unknown. Anything else is unknown.
+- **The `bountyclaimed` hook.** (Maintenance task 113, issue #40.) Dag Durnick's bounties are collected at his table
+  and no longer paid when a player wins a PvP fight: a win marks the loser's open bounties as won, and the winner
+  collects them from Dag. The hook fires once for each collection, after the collection has committed and the gold is
+  in the player's purse, so a module can count it (the daily contracts' "collect a bounty" goal does). It gets
+  `['acctid' => ..., 'gold' => ..., 'bounties' => ...]` and nothing it returns is used. `acctid` is the collecting
+  player's account ID, `gold` the total paid (a whole number above 0), and `bounties` the list of what was paid, each
+  `['id' => ..., 'target' => ..., 'amount' => ...]`: the bounty's ID, the account ID of the player it was on and its
+  gold. It never fires for a collection that paid nothing (a refused form, a repeated one, or nothing waiting), and a
+  module that fails inside it does not undo the payment. The bundled `dag` module fires it from
+  `dag_collect_bounties()`, which a module should not call itself: the player's form, with its one-use action token, is
+  the only way to collect.
 
 ```php
 <?php
@@ -243,7 +254,8 @@ A hook not in this list never fires, and a module that registers it is never cal
 
 `about`, `addpetition`, `adjuststats`, `ale`, `alter-companion`, `alter-gemchance`, `apply-specialties`, `armortext`,
 `battle`, `battle-defeat`, `battle-victory`, `bio-mount`, `bioend`, `bioinfo`, `biostat`, `biotop`,
-`blockcommentarea`, `boughtmount`, `buffbadguy`, `buffdragon`, `camplocs`, `censor`, `changesetting`, `charstats`,
+`blockcommentarea`, `boughtmount`, `bountyclaimed`, `buffbadguy`, `buffdragon`, `camplocs`, `censor`,
+`changesetting`, `charstats`,
 `check-create`, `check-login`, `check_su_access`, `checkuserpref`, `choose-specialty`, `chooserace`,
 `clan-applymember`, `clan-delete`, `clan-enter`, `clan-setrank`, `clan-withdraw`, `clanhall`, `clanranks`,
 `collapse-nav{`, `collapse{`, `collect-events`, `commentary`, `companionsallowed`, `create-form`,
@@ -817,6 +829,9 @@ and stores the new version. So:
 
 - `_install()` must be safe to run again on a database that already has the module: register every hook, create a table
   only if it is missing, change a table with `synctable()`, and never reset the players' data.
+- The upgrade also stores the default (the part after `|` in a setting's descriptor) of each setting that has no row
+  yet, and leaves a stored value as it is, so a setting a new version adds is in the table as after a fresh install
+  (maintenance task 113).
 - A version never goes down. A stored version newer than the code's makes the database "ahead": the game and the
   upgrade command refuse to run on it, and `setup.php` does not answer.
 - Every release must upgrade cleanly from the one before (`docs/VERSIONING.md`).

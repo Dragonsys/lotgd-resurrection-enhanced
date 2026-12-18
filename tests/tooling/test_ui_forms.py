@@ -349,6 +349,7 @@ class PhoneTablesTest(unittest.TestCase):
              'companions.php': "rawoutput(\"</h3><table width='100%' class='rz-stack'>\");",
              'mounts.php': "rawoutput(\"</h3><table class='rz-stack'>\");"}
     FIT = {'list.php': 'resurrection_presentation("grid-fit")', 'modules/dag/run.php': 'resurrection_presentation("grid-fit")',
+           'modules/dag/board.php': 'resurrection_presentation("grid-fit")',
            'hof.php': "rawoutput(\"<table cellspacing='0' cellpadding='2' align='center' class='rz-fit'>\");"}
 
     @classmethod

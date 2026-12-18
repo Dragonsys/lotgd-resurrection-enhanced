@@ -9,9 +9,13 @@ function dag_dohook_private($hookname,$args){
 		$args = dag_pvpwin($args);
 		break;
 	case "dragonkill":
-		// handle bounties -- they go away on defeat of green dragon
+		// handle bounties -- they go away on defeat of green dragon. Only the open ones: a bounty already won stays
+		// collectable by its winner (issue #40).
 		$windate = date("Y-m-d H:i:s");
 		db_query('UPDATE ' . db_prefix('bounty') . ' SET status=1,winner=0,windate=? WHERE target=? AND status=0',true,[$windate,(int)$session['user']['acctid']]);
+		// Notoriety and the inn attack count start again with the new life (issue #40).
+		set_module_pref("notoriety",0);
+		set_module_pref("innattacks",0);
 		break;
 	case "inn-desc":
 		if (getsetting("pvp",1)) {
@@ -28,6 +32,8 @@ function dag_dohook_private($hookname,$args){
 		// handle bounties -- they go away on character deletion
 		$windate = date("Y-m-d H:i:s");
 		db_query('UPDATE ' . db_prefix('bounty') . ' SET status=1,winner=0,windate=? WHERE target=? AND status=0',true,[$windate,(int)$args['acctid']]);
+		// A deleted winner's bounties not yet collected close with no payout (issue #40); the winner stays recorded.
+		db_query('UPDATE ' . db_prefix('bounty') . ' SET status=1,windate=? WHERE winner=? AND status=2',true,[$windate,(int)$args['acctid']]);
 		break;
 	case "superuser":
 		if ($session['user']['superuser'] & SU_EDIT_USERS) {

@@ -1255,6 +1255,22 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** issue #35 (2026-12-17): let a host tune what each way of searching pays, finds and meets
   (`docs/MAINT112-20261218.md`).
 
+### Maintenance task 113: bounties collected at Dag's, a notoriety score and a bounty board (this modified version)
+
+- **Old behavior:** a PvP win paid every open bounty on the loser to the winner at once, in the same fight, and closed
+  it (`modules/dag/misc_functions.php`, 1.1.2). Nothing kept a score of a player's PvP wins, and Dag had no board.
+- **New behavior:** a win marks each open bounty on the loser as won by the attacker (status 2, "won, not collected")
+  and pays nothing; Dag's table then offers "Collect your bounties", a page with the list, the total and a form with a
+  one-use token, and collecting pays them in one transaction, once, then fires the new `bountyclaimed` hook (the
+  collector, the gold and the bounties) and writes a news line. A won bounty stays collectable if its target later
+  kills the Dragon or is deleted (open ones still close with no payout); a deleted winner's uncollected bounties close
+  with no payout. Dag also keeps a notoriety score for each player (1 point for each PvP win as the attacker and 2 more
+  for an inn attack, both settings; a count of inn attacks too; both start again at the Dragon kill), and a bounty board
+  at his table (setting `boardshow`, default on; `boardsize` 10) with Most wanted, Most notorious, Inn attackers and Gold
+  hoarders (gold in hand only, as a band such as "over 10,000 gold"), leaving out staff and locked accounts. Dag Durnick
+  Bounties is version 1.4; no core upgrade step, the upgrade command upgrades the module.
+- **Why:** issue #40 (`docs/MAINT113-20261218.md`).
+
 ### Maintenance task 110, follow-up: a Dark Horse Tavern record that cannot be read can be cleared (this modified version)
 
 - **Old behavior:** the old man, each of his games and the exit refused a record of a game that could not be read (one

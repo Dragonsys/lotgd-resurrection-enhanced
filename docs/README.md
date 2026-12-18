@@ -278,6 +278,10 @@ Kept as written. Dates are when the work was done.
 - [MAINT112-20261218.md](MAINT112-20261218.md): maintenance task 112, each forest search has its own gold and
   experience bonus, gem chance and event chance change in Game Settings, kept with the fight; the defaults are 1.1.2's
   play; upgrade step 0017 (issue #35, 2026-12-18).
+- [MAINT113-20261218.md](MAINT113-20261218.md): maintenance task 113, Dag Durnick's bounties are collected at his
+  table with a one-use form (a PvP win marks them won and pays nothing), a notoriety score, and a bounty board with
+  Most wanted, Most notorious, Inn attackers and Gold hoarders; the `bountyclaimed` hook; Dag 1.4, no core upgrade step
+  (issue #40, 2026-12-18).
 
 ### Kept from the original project
 

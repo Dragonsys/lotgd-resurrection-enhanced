@@ -470,7 +470,7 @@ function dag_manage(){
 			$winner['name'] = "";
 			if (($row['winner']==0) && $row['status'] == 1) {
 				$winner['name'] = translate_inline("`2Green Dragon");
-			} elseif ($row['status'] == 1) {
+			} elseif ($row['status'] >= 1) {
 				$result4 = db_query('SELECT name FROM ' . db_prefix('accounts') . ' WHERE acctid=?',true,[(int)$row['winner']]);
 				if (db_num_rows($result4) == 0) {
 					$winner['name'] = translate_inline("`2Deleted Character");
@@ -489,7 +489,7 @@ function dag_manage(){
 			rawoutput("</td>" . resurrection_admin_cell($sdate));
 			output_notl("`^%s`0", $row['setdate']);
 			rawoutput("</td>" . resurrection_admin_cell($stat));
-			output($row['status']==0?"`^Open`0":"`^Closed`0");
+			output($row['status']==0?"`^Open`0":($row['status']==2?"`^Won, not collected`0":"`^Closed`0"));
 			rawoutput("</td>" . resurrection_admin_cell($win, 'rz-cell-wrap'));
 			output_notl("`^%s`0", $winner['name']);
 			rawoutput("</td>" . resurrection_admin_cell($wdate));
@@ -503,7 +503,7 @@ function dag_manage(){
 					. (in_array((string)$type, ['1','2','3'], true) ? '&type='.$type.'&sort='.(in_array((string)$sort, ['1','2','3','4','5','6','7','8'], true) ? $sort : '1').'&dir='.($dir === '2' ? '2' : '1') : '');
 				rawoutput(resurrection_admin_post(translate_inline("Close"), $link, resurrection_action_fields('dag-admin-close-'.(int)$row['bountyid'],(string)$session['user']['acctid'])));
 			} else {
-				rawoutput(resurrection_admin_note(translate_inline("Closed")));
+				rawoutput(resurrection_admin_note(translate_inline($row['status'] == 2 ? "Won, not collected" : "Closed")));
 			}
 			rawoutput(resurrection_admin_actions_close() . "</tr>");
 		}
@@ -521,43 +521,30 @@ function dag_pvpwin($args){
 	global $session;
     if (!is_array($args['badguy'] ?? null) || !isset($args['badguy']['acctid'])) throw new DomainException('Missing defeated PvP target.');
     $badguy = $args['badguy'];
-	// ***ADDED***
-	// By Andrew Senger
-	// Added for Bounty Code
-	// Bounty Check - Andrew Senger
-	// Check for Bounty
-    $totgoodamt = 0;
-    $totbadamt = 0;
-    $result = db_query('SELECT bountyid,amount,setter FROM ' . db_prefix('bounty') . ' WHERE status=0 AND setdate<=? AND target=?', true, [date('Y-m-d H:i:s'), (int)$badguy['acctid']]);
-	if (db_num_rows($result) > 0) {
-		$totgoodamt = 0;
-		$totbadamt = 0;
-        require_once 'modules/dag/security.php';
-        [$totgoodamt,$totbadamt] = dag_claim_bounties((int)$badguy['acctid']);
-		if ($totgoodamt > 0) {
-			output("`@When you turn around, Dag Durnick is standing there.");
-			output("\"%s`# had a bounty of `^%s`# on th' head`@\", he says as he tosses you a leather purse which clinks with the sounds of your new fortune.`n`n", $badguy['creaturename'], $totgoodamt);
-		}
-		if ($totbadamt > 0) {
-			output("\"`#I'm keeping `^%s`# of the total bounty on this soul's head, as ye' be the one that set it.`@\"", $totbadamt);
-		}
+	// Notoriety (issue #40): each win as the attacker, and more when it was an inn attack on a sleeping player (the
+	// location the fight was started in is the inn's). The score and the count start again at a Dragon kill.
+	$inn = (string)($badguy['location'] ?? '') === getsetting("innname", LOCATION_INN);
+	$points = max(0,(int)get_module_setting("notorietywin")) + ($inn ? max(0,(int)get_module_setting("notorietyinn")) : 0);
+	if ($points > 0) set_module_pref("notoriety",(int)get_module_pref("notoriety","dag") + $points,"dag");
+	if ($inn) set_module_pref("innattacks",(int)get_module_pref("innattacks","dag") + 1,"dag");
+	// Bounty Code by Andrew Senger. A win marks each open bounty on the loser as won by the attacker (issue #40); Dag
+	// pays it when the attacker collects it at his table (dag_collect_bounties()), not at the win.
+    require_once 'modules/dag/security.php';
+    $won = 0; $own = 0;
+    if (db_query('SELECT bountyid FROM ' . db_prefix('bounty') . ' WHERE status=? AND setdate<=? AND target=? LIMIT 1', true, [DAG_BOUNTY_OPEN, date('Y-m-d H:i:s'), (int)$badguy['acctid']])) {
+        [$won,$own] = dag_mark_bounties_won((int)$badguy['acctid']);
+    }
+	if ($won > 0) {
+		output("`@When you turn around, Dag Durnick is standing there.");
+		output("\"%s`# had a bounty of `^%s`# on th' head`@\", he says.", $badguy['creaturename'], $won);
+		output("\"`#Come see me at the inn, an' I'll be countin' it out fer ye.`@\"`n`n");
+		debuglog("won a ".$won." gold bounty, to collect from Dag Durnick, for killing ", $badguy['acctid']);
 	}
-	// End Check for Bounty
-	// Add Bounty Gold
-	if ($totgoodamt > 0) {
-        // Credit already committed atomically with bounty closure.
-		debuglog("gained ".$totgoodamt." gold bounty for killing ", $badguy['acctid']);
+	if ($own > 0) {
+		output("\"`#I'm keeping `^%s`# of the total bounty on this soul's head, as ye' be the one that set it.`@\"", $own);
 	}
-	// End Add Bounty Gold
-	// Add Bounty Kill to News
-	if ($totgoodamt > 0) {
-		addnews("`4%s`3 collected `4%s`3 gold bounty by turning in `4%s`3's head!",$session['user']['name'],$totgoodamt,$badguy['creaturename']);
-	}
-	// End Add Bounty Kill to News
-	// End Bounty Check - Andrew
-	// ***END ADD***
-	if ($totgoodamt > 0) {
-		$args['pvpmessageadd'] .= sprintf_translate("`nThey also received `^%s`2 in bounty gold.`n", $totgoodamt);
+	if ($won > 0) {
+		$args['pvpmessageadd'] .= sprintf_translate("`nThey also won `^%s`2 in bounty gold, to collect from Dag Durnick.`n", $won);
 		rawoutput(tlbutton_clear());
 	}
 	return $args;
