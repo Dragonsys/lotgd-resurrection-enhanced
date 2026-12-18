@@ -1271,6 +1271,26 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   Bounties is version 1.4; no core upgrade step, the upgrade command upgrades the module.
 - **Why:** issue #40 (`docs/MAINT113-20261218.md`).
 
+### Maintenance task 114: an upgrade from `setup.php` needs a sign-in, not a token file (this modified version)
+
+- **Old behavior:** applying an upgrade in the browser needed three things: a one-use token file
+  `resurrection-setup.php` that the host made in the panel's file manager (and its value typed on the page), a top
+  administrator's login and password, and the backup box. The "Down for Maintenance" page told administrators about a
+  top administrator's login "and a one-time token file".
+- **New behavior:** while the game is installed and its database is behind the files, `setup.php` upgrades after a top
+  administrator's login and password (the same `SU_MEGAUSER` check), typed on the page, and the backup box. No token
+  file is asked for, suggested, created, read for the sign-in, recorded as used or deleted; a `resurrection-setup.php`
+  left from the install is not needed, and the finished page says it can be deleted. A wrong login or password is a
+  failure in `faillog` under one fixed key; after 10 in 15 minutes the page refuses every sign-in, even the right one,
+  until the window passes. The HTTPS rule, the action token (CSRF), the parts and the log are unchanged; the one use
+  left for the file is its optional third line `https-terminated-upstream`, for a host whose TLS ends at a proxy. A
+  first install, and the continuing of an install that stopped partway, still need the token file. An installed game
+  that is current is still the empty 404, so the sign-in route can run nothing then. `php scripts/upgrade.php` is
+  unchanged. The "Down for Maintenance" line for administrators now says to sign in on the upgrade page. No upgrade
+  step.
+- **Why:** my decision in issue #166 (option 1): the sign-in already proves who is asking, and a host that had to
+  create a file to upgrade could not do it without the panel's file manager (`docs/MAINT114-20261218.md`).
+
 ### Maintenance task 110, follow-up: a Dark Horse Tavern record that cannot be read can be cleared (this modified version)
 
 - **Old behavior:** the old man, each of his games and the exit refused a record of a game that could not be read (one

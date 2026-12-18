@@ -5,8 +5,9 @@ require_once __DIR__ . '/src/autoload.php';
 // or upgrades one whose database is behind the code, for a host without a shell. It is a front end over the same
 // services as scripts/install.php and scripts/upgrade.php (lib/setup/run.php). It answers only while the game is not
 // installed (no configuration file, or one whose database is empty) or its database is behind; in every other state it
-// is the empty 404. Every change needs the token file resurrection-setup.php, created by the host through the panel's
-// file manager, and the value it holds typed on the page; an upgrade also needs an SU_MEGAUSER login and password.
+// is the empty 404. An install needs the token file resurrection-setup.php, created by the host through the panel's
+// file manager, and the value it holds typed on the page. An upgrade needs no token file (maintenance task 114, issue
+// #166): it needs an SU_MEGAUSER login and password, typed on the page, and the backup box.
 //
 // It does not load common.php, which shows the not-installed and "Down for Maintenance" (until maintenance task 36 "Upgrade Needed") pages exactly where this page must
 // answer. It always sends the enforced Content Security Policy, Cache-Control: no-store and X-Robots-Tag: noindex.

@@ -280,6 +280,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   the player collects them at Dag Durnick's table with a one-use form, which fires the new `bountyclaimed` hook; a
   notoriety score and inn attack count for each player (the Dragon kill resets them); a board with Most wanted, Most
   notorious, Inn attackers and Gold hoarders (gold in hand, in bands); Dag Durnick Bounties 1.4, no core upgrade step.
+- [x] Maintenance task 114: an upgrade from `setup.php` needs a sign-in, not a token file (2026-12-18,
+  `docs/MAINT114-20261218.md`, issue #166): while the database is behind, a top administrator's login and password
+  typed on the page and the backup box run the upgrade, with the failure limit (10 in 15 minutes, `faillog`), the
+  HTTPS rule and the CSRF token as before; a first install still needs the token file; no upgrade step.
 
 ## Next
 

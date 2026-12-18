@@ -8318,10 +8318,12 @@ function MODULE_dohook($hook,$args) {
                     self.assertIn('The game is down for maintenance while an upgrade is applied. Please check back soon: this page reloads by itself '
                                   'and takes you back to the game when the upgrade is done.',plain)
                     self.assertNotIn('sit tight',plain);self.assertNotIn('--dry-run',plain)
-                    # Administrators get one line: the upgrade page (setup.php: a top administrator's login and a token file) or
-                    # the command, and the host guide, linked online at this version's tag (main for -dev); no docs/ path on the page.
-                    self.assertIn("Administrators: apply the upgrade on the upgrade page (a top administrator's login and a one-time token file), "
+                    # Administrators get one line: the upgrade page (setup.php: sign in there as a top administrator; maintenance
+                    # task 114, issue #166: no token file for an upgrade) or the command, and the host guide, linked online at this
+                    # version's tag (main for -dev); no docs/ path on the page.
+                    self.assertIn("Administrators: apply the upgrade on the upgrade page (sign in there as a top administrator), "
                                   "or with php scripts/upgrade.php --backup-confirmed on the server's command line, as the host guide, \"Upgrade\" describes.",plain)
+                    self.assertNotIn('token file',plain);self.assertNotIn('one-time',plain);self.assertNotIn('create a file',plain)
                     self.assertEqual(1,body.count("<a href='setup.php'>upgrade page</a>"),body[-4000:])
                     guide=host_guide_url()
                     self.assertEqual(1,body.count('<a href="'+guide+'#9-upgrade">'),body[-4000:]);self.assertNotIn('docs/',plain)
@@ -12344,7 +12346,7 @@ function MODULE_run() {
                 event='forest.php?op=oldman'; allowed='a:1:{s:'+str(len(event))+':"'+event+'";b:1;}'
                 # Today's new day is done for both players, so the event is not sent to newday.php by whatever an earlier
                 # test in the same shard left in lastnewday (maintenance task 28's shard assignment put such a test first).
-                self.query('UPDATE accounts SET gold=2000,lasthit=UTC_TIMESTAMP(),lastnewday=?,specialinc=?,specialmisc=?,allowednavs=? WHERE acctid=?',[self._current_game_day(),'module:darkhorse','',allowed,row['acctid']])
+                self.query("UPDATE accounts SET gold=2000,lasthit=UTC_TIMESTAMP(),lastnewday=?,race='Human',specialty='DA',specialinc=?,specialmisc=?,allowednavs=? WHERE acctid=?",[self._current_game_day(),'module:darkhorse','',allowed,row['acctid']])
                 status,body=request(event); self.assertEqual(200,status)
                 links=[html.unescape(x) for x in re.findall(r'href=[\'"]([^\'"]+)',body)]
                 link=next(x for x in links if x.startswith(url))

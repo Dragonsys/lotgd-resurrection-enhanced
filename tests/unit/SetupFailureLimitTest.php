@@ -82,6 +82,44 @@ final class SetupFailureLimitTest extends TestCase
         self::assertSame($guard . $new . ' ' . ($now + 1) . " 1\n", file_get_contents($this->directory . '/resurrection-setup-failures.php'));
     }
 
+    public function testTheUpgradeSigninHasOneFixedKey(): void
+    {
+        // Maintenance task 114 (issue #166): an upgrade has no token file, so its failed sign-ins count under one key of
+        // the same shape as a token file's (16 hex characters); it is the same on every request.
+        $key = resurrection_setup_signin_key();
+        self::assertMatchesRegularExpression('/\A[0-9a-f]{16}\z/', $key);
+        self::assertSame($key, resurrection_setup_signin_key());
+        self::assertNotSame(str_repeat('0', 16), $key);
+    }
+
+    public function testSigninFailuresCountUnderTheFixedKeyAndBlockAtTen(): void
+    {
+        $host = getenv('RESURRECTION_TEST_DB_HOST');
+        if ($host === false) { self::markTestSkipped('Requires disposable CI database.'); }
+        self::assertSame('resurrection_test', getenv('RESURRECTION_TEST_DB_NAME'));
+        $GLOBALS['DB_PREFIX'] = '';
+        self::assertTrue(db_connect($host, (string)getenv('RESURRECTION_TEST_DB_USER'), (string)getenv('RESURRECTION_TEST_DB_PASSWORD')));
+        self::assertTrue(db_select_db('resurrection_test'));
+        $before = (int)db_query('SELECT COALESCE(MAX(eventid),0) AS n FROM faillog')[0]['n'];
+        $key = resurrection_setup_signin_key();
+        $now = time();
+        try {
+            for ($i = 1; $i <= 9; $i++) {
+                self::assertFalse(resurrection_setup_blocked('upgrade', $key, $this->directory, $now), (string)$i);
+                resurrection_setup_failure('upgrade', 'credentials', $key, $this->directory, $now);
+            }
+            // Nine failures do not block; a token file's failures (another key) do not count toward it.
+            self::assertFalse(resurrection_setup_blocked('upgrade', $key, $this->directory, $now));
+            for ($i = 1; $i <= 10; $i++) resurrection_setup_failure('upgrade', 'token', str_repeat('e5', 8), $this->directory, $now);
+            self::assertFalse(resurrection_setup_blocked('upgrade', $key, $this->directory, $now));
+            resurrection_setup_failure('upgrade', 'credentials', $key, $this->directory, $now);
+            self::assertTrue(resurrection_setup_blocked('upgrade', $key, $this->directory, $now));
+            self::assertFalse(resurrection_setup_blocked('upgrade', $key, $this->directory, $now + 901));
+        } finally {
+            db_query('DELETE FROM faillog WHERE eventid>?', true, [$before]);
+        }
+    }
+
     public function testFaillogCountInUpgradeMode(): void
     {
         $host = getenv('RESURRECTION_TEST_DB_HOST');

@@ -274,10 +274,12 @@ class SetupPageTests(unittest.TestCase):
             self.assertEqual('noindex', headers['X-Robots-Tag'], label)
 
     def start(self, client):
-        """GET the preflight, then the token step. Returns the token step's body."""
+        """GET the preflight, then the token step (install) or the sign-in step (upgrade, maintenance task 114).
+        Returns that step's body."""
         status, headers, body = client.request()
         self.assertScreen(status, headers, body)
-        status, headers, body = client.request(data={'csrf_token': client.csrf(body), 'step': 'token'})
+        step = 'signin' if 'name="step" value="signin"' in body else 'token'
+        status, headers, body = client.request(data={'csrf_token': client.csrf(body), 'step': step})
         self.assertScreen(status, headers, body)
         return body
 
@@ -295,11 +297,15 @@ class SetupPageTests(unittest.TestCase):
         data.update(extra or {})
         return client.request(data=data)
 
-    def upgrade_form(self, client, body, value, login='Admin', password=ADMIN_PASSWORD, backup=True):
-        data = {'csrf_token': client.csrf(body), 'step': 'upgrade', 'token': value, 'admin_login': login, 'admin_password': password}
+    def upgrade_form(self, client, body, login='Admin', password=ADMIN_PASSWORD, backup=True):
+        """The upgrade's sign-in form: a top administrator's login and password and the backup box; no token (task 114)."""
+        data = {'csrf_token': client.csrf(body), 'step': 'upgrade', 'admin_login': login, 'admin_password': password}
         if backup:
             data['backup'] = '1'
         return client.request(data=data)
+
+    def faillog_rows(self):
+        return self.query("SELECT post,ip,acctid,id,date FROM faillog WHERE post LIKE 'setup_%' ORDER BY eventid")
 
     def ledger(self):
         return [row['step'] for row in self.query('SELECT step FROM upgrade_steps ORDER BY step')]
@@ -430,6 +436,37 @@ class SetupPageTests(unittest.TestCase):
                         self.assertNotIn(value, body)
             self.assertEqual(['fixture_not_empty'], self.tables())
             self.assertFalse((served.path / 'dbconnect.php').exists())
+
+    def test_setup_install_still_needs_the_token_file(self):
+        # Maintenance task 114 (issue #166) takes the token file away from an upgrade only. A first install, with no
+        # accounts yet, still needs it: without the file the token step is refused, a direct install POST (and the
+        # upgrade's sign-in steps, which are not install steps) change nothing, and with the file the install works.
+        self.empty_db()
+        value = token_value('install still')
+        with self.tree() as served:
+            client = Client(served.port)
+            body = self.start(client)
+            self.assertIn('Prove you control the site\'s files', text(body))
+            self.assertIn('name="token"', body)
+            body = self.verify(client, body, value, 403)
+            self.assertIn('There is no resurrection-setup.php in', text(body))
+            status, headers, answer = self.install_form(client, body)
+            self.assertScreen(status, headers, answer, 403)
+            self.assertIn('The setup session ended', text(answer))
+            for step in ['signin', 'upgrade']:
+                answer = client.request(data={'csrf_token': client.csrf(body), 'step': step, 'admin_login': 'Admin',
+                                              'admin_password': ADMIN_PASSWORD, 'backup': '1'})
+                self.assertScreen(*answer)
+                self.assertIn('The game\'s state changed since that page was shown', text(answer[2]))
+            self.assertEqual([], self.tables())
+            self.assertFalse((served.path / 'dbconnect.php').exists())
+            self.token_file(served.path, value)
+            body = self.verify(client, body, value)
+            status, headers, body = self.install_form(client, body)
+            self.assertScreen(status, headers, body)
+            self.assertIn('The game is installed.', text(body))
+            self.assertFalse((served.path / 'resurrection-setup.php').exists())
+            self.assertIn('Admin', [row['login'] for row in self.query('SELECT login FROM accounts')])
 
     def test_setup_get_changes_nothing_and_post_needs_csrf(self):
         # Section 3.8, T14: a GET only shows; every change is a POST with the session's CSRF token.
@@ -700,10 +737,8 @@ class SetupPageTests(unittest.TestCase):
             self.assertIn(admins[0], winners[0][2])
             self.assertEqual(1, len(self.query("SELECT value FROM settings WHERE setting='resurrection_install'")))
 
-    def test_setup_upgrade_needs_token_megauser_and_backup_box(self):
-        # Decision 1, section 3.7, T3, T13: the token, an SU_MEGAUSER login and password, and the backup box. Each
-        # refusal changes nothing; failures are faillog rows with fixed words. A used token is refused after.
-        self.install_with_command()
+    def add_staff(self):
+        """A second account, Staff, with the right password but not the top administrator flag (SU_MEGAUSER off)."""
         code = ("chdir(getenv('ROOT')); define('RESURRECTION_ENTRY', true); ob_start(); require 'lib/dbwrapper_pdo.php'; require 'lib/constants.php';"
                 " require 'lib/datacache.php'; require 'lib/settings.php'; require 'lib/accounts.php'; ob_end_clean(); require getenv('CONFIG');"
                 " db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME); $id=resurrection_create_account('Staff', getenv('PASS'));"
@@ -711,51 +746,152 @@ class SetupPageTests(unittest.TestCase):
         result = subprocess.run([self.php, '-r', code], capture_output=True, text=True, timeout=60,
                                 env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(self.db_config), PASS=ADMIN_PASSWORD))
         self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+
+    def test_setup_upgrade_needs_signin_megauser_and_backup_box(self):
+        # Decision 1, section 3.7, T13, and maintenance task 114 (issue #166): a top administrator's login and password
+        # typed on the page, and the backup box; no token file at any point. Each refusal changes nothing; failures are
+        # faillog rows with fixed words under one fixed key (an upgrade has no token file to key the count on).
+        self.install_with_command()
+        self.add_staff()
         step = self.fixture_step(9101, "db_query('CREATE TABLE IF NOT EXISTS fixture_setup_upgrade (id int)');")
-        value = token_value('upgrade')
         with self.tree(self.db_config_text) as served:
-            self.token_file(served.path, value)
+            self.assertFalse((served.path / 'resurrection-setup.php').exists())
             client = Client(served.port)
             body = self.start(client)
             shown = text(body)
             self.assertIn('Pending: - step ' + step + ': Setup fixture step', shown)
             self.assertIn('I have taken a backup of the database just now.', shown)
+            # No token file is asked for, suggested or created on the upgrade's pages.
+            for page in [body, client.pages[0][2]]:
+                self.assertNotIn('rzsetup-', page)
+                self.assertNotIn('name="token"', page)
+                self.assertNotIn('resurrection-setup.php', page)
+                self.assertNotIn('Prove you control', page)
+            self.assertIn('no token file is needed for an upgrade', text(client.pages[0][2]))
             cases = [('no backup box', dict(backup=False), 400, 'Take a fresh backup of the database first', 0),
-                     ('wrong token', dict(value=token_value('nope')), 403, 'The value you typed is not the one in the file.', 1),
                      ('wrong password', dict(password='Not the password 1'), 403, 'The administrator login or password is wrong', 1),
                      ('unknown login', dict(login='Nobody'), 403, 'The administrator login or password is wrong', 1),
                      ('not SU_MEGAUSER', dict(login='Staff'), 403, 'The administrator login or password is wrong', 1)]
             for label, options, expected, message, logged in cases:
                 with self.subTest(label):
                     before = int(self.query('SELECT COUNT(*) AS n FROM faillog')[0]['n'])
-                    status, headers, body = self.upgrade_form(client, body, options.get('value', value), options.get('login', 'Admin'),
+                    status, headers, body = self.upgrade_form(client, body, options.get('login', 'Admin'),
                                                               options.get('password', ADMIN_PASSWORD), options.get('backup', True))
                     self.assertScreen(status, headers, body, expected)
                     self.assertIn(message, text(body))
+                    self.assertNotIn('rzsetup-', body)
                     self.assertNotIn('fixture_setup_upgrade', self.tables())
                     self.assertNotIn(step, self.ledger())
                     rows = self.query('SELECT post,ip,acctid,id FROM faillog ORDER BY eventid DESC LIMIT 1') if logged else []
                     self.assertEqual(before + logged, int(self.query('SELECT COUNT(*) AS n FROM faillog')[0]['n']))
                     if logged:
-                        self.assertIn(rows[0]['post'], ['setup_invalid_token', 'setup_invalid_credentials'])
+                        self.assertEqual('setup_invalid_credentials', rows[0]['post'])
                         self.assertEqual('127.0.0.1', rows[0]['ip'])
                         self.assertRegex(rows[0]['id'], r'\A[0-9a-f]{16}\Z')
                     self.assertNotIn(ADMIN_PASSWORD, body)
-            status, headers, body = self.upgrade_form(client, body, value)
+            # The failures all share one key; a token file's key is never used for an upgrade.
+            self.assertEqual(1, len({row['id'] for row in self.faillog_rows()}))
+            status, headers, body = self.upgrade_form(client, body)
             self.assertScreen(status, headers, body)
             self.assertIn('The database is current. Applied 1 of 1.', text(body))
             self.assertIn(step, self.ledger())
             self.assertFalse((served.path / 'resurrection-setup.php').exists())
-            self.assertIn(hashlib.sha256(value.encode()).hexdigest()[:24], self.query("SELECT value FROM settings WHERE setting='setup_tokens_used'")[0]['value'].split(' '))
+            self.assertNotIn('token file', text(body))
+            # An upgrade records no used token and writes no token file or counter file.
+            self.assertEqual([], self.query("SELECT value FROM settings WHERE setting='setup_tokens_used'"))
+            self.assertFalse((served.path / 'resurrection-setup-failures.php').exists())
             self.assertEmpty404(client.request())
-            # T3: a new pending step and the used token put back: refused as used.
+            # And again with a new pending step: still no token file, nothing to use up.
             self.fixture_step(9102, '')
-            self.token_file(served.path, value)
             client = Client(served.port)
             body = self.start(client)
-            status, headers, body = self.upgrade_form(client, body, value)
-            self.assertScreen(status, headers, body, 403)
-            self.assertIn('This token has been used already.', text(body))
+            status, headers, body = self.upgrade_form(client, body)
+            self.assertScreen(status, headers, body)
+            self.assertIn('The database is current. Applied 1 of 1.', text(body))
+
+    def test_setup_upgrade_ignores_a_leftover_token_file_and_says_it_can_go(self):
+        # Maintenance task 114: a token file lying around (even a valid, fresh one) is not needed, not read for the
+        # sign-in, not deleted and not recorded as used; the finished page says it can be removed.
+        self.install_with_command()
+        self.fixture_step(9111, '')
+        value = token_value('leftover')
+        with self.tree(self.db_config_text) as served:
+            leftover = self.token_file(served.path, value)
+            client = Client(served.port)
+            body = self.start(client)
+            self.assertNotIn(value, body)
+            self.assertNotIn('name="token"', body)
+            # A wrong value in a "token" field changes nothing: there is no such field.
+            data = {'csrf_token': client.csrf(body), 'step': 'upgrade', 'token': token_value('other'), 'admin_login': 'Admin',
+                    'admin_password': ADMIN_PASSWORD, 'backup': '1'}
+            status, headers, body = client.request(data=data)
+            self.assertScreen(status, headers, body)
+            shown = text(body)
+            self.assertIn('The database is current. Applied 1 of 1.', shown)
+            self.assertIn('A file named resurrection-setup.php is still in ', shown)
+            self.assertIn('did not touch it. You can delete it.', shown)
+            self.assertTrue(leftover.exists())
+            self.assertEqual(GUARD + '\n' + value + '\n', leftover.read_text())
+            self.assertEqual([], self.query("SELECT value FROM settings WHERE setting='setup_tokens_used'"))
+
+    def test_setup_upgrade_does_nothing_when_the_game_is_current(self):
+        # Maintenance task 114: the sign-in route cannot run anything while no upgrade is pending: a current game is
+        # the empty 404 on every step, even with the right login and password; nothing is written or counted.
+        self.install_with_command()
+        with self.tree(self.db_config_text) as served:
+            client = Client(served.port)
+            before = (self.tables(), self.ledger(), int(self.query('SELECT COUNT(*) AS n FROM faillog')[0]['n']))
+            for step in ['signin', 'upgrade', 'continue']:
+                for password in [ADMIN_PASSWORD, 'Wrong password 1234']:
+                    with self.subTest(step=step, password=password == ADMIN_PASSWORD):
+                        self.assertEmpty404(client.request(data={'step': step, 'admin_login': 'Admin', 'admin_password': password, 'backup': '1'}))
+            self.assertEmpty404(client.request())
+            self.assertEqual(before, (self.tables(), self.ledger(), int(self.query('SELECT COUNT(*) AS n FROM faillog')[0]['n'])))
+            self.assertEqual([], list(served.sessions.iterdir()))
+
+    def test_setup_upgrade_refuses_plain_http_and_trusts_the_proxy_line_only_from_the_file(self):
+        # Decision 5 and T23 still hold for an upgrade (maintenance task 114): plain HTTP from another machine is
+        # refused, with the sign-in too; X-Forwarded-Proto counts only while a fresh resurrection-setup.php carries the
+        # exact third line, a file the upgrade never needs and never deletes.
+        self.install_with_command()
+        self.fixture_step(9121, '')
+        value = token_value('upgrade proxy')
+        remote = {'X-Test-Remote-Addr': '203.0.113.9'}
+        with self.tree(self.db_config_text) as served:
+            for label, headers, expected in [('remote', remote, 403), ('remote naming localhost', {**remote, 'Host': 'localhost'}, 403),
+                                             ('forwarded header without the line', {**remote, 'X-Forwarded-Proto': 'https'}, 403),
+                                             ('HTTPS off', {**remote, 'X-Test-Https': 'off'}, 403), ('remote over HTTPS', {**remote, 'X-Test-Https': 'on'}, 200),
+                                             ('loopback', {}, 200)]:
+                with self.subTest(label):
+                    client = Client(served.port, headers)
+                    status, answer, body = client.request()
+                    self.assertScreen(status, answer, body, expected)
+                    if expected == 403:
+                        self.assertIn('This page needs HTTPS', text(body))
+                        self.assertIn('https-terminated-upstream', text(body))
+                        self.assertIn('an upgrade never uses it up', text(body))
+                        self.assertIsNone(answer['Set-Cookie'])
+                        # The correct login and password over plain HTTP: refused, nothing applied, nothing counted.
+                        status, answer, body = client.request(data={'step': 'upgrade', 'admin_login': 'Admin', 'admin_password': ADMIN_PASSWORD, 'backup': '1'})
+                        self.assertEqual(403, status)
+                        self.assertNotIn(ADMIN_PASSWORD, body)
+                        self.assertNotIn('9121', ' '.join(self.ledger()))
+                        self.assertEqual([], self.faillog_rows())
+            # The proxy line: a two-line file does not count; the three-line one does, and survives the upgrade.
+            proxy = {**remote, 'X-Forwarded-Proto': 'https'}
+            self.token_file(served.path, value)
+            self.assertScreen(*Client(served.port, proxy).request(), 403)
+            self.token_file(served.path, value, upstream=True, age=3700)
+            self.assertScreen(*Client(served.port, proxy).request(), 403)
+            path = self.token_file(served.path, value, upstream=True)
+            client = Client(served.port, proxy)
+            body = self.start(client)
+            self.assertIn('; secure;', client.pages[0][1]['Set-Cookie'].lower())
+            status, headers, body = self.upgrade_form(client, body)
+            self.assertScreen(status, headers, body)
+            self.assertIn('The database is current. Applied 1 of 1.', text(body))
+            self.assertTrue(path.exists())
+            self.assertEqual([], self.query("SELECT value FROM settings WHERE setting='setup_tokens_used'"))
 
     def test_setup_upgrade_in_parts_and_after_a_killed_step(self):
         # Section 3.6, T7: with max_execution_time 4 the budget is 2 seconds, so the upgrade runs in parts and stops
@@ -768,12 +904,10 @@ class SetupPageTests(unittest.TestCase):
                  self.fixture_step(9203, "db_query('CREATE TABLE IF NOT EXISTS fixture_setup_killed (id int)');\n"
                                          "if (!file_exists(" + json.dumps(str(marker)) + ")) { touch(" + json.dumps(str(marker)) + "); set_time_limit(1); for (;;) {} }"),
                  self.fixture_step(9204, '')]
-        value = token_value('parts')
         with self.tree(self.db_config_text, ini={'max_execution_time': 4}) as served:
-            self.token_file(served.path, value)
             client = Client(served.port)
             body = self.start(client)
-            status, headers, body = self.upgrade_form(client, body, value)
+            status, headers, body = self.upgrade_form(client, body)
             self.assertScreen(status, headers, body)
             self.assertIn('Applied 2 of 4. Continue.', text(body))
             self.assertEqual(steps[:2], [s for s in self.ledger() if s in steps])
@@ -799,7 +933,7 @@ class SetupPageTests(unittest.TestCase):
         # database password, the administrator's password and the maintenance secret are in no response (but the one
         # page that shows the address once), no PHP error log line, no session file and no database table.
         self.empty_db()
-        install_token, upgrade_token = token_value('secret install'), token_value('secret upgrade')
+        install_token = token_value('secret install')
         with self.tree() as served:
             self.token_file(served.path, install_token)
             client = Client(served.port)
@@ -820,15 +954,14 @@ class SetupPageTests(unittest.TestCase):
             # The address works.
             status, _, ok = Client(served.port).request('webcron.php', headers={'X-Resurrection-Maintenance-Key': secret})
             self.assertEqual((200, 'OK\n'), (status, ok))
-            # An upgrade with its own token and the administrator's password.
+            # An upgrade with the administrator's password (no token file; maintenance task 114), wrong once.
             self.fixture_step(9301, '')
-            self.token_file(served.path, upgrade_token)
             upgrade = Client(served.port)
             body = self.start(upgrade)
-            self.upgrade_form(upgrade, body, upgrade_token, password='Wrong password 1234')
-            status, headers, body = self.upgrade_form(upgrade, upgrade.pages[-1][2], upgrade_token)
+            self.upgrade_form(upgrade, body, password='Wrong password 1234')
+            status, headers, body = self.upgrade_form(upgrade, upgrade.pages[-1][2])
             self.assertIn('The database is current.', text(body))
-            secrets = {'install token': install_token, 'upgrade token': upgrade_token, 'database password': self.db['DB_PASS'],
+            secrets = {'install token': install_token, 'database password': self.db['DB_PASS'],
                        'administrator password': ADMIN_PASSWORD, 'maintenance secret': secret}
             responses = [((who, page), str(headers) + body) for who, pages in (('install', client.pages), ('upgrade', upgrade.pages))
                          for page, (status, headers, body) in enumerate(pages)]
@@ -919,18 +1052,16 @@ class SetupPageTests(unittest.TestCase):
         self.query('DROP TABLE upgrade_steps')
         step = self.fixture_step(9401, "$c = array_column(db_query('SHOW COLUMNS FROM ' . db_identifier(db_prefix('accounts'))), 'Field');"
                                        " if (!in_array('fixture_setup_column', $c, true)) db_query('ALTER TABLE ' . db_identifier(db_prefix('accounts')) . ' ADD COLUMN fixture_setup_column int NOT NULL DEFAULT 0');")
-        value = token_value('layout')
         accounts = lambda: [row['Field'] for row in self.query('SHOW COLUMNS FROM accounts')]
         with self.tree(self.db_config_text) as served:
-            self.token_file(served.path, value)
             client = Client(served.port)
             body = self.start(client)
             self.assertIn('create the upgrade ledger', text(body))
-            status, headers, body = self.upgrade_form(client, body, value, password='Wrong password 1234')
+            status, headers, body = self.upgrade_form(client, body, password='Wrong password 1234')
             self.assertScreen(status, headers, body, 403)
             self.assertNotIn('upgrade_steps', self.tables())
             self.assertNotIn('fixture_setup_column', accounts())
-            status, headers, body = self.upgrade_form(client, body, value)
+            status, headers, body = self.upgrade_form(client, body)
             self.assertScreen(status, headers, body)
             self.assertIn('The database is current.', text(body))
             self.assertIn('fixture_setup_column', accounts())
@@ -938,8 +1069,9 @@ class SetupPageTests(unittest.TestCase):
 
     def test_setup_failure_limit(self):
         # Section 3.9: 10 failures in 15 minutes against one token file, then every attempt against it is refused;
-        # a new token file starts a new count. Install mode keeps the count in the guarded counter file, upgrade mode
-        # in faillog.
+        # a new token file starts a new count. Install mode keeps the count in the guarded counter file. Upgrade mode
+        # (maintenance task 114) has no token file: it counts the failed sign-ins in faillog under one fixed key, and
+        # after 10 in 15 minutes refuses even the right password until the window has passed.
         self.empty_db()
         value = token_value('limit')
         with self.tree() as served:
@@ -959,20 +1091,38 @@ class SetupPageTests(unittest.TestCase):
             body = self.verify(client, self.start(client), fresh)
             self.assertIn('The token is accepted.', text(body))
         self.install_with_command()
-        self.fixture_step(9501, '')
+        step = self.fixture_step(9501, '')
         with self.tree(self.db_config_text) as served:
-            self.token_file(served.path, value)
             client = Client(served.port)
             body = self.start(client)
             for _ in range(10):
-                status, _, body = self.upgrade_form(client, body, value, password='Wrong password 1234')
+                status, _, body = self.upgrade_form(client, body, password='Wrong password 1234')
                 self.assertEqual(403, status)
-            status, headers, body = self.upgrade_form(client, body, value)
+            form = body
+            status, headers, body = self.upgrade_form(client, form)
             self.assertScreen(status, headers, body, 429)
-            rows = self.query("SELECT post,id FROM faillog WHERE post LIKE 'setup_%'")
+            self.assertIn('Too many failed sign-in attempts on this page.', text(body))
+            self.assertNotIn('token file', text(body))
+            rows = self.faillog_rows()
             self.assertEqual(10, len(rows))
             self.assertEqual({'setup_invalid_credentials'}, {row['post'] for row in rows})
+            self.assertEqual(1, len({row['id'] for row in rows}))
+            self.assertNotIn(step, self.ledger())
             self.assertFalse((served.path / 'resurrection-setup-failures.php').exists())
+            # Still refused (the right password and a wrong one) while the window runs; no row is added by a refusal.
+            status, _, body = self.upgrade_form(client, form, login='Nobody')
+            self.assertEqual(429, status)
+            self.assertEqual(10, len(self.faillog_rows()))
+            # Another browser, the same count: the limit is the page's, not the session's.
+            other = Client(served.port)
+            status, _, body = self.upgrade_form(other, self.start(other))
+            self.assertEqual(429, status)
+            # The window passes (the rows are 16 minutes old): the right password works again.
+            self.query("UPDATE faillog SET date=DATE_SUB(date, INTERVAL 16 MINUTE) WHERE post LIKE 'setup_%'")
+            status, headers, body = self.upgrade_form(client, form)
+            self.assertScreen(status, headers, body)
+            self.assertIn('The database is current. Applied 1 of 1.', text(body))
+            self.assertIn(step, self.ledger())
 
 
 if __name__ == '__main__':
