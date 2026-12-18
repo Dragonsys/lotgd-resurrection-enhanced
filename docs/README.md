@@ -275,6 +275,9 @@ Kept as written. Dates are when the work was done.
   follow-up: the Dark Horse Tavern's scene in the forest and its unreadable records (issue #95, 2026-12-17).
 - [MAINT111-20261217.md](MAINT111-20261217.md): maintenance task 111, a module's own scene banner: the `scene` hook's
   `file` key, its checks, its order and its tests (issue #162, 2026-12-17).
+- [MAINT112-20261218.md](MAINT112-20261218.md): maintenance task 112, each forest search has its own gold and
+  experience bonus, gem chance and event chance change in Game Settings, kept with the fight; the defaults are 1.1.2's
+  play; upgrade step 0017 (issue #35, 2026-12-18).
 
 ### Kept from the original project
 

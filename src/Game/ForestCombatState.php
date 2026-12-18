@@ -26,7 +26,7 @@ final class ForestCombatState
         }
         $options = $state['options'];
         if (($options['type'] ?? null) !== 'forest' ||
-            array_diff(array_keys($options), ['type','maxattacks','didsurprise','denyflawless','experience','experiencegained','encounter']) !== []) {
+            array_diff(array_keys($options), ['type','maxattacks','didsurprise','denyflawless','experience','experiencegained','encounter','search']) !== []) {
             throw new \DomainException('Invalid Forest combat options.');
         }
         foreach (['didsurprise'] as $key) if (array_key_exists($key,$options)) self::flag($options[$key]);
@@ -39,6 +39,10 @@ final class ForestCombatState
                 if (!is_int($index) || $index < 0 || !isset($state['enemies'][$index])) throw new \DomainException('Invalid combat reward target.');
                 self::number($value,0,2147483647);
             }
+        }
+        // Maintenance task 112: the kind of search that began the fight, which its win reads for the gem chance.
+        if (array_key_exists('search',$options) && !in_array($options['search'],['','slum','thrill','suicide'],true)) {
+            throw new \DomainException('Invalid search kind.');
         }
         if (array_key_exists('encounter',$options) && (!is_string($options['encounter']) || !preg_match('/^[a-f0-9]{32}$/D',$options['encounter']))) throw new \DomainException('Invalid encounter identity.');
         $targets = 0;

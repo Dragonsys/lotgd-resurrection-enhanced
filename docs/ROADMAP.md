@@ -271,6 +271,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `scene` hook may set `file` to a banner in the module's own `assets/<module>/` folder (WebP or PNG, 400 KB, 600 to
   2400 by 200 to 800 pixels, 2.5:1 to 3.5:1, no link), shown before any other scene with a versioned URL; a bad file
   shows the scene the page would show without it; no upgrade step.
+- [x] Maintenance task 112: each forest search has its own odds (2026-12-18, `docs/MAINT112-20261218.md`, issue #35):
+  twelve Game Settings, three for each of slumming, the ordinary search, thrillseeking and searching suicidally (the
+  gold and experience bonus, the gem chance, the change to the forest event chance), kept with the fight so the win
+  reads them; the defaults are 1.1.2's play; upgrade step `0017-forest-search-odds`.
 
 ## Next
 

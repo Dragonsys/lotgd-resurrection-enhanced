@@ -848,3 +848,8 @@ and, with this change:
 
 The two site lists differ by that one line (`lib/output.php` already held sites, so the file count is unchanged).
 ScalarState's limits are unchanged. **No site is OPEN.**
+
+Maintenance task 112 (`MAINT112-20261218.md`, section 2) adds one optional entry to `ForestCombatState`'s options
+vocabulary: `search`, one of `''`, `slum`, `thrill` and `suicide`, the kind of forest search that began the fight, which
+the win reads to choose the gem chance. Any other value is refused like any unknown option; a fight stored without it
+is the ordinary search. No read or write site is added: the counts above are unchanged. **No site is OPEN.**

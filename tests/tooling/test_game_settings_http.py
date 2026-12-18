@@ -820,6 +820,78 @@ class GameSettingsHttpTests(unittest.TestCase):
                     self.assertIn(LOG.format(key=key, old=old, new=value), self.logged(marker))
                     body = hops[-1][3]
 
+    def test_forest_search_odds_are_offered_with_their_ranges_and_defaults(self):
+        """Maintenance task 112 (issue #35): each forest search has a gold and experience bonus, a gem chance and an event
+        chance change in Gameplay, under the search's own heading, each a number field with its range; a row with no value
+        stored shows the default (the bonuses 0, 0, 10 and 25, the rest 0); a save stores and logs one change; the ends of
+        a range save (a negative bonus too) and a value outside it is refused with nothing stored."""
+        searches = [('slum', 'Slumming'), ('normal', 'Normal search'), ('thrill', 'Thrillseeking'), ('suicide', 'Suicidal search')]
+        defaults = {'bonus': {'slum': '0', 'normal': '0', 'thrill': '10', 'suicide': '25'}, 'gem': {}, 'event': {}}
+        ranges = {'bonus': (-50, 200), 'gem': (0, 1000), 'event': (-100, 100)}
+        names = [f'forest{search}{kind}' for search, _ in searches for kind in ('bonus', 'gem', 'event')]
+        self.settings({name: None for name in names})
+        browser, body = self.open_settings()
+        shown, rows = self.values(body), self.rows(body)
+        for search, label in searches:
+            for kind in ('bonus', 'gem', 'event'):
+                key = f'forest{search}{kind}'
+                with self.subTest(setting=key):
+                    low, high = ranges[kind]
+                    self.assertEqual(defaults[kind].get(search, '0'), shown[key], key + ' with no row')
+                    anchor, match = rows[key]
+                    self.assertEqual('play', anchor)
+                    self.assertTrue(html.unescape(match.group(3)).startswith(label + ': '), match.group(3))
+                    self.assertRegex(match.group(6), rf'<input name="{key}" value="-?\d+" id="rz-set-{key}" aria-describedby="rz-help-{key}"'
+                                     rf' type="number" inputmode="numeric" step="1" min="{low}" max="{high}">')
+                    self.assertIn(f'From {low} to {high}', html.unescape(match.group(5)))
+                    self.assertNotIn(key, self.stored(), key + ' was stored by opening the page')
+        # The headings are the searches' own, in the order the forest lists them, inside Gameplay's Forest section.
+        play = self.groups(body)['play'][1]
+        positions = [play.index('<h3 class="rz-settings-subtitle">' + heading + '</h3>') for heading in
+                     ('Slumming', 'Looking for Something to Kill', 'Thrillseeking', 'Searching Suicidally')]
+        self.assertEqual(sorted(positions), positions)
+        for search, _ in searches:
+            self.assertEqual([f'forest{search}bonus', f'forest{search}gem', f'forest{search}event'],
+                             re.findall(r'id="rz-row-(forest' + search + r'[a-z]+)"', play[positions[[s for s, _ in searches].index(search)]:]) [:3])
+        # One change stores and logs one line (a row with no value logs from nothing); the other eleven stay unstored.
+        marker = self.log_marker()
+        hops = self.press(browser, body, SAVE, {'forestthrillbonus': '50'})
+        self.assertEqual((200, SAVE), (hops[-1][1], hops[-1][0]))
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual('50', self.stored()['forestthrillbonus'])
+        self.assertEqual([LOG.format(key='forestthrillbonus', old='', new='50')], self.logged(marker))
+        self.assertEqual([], [name for name in names if name != 'forestthrillbonus' and name in self.stored()])
+        body = hops[-1][3]
+        # The ends of each range, and a value inside, save and are logged as the change they are.
+        for search, _ in searches:
+            for kind in ('bonus', 'gem', 'event'):
+                key = f'forest{search}{kind}'
+                low, high = ranges[kind]
+                for value in (str(low), str(high), '7' if kind != 'event' else '-7'):
+                    with self.subTest(setting=key, value=value):
+                        old, marker = self.stored().get(key, ''), self.log_marker()
+                        shown = self.values(body)[key]
+                        hops = self.press(browser, body, SAVE, {key: value})
+                        body = hops[-1][3]
+                        self.assertEqual(200, hops[-1][1])
+                        if value == shown:
+                            # The value the form showed is no change: nothing is stored or logged.
+                            self.assertEqual(old, self.stored().get(key, ''))
+                            self.assertEqual([], self.logged(marker))
+                            continue
+                        self.assertEqual(value, self.stored()[key])
+                        self.assertEqual([LOG.format(key=key, old=old, new=value)], self.logged(marker))
+        # Outside the range, or not a whole number: refused, and nothing is stored or logged.
+        for key, bad in [('forestslumbonus', '-51'), ('forestnormalbonus', '201'), ('forestthrillgem', '1001'), ('forestthrillgem', '-1'),
+                         ('forestsuicideevent', '101'), ('forestslumevent', '-101'), ('forestsuicidebonus', '10.5'), ('forestnormalgem', 'abc')]:
+            with self.subTest(setting=key, value=bad):
+                # A range's refusal is the game's plain one (as forestchance's), so each starts from the page again.
+                browser, body = self.open_settings()
+                before, marker = self.stored(), self.log_marker()
+                hops = self.press(browser, body, SAVE, {key: bad})
+                self.assertEqual(400, hops[-1][1])
+                self.assertEqual((before, []), (self.stored(), self.logged(marker)))
+
     def test_requirevalidemail_says_why_it_is_locked_and_links_account_mail(self):
         """TESTS 7 and DO 4: while account mail is off, the setting is shown locked, says why, and links the Account mail
         page, which opens."""

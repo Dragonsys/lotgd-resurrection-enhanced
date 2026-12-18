@@ -12742,6 +12742,163 @@ function MODULE_run() {
                 self.query('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
             self.query('UPDATE accounts SET '+','.join(k+'=?' for k in original)+' WHERE acctid=?',[*original.values(),player])
 
+    FOREST_ODDS_SETTINGS = [f'forest{search}{kind}' for search in ['slum','normal','thrill','suicide'] for kind in ['bonus','gem','event']]
+
+    @contextmanager
+    def _forest_odds_settings(self, *extra):
+        """Maintenance task 112 (issue #35): the twelve forest search odds settings, the forest event chance and the
+        suicide switch as a test finds them, and put back as they were."""
+        names=self.FOREST_ODDS_SETTINGS+['forestchance','foreststreakstart','foreststreakstep','forestgemchance','suicide','suicidedk',*extra]
+        marks=','.join('?' for _ in names)
+        saved=self.query(f'SELECT setting,value FROM settings WHERE setting IN ({marks})',names)
+        def put(**values):
+            for key,value in values.items():
+                self.query('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[key,str(value)])
+        def reset():
+            self.query(f'DELETE FROM settings WHERE setting IN ({marks})',names)
+        try:
+            yield put,reset
+        finally:
+            reset()
+            for row in saved: self.query('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
+
+    def test_forest_search_odds_search_http(self):
+        """Maintenance task 112 (issue #35): each forest search draws its forest event with its own chance (the forest
+        event chance plus the search's points, cut to 0 to 100) and keeps its kind with the fight (options.search), which
+        its win reads. The chance is made certain, so no test hangs on a roll: base 0 or 100 with the search's points at
+        100 or -100 (the streak's step stays 0)."""
+        player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
+        columns='hashorse,specialinc,specialmisc,badguy,turns,forestdry,level,dragonkills,hitpoints,maxhitpoints,alive,gold,experience,allowednavs'
+        original=self.query(f'SELECT {columns} FROM accounts WHERE acctid=?',[player])[0]
+        modules=self.query('SELECT modulename,active FROM modules')
+        call=self._security_client()
+        def request(path,data=None):
+            self._security_allow(player,path); status,body=call(path,data)
+            self.assertEqual(200,status,path+' '+re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',body))[-1200:]); return body
+        def search(kind,dry=0):
+            self.query("UPDATE accounts SET hashorse=0,specialinc='',specialmisc='',badguy='',turns=10,forestdry=?,level=2,dragonkills=0,hitpoints=1000,maxhitpoints=1000,alive=1 WHERE acctid=?",[dry,player])
+            body=request('forest.php?op=search&type='+kind)
+            request('forest.php?op=search',{**self._security_fields(body,'forest.php?op=search'),'type':kind})
+            row=self.query('SELECT specialinc,badguy,turns FROM accounts WHERE acctid=?',[player])[0]
+            stored=re.search(r's:6:"search";s:\d+:"([a-z]*)"',row['badguy'])
+            return row['specialinc'],(stored.group(1) if stored else None),int(row['turns'])
+        kinds=['','slum','thrill','suicide']
+        try:
+            with self._forest_odds_settings() as (put,reset):
+                self.query('UPDATE modules SET active=0')
+                self.query('UPDATE modules SET active=1 WHERE modulename=?',['darkhorse'])
+                # With the defaults and no event chance, every search is a fight that keeps its kind: 1.1.2's searches.
+                reset(); put(forestchance=0,foreststreakstep=0,suicide=1,suicidedk=0)
+                for kind in kinds:
+                    self.assertEqual(('',kind,9),search(kind),f'default {kind!r}')
+                # Points added to the event chance of one search: base 0 plus 100 draws an event for that search only.
+                for chosen in kinds:
+                    reset(); put(forestchance=0,foreststreakstep=0,suicide=1,suicidedk=0,**{f'forest{chosen or "normal"}event':100})
+                    for kind in kinds:
+                        expected=('module:darkhorse',None,10) if kind==chosen else ('',kind,9)
+                        self.assertEqual(expected,search(kind),f'+100 for {chosen!r}, search {kind!r}')
+                # Points taken away: base 100 less 100 draws no event for that search only (the others stay at 100).
+                for chosen in kinds:
+                    reset(); put(forestchance=100,foreststreakstep=0,suicide=1,suicidedk=0,**{f'forest{chosen or "normal"}event':-100})
+                    for kind in kinds:
+                        expected=('',kind,9) if kind==chosen else ('module:darkhorse',None,10)
+                        self.assertEqual(expected,search(kind),f'-100 for {chosen!r}, search {kind!r}')
+                # The streak keeps working under the points: base 1, a step of 99 from the first search with no event, so
+                # the chance is 100 from a count of 1; the thrill search's -100 cuts it to 0 (a fight), the others draw.
+                reset(); put(forestchance=1,foreststreakstart=0,foreststreakstep=99,forestthrillevent=-100)
+                self.assertEqual(('',  'thrill',9),search('thrill',dry=7))
+                self.assertEqual(('module:darkhorse',None,10),search('slum',dry=7))
+                # A host that set the event chance to 0 and every search's points to 0 sees no event at any count.
+                reset(); put(forestchance=0,foreststreakstep=99)
+                self.assertEqual(('','',9),search('',dry=500))
+        finally:
+            for row in modules: self.query('UPDATE modules SET active=? WHERE modulename=?',[row['active'],row['modulename']])
+            self.query('UPDATE accounts SET '+','.join(k+'=?' for k in original)+' WHERE acctid=?',[*original.values(),player])
+
+    @contextmanager
+    def _gem_chance_observer(self):
+        """A module on the alter-gemchance hook that records the chance it is given and, while fixture_odds_override holds
+        a row, changes the chance to it: what a module that changes the chance does."""
+        module='resurrectionoddsobserver'
+        path=ROOT/'modules'/(module+'.php')
+        path.write_text('''<?php
+function resurrectionoddsobserver_getmoduleinfo() { return ['name'=>'Fixture gem chance observer','version'=>'1','author'=>'Tests','category'=>'Tests']; }
+function resurrectionoddsobserver_dohook($hook,$args) {
+    db_query('INSERT INTO fixture_odds_hook (chance) VALUES (?)',true,[(int)$args['chance']]);
+    $override=db_query('SELECT chance FROM fixture_odds_override LIMIT 1');
+    if ($override) $args['chance']=(int)$override[0]['chance'];
+    return $args;
+}
+''')
+        self.query('CREATE TABLE fixture_odds_hook (chance INT NOT NULL) ENGINE=InnoDB')
+        self.query('CREATE TABLE fixture_odds_override (chance INT NOT NULL) ENGINE=InnoDB')
+        self.query('INSERT INTO modules(modulename,active,version) VALUES (?,1,?)',[module,'1'])
+        self.query('INSERT INTO module_hooks(modulename,location,`function`,whenactive,priority) VALUES (?,?,?,?,?)',[module,'alter-gemchance',module+'_dohook','',100])
+        def seen():
+            return [int(row['chance']) for row in self.query('SELECT chance FROM fixture_odds_hook')]
+        def forget():
+            self.query('DELETE FROM fixture_odds_hook')
+        def override(chance):
+            self.query('DELETE FROM fixture_odds_override')
+            if chance is not None: self.query('INSERT INTO fixture_odds_override (chance) VALUES (?)',[chance])
+        try:
+            yield seen,forget,override
+        finally:
+            self.query('DELETE FROM module_hooks WHERE modulename=?',[module])
+            self.query('DELETE FROM modules WHERE modulename=?',[module])
+            self.query('DROP TABLE fixture_odds_hook')
+            self.query('DROP TABLE fixture_odds_override')
+            path.unlink()
+            self.assertFalse(path.exists())
+
+    def test_forest_search_odds_win_http(self):
+        """Maintenance task 112 (issue #35): a win finds a gem with the chance of the search that began the fight, read from
+        the fight's stored options and never from the request; the alter-gemchance hook gets that chance and may change
+        it; the level 15 rule stays. The hook sees the chance, so no test hangs on a roll: only a chance of 1 is a sure gem."""
+        with self._ordinary_forest_fixture() as f, self._gem_chance_observer() as (seen,forget,override), self._forest_odds_settings() as (put,reset):
+            encode=f['encode']; form=f['ordinary_form']; action=f['action']; reject=f['reject']
+            def win(search,level=10,gem=True):
+                """The fight is one foe with 40 hitpoints, which the player's one hit takes: a win. Returns the chances the
+                hook saw and the gems found."""
+                options={'type':'forest','didsurprise':1,'maxattacks':1}
+                if search is not None: options['search']=search
+                foe=dict(f['enemy'],creaturehealth=40,creatureexp=100,creaturegold=40,istarget=True)
+                f['prepare']('TS',specialty='',badguy=encode({'enemies':[foe],'options':options}),gold=1000,gems=10,experience=1000,turns=20,level=level)
+                forget(); code,body=action(form()); self.assertEqual(200,code,body[:2000])
+                after=f['snapshot']()[0]; self.assertEqual('',after['badguy'],'a win')
+                return seen(),int(after['gems'])-10
+            reset(); put(forestgemchance=40)
+            # With the defaults every search, and a fight stored before the kind was recorded (it counts as the ordinary
+            # search), has the forest gem chance.
+            for search in [None,'','slum','thrill','suicide']:
+                self.assertEqual([40],win(search)[0],f'default, stored {search!r}')
+            # A search's own chance applies to that search only.
+            reset(); put(forestgemchance=40,forestslumgem=7,forestthrillgem=3)
+            self.assertEqual({None:[40],'':[40],'slum':[7],'thrill':[3],'suicide':[40]},
+                {search:win(search)[0] for search in [None,'','slum','thrill','suicide']})
+            reset(); put(forestgemchance=40,forestnormalgem=60,forestsuicidegem=1000)
+            self.assertEqual({None:[60],'':[60],'slum':[40],'thrill':[40],'suicide':[1000]},
+                {search:win(search)[0] for search in [None,'','slum','thrill','suicide']})
+            # 1 in 1 is a sure gem, and only for the search that has it.
+            reset(); put(forestgemchance=40,forestsuicidegem=1)
+            self.assertEqual(([1],1),win('suicide'))
+            # The kind is the stored fight's: a request that names another kind is refused and changes nothing, and the
+            # win after it still reads the stored one.
+            reset(); put(forestgemchance=40,forestslumgem=7,forestthrillgem=3)
+            foe=dict(f['enemy'],creaturehealth=40,creatureexp=100,creaturegold=40,istarget=True)
+            f['prepare']('TS',specialty='',badguy=encode({'enemies':[foe],'options':{'type':'forest','didsurprise':1,'maxattacks':1,'search':'slum'}}),
+                gold=1000,gems=10,experience=1000,turns=20)
+            forget(); reject(dict(form(),type='thrill'),status=400); self.assertEqual([],seen())
+            code,body=action(form()); self.assertEqual(200,code,body[:2000]); self.assertEqual([7],seen())
+            # The hook gets the chosen chance and may change it: 1 is a sure gem, whatever the search chose.
+            reset(); put(forestgemchance=40,forestthrillgem=50)
+            override(1)
+            self.assertEqual(([50],1),win('thrill'))
+            self.assertEqual(([40],1),win(''))
+            # The level 15 rule stays: a player at level 15 finds none, though the chance is 1 and the hook is still asked.
+            self.assertEqual(([50],0),win('thrill',level=15))
+            override(None)
+
     def test_darkhorse_round_trip_back_to_the_forest_after_every_game_http(self):
         """Phase 6 task 20 (R6): on Jim's rc.1 server, leaving the Dark Horse Tavern after its dice and stones games
         answered 500 on forest.php three times. The exit path (lib/darkhorse_entry.php) read the finished wager without

@@ -51,6 +51,23 @@ final class ForestCombatStateTest extends TestCase
             catch (\DomainException) { self::addToAssertionCount(1); }
         }
     }
+    /** The kind of search that began the fight (Maintenance task 112): one of four values, kept with the fight. */
+    public function testTheSearchKindIsOneOfTheFourSearches(): void
+    {
+        foreach (['','slum','thrill','suicide'] as $search) {
+            $state=$this->state();
+            $state['options']['search']=$search;
+            self::assertSame($state,ForestCombatState::read(serialize($state)),$search);
+        }
+        // A fight stored before the kind was recorded has none and still reads.
+        self::assertArrayNotHasKey('search',ForestCombatState::read(serialize($this->state()))['options']);
+        foreach (['normal','Thrill','thrill ','dragon',null,false,0,1,[],['thrill']] as $bad) {
+            $state=$this->state();
+            $state['options']['search']=$bad;
+            try { ForestCombatState::read(serialize($state)); self::fail(var_export($bad,true)); }
+            catch (\DomainException) { self::addToAssertionCount(1); }
+        }
+    }
     public function testInvalidRewardsOptionsAndStructure(): void
     {
         $base=$this->state(); $cases=[[],false,'invalid', ['enemies'=>[],'options'=>['type'=>'forest']]];
