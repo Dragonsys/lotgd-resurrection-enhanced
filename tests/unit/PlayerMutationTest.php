@@ -115,11 +115,16 @@ final class PlayerMutationTest extends TestCase
             // A setdate ten years ahead of the clock: still delayed whenever the test runs (until Phase 5 task 13 the fixed 2099-01-01).
             db_query('UPDATE bounty SET setdate=? WHERE target=?',true,[date('Y-m-d H:i:s',strtotime('+10 years')),$target]);
             self::assertSame(0,dag_place_bounty($target,250,true));
-            self::assertSame([250,0],dag_claim_bounties($target)); // own bounty still delayed
-            self::assertSame([0,0],dag_claim_bounties($target));
-            self::assertSame('9975',db_query('SELECT gold FROM accounts WHERE acctid=?',true,[$id])[0]['gold']);
+            // Issue #40: the win marks the bounty won and pays nothing; collecting at Dag's pays it, once.
+            self::assertSame([250,0],dag_mark_bounties_won($target)); // own bounty still delayed
+            self::assertSame([0,0],dag_mark_bounties_won($target));
+            self::assertSame('9725',db_query('SELECT gold FROM accounts WHERE acctid=?',true,[$id])[0]['gold']);
             db_query('UPDATE bounty SET setdate=? WHERE target=? AND setter=?',true,['2020-01-01 00:00:00',$target,$id]);
-            self::assertSame([0,250],dag_claim_bounties($target));
+            self::assertSame([0,250],dag_mark_bounties_won($target));
+            self::assertSame('9725',db_query('SELECT gold FROM accounts WHERE acctid=?',true,[$id])[0]['gold']);
+            self::assertSame(250,dag_collect_bounties()['gold']);
+            self::assertSame('9975',db_query('SELECT gold FROM accounts WHERE acctid=?',true,[$id])[0]['gold']);
+            self::assertSame(0,dag_collect_bounties()['gold']);
             self::assertSame('9975',db_query('SELECT gold FROM accounts WHERE acctid=?',true,[$id])[0]['gold']);
             $GLOBALS['session']['user']['superuser']=0;
             try { dag_place_bounty($target,250,true); self::fail('Unprivileged administrator action'); }

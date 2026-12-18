@@ -640,6 +640,14 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   Every choice keeps its own button and form; nothing is preselected. A choice whose module is off is not on the page
   and nothing is said. Preferences, "Offer my last race and specialty first after a Dragon kill" (a yes/no, Yes by
   default, with a help line under its label), turns it off.
+- **Dag's bounty board and collection** (maintenance task 113, issue #40). The board (`runmodule.php?module=dag&op=board`)
+  is four tables, Most wanted, Most notorious, Inn attackers and Gold hoarders, each with its title as the table's
+  `caption`, header cells (`th scope="col"`: Rank, Name and the measure) and the phone-fitting grid of the Wanted List
+  (`rz-grid rz-fit`). Every cell is text; the Gold hoarders' measure is a band in words ("over 10,000 gold"), never an
+  amount. A section with nobody is a one-cell table with a line that says so. The collection page ("Collect your
+  bounties") is the same kind of table (Target, Gold) under "Bounties you won", then one form whose button says the
+  total ("Collect 500 gold"); a repeated form is the game's framed refusal. The nav choices "Collect your bounties"
+  (only while something waits) and "The bounty board" (while the setting is on) are in Dag's Bounties group.
 - **The dragon's cave** (maintenance task 109, issue #158). The Green Dragon's cave screen, after its text ("What do you
   do?"), has one row (`rz-forest-cave`, the searches' row: wrapping, 0.5rem apart) of its two choices: "Enter the cave",
   the primary button (a link to the cave's page), and "Run away like a baby", the secondary one (the inn's flight, a

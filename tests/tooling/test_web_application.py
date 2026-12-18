@@ -12052,7 +12052,10 @@ function MODULE_run() {
             self.assertEqual(before,snapshot())  # confirmation GET never starts a fight
             self.assertEqual(403,call(entry,{})[0]); self.assertEqual(before,snapshot())
             # Every failure is fixture DDL outside the application transaction.
-            for table,condition in [('bounty','status=0 OR amount<>250'),('news',"newstext NOT LIKE '%collected%gold bounty%'"),('mail','msgto<>'+str(target)),('accounts','gold<>1250')]:
+            # Issue #40: the win marks the bounty won and pays nothing (Dag pays it when it is collected at his table), so the
+            # news line that fails is the win's own, and the account write that fails is the victim's death in the same transaction.
+            self.query("DELETE FROM news WHERE arguments LIKE '%<img src=x>%'"); before=snapshot()  # lines other tests left would fail the constraint
+            for table,condition in [('bounty','status=0 OR amount<>250'),('news',"arguments NOT LIKE '%<img src=x>%'"),('mail','msgto<>'+str(target)),('accounts',"login<>'PvpVictimFixture' OR alive=1")]:
                 self.query(f'ALTER TABLE {table} ADD CONSTRAINT fixture_dag_failure CHECK ({condition})')
                 try:
                     status,body=call(entry); form=self._security_fields(body)
@@ -12063,7 +12066,7 @@ function MODULE_run() {
                         if status!=200 or self.query('SELECT alive FROM accounts WHERE acctid=?',[target])[0]['alive']=='0': break
                         before=snapshot(); fight='pvp.php?op=fight'; form=self._security_fields(body,fight)
                         status,body=call(fight,form)
-                    self.assertEqual(500,status,body[:2000]); self.assertEqual(before,snapshot())
+                    self.assertEqual(500,status,table+' '+body[:2000]); self.assertEqual(before,snapshot())
                     self.assertEqual(409,call(entry,form)[0])
                 finally:
                     self.query(f'ALTER TABLE {table} DROP CONSTRAINT fixture_dag_failure')
@@ -12079,10 +12082,11 @@ function MODULE_run() {
                 status,body=call(fight,form); self.assertEqual(200,status,body[:2000])
             self.assertNotIn('<img src=x>',body)
             self.assertEqual('0',self.query('SELECT alive FROM accounts WHERE acctid=?',[target])[0]['alive'])
-            self.assertEqual('1250',self.query('SELECT gold FROM accounts WHERE acctid=?',[player])[0]['gold'])
+            # The win pays no bounty gold (issue #40): the victim carried none, so the player's gold is as it was.
+            self.assertEqual('1000',self.query('SELECT gold FROM accounts WHERE acctid=?',[player])[0]['gold'])
             self.assertEqual('9',self.query('SELECT playerfights FROM accounts WHERE acctid=?',[player])[0]['playerfights'])
             bounties=self.query('SELECT amount,status,winner FROM bounty WHERE target=? ORDER BY amount',[target])
-            self.assertEqual([('50','1'),('75','0'),('125','0'),('250','1')],[(r['amount'],r['status']) for r in bounties])
+            self.assertEqual([('50','1'),('75','0'),('125','0'),('250','2')],[(r['amount'],r['status']) for r in bounties])
             self.assertEqual(str(player),bounties[-1]['winner'])
             after=snapshot(); self.assertEqual(409,call('pvp.php?op=fight',form)[0]); self.assertEqual(after,snapshot())
             status,body=call(entry); self.assertEqual(200,status)
