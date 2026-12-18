@@ -59,7 +59,12 @@ function forestvictory($enemies,$denyflawless=false){
 		debuglog("received gold for slaying a monster.",false,false,"forestwin",$badguy['creaturegold']);
 	}
 	// No gem hunters allowed!
-	$args = modulehook("alter-gemchance", array("chance"=>getsetting("forestgemchance", 25)));
+	// Maintenance task 112 (issue #35): the chance starts from the search's own setting (forestgemchance while that is 0).
+	// The search comes from the fight's stored options, never from the request; a fight stored before it was recorded,
+	// or one that is not a forest search's, counts as the ordinary search.
+	require_once __DIR__ . '/forest_search_odds.php';
+	$search = resurrection_forest_search_kind($options['search'] ?? '');
+	$args = modulehook("alter-gemchance", array("chance"=>resurrection_forest_search_gem_chance($search)));
 	$gemchances = $args['chance'];
 	if ($session['user']['level'] < 15 && e_rand(1,$gemchances) == 1) {
 		output("`&You find A GEM!`n`#");

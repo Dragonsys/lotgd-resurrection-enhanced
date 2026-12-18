@@ -586,6 +586,7 @@ are not listed.
 | `upgrades/0015-forest-event-streak.php` | `db_identifier(db_prefix('accounts'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 88: the step reads the accounts table's columns and adds `forestdry` when missing; no value is interpolated). |
 | `upgrades/0015-forest-event-streak.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 88: the step looks for the `foreststreakstart` and `foreststreakstep` rows and adds each when missing, the setting name and value bound). |
 | `upgrades/0016-dragon-chronicle.php` | `db_identifier(db_prefix('dragon_chronicle'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 97: the step creates the `dragon_chronicle` table when it is missing; its definition is written out, and no value is interpolated). |
+| `upgrades/0017-forest-search-odds.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 112: the step looks for each of the twelve forest search odds rows and adds it when missing, the setting name and value bound). |
 | `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
 <!-- /sql-sweep-table -->
 
@@ -937,3 +938,11 @@ Maintenance task 97 (the dragon kill chronicle, issue #43) adds upgrade step `up
 `CREATE TABLE` names the table through `db_identifier(db_prefix('dragon_chronicle'))`: the fixed table name, with the
 definition written out and no value interpolated. The chronicle's own queries in `lib/dragon_chronicle.php`,
 `bio.php`, `hof.php` and `lib/charcleanup.php` bind every value. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-18 (Maintenance task 112)
+
+Maintenance task 112 (each forest search has its own odds, issue #35) adds upgrade step
+`upgrades/0017-forest-search-odds.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit
+("Interpolated into SQL and not reviewed": `db_identifier(db_prefix('settings'))`). It is the fixed table name: the
+step's SELECT and INSERT of the twelve `settings` rows, every value bound. No request value reaches the SQL text. The
+test and its matching are unchanged.

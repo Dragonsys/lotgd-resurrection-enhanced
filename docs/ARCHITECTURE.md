@@ -60,6 +60,10 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/forest_event_streak.php`: the forest event's chance after searches with no event
     (`resurrection_forest_event_chance()`), from the count kept in `accounts.forestdry` and the settings
     `foreststreakstart` and `foreststreakstep`.
+  - `lib/forest_search_odds.php`: the odds of each forest search (slumming, the ordinary search, thrillseeking,
+    searching suicidally): the gold and experience bonus, the gem chance and the change to the event chance, from the
+    twelve `forest<search>bonus`, `gem` and `event` settings (maintenance task 112). The search kind is kept with the
+    fight (`options.search` of the stored combat state, `src/Game/ForestCombatState.php`), which the win reads.
   - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/compatible_list_update.php`,
     `lib/abuse_limits.php`, `lib/signin_throttle.php`: described below.
   - `lib/death_summary.php`: the one summary of a death (who or what killed the player, where, what it took, the buffs

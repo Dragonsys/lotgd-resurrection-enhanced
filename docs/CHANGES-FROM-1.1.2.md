@@ -1240,6 +1240,21 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   to know which module named the file. No upgrade step.
 - **Why:** issue #162 (2026-12-17; `docs/MAINT111-20261217.md`).
 
+### Maintenance task 112: each forest search has its own odds (this modified version)
+
+- **Old behavior:** thrill seeking gave 10% more gold and experience and seeking suicidally 25% more, fixed in the
+  code; slumming and the ordinary search gave nothing more. Every forest win found a gem one time in `forestgemchance`
+  (25), and a search drew a forest event with the same chance whichever way it was made (`forest.php`, 1.1.2).
+- **New behavior:** Game Settings, Gameplay, Forest has three settings for each of the four searches (Slumming,
+  Normal search, Thrillseeking, Suicidal search): the gold and experience bonus in percent (-50 to 200; defaults 0, 0,
+  10 and 25), the gem chance, one win in this many (0 to 1000; 0, the default, uses `forestgemchance`), and the points
+  added to the forest event chance (-100 to 100; default 0, the sum is cut to 0 to 100). The search is kept with the
+  fight, so the win uses the chance of the search that began it. The `alter-gemchance` hook still gets the chance and
+  may change it, and gems are still found only below level 15. With the defaults every search plays as it did. A fresh
+  install stores the twelve settings; upgrade step `0017-forest-search-odds` adds them to an existing database.
+- **Why:** issue #35 (2026-12-17): let a host tune what each way of searching pays, finds and meets
+  (`docs/MAINT112-20261218.md`).
+
 ### Maintenance task 110, follow-up: a Dark Horse Tavern record that cannot be read can be cleared (this modified version)
 
 - **Old behavior:** the old man, each of his games and the exit refused a record of a game that could not be read (one

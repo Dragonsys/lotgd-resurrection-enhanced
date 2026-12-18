@@ -20,9 +20,15 @@ if ($op=="search"){
 		// Maintenance task 88 (issue #36): the chance rises with the searches since this player's last event, and an event
 		// sets the count back (lib/forest_event_streak.php). The count is stored in accounts.forestdry.
 		require_once __DIR__ . '/forest_event_streak.php';
+		// Maintenance task 112 (issue #35): each kind of search has its own odds (lib/forest_search_odds.php): points added
+		// to the event chance here, a gold and experience bonus and a gem chance below and at the win. The kind comes from
+		// the validated search form and is kept with the fight.
+		require_once __DIR__ . '/forest_search_odds.php';
+		$search = resurrection_forest_search_kind(httpget('type'));
 		$dry = (int)($session['user']['forestdry'] ?? 0);
 		$eventChance = resurrection_forest_event_chance((int)getsetting("forestchance", 15), $dry,
 			(int)getsetting("foreststreakstart", 10), (int)getsetting("foreststreakstep", 3));
+		$eventChance = resurrection_forest_search_event_chance($eventChance, $search);
 		debug("Forest event chance: $eventChance% after $dry searches since the last event.");
 		$eventDrawn = module_events("forest", $eventChance, false, true) != 0;
 		$session['user']['forestdry'] = resurrection_forest_streak_next($dry, $eventDrawn);
@@ -163,19 +169,10 @@ if ($op=="search"){
 						$initialbadguy['playerstarthp']=$session['user']['hitpoints'];
 						$initialbadguy['diddamage']=0;
 						$badguy = buffbadguy($initialbadguy);
-						if ($type == "thrill") {
-							// 10% more experience
-							$badguy['creatureexp'] = round($badguy['creatureexp']*1.1, 0);
-							// 10% more gold
-							$badguy['creaturegold'] = round($badguy['creaturegold']*1.1, 0);
-						}
+						// Maintenance task 112: the search's gold and experience bonus (the defaults are 1.1.2's 10% and 25%).
+						$badguy = resurrection_forest_apply_bonus($badguy, $search);
 						if ($type == "suicide") {
-							// Okay, suicide fights give even more rewards, but
-							// are much harder
-							// 25% more experience
-							$badguy['creatureexp'] = round($badguy['creatureexp']*1.25, 0);
-							// 25% more gold
-							$badguy['creaturegold'] = round($badguy['creaturegold']*1.25, 0);
+							// Okay, suicide fights are much harder (their extra rewards are the bonus above)
 							// Now, make it tougher.
 							$mul = 1.25 + $extrabuff;
 							$badguy['creatureattack'] = round($badguy['creatureattack']*$mul, 0);
@@ -197,21 +194,10 @@ if ($op=="search"){
 						$badguy['playerstarthp']=$session['user']['hitpoints'];
 						$badguy['diddamage']=0;
 						$badguy = buffbadguy($badguy);
-						// Okay, they are thrillseeking, let's give them a bit extra
-						// exp and gold.
-						if ($type == "thrill") {
-							// 10% more experience
-							$badguy['creatureexp'] = round($badguy['creatureexp']*1.1, 0);
-							// 10% more gold
-							$badguy['creaturegold'] = round($badguy['creaturegold']*1.1, 0);
-						}
+						// Maintenance task 112: the search's gold and experience bonus (the defaults are 1.1.2's 10% and 25%).
+						$badguy = resurrection_forest_apply_bonus($badguy, $search);
 						if ($type == "suicide") {
-							// Okay, suicide fights give even more rewards, but
-							// are much harder
-							// 25% more experience
-							$badguy['creatureexp'] = round($badguy['creatureexp']*1.25, 0);
-							// 25% more gold
-							$badguy['creaturegold'] = round($badguy['creaturegold']*1.25, 0);
+							// Okay, suicide fights are much harder (their extra rewards are the bonus above)
 							// Now, make it tougher.
 							$mul = 1.25 + $extrabuff;
 							$badguy['creatureattack'] = round($badguy['creatureattack']*$mul, 0);
@@ -234,7 +220,7 @@ if ($op=="search"){
 			$attackstack = array(
 				"enemies"=>$stack,
 				"options"=>array(
-					"type"=>"forest", "encounter"=>bin2hex(random_bytes(16))
+					"type"=>"forest", "encounter"=>bin2hex(random_bytes(16)), "search"=>$search
 				)
 			);
 			$session['user']['badguy']=createstring($attackstack);
