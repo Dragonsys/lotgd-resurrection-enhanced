@@ -1099,11 +1099,31 @@ function resurrection_race_village_scene(){
 }
 
 /**
+ * The `scene` hook for Art::scene() (maintenance task 111, issue #162): the hook's answer, with `module` set to the
+ * name of the module that last changed `file`, or '' when none did. The hook goes module by module (the same chain
+ * as one modulehook() call), so a module's banner is checked against that module's own folder, assets/<module>/:
+ * the game, not the module, says who named it, whatever `module` the hook's answers carried.
+ */
+function resurrection_scene_hook($args){
+	$owner = '';
+	foreach (module_hook_modules('scene') as $module) {
+		$before = $args['file'] ?? null;
+		$answer = modulehook("scene", $args, false, $module);
+		if (!is_array($answer)) continue;
+		$args = $answer;
+		if (($args['file'] ?? null) !== $before) $owner = $module;
+	}
+	$args['module'] = $owner;
+	return $args;
+}
+
+/**
  * The page's scene banner through the template's scene part, or nothing: on a module's popup frame, superuser, editor
  * and operator pages, or when no scene file exists. Each scene's alt text is the place's name: the
  * village's and the inn's from their settings, the other places' names translated (schema "scenes"), and for the
  * fallback the page's own title (Phase 5 task 12). On runmodule.php the scene is the running module's place. A module
- * names its own scene for its pages through the `scene` hook.
+ * names its own scene for its pages through the `scene` hook, or a banner of its own through the hook's `file`
+ * (maintenance task 111).
  */
 function resurrection_scene_html(){
 	global $SCRIPT_NAME, $resurrection_page_title, $resurrection_running_module;
@@ -1121,7 +1141,7 @@ function resurrection_scene_html(){
 	};
 	$variant = resurrection_scene_variant();
 	if ($variant === '' && basename((string)$SCRIPT_NAME) === 'village.php') $variant = resurrection_race_village_scene();
-	$scene = \Resurrection\Ui\Art::scene((string)$SCRIPT_NAME, $kind, $names, function ($args) { return modulehook("scene", $args); },
+	$scene = \Resurrection\Ui\Art::scene((string)$SCRIPT_NAME, $kind, $names, 'resurrection_scene_hook',
 		(string)($resurrection_running_module ?? ''), $_GET, $variant);
 	if ($scene === null) return "";
 	return templatereplace("scene", array(

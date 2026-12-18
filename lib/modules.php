@@ -544,6 +544,36 @@ function modulehook($hookname, $args=false, $allowinactive=false, $only=false){
 	return $args;
 }
 
+/**
+ * The names of the active modules that have a hook on $hookname, in the order modulehook() calls them (the hook's
+ * priority, then the module's name), each once. A caller that must know which module changed an answer (the `scene`
+ * hook's `file`, maintenance task 111) calls modulehook($hookname, $args, false, $module) for each in turn: that is
+ * the same chain of calls as one modulehook($hookname, $args), each module given the previous one's answer.
+ *
+ * @return list<string>
+ */
+function module_hook_modules($hookname){
+	$sql =
+		"SELECT
+			" . db_prefix("module_hooks") . ".modulename
+		FROM
+			" . db_prefix("module_hooks") . "
+		INNER JOIN
+			" . db_prefix("modules") . "
+		ON	" . db_prefix("modules") . ".modulename = " . db_prefix("module_hooks") . ".modulename
+		WHERE
+			" . db_prefix("modules") . ".active=1 AND
+			" . db_prefix("module_hooks") . ".location=?
+		ORDER BY
+			" . db_prefix("module_hooks") . ".priority,
+			" . db_prefix("module_hooks") . ".modulename";
+	$names = array();
+	foreach (db_query($sql, true, [(string)$hookname]) as $row) {
+		if (!in_array($row['modulename'], $names, true)) $names[] = $row['modulename'];
+	}
+	return $names;
+}
+
 $module_settings = array();
 function get_all_module_settings($module=false){
 	//returns an associative array of all the settings for the given module

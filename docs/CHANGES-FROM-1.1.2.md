@@ -1227,6 +1227,19 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 111: a module's own scene banner (this modified version)
+
+- **Old behavior:** the `scene` hook could only name a scene the game already has (a file in `assets/scenes/`), so a
+  module's page with a place of its own showed one of the game's pictures or the fallback.
+- **New behavior:** the hook may also set `file` to a banner of the module's own, `assets/<module>/<name>.webp` or
+  `.png`: a regular file (no link on its path) in the folder of the module that named it, at most 400 KB, its contents
+  the type its extension says, 600 to 2400 pixels wide, 200 to 800 high, and 2.5:1 to 3.5:1. It is shown with a
+  versioned URL and the hook's `alt`, or the page's own title, before any other scene, so a module page's own banner
+  wins on its own page; the 20 scenes of task 110 and the page's other scenes apply as before when no valid file is
+  named. Any bad answer shows the scene the page would show without it. The game now calls the hook module by module,
+  to know which module named the file. No upgrade step.
+- **Why:** issue #162 (2026-12-17; `docs/MAINT111-20261217.md`).
+
 ### Maintenance task 110, follow-up: a Dark Horse Tavern record that cannot be read can be cleared (this modified version)
 
 - **Old behavior:** the old man, each of his games and the exit refused a record of a game that could not be read (one

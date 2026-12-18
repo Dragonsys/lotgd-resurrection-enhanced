@@ -267,6 +267,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   separately), otherwise the page's earlier scene; the Dark Horse Tavern in the forest shows its own scene on every page,
   and a tavern record that cannot be read is cleared when the player leaves or asks (follow-up after the test-site
   review); no upgrade step.
+- [x] Maintenance task 111: a module's own scene banner (2026-12-17, `docs/MAINT111-20261217.md`, issue #162): the
+  `scene` hook may set `file` to a banner in the module's own `assets/<module>/` folder (WebP or PNG, 400 KB, 600 to
+  2400 by 200 to 800 pixels, 2.5:1 to 3.5:1, no link), shown before any other scene with a versioned URL; a bad file
+  shows the scene the page would show without it; no upgrade step.
 
 ## Next
 

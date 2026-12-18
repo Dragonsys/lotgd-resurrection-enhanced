@@ -168,6 +168,21 @@ final class Art
     public const int MODULE_PORTRAIT_BYTES = 409600;
     public const int MODULE_PORTRAIT_MIN = 64;
     public const int MODULE_PORTRAIT_MAX = 2048;
+    /**
+     * A module's own scene banner (maintenance task 111, issue #162; the `file` key of the `scene` hook): the same
+     * kinds of file and the same most bytes as a portrait (MODULE_PORTRAIT_TYPES, MODULE_PORTRAIT_BYTES), but in the
+     * module's own folder, assets/<module>/, and the size of a banner. The game's scenes are 1200x400 (3:1), so a
+     * banner is 600 to 2400 pixels wide, 200 to 800 high (half to double) and between 2.5:1 and 3.5:1: a shape the
+     * banner's slot shows whole on a phone and on a wide card, without a crop or bars at the sides.
+     */
+    public const int MODULE_SCENE_MIN_WIDTH = 600;
+    public const int MODULE_SCENE_MAX_WIDTH = 2400;
+    public const int MODULE_SCENE_MIN_HEIGHT = 200;
+    public const int MODULE_SCENE_MAX_HEIGHT = 800;
+    public const float MODULE_SCENE_MIN_RATIO = 2.5;
+    public const float MODULE_SCENE_MAX_RATIO = 3.5;
+    /** The game's own folders in assets/: no module's, whatever a module is called. */
+    public const array GAME_FOLDERS = ['brand', 'custom', 'fonts', 'icons', 'portraits', 'scenes', 'ui'];
     /** A female portrait's file name is the race's with this suffix (<race>-female); the dead female's is shade-female. */
     public const string FEMALE_SUFFIX = '-female';
     public const string SHADE = 'shade';
@@ -214,10 +229,14 @@ final class Art
      * as name() is. On runmodule.php the scene is the running module's (MODULES), and none on a module's editor page
      * (MODULE_EDITORS, by $request). The `scene` module hook gets ['script' => ..., 'scene' => ..., 'alt' => ...]
      * and may name another scene in assets/scenes/ (with its own alt text, or the page's name for that scene), or ''
-     * for none; a scene that does not exist is ignored. The hook is only asked on player pages.
+     * for none; a scene that does not exist is ignored. It may also set `file` to a banner of its own in
+     * assets/<module>/ (maintenance task 111, issue #162): moduleScene() checks it against `module`, the name of the
+     * module that set it, which the caller adds to the hook's answer. The hook is only asked on player pages.
      *
-     * The page's more particular scene (maintenance task 110: detail()) is shown when its file exists, otherwise the
-     * page's usual one; the hook and the alt text go by the scene that is shown.
+     * The order, first that applies: a valid `file` (whatever `scene` says, its alt text the hook's `alt`, or the
+     * page's own title when it gives none), then the hook's `scene` ('' for none, or another scene that has a file),
+     * then the page's more particular scene (maintenance task 110: detail()) when its file exists, then the page's
+     * usual one. A `file` that fails any check is as if it were not given.
      *
      * @param array<string, string>|callable(string): string $names
      * @param (callable(array{script: string, scene: string, alt: string}): mixed)|null $hook
@@ -243,6 +262,14 @@ final class Art
         if ($hook !== null) {
             $asked = $alt;
             $args = $hook(['script' => $script, 'scene' => $scene, 'alt' => $alt]);
+            $banner = is_array($args) ? self::moduleScene($args['file'] ?? null, $args['module'] ?? null) : null;
+            if ($banner !== null) {
+                $given = $args['alt'] ?? null;
+                $bannerAlt = is_string($given) && trim($given) !== '' && $given !== $asked ? $given : $name(self::FALLBACK);
+                if (trim($bannerAlt) !== '') {
+                    return ['src' => $banner['src'], 'alt' => $bannerAlt, 'width' => $banner['width'], 'height' => $banner['height']];
+                }
+            }
             if (is_array($args) && array_key_exists('scene', $args)) {
                 if ($args['scene'] === '' || $args['scene'] === null) { return null; }
                 if (is_string($args['scene']) && $args['scene'] !== $scene && self::file('scenes', $args['scene']) !== null) {
@@ -376,18 +403,59 @@ final class Art
      */
     public static function moduleFile(mixed $path): ?string
     {
-        if (!is_string($path) || preg_match('#\Aassets/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\.(webp|png)\z#', $path, $match) !== 1) { return null; }
-        $file = self::ASSETS . '/' . substr($path, strlen('assets/'));
+        return self::moduleImage($path, null)['src'] ?? null;
+    }
+
+    /**
+     * A scene banner a module named with the `file` key of the `scene` hook (maintenance task 111, issue #162), or null
+     * when it is not one: moduleFile()'s checks, with the file in the folder of the module that named it
+     * (assets/<module>/.../<name>.webp or .png, no link anywhere on its path, and not one of the game's own folders,
+     * GAME_FOLDERS) and the size of a banner (MODULE_SCENE_*: width, height and shape). Never a broken URL; the page
+     * then shows the scene it would have shown.
+     *
+     * @return array{src: string, width: int, height: int}|null
+     */
+    public static function moduleScene(mixed $path, mixed $module): ?array
+    {
+        if (!is_string($module) || preg_match('#\A[A-Za-z0-9_-]+\z#', $module) !== 1 || in_array($module, self::GAME_FOLDERS, true)) { return null; }
+        return self::moduleImage($path, $module);
+    }
+
+    /**
+     * The checks of moduleFile() and moduleScene(): $module null is a portrait (any folder under assets/, the
+     * portrait's size); otherwise a scene banner of that module (its folder, no linked folder on the way, the
+     * banner's size).
+     *
+     * @return array{src: string, width: int, height: int}|null
+     */
+    private static function moduleImage(mixed $path, ?string $module): ?array
+    {
+        $name = '[A-Za-z0-9_-]+';
+        $pattern = $module === null
+            ? '#\Aassets/' . $name . '(?:/' . $name . ')*\.(webp|png)\z#'
+            : '#\Aassets/' . preg_quote($module, '#') . '(?:/' . $name . ')+\.(webp|png)\z#';
+        if (!is_string($path) || preg_match($pattern, $path, $match) !== 1) { return null; }
+        $relative = substr($path, strlen('assets/'));
+        $file = self::ASSETS . '/' . $relative;
         if (!is_file($file) || !is_readable($file) || is_link($file)) { return null; }
+        // A banner's whole path is real: a folder on the way that is a link (out of its own folder) is refused too.
+        if ($module !== null && realpath($file) !== realpath(self::ASSETS) . '/' . $relative) { return null; }
         $size = filesize($file);
         if ($size === false || $size < 1 || $size > self::MODULE_PORTRAIT_BYTES) { return null; }
         // A module's file may be anything: a read problem is a refusal, whether PHP warns or the game's handler throws.
         try { $info = @getimagesize($file); } catch (\Throwable) { return null; }
         if (!is_array($info) || $info[2] !== self::MODULE_PORTRAIT_TYPES[$match[1]]) { return null; }
-        foreach ([$info[0], $info[1]] as $side) {
-            if ($side < self::MODULE_PORTRAIT_MIN || $side > self::MODULE_PORTRAIT_MAX) { return null; }
+        [$width, $height] = [$info[0], $info[1]];
+        if ($module === null) {
+            foreach ([$width, $height] as $side) {
+                if ($side < self::MODULE_PORTRAIT_MIN || $side > self::MODULE_PORTRAIT_MAX) { return null; }
+            }
+        } elseif ($width < self::MODULE_SCENE_MIN_WIDTH || $width > self::MODULE_SCENE_MAX_WIDTH
+            || $height < self::MODULE_SCENE_MIN_HEIGHT || $height > self::MODULE_SCENE_MAX_HEIGHT
+            || $width / $height < self::MODULE_SCENE_MIN_RATIO || $width / $height > self::MODULE_SCENE_MAX_RATIO) {
+            return null;
         }
-        return AssetUrl::versioned($path);
+        return ['src' => AssetUrl::versioned($path), 'width' => $width, 'height' => $height];
     }
 
     /**

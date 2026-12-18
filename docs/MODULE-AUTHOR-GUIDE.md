@@ -60,6 +60,35 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   `Art::MODULES` or this hook names one. Since maintenance task 110 (issue #95) the scene you are given is the one
   that will be shown: a page's more particular scene (the mausoleum, the inn's room, a race village, and so on) when
   its file is in `assets/custom/scenes/`, otherwise the page's usual one; you may name any scene that has a file.
+- **Your own banner: `file`.** (Maintenance task 111, issue #162.) A module with a place of its own can show a banner
+  picture of its own instead of a scene the game has. In the same hook set `file` to the path of the picture, such as
+  `assets/mymodule/scene.webp`, and `alt` to its alt text. The game shows it only if all of this holds:
+  - the path is `assets/<yourmodule>/<name>.webp` or `<name>.png`, where `<yourmodule>` is your module's own name (the name
+    of its file in `modules/`, exactly), with any folders below it. Names use letters, digits, `_` and `-`; the only
+    dot is the extension's, in lower case. A path with `..`, a URL, a query or another folder is refused. The folder
+    is `assets/`, not `modules/`, because the server rules refuse `modules/`. The game's own folders in `assets/`
+    (`Art::GAME_FOLDERS`) are never a module's, whatever it is called;
+  - the file is yours: the game calls the hook module by module, and `file` must be in the folder of the module that
+    last changed it. Another module's file, even one that is valid, is refused;
+  - it is a regular file the game can read, and neither it nor a folder on its path is a link;
+  - it is at most 400 KB (`Art::MODULE_PORTRAIT_BYTES`), and its contents are the image its extension says (a PNG
+    renamed .webp is refused);
+  - it is 600 to 2400 pixels wide and 200 to 800 high (`Art::MODULE_SCENE_MIN_WIDTH` and the constants beside it), and
+    its width divided by its height is from 2.5 to 3.5 (`Art::MODULE_SCENE_MIN_RATIO`, `Art::MODULE_SCENE_MAX_RATIO`).
+    The game's scenes are 1200 by 400 (3 to 1): half to double that size, in a shape the banner's slot shows whole on
+    a phone and on a wide card.
+
+  The banner is shown at the file's own size, with a version stamp on its URL (`?v=`, the first 12 hex characters of
+  the SHA-256 of the file, as the owner's art has), so a file you replace is fetched again. Its alt text is your `alt`
+  (escaped on the page, color codes removed), or the page's own title when you give none. Anything that fails a check
+  is as if you had not named a file: the page shows the scene it would show without it, never a broken image, and
+  nothing else about the page changes. The order for one page is: a valid `file`; then the `scene` you name (`''` for
+  none); then the page's more particular scene (task 110) when its file is there; then the page's usual scene. A valid
+  `file` wins over a `scene` named beside it, and over a more particular scene of the page, so your page's own banner
+  shows on your own page. The hook is asked on every player page: answer only where the page is yours, by `script`
+  and `$_GET['module']`, as the example does. A module's editor page, a pop-up and the superuser and operator pages
+  have no scene, whatever the hook says. `assets/LICENSE` does not cover your folder: give it its own license file,
+  and say a picture you generated is generated. Give `alt` already translated, as any text a player reads.
 - **The `creatureportrait` hook.** A foe's card shows a portrait. A creature with no portrait of its own (any creature a
   module adds) gets the portrait of its type. The hook gets `['creature' => ..., 'fight' => ..., 'type' => 'unknown']`;
   set `type` to one of `Art::CREATURE_TYPES`: humanoid, beast, undead, spirit, monster, demon, construct, plant,
@@ -70,7 +99,12 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
 function mymodule_dohook($hookname, $args){
 	switch ($hookname) {
 	case "scene":
-		if ($args['script'] === 'runmodule.php' && ($_GET['module'] ?? '') === 'mymodule') $args['scene'] = 'forest';
+		// Your page shows a banner of your own (a 1200 by 400 file you ship); on another page do nothing.
+		if ($args['script'] === 'runmodule.php' && ($_GET['module'] ?? '') === 'mymodule') {
+			$args['file'] = 'assets/mymodule/scene.webp';
+			$args['alt'] = 'The Haunted Glade';
+		}
+		// Or name a scene the game has, such as the forest: $args['scene'] = 'forest';
 		break;
 	case "creatureportrait":
 		if (($args['creature']['creaturename'] ?? '') === 'Lantern Wisp') $args['type'] = 'spirit';
