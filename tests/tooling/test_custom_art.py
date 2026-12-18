@@ -23,6 +23,12 @@ CREDIT = 'Art by Dragonsys, CC BY-SA 4.0'
 # and falls back to the race's portrait (<race>.svg's custom file) when it is missing.
 FEMALE = ['portraits/race/dwarf-female.webp', 'portraits/race/elf-female.webp', 'portraits/race/human-female.webp',
           'portraits/race/shade-female.webp', 'portraits/race/troll-female.webp']
+# Maintenance task 110 (issue #95): the scenes of one place within a page, whole pages and modules, and the race
+# villages, 1200x400 like the others. They have no SVG of their own: src/Ui/Art.php shows one where its file is, and
+# the scene the page showed before where it is not. The art is added separately, so any of them may be missing.
+NEW_SCENES = ['bartender', 'cedrikspotions', 'clanhall', 'crazyaudrey', 'dag', 'darkhorse', 'glorfindal', 'glukmoore', 'hof',
+              'innroom', 'mail', 'mausoleum', 'news', 'outhouse', 'qexelcrag', 'ritual', 'romar', 'seance', 'veteransclub',
+              'warriors']
 
 
 def sums():
@@ -82,7 +88,32 @@ class CustomArtTests(unittest.TestCase):
         for folder in ('portraits/race', 'portraits/creature/fallback', 'scenes'):
             svgs = sorted(p.stem for p in (ASSETS / folder).glob('*.svg'))
             expected = [f'{folder}/{n}.webp' for n in svgs] + (FEMALE if folder == 'portraits/race' else [])
-            self.assertEqual(sorted(expected), sorted(n for n in listed if str(Path(n).parent) == folder), folder)
+            found = sorted(n for n in listed if str(Path(n).parent) == folder)
+            if folder == 'scenes':
+                # Maintenance task 110: every scene with an SVG has its WebP, and beside them any of the new scenes (the
+                # art arrives separately, so none, some or all of the 20 are there).
+                self.assertEqual(sorted(expected), [n for n in found if Path(n).stem not in NEW_SCENES], folder)
+            else:
+                self.assertEqual(sorted(expected), found, folder)
+
+    def test_the_new_scenes_are_the_ones_the_code_names(self):
+        # Maintenance task 110: the 20 scene names of src/Ui/Art.php, which have no SVG, and the older scenes they fall
+        # back to, which have.
+        art = (ROOT / 'src' / 'Ui' / 'Art.php').read_text()
+        named = set()
+        for constant in ('PAGE_SCENES', 'MODULE_SCENES', 'STATE_SCENES', 'OP_SCENES'):
+            body = re.search(r'public const array ' + constant + r' = \[(.*?)\n?    \];' if constant == 'OP_SCENES'
+                             else r'public const array ' + constant + r' = \[(.*?)\];', art, re.S).group(1)
+            if constant == 'STATE_SCENES':
+                named.update(re.findall(r"'([a-z]+)' =>", body))
+                named -= {'rock', 'clan', 'village'}
+            elif constant == 'OP_SCENES':
+                named.update(re.findall(r"'[a-z0-9]*' => '([a-z]+)'", body))
+            else:
+                named.update(re.findall(r"=> '([a-z]+)'", body))
+        self.assertEqual(NEW_SCENES, sorted(named))
+        for name in NEW_SCENES:
+            self.assertFalse((ASSETS / 'scenes' / (name + '.svg')).exists(), name + ' has an SVG')
 
     def test_the_female_portraits_are_race_portraits_with_a_transparent_edge(self):
         # Maintenance task 92 (issue #106): one for each race with a portrait, and the shade; 1146x1372, WebP with alpha.
@@ -107,8 +138,12 @@ class CustomArtTests(unittest.TestCase):
             data = path.read_bytes()
             self.assertEqual(path.suffix[1:], kind(data), name)
             self.assertLessEqual(len(data), SIZE_LIMIT, name)
-            if name not in FEMALE:
+            new_scene = name.startswith('scenes/') and Path(name).stem in NEW_SCENES
+            if name not in FEMALE and not new_scene:
                 self.assertTrue((ASSETS / Path(name).with_suffix('.svg')).is_file(), name + ' replaces no SVG')
+            if new_scene and path.suffix == '.webp':
+                # 1200x400 like the scenes it sits beside.
+                self.assertEqual((1200, 400), webp_size(data), name)
             # Not both kinds for one name: the WebP would hide the PNG.
             self.assertFalse(path.with_suffix('.png' if path.suffix == '.webp' else '.webp').exists(), name)
 

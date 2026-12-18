@@ -11,6 +11,10 @@ use Resurrection\Configuration\LegacyConfig;
  * module's page alike), the bank's and the graveyard's translated. Each page is rendered by the PHP CLI as
  * TemplateRenderTest does.
  *
+ * Maintenance task 110 (issue #95) adds the more particular scenes: the inn's room, a module's page (Cedrik's potions) and the
+ * mausoleum each show their own scene when its file is there (made here from the fallback's, never kept in assets/), and
+ * the older scene of the place while it is not.
+ *
  * The test does not depend on the order it runs in: an installed database is used as it is; an empty one is installed
  * here with scripts/install.php --modules=none (every bundled module installed, none active) and emptied again
  * afterwards. The player it creates is removed; the clock, the inn's name and the song module's state are restored.
@@ -34,7 +38,14 @@ final class SceneRenderTest extends TestCase
         $player = 0;
         $saved = null;
         $active = null;
+        $potions = null;
+        $human = null;
+        $clan = 0;
+        $citiesFile = self::ROOT . '/modules/cities.php';
+        $scenes = new SceneFiles(['innroom', 'cedrikspotions', 'mausoleum', 'veteransclub', 'romar', 'clanhall']);
         try {
+            self::assertFileDoesNotExist($citiesFile, 'Cities is not a bundled module.');
+            $scenes->setAside();
             foreach (scandir($root) ?: [] as $entry) {
                 if (in_array($entry, ['.', '..', '.git', 'dbconnect.php'], true)) { continue; }
                 symlink($root . '/' . $entry, $tree . '/' . $entry);
@@ -87,12 +98,112 @@ final class SceneRenderTest extends TestCase
             self::assertStringContainsString('Listen to ', $song);
             $this->assertScene($song, 'inn', 'The Prancing Pony');
 
+            // The inn's room: the inn's scene while innroom.webp is not there, its own when it is; the inn's other ops keep
+            // the inn's.
+            $room = $this->visit($tree, $work, $player, $session, 'inn.php', 'op=room');
+            self::assertStringContainsString('room', strtolower($room));
+            $this->assertScene($room, 'inn', 'The Prancing Pony');
+            $scenes->put('innroom');
+            $room = $this->visit($tree, $work, $player, $session, 'inn.php', 'op=room');
+            $this->assertScene($room, 'innroom', 'A Room at the Inn');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'inn.php'), 'inn', 'The Prancing Pony');
+
+            // A module's page: Cedrik's potions, at the inn, then its own scene.
+            $potions = $this->php($tree, '$r = db_query("SELECT active FROM modules WHERE modulename=?", true, ["cedrikspotions"]); echo count($r) === 1 ? $r[0]["active"] : "missing";');
+            self::assertContains($potions, ['0', '1'], 'The bundled potion module is installed.');
+            $this->php($tree, 'db_query("UPDATE modules SET active=1 WHERE modulename=?", true, ["cedrikspotions"]);');
+            $shop = $this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=cedrikspotions');
+            $this->assertScene($shop, 'inn', 'The Prancing Pony');
+            $scenes->put('cedrikspotions');
+            $shop = $this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=cedrikspotions');
+            $this->assertScene($shop, 'cedrikspotions', "Cedrik's Potions");
+            // The module whose scene has no file yet, beside it, keeps the inn's.
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=sethsong'), 'inn', 'The Prancing Pony');
+
+            // The rock: the Veteran's Club for a player with a Dragon Kill, the curious rock for one with none.
+            $rock = $this->visit($tree, $work, $player, $session, 'rock.php');
+            self::assertStringContainsString('Curious looking rock', $rock);
+            $this->assertScene($rock, 'rock', 'Curious Looking Rock');
+            $scenes->put('veteransclub');
+            $rock = $this->visit($tree, $work, $player, $session, 'rock.php');
+            $this->assertScene($rock, 'rock', 'Curious Looking Rock');
+            $this->php($tree, 'db_query("UPDATE accounts SET dragonkills=1 WHERE acctid=?", true, [' . $player . ']);');
+            $club = $this->visit($tree, $work, $player, $session, 'rock.php');
+            self::assertStringContainsString('You have discovered The Veteran', $club);
+            $this->assertScene($club, 'veteransclub', "The Veteran's Club");
+            $this->php($tree, 'db_query("UPDATE accounts SET dragonkills=0 WHERE acctid=?", true, [' . $player . ']);');
+
+            // The clan hall: a clan's own hall for a member, the Clan Halls (the registrar) for a player with no clan.
+            $registrar = $this->visit($tree, $work, $player, $session, 'clan.php');
+            $this->assertScene($registrar, 'clan', 'Clan Halls');
+            $clan = (int)$this->php($tree, 'db_query("INSERT INTO clans (clanname, clanshort) VALUES (?, ?)", true, ["Scene Test Clan", "SceT"]);'
+                . ' echo db_query("SELECT clanid FROM clans WHERE clanname=?", true, ["Scene Test Clan"])[0]["clanid"];');
+            self::assertGreaterThan(0, $clan);
+            $this->php($tree, 'db_query("UPDATE accounts SET clanid=?, clanrank=? WHERE acctid=?", true, [' . $clan . ', 10, ' . $player . ']);');
+            $scenes->put('clanhall');
+            $hall = $this->visit($tree, $work, $player, $session, 'clan.php');
+            self::assertStringContainsString('Clan Hall for Scene Test Clan', $hall);
+            $this->assertScene($hall, 'clanhall', 'The Clan Hall');
+            // The clan's other pages for a member are the hall's too; the list of clans is not.
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'clan.php', 'op=membership'), 'clanhall', 'The Clan Hall');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'clan.php', 'op=list'), 'clan', 'Clan Halls');
+            $this->php($tree, 'db_query("UPDATE accounts SET clanid=0, clanrank=0 WHERE acctid=?", true, [' . $player . ']);');
+
+            // A race's village, only while Cities is active: the human village (Romar) shows its scene, the capital and any
+            // other place the village's. Cities is not bundled: a stand-in module file and row make it active for the test.
+            $human = $this->php($tree, '$r = db_query("SELECT active FROM modules WHERE modulename=?", true, ["racehuman"]); echo count($r) === 1 ? $r[0]["active"] : "missing";');
+            self::assertContains($human, ['0', '1'], 'The bundled human race module is installed.');
+            file_put_contents($citiesFile, "<?php\nfunction cities_getmoduleinfo(){return array('name'=>'Cities','version'=>'1.0','author'=>'Test','category'=>'Village','download'=>'core_module');}\n"
+                . "function cities_install(){return true;}\nfunction cities_uninstall(){return true;}\nfunction cities_dohook(\$hookname,\$args){return \$args;}\n");
+            $this->php($tree, 'db_query("DELETE FROM modules WHERE modulename=?", true, ["cities"]);'
+                . ' db_query("INSERT INTO modules (modulename,formalname,moduleauthor,active,filename,installdate,installedby,category,infokeys,version,download,description,filemoddate)'
+                . ' VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", true, ["cities", "Cities", "Test", 1, "cities.php", date("Y-m-d H:i:s"), "Test", "Village", "|name|version|", "1.0", "core_module", "", date("Y-m-d H:i:s")]);'
+                . ' db_query("UPDATE modules SET active=1 WHERE modulename=?", true, ["racehuman"]);');
+            $this->php($tree, 'db_query("UPDATE accounts SET location=? WHERE acctid=?", true, ["Romar", ' . $player . ']);');
+            $village = $this->visit($tree, $work, $player, $session, 'village.php');
+            $this->assertScene($village, 'village', 'Degolburg');
+            $scenes->put('romar');
+            $village = $this->visit($tree, $work, $player, $session, 'village.php');
+            $this->assertScene($village, 'romar', 'Romar');
+            // The village renamed: its name the alt text, and its scene the human race's still.
+            $village = $this->php($tree, '$r = db_query("SELECT value FROM module_settings WHERE modulename=? AND setting=?", true, ["racehuman", "villagename"]); echo count($r) === 1 ? $r[0]["value"] : "missing";');
+            self::assertSame('Romar', $village, 'The human village is named Romar as the module installed it.');
+            $this->php($tree, 'db_query("UPDATE module_settings SET value=? WHERE modulename=? AND setting=?", true, ["Port Romar", "racehuman", "villagename"]);');
+            $this->php($tree, 'db_query("UPDATE accounts SET location=? WHERE acctid=?", true, ["Port Romar", ' . $player . ']);');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'village.php'), 'romar', 'Port Romar');
+            // The capital, and with Cities off the race village too, keep the village.
+            $this->php($tree, 'db_query("UPDATE accounts SET location=? WHERE acctid=?", true, ["Degolburg", ' . $player . ']);');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'village.php'), 'village', 'Degolburg');
+            $this->php($tree, 'db_query("UPDATE accounts SET location=? WHERE acctid=?", true, ["Port Romar", ' . $player . ']);'
+                . ' db_query("UPDATE modules SET active=0 WHERE modulename=?", true, ["cities"]);');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'village.php'), 'village', 'Degolburg');
+
             // Dead, in the graveyard: its scene.
             $this->php($tree, 'db_query("UPDATE accounts SET alive=0, hitpoints=0, soulpoints=60, gravefights=6, deathpower=40 WHERE acctid=?", true, [' . $player . ']);');
             $graveyard = $this->visit($tree, $work, $player, $session, 'graveyard.php');
             $this->assertScene($graveyard, 'graveyard', 'The Graveyard');
+
+            // The mausoleum is the graveyard's op=enter: the graveyard's scene until its file is there.
+            $enter = $this->visit($tree, $work, $player, $session, 'graveyard.php', 'op=enter');
+            self::assertStringContainsString('The Mausoleum', $enter);
+            $this->assertScene($enter, 'graveyard', 'The Graveyard');
+            $scenes->put('mausoleum');
+            $enter = $this->visit($tree, $work, $player, $session, 'graveyard.php', 'op=enter');
+            $this->assertScene($enter, 'mausoleum', 'The Mausoleum');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'graveyard.php'), 'graveyard', 'The Graveyard');
         } finally {
             $cleanup = [];
+            $cleanup[] = $scenes->restore();
+            if ($clan > 0) { $this->php($tree, 'db_query("DELETE FROM clans WHERE clanid=?", true, [' . $clan . ']);', false); }
+            if ($human === '0' || $human === '1') {
+                $cleanup[] = $this->php($tree, 'db_query("UPDATE modules SET active=? WHERE modulename=?", true, [' . (int)$human . ', "racehuman"]);'
+                    . ' db_query("UPDATE module_settings SET value=? WHERE modulename=? AND setting=?", true, ["Romar", "racehuman", "villagename"]);'
+                    . ' db_query("DELETE FROM modules WHERE modulename=?", true, ["cities"]); echo "human restored";', false);
+                if (is_file($citiesFile)) { unlink($citiesFile); }
+            }
+            if ($potions === '0' || $potions === '1') {
+                $cleanup[] = $this->php($tree, 'db_query("UPDATE modules SET active=? WHERE modulename=?", true, [' . (int)$potions . ', "cedrikspotions"]); echo "potions restored";', false);
+            }
             if ($active === '0' || $active === '1') {
                 $cleanup[] = $this->php($tree, 'db_query("UPDATE modules SET active=? WHERE modulename=?", true, [' . (int)$active . ', "sethsong"]); echo "module restored";', false);
             }
@@ -115,7 +226,9 @@ final class SceneRenderTest extends TestCase
             }
             $this->remove($work);
         }
-        self::assertSame(array_merge($active === '0' || $active === '1' ? ['module restored'] : [], $player > 0 ? ['removed'] : [],
+        self::assertSame(array_merge(['scene files restored'], $human === '0' || $human === '1' ? ['human restored'] : [],
+            $potions === '0' || $potions === '1' ? ['potions restored'] : [],
+            $active === '0' || $active === '1' ? ['module restored'] : [], $player > 0 ? ['removed'] : [],
             is_array($saved) && !$installed ? ['settings restored'] : [], $installed ? ['empty'] : []), $cleanup);
     }
 

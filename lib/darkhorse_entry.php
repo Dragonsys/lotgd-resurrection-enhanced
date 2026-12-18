@@ -23,13 +23,56 @@ function resurrection_darkhorse_return_url(string $return, string $op): string {
 /**
  * A Dark Horse Tavern refusal in the game's frame (Phase 6 task 27, no dead ends): the same status and message, with one
  * way out: the tavern's main room while the player is in it (its GET only shows it, through the forest's event), else
- * the forest; the village for the dead.
+ * the forest; the village for the dead. $before: ways to put right what was refused, [label, address], that come first
+ * while the player is in the tavern (resurrection_darkhorse_refuse_wager()).
+ *
+ * The page is the tavern's, so it shows the tavern's scene (maintenance task 110, issue #95).
+ *
+ * @param list<array{0: string, 1: string}> $before
  */
-function resurrection_darkhorse_refuse(int $status, string $message): never {
+function resurrection_darkhorse_refuse(int $status, string $message, array $before = []): never {
     global $session;
     $return = resurrection_darkhorse_return_valid($_SESSION['darkhorse_return'] ?? '') ? $_SESSION['darkhorse_return'] : 'forest.php';
-    $way = ($session['user']['specialinc'] ?? '') === 'module:darkhorse' ? ['Return to the Main Room', resurrection_darkhorse_return_url($return, 'tavern')] : ['Return to the forest', 'forest.php'];
-    resurrection_refuse_page($status, $message, 'The Forest', $message, !empty($session['user']['alive']) ? $way : null);
+    $inside = ($session['user']['specialinc'] ?? '') === 'module:darkhorse';
+    if ($inside) resurrection_scene_variant('darkhorse');
+    $way = $inside ? [...$before, ['Return to the Main Room', resurrection_darkhorse_return_url($return, 'tavern')]] : [['Return to the forest', 'forest.php']];
+    resurrection_refuse_page($status, $message, 'The Forest', $message, !empty($session['user']['alive']) ? (count($way) === 1 ? $way[0] : $way) : null);
+}
+
+/**
+ * The tavern's record of the player's game (specialmisc): the state ([] when there is none), or null when it cannot be
+ * read: damaged, another account's, or from an earlier version of the game. Nothing is read from the request.
+ *
+ * @return array<string,mixed>|null
+ */
+function resurrection_darkhorse_record(): ?array {
+    global $session;
+    require_once __DIR__.'/../src/Game/DarkHorseState.php';
+    try { return \Resurrection\Game\DarkHorseState::read((string)($session['user']['specialmisc'] ?? ''), (int)($session['user']['acctid'] ?? 0)); }
+    catch (DomainException) { return null; }
+}
+
+/**
+ * A refusal about the player's wager (maintenance task 110, issue #95: the Dark Horse Tavern's wagers were a dead end
+ * once the record could not be read): the same status, and the way out the wager needs, with the Main Room beside it.
+ * An unreadable record is refused with the same message and the words that the old man cannot read it, and offers to
+ * clear it (the tavern's op=record); an active wager offers the old man, where it is resumed or abandoned. Any other
+ * refusal is resurrection_darkhorse_refuse()'s.
+ */
+function resurrection_darkhorse_refuse_wager(int $status, string $message): never {
+    global $session;
+    $before = [];
+    if (($session['user']['specialinc'] ?? '') === 'module:darkhorse') {
+        $return = resurrection_darkhorse_return_valid($_SESSION['darkhorse_return'] ?? '') ? $_SESSION['darkhorse_return'] : 'forest.php';
+        $record = resurrection_darkhorse_record();
+        if ($record === null) {
+            $message .= ' The old man cannot read the record of your last game.';
+            $before[] = ['Clear the old game record', resurrection_darkhorse_return_url($return, 'record')];
+        } elseif ($record['active'] ?? false) {
+            $before[] = ['Talk to the old man', resurrection_darkhorse_return_url($return, 'oldman')];
+        }
+    }
+    resurrection_darkhorse_refuse($status, $message, $before);
 }
 
 /** Mount and preference identity come exclusively from the authenticated account. */
@@ -68,13 +111,13 @@ function resurrection_darkhorse_enter(): bool {
 
 /**
  * The exit's context: the account, the exit's address and the encounter's state, so a form drawn for one state cannot
- * leave from another. An active wager must first be resolved or abandoned (DomainException).
+ * leave from another. An active wager must first be resolved or abandoned (DomainException). A record that cannot be
+ * read is no wager: leaving clears it (maintenance task 110, issue #95; resurrection_darkhorse_leave()).
  */
 function resurrection_darkhorse_leave_context(string $url): string {
     global $session;
-    require_once __DIR__.'/../src/Game/DarkHorseState.php';
-    $state=\Resurrection\Game\DarkHorseState::read((string)$session['user']['specialmisc'],(int)$session['user']['acctid']);
-    if ($state['active'] ?? false) throw new DomainException('Active wager.');
+    $state=resurrection_darkhorse_record();
+    if ($state !== null && ($state['active'] ?? false)) throw new DomainException('Active wager.');
     return hash('sha256',json_encode([(int)$session['user']['acctid'],$url,$session['user']['specialinc'],$session['user']['specialmisc']],JSON_THROW_ON_ERROR));
 }
 
@@ -95,16 +138,60 @@ function resurrection_darkhorse_leave_form(string $url, string $label): string {
 /** An encounter exit is an explicit mutation; an active wager must first be resolved/abandoned. */
 function resurrection_darkhorse_leave(string $url): bool {
     try { $context=resurrection_darkhorse_leave_context($url); }
-    catch (DomainException $error) { resurrection_darkhorse_refuse(409, 'Resolve the current wager first.'); }
+    catch (DomainException $error) { resurrection_darkhorse_refuse_wager(409, 'Resolve the current wager first: finish the game, or abandon it with the old man.'); }
     if (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST') {
         addnav('',$url);
         rawoutput('<form method="POST" action="'.htmlspecialchars($url,ENT_QUOTES,'UTF-8').'">'.resurrection_action_fields('darkhorse-leave',$context).'<button class="button">Leave the tavern</button></form>');
         return false;
     }
     resurrection_consume_action('darkhorse-leave',$context);
-    try { resurrection_player_mutation(function () { global $session; $session['user']['specialinc']=''; }); }
-    catch (DomainException $error) { resurrection_darkhorse_refuse(409, 'Tavern state changed.'); }
+    try {
+        resurrection_player_mutation(function () {
+            global $session;
+            // Under the account's lock: a wager that became active since the form was drawn is still resolved first; a
+            // record that cannot be read is cleared with the exit (nothing paid back or taken), never a reason to stay.
+            $record=resurrection_darkhorse_record();
+            if ($record !== null && ($record['active'] ?? false)) throw new DomainException('Active wager.');
+            if ($record === null) { $session['user']['specialmisc']=''; debuglog('cleared an unreadable Dark Horse game record on leaving'); }
+            $session['user']['specialinc']='';
+        });
+    }
+    catch (DomainException $error) {
+        if ($error->getMessage() === 'Active wager.') resurrection_darkhorse_refuse_wager(409, 'Resolve the current wager first: finish the game, or abandon it with the old man.');
+        resurrection_darkhorse_refuse(409, 'Tavern state changed.');
+    }
     catch (Throwable $error) { \Resurrection\Http\FailureLog::record($error); resurrection_darkhorse_refuse(500, 'Tavern exit was not completed.'); }
     unset($_SESSION['darkhorse_return']);
+    return true;
+}
+
+/**
+ * Clearing a record of a game that cannot be read (maintenance task 110, issue #95). The record is the player's only
+ * link to a wager, and a record that cannot be read (damaged, another account's, or from an earlier version of the game)
+ * is refused everywhere (fail closed), so the old man, the games and the exit all refused it and the player was left in
+ * the tavern with no way out. A GET only offers the form; its POST, with its action token, clears the record, and only
+ * while it still cannot be read (a record that can be read is a game, resolved with the old man). Nothing is paid back or
+ * taken: what was staked on it cannot be told. Returns whether the record was cleared.
+ */
+function resurrection_darkhorse_clear_record(string $url): bool {
+    global $session;
+    if (resurrection_darkhorse_record() !== null) return false;
+    $context = hash('sha256', json_encode([(int)$session['user']['acctid'], $url, $session['user']['specialinc'], $session['user']['specialmisc']], JSON_THROW_ON_ERROR));
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        addnav('', $url);
+        rawoutput('<form method="POST" action="'.htmlspecialchars($url, ENT_QUOTES, 'UTF-8').'">'.resurrection_action_fields('darkhorse-record', $context)
+            .'<button class="button">'.htmlspecialchars(full_sanitize(translate_inline('Tear up the old record')), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8').'</button></form>');
+        return false;
+    }
+    resurrection_consume_action('darkhorse-record', $context);
+    try {
+        resurrection_player_mutation(function () {
+            global $session;
+            if (resurrection_darkhorse_record() !== null) throw new DomainException('Record readable.');
+            $session['user']['specialmisc'] = '';
+            debuglog('cleared an unreadable Dark Horse game record');
+        });
+    } catch (DomainException $error) { resurrection_darkhorse_refuse(409, 'Tavern state changed.'); }
+    catch (Throwable $error) { \Resurrection\Http\FailureLog::record($error); resurrection_darkhorse_refuse(500, 'The old record was not cleared.'); }
     return true;
 }

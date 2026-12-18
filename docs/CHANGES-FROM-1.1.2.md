@@ -1227,6 +1227,36 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 110, follow-up: a Dark Horse Tavern record that cannot be read can be cleared (this modified version)
+
+- **Old behavior:** the old man, each of his games and the exit refused a record of a game that could not be read (one
+  from an older version of the game, damaged, another account's; the exit called it a wager to resolve first), each
+  with only "Return to the Main Room", whose exit refused it again: the player could neither play nor leave, and
+  nothing could clear the record. An active wager's refusal named no way to resume or abandon it either.
+- **New behavior:** leaving the tavern (the Main Room's exit and "Leave this place") never refuses a record that cannot
+  be read: it clears it under the account's lock, pays or takes nothing, and the player is back in the forest. The old
+  man's and the games' refusals of such a record say the old man cannot read it and offer "Clear the old game record"
+  (a page with a form, `op=record`, that clears it only on a POST with its action token) beside the Main Room. Only an
+  active, readable wager still refuses the exit, and its refusal (like the games') offers "Talk to the old man", where
+  it is resumed or abandoned. No upgrade step.
+- **Why:** found reviewing task 110 on the test site (issue #95); `docs/MAINT110-20261217.md`, section 8.
+
+### Maintenance task 110: 20 more scenes, in code (this modified version)
+
+- **Old behavior:** a page's scene was its script's: the inn's room and bar, the graveyard's mausoleum and Ramius's
+  ritual, the Veteran's Club behind the rock, a clan's own hall and each race's village shared the picture of their
+  script, and the news, the Hall of Fame, the mail, the warriors list and the Dark Horse's pages showed the generic
+  fallback.
+- **New behavior:** 20 scenes a page can choose more particularly (`mausoleum`, `ritual`, `veteransclub`, `innroom`,
+  `bartender`, `seance`, `clanhall`, `news`, `hof`, `mail`, `warriors`, `darkhorse`, `crazyaudrey`, `cedrikspotions`,
+  `dag`, `outhouse`, and `romar`, `qexelcrag`, `glorfindal` and `glukmoore` for the race villages while Cities is
+  active), by the page's op, its state, its module or the page itself. A scene shows only when its file is in
+  `assets/custom/scenes/` (I generate the images separately; this change adds none); until then the page shows the
+  scene it showed before, so nothing is ever a broken image. The race villages' alt text is the village's own name.
+  The Dark Horse Tavern found in the forest or on Cities' road, which runs inside another page, names its scene itself,
+  so all its pages show it (and the forest's page again after the exit). No upgrade step.
+- **Why:** issue #95 (2026-12-17; `docs/MAINT110-20261217.md`).
+
 ### Maintenance task 109: the dragon's cave shows its own two buttons (this modified version)
 
 - **Old behavior:** the Green Dragon's cave screen ended on "What do you do?" and offered Enter the cave and Run away

@@ -260,6 +260,13 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 109: the dragon's cave shows its own two buttons (2026-12-17, `docs/MAINT109-20261217.md`, issue
   #158): Enter the cave and Run away like a baby replace the forest's searches under the cave's text and in its menu;
   the other forest pages keep their searches; no upgrade step.
+- [x] Maintenance task 110: 20 more scenes, in code (2026-12-17, `docs/MAINT110-20261217.md`, issue #95): the
+  graveyard's mausoleum and ritual, the Veteran's Club, the inn's room and bar, the seance, a clan's hall, the news, the
+  Hall of Fame, the mail, the warriors list, eight modules' pages and the four race villages choose their own scene
+  by op, state, module or page; a scene shows when its file is in `assets/custom/scenes/` (the images are generated
+  separately), otherwise the page's earlier scene; the Dark Horse Tavern in the forest shows its own scene on every page,
+  and a tavern record that cannot be read is cleared when the player leaves or asks (follow-up after the test-site
+  review); no upgrade step.
 
 ## Next
 

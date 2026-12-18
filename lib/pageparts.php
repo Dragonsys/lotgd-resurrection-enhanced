@@ -1073,6 +1073,32 @@ function resurrection_page_kind(){
 }
 
 /**
+ * The scene a page chose by the player's state (maintenance task 110, issue #95; Art::STATE_SCENES): a page calls it
+ * with the scene's name where it shows that state (rock.php for the Veteran's Club, lib/clan/clan_start.php for a
+ * clan's hall), and the page's scene banner asks for it without an argument. Art::scene() uses it only on the page
+ * whose place the scene replaces, and only when the scene's file exists.
+ */
+function resurrection_scene_variant($set = null){
+	static $kept = '';
+	if (is_string($set)) $kept = $set;
+	return $kept;
+}
+
+/**
+ * The scene of the race village the player is in (maintenance task 110, issue #95), or '': only while Cities is active,
+ * and only in the village a bundled race module names with its `villagename` setting (Art::RACE_VILLAGES). The capital
+ * and every other place keep the village scene.
+ */
+function resurrection_race_village_scene(){
+	global $session;
+	require_once __DIR__ . '/../src/Ui/Art.php';
+	if (!is_module_active('cities')) return '';
+	return \Resurrection\Ui\Art::raceVillage((string)($session['user']['location'] ?? ''), function ($module) {
+		return is_module_active($module) ? get_module_setting(\Resurrection\Ui\Art::VILLAGE_SETTING, $module) : null;
+	});
+}
+
+/**
  * The page's scene banner through the template's scene part, or nothing: on a module's popup frame, superuser, editor
  * and operator pages, or when no scene file exists. Each scene's alt text is the place's name: the
  * village's and the inn's from their settings, the other places' names translated (schema "scenes"), and for the
@@ -1089,11 +1115,14 @@ function resurrection_scene_html(){
 		$name = \Resurrection\Ui\Art::name((string)$scene,
 			function ($setting) { return getsetting($setting, $setting === 'innname' ? LOCATION_INN : LOCATION_FIELDS); },
 			function ($text) { return translate_inline($text, "scenes"); },
-			$title);
+			$title,
+			function ($module, $setting) { return is_module_active($module) ? get_module_setting($setting, $module) : null; });
 		return trim(full_sanitize($name));
 	};
+	$variant = resurrection_scene_variant();
+	if ($variant === '' && basename((string)$SCRIPT_NAME) === 'village.php') $variant = resurrection_race_village_scene();
 	$scene = \Resurrection\Ui\Art::scene((string)$SCRIPT_NAME, $kind, $names, function ($args) { return modulehook("scene", $args); },
-		(string)($resurrection_running_module ?? ''), $_GET);
+		(string)($resurrection_running_module ?? ''), $_GET, $variant);
 	if ($scene === null) return "";
 	return templatereplace("scene", array(
 		"src"=>htmlspecialchars($scene['src'], ENT_QUOTES, "UTF-8"),

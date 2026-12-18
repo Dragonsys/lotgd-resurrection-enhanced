@@ -28,6 +28,48 @@ final class ArtTest extends TestCase
         require_once __DIR__ . '/../../src/Ui/Art.php';
     }
 
+    private SceneFiles $files;
+
+    /**
+     * The 20 more particular scenes of maintenance task 110 (issue #95) have their art generated and added separately.
+     * Every test starts with none of their files there, so the tests that pin the older scenes hold whether or not the
+     * art has arrived, and the new tests make the files they need (show()) in the test's own setup. The real files, if
+     * any, are put back afterwards (SceneFiles).
+     */
+    protected function setUp(): void
+    {
+        $this->files = new SceneFiles(self::newScenes());
+        $this->files->setAside();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->files->restore();
+    }
+
+    /** Every scene the new mappings can name, sorted. @return list<string> */
+    private static function newScenes(): array
+    {
+        $ops = [];
+        foreach (Art::OP_SCENES as $byOp) { $ops = array_merge($ops, array_values($byOp)); }
+        $all = array_unique(array_merge(array_values(Art::PAGE_SCENES), array_values(Art::MODULE_SCENES), array_keys(Art::STATE_SCENES),
+            Art::EVENT_SCENES, $ops));
+        sort($all);
+        return $all;
+    }
+
+    /** Makes the scenes' files (a copy of the fallback's art, 1200x400), as the owner's art would be there. */
+    private function show(string ...$scenes): void
+    {
+        foreach ($scenes as $scene) { $this->files->put($scene); }
+    }
+
+    /** The scene file a lookup gave, as the name. */
+    private static function shown(?array $scene): ?string
+    {
+        return $scene === null ? null : basename(explode('?', $scene['src'], 2)[0], '.webp');
+    }
+
     public function testEachMappedPageShowsItsScene(): void
     {
         self::assertSame(['src' => CustomArt::url('assets/custom/scenes/village.webp'), 'alt' => 'Degolburg', 'width' => 1200, 'height' => 400],
@@ -205,12 +247,13 @@ final class ArtTest extends TestCase
     ];
 
     /** The game's own settings, as a fresh install stores them, or as $changed overrides them. */
-    private static function names(array $changed = [], string $title = 'A Page'): \Closure
+    private static function names(array $changed = [], string $title = 'A Page', array $modules = []): \Closure
     {
         $settings = $changed + ['villagename' => 'Degolburg', 'innname' => "The Boar's Head Inn"];
         return static fn (string $scene): string => Art::name($scene,
             static fn (string $setting): string => $settings[$setting] ?? throw new \LogicException("No setting $setting"),
-            static fn (string $text): string => $text, $title);
+            static fn (string $text): string => $text, $title,
+            static fn (string $module, string $setting): mixed => $modules[$module][$setting] ?? null);
     }
 
     public function testEveryPlacesPageShowsItsSceneNamedForThePlace(): void
@@ -290,6 +333,252 @@ final class ArtTest extends TestCase
                 self::assertNull(Art::scene('runmodule.php', $kind, self::names(), null, $module), "$kind $module");
             }
         }
+    }
+
+    /** Maintenance task 110 (issue #95): the 20 more particular scenes. */
+    private const array NEW_SCENES = [
+        'bartender', 'cedrikspotions', 'clanhall', 'crazyaudrey', 'dag', 'darkhorse', 'glorfindal', 'glukmoore', 'hof', 'innroom',
+        'mail', 'mausoleum', 'news', 'outhouse', 'qexelcrag', 'ritual', 'romar', 'seance', 'veteransclub', 'warriors',
+    ];
+
+    public function testTheNewScenesAreTheTwentyDecidedEachNamedAndWithNoSvg(): void
+    {
+        self::assertSame(self::NEW_SCENES, self::newScenes());
+        foreach (self::NEW_SCENES as $scene) {
+            self::assertNotSame('', Art::NAMES[$scene] ?? '', $scene);
+            self::assertFileDoesNotExist(Art::ASSETS . "/scenes/$scene.svg");
+        }
+        // Each scene a state replaces is a scene the game has, and the race villages are one per race module.
+        foreach (Art::STATE_SCENES as $scene => $place) { self::assertFileExists(Art::ASSETS . "/scenes/$place.svg", $scene); }
+        self::assertSame(['glorfindal', 'glukmoore', 'qexelcrag', 'romar'], array_values(array_intersect(self::NEW_SCENES, array_values(Art::RACE_VILLAGES))));
+    }
+
+    /** With no file for a new scene, every page keeps the scene it showed before: never a broken image. */
+    public function testWithNoFileEveryPageKeepsItsOlderScene(): void
+    {
+        $pages = [
+            ['graveyard.php', ['op' => 'enter'], 'graveyard'], ['graveyard.php', ['op' => 'restore'], 'graveyard'],
+            ['graveyard.php', ['op' => 'haunt3'], 'graveyard'], ['graveyard.php', ['op' => 'question'], 'graveyard'],
+            ['graveyard.php', ['op' => 'resurrection'], 'graveyard'], ['inn.php', ['op' => 'room'], 'inn'],
+            ['inn.php', ['op' => 'bartender', 'act' => 'bribe'], 'inn'], ['gypsy.php', ['op' => 'talk'], 'gypsy'],
+            ['news.php', [], 'fallback'], ['hof.php', [], 'fallback'], ['mail.php', [], 'fallback'], ['list.php', [], 'fallback'],
+        ];
+        foreach ($pages as [$script, $request, $old]) {
+            $scene = Art::scene($script, Art::PLAYER, self::names([], 'The Page'), null, '', $request);
+            self::assertSame($old, self::shown($scene), $script . ' ' . json_encode($request));
+            self::assertSame(CustomArt::url("assets/custom/scenes/$old.webp"), $scene['src'] ?? null);
+            self::assertSame($old, Art::place($script));
+        }
+        // The fallback keeps the page's own name as its alt text, the others their place's.
+        self::assertSame('The Page', Art::scene('news.php', Art::PLAYER, self::names([], 'The Page'))['alt'] ?? null);
+        self::assertSame("The Boar's Head Inn", Art::scene('inn.php', Art::PLAYER, self::names(), null, '', ['op' => 'room'])['alt'] ?? null);
+        foreach (['darkhorse' => 'fallback', 'game_dice' => 'fallback', 'game_fivesix' => 'fallback', 'game_stones' => 'fallback',
+                  'crazyaudrey' => 'village', 'cedrikspotions' => 'inn', 'dag' => 'inn', 'outhouse' => 'forest'] as $module => $old) {
+            self::assertSame($old, self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, $module)), $module);
+        }
+        // A state the page chose, with no file for it.
+        self::assertSame('rock', self::shown(Art::scene('rock.php', Art::PLAYER, self::names(), null, '', [], 'veteransclub')));
+        self::assertSame('clan', self::shown(Art::scene('clan.php', Art::PLAYER, self::names(), null, '', [], 'clanhall')));
+        foreach (['romar', 'qexelcrag', 'glorfindal', 'glukmoore'] as $village) {
+            self::assertSame('village', self::shown(Art::scene('village.php', Art::PLAYER, self::names(), null, '', [], $village)), $village);
+        }
+    }
+
+    /** A new scene shows only when its own file is there: one file changes one place, not its neighbours. */
+    public function testAScenesFileChangesOnlyItsOwnPlace(): void
+    {
+        $this->show('mausoleum');
+        $at = fn (array $request): ?string => self::shown(Art::scene('graveyard.php', Art::PLAYER, self::names(), null, '', $request));
+        self::assertSame('mausoleum', $at(['op' => 'enter']));
+        self::assertSame('graveyard', $at(['op' => 'question']), 'the ritual has no file yet');
+        self::assertSame('graveyard', $at([]));
+        self::assertSame('graveyard', Art::place('graveyard.php'));
+        $this->show('ritual');
+        self::assertSame('ritual', $at(['op' => 'question']));
+    }
+
+    public function testTheGraveyardsOpsChooseTheMausoleumTheRitualOrTheGraveyard(): void
+    {
+        $this->show('mausoleum', 'ritual');
+        $expected = ['enter' => 'mausoleum', 'restore' => 'mausoleum', 'haunt' => 'mausoleum', 'haunt2' => 'mausoleum',
+            'haunt3' => 'mausoleum', 'question' => 'ritual', 'resurrection' => 'ritual',
+            '' => 'graveyard', 'search' => 'graveyard', 'fight' => 'graveyard', 'run' => 'graveyard', 'Enter' => 'graveyard', 'room' => 'graveyard'];
+        foreach ($expected as $op => $scene) {
+            self::assertSame($scene, self::shown(Art::scene('graveyard.php', Art::PLAYER, self::names(), null, '', ['op' => (string)$op])), "op=$op");
+        }
+        // A request with no op, or an op that is not a plain string, is the graveyard's own page.
+        foreach ([[], ['op' => ['enter']], ['op' => null], ['op' => 1], ['act' => 'enter']] as $request) {
+            self::assertSame('graveyard', self::shown(Art::scene('graveyard.php', Art::PLAYER, self::names(), null, '', $request)), json_encode($request));
+        }
+        self::assertSame('The Mausoleum', Art::scene('graveyard.php', Art::PLAYER, self::names(), null, '', ['op' => 'enter'])['alt'] ?? null);
+        self::assertSame('The Ritual of Resurrection', Art::scene('graveyard.php', Art::PLAYER, self::names(), null, '', ['op' => 'resurrection'])['alt'] ?? null);
+    }
+
+    public function testTheInnsRoomAndBartenderAndTheGypsysSeanceHaveTheirOwnScenes(): void
+    {
+        $this->show('innroom', 'bartender', 'seance');
+        $at = fn (string $script, array $request): ?string => self::shown(Art::scene($script, Art::PLAYER, self::names(), null, '', $request));
+        self::assertSame('innroom', $at('inn.php', ['op' => 'room', 'pay' => '1']));
+        self::assertSame('bartender', $at('inn.php', ['op' => 'bartender']));
+        foreach (['listupstairs', 'bribe', 'colors', 'specialty'] as $act) {
+            self::assertSame('bartender', $at('inn.php', ['op' => 'bartender', 'act' => $act]), $act);
+        }
+        foreach (['', 'strolldown', 'fleedragon', 'converse', 'Room'] as $op) { self::assertSame('inn', $at('inn.php', ['op' => $op]), "inn op=$op"); }
+        self::assertSame('seance', $at('gypsy.php', ['op' => 'talk']));
+        foreach (['', 'pay'] as $op) { self::assertSame('gypsy', $at('gypsy.php', ['op' => $op]), "gypsy op=$op"); }
+        // An op means nothing on another page.
+        self::assertSame('bank', $at('bank.php', ['op' => 'room']));
+        self::assertSame('village', $at('village.php', ['op' => 'talk']));
+        // The inn's name is still the inn's setting for the plain inn; the room and the bar have their own names.
+        self::assertSame('A Room at the Inn', Art::scene('inn.php', Art::PLAYER, self::names(), null, '', ['op' => 'room'])['alt'] ?? null);
+        self::assertSame('The Bartender', Art::scene('inn.php', Art::PLAYER, self::names(), null, '', ['op' => 'bartender'])['alt'] ?? null);
+    }
+
+    public function testTheNewsTheHallOfFameTheMailAndTheWarriorsListHaveTheirOwnScenes(): void
+    {
+        $this->show('news', 'hof', 'mail', 'warriors');
+        $alts = ['news.php' => ['news', 'The Daily News'], 'hof.php' => ['hof', 'The Hall of Fame'],
+            'mail.php' => ['mail', 'Ye Olde Poste Office'], 'list.php' => ['warriors', 'Warriors of the Realm']];
+        foreach ($alts as $script => [$scene, $alt]) {
+            self::assertSame(['src' => CustomArt::url("assets/custom/scenes/$scene.webp"), 'alt' => $alt, 'width' => 1200, 'height' => 400],
+                Art::scene($script, Art::PLAYER, self::names([], 'A Page'), null, '', ['op' => 'anything']), $script);
+            foreach ([Art::POPUP, Art::SUPERUSER, Art::OPERATOR] as $kind) { self::assertNull(Art::scene($script, $kind, self::names()), "$kind $script"); }
+        }
+        // The pages with no scene of their own still show the fallback.
+        self::assertSame('fallback', self::shown(Art::scene('prefs.php', Art::PLAYER, self::names())));
+    }
+
+    public function testTheModulesWithTheirOwnScenes(): void
+    {
+        $expected = ['darkhorse' => 'darkhorse', 'game_dice' => 'darkhorse', 'game_fivesix' => 'darkhorse', 'game_stones' => 'darkhorse',
+            'crazyaudrey' => 'crazyaudrey', 'cedrikspotions' => 'cedrikspotions', 'dag' => 'dag', 'outhouse' => 'outhouse'];
+        $this->show(...array_values(array_unique($expected)));
+        foreach ($expected as $module => $scene) {
+            self::assertSame($scene, self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, $module)), $module);
+        }
+        // The others keep theirs: the inn's and the village's modules, and the fallback's.
+        foreach (['lovers' => 'inn', 'sethsong' => 'inn', 'drinks' => 'inn', 'fairy' => 'fallback', 'cities' => 'fallback', '' => 'fallback'] as $module => $scene) {
+            self::assertSame($scene, self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, (string)$module)), $module);
+        }
+        // A module's name only counts on runmodule.php, and the drink editor stays without a scene.
+        self::assertSame('bank', self::shown(Art::scene('bank.php', Art::PLAYER, self::names(), null, 'dag')));
+        self::assertNull(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, 'drinks', ['act' => 'editor']));
+        // The tavern's alt text is its module's setting, renamed too.
+        self::assertSame('The Dark Horse Tavern', Art::scene('runmodule.php', Art::PLAYER, self::names(), null, 'darkhorse')['alt'] ?? null);
+        self::assertSame('The Rusty Flagon', Art::scene('runmodule.php', Art::PLAYER,
+            self::names([], 'T', ['darkhorse' => ['tavernname' => 'The Rusty Flagon']]), null, 'darkhorse')['alt'] ?? null);
+        self::assertSame("Cedrik's Potions", Art::scene('runmodule.php', Art::PLAYER, self::names(), null, 'cedrikspotions')['alt'] ?? null);
+    }
+
+    /** The scene a page chose by the player's state counts only on the page whose place it replaces. */
+    public function testAStateSceneReplacesOnlyItsOwnPlace(): void
+    {
+        $this->show('veteransclub', 'clanhall', 'romar');
+        $at = fn (string $script, string $variant): ?string => self::shown(Art::scene($script, Art::PLAYER, self::names(), null, '', [], $variant));
+        self::assertSame('veteransclub', $at('rock.php', 'veteransclub'));
+        self::assertSame('rock', $at('rock.php', ''), 'the plain rock keeps the rock');
+        self::assertSame('clanhall', $at('clan.php', 'clanhall'));
+        self::assertSame('clan', $at('clan.php', ''), 'the registrar, the applicants and the list keep the Clan Halls');
+        self::assertSame('romar', $at('village.php', 'romar'));
+        // A name the page may not choose here: another page's, an unknown one, a plain scene's.
+        foreach (['veteransclub' => ['inn.php' => 'inn', 'clan.php' => 'clan', 'village.php' => 'village'],
+                  'clanhall' => ['rock.php' => 'rock', 'village.php' => 'village'], 'romar' => ['rock.php' => 'rock', 'inn.php' => 'inn', 'clan.php' => 'clan']] as $variant => $pages) {
+            foreach ($pages as $script => $scene) { self::assertSame($scene, $at($script, $variant), "$script $variant"); }
+        }
+        foreach (['forest', 'inn', 'castle', '../rock', 'Rock', 'fallback', 'mausoleum'] as $variant) {
+            self::assertSame('rock', $at('rock.php', $variant), $variant);
+        }
+        self::assertSame("The Veteran's Club", Art::scene('rock.php', Art::PLAYER, self::names(), null, '', [], 'veteransclub')['alt'] ?? null);
+        self::assertSame('The Clan Hall', Art::scene('clan.php', Art::PLAYER, self::names(), null, '', [], 'clanhall')['alt'] ?? null);
+    }
+
+    /**
+     * The tavern is a forest special, which runs inside forest.php (and on Cities' road inside that module's page): the event
+     * names its scene, and every page it draws shows it in place of the page's own, while its file exists. In task 110's first version the
+     * scene was chosen by module only, so the tavern in the forest showed the forest's.
+     */
+    public function testAnEventSceneReplacesWhateverPageTheEventRunsIn(): void
+    {
+        $at = fn (string $script, string $module = '', string $variant = 'darkhorse'): ?string =>
+            self::shown(Art::scene($script, Art::PLAYER, self::names(), null, $module, [], $variant));
+        // No file: the scene the page showed, the forest's special in the forest, the road's and the games' pages the fallback.
+        self::assertSame('forest', $at('forest.php'));
+        self::assertSame('fallback', $at('runmodule.php', 'cities'));
+        self::assertSame('fallback', $at('runmodule.php', 'game_stones'));
+        $this->show('darkhorse');
+        foreach ([['forest.php', ''], ['runmodule.php', 'cities'], ['runmodule.php', 'darkhorse'], ['runmodule.php', 'game_dice'],
+                  ['runmodule.php', 'game_fivesix'], ['runmodule.php', 'game_stones']] as [$script, $module]) {
+            self::assertSame('darkhorse', $at($script, $module), "$script $module");
+        }
+        // Only an event's scene does this: the other scenes a page may choose by state keep to their own place, and no
+        // other forest special names one.
+        foreach (['forest', 'rock', 'veteransclub', 'fallback', '../darkhorse', 'Darkhorse'] as $variant) {
+            self::assertSame('forest', $at('forest.php', '', $variant), $variant);
+        }
+        self::assertSame('forest', $at('forest.php', '', ''));
+        self::assertSame('The Dark Horse Tavern', Art::scene('forest.php', Art::PLAYER, self::names(), null, '', [], 'darkhorse')['alt'] ?? null);
+        self::assertSame('The Rusty Flagon', Art::scene('forest.php', Art::PLAYER,
+            self::names([], 'T', ['darkhorse' => ['tavernname' => 'The Rusty Flagon']]), null, '', [], 'darkhorse')['alt'] ?? null);
+        foreach ([Art::POPUP, Art::SUPERUSER, Art::OPERATOR] as $kind) {
+            self::assertNull(Art::scene('forest.php', $kind, self::names(), null, '', [], 'darkhorse'), $kind);
+        }
+        self::assertSame(['darkhorse'], Art::EVENT_SCENES);
+    }
+
+    public function testARaceVillageIsFoundByTheModuleWhoseVillageNameIsTheLocation(): void
+    {
+        $names = ['racehuman' => 'Romar', 'racedwarf' => 'Qexelcrag', 'raceelf' => 'Glorfindal', 'racetroll' => 'Glukmoore'];
+        $of = static fn (string $module): mixed => $names[$module] ?? null;
+        foreach (['Romar' => 'romar', 'Qexelcrag' => 'qexelcrag', 'Glorfindal' => 'glorfindal', 'Glukmoore' => 'glukmoore'] as $location => $scene) {
+            self::assertSame($scene, Art::raceVillage($location, $of), $location);
+        }
+        // The capital, another place, an empty location and a different case are no race village.
+        foreach (['Degolburg', "The Boar's Head Inn", '', 'romar', 'ROMAR', ' Romar', 'Romar '] as $location) {
+            self::assertSame('', Art::raceVillage($location, $of), $location);
+        }
+        // Renamed in the module's setting: the village keeps the race's scene under its new name.
+        $renamed = ['racedwarf' => 'Khazad Dum'] + $names;
+        self::assertSame('qexelcrag', Art::raceVillage('Khazad Dum', static fn (string $m): mixed => $renamed[$m] ?? null));
+        self::assertSame('', Art::raceVillage('Qexelcrag', static fn (string $m): mixed => $renamed[$m] ?? null));
+        // A module that is not active or has no village name gives nothing, even for an empty location.
+        self::assertSame('', Art::raceVillage('Romar', static fn (string $m): mixed => null));
+        self::assertSame('', Art::raceVillage('', static fn (string $m): mixed => ''));
+        self::assertSame('', Art::raceVillage('Romar', static fn (string $m): mixed => ['Romar']));
+        // The names are the modules' own defaults.
+        foreach (array_keys(Art::RACE_VILLAGES) as $module) {
+            self::assertStringContainsString('"villagename"=>"Name for the ', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"));
+        }
+        foreach (Art::RACE_VILLAGES as $module => $scene) {
+            self::assertStringContainsString('|' . Art::NAMES[$scene] . '",', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"), $module);
+        }
+    }
+
+    public function testARaceVillageSceneIsNamedForTheVillageAsTheModuleSettingGivesIt(): void
+    {
+        $this->show('romar', 'qexelcrag');
+        self::assertSame('Romar', Art::scene('village.php', Art::PLAYER, self::names(), null, '', [], 'romar')['alt'] ?? null);
+        $renamed = self::names([], 'T', ['racehuman' => ['villagename' => 'Port Romar'], 'racedwarf' => ['villagename' => '  ']]);
+        self::assertSame('Port Romar', Art::scene('village.php', Art::PLAYER, $renamed, null, '', [], 'romar')['alt'] ?? null);
+        // An empty name falls back to the scene's own; the capital's name is never used for a race village.
+        self::assertSame('Qexelcrag', Art::scene('village.php', Art::PLAYER, $renamed, null, '', [], 'qexelcrag')['alt'] ?? null);
+        self::assertSame('Degolburg', Art::scene('village.php', Art::PLAYER, $renamed)['alt'] ?? null);
+    }
+
+    /** The `scene` hook gets the scene that is shown, and what it names still wins. */
+    public function testTheHookGetsTheSceneThatIsShown(): void
+    {
+        $seen = [];
+        $hook = function (array $args) use (&$seen) { $seen[] = $args; return $args; };
+        Art::scene('graveyard.php', Art::PLAYER, self::names(), $hook, '', ['op' => 'enter']);
+        $this->show('mausoleum');
+        Art::scene('graveyard.php', Art::PLAYER, self::names(), $hook, '', ['op' => 'enter']);
+        self::assertSame([['script' => 'graveyard.php', 'scene' => 'graveyard', 'alt' => 'The Graveyard'],
+            ['script' => 'graveyard.php', 'scene' => 'mausoleum', 'alt' => 'The Mausoleum']], $seen);
+        self::assertSame('forest', self::shown(Art::scene('graveyard.php', Art::PLAYER, self::names(), fn (array $a) => ['scene' => 'forest'] + $a, '', ['op' => 'enter'])));
+        self::assertNull(Art::scene('graveyard.php', Art::PLAYER, self::names(), fn (array $a) => ['scene' => ''] + $a, '', ['op' => 'enter']));
+        // A module may name one of the new scenes itself once its file is there.
+        $this->show('seance');
+        self::assertSame('seance', self::shown(Art::scene('forest.php', Art::PLAYER, self::names(), fn (array $a) => ['scene' => 'seance'] + $a)));
     }
 
     /** The character panel's icons (Phase 5 task 13): one file per name, the English label it stands beside, lowercased. */

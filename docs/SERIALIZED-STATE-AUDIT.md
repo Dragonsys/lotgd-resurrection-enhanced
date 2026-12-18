@@ -120,6 +120,11 @@ The PHP serialization inventory remains 87 sites / 41 files, 31 writers/checks, 
 
 `DarkHorseState` adds a bounded 2 KiB/depth-6 JSON envelope to `specialmisc`, with exact keys, a random 128-bit game ID, and owner/game/stage/wager/active/result/settled consistency. Stones retains its bounded conservation schema inside the envelope. Dice data is exactly roll (1..6), tries (1..3), opponent (0..6). Five/Six data is exactly five integers (1..6). Unknown envelope keys, invalid types, foreign ownership, conflicting active games, serialized objects and malformed JSON fail closed. No external request can supply the envelope or result data. Mutation writers execute within the locked account transaction. Combat, mount, buff, companion, translated mail/MOTD and editor schemas remain unclosed.
 
+A record that fails this is refused by the old man and the games (fail closed). Since maintenance task 110 (issue #95)
+leaving the tavern clears one that cannot be read, and the player can also clear it from the refusal (`op=record`: a
+POST with an action token, only while the record still cannot be read; nothing is paid back or taken); a record that
+can be read is resolved with the old man, and only an active one holds the exit.
+
 Recounted with PHP token_get_all on tracked shipped PHP (excluding tests/tooling/comments): exactly 87 sites / 41 files, 31 serialize, 55 ScalarState::read, one actual unserialize, zero active eval. The new wager ID makes identical Five/Six rolls distinct action contexts. The full existing ScalarState parser limits remain unchanged. Both-target tests now include actual final-write rollback for each game and two-server shared jackpot execution.
 
 
