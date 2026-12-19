@@ -26,9 +26,10 @@ FEMALE = ['portraits/race/dwarf-female.webp', 'portraits/race/elf-female.webp', 
 # Maintenance task 110 (issue #95): the scenes of one place within a page, whole pages and modules, and the race
 # villages, 1200x400 like the others. They have no SVG of their own: src/Ui/Art.php shows one where its file is, and
 # the scene the page showed before where it is not. The art is added separately, so any of them may be missing.
-NEW_SCENES = ['bartender', 'cedrikspotions', 'clanhall', 'crazyaudrey', 'dag', 'darkhorse', 'glorfindal', 'glukmoore', 'hof',
-              'innroom', 'mail', 'mausoleum', 'news', 'outhouse', 'qexelcrag', 'ritual', 'romar', 'seance', 'veteransclub',
-              'warriors']
+# Maintenance task 115 (issue #39) adds the contract board's, `contracts`: 21 in all.
+NEW_SCENES = ['bartender', 'cedrikspotions', 'clanhall', 'contracts', 'crazyaudrey', 'dag', 'darkhorse', 'glorfindal',
+              'glukmoore', 'hof', 'innroom', 'mail', 'mausoleum', 'news', 'outhouse', 'qexelcrag', 'ritual', 'romar',
+              'seance', 'veteransclub', 'warriors']
 
 
 def sums():

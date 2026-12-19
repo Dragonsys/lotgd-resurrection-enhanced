@@ -319,7 +319,7 @@ final class ModuleCertificationTest extends TestCase
             self::assertSame($beforeEvents, db_query('SELECT event_type,event_chance FROM module_event_hooks WHERE modulename=? ORDER BY event_type', true, [$module]));
             self::assertTrue(activate_module($module), $module);
         }
-        self::assertSame('24', db_query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']);
+        self::assertSame('25', db_query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']);
         self::assertSame('3', db_query('SELECT COUNT(*) AS n FROM drinks')[0]['n']);
         self::assertSame('1', db_query('SELECT COUNT(*) AS n FROM bounty')[0]['n']);
         self::assertSame([], db_query('SELECT modulename,location,`function`,COUNT(*) AS n FROM module_hooks GROUP BY modulename,location,`function` HAVING COUNT(*)>1'));

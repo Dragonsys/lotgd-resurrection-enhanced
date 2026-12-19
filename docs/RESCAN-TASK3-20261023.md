@@ -529,6 +529,7 @@ are not listed.
 | `modules.php` | `$order ? "ASC" : "DESC"` | 1 | server | `ASC` or `DESC`. |
 | `modules.php` | `$sortby === 'category' ? ($order ? "DESC" : "ASC") : ($order ? "ASC" : "DESC")` | 1 | server | `ASC` or `DESC` (maintenance task 17: the installed list, whose category column sorts A to Z first). |
 | `modules.php` | `db_identifier($sortby)` | 2 | server | A column from the fixed five-value choice (`Input::choice()`; maintenance task 17 adds `category` for the installed list), in the category list and the installed list. |
+| `modules/contracts/misc_functions.php` | `implode(',', $marks)` | 1 | server | The fixed placeholder groups `(?,?,?,?)`, one per preference row of the day's draw; every value is bound. |
 | `modules/dag/install.php` | `$row1['acctid']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
 | `modules/dag/install.php` | `$row1['bounties']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
 | `modules/dag/install.php` | `date("Y-m-d H:i:s")` | 1 | server | `date()` output. |
@@ -587,6 +588,8 @@ are not listed.
 | `upgrades/0015-forest-event-streak.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 88: the step looks for the `foreststreakstart` and `foreststreakstep` rows and adds each when missing, the setting name and value bound). |
 | `upgrades/0016-dragon-chronicle.php` | `db_identifier(db_prefix('dragon_chronicle'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 97: the step creates the `dragon_chronicle` table when it is missing; its definition is written out, and no value is interpolated). |
 | `upgrades/0017-forest-search-odds.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 112: the step looks for each of the twelve forest search odds rows and adds it when missing, the setting name and value bound). |
+| `upgrades/0018-daily-contracts-module.php` | `db_identifier(db_prefix('modules'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the contracts module's row and activates the module after its install; the module name is bound). |
+| `upgrades/0018-daily-contracts-module.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of a table name from the fixed list of the install tables (the clean-up when the install fails; the module name is bound). |
 | `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
 <!-- /sql-sweep-table -->
 

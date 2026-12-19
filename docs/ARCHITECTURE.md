@@ -124,7 +124,7 @@ SVG in `assets/scenes/`, `assets/portraits/` and `assets/icons/`, and the custom
 
 ## Modules and hooks
 
-The 24 bundled modules are in `modules/`, each a file with its info, install and uninstall functions and its hooks, and
+The 25 bundled modules are in `modules/`, each a file with its info, install and uninstall functions and its hooks, and
 a folder for those with more files. `lib/modules.php` runs them: `modulehook()` calls every active module hooked to a
 name, `module_addhook()` and `module_addeventhook()` register hooks and events at install, and
 `get_module_setting()`, `set_module_setting()`, `get_module_pref()` and `set_module_pref()` keep a module's settings

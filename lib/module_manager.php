@@ -212,7 +212,7 @@ function resurrection_module_count(int $count): string {
  * deletes. ModuleUninstallStepsTest checks that every bundled module is named here.
  */
 const RESURRECTION_MODULE_UNINSTALL_STEPS = [
-    'cedrikspotions' => '', 'crazyaudrey' => '', 'darkhorse' => '', 'fairy' => '', 'findgem' => '', 'findgold' => '',
+    'cedrikspotions' => '', 'contracts' => '', 'crazyaudrey' => '', 'darkhorse' => '', 'fairy' => '', 'findgem' => '', 'findgold' => '',
     'foilwench' => '', 'game_dice' => '', 'game_fivesix' => '', 'game_stones' => '', 'glowingstream' => '', 'goldmine' => '',
     'lovers' => '', 'outhouse' => '', 'sethsong' => '',
     'dag' => 'bounties', 'drinks' => 'drinks',

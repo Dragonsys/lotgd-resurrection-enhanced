@@ -1291,6 +1291,28 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** my decision in issue #166 (option 1): the sign-in already proves who is asking, and a host that had to
   create a file to upgrade could not do it without the panel's file manager (`docs/MAINT114-20261218.md`).
 
+### Maintenance task 115: the daily contracts, a new bundled module (this modified version)
+
+- **Old behavior:** nothing asked a player to do a particular thing on a game day; the forest, the bank and PvP
+  counted nothing for a module (no hook said a forest fight was won, a special event was drawn or gold was banked),
+  and the village had no board. The game bundled 24 modules.
+- **New behavior:** a 25th bundled module, `contracts` (Daily Contracts 1.0). Each new day a player is given a few
+  goals (3 by default, 1 to 5), different from each other, drawn from the kinds that are on and can be met: win forest
+  fights, win a thrillseeking fight, win a suicidal fight, find a forest event, add gold to the bank, win a PvP fight,
+  collect a bounty at Dag Durnick's table. Progress is kept for each player and each day; the village's Contract Board
+  lists the goals with "2 of 5" and Not done yet, Done or Collected, and each finished goal has its own Collect form
+  (a POST with a one-use token, so a replayed form pays nothing). A collected goal pays gold and experience for each
+  level of the player (20 and 8 by default) and the last of the day adds a bonus gem (1 by default, 0 turns it off),
+  once a day; what is not collected is lost at the next new day. Three hooks are new, `forestwin`, `forestevent` and
+  `bankdeposit`, and the module also counts `pvpwin` and `bountyclaimed`. A fresh install installs and activates it
+  (it is in the recommended set), and the upgrade step `0018-daily-contracts-module` installs and activates it on an
+  existing game; staff can deactivate it on the Modules page. The fresh install keeps its module plan as the word
+  `recommended`, because the names of the recommended modules no longer fit a 255-character settings value. The board
+  has a scene banner of its own, `contracts` (a 1200x400 WebP I generated, `assets/custom/scenes/contracts.webp`, shown
+  on every op of its page while the file is there, the fallback otherwise), and the module's author is `Eric Baugh`.
+- **Why:** my decisions in issue #39 (a board in the village, one Collect for each goal, gold and experience by level,
+  a bonus gem, bundled and on after an install; `docs/MAINT115-20261218.md`).
+
 ### Maintenance task 110, follow-up: a Dark Horse Tavern record that cannot be read can be cleared (this modified version)
 
 - **Old behavior:** the old man, each of his games and the exit refused a record of a game that could not be read (one

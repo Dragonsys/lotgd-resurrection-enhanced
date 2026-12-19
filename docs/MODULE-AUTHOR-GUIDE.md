@@ -10,12 +10,12 @@ asks of a module, with the helper to use.
 Words in `code font` are functions, hooks, classes, constants, settings or files exactly as the code names them
 (`tests/tooling/test_module_author_guide.py` checks that each one exists). `mymodule` stands for your module's name.
 
-**The 24 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
+**The 25 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
 `resurrection_bundled_modules()` (`resurrection_module_bundled()`), or it is on the compatible module list
 (`resurrection_compatible_modules()`) and every one of its PHP files is exactly as listed for a tested version
 (`resurrection_module_compatible()`, maintenance task 26 of this modified version); any other installed module may only
 be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9), or added to
-the compatible list. The 24 bundled modules are final (`docs/MODULE-POLICY.md`). A module converted and tested in
+the compatible list. The 25 bundled modules are final (`docs/MODULE-POLICY.md`). A module converted and tested in
 Dragonsys/lotgd-modules is added to that repository's compatible list (`compatible-modules.json`) when it is marked
 tested, and the game copies the list into `lib/compatible-modules.json` at each release (maintenance task 53); a
 changed file, even at the same version number, is refused until a list naming the changed code is copied in, or, on a
@@ -103,7 +103,23 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   gold. It never fires for a collection that paid nothing (a refused form, a repeated one, or nothing waiting), and a
   module that fails inside it does not undo the payment. The bundled `dag` module fires it from
   `dag_collect_bounties()`, which a module should not call itself: the player's form, with its one-use action token, is
-  the only way to collect.
+  the only way to collect. The bundled `contracts` module listens to it for its "collect a bounty" contract and counts
+  each bounty in `bounties`.
+- **The `forestwin`, `forestevent` and `bankdeposit` hooks.** (Maintenance task 115, issue #39.) Three events a
+  module can count, each fired once for the player whose request it is, with nothing the hook returns used.
+  `forestwin` fires at the end of a forest fight that the player won (`forestvictory()` in `lib/forestoutcomes.php`),
+  with `['acctid' => ..., 'search' => ..., 'foes' => ...]`: `search` is the kind of search that began the fight,
+  `normal`, `slum`, `thrill` or `suicide`, read from the fight's stored options and never from the request, and `foes`
+  the number of creatures beaten. `forestevent` fires when a forest search draws a special event, before the event's
+  page is shown, with `['acctid' => ..., 'event' => ...]`, the event's `specialinc` value such as `module:fairy`; it
+  does not fire again when the player returns to an event that is already waiting. `bankdeposit` fires when gold is
+  deposited at the bank (`resurrection_bank_deposit()` in `lib/bank_authority.php`), with `['acctid' => ..., 'amount'
+  => ..., 'balance' => ...]`: the gold deposited and the balance after it; a refused deposit does not fire it.
+  `forestwin` and `bankdeposit` fire inside the player's locked transaction, so a handler must not start another
+  `resurrection_player_mutation()`; what it writes with `db_query()` is kept or rolled back with the win or the
+  deposit, and a handler that throws makes the win or the deposit fail, so catch what your handler can throw.
+  `forestevent` fires outside it and a failure there is logged and ignored. The bundled `contracts` module counts all
+  three, and `pvpwin` and `bountyclaimed` too.
 
 ```php
 <?php
@@ -253,7 +269,7 @@ it fires (`header-{script}` is `header-village` on `village.php`, `village-{loca
 A hook not in this list never fires, and a module that registers it is never called.
 
 `about`, `addpetition`, `adjuststats`, `ale`, `alter-companion`, `alter-gemchance`, `apply-specialties`, `armortext`,
-`battle`, `battle-defeat`, `battle-victory`, `bio-mount`, `bioend`, `bioinfo`, `biostat`, `biotop`,
+`bankdeposit`, `battle`, `battle-defeat`, `battle-victory`, `bio-mount`, `bioend`, `bioinfo`, `biostat`, `biotop`,
 `blockcommentarea`, `boughtmount`, `bountyclaimed`, `buffbadguy`, `buffdragon`, `camplocs`, `censor`,
 `changesetting`, `charstats`,
 `check-create`, `check-login`, `check_su_access`, `checkuserpref`, `choose-specialty`, `chooserace`,
@@ -263,7 +279,8 @@ A hook not in this list never fires, and a module that registers it is never cal
 `dkpointlabels`, `donation`, `donation_adjustments`, `donator_point_messages`, `dragonkill`, `dragonkilltext`,
 `drinks-check`, `drinks-text`, `everyfooter`, `everyfooter-loggedin`, `everyheader`, `everyheader-loggedin`,
 `everyhit`, `everyhit-loggedin`, `faq-posttoc`, `faq-pretoc`, `faq-toc`, `fightnav`, `fightnav-specialties`,
-`fightoptions`, `footer-popup`, `footer-{module}`, `footer-{script}`, `forest`, `forest-desc`, `forestsearch`,
+`fightoptions`, `footer-popup`, `footer-{module}`, `footer-{script}`, `forest`, `forest-desc`, `forestevent`,
+`forestsearch`, `forestwin`,
 `gardens`, `graveyard`, `graveyard-desc`, `grottonav`, `gypsy`, `header-graveyard`, `header-popup`,
 `header-{script}`, `healmultiply`, `holiday`, `hprecalc`, `incrementspecialty`, `index`, `inn`, `inn-desc`,
 `innchatter`, `innrooms`, `insertcomment`, `lodge`, `mailfunctions`, `master-autochallenge`, `mausoleum`,

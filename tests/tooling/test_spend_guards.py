@@ -76,6 +76,8 @@ GUARDED = {
                                 "Crazy Audrey's game in the village (the forest one is a secured event)"),
     'modules/dag/security.php': (2, [('modules/dag/run.php', consume("'dag-place'")), ('modules/dag/run.php', consume("'dag-collect'"))],
                                 'a bounty, and the gold of the bounties won (issue #40: collected at Dag\'s table, not paid at the win)'),
+    'modules/contracts/misc_functions.php': (2, [('modules/contracts/run.php', consume("'contracts-collect-' . $kind"))],
+                                             'the gold and the gems of a collected daily contract (issue #39, task 115)'),
     'modules/darkhorse.php': (1, [('modules/darkhorse.php', consume("'darkhorse_information'"))], '100 gold for information'),
     'modules/drinks/security.php': (1, [('modules/drinks/run.php', consume("'drinks-buy'"))], 'a drink'),
     'modules/game_dice.php': (2, [('modules/game_dice.php', consume("'game_dice'"))], 'a dice wager and its payout'),

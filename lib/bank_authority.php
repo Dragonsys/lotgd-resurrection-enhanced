@@ -67,6 +67,9 @@ function resurrection_bank_deposit(int $amount): array {
     debuglog("deposited " . $amount . " gold in the bank");
     $session['user']['goldinbank']+=$amount;
     $session['user']['gold']-=$amount;
+    // Maintenance task 115 (issue #39): the deposit and the balance after it, for a module that counts it (the daily
+    // contracts). It runs inside the bank's transaction, so what a module writes is kept or rolled back with the deposit.
+    modulehook('bankdeposit', ['acctid'=>(int)$session['user']['acctid'], 'amount'=>$amount, 'balance'=>(int)$session['user']['goldinbank']]);
     return array('deposited'=>$amount);
 }
 

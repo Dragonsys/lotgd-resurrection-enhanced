@@ -110,6 +110,9 @@ MODULE_EDITORS = [("Dag's Bounty Lists", 'runmodule.php?module=dag&manage=true&a
                   ('Drink Editor', 'runmodule.php?module=drinks&act=editor&admin=true')]
 # The links superusernav() added at b2780d0, which fold into Staff home and Back to the game, keeping their addresses.
 FOLDED = {('superuser.php', 'Return to the Grotto'): 'home', ('village.php', 'Return to the Mundane'): 'back'}
+# Links of modules bundled after the record was taken (b2780d0): the Grotto lists a settings page for each module that has one, so
+# the record cannot hold these, and the comparison leaves them out. Every other link is still compared as before.
+ADDED_AFTER_THE_RECORD = {'configuration.php?op=modulesettings&module=contracts'}
 # Links whose number and labels follow the database's rows (other tests' rows too): the gamelog's pages and categories,
 # the creature levels' counts, the module categories' counts, the petition list's pages, Dag's bounty lists.
 DATA = re.compile(r'\A(?:gamelog\.php\?(?:cat|start)=|creatures\.php\?level=|modules\.php(?:\?cat=|\Z)|viewpetition\.php\?page=|'
@@ -475,19 +478,26 @@ class StaffShellHttpTests(unittest.TestCase):
     def sign_in(self, login):
         """Signs `login` in through the home page's form, on to the village: (browser, village). The account starts each
         sign-in as a new one does, at the village with no kept page (an earlier test's last page is not replayed)."""
+        # A game-day boundary can pass between the reset and the first hit (the game keeps four days a real day, at 00:00,
+        # 06:00, 12:00 and 18:00 UTC, and a slow run crosses one): that hit begins a new day, whose page offers Continue as a
+        # form, not a link to the village. The reset puts the last hit past the boundary, so the sign-in is begun again.
         acctid = self.accounts[login]
-        self.query("UPDATE accounts SET restorepage='village.php', allowednavs='a:0:{}', loggedin=0, laston=NOW(), lasthit=NOW() WHERE acctid=?", [acctid])
-        self.query("UPDATE accounts_output SET output='' WHERE acctid=?", [acctid])
-        browser = Browser(self.port)
-        status, _, home = browser.request('home.php')
-        self.assertEqual(200, status)
-        hops = self.follow(browser, 'login.php', {**self.form(home, 'login.php'), 'name': login, 'password': PASSWORD})
-        body = hops[-1][3]
-        for _ in range(3):
-            if re.search(r'href="forest\.php', body):
-                return browser, body
-            body = self.press(browser, body, 'village.php')[2]
-        self.fail('the sign-in did not lead to the village: ' + text(body)[:500])
+        for attempt in range(3):
+            self.query("UPDATE accounts SET restorepage='village.php', allowednavs='a:0:{}', loggedin=0, laston=NOW(), lasthit=NOW() WHERE acctid=?", [acctid])
+            self.query("UPDATE accounts_output SET output='' WHERE acctid=?", [acctid])
+            browser = Browser(self.port)
+            status, _, home = browser.request('home.php')
+            self.assertEqual(200, status)
+            hops = self.follow(browser, 'login.php', {**self.form(home, 'login.php'), 'name': login, 'password': PASSWORD})
+            body = hops[-1][3]
+            for _ in range(3):
+                if re.search(r'href="forest\.php', body):
+                    return browser, body
+                if attempt < 2 and 'action="newday.php' in body:
+                    break
+                body = self.press(browser, body, 'village.php')[2]
+            else:
+                self.fail('the sign-in did not lead to the village: ' + text(body)[:500])
 
     def staff_home(self, login):
         """Signs a staff member in and presses the village's link to Staff home: (browser, village, Staff home)."""
@@ -772,7 +782,7 @@ class StaffShellHttpTests(unittest.TestCase):
                 # Hotkeys are compared as the game reads them, in either case (assets/ui/keys.js): a shell entry shows the
                 # Grotto's key in capitals where its new name lacks the letter.
                 entries = {entry[3]: entry[4].lower() for entry in staff_nav(body, self.ids)}
-                own = page_links(body, self.ids)
+                own = [n for n in page_links(body, self.ids) if n['address'] not in ADDED_AFTER_THE_RECORD]
                 # Links moved into the page's filter (below) are compared as its chips, not as This page's.
                 mine = [[n[0], n[1].lower(), RENAMED.get((n[0], n[2]), n[2])] for n in page['navs']
                         if (n[0], n[2]) not in FOLDED and not FILTERED.match(n[0]) and not DK_FILTERED.match(n[2]) and address != 'superuser.php']

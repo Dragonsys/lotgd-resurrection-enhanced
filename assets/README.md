@@ -74,7 +74,8 @@ Since maintenance task 110 (issue #95) 20 more scenes, with no SVG, can be added
 files named for the scene (`mausoleum`, `ritual`, `veteransclub`, `innroom`, `bartender`, `seance`, `clanhall`, `news`,
 `hof`, `mail`, `warriors`, `darkhorse`, `crazyaudrey`, `cedrikspotions`, `dag`, `outhouse`, `romar`, `qexelcrag`,
 `glorfindal`, `glukmoore`): the game shows one where its place is (`docs/MAINT110-20261217.md`), and the scene the page
-showed before while its file is missing.
+showed before while its file is missing. Since maintenance task 115 (issue #39) there is a 21st, `contracts`, the
+contract board's (`docs/MAINT115-20261218.md`), added the same way.
 
 ## Batch 1 (Phase 5 task 5)
 
