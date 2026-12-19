@@ -371,6 +371,10 @@ if ($resurrection_database_state !== 'current'){
 	// the page instead.
 	if (!is_array($session['bufflist'] ?? null)) $session['bufflist'] = array();
 	$companions = array();
+	// Maintenance task 116 (issue #169): the same for the player's mount, which 1.1.2 did not show here either. Only
+	// while an upgrade is pending: the other states may not have a mounts table to read.
+	$playermount = array();
+	if ($resurrection_database_state === 'behind' && !empty($session['user']['hashorse'])) $playermount = getmount($session['user']['hashorse']);
 	page_footer();
 }
 

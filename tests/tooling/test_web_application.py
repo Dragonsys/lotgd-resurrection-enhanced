@@ -8352,6 +8352,70 @@ function MODULE_dohook($hook,$args) {
             q("UPDATE modules SET version=? WHERE modulename='findgold'",[saved[0]['version']])
         status,body=anonymous('home.php');self.assertEqual(200,status);self.assertNotIn('Down for Maintenance',body)
 
+    @staticmethod
+    def _equipment_rows(body):
+        # The stats panel's equipment rows (Weapon, Armor, Mount ...), as (label, value) text.
+        rows=re.findall(r'<span class="rz-equiprow-label">(.*?)</span><span class="rz-equiprow-value">(.*?)</span>',body,re.S)
+        return [(re.sub(r'<[^>]+>','',label).strip(),re.sub(r'<[^>]+>','',html.unescape(value)).strip()) for label,value in rows]
+
+    def _stats_panel_player(self, mount):
+        # Maintenance task 116 (issue #169): a signed-in player with the given mount id (0: none), at the village on
+        # the current game day, so the page is the village and not the new-day page. Returns the client, a way to ask
+        # for a page as that player and the player's original columns, which the caller puts back.
+        q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
+        original=q('SELECT hashorse,lastnewday,allowednavs,restorepage FROM accounts WHERE acctid=?',[player])[0]
+        client=self._security_client()
+        q('UPDATE accounts SET hashorse=?,restorepage=? WHERE acctid=?',[mount,'village.php',player])
+        def visit(url):
+            q('UPDATE accounts SET lastnewday=? WHERE acctid=?',[self._current_game_day(),player]);self._security_allow(player,url);return client(url)
+        return player,original,visit
+
+    def test_stats_panel_with_a_mount_while_the_database_is_behind_http(self):
+        # Maintenance task 116 (issue #169): common.php's "Down for Maintenance" page prints the footer, which carries a
+        # signed-in player's stats panel, before the player's mount is loaded. The panel's Creature row read the unloaded
+        # mount: 1.1.2 showed a warning, PHP 8 stopped the page with a fatal error for every player who owned a mount.
+        q=self.query
+        q("INSERT INTO mounts(mountname,mountcategory) VALUES (?,?)",['Stats fixture','Fixture'])
+        mount=int(q("SELECT mountid FROM mounts WHERE mountname='Stats fixture'")[0]['mountid'])
+        player,original,visit=self._stats_panel_player(mount)
+        last=q('SELECT step,applied FROM upgrade_steps ORDER BY step DESC LIMIT 1')[0]
+        try:
+            # Control: the same player on a normal page sees the Creature row with the mount's name.
+            status,body=visit('village.php');self.assertEqual(200,status,body[:2000]);self.assertNotIn('Down for Maintenance',body)
+            self.assertIn(('Mount','Stats fixture'),self._equipment_rows(body))
+            # The database is behind the code: the last applied upgrade step is pending.
+            q('DELETE FROM upgrade_steps WHERE step=?',[last['step']])
+            status,body=visit('village.php')
+            self.assertEqual(200,status,body[:2000]);self.assertIn('<title>Down for Maintenance',body)
+            self.assertNotIn('Fatal error',body)
+            # The stats panel on that page still shows the player's mount, as the village does.
+            self.assertIn(('Mount','Stats fixture'),self._equipment_rows(body))
+        finally:
+            q('INSERT IGNORE INTO upgrade_steps (step,applied) VALUES (?,?)',[last['step'],last['applied']])
+            q('UPDATE accounts SET '+','.join('`'+k+'`=?' for k in original)+' WHERE acctid=?',[*original.values(),player])
+            q('DELETE FROM mounts WHERE mountid=?',[mount])
+        status,body=self._security_client(login=None)('home.php');self.assertEqual(200,status);self.assertNotIn('Down for Maintenance',body)
+
+    def test_stats_panel_when_the_mount_row_is_gone_http(self):
+        # Maintenance task 116 (issue #169): a player whose hashorse names a mount that no longer has a row (the mount was
+        # deleted by hand, or by a tool that left the player's column) gets a normal page without a Creature row. The
+        # column is left as it is: a stale value is not silently rewritten.
+        q=self.query
+        gone=250  # hashorse is a tinyint unsigned
+        self.assertEqual([],q('SELECT mountid FROM mounts WHERE mountid=?',[gone]))
+        player,original,visit=self._stats_panel_player(0)
+        try:
+            status,plain=visit('village.php');self.assertEqual(200,status,plain[:2000])
+            without=[label for label,_ in self._equipment_rows(plain)];self.assertIn('Armor',without);self.assertNotIn('Mount',without)
+            q('UPDATE accounts SET hashorse=? WHERE acctid=?',[gone,player])
+            status,body=visit('village.php')
+            self.assertEqual(200,status,body[:2000]);self.assertNotIn('Down for Maintenance',body)
+            self.assertNotIn('Fatal error',body)
+            self.assertEqual(without,[label for label,_ in self._equipment_rows(body)])
+            self.assertEqual(gone,int(q('SELECT hashorse FROM accounts WHERE acctid=?',[player])[0]['hashorse']))
+        finally:
+            q('UPDATE accounts SET '+','.join('`'+k+'`=?' for k in original)+' WHERE acctid=?',[*original.values(),player])
+
     def test_header_and_footer_links_never_cause_a_bad_nav_http(self):
         # Phase 5 task 4 (docs/PHASE5-TASK4-HEADER-FOOTER-20261030.md). Mail, MoTD and Petition are plain links to pages of the
         # game, in the same window (maintenance task 99); following them from a game page, a forest fight included, is no bad nav

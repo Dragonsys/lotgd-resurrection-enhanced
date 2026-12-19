@@ -292,6 +292,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   gem for the whole day; the module's author is Eric Baugh; the new hooks
   `forestwin`, `forestevent` and `bankdeposit`; the module is installed and on after an install and an upgrade
   (step `0018-daily-contracts-module`).
+- [x] Maintenance task 116: the stats panel no longer stops a page when the player's mount is not loaded (2026-12-18,
+  `docs/MAINT116-20261218.md`, issue #169): the Mount row is added only when the mount is loaded, so the "Down for
+  Maintenance" page works for a player with a mount and a deleted mount row no longer stops a page; the maintenance
+  page loads the mount; no upgrade step.
 
 ## Next
 
