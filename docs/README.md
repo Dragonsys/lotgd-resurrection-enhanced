@@ -289,6 +289,9 @@ Kept as written. Dates are when the work was done.
   contract board in the village, goals drawn at each new day, counted by the forest, bank, PvP and bounty hooks and
   collected once each for gold and experience by level, a bonus gem for a whole day; the new hooks `forestwin`,
   `forestevent` and `bankdeposit`; upgrade step 0018 (issue #39, 2026-12-18).
+- [MAINT116-20261218.md](MAINT116-20261218.md): maintenance task 116, the stats panel no longer stops a page when the
+  player's mount is not loaded (the maintenance page, a deleted mount row); the tests; no upgrade step (issue #169,
+  2026-12-18).
 
 ### Kept from the original project
 

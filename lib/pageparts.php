@@ -804,7 +804,10 @@ function charstats(){
 		addcharstat("Equipment Info");
 		addcharstat("Weapon", $u['weapon']);
 		addcharstat("Armor", $u['armor']);
-		if ($u['hashorse'])
+		// Maintenance task 116 (issue #169): the row only when the mount is loaded, as getmountname() does. A player's
+		// mount row can be gone, and the stats panel of the maintenance page is printed before any mount is loaded;
+		// 1.1.2 showed a warning there, PHP 8 stopped the page.
+		if ($u['hashorse'] && isset($playermount['mountname']))
 			addcharstat("Creature", $playermount['mountname'] . "`0");
 
 		// The new template's panel (Phase 5 task 7) renders from the numbers; it needs the rows as charstats() set
@@ -1567,7 +1570,7 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 
 	// The equipment rows, and any row a module added to Equipment Info.
 	$equipment = array(array("Weapon", "Weapon", $u['weapon']), array("Armor", "Armor", $u['armor']));
-	if ($u['hashorse']) $equipment[] = array("Creature", "Mount", ($playermount['mountname'] ?? '')."`0");
+	if ($u['hashorse'] && isset($playermount['mountname'])) $equipment[] = array("Creature", "Mount", $playermount['mountname']."`0");
 	$rows = "";
 	foreach ($equipment as $item) {
 		list($row, $label, $value) = $item;

@@ -1313,6 +1313,17 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** my decisions in issue #39 (a board in the village, one Collect for each goal, gold and experience by level,
   a bonus gem, bundled and on after an install; `docs/MAINT115-20261218.md`).
 
+### Maintenance task 116: the stats panel no longer stops a page when the mount is not loaded (this modified version)
+
+- **Old behavior:** a signed-in player's stats panel read `$playermount['mountname']` for the Mount row. While the
+  database was behind the code, the "Down for Maintenance" page printed that panel before the player's mount was
+  loaded, and a player who owned a mount got a fatal error instead of the page; a player whose mount row had been
+  deleted got it on every page. 1.1.2 showed a warning, and PHP 8 turns it into a fatal error.
+- **New behavior:** the Mount row is added only when the mount is loaded, as `getmountname()` does, so a mount with no
+  row shows no row and the page works; a dangling `hashorse` is left as it is. The maintenance page loads the
+  signed-in player's mount first, so a mounted player sees the Mount row there. No upgrade step.
+- **Why:** issue #169, found in task 115's review (`docs/MAINT116-20261218.md`).
+
 ### Maintenance task 110, follow-up: a Dark Horse Tavern record that cannot be read can be cleared (this modified version)
 
 - **Old behavior:** the old man, each of his games and the exit refused a record of a game that could not be read (one
