@@ -331,7 +331,7 @@ class OperatorPageTests(unittest.TestCase):
         # is the 63rd; without a configuration it shows the not-installed page. Maintenance task 67: privacy.php is the
         # 64th; without a configuration it shows the not-installed page. Maintenance task 95: getready.php is the 65th, the
         # same.
-        self.assertEqual(65, len(entries))
+        self.assertEqual(66, len(entries))
         with self.tree() as (port, tree, error_log):
             wrong = []
             for path in internal:

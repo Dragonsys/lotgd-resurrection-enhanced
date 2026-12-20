@@ -80,6 +80,12 @@ The rules that govern changes are kept outside the repository; what changed from
     visitor, read from the page the player left (`resurrection_way_back_navs()`).
   - `lib/privacy_policy.php`: the Privacy Policy page's text (`privacy.php`), its default and placeholders, the editor
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
+  - `lib/game_reset.php`, `lib/game_reset_lock.php` and `lib/game_reset_page.php`: the staff game reset
+    (`gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons` table),
+    runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook;
+    the lock file holds the settings row that closes the game while it runs (`common.php` shows Down for Maintenance
+    to everyone but a top administrator); the page file draws the Reset game page, checks the request (action token,
+    password, RESET, a throttle on wrong passwords) and draws Past seasons (`hof.php?op=seasons`).
   - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`): it calls the healer's
     potion (`lib/service_authority.php`), the bank's deposit (`lib/bank_authority.php`) and the shops' reach
     (`lib/equipment_authority.php`).

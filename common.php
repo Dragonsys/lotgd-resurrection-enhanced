@@ -324,11 +324,23 @@ if (!isset($nokeeprestore[$SCRIPT_NAME]) || !$nokeeprestore[$SCRIPT_NAME]) {
 }else{
 
 }
+// Maintenance task 117 (issue #99): while a staff game reset runs (lib/game_reset.php) the game is closed to every page but a
+// top administrator's, who may be the one resetting. A command (cron.php) and web maintenance stop on the daily
+// maintenance lock the reset holds instead.
+if ($resurrection_database_state === 'current' && PHP_SAPI !== 'cli' && !defined('RESURRECTION_WEBCRON') && !defined('IS_INSTALLER')) {
+	require_once("lib/game_reset_lock.php");
+	if (resurrection_game_reset_closed() && !((int)($session['user']['superuser'] ?? 0) & SU_MEGAUSER)) $resurrection_database_state = 'resetting';
+}
 if ($resurrection_database_state !== 'current'){
 	// A command (cron.php) and web maintenance (webcron.php) stop instead of printing a page, so maintenance never runs
 	// on a database it cannot use.
 	if (PHP_SAPI === 'cli' || defined('RESURRECTION_WEBCRON')) { throw new RuntimeException('The game cannot run on this database: ' . $resurrection_database_state . '.'); }
-	if ($resurrection_database_state === 'behind') {
+	if ($resurrection_database_state === 'resetting') {
+		// Maintenance task 117 (issue #99): a staff game reset is running; it takes seconds, and the game opens again after it.
+		page_header("Down for Maintenance");
+		output("`#The game is down for maintenance while the staff start a new season. Please check back in a moment: this page reloads by itself and takes you back to the game when it is done.`n`n");
+		rawoutput("<meta http-equiv='refresh' content='15; url=" . htmlspecialchars((string)$session['user']['restorepage'], ENT_QUOTES) . "'>");
+	} elseif ($resurrection_database_state === 'behind') {
 		// Maintenance task 36 (the owner's request of 2026-12-08): while an upgrade is pending the whole game is closed.
 		// Players see that it is down for maintenance; administrators get the upgrade page, setup.php, which asks
 		// for a top administrator's login and password (maintenance task 114, issue #166: no token file), or the

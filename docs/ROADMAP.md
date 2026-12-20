@@ -296,6 +296,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `docs/MAINT116-20261218.md`, issue #169): the Mount row is added only when the mount is loaded, so the "Down for
   Maintenance" page works for a player with a mount and a deleted mount row no longer stops a page; the maintenance
   page loads the mount; no upgrade step.
+- [x] Maintenance task 117: the staff game reset (2026-12-18, `docs/MAINT117-20261218.md`, issue #99): a top
+  administrator starts a new season (the players stay; clans kept or deleted) or a new game (the player accounts go)
+  from Staff home, Game, Reset game, with the administrator's password and the typed word RESET, in one transaction
+  with the game down for maintenance; a record of each ended season under Hall of Fame, Past seasons; the
+  `game-reset` module hook; upgrade step `0019-season-summaries`.
 
 ## Next
 

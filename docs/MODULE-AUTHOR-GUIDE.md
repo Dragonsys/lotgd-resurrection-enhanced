@@ -280,7 +280,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 `drinks-check`, `drinks-text`, `everyfooter`, `everyfooter-loggedin`, `everyheader`, `everyheader-loggedin`,
 `everyhit`, `everyhit-loggedin`, `faq-posttoc`, `faq-pretoc`, `faq-toc`, `fightnav`, `fightnav-specialties`,
 `fightoptions`, `footer-popup`, `footer-{module}`, `footer-{script}`, `forest`, `forest-desc`, `forestevent`,
-`forestsearch`, `forestwin`,
+`forestsearch`, `forestwin`, `game-reset`,
 `gardens`, `graveyard`, `graveyard-desc`, `grottonav`, `gypsy`, `header-graveyard`, `header-popup`,
 `header-{script}`, `healmultiply`, `holiday`, `hprecalc`, `incrementspecialty`, `index`, `inn`, `inn-desc`,
 `innchatter`, `innrooms`, `insertcomment`, `lodge`, `mailfunctions`, `master-autochallenge`, `mausoleum`,
@@ -574,6 +574,14 @@ hook that fires (above):
 - The `delete_character` hook: when an account is deleted, by staff in Accounts, by the player or by expiry, inside
   the deletion's transaction, with `acctid`, `deltype`, `login` and `name` (as stored, with colour codes); set `dodel`
   to false to stop it, and nothing is deleted. "A module that owns things" (above) says what a hook can rely on.
+- The `game-reset` hook: when a top administrator starts a new season or a new game (Staff home, Game, Reset game),
+  inside the reset's one transaction, before the core clears anything. The arguments are `kind` (`season` or
+  `newgame`), `keepclans`, `staff` (the IDs of the staff accounts, who stay) and `keepprefs`, a list you may append to:
+  `module:setting` names of your per-player preferences that must stay (a player's own choice, a staff permission).
+  The core already empties every module's per-player preferences, the module objects of clans when the clans go, and
+  Dag's bounties; use the hook to clear your own tables with plain SQL (no DDL, which would end the transaction, and
+  no call that commits), and throw to refuse the reset, which rolls back everything. For a new game the accounts of
+  players are deleted without `delete_character`, so a module that kept rows per account clears them here.
 - The `specialtynames` hook and the `clanranks` hook: Accounts' edit form, for the names it shows.
 - The `moderate` hook: Moderation's list of places, to add a module's own comment sections.
 - The `petitions-descriptions` hook: under the Petitions list's lines on what each status is for.

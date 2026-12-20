@@ -245,7 +245,7 @@ final class PlayerDragonChronicleTest extends TestCase
         // The bio and the Hall of Fame show it.
         self::assertStringContainsString('resurrection_chronicle_html(resurrection_chronicle_for(', $code('bio.php'));
         $hof = $code('hof.php');
-        self::assertStringContainsString("'days', 'chronicle'], '');", $hof);
+        self::assertStringContainsString("'days', 'chronicle', 'seasons'], '');", $hof);
         self::assertStringContainsString('addnav("Dragon Kill Chronicle"', $hof);
     }
 }

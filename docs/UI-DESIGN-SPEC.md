@@ -735,7 +735,8 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   - **World:** Creatures, Masters, Weapons, Armor, Loot (only where `looteditor.php` exists), Mounts, Companions,
     Titles, Taunts, Nasty words, then **Module editors**: one entry for each link a module adds in the `superuser` hook,
     named as the module named it;
-  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Untranslated texts;
+  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Untranslated texts, Reset game (only
+    for a top administrator, `SU_MEGAUSER`; maintenance task 117);
   - **Records:** Game log, Stats, Referring sites, Moderation audit;
   - **Back to the game** (`village.php`), last, set apart by a 1px `--border` line and outlined.
 

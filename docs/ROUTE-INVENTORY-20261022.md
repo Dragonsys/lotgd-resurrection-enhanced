@@ -37,11 +37,11 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 
 | Status | Entries |
 |---|---|
-| CLOSED | 110 |
+| CLOSED | 111 |
 | DISABLED | 3 |
-| READ-ONLY | 77 |
+| READ-ONLY | 79 |
 | OPEN | 0 |
-| Total | 190 |
+| Total | 193 |
 
 ## Top-level pages
 
@@ -98,6 +98,8 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `dragon.php?op=prologue1` | player | Dragon kill outcome | CLOSED | `DRAGON-AUTHORITY-20260926.md`; `test_dragon_transitions_rewards_and_rollback`. |
 | `forest.php` | player | events | CLOSED | `ORDINARY-FOREST-COMBAT-20260927.md`; `test_ordinary_forest_search_escape_and_event_handoff`. |
 | `forest.php?op=search\|fight\|run\|newtarget\|dragon\|specialty` | player | combat | CLOSED | `ORDINARY-FOREST-COMBAT-20260927.md`, `SERIALIZED-SCHEMAS-PART4-20261022.md`; `test_ordinary_forest_http_authority_and_context`, `test_forest_specialty_post_authority_and_rollback`. |
+| `gamereset.php` | admin SU_MEGAUSER | no | READ-ONLY | Maintenance task 117 (`MAINT117-20261218.md`): the Reset game page (what goes and what stays for each kind, a form for each); a request from any account without the flag is refused (403); `test_game_reset_http`. |
+| `gamereset.php?op=run` | admin SU_MEGAUSER | every account's character columns, the clans, the news, module data and, for a new game, every player account with its mail, comments, petitions and module data; the `seasons` row; the game log | CLOSED | Maintenance task 117 (`MAINT117-20261218.md`). POST with CSRF and a one-use action token bound to the account and the season number; the administrator's own password (five wrong ones lock the page for fifteen minutes) and the typed word RESET; the closed sign and the maintenance and reset locks; all changes in one transaction, a failure rolls back; every value bound; `test_game_reset_http`, `GameResetTest`. |
 | `gamelog.php` | admin SU_EDIT_CONFIG | no | READ-ONLY | `RESCAN-TASK2-20261022.md`: `cat` and `start` checked and bound; the category links encoded and escaped; `test_gamelog_and_referers_authority_http`. Maintenance task 17 (`MAINT17-20261203.md`): the categories are a filter on the page, with a find (`q`) and a date range (`from`, `to`), all GET and checked (400 otherwise), bound, paged; outside forced navigation as `untranslated.php` is, so any address of it can be linked or bookmarked; `test_records_admin_http.py`. |
 | `gardens.php` | player | commentary | CLOSED | Commentary through the shared helper (`MODERN-CORE-CHECKPOINT-20260913-PHASE2.md`); `SecurityIntegrationTest::testCommentaryAuthorizationAndRawStorage`. No bundled gardens event. |
 | `getready.php` | player (alive) | gold, hit points, bank | CLOSED | Maintenance task 95 (`MAINT95-20261215.md`): the village's "Get Ready for the Forest": a GET shows the healer's price, the bank balance and the shops' better items and changes nothing; the POST (CSRF, a one-use intent bound to the purse, hit points, level, companions, bank balance and the healer's price) heals to full (`resurrection_healer_potion(100)`) and then deposits what is left less the gold to keep (`resurrection_bank_deposit()`), in one locked transaction; `test_get_ready_http`. |
@@ -115,6 +117,7 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `healer.php` | player | hit points clamp | CLOSED | This task. As in 1.1.2, hit points above the maximum are set back to it for free (no request input). The return target is `''` or `village.php`; `test_healer_potion_and_companion_authority_http`. |
 | `healer.php?op=buy\|companion` | player | gold, hit points, companion | CLOSED | This task: GET asks; POST + CSRF + intent; potion size from a fixed list; server price (the URL's `compcost` is ignored); locked transaction; `test_healer_potion_and_companion_authority_http`. |
 | `hof.php` | player | no | READ-ONLY | This task: `op`, `subop` and `page` checked; the page LIMIT bound; `test_list_hall_of_fame_and_news_bound_requests_http`. |
+| `hof.php?op=seasons` | player | no | READ-ONLY | Maintenance task 117 (`MAINT117-20261218.md`): Past seasons, the record of each season a staff reset ended, newest first; no request value reaches SQL (a fixed `LIMIT`, bound) and every name is escaped; `test_game_reset_http`. |
 | `hof.php?op=kills\|money\|gems\|charm\|tough\|resurrects\|days\|chronicle&subop=most\|least` | player | no | READ-ONLY | Same; the order and comparison come from the fixed `subop`. |
 | `home.php` | anonymous | no | READ-ONLY | The online count is cached from server values. Until Phase 5 task 15 a skin choice (POST + CSRF) set the visitor's own `template` cookie; the chooser is removed and a posted `template` field is ignored (`PHASE5-TASK15-REMOVE-SKINS-20261105.md`). |
 | `home.php?op=privacy` | anonymous | no | READ-ONLY | Maintenance task 67 (`MAINT67-20261211.md`): the Privacy Policy in place of the welcome, the sign-in card beside it; `test_privacy_policy_http`. |

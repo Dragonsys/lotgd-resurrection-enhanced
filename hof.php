@@ -27,7 +27,7 @@ $playersperpage = 50;
 // Request values are checked here and the page's rows are read with a bound LIMIT; 1.1.2 put the op and subop into
 // navigation links unchecked and gave a database error for a negative page.
 try {
-	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'kills', 'money', 'gems', 'charm', 'tough', 'resurrects', 'days', 'chronicle'], '');
+	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'kills', 'money', 'gems', 'charm', 'tough', 'resurrects', 'days', 'chronicle', 'seasons'], '');
 	$subop = \Resurrection\Http\Input::choice($_GET, 'subop', ['', 'most', 'least'], '');
 	$page = \Resurrection\Http\Input::integer($_GET, 'page', 0, 0);
 } catch (InvalidArgumentException $error) {
@@ -70,6 +70,14 @@ addnav("Toughness", "hof.php?op=tough&subop=$subop&page=1");
 addnav("Resurrections", "hof.php?op=resurrects&subop=$subop&page=1");
 addnav("Dragon Kill Speed", "hof.php?op=days&subop=$subop&page=1");
 addnav("Dragon Kill Chronicle", "hof.php?op=chronicle&subop=$subop&page=1");
+// Maintenance task 117 (issue #99): the record of each season that ended (a staff game reset), newest first.
+addnav("Past seasons", "hof.php?op=seasons");
+if ($op == "seasons") {
+	require_once("lib/game_reset.php");
+	require_once("lib/game_reset_page.php");
+	resurrection_seasons_render();
+	page_footer();
+}
 addnav("Sorting");
 addnav("Best", "hof.php?op=$op&subop=most&page=$page");
 addnav("Worst", "hof.php?op=$op&subop=least&page=$page");

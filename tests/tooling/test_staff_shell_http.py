@@ -60,7 +60,7 @@ MODULES = ('dag', 'drinks')
 STAFF = {'superuser.php', 'user.php', 'viewpetition.php', 'moderate.php', 'bios.php', 'donators.php', 'untranslated.php',
          'titleedit.php', 'creatures.php', 'taunt.php', 'masters.php', 'mounts.php', 'companions.php', 'weaponeditor.php',
          'armoreditor.php', 'badword.php', 'modules.php', 'configuration.php', 'referers.php', 'stats.php', 'gamelog.php',
-         'looteditor.php', 'runmodule.php'}
+         'looteditor.php', 'runmodule.php', 'gamereset.php'}
 # Links the crawl never presses: every one that changes something, and the pages that are not a staff page's view.
 SKIP = re.compile(r'op=(del|delete|save|saveban|delban|special|savemodule|lasthit|activate|deactivate|install|uninstall|mass|'
                   r'reinstall|webcron_|accountmail_|privacy_|confirm|keepalive|newsdelete|repair|close|mark|status|addbounty|cleanup|'
@@ -97,6 +97,7 @@ ENTRIES = [
     ('accountmail', 'Game', 'Account mail', 'configuration.php?op=accountmail', 'SU_EDIT_CONFIG'),
     ('privacy', 'Game', 'Privacy policy', 'configuration.php?op=privacy', 'SU_EDIT_CONFIG'),
     ('untranslated', 'Game', 'Untranslated texts', 'untranslated.php', 'SU_IS_TRANSLATOR'),
+    ('reset', 'Game', 'Reset game', 'gamereset.php', 'SU_MEGAUSER'),
     ('gamelog', 'Records', 'Game log', 'gamelog.php', 'SU_EDIT_CONFIG'),
     ('stats', 'Records', 'Stats', 'stats.php', 'SU_EDIT_CONFIG'),
     ('referers', 'Records', 'Referring sites', 'referers.php', 'SU_EDIT_CONFIG'),
