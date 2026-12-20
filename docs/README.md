@@ -305,6 +305,10 @@ Kept as written. Dates are when the work was done.
   or text was taken; documents only (issue #178, 2026-12-20).
 - [MAINT120-20261220.md](MAINT120-20261220.md): maintenance task 120, the road fight's auto-rounds test counts the
   rounds of the fight log instead of leaning on its fold, which a power move breaks; test only (issue #181, 2026-12-20).
+- [MAINT122-20261220.md](MAINT122-20261220.md): maintenance task 122, the four race villages in the Village Editor of the
+  Villages module: rows keyed by their race module, names from the race module's setting, no delete, the stables and the
+  mercenary camp open by default and blockable, gone while the race module is off; upgrade step 0022 (issue #183,
+  2026-12-20).
 
 ### Kept from the original project
 

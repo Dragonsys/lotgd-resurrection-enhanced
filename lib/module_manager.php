@@ -257,7 +257,7 @@ function resurrection_module_uninstall_losses(string $module): array {
         $own[] = 'Its own uninstall step deletes the drinks table: every drink in the Drink Editor' . ($n === null ? '' : ' (' . number_format($n) . ' now)') . ', and every drink\'s preferences.';
     } elseif ($step === 'villages') {
         $n = resurrection_module_table_count('villages_list');
-        $away = $n === null ? 0 : $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0)');
+        $away = $n === null ? 0 : $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module IS NULL)');
         $own[] = 'Its own uninstall step moves every player who is in one of its villages (' . $plural($away, 'account', 'accounts') . ' now) to the main village. It keeps the villages themselves, their texts, blocked links and roads' . ($n === null ? '' : ' (' . number_format(max(0, $n - 1)) . ' besides the main village now)') . ', so installing the module again finds them.';
     } elseif (str_starts_with($step, 'race:')) {
         $race = substr($step, 5);

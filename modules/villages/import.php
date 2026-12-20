@@ -28,6 +28,8 @@ function villages_import_cities(): array {
 	$result['wasactive'] = (int)$old[0]['active'] === 1;
 	villages_make_tables();
 	$capitalid = villages_ensure_capital();
+	// The race villages are stored: the helper's rows for them land on those rows, not on new ones.
+	villages_ensure_races();
 
 	// Settings. The ambush chances are clamped as the settings page would, and the dangerous road's never lower than the safe one's.
 	$ranges = ['allowance' => [0, 20], 'travelspecialchance' => [0, 100], 'safechance' => [0, 100], 'dangerchance' => [0, 100], 'coward' => [0, 1]];
@@ -72,8 +74,8 @@ function villages_import_cities(): array {
 
 /**
  * The villages the helper module listed. Its row for the main village (module "none") maps its preferences to this
- * module's main village; any other name that no race module or earlier row already holds becomes a village that is
- * switched off, to be looked at and switched on in the editor.
+ * module's main village, and one named like a race village (a stored row, made above) to that row; any other name that no
+ * earlier row already holds becomes a village that is switched off, to be looked at and switched on in the editor.
  * @param array{settings: int, userprefs: int, objprefs: int, villages: int, skipped: list<string>, wasactive: bool} $result
  */
 function villages_import_villages(array &$result, int $capitalid): void {

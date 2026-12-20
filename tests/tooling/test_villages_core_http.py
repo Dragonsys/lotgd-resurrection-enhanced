@@ -1122,7 +1122,7 @@ class VillagesCoreHttpTests(unittest.TestCase):
         action, fields = self.editor_form(body, 'sub=save')
         status, _, refused = browser.request(action, {**fields, 'name': self.village_name(), 'travel': '1'})
         self.assertEqual(400, status, text(refused)[:400])
-        self.assertEqual(1, int(self.query('SELECT COUNT(*) AS n FROM villages_list')[0]['n']))
+        self.assertEqual(1, int(self.query('SELECT COUNT(*) AS n FROM villages_list WHERE module IS NULL')[0]['n']), 'nothing was added (the race villages are rows of their own, made when the editor opens)')
         # The good one is stored.
         status, body = self.get(browser, USERS, self.EDITOR.replace('&admin=true', '&sub=add&admin=true'))
         action, fields = self.editor_form(body, 'sub=save')

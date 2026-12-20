@@ -70,7 +70,9 @@ village a place players can travel to, and the game had not certified its module
   module (both answer the `travel` hook and the village texts). The upgrade to the release that adds the Villages
   module carries a game's Cities settings over and, where Cities was on, switches Cities off and the Villages module on
   (upgrade step `0020-villages-module`). The race modules and the other bundled modules answer the Villages module's
-  address, `runmodule.php?module=villages`, and test for it with `is_module_active('villages')`.
+  address, `runmodule.php?module=villages`, and test for it with `is_module_active('villages')`. Since maintenance task 122
+  (issue #183, `docs/MAINT122-20261220.md`, upgrade step `0022-race-villages`) the four race villages are in its Village
+  Editor while their race modules are on; the race modules still make them places.
   **Credit for the ideas (issue #178, maintenance task 119, my decision of 2026-12-20).** The Villages module takes its
   ideas, not its code or text, from two modules of 1.1.2's archive: "Multiple Cities" (`cities`) by Eric Stevens and
   "City Preferences Addon" (`cityprefs`) by Sixf00t4. I give the credit here and in the other documents named in

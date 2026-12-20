@@ -435,8 +435,9 @@ uses any of them should ask `is_module_active('villages')` first.
   an action that costs a journey or a forest fight; call it through `villages_use_travel()`, not by hand. `villages-deleted`
   (`villageid`, `name`, `moved`) tells a module that a village of the module was deleted and its players moved to the
   capital, so it can remove its own rows for that village.
-- **Helpers.** `villages_id()` is the number of the village the module stores under a name (the capital's too; 0 for a
-  race module's village, which the module does not store), `villages_name()` is the name of a number,
+- **Helpers.** `villages_id()` is the number of the village the module stores under a name (the capital's too, and each
+  race module's village since maintenance task 122; 0 for a place the module does not store, such as a third-party module's),
+  `villages_name()` is the name of a number,
   `villages_home()` is the home village of a player (the capital where none is stored or the stored one is no place any
   more) and `villages_pref()` reads another module's setting for a village of the module (an object preference of the
   type `village`, keyed by the village's number). A race module that sets a player's home sets the `homecity`
@@ -444,7 +445,12 @@ uses any of them should ask `is_module_active('villages')` first.
 - **What a module may count on.** The module keeps each village in the `villages_list` table (the capital is the one
   row with `capital` 1, named after the game's village setting and renamed with it), its texts in `villages_text`,
   what it hides in `villages_block` and its roads in `villages_route`. The module's tables are kept when it is uninstalled.
-  A village of the module is a place only while its row is active and the module is on. The travel fight is stored
+  A village of the module is a place only while its row is active and the module is on. The four race villages (Human,
+  Dwarf, Elf and Troll) are rows too, keyed by their race module in the `module` column of `villages_list` (NULL for every
+  other village): the race module's `villagename` setting is the village's name (the editor shows it and never changes it),
+  the race module stays the one that makes the place (`validlocation`) and draws its road, and the village is in the
+  Village Editor only while its race module is on. A race module that keeps one of its own places open in its village
+  must not `unblocknav()` it: the module's default blocks for that village leave it out, and staff may block it. The travel fight is stored
   as the type `travel` and the module clears it itself; the journey itself is stored in the `trip` preference and ends
   at the Continue form.
 ### A staff page of your own: the staff shell
