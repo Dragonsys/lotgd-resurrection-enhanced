@@ -14,7 +14,7 @@ tlschema("getready");
 checkday();
 // The village's own rule: the dead are sent to the Shades.
 if (!$session['user']['alive']) redirect("shades.php");
-// The village the player is in may hide the forest or a shop (Cities does, for its capital and its other cities): the villagetext
+// The village the player is in may hide the forest or a shop (the villages module does, for its capital and its other villages): the villagetext
 // hooks run here too, so that their blocked navs are blocked on this page as on the village (maintenance task 106, #72).
 tlschema("village");
 require_once("lib/village_texts.php");
@@ -76,7 +76,7 @@ if ($bank >= 0) {
 }
 
 // One form, one confirmation: the healer is paid first, then the bank is given what is left.
-// A village that hides a shop (Cities' capital hides both) does not list its wares either.
+// A village that hides a shop (the capital of the villages module hides both) does not list its wares either.
 $shops = [];
 foreach ([[['weapon', "Weapon", "Damage"], 'weapons.php'], [['armor', "Armor", "Defense"], 'armor.php']] as [$shop, $link]) {
 	if (!is_blocked($link)) $shops[] = $shop;

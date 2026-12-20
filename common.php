@@ -396,7 +396,7 @@ if ($session['user']['hitpoints']>0){
 	$session['user']['alive']=false;
 }
 
-// A fight a module left behind (Cities' travel ambush) is cleared before any page of the game reads it (task 106, #72).
+// A fight a module left behind (the villages module's travel ambush) is cleared before any page of the game reads it (task 106, #72).
 require_once("lib/module_fights.php");
 resurrection_discard_left_module_fight();
 

@@ -1,7 +1,7 @@
 """The modules a fresh install activates are 1.1.2's recommended modules, limited to the bundled ones.
 
 1.1.2's installer.php lists `$recommended_modules`, and its module stage (lib/installer/installer_stage_8.php) selects
-that list for activation on a fresh install. Resurrection ships 25 bundled modules (resurrection_bundled_modules()).
+that list for activation on a fresh install. Resurrection ships 26 bundled modules (resurrection_bundled_modules()).
 resurrection_recommended_modules() must be exactly the bundled modules on 1.1.2's list plus the modules this version adds
 and turns on for everyone (ADDED_AND_RECOMMENDED), in the bundled order, the 1.1.2 part read from the historical tag, not
 copied by hand.
@@ -42,10 +42,12 @@ class RecommendedModuleTests(unittest.TestCase):
         source = BUNDLED.read_text()
         bundled = php_list(source, 'resurrection_bundled_modules')
         recommended = php_list(source, 'resurrection_recommended_modules')
-        self.assertEqual(25, len(bundled))
+        self.assertEqual(26, len(bundled))
         self.assertEqual([name for name in bundled if name in listed or name in ADDED_AND_RECOMMENDED], recommended)
-        self.assertEqual(['contracts', 'game_fivesix'], [name for name in bundled if name not in listed])
-        self.assertEqual(['game_fivesix'], [name for name in bundled if name not in recommended])
+        self.assertEqual(['contracts', 'game_fivesix', 'villages'], [name for name in bundled if name not in listed])
+        # Bundled and installed, but left off until a host switches it on: the Villages module changes how the game plays
+        # (task 118), and game_fivesix is a game the host chooses.
+        self.assertEqual(['game_fivesix', 'villages'], [name for name in bundled if name not in recommended])
 
     def test_112_selected_the_list_on_a_fresh_install(self):
         stage = historical('lib/installer/installer_stage_8.php')

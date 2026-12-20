@@ -301,6 +301,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   from Staff home, Game, Reset game, with the administrator's password and the typed word RESET, in one transaction
   with the game down for maintenance; a record of each ended season under Hall of Fame, Past seasons; the
   `game-reset` module hook; upgrade step `0019-season-summaries`.
+- [x] Maintenance task 118: the Villages module (2026-12-19, `docs/MAINT118-20261219.md`, issue #173): the Cities
+  module's job as a bundled module written again from its behaviour (villages with their own texts and blocks, roads,
+  a home village, free journeys and forest fights, a safe and a dangerous road, ambushes, the village editor, the
+  carry-over of Cities' settings), the module policy rewritten, and the roads made POSTs with a one-use token, so
+  nobody sets the danger or travels free; upgrade step `0020-villages-module`.
 
 ## Next
 

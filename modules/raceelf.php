@@ -85,8 +85,8 @@ function raceelf_dohook($hookname,$args){
 			if ($session['user']['location'] == $args['old'])
 				$session['user']['location'] = $args['new'];
 			db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location=?', true, [$args['new'], $args['old']]);
-			if (is_module_active("cities")) {
-				db_query('UPDATE ' . db_prefix('module_userprefs') . ' SET value=? WHERE modulename=? AND setting=? AND value=?', true, [$args['new'], 'cities', 'homecity', $args['old']]);
+			if (is_module_active("villages")) {
+				db_query('UPDATE ' . db_prefix('module_userprefs') . ' SET value=? WHERE modulename=? AND setting=? AND value=?', true, [$args['new'], 'villages', 'homecity', $args['old']]);
 			}
 		}
 		break;
@@ -99,14 +99,14 @@ function raceelf_dohook($hookname,$args){
 		if ($session['user']['race']==$race){
 			output("`^As an elf, you are keenly aware of your surroundings at all times; very little ever catches you by surprise.`n");
 			output("You gain extra defense!");
-			if (is_module_active("cities")) {
+			if (is_module_active("villages")) {
 				if ($session['user']['dragonkills']==0 &&
 						$session['user']['age']==0){
 					//new farmthing, set them to wandering around this city.
 					set_module_setting("newest-$city",
-							$session['user']['acctid'],"cities");
+							$session['user']['acctid'],"villages");
 				}
-				set_module_pref("homecity",$city,"cities");
+				set_module_pref("homecity",$city,"villages");
 				if ($session['user']['age'] == 0)
 					$session['user']['location']=$city;
 			}
@@ -128,11 +128,11 @@ function raceelf_dohook($hookname,$args){
 		break;
 	case "validforestloc":
 	case "validlocation":
-		if (is_module_active("cities"))
+		if (is_module_active("villages"))
 			$args[$city]="village-$race";
 		break;
 	case "moderate":
-		if (is_module_active("cities")) {
+		if (is_module_active("villages")) {
 			tlschema("commentary");
 			$args["village-$race"]=sprintf_translate("City of %s", $city);
 			tlschema();
@@ -142,17 +142,17 @@ function raceelf_dohook($hookname,$args){
 		$capital = getsetting("villagename", LOCATION_FIELDS);
 		$hotkey = substr($city, 0, 1);
 		$ccity=urlencode($city);
-		tlschema("module-cities");
+		tlschema("module-villages");
 		if ($session['user']['location']==$capital){
 			addnav("Safer Travel");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=cities&op=travel&city=$ccity");
+			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity");
 		}elseif ($session['user']['location']!=$city){
 			addnav("More Dangerous Travel");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=cities&op=travel&city=$ccity&d=1");
+			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity&d=1");
 		}
 		if ($session['user']['superuser'] & SU_EDIT_USERS){
 			addnav("Superuser");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=cities&op=travel&city=$ccity&su=1");
+			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity&su=1");
 		}
 		tlschema();
 		break;
@@ -173,7 +173,7 @@ function raceelf_dohook($hookname,$args){
 			$args['schemas']['sayline'] = "module-raceelf";
 			$args['talk']="`n`^Nearby some villagers converse:`n";
 			$args['schemas']['talk'] = "module-raceelf";
-			$new = get_module_setting("newest-$city", "cities");
+			$new = get_module_setting("newest-$city", "villages");
 			if ($new != 0) {
 				// Bound: 1.1.2 pasted the stored setting in quoted.
 				$sql =  "SELECT name FROM " . db_prefix("accounts") .
@@ -254,10 +254,10 @@ function raceelf_checkcity(){
 	$race="Elf";
 	$city=get_module_setting("villagename");
 
-	if ($session['user']['race']==$race && is_module_active("cities")){
+	if ($session['user']['race']==$race && is_module_active("villages")){
 		//if they're this race and their home city isn't right, set it up.
-		if (get_module_pref("homecity","cities")!=$city){ //home city is wrong
-			set_module_pref("homecity",$city,"cities");
+		if (get_module_pref("homecity","villages")!=$city){ //home city is wrong
+			set_module_pref("homecity",$city,"villages");
 		}
 	}
 	return true;

@@ -4,7 +4,7 @@ require_once __DIR__.'/player_mutation.php';
 
 /**
  * Where the tavern's way back may lead (maintenance task 107, issue #71): the forest (`forest.php`), the reserved
- * `travel.php`, and, for the tavern found on the road, the Cities module's travel page, the address Cities gives the
+ * `travel.php`, and, for the tavern found on the road, the villages module's travel page, the address the villages module gives the
  * event (resurrection_event_base_link_valid(), without its last `&`). The games and the refusals lead back to it, so
  * nothing else may be stored there.
  */

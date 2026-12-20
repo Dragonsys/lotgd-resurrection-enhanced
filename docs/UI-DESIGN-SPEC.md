@@ -1344,21 +1344,26 @@ tavern's, which are their modules' own settings (a renamed village is named anew
 | `seance` | `gypsy.php?op=talk` | `gypsy` |
 | `clanhall` | `clan.php` showing a member's own clan hall | `clan` |
 | `news`, `hof`, `mail`, `warriors` | `news.php`, `hof.php`, `mail.php`, `list.php` | the fallback |
-| `darkhorse` | the tavern's every page, found in the forest or on Cities' road, and its games' pages | the forest, the fallback |
+| `darkhorse` | the tavern's every page, found in the forest or on the Villages module's road, and its games' pages | the forest, the fallback |
 | `crazyaudrey` | the `crazyaudrey` module's pages | `village` |
 | `cedrikspotions`, `dag` | those modules' pages | `inn` |
 | `contracts` | the `contracts` module's page, every op (task 115, issue #39) | the fallback |
 | `outhouse` | the `outhouse` module's pages | `forest` |
+| `travel` | the `villages` module's pages: the roads, a road's confirmation, the help page (task 118, issue #173) | the fallback |
+| `road` | the `villages` module's pages on the road: the ambush, its fight, the run, a roadside event, the way on (`Art::MODULE_VARIANTS`) | `travel` |
+| `greatkegs` | the `racedwarf` module's page (`op=ale`), and the `drinks` module's pages in the dwarf village | the fallback, `inn` |
+| `bestiarium`, `gadrielsweapons`, `bertoldsbestiary` | `mercenarycamp.php`, `weapons.php`, `stables.php` in the dwarf, elf and human village | `mercenarycamp`, `weapons`, `stables` |
 | `romar`, `qexelcrag`, `glorfindal`, `glukmoore` | `village.php` in a race village (below) | `village` |
 
 A race village is the village that `racehuman`, `racedwarf`, `raceelf` or `racetroll` names with its `villagename`
-setting (the scene is the module's, so a renamed village keeps it), and only while Cities is active; in the capital
+setting (the scene is the module's, so a renamed village keeps it), and only while the Villages module is active; in the capital
 the village scene stays.
 
-The rules: `src/Ui/Art.php` keeps the maps (`PAGE_SCENES`, `OP_SCENES`, `MODULE_SCENES`, `STATE_SCENES`); the page
-says which state it shows (`resurrection_scene_variant()`: `rock.php`, `lib/clan/clan_start.php`), and the race
-village is worked out from the player's location (`resurrection_race_village_scene()`). A state's scene counts only on
-the page whose place it replaces. An encounter that runs inside another page names its own scene for all its pages
+The rules: `src/Ui/Art.php` keeps the maps (`PAGE_SCENES`, `OP_SCENES`, `MODULE_SCENES`, `MODULE_VARIANTS`, `STATE_SCENES`,
+`RACE_PLACE_SCENES`); the page says which state it shows (`resurrection_scene_variant()`: `rock.php`,
+`lib/clan/clan_start.php`, the `villages` module's road), and the race village and a race village's own places are worked out
+from the player's location (`resurrection_race_village_scene()`, `resurrection_race_place_scene()`; task 118). A state's scene
+counts only on the page whose place it replaces, and a module's only on its own page. An encounter that runs inside another page names its own scene for all its pages
 (`EVENT_SCENES`: the Dark Horse Tavern), wherever it runs. The popup frame, superuser, editor and operator pages still
 show none.
 

@@ -49,6 +49,10 @@ Everything Resurrection `1.1.0` has (below), and:
   event, deposit gold, win a PvP fight, collect a bounty), each collected once for gold and experience by level, with a
   bonus gem for a whole day done. It is a bundled module that is on after an install or an upgrade and that staff can
   turn off.
+- **Villages.** A bundled module, switched off after an install, that does the Cities module's job: staff add villages
+  beside the main village, each with its own texts and what it hides, roads between them with a safe or a dangerous
+  road, a home village for each player, and journeys that cost one of the day's free journeys or a forest fight and may
+  end in an ambush. Staff turn it on in the module manager; a game that ran Cities has its settings carried over.
 - **Its own version numbers,** from `1.5.0`, following Semantic Versioning 2.0.0 ([versioning](docs/VERSIONING.md)).
 
 Each change has its record in `docs/` (maintenance tasks 25 on, listed in the [documents index](docs/README.md)), and

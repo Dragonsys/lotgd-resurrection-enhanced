@@ -1,14 +1,15 @@
-"""The bundled modules with the Cities module active (maintenance task 107, issue #71; docs/MAINT107-20261216.md).
+"""The bundled modules with the Villages module active (maintenance task 118, issue #173; docs/MAINT118-20261219.md).
 
-Eleven of the 24 bundled modules have code that only runs while Cities (Dragonsys/lotgd-modules, `modules/cities.php`, which
-may be on the compatible module list since issue #70) is active: the four race modules (racehuman, racedwarf, raceelf,
-racetroll) answer `travel`, `validlocation`, `moderate`, `stablelocs` and `camplocs` only then, and darkhorse, findgem,
-findgold and glowingstream register `travel` events that only Cities' road draws. These tests run the real bundled modules
-beside the converted Cities of task 106 (tests/fixtures/cities-module/cities.php), activated on the module manager and
-played through the player's own pages, and certify them with Cities on as Phase 3 certified them without it.
+Eleven of the 24 bundled modules have code that only runs while the villages module is active: the four race modules
+(racehuman, racedwarf, raceelf, racetroll) answer `travel`, `validlocation`, `moderate`, `stablelocs` and `camplocs` only
+then, and darkhorse, findgem, findgold and glowingstream register `travel` events that only the villages module's road
+draws. Tasks 106 and 107 ran them beside a converted copy of the Cities module; the villages module is bundled now, so these
+tests run the real bundled modules beside the real villages module, activated on the module manager and played through the
+player's own pages, and certify them with it on as Phase 3 certified them without it. The editor of the villages is tested
+here too.
 
-They are built on test_cities_core_http.py (the server, the converted Cities, the accounts and the helpers); the tests of
-that file are not run again here. Every bundled module starts off, and the class puts each one back as it found it.
+They are built on test_villages_core_http.py (the server, the accounts and the helpers); the tests of that file are not run
+again here. Every bundled module starts off, and the class puts each one back as it found it.
 """
 import html
 import json
@@ -21,15 +22,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import test_cities_core_http as core  # noqa: E402
+import test_villages_core_http as core  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
 from test_anonymous_sessions_http import Forms  # noqa: E402
 
 BUNDLED = ('cedrikspotions', 'crazyaudrey', 'dag', 'darkhorse', 'drinks', 'fairy', 'findgem', 'findgold', 'foilwench', 'game_dice',
            'game_fivesix', 'game_stones', 'glowingstream', 'goldmine', 'lovers', 'outhouse', 'racedwarf', 'raceelf', 'racehuman',
            'racetroll', 'sethsong', 'specialtydarkarts', 'specialtymysticpower', 'specialtythiefskills')
+ALL = BUNDLED + ('villages',)
 # Each bundled race: its module, its village, the title the village page gets, the commentary section it names, what it
-# unblocks of what Cities blocks in a home city (its stables, its mercenary camp) and the line of its own village text.
+# unblocks of what the villages module blocks in a home city (its stables, its mercenary camp) and the line of its own village text.
 RACES = {
     'Human': ('racehuman', 'Romar', 'Romar, City of Men', 'village-Human', ('stables.php',), 'heart of Romar'),
     'Dwarf': ('racedwarf', 'Qexelcrag', 'The Caverns of Qexelcrag', 'village-Dwarf', ('mercenarycamp.php',), 'home of the dwarves'),
@@ -37,26 +39,26 @@ RACES = {
     'Troll': ('racetroll', 'Glukmoore', 'The Swamps of Glukmoore', 'village-Troll', (), 'Home of the Trolls'),
 }
 RACE_MODULES = tuple(module for module, *_ in RACES.values())
-# What Cities blocks: in a home city, and in a city that is not the player's home or the capital.
+# What the villages module blocks: in a home city, and in a city that is not the player's home or the capital.
 BLOCKED_AT_HOME = ('inn.php', 'stables.php', 'rock.php', 'hof.php', 'mercenarycamp.php')
 BLOCKED_AWAY = ('train.php', 'inn.php', 'stables.php', 'rock.php', 'hof.php', 'mercenarycamp.php')
-EDITOR = 'CitiesBundledEditor'
-CONFIG = 'CitiesBundledConfig'
-MODERATOR = 'CitiesBundledModerator'
+EDITOR = 'VillagesBundledEditor'
+CONFIG = 'VillagesBundledConfig'
+MODERATOR = 'VillagesBundledModerator'
 SU_EDIT_MOUNTS = 2
 SU_EDIT_COMMENTS = 16
 SU_EDIT_CONFIG = 128
-MARK = 'Cities107'
+MARK = 'Villages118'
 GNOME = core.GNOME
 
 
-class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
+class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
         try:
             cls.all_bundled = {row['modulename']: row['active'] for row in cls.query(
-                'SELECT modulename,active FROM modules WHERE modulename IN (' + ','.join('?' * len(BUNDLED)) + ')', list(BUNDLED))}
+                'SELECT modulename,active FROM modules WHERE modulename IN (' + ','.join('?' * len(ALL)) + ')', list(ALL))}
             cls.race_settings = cls.query('SELECT modulename,setting,value FROM module_settings WHERE modulename IN (' +
                                           ','.join('?' * len(RACE_MODULES)) + ')', list(RACE_MODULES))
             cls.places = (cls.query('SELECT mountid,mountlocation FROM mounts'), cls.query('SELECT companionid,companionlocation FROM companions'))
@@ -97,7 +99,7 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
     def reinstall_missing(self):
         """A module a failed test left uninstalled is installed again on the module manager, so one failure does not hide the rest."""
         have = {row['modulename'] for row in self.query('SELECT modulename FROM modules')}
-        missing = [m for m in BUNDLED if m not in have]
+        missing = [m for m in ALL if m not in have]
         if missing:
             browser = self.player(core.STAFF)
             for module in missing:
@@ -105,19 +107,19 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
 
     def only(self, *on):
         """Exactly these modules are active (the bundled ones and the fixtures)."""
-        names = BUNDLED + core.MODULES
+        names = ALL + core.MODULES
         self.query('UPDATE modules SET active=0 WHERE modulename IN (' + ','.join('?' * len(names)) + ')', list(names))
         if on:
             self.query('UPDATE modules SET active=1 WHERE modulename IN (' + ','.join('?' * len(on)) + ')', list(on))
 
     def world(self, *more):
-        """Cities and the four race modules, with no newest player in any city, and whatever else is asked for."""
-        self.only('cities', *RACE_MODULES, *more)
+        """the villages module and the four race modules, with no newest player in any city, and whatever else is asked for."""
+        self.only('villages', *RACE_MODULES, *more)
         for _, city, *_ in RACES.values():
-            self.setting('cities', 'newest-' + city, 0)
+            self.setting('villages', 'newest-' + city, 0)
 
     def at(self, race, location=None, **columns):
-        """The village page of a player of `race` (at the home city of the race unless a place is given), whose Cities
+        """The village page of a player of `race` (at the home city of the race unless a place is given), whose the villages module
         home city is that of the race: (browser, body)."""
         home = RACES[race][1]
         self.prepare(core.PLAYER, race=race, location=location or home, **columns)
@@ -129,9 +131,9 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
 
     # 1. The race villages as places ---------------------------------------------------------------------------------
 
-    def test_each_race_village_is_a_place_with_its_own_text_and_what_cities_blocks_there(self):
-        """With Cities on, each bundled race module makes its village a place (`validlocation`) and names it (`villagetext`):
-        the title, the street headings and the text of its own, and what Cities blocks in a home city (the inn, the stables,
+    def test_each_race_village_is_a_place_with_its_own_text_and_what_the_villages_module_blocks_there(self):
+        """With the villages module on, each bundled race module makes its village a place (`validlocation`) and names it (`villagetext`):
+        the title, the street headings and the text of its own, and what the villages module blocks in a home city (the inn, the stables,
         the rock, the Hall of Fame and the mercenary camp), except what the module unblocks for itself (the Human's stables,
         the Dwarf's mercenary camp); training, the forest, the shops and the bank stay."""
         self.world()
@@ -142,15 +144,14 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
                 shown = text(body)
                 self.assertIn(title, shown)
                 self.assertIn(line, shown)
-                self.assertNotIn(self.village_name() + ', the Capital City', shown)
                 pages = self.pages(body)
                 for hidden in BLOCKED_AT_HOME:
                     self.assertEqual(hidden in unblocked, hidden in pages, race + ' ' + hidden)
                 for kept in ('forest.php', 'train.php', 'weapons.php', 'armor.php', 'bank.php', 'getready.php', 'runmodule.php'):
                     self.assertIn(kept, pages, race + ' ' + kept)
-                self.assertRegex(body, r'href="runmodule\.php\?module=cities&amp;op=travel')
+                self.assertRegex(body, r'href="runmodule\.php\?module=villages&amp;op=travel')
 
-    def test_a_player_of_another_race_in_a_race_village_has_what_cities_blocks_away_from_home(self):
+    def test_a_player_of_another_race_in_a_race_village_has_what_the_villages_module_blocks_away_from_home(self):
         """A visitor (their home city is another) has training, the inn, the stables, the rock, the Hall of Fame and the
         mercenary camp blocked, again except what the village's own module unblocks (the stables of Romar, the camp of
         Qexelcrag); the forest, the shops and the bank stay. The village's text is the village's, not the visitor's race's."""
@@ -170,7 +171,7 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
                         self.assertIn(kept, pages, kept)
 
     def test_a_race_player_in_the_capital_has_the_capitals_text_and_the_race_module_sets_their_home_city(self):
-        """In the capital the text is Cities' (and the forest, training and the shops are gone). A Human who has no home city
+        """In the capital the text is the villages module's (and the forest, training and the shops are gone). A Human who has no home city
         yet gets Romar as one from the race module's `villagetext` answer whichever village they are in (`racehuman_checkcity`),
         which the character panel shows."""
         self.world()
@@ -178,25 +179,25 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
         browser = self.player(core.PLAYER)
         status, body = self.get(browser, core.PLAYER, 'village.php')
         self.assertEqual(200, status, text(body)[:800])
-        self.assertIn(self.village_name() + ', the Capital City', text(body))
+        self.assertIn(self.village_name() + ' Square', text(body))
         self.assertEqual('Romar', self.pref(core.PLAYER, 'homecity'))
-        self.assertIn('Home City Romar', text(body))
+        self.assertIn('Home Romar', text(body))
         for hidden in ('forest.php', 'train.php', 'weapons.php', 'armor.php'):
             self.assertNotIn(hidden, self.pages(body))
 
     def test_a_village_is_a_place_only_while_its_race_module_is_active(self):
         """The module's `validlocation` answer is the village's: with the race module off, a player left in its village is put
-        in the capital by village.php (Cities stays on); with it on again the village is a place, and the player can go there."""
+        in the capital by village.php (the villages module stays on); with it on again the village is a place, and the player can go there."""
         self.world()
         self.prepare(core.PLAYER, race='Dwarf', location='Qexelcrag')
         browser = self.player(core.PLAYER)
         status, body = self.get(browser, core.PLAYER, 'village.php')
         self.assertEqual('Qexelcrag', self.account(core.PLAYER)['location'])
-        self.only('cities', 'racehuman', 'raceelf', 'racetroll')
+        self.only('villages', 'racehuman', 'raceelf', 'racetroll')
         status, body = self.get(browser, core.PLAYER, 'village.php')
         self.assertEqual(200, status, text(body)[:800])
         self.assertEqual(self.village, self.account(core.PLAYER)['location'])
-        self.assertIn(self.village_name() + ', the Capital City', text(body))
+        self.assertIn(self.village_name() + ' Square', text(body))
         self.assertNotIn('Qexelcrag', ' '.join(self.hrefs(body)))
         _, body = self.travel(core.PLAYER, race='Human')
         self.assertNotIn('Qexelcrag', body)
@@ -204,102 +205,104 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
     # 2. Travel ------------------------------------------------------------------------------------------------------
 
     def go_links(self, body):
-        """The Travel page's links to a city: {city: link}."""
+        """The Travel page's forms that set out for a village: {village: (address, fields)}."""
         links = {}
-        for href in self.hrefs(body):
-            query = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query)
-            if href.startswith('runmodule.php?') and query.get('module') == ['cities'] and query.get('op') == ['travel'] and query.get('city'):
-                links[query['city'][0]] = href
+        for action, fields in self.forms(body):
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(action).query)
+            if query.get('module') == ['villages'] and query.get('op') == ['travel'] and query.get('city') and query.get('su') != ['1']:
+                links[query['city'][0]] = (action, fields)
         return links
 
     def dangerous(self, link):
-        return urllib.parse.parse_qs(urllib.parse.urlsplit(link).query).get('d') == ['1']
+        return urllib.parse.parse_qs(urllib.parse.urlsplit(link[0]).query).get('d') == ['1']
 
     def trip_page(self, race, location, turns=5, used=0):
         """The Travel page of a player of `race` standing in `location` with `used` of the day's free travels spent."""
         browser, body = self.at(race, location=location, turns=turns)
         self.pref(core.PLAYER, 'traveltoday', used)
-        return browser, self.press(browser, body, 'runmodule.php?module=cities&op=travel')[2]
+        return browser, self.press(browser, body, 'runmodule.php?module=villages&op=travel')[2]
+
+    def set_out(self, browser, link):
+        """Presses a road's form: the page the journey ends on."""
+        return self.follow(browser, *link)[-1][3]
 
     def test_the_travel_page_lists_every_other_village_and_a_trip_arrives_in_the_one_chosen(self):
-        """The capital's Travel page offers the four race villages as safer trips, and a village's offers the capital as a
-        safer trip and the other villages as more dangerous ones (`&d=1`), never the village the player is in. With no danger
-        on the roads each trip ends in its village, the village page is that village's, the day's free travels are counted,
-        and with none left a trip costs a forest fight."""
+        """The capital's Travel page offers the four race villages as safe roads, and a village's offers the capital as a safe
+        road and the other villages as dangerous ones (`&d=1`), never the village the player is in. With no danger on the
+        roads each trip ends in its village, the village page is that village's, the day's free travels are counted, and
+        with none left a trip costs a forest fight."""
         self.world()
-        self.setting('cities', 'safechance', 0)
-        self.setting('cities', 'dangerchance', 0)
-        cities = {city for _, city, *_ in RACES.values()}
+        self.setting('villages', 'safechance', 0)
+        self.setting('villages', 'dangerchance', 0)
+        villages = {city for _, city, *_ in RACES.values()}
         browser, body = self.trip_page('Elf', self.village)
         links = self.go_links(body)
-        self.assertEqual(cities, set(links) & cities)
-        self.assertFalse(any(self.dangerous(links[c]) for c in cities))
-        self.assertIn('Safer Travel', text(body))
-        self.assertNotIn('More Dangerous Travel', text(body))
+        self.assertEqual(villages, set(links) & villages)
+        self.assertFalse(any(self.dangerous(links[c]) for c in villages))
+        self.assertIn('safe road', text(body))
+        self.assertNotIn('dangerous road', text(body))
         for race, (module, city, title, section, unblocked, line) in RACES.items():
             with self.subTest(race=race):
                 browser, body = self.trip_page('Elf', self.village)
-                status, body = self.get(browser, core.PLAYER, self.go_links(body)[city])
-                self.assertEqual(200, status, text(body)[:800])
+                body = self.set_out(browser, self.go_links(body)[city])
                 self.assertEqual(city, self.account(core.PLAYER)['location'])
                 self.assertIn(title, text(body))
                 self.assertEqual('1', self.pref(core.PLAYER, 'traveltoday'))
                 self.assertEqual('5', self.account(core.PLAYER, 'turns')['turns'])
-        # From Romar: the capital is the safer trip and the other villages are the dangerous ones.
+        # From Romar: the capital is the safe road and the other villages are the dangerous ones.
         browser, body = self.trip_page('Elf', 'Romar')
         links = self.go_links(body)
         self.assertNotIn('Romar', links)
-        self.assertEqual(cities - {'Romar'}, set(links) & cities)
-        self.assertTrue(all(self.dangerous(links[c]) for c in cities - {'Romar'}))
-        self.assertIn('More Dangerous Travel', text(body))
+        self.assertEqual(villages - {'Romar'}, set(links) & villages)
+        self.assertTrue(all(self.dangerous(links[c]) for c in villages - {'Romar'}))
+        self.assertIn('dangerous road', text(body))
         self.assertFalse(self.dangerous(links[self.village]))
-        status, body = self.get(browser, core.PLAYER, links['Glukmoore'])
-        self.assertEqual(200, status, text(body)[:800])
+        body = self.set_out(browser, links['Glukmoore'])
         self.assertEqual('Glukmoore', self.account(core.PLAYER)['location'])
         self.assertIn('The Swamps of Glukmoore', text(body))
         # No free travel left: the trip costs a forest fight.
         browser, body = self.trip_page('Elf', 'Glukmoore', turns=5, used=3)
-        status, body = self.get(browser, core.PLAYER, self.go_links(body)['Romar'])
+        self.set_out(browser, self.go_links(body)['Romar'])
         self.assertEqual('Romar', self.account(core.PLAYER)['location'])
         self.assertEqual('4', self.account(core.PLAYER, 'turns')['turns'])
         # Neither: the Travel page offers no trip at all.
         browser, body = self.trip_page('Elf', 'Romar', turns=0, used=3)
-        self.assertIn('far too exhausting', text(body))
+        self.assertIn('too worn out to travel', text(body))
         self.assertEqual({}, self.go_links(body))
 
 
     # 3. The newest player of a village -------------------------------------------------------------------------------
 
     def test_a_village_with_no_newest_player_names_nobody_and_one_whose_newest_player_is_gone_still_shows(self):
-        """Each race module keeps the newest player of its village in Cities' setting `newest-<village>` and names them in its
-        village text. With none yet (the setting 0, as Cities leaves it) nobody is named; with an account that no longer exists
+        """Each race module keeps the newest player of its village in the villages module's setting `newest-<village>` and names them in its
+        village text. With none yet (the setting 0, as the villages module leaves it) nobody is named; with an account that no longer exists
         the village still shows and nobody is named (1.1.2's modules read the missing row's name and the page stopped on the
         warning). With one it is their name."""
         self.world()
         for race, (module, city, title, section, unblocked, line) in RACES.items():
             for newest, named in ((0, False), (2000000000, False)):
                 with self.subTest(race=race, newest=newest):
-                    self.setting('cities', 'newest-' + city, newest)
+                    self.setting('villages', 'newest-' + city, newest)
                     _, body = self.at(race)
                     self.assertIn(line, text(body))
                     self.assertNotRegex(text(body), r'\b0 [.,]')
-            self.setting('cities', 'newest-' + city, self.accounts[core.DEVELOPER])
+            self.setting('villages', 'newest-' + city, self.accounts[core.DEVELOPER])
             _, body = self.at(race)
             self.assertIn(self.query('SELECT name FROM accounts WHERE acctid=?', [self.accounts[core.DEVELOPER]])[0]['name'].replace('`', ''), text(body))
 
     def test_a_new_character_who_chooses_a_bundled_race_starts_in_its_village_as_its_newest_player(self):
-        """The race choice of a new character (`setrace`) puts them in the race's village, records it as their Cities home city
+        """The race choice of a new character (`setrace`) puts them in the race's village, records it as their the villages module home city
         and as the village's newest player, whose village text then says they are new; a player who arrives later is told who is
-        the newest. With Cities off the same choice leaves them in the capital and records nothing."""
+        the newest. With the villages module off the same choice leaves them in the capital and records nothing."""
         self.world()
         for race, (module, city, title, section, unblocked, line) in RACES.items():
             with self.subTest(race=race):
-                self.setting('cities', 'newest-' + city, 0)
+                self.setting('villages', 'newest-' + city, 0)
                 browser = self.choose_race(core.PLAYER, race)
                 self.assertEqual(city, self.account(core.PLAYER)['location'])
                 self.assertEqual(city, self.pref(core.PLAYER, 'homecity'))
                 self.assertEqual(str(self.accounts[core.PLAYER]), self.query(
-                    "SELECT value FROM module_settings WHERE modulename='cities' AND setting=?", ['newest-' + city])[0]['value'])
+                    "SELECT value FROM module_settings WHERE modulename='villages' AND setting=?", ['newest-' + city])[0]['value'])
                 self.query("UPDATE accounts SET specialty='DA', lasthit=NOW() WHERE acctid=?", [self.accounts[core.PLAYER]])
                 status, body = self.get(browser, core.PLAYER, 'village.php')
                 self.assertEqual(200, status, text(body)[:800])
@@ -345,7 +348,7 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
                 status, body = self.get(moderator, MODERATOR, 'moderate.php?area=' + section)
                 self.assertEqual(200, status, text(body)[:800])
                 self.assertIn(words, text(body))
-        self.only('cities')
+        self.only('villages')
         status, body = self.get(moderator, MODERATOR, 'moderate.php')
         self.assertEqual(200, status, text(body)[:800])
         self.assertNotIn('City of Romar', text(body))
@@ -365,7 +368,7 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
 
     def test_the_stables_of_romar_and_the_camp_of_qexelcrag_offer_what_is_stored_for_their_village(self):
         """A mount's Availability is the village whose stables sell it (or everywhere), a companion's the village whose mercenary
-        camp hires it. With Cities on the Human module's stables (Bertold's Bestiary, which it unblocks) sell the mounts stored
+        camp hires it. With the villages module on the Human module's stables (Bertold's Bestiary, which it unblocks) sell the mounts stored
         at Romar and at everywhere and not the capital's; the capital's stables sell the capital's and not Romar's. The
         Dwarf module's camp (A Bestiarium, which it unblocks) hires the companions stored at Qexelcrag and everywhere, and
         the capital's camp the capital's and not Qexelcrag's. Elves and trolls have neither."""
@@ -406,13 +409,13 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
         self.assertEqual(200, status, text(body)[:800])
         return browser, body
 
-    def test_the_mount_and_companion_editors_list_the_race_villages_as_places_while_cities_is_on(self):
-        """Maintenance task 16 made a village only a place the editors offer while a module makes it one (Cities), and a stored
-        place the game lacks "available nowhere". With Cities on the mount form offers the capital, Romar (the stables the
+    def test_the_mount_and_companion_editors_list_the_race_villages_as_places_while_the_villages_module_is_on(self):
+        """Maintenance task 16 made a village only a place the editors offer while a module makes it one (the villages module), and a stored
+        place the game lacks "available nowhere". With the villages module on the mount form offers the capital, Romar (the stables the
         Human module unblocks) and everywhere, the companion form the capital, Qexelcrag (the Dwarf's camp) and everywhere; a
         mount stored at Romar and a companion stored at Qexelcrag show as places, with nothing about nowhere, in the list and
         the form, and an unchanged save keeps them. The villages that have no stables or no camp are not offered, and a row
-        stored at one shows as nowhere (the elves' village has neither). With Cities off the same rows show as nowhere."""
+        stored at one shows as nowhere (the elves' village has neither). With the villages module off the same rows show as nowhere."""
         self.world()
         mount = self.mount('Mount Romar', 'Romar')
         elf_mount = self.mount('Mount Glorfindal', 'Glorfindal')
@@ -442,7 +445,7 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
                 self.assertEqual([other_place], [v for v, _, c in self.options(form, field) if c])
                 self.assertIn('Available nowhere: ' + other_place + ' is not a place in this game', text(form))
                 self.assertEqual(places | {other_place}, {v for v, _, _ in self.options(form, field)})
-        # With Cities off the same rows are places no player can reach.
+        # With the villages module off the same rows are places no player can reach.
         self.only('racehuman', 'racedwarf', 'raceelf', 'racetroll')
         for script, field, ident, stored in (('mounts.php', 'mount[mountlocation]', mount, 'Romar'), ('companions.php', 'companion[companionlocation]', pal, 'Qexelcrag')):
             browser, form = self.staff_get(script + '?op=edit&id=%d' % ident)
@@ -468,51 +471,46 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
                         [saved[0]['event_chance'], module])
 
     def test_each_bundled_travel_event_is_drawn_on_the_road_and_pays_what_it_pays_in_the_forest(self):
-        """findgem, findgold and glowingstream each register a `travel` event. On a road that waylays every time, with Cities'
-        chance for a special at 100, each is the event drawn when it is the only one active: it is secured, so the road asks to
-        continue the encounter (Resurrection's event rules) and the continue form runs it on Cities' own address, with the same
-        result as in the forest (a gem, gold, the stream). With the chance at 0 the road ends in the fight, as it does with no
+        """findgem, findgold and glowingstream each register a `travel` event. On a road that waylays every time, with the villages module's
+        chance for a special at 100, each is the event drawn when it is the only one active: the journey was the player's own
+        choice, so it runs at once on the villages module's own address, with the same result as in the forest (a gem, gold, the stream). With the chance at 0 the road ends in the fight, as it does with no
         event module active."""
         for module, shown in (('findgem', 'find a `%gem'.replace('`%', '')), ('findgold', 'gold!'), ('glowingstream', 'glowing water')):
             with self.subTest(event=module):
                 self.road(special=100)
-                self.only('cities', 'racegnome', module)
+                self.only('villages', 'racegnome', module)
                 self.force_chance(module)
                 browser, body = self.waylaid(level=3, gems=0, gold=0, hitpoints=20, maxhitpoints=20)
-                self.assertIn('Something Special!', text(body))
-                self.assertIn('Continue this encounter?', text(body))
-                self.assertEqual('module:' + module, self.account(core.PLAYER, 'specialinc')['specialinc'])
-                action, fields = self.form(body, lambda target: 'continue=1' in html.unescape(target))
-                self.assertIn('module=cities', html.unescape(action))
-                hops = self.follow(browser, html.unescape(action), fields)
-                self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
-                self.assertIn(shown, text(hops[-1][3]))
+                self.assertIn(shown, text(body))
+                self.assertNotIn('You are ambushed', text(body))
                 row = self.account(core.PLAYER, 'gems', 'gold', 'specialinc')
                 if module == 'findgem':
                     self.assertEqual('1', row['gems'])
                 if module == 'findgold':
                     self.assertGreater(int(row['gold']), 0)
-                self.setting('cities', 'travelspecialchance', 0)
+                self.setting('villages', 'travelspecialchance', 0)
                 browser, body = self.waylaid(level=3, hitpoints=20, maxhitpoints=20)
-                self.assertNotIn('Something Special!', text(body))
-                self.assertIn('op=fight', ' '.join(self.hrefs(body)))
+                self.assertNotIn(shown, text(body))
+                self.assertIn('op=fight', ' '.join(a for a, _ in self.forms(body)))
 
     def test_with_every_travel_event_active_each_trip_draws_one_of_them(self):
         """The four bundled travel events are drawn from together: with the chance for a special at 100 every waylaid trip draws
         one (never none), and the draws are not always the same one (findgem and findgold 20, glowingstream and darkhorse 100:
         darkhorse's is 0 for a player whose mount can find the tavern)."""
         self.road(special=100)
-        self.only('cities', 'racegnome', 'findgem', 'findgold', 'glowingstream', 'darkhorse')
+        self.only('villages', 'racegnome', 'findgem', 'findgold', 'glowingstream', 'darkhorse')
         seen = set()
         for _ in range(14):
             browser, body = self.waylaid(level=3, hitpoints=20, maxhitpoints=20, hashorse=0)
-            self.assertIn('Something Special!', text(body))
-            seen.add(self.account(core.PLAYER, 'specialinc')['specialinc'])
+            self.assertNotIn('You are ambushed', text(body))
+            found = {module for module, shown in (('findgem', 'find a gem'), ('findgold', 'gold!'), ('glowingstream', 'glowing water'),
+                                                  ('darkhorse', 'cluster of trees')) if shown in text(body)}
+            self.assertEqual(1, len(found), text(body)[:600])
+            seen |= found
         self.assertGreaterEqual(len(seen), 2, seen)
-        self.assertLessEqual(seen, {'module:findgem', 'module:findgold', 'module:glowingstream', 'module:darkhorse'})
 
 
-    # 7. The Dark Horse Tavern on Cities' road -----------------------------------------------------------------------
+    # 7. The Dark Horse Tavern on the villages module's road -----------------------------------------------------------------------
 
     def allow(self, login, path):
         """The one navigation the player's last page allowed, as get() sets it, for a form the page posts."""
@@ -531,21 +529,23 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
         return body
 
     def test_the_dark_horse_tavern_found_on_the_road_plays_its_games_and_leads_back_to_the_road(self):
-        """darkhorse's travel event is the tavern in the trees, drawn when the player's mount cannot find it. On Cities' road its
+        """darkhorse's travel event is the tavern in the trees, drawn when the player's mount cannot find it. On the villages module's road its
         links (the main room, the old man, the bartender, the tables, the games, the exit) stay on the road's own address, a
         game is played to its end and its Other Games and Return to Main Room links lead back into the tavern on the road, and
         leaving the tavern offers the road's Continue, which takes the player on to the city; no link of it is the forest's.
         1.1.2's Cities passed the tavern a return address of the forest or the reserved travel page only, and the games
         refused it ("Game unavailable") on any other."""
         self.road(special=100)
-        self.only('cities', 'racegnome', 'darkhorse', 'game_dice', 'game_stones', 'game_fivesix')
-        self.setting('cities', 'safechance', 1000)
+        self.only('villages', 'racegnome', 'darkhorse', 'game_dice', 'game_stones', 'game_fivesix')
+        self.setting('villages', 'safechance', 100)
         browser, body = self.waylaid(level=3, gold=1000, hitpoints=20, maxhitpoints=20, hashorse=0)
         self.assertIn('cluster of trees', text(body))
         self.assertEqual('module:darkhorse', self.account(core.PLAYER, 'specialinc')['specialinc'])
-        road = 'module=cities'
+        road = 'module=villages'
         body = self.step(browser, core.PLAYER, body, road, 'op=tavern')
         self.assertIn('quiet and nearly empty', text(body))
+        # The tavern keeps its own banner on the road (task 118: the road's is not put over it).
+        self.assertEqual('darkhorse', (core.SCENE.search(body) or [None, None])[1])
         for link in self.hrefs(body):
             if link.startswith('runmodule.php'):
                 self.assertIn(road, link)
@@ -560,8 +560,8 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
                 self.assertEqual('module:darkhorse', self.account(core.PLAYER, 'specialinc')['specialinc'])
                 back = self.link_to(body, road, 'op=tavern')
                 other = self.link_to(body, road, 'op=oldman')
-                self.assertTrue(back.startswith('runmodule.php?module=cities&'), back)
-                self.assertTrue(other.startswith('runmodule.php?module=cities&'), other)
+                self.assertTrue(back.startswith('runmodule.php?module=villages&'), back)
+                self.assertTrue(other.startswith('runmodule.php?module=villages&'), other)
                 body = self.step(browser, core.PLAYER, body, road, 'op=tavern')
                 self.assertIn('quiet and nearly empty', text(body))
         # A dice game played to its end on the road: while its wager is active the exit is refused, and the refusal's way is the
@@ -577,7 +577,7 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
         self.assertEqual(409, status, text(refused)[:800])
         self.assertIn('Resolve the current wager first', text(refused))
         way = self.link_to(refused, 'Return to the Main Room'.replace('Return to the Main Room', 'op=tavern'))
-        self.assertTrue(way.startswith('runmodule.php?module=cities&'), way)
+        self.assertTrue(way.startswith('runmodule.php?module=villages&'), way)
         forms = [(t, dict(f)) for t, f in self.forms(hops[-1][3]) if html.unescape(t).startswith('runmodule.php?module=game_dice')]
         keep = [f for t, f in forms]
         self.allow(core.PLAYER, html.unescape(forms[0][0]))
@@ -588,14 +588,15 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
         self.assertIn('quiet and nearly empty', text(body))
         # The exit: a form, then the road's Continue.
         action, fields = self.form(body, lambda target: html.unescape(target).endswith('op=leave'))
-        self.assertIn('module=cities', html.unescape(action))
+        self.assertIn('module=villages', html.unescape(action))
         hops = self.follow(browser, html.unescape(action), fields)
         self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
         self.assertIn('You duck out of the tavern', text(hops[-1][3]))
+        # Out of the tavern the page is on the road again, and shows the road's banner (task 118).
+        self.assertEqual('road', (core.SCENE.search(hops[-1][3]) or [None, None])[1])
         self.assertEqual('', self.account(core.PLAYER, 'specialinc')['specialinc'])
-        self.setting('cities', 'dangerchance', 0)
-        self.setting('cities', 'safechance', 0)
-        body = self.step(browser, core.PLAYER, hops[-1][3], 'op=travel', 'continue=1')
+        action, fields = self.form(hops[-1][3], lambda target: 'op=continue' in html.unescape(target))
+        self.follow(browser, html.unescape(action), fields)
         self.assertEqual(GNOME, self.account(core.PLAYER)['location'])
 
 
@@ -604,13 +605,13 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
         mount can (the mount's Dark Horse preference), the tavern has its own entrance and the road never draws it (chance 0): with
         only the tavern active and the chance for a special at 100 the road ends in the fight."""
         self.road(special=100)
-        self.only('cities', 'racegnome', 'darkhorse')
+        self.only('villages', 'racegnome', 'darkhorse')
         mount = self.mount('Mount that knows the way', 'all')
         self.query("INSERT INTO module_objprefs (modulename,objtype,setting,objid,value) VALUES ('darkhorse','mounts','findtavern',?,'1')", [mount])
         self.addCleanup(self.query, "DELETE FROM module_objprefs WHERE modulename='darkhorse' AND objtype='mounts' AND objid=?", [mount])
         browser, body = self.waylaid(level=3, hitpoints=20, maxhitpoints=20, hashorse=mount)
-        self.assertNotIn('Something Special!', text(body))
-        self.assertIn('op=fight', ' '.join(self.hrefs(body)))
+        self.assertNotIn('cluster of trees', text(body))
+        self.assertIn('op=fight', ' '.join(a for a, _ in self.forms(body)))
         browser, body = self.waylaid(level=3, hitpoints=20, maxhitpoints=20, hashorse=0)
         self.assertIn('cluster of trees', text(body))
 
@@ -643,10 +644,10 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
 
     def test_the_dwarven_kegs_serve_a_drink_only_when_its_preference_says_so_in_the_dwarven_village(self):
         """The Dwarf module's own square in its village, Great Kegs of Ale, is reached from the village page of Qexelcrag and offers
-        the drinks the Drinks module marks as served in the dwarven inn (and no other) while Cities is on."""
-        self.only('cities', *RACE_MODULES, 'drinks')
+        the drinks the Drinks module marks as served in the dwarven inn (and no other) while the villages module is on."""
+        self.only('villages', *RACE_MODULES, 'drinks')
         for _, city, *_ in RACES.values():
-            self.setting('cities', 'newest-' + city, 0)
+            self.setting('villages', 'newest-' + city, 0)
         drink = self.query("SELECT drinkid FROM drinks WHERE name='Ale'")[0]['drinkid']
         self.addCleanup(self.query, "DELETE FROM module_objprefs WHERE modulename='racedwarf' AND objtype='drinks'")
         keg = 'runmodule.php?module=racedwarf&op=ale'
@@ -673,7 +674,7 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
                 status, forest = self.press(browser, body, 'forest.php')[1:]
                 self.assertNotIn('op=dragon', ' '.join(self.hrefs(forest)))
 
-    # 8. Install, activate and deactivate with Cities on -------------------------------------------------------------
+    # 8. Install, activate and deactivate with the villages module on -------------------------------------------------------------
 
     def manage(self, browser, op, module):
         """The module manager's `op` on `module` as staff press it: the question the manager's page asks, then its answer."""
@@ -692,14 +693,14 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
         return self.query('SELECT location,`function`,whenactive,priority FROM module_hooks WHERE modulename=? ORDER BY location,`function`', [module]) + \
             self.query('SELECT event_type,event_chance FROM module_event_hooks WHERE modulename=? ORDER BY event_type', [module])
 
-    def test_every_bundled_module_activates_deactivates_and_reinstalls_with_cities_on(self):
-        """Phase 3 certified each of the 24 bundled modules's lifecycle with Cities not there. With Cities installed and active
+    def test_every_bundled_module_activates_deactivates_and_reinstalls_with_villages_on(self):
+        """Phase 3 certified each of the 24 bundled modules's lifecycle with the villages module not there. With the villages module installed and active
         each is activated, deactivated, activated again and reinstalled on the module manager as staff do it, and every one
         keeps the same hooks and event hooks through all of it (reinstalling leaves it inactive, as the manager says)."""
         browser = self.player(core.STAFF)
-        self.assertIn('Performing', self.manage(browser, 'activate', 'cities'))
-        self.assertEqual(1, self.active('cities'))
-        for module in BUNDLED:
+        self.assertIn('Performing', self.manage(browser, 'activate', 'villages'))
+        self.assertEqual(1, self.active('villages'))
+        for module in ALL:
             with self.subTest(module=module):
                 before = self.hooks(module)
                 self.assertTrue(before, module)
@@ -713,11 +714,11 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
                 self.assertEqual(before, self.hooks(module))
                 self.assertIn('Performing activate', self.manage(browser, 'activate', module))
                 self.assertEqual(1, self.active(module))
-        self.assertEqual(str(len(BUNDLED)), self.query('SELECT COUNT(*) AS n FROM modules WHERE active=1 AND modulename IN (' +
-                                                       ','.join('?' * len(BUNDLED)) + ')', list(BUNDLED))[0]['n'])
+        self.assertEqual(str(len(ALL)), self.query('SELECT COUNT(*) AS n FROM modules WHERE active=1 AND modulename IN (' +
+                                                   ','.join('?' * len(ALL)) + ')', list(ALL))[0]['n'])
 
-    def test_a_race_or_event_module_uninstalls_and_installs_again_with_cities_on(self):
-        """The modules whose code depends on Cities uninstall and install again with it on: the race modules move their players
+    def test_a_race_or_event_module_uninstalls_and_installs_again_with_villages_on(self):
+        """The modules whose code depends on the villages module uninstall and install again with it on: the race modules move their players
         out of their village (to the capital) and make them choose a race again, the Human's mounts and the Dwarf's companions
         stored at the village go to everywhere, and the village stops being a place while the module is out; installing it
         again makes the village a place once more; the three travel events and the tavern lose and regain their event hooks."""
@@ -754,13 +755,13 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
                 self.assertEqual(before, self.hooks(module))
                 self.assertIn('Performing activate', self.manage(browser, 'activate', module))
 
-    def test_all_24_bundled_modules_run_together_with_cities_and_every_page_of_every_village_opens(self):
-        """With all 24 active beside Cities, the pages a player is offered in the capital and in each race village open, for a
+    def test_all_24_bundled_modules_run_together_with_villages_and_every_page_of_every_village_opens(self):
+        """With all 24 active beside the villages module, the pages a player is offered in the capital and in each race village open, for a
         player of the village's own race and for one of another: no link of the village page answers an error, and none
         writes to the PHP error log (every test checks it is empty)."""
-        self.only('cities', *BUNDLED)
+        self.only(*ALL)
         for _, city, *_ in RACES.values():
-            self.setting('cities', 'newest-' + city, 0)
+            self.setting('villages', 'newest-' + city, 0)
         seen = set()
         for race, location in (('Human', self.village), ('Human', 'Romar'), ('Dwarf', 'Qexelcrag'), ('Elf', 'Glorfindal'),
                                ('Troll', 'Glukmoore'), ('Elf', 'Qexelcrag'), ('Dwarf', 'Romar')):
@@ -779,8 +780,8 @@ class CitiesBundledHttpTests(core.CitiesCoreHttpTests):
             self.assertIn(page, seen)
 
 
-for _name in [n for n in dir(core.CitiesCoreHttpTests) if n.startswith('test_')]:
-    setattr(CitiesBundledHttpTests, _name, None)
+for _name in [n for n in dir(core.VillagesCoreHttpTests) if n.startswith('test_')]:
+    setattr(VillagesBundledHttpTests, _name, None)
 
 if __name__ == '__main__':
     unittest.main()

@@ -1088,17 +1088,33 @@ function resurrection_scene_variant($set = null){
 }
 
 /**
- * The scene of the race village the player is in (maintenance task 110, issue #95), or '': only while Cities is active,
+ * The scene of the race village the player is in (maintenance task 110, issue #95), or '': only while the villages module is active,
  * and only in the village a bundled race module names with its `villagename` setting (Art::RACE_VILLAGES). The capital
  * and every other place keep the village scene.
  */
 function resurrection_race_village_scene(){
 	global $session;
 	require_once __DIR__ . '/../src/Ui/Art.php';
-	if (!is_module_active('cities')) return '';
-	return \Resurrection\Ui\Art::raceVillage((string)($session['user']['location'] ?? ''), function ($module) {
-		return is_module_active($module) ? get_module_setting(\Resurrection\Ui\Art::VILLAGE_SETTING, $module) : null;
-	});
+	if (!is_module_active('villages')) return '';
+	return \Resurrection\Ui\Art::raceVillage((string)($session['user']['location'] ?? ''), 'resurrection_race_village_name');
+}
+
+/** A race module's village name, its `villagename` setting while the module is active, else null (Art::raceVillage(), racePlace()). */
+function resurrection_race_village_name($module){
+	return is_module_active($module) ? get_module_setting(\Resurrection\Ui\Art::VILLAGE_SETTING, $module) : null;
+}
+
+/**
+ * The scene of a page a race module retitles inside its own village (maintenance task 118, issue #173; Art::RACE_PLACE_SCENES), or '':
+ * the dwarf village's Bestiarium and Great Kegs of Ale, the elf village's weapon shop and the human village's stables. Only while the
+ * villages module is active and the player is in that village, as resurrection_race_village_scene(); the page is the script and
+ * the running module.
+ */
+function resurrection_race_place_scene($script, $module){
+	global $session;
+	require_once __DIR__ . '/../src/Ui/Art.php';
+	if (!is_module_active('villages')) return '';
+	return \Resurrection\Ui\Art::racePlace((string)($session['user']['location'] ?? ''), 'resurrection_race_village_name', (string)$script, (string)$module);
 }
 
 /**
@@ -1143,9 +1159,11 @@ function resurrection_scene_html(){
 		return trim(full_sanitize($name));
 	};
 	$variant = resurrection_scene_variant();
-	if ($variant === '' && basename((string)$SCRIPT_NAME) === 'village.php') $variant = resurrection_race_village_scene();
-	$scene = \Resurrection\Ui\Art::scene((string)$SCRIPT_NAME, $kind, $names, 'resurrection_scene_hook',
-		(string)($resurrection_running_module ?? ''), $_GET, $variant);
+	$module = (string)($resurrection_running_module ?? '');
+	if ($variant === '') {
+		$variant = basename((string)$SCRIPT_NAME) === 'village.php' ? resurrection_race_village_scene() : resurrection_race_place_scene($SCRIPT_NAME, $module);
+	}
+	$scene = \Resurrection\Ui\Art::scene((string)$SCRIPT_NAME, $kind, $names, 'resurrection_scene_hook', $module, $_GET, $variant);
 	if ($scene === null) return "";
 	return templatereplace("scene", array(
 		"src"=>htmlspecialchars($scene['src'], ENT_QUOTES, "UTF-8"),

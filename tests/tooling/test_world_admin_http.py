@@ -124,9 +124,9 @@ class WorldAdminHttpTests(unittest.TestCase):
             cls.hash = cls.php_eval("echo password_hash(" + json.dumps(home.PASSWORD) + ", PASSWORD_BCRYPT, ['cost' => 4]);")
             cls.modules = {row['modulename']: int(row['active']) for row in cls.query(
                 'SELECT modulename,active FROM modules WHERE modulename IN (?,?,?,?,?)', list(MODULES))}
-            # These tests run without the Cities module (it is not bundled): the race villages are no place here.
-            if cls.query("SELECT modulename FROM modules WHERE modulename='cities'"):
-                raise AssertionError('the Cities module is installed')
+            # These tests run without the Villages module switched on (a fresh install leaves it off): the race villages are no place here.
+            if cls.query("SELECT modulename FROM modules WHERE modulename='villages' AND active=1"):
+                raise AssertionError('the Villages module is active')
             cls.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)', ['dag', 'drinks'])
             cls.accounts = {}
             for login, flags in ((MEGA, every), (PLAYER, 0)):
@@ -383,7 +383,7 @@ class WorldAdminHttpTests(unittest.TestCase):
     # TESTS 4: places ------------------------------------------------------------------------------------------------
 
     def test_no_editor_offers_a_place_the_game_lacks_and_a_stored_one_shows_as_available_nowhere(self):
-        """TESTS 4: with the race modules on (they answer the place hooks) and no Cities module, the mount and companion
+        """TESTS 4: with the race modules on (they answer the place hooks) and the Villages module off, the mount and companion
         forms offer only the village and Everywhere (c9c1152 offered Romar and Qexelcrag, which no player can reach); a mount
         stored at Romar and a companion stored at Qexelcrag show as available nowhere with the place named, in the form and
         in the list; viewing them stores nothing, and an unchanged save keeps the place."""

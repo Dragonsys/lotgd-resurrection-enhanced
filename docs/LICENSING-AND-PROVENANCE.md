@@ -56,9 +56,11 @@ The archive has no clean blanket license grant established for all 187 modules. 
 Admission requires a component record: path/hash, source commit, credited author, explicit/contextual license evidence, dependencies, asset/content rights, modifications and unresolved questions. Status must not imply rights cleared merely because code executes.
 
 Since maintenance task 98 (2026-12-15, `MAINT98-20261215.md`) the Cities module (`cities`) and its companion
-`cityprefs` may go on the compatible module list (`MODULE-POLICY.md`, "Cities and cityprefs"). That changes no rights
-position: a host installs them from the list, this repository never bundles them, and their archive questions are those
-of any archive module.
+`cityprefs` may go on the compatible module list (`MODULE-POLICY.md`, "Cities, cityprefs and the Villages module"). That
+changes no rights position: a host installs them from the list, this repository never bundles them, and their archive
+questions are those of any archive module. Since maintenance task 118 (2026-12-19, `MAINT118-20261219.md`) the game
+bundles its own Villages module for the same job. It is a clean-room rewrite: its author wrote it from the behavior of
+the Cities module, and no code or text of Cities (or of `cityprefs`) is in it; it is under the core license.
 
 Known unresolved archive questions include avatar artwork use scope, riddle content provenance and contradictory funddrive distribution wording. No such extra module/content is imported here. Unresolved components may be omitted from Resurrection releases while remaining preserved in the original archive.
 

@@ -123,13 +123,13 @@ function raceorc_dohook($hookname,$args){
 	case "setrace":
         if ($session['user']['race']==$race){
             output("`^As an Orc, you are strong. ");
-            if (is_module_active("cities")) {
+            if (is_module_active("villages")) {
                 if ($session['user']['dragonkills']==0 &&
                         $session['user']['age']==0){
                     set_module_setting("newest-$city",
-                            $session['user']['acctid'],"cities");
+                            $session['user']['acctid'],"villages");
                 }
-                set_module_pref("homecity",$city,"cities");
+                set_module_pref("homecity",$city,"villages");
                 $session['user']['location']=$city;
             }
         }
@@ -200,9 +200,9 @@ function raceorc_checkcity(){
   $race=get_module_setting("racename",$module);
   if (is_module_active($module)) {$city = get_module_setting("startloc", $module);}
   else {$city = getsetting("villagename", LOCATION_FIELDS);}
-	if ($session['user']['race']==$race && is_module_active("cities")){
-		if (get_module_pref("homecity","cities")!=$city){
-			set_module_pref("homecity",$city,"cities");
+	if ($session['user']['race']==$race && is_module_active("villages")){
+		if (get_module_pref("homecity","villages")!=$city){
+			set_module_pref("homecity",$city,"villages");
 		}
 	}
   return true;

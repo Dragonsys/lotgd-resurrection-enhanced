@@ -10,12 +10,12 @@ asks of a module, with the helper to use.
 Words in `code font` are functions, hooks, classes, constants, settings or files exactly as the code names them
 (`tests/tooling/test_module_author_guide.py` checks that each one exists). `mymodule` stands for your module's name.
 
-**The 25 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
+**The 26 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
 `resurrection_bundled_modules()` (`resurrection_module_bundled()`), or it is on the compatible module list
 (`resurrection_compatible_modules()`) and every one of its PHP files is exactly as listed for a tested version
 (`resurrection_module_compatible()`, maintenance task 26 of this modified version); any other installed module may only
 be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9), or added to
-the compatible list. The 25 bundled modules are final (`docs/MODULE-POLICY.md`). A module converted and tested in
+the compatible list. The 26 bundled modules are final (`docs/MODULE-POLICY.md`). A module converted and tested in
 Dragonsys/lotgd-modules is added to that repository's compatible list (`compatible-modules.json`) when it is marked
 tested, and the game copies the list into `lib/compatible-modules.json` at each release (maintenance task 53); a
 changed file, even at the same version number, is refused until a list naming the changed code is copied in, or, on a
@@ -145,8 +145,8 @@ The `header-graveyard` hook fires as it did in 1.1.2 (where `page_header()` call
 `header-{script}`); the graveyard's code now names it itself. The hooks `camplocs` and `stablelocs` still fire, through
 `resurrection_object_locations()`: they give the places the companion and mount editors offer under Availability, each a
 place where the camps or stables offer it, keyed by the stored value. Since maintenance task 16 the bundled race modules
-answer them only while the Cities module is active, as they answer `validlocation`, because only Cities makes their
-villages places; a module that adds a place should do the same. A mount or companion stored with a place no hook gives
+answer them only while the Villages module (`villages`) is active, as they answer `validlocation`, because only that
+module makes their villages places; a module that adds a place should do the same. A mount or companion stored with a place no hook gives
 shows in the editors as available nowhere, with the place named, and a save keeps it until staff choose another.
 
 - **A sign-up signs the player in.** Since maintenance task 89 a sign-up that need not confirm its address
@@ -188,13 +188,14 @@ A race module adds a race to the choice on a new character's race page and after
   Hall of Fame) prints the stored name through `translate_inline()` in the `race` schema, so a
   translation row with that schema and the name as its text translates it, and with none the name shows as it is.
   Never store a language key or a markup in the name.
-- **A place for the race to live.** Without the Cities module the game has one village. If your race has a village of
-  its own, answer `validlocation`, `moderate`, `stablelocs` and `travel` only while `is_module_active('cities')`, as
-  the bundled races do; with Cities off those answers are not given, the village is not a place, and a player
+- **A place for the race to live.** Without the Villages module the game has one village. If your race has a village of
+  its own, answer `validlocation`, `moderate`, `stablelocs` and `travel` only while `is_module_active('villages')`, as
+  the bundled races do; with it off those answers are not given, the village is not a place, and a player
   found there is put back in the capital by `village.php`. After `setrace` the game itself checks the location: a
   player left in a place no `validlocation` answer names is moved to the capital, so a race that sets its village
   without checking still works, in the one village (`resurrection_race_location()`). The race's own
-  village navigation belongs behind the same Cities test. This guide does not describe Cities itself.
+  village navigation belongs behind the same test. The Villages module's own hooks and helpers are in section 2, "A module
+  that makes more villages".
 - **When the module goes.** A module turned off, or uninstalled without resetting its players, does not leave them
   stuck: a player whose race is a module race that no active module names is shown the race page again at the next
   new day (the bundled races stay valid in that case, as in 1.1.2) and chooses a race that exists. Your `_uninstall()`
@@ -287,14 +288,15 @@ A hook not in this list never fires, and a module that registers it is never cal
 `mercenarycamptext`, `moderate`, `modify-armor`, `modify-buff`, `modify-weapon`, `modifyuserview`, `mountfeatures`,
 `mundanenav`, `newday`, `newday-intercept`, `newday-runonce`, `news-intercept`, `notifyuserprefchange`,
 `onlinecharlist`, `pdkpointrecalc`, `petitionform`, `petitions-descriptions`, `player-login`,
-`player-logout`, `pointsdesc`, `potion`, `pre-newday`, `process-create`, `process-createclan`, `pvpadjust`,
+`player-logout`, `pointsdesc`, `potion`, `pre-newday`, `pre-travel`, `process-create`, `process-createclan`, `pvpadjust`,
 `pvpcount`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`, `racenames`,
 `raceportrait`, `ramiusfavors`,
 `rock`, `runevent_{module}`, `scene`, `set-specialty`, `setrace`, `shades`, `showformextensions`, `showsettings`,
 `soberup`, `soldmount`, `specialtycolor`, `specialtynames`, `stable-mount`, `stablelocs`, `stables-desc`,
 `stables-nav`, `stabletext`, `superuser`, `template-{fieldname}`, `titleedit`, `training-defeat`,
-`training-victory`, `validateprefs`, `validforestloc`, `validlocation`, `viewcommentary`, `village`, `village-desc`,
-`village-desc-{location}`, `village-{location}`, `villagenav`, `villagetext`, `villagetext-{location}`,
+`training-victory`, `travel`, `validateprefs`, `validforestloc`, `validlocation`, `viewcommentary`, `village`, `village-desc`,
+`village-desc-{location}`, `village-{location}`, `villagenav`, `villages-blocked`, `villages-count-travels`, `villages-deleted`,
+`villages-usetravel`, `villagetext`, `villagetext-{location}`,
 `weaponstext`, `}collapse`, `}collapse-nav`
 
 ## 3. Presentation
@@ -369,11 +371,11 @@ this (maintenance task 104, issue #73, `tests/tooling/test_dwellings_core_http.p
   call `systemmail()` (to tell an heir) and delete or move the module's own rows. `db_query()` returns an empty array
   for a SELECT with no rows, so ask whether the result has rows; never end the query with an "or stop" on it.
 
-### A module that makes more villages: what Cities can rely on
+### A module that makes more villages: what the Villages module relies on
 
-A module that turns the one village into several (the Cities module: a travel page, a home city for each player, a
-town's own text) can rely on this (maintenance task 106, issue #72, `tests/tooling/test_cities_core_http.py`, with a
-converted copy of Cities):
+A module that turns the one village into several (the bundled Villages module, `villages`: a travel page, a home village
+for each player, a town's own text; and the original Cities module before it) can rely on this (maintenance tasks 106 and
+118, issues #72 and #173, `tests/tooling/test_villages_core_http.py`):
 
 - **A village other than the default one.** A location is a place when a `validlocation` answer names it; `village.php`
   puts a player whose location is none in the capital. Then `villagetext` and `villagetext-<location>` change the texts
@@ -389,11 +391,11 @@ converted copy of Cities):
   `module_addeventhook('travel', 'return 20;')`. The bundled
   secured events (`findgem`, `findgold`, `glowingstream`; `resurrection_secured_event()`) ask the player to continue
   with an action token before they run, and only under a base link the game knows: the forest's and,
-  for the `travel` type, Cities' own,
-  `runmodule.php?module=cities&city=<urlencoded city>&d=<empty, 0 or 1>&continue=1&`.
+  for the `travel` type, the Villages module's own,
+  `runmodule.php?module=villages&city=<urlencoded city>&d=<empty, 0 or 1>&continue=1&`.
   Any other (another module's travel page, say) is refused with "Event unavailable."; the list is
   `resurrection_event_base_link_valid()`, and a page is added there with a test. A staff member with the Developer
-  flag sees a form for every travel event from `module_display_events()`; a post of one from anybody
+  flag sees a form for every travel event from `module_display_events()` where a page calls it (the Villages module's does not); a post of one from anybody
   else is refused. An event of your own that is not secured needs no more than 1.1.2 asked.
 - **The new day.** The `newday` hook has `$args['resurrection']`, `''` for a new day and `'true'` for Ramius's early
   resurrection, which is not one: reset the day's counters (`traveltoday`) only when it is not `'true'`.
@@ -408,12 +410,43 @@ converted copy of Cities):
   player is limited to the links the page drew (forced navigation), but they carry no action token. If your fight
   spends something, put it behind a POST form with an action token as the forest's do (`lib/forest_combat.php`).
 - **Not given.** `validatesettings` does not fire, so a rule between two of your settings (a danger chance not below a
-  safe chance) must be checked where you read them. The bundled modules were certified with Cities active (issue #71,
-  `docs/MAINT107-20261216.md`): the Dark Horse Tavern's way back accepts the forest, the travel page and Cities' own
-  page in the shape Cities builds it (`resurrection_darkhorse_return_valid()`), and nothing else. A race module
+  safe chance) must be checked where you read them, or be listed in `resurrection_settings_pairs()` as the Villages
+  module's two chances are. The bundled modules were certified with a Cities module active (issue #71,
+  `docs/MAINT107-20261216.md`) and with the Villages module (issue #173, `docs/MAINT118-20261219.md`): the Dark Horse
+  Tavern's way back accepts the forest, the travel page and the road's own page in the shape the module builds it
+  (`resurrection_darkhorse_return_valid()`), and nothing else. A race module
   names the newest player in `villagetext` as `""` when there is none: the village page turns a stored `0` into no name
   too, and a gone account must not stop the page.
 
+#### The Villages module's own hooks and helpers
+
+The bundled Villages module (`modules/villages.php`, `modules/villages/`) gives a module that works with villages these
+(maintenance task 118; its author, hooks and helpers are written for this game, not taken from Cities). A module that
+uses any of them should ask `is_module_active('villages')` first.
+
+- **Hooks it fires.** `pre-travel` and `travel` run on the Travel page: add a road with
+  `addnav("Go to Somewhere", "runmodule.php?module=villages&op=travel&city=Somewhere")`, with `&d=1` for a dangerous road and `&su=1`
+  only for staff. The page is the only judge: it removes a road nav that leads nowhere the player may go, shows each
+  road that stays as a form, and a journey is a POST with a one-use token, so a link in a nav or in a page of yours cannot move a
+  player, and the danger in the address is ignored (the road's own setting and the capital rule decide). `villages-blocked`
+  (arguments `from`, `to`, `blocked`) lets a module close a road: set `blocked` to true. `villages-count-travels`
+  (`available`, `used`) lets a module add free journeys (the Villages module adds its allowance and a mount's
+  extra), and `villages-usetravel` (`traveltext`, `foresttext`, `nonetext`, `type`, `success`, `text`) pays for
+  an action that costs a journey or a forest fight; call it through `villages_use_travel()`, not by hand. `villages-deleted`
+  (`villageid`, `name`, `moved`) tells a module that a village of the module was deleted and its players moved to the
+  capital, so it can remove its own rows for that village.
+- **Helpers.** `villages_id()` is the number of the village the module stores under a name (the capital's too; 0 for a
+  race module's village, which the module does not store), `villages_name()` is the name of a number,
+  `villages_home()` is the home village of a player (the capital where none is stored or the stored one is no place any
+  more) and `villages_pref()` reads another module's setting for a village of the module (an object preference of the
+  type `village`, keyed by the village's number). A race module that sets a player's home sets the `homecity`
+  preference of `villages` to the village's name, as the bundled races do.
+- **What a module may count on.** The module keeps each village in the `villages_list` table (the capital is the one
+  row with `capital` 1, named after the game's village setting and renamed with it), its texts in `villages_text`,
+  what it hides in `villages_block` and its roads in `villages_route`. The module's tables are kept when it is uninstalled.
+  A village of the module is a place only while its row is active and the module is on. The travel fight is stored
+  as the type `travel` and the module clears it itself; the journey itself is stored in the `trip` preference and ends
+  at the Continue form.
 ### A staff page of your own: the staff shell
 
 Since maintenance task 13 every page only staff can open renders in the staff shell (`lib/staff_shell.php`; the design
@@ -869,7 +902,8 @@ and stores the new version. So:
   behavior, security, gameplay behavior and fit with the release goals are reviewed, with every support file and asset.
   A module is admitted as a specific version, "APPROVED FOR RESURRECTION". Archive-only modules are not admitted. The
   Cities module and `cityprefs` are not bundled either, but may go on the compatible module list like any other module
-  (`docs/MODULE-POLICY.md`, "Cities and cityprefs").
+  (`docs/MODULE-POLICY.md`, "Cities, cityprefs and the Villages module"). The Villages module is the one bundled module
+  that does the Cities module's job; I wrote it for this game.
 - **Certification.** It is certified as the 24 were: install, activate,
   deactivate, reactivate, reinstall, its settings and preferences, its hooks, events and gameplay, and all modules
   active together, with tests in `tests/unit/ModuleCertificationTest.php`.

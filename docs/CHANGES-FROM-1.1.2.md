@@ -42,8 +42,8 @@ the player (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded 
 
 Later change to the Modules row: since maintenance task 26 a module on the compatible module list installs too, when
 its files are exactly the tested ones. The list is copied from Dragonsys/lotgd-modules and can be updated from GitHub
-(tasks 53 and 57), and the Cities module and `cityprefs` may be on it (task 98). The bundled set is still the 24
-modules.
+(tasks 53 and 57), and the Cities module and `cityprefs` may be on it (task 98). Since maintenance task 118 the
+bundled set has 26 modules, among them the Villages module, which does the Cities module's job.
 
 ## Gameplay and display
 
@@ -1323,6 +1323,33 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   row shows no row and the page works; a dangling `hashorse` is left as it is. The maintenance page loads the
   signed-in player's mount first, so a mounted player sees the Mount row there. No upgrade step.
 - **Why:** issue #169, found in task 115's review (`docs/MAINT116-20261218.md`).
+
+### Maintenance task 118: the Villages module (this modified version)
+
+- **Old behavior:** the villages of a game (a main village, other villages with their own texts, roads between them, a
+  home village for each player, free journeys and forest fights for a journey, ambushes on the road, a village
+  editor) came from the Cities module of 1.1.2's archive and its `cityprefs` helper, which were never bundled. A road was
+  a link: the request said how dangerous it was (`d`), whether it was a Superuser road (`su=1`, honoured for anyone)
+  and that the journey was already paid for (`continue=1`, which skipped the cost and rolled the ambush again), so
+  a player could travel free, choose the safe odds or reroll an ambush by editing the address. A preference
+  (`paidcost`) and an empty `mountfeatures` key were misused, the help page spoke of a site that no longer exists, and the
+  settings check (`validatesettings`) never ran.
+- **New behavior:** the Villages module (`villages`) is a new bundled module, written again from the old behaviour and
+  switched off after an install; staff turn it on in the module manager. It keeps what Cities did (the main village and
+  the villages staff add, with their texts, what each hides, a safe or dangerous road and the roads between them; a home
+  village for each player; the day's free journeys, then forest fights; the ambush on the road, a travel event or a
+  fight that can be fought, fought on automatically (under the game's automatic-fighting settings), fought with a
+  specialty's special abilities or run from; the race villages stay the race modules' own) and changes how a road works: a
+  journey is a POST with the CSRF token and a one-use token for that road, the server decides how dangerous a road is
+  from the village's setting, only staff who edit users may walk a Superuser road, a journey is paid once, and a
+  finished journey is completed by its own form. A game that ran Cities has its settings, its players' day count and
+  home village, its mounts' extra journeys and its village list carried over by upgrade step `0020-villages-module`
+  (switched off; Cities is switched off and the Villages module on only where Cities was on). The bundled set is 26
+  modules; `docs/MODULE-POLICY.md` is rewritten. Six scene banners I generated go with it (`travel` for the module's pages,
+  `road` for its pages on the road, and the dwarf village's Bestiarium and Great Kegs of Ale, the elf village's Gadriel's
+  Weapons and the human village's Bertold's Bestiary, in those villages); each shows only while its file exists, and the
+  page shows what it showed before otherwise (`docs/MAINT118-20261219.md`, section 9).
+- **Why:** issue #173 (`docs/MAINT118-20261219.md`).
 
 ### Maintenance task 117: the staff game reset, a new season or a new game, with a season record (this modified version)
 
