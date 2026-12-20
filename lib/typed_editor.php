@@ -42,7 +42,7 @@ function resurrection_editor_context(array $schema, array $values): string {
 function resurrection_settings_pairs(string $namespace): array {
     return match($namespace) {
         'cedrikspotions'=>[['minrand','maxrand']], 'findgold'=>[['mingold','maxgold']],
-        'sethsong'=>[['mingold','maxgold'],['mingems','maxgems']], 'dag'=>[['bountymin','bountymax']],
+        'sethsong'=>[['mingold','maxgold'],['mingems','maxgems']], 'dag'=>[['bountymin','bountymax']], 'villages'=>[['safechance','dangerchance']],
         'core'=>[['mininterest','maxinterest'],['multibasemin','multibasemax'],['multislummin','multislummax'],['multithrillmin','multithrillmax'],['multisuimin','multisuimax']], default=>[]
     };
 }

@@ -204,7 +204,7 @@ function resurrectionmaintenancefixture_dohook($hook, $args) {
             return subprocess.run([shutil.which('php'), 'cron.php'], cwd=ROOT, capture_output=True, text=True, timeout=60)
         try:
             self.query('DELETE FROM settings WHERE setting=? OR setting LIKE ?', ['maintenance_day', 'mh:%'])
-            self.query('UPDATE modules SET active=1')  # Lifecycle independently exercised by PHPUnit.
+            self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")  # Lifecycle independently exercised by PHPUnit.
             self.query('INSERT INTO modules (modulename,active,version) VALUES (?,1,?)', [module, '1.0'])
             self.query('INSERT INTO module_hooks (modulename,location,`function`,whenactive,priority) VALUES (?,?,?,?,?)',
                        [module, 'newday-runonce', module + '_dohook', '', 100])
@@ -839,7 +839,7 @@ function resurrectionrandomfixture_dohook($hook,$args) { mt_srand((int)getsettin
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
         prefs=self.query('SELECT * FROM module_userprefs WHERE userid=?',[player])
         modules=self.query('SELECT modulename,active FROM modules')
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         call=self._security_client(); url='newday.php?continue=1'
         specialties={'DA':'specialtydarkarts','MP':'specialtymysticpower','TS':'specialtythiefskills'}
         def setup():
@@ -960,7 +960,7 @@ function resurrectionrandomfixture_dohook($hook,$args) { mt_srand((int)getsettin
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
         modules=self.query('SELECT modulename,active FROM modules')
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         call=self._security_client(); url='newday.php?continue=1'
         def encode(value):
             payload=base64.b64encode(json.dumps(value).encode()).decode()
@@ -1169,7 +1169,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
         modules=self.query('SELECT modulename,active FROM modules')
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         call=self._security_client(); url='newday.php?continue=1'
         races={'Human':'racehuman','Elf':'raceelf','Dwarf':'racedwarf','Troll':'racetroll'}
         village=self.query('SELECT value FROM settings WHERE setting=?',['villagename'])[0]['value']
@@ -1255,7 +1255,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         prefs=self.query('SELECT * FROM module_userprefs WHERE userid=?',[player])
         settings=self.query('SELECT * FROM settings WHERE setting IN (?,?,?)',['bard','barmaid','innname'])
         modules=self.query('SELECT modulename,active FROM modules')
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         call=self._security_client(); url='runmodule.php?module=lovers&op=flirt'
         def pref(value):
             self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['lovers','seenlover',player,str(value)])
@@ -1408,7 +1408,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
         saved=self.query('SELECT * FROM module_settings WHERE modulename IN (?,?,?,?,?)',['goldmine','racehuman','raceelf','racedwarf','racetroll'])
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         self.query('INSERT INTO mounts(mountname,mountcategory,mountbuff) VALUES (?,?,?)',['Mine fixture','Fixture','a:0:{}'])
         mount=int(self.query('SELECT mountid FROM mounts WHERE mountname=?',['Mine fixture'])[0]['mountid'])
         call=self._security_client()
@@ -1510,7 +1510,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
         prefs=self.query('SELECT * FROM module_userprefs WHERE userid=?',[player])
         saved=self.query('SELECT setting,value FROM module_settings WHERE modulename=?',['outhouse'])
-        self.query('UPDATE modules SET active=1'); call=self._security_client()
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'"); call=self._security_client()
         def request(url,form=None): self._security_allow(player,url); return call(url,form)
         def pref(key,value): self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['outhouse',key,player,str(value)])
         def setting(key,value): self.query('INSERT INTO module_settings(modulename,setting,value) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['outhouse',key,str(value)])
@@ -1560,7 +1560,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
         prefs=self.query('SELECT * FROM module_userprefs WHERE userid=?',[player])
         saved=self.query('SELECT setting,value FROM module_settings WHERE modulename=?',['sethsong'])
-        self.query('UPDATE modules SET active=1'); call=self._security_client(); url='runmodule.php?module=sethsong'
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'"); call=self._security_client(); url='runmodule.php?module=sethsong'
         def request(path,form=None): self._security_allow(player,path); return call(path,form)
         def pref(value): self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['sethsong','been',player,str(value)])
         def setting(key,value): self.query('INSERT INTO module_settings(modulename,setting,value) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['sethsong',key,str(value)])
@@ -1631,7 +1631,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         core_saved=self.query('SELECT value FROM settings WHERE setting=?',['autofightfull'])
         modules=['cedrikspotions','darkhorse']
         saved={m:self.query('SELECT setting,value FROM module_settings WHERE modulename=?',[m]) for m in modules}
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         call=self._security_client()
         def request(url,fields=None):
             self._security_allow(player,url); return call(url,fields)
@@ -1715,7 +1715,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         original=self.query('SELECT superuser FROM accounts WHERE acctid=?',[player])[0]['superuser']
         core_saved=self.query('SELECT setting,value FROM settings ORDER BY setting')
         module_saved=self.query('SELECT setting,value FROM module_settings WHERE modulename=? ORDER BY setting',['cedrikspotions'])
-        self.query('UPDATE modules SET active=1'); self.query('UPDATE accounts SET superuser=128 WHERE acctid=?',[player])
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'"); self.query('UPDATE accounts SET superuser=128 WHERE acctid=?',[player])
         call=self._security_client()
         def request(url,fields=None): self._security_allow(player,url); return call(url,fields)
         def logs(): return [row['message'] for row in self.query("SELECT message FROM gamelog WHERE who=? AND category='settings' ORDER BY logid",[player])]
@@ -1891,7 +1891,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT superuser,gold,gems,level,alive,hitpoints,specialinc,allowednavs FROM accounts WHERE acctid=?',[player])[0]
         active=self.query('SELECT modulename,active FROM modules')
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         self.query("UPDATE accounts SET superuser=0,gold=5000,gems=20,level=7,alive=1,hitpoints=GREATEST(hitpoints,1),specialinc='' WHERE acctid=?",[player])
         call=self._security_client()
         def request(url,fields=None): self._security_allow(player,url); return call(url,fields)
@@ -1936,7 +1936,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
     def test_shared_mount_preferences_http(self):
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT superuser FROM accounts WHERE acctid=?',[player])[0]['superuser']
-        self.query('UPDATE modules SET active=1'); ids=[]
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'"); ids=[]
         call=self._security_client()
         def request(url,fields=None): self._security_allow(player,url); return call(url,fields)
         def urls(ident,module='darkhorse'):
@@ -1996,7 +1996,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         columns='gems,race,specialty,bufflist,maxhitpoints,hitpoints,attack,defense,turns,specialinc,badguy,dragonkills,dragonpoints,age,superuser'
         original=self.query(f'SELECT {columns} FROM accounts WHERE acctid=?',[player])[0]
         saved=self.query('SELECT setting,value FROM module_settings WHERE modulename=?',['cedrikspotions'])
-        self.query('UPDATE modules SET active=1'); call=self._security_client()
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'"); call=self._security_client()
         base='runmodule.php?module=cedrikspotions&op=gems'
         def request(url,form=None): self._security_allow(player,url); return call(url,form)
         def setting(key,value): self.query('INSERT INTO module_settings(modulename,setting,value) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['cedrikspotions',key,str(value)])
@@ -4995,7 +4995,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
         prefs=self.query('SELECT * FROM module_userprefs WHERE userid=?',[player])
-        self.query('UPDATE modules SET active=1'); call=self._security_client()
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'"); call=self._security_client()
         settings=self.query('SELECT setting,value FROM module_settings WHERE modulename=?',['fairy'])
         def request(url,form=None): self._security_allow(player,url); return call(url,form)
         try:
@@ -5038,7 +5038,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
         prefs=self.query('SELECT * FROM module_userprefs WHERE userid=?',[player])
-        self.query('UPDATE modules SET active=1'); call=self._security_client()
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'"); call=self._security_client()
         settings=self.query('SELECT setting,value FROM module_settings WHERE modulename=?',['cedrikspotions'])
         def request(url,form=None): self._security_allow(player,url); return call(url,form)
         def setting(key,value): self.query('INSERT INTO module_settings(modulename,setting,value) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['cedrikspotions',key,str(value)])
@@ -5082,7 +5082,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
         original=self.query('SELECT hashorse,specialinc,specialmisc,gold,superuser,turns FROM accounts WHERE acctid=?',[player])[0]
         forest_saved=self.query('SELECT value FROM settings WHERE setting=?',['forestchance'])
         saved=self.query('SELECT value FROM module_settings WHERE modulename=? AND setting=?',['darkhorse','tavernname'])
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         self.query('INSERT INTO mounts(mountname,mountcategory) VALUES (?,?)',['Tavern fixture','Fixture'])
         ident=self.query('SELECT mountid FROM mounts WHERE mountname=?',['Tavern fixture'])[0]['mountid']
         call=self._security_client(); url='runmodule.php?module=darkhorse&op=enter'
@@ -12097,7 +12097,7 @@ function MODULE_run() {
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
         target=self._security_target('PvpVictimFixture')
         modules=self.query('SELECT modulename,active FROM modules')
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         request=self._security_client()
         def call(url,fields=None):
             self._security_allow(player,url); return request(url,fields)
@@ -12183,7 +12183,7 @@ function MODULE_run() {
     def test_dag_administrator_http_matrix(self):
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT superuser,gold FROM accounts WHERE acctid=?',[player])[0]
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         request=self._security_client()
         base='runmodule.php?module=dag&manage=true'
         place=base+'&op=addbounty&admin=true'
@@ -12257,7 +12257,7 @@ function MODULE_run() {
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT superuser FROM accounts WHERE acctid=?',[player])[0]
         prefs=self.query('SELECT setting,value FROM module_userprefs WHERE modulename=? AND userid=?',['drinks',player])
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         request=self._security_client()
         base='runmodule.php?module=drinks&act=editor&admin=true'
         add='runmodule.php?module=drinks&act=editor&op=add&admin=true'
@@ -12321,7 +12321,7 @@ function MODULE_run() {
         original=self.query('SELECT gold,gems,charm,maxhitpoints,hitpoints,race,specialty,bufflist FROM accounts WHERE acctid=?',[player])[0]
         settings=self.query('SELECT setting,value FROM module_settings WHERE modulename=?',['cedrikspotions'])
         prefs=self.query('SELECT setting,value FROM module_userprefs WHERE modulename=? AND userid=?',['cedrikspotions',player])
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         request=self._security_client()
         url='runmodule.php?module=cedrikspotions&op=gems'
         action='runmodule.php?module=cedrikspotions&op=gems'
@@ -12402,7 +12402,7 @@ function MODULE_run() {
                     with socket.create_connection(('127.0.0.1',second_port),timeout=.1): break
                 except OSError: time.sleep(.05)
             else: self.fail('Second loopback server did not start')
-            self.query('UPDATE modules SET active=1')
+            self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
             forms=[]
             for row,request,login,password in zip(players,requests,['FixtureAdmin','WebPlayer'],['Synthetic administrator password',"Synthetic web O'Reilly \\ password"]):
                 status,body=request('home.php'); self.assertEqual(200,status)
@@ -12488,7 +12488,7 @@ function MODULE_run() {
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         prior=self.query('SELECT gold,specialmisc,specialinc FROM accounts WHERE acctid=?',[player])[0]
         settings=self.query('SELECT setting,value FROM module_settings WHERE modulename=?',['game_fivesix'])
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         oldman='forest.php?op=oldman'
         try:
             self.query('UPDATE accounts SET specialinc=?,specialmisc=?,gold=1000 WHERE acctid=?',['module:darkhorse','',player])
@@ -14607,7 +14607,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         status,_=request('login.php',{'csrf_token':csrf,'name':'WebPlayer','password':"Synthetic web O'Reilly \\ password"})
         self.assertEqual(303,status)
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         prior=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
         saved=self.query('SELECT setting,value FROM module_settings WHERE modulename=?',['crazyaudrey'])
         savedprefs=self.query('SELECT setting,value FROM module_userprefs WHERE modulename=? AND userid=?',['crazyaudrey',player])
@@ -14716,7 +14716,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         status,_=request('login.php',{'csrf_token':csrf,'name':'WebPlayer','password':"Synthetic web O'Reilly \\ password"})
         self.assertEqual(303,status)
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         original=snapshot()
         self.query('UPDATE accounts SET gold=10000,gems=100,charm=10,hitpoints=10,maxhitpoints=10,race=?,specialty=? WHERE acctid=?',['Human','DA',player])
         try:
@@ -14910,7 +14910,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         # that module state as a brand-new player: create, log in, first New Day onboarding, village, forest.
         code = "require 'lib/installer/bundled_modules.php'; echo json_encode([resurrection_bundled_modules(), resurrection_recommended_modules()]);"
         bundled, recommended = json.loads(php_run(code, label='The bundled modules', timeout=20))
-        self.assertEqual(['game_fivesix'], [module for module in bundled if module not in recommended])
+        self.assertEqual(['game_fivesix', 'villages'], [module for module in bundled if module not in recommended])
         saved = self.query('SELECT modulename,active FROM modules')
         login, password = 'FreshPlayer', 'Synthetic fresh player password'
         try:
@@ -15342,7 +15342,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
 
         # All bundled modules active in one real authenticated HTTP session.
         # Lifecycle/cache transitions are tested through the real API in PHPUnit.
-        self.query('UPDATE modules SET active=1')
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         try:
             village_action, _ = comment_form(body)
             status, headers, body = request(village_action)

@@ -255,7 +255,7 @@ class EventTriggersHttpTests(unittest.TestCase):
             for name in (FIXTURE, SLOW, QUIET):
                 cls.query('DELETE FROM module_event_hooks WHERE modulename=?', [name])
                 cls.query('DELETE FROM modules WHERE modulename=?', [name])
-            cls.query('UPDATE modules SET active=1')
+            cls.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
             cls.accounts = {}
             for login, flags in ((DEVELOPER, cls.flags['SU_DEVELOPER']), (SLOWDEV, cls.flags['SU_DEVELOPER'] | cls.flags['SU_DEBUG_OUTPUT']),
                                  (PLAYER, 0), (MANAGER, cls.flags['SU_DEVELOPER'] | cls.flags['SU_MANAGE_MODULES'])):

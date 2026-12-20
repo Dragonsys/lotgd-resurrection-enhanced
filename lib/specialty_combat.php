@@ -8,7 +8,11 @@ require_once __DIR__ . '/../src/Game/TransmutationState.php';
 require_once __DIR__ . '/../src/Game/BuffState.php';
 require_once __DIR__ . '/../src/Game/CompanionState.php';
 
-/** @return array{module:string,skill:int,uses:int} */
+/**
+ * The player's specialty for a fight of this type: 'forest', 'dragon' or 'travel' (a fight on the Villages module's road,
+ * the Forest's schema under its own type).
+ * @return array{module:string,skill:int,uses:int}
+ */
 function resurrection_combat_specialty(bool $lock = false, string $type = 'forest'): array {
     global $session, $companions;
     if (empty($session['loggedin']) || empty($session['user']['alive']) || $session['user']['hitpoints'] <= 0 ||
@@ -17,7 +21,7 @@ function resurrection_combat_specialty(bool $lock = false, string $type = 'fores
     \Resurrection\Game\CompanionState::collection($companions);
     // The same contract as the route that owns the value: a Forest fight is one Forest value whichever action reads it.
     if ($type === 'dragon') \Resurrection\Game\DragonCombatState::read($session['user']['badguy']);
-    else \Resurrection\Game\ForestCombatState::read($session['user']['badguy']);
+    else \Resurrection\Game\ForestCombatState::read($session['user']['badguy'], $type === 'travel' ? 'travel' : 'forest');
     $choices = resurrection_specialty_choices($lock);
     $selected = $session['user']['specialty'];
     if (!isset($choices[$selected])) throw new DomainException('Specialty unavailable.');
@@ -51,7 +55,14 @@ function resurrection_combat_context(array $specialty): string {
     return $context;
 }
 
-function resurrection_combat_forms(string $type = 'forest'): void {
+/**
+ * The battle screen's Special Abilities group: the uses left and one form for each level the player may use. The fight's
+ * type says which state is read; the Forest's and the Dragon's forms post to their own route, scope and context. A fight
+ * on another route (the Villages module's road) passes its own: the address its handler is at, the action token's scope,
+ * and the function that binds the form to the fight as the page shows it (it gets the specialty).
+ * @param null|callable(array{module:string,skill:int,uses:int}):string $bind
+ */
+function resurrection_combat_forms(string $type = 'forest', ?string $action = null, ?string $scope = null, ?callable $bind = null): void {
     global $session;
     try { $specialty = resurrection_combat_specialty(false, $type); }
     catch (DomainException) { return; }
@@ -61,8 +72,10 @@ function resurrection_combat_forms(string $type = 'forest'): void {
         'TS'=>[1=>'Insult',2=>'Poison Attack',3=>'Hidden Attack',5=>'Backstab'],
     ];
     // Bind the committed-form state, after battle has serialized buffs/companions.
-    $context = $type === 'dragon' ? resurrection_dragon_context($specialty) : resurrection_combat_context($specialty);
-    $url = $type . '.php?op=specialty'; addnav('',$url);
+    if ($bind !== null) $context = $bind($specialty);
+    else $context = $type === 'dragon' ? resurrection_dragon_context($specialty) : resurrection_combat_context($specialty);
+    $scope ??= $type . '-specialty';
+    $url = $action ?? $type . '.php?op=specialty'; addnav('',$url);
     // The battle screen's Special Abilities group says how many uses are left (Phase 5 task 10): "1 use left", else
     // "N uses left", each its own string to translate (Phase 6 task 32, F3).
     tlschema('battle');
@@ -70,7 +83,7 @@ function resurrection_combat_forms(string $type = 'forest'): void {
     tlschema();
     foreach ($labels[$session['user']['specialty']] as $level=>$label) {
         if ($specialty['skill'] < $level || $specialty['uses'] < $level) continue;
-        resurrection_battle_action('special', '<form method="POST" action="'.$url.'">'.resurrection_action_fields($type.'-specialty',$context).
+        resurrection_battle_action('special', '<form method="POST" action="'.htmlspecialchars($url,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.resurrection_action_fields($scope,$context).
             '<input type="hidden" name="level" value="'.$level.'"><button class="'.resurrection_button_class().'">'.
             htmlspecialchars(translate_inline($label),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').' ('.$level.')</button></form>');
     }

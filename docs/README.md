@@ -296,6 +296,10 @@ Kept as written. Dates are when the work was done.
   players (with or without the clans) or a new game, from Staff home, Game, Reset game; what goes and what stays, the
   password and RESET confirmation, the one transaction and the closed game, the `game-reset` hook, the season record
   and Past seasons; the tests; upgrade step 0019 (issue #99, 2026-12-18).
+- [MAINT118-20261219.md](MAINT118-20261219.md): maintenance task 118, the Villages module, a new bundled module that
+  does the Cities module's job: villages with their own texts, a home village, journeys paid as free journeys or forest
+  fights with ambushes, a village editor, the carry-over of Cities' settings, and the module policy rewritten; upgrade
+  step 0020 (issue #173, 2026-12-19).
 
 ### Kept from the original project
 

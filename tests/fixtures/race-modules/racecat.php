@@ -111,14 +111,14 @@ function racecat_dohook($hookname,$args){
 			output("You gain extra defense!`n");
 			output("You have the eye for glittering gems typical of your race, but your childhood as a nomad has left you less knowledgable about currency.`n");
 			output("You gain extra gems from forest fights, but you also do not gain as much gold!");
-			if (is_module_active("cities")) {
+			if (is_module_active("villages")) {
 				if ($session['user']['dragonkills']==0 &&
 						$session['user']['age']==0){
 					//new farmthing, set them to wandering around this city.
 					set_module_setting("newest-$city",
-							$session['user']['acctid'],"cities");
+							$session['user']['acctid'],"villages");
 				}
-				set_module_pref("homecity",$city,"cities");
+				set_module_pref("homecity",$city,"villages");
 				if ($session['user']['age'] == 0)
 					$session['user']['location']=$city;
 			}
@@ -170,10 +170,10 @@ function racecat_checkcity(){
 		$city = getsetting("villagename", LOCATION_FIELDS);
 	}
 
-	if ($session['user']['race']==$race && is_module_active("cities")){
+	if ($session['user']['race']==$race && is_module_active("villages")){
 		//if they're this race and their home city isn't right, set it up.
-		if (get_module_pref("homecity","cities")!=$city){ //home city is wrong
-			set_module_pref("homecity",$city,"cities");
+		if (get_module_pref("homecity","villages")!=$city){ //home city is wrong
+			set_module_pref("homecity",$city,"villages");
 		}
 	}
 	return true;

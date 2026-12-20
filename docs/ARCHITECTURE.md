@@ -92,7 +92,7 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/village_texts.php`: the village's texts and the navs its `villagetext` hooks block
     (`resurrection_village_texts()`), run by `village.php` and by `getready.php`, so a village that hides the forest or
     a shop hides it on both pages (maintenance task 106).
-  - `lib/module_fights.php`: clears a stored fight of a type the game lists as a module's (Cities' travel fight)
+  - `lib/module_fights.php`: clears a stored fight of a type the game lists as a module's (the Villages module's travel fight)
     when the player opens a page of the game, called from `common.php` (maintenance task 106).
 - **`src/`** holds classes under `Resurrection\`, one per file, loaded by `src/autoload.php` (the release package
   ships without the folder of Composer's packages, which the tests use):
@@ -130,7 +130,7 @@ SVG in `assets/scenes/`, `assets/portraits/` and `assets/icons/`, and the custom
 
 ## Modules and hooks
 
-The 25 bundled modules are in `modules/`, each a file with its info, install and uninstall functions and its hooks, and
+The 26 bundled modules are in `modules/`, each a file with its info, install and uninstall functions and its hooks, and
 a folder for those with more files. `lib/modules.php` runs them: `modulehook()` calls every active module hooked to a
 name, `module_addhook()` and `module_addeventhook()` register hooks and events at install, and
 `get_module_setting()`, `set_module_setting()`, `get_module_pref()` and `set_module_pref()` keep a module's settings

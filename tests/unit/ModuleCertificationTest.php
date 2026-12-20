@@ -319,7 +319,7 @@ final class ModuleCertificationTest extends TestCase
             self::assertSame($beforeEvents, db_query('SELECT event_type,event_chance FROM module_event_hooks WHERE modulename=? ORDER BY event_type', true, [$module]));
             self::assertTrue(activate_module($module), $module);
         }
-        self::assertSame('25', db_query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']);
+        self::assertSame('26', db_query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']);
         self::assertSame('3', db_query('SELECT COUNT(*) AS n FROM drinks')[0]['n']);
         self::assertSame('1', db_query('SELECT COUNT(*) AS n FROM bounty')[0]['n']);
         self::assertSame([], db_query('SELECT modulename,location,`function`,COUNT(*) AS n FROM module_hooks GROUP BY modulename,location,`function` HAVING COUNT(*)>1'));
@@ -413,8 +413,9 @@ final class ModuleCertificationTest extends TestCase
                 modulehook('changesetting', ['setting'=>'villagename','module'=>$module,'old'=>$old,'new'=>$new], false, $module);
                 self::assertSame($new, db_query('SELECT location FROM accounts WHERE acctid=?', true, [$GLOBALS['session']['user']['acctid']])[0]['location']);
                 modulehook('changesetting', ['setting'=>'villagename','module'=>$module,'old'=>$new,'new'=>$old], false, $module);
-                self::assertSame([], modulehook('validlocation', [], false, $module)); // Cities is not bundled, so it is absent here.
-                self::assertSame([], modulehook('validforestloc', [], false, $module));
+                // Every bundled module is on here, the villages module too, so each race module adds its village as a place.
+                self::assertSame([$old => 'village-' . $race], modulehook('validlocation', [], false, $module));
+                self::assertSame([$old => 'village-' . $race], modulehook('validforestloc', [], false, $module));
             }
             foreach (['specialtydarkarts'=>'DA','specialtymysticpower'=>'MP','specialtythiefskills'=>'TS'] as $module=>$spec) {
                 $GLOBALS['output'] = '';
@@ -567,7 +568,7 @@ final class ModuleCertificationTest extends TestCase
     }
 
     /**
-     * Maintenance task 107 (issue #71): the four bundled modules with a `travel` event, which only Cities' road draws. The
+     * Maintenance task 107 (issue #71): the four bundled modules with a `travel` event, which only the villages module's road draws. The
      * chances they register (findgem and findgold 20, glowingstream 100, darkhorse 100 for a player whose mount cannot find the
      * tavern and 0 for one whose mount can) and the shares the draw gives them, which are the chances over their sum.
      */

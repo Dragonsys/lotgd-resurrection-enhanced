@@ -644,6 +644,36 @@ off), and the upgrade (step `0018-daily-contracts-module`) installs it and turns
 off, deactivate it on the Modules page after the upgrade; the upgrade never turns it on again. Its settings (how many
 goals, the rewards, and a switch and a target for each kind) are on the Modules page, in its settings.
 
+### The Villages module
+
+Since `1.8.0` the game bundles a module that turns the one village into several, Villages (`villages`). It is a module
+written for this game (`docs/MAINT118-20261219.md`), not the Cities module of the archive. It is installed and **off**
+after a fresh install, and the upgrade (step `0020-villages-module`) installs it off in a game that never had Cities. To
+use it, switch it on on the Modules page.
+
+- **What it does.** The village you named in Settings stays the main village. You add more on its page (the Village
+  Editor, in the Superuser menu, for staff who edit users): each has its own name, texts, what it hides from visitors,
+  and the roads that lead to it. The four race villages (Human, Dwarf, Elf and Troll) are places too while it is on.
+  Each player has a home village, a number of free journeys a day (`allowance`, 3 by default) and then every journey
+  costs a forest fight. A road can be safe or dangerous, and a dangerous road may end in an ambush; the settings
+  `safechance` and `dangerchance` (0 to 100) are the chances, and the dangerous one may never be lower than the safe
+  one. The Villages module's settings are on the Modules page.
+- **Travel is a button.** A journey is made by the page's own Set out button, one use per page, so following an old
+  link or reloading a page never moves a player. Staff who edit users see a "Staff" road to every village that costs
+  nothing and is never ambushed.
+- **A game that ran Cities.** If the Cities module was installed, the upgrade step carries over its settings
+  (`allowance`, `coward`, `travelspecialchance`, `safechance`, `dangerchance`, the newest player of each race village), each
+  player's home village and journeys used today, the mounts' extra journeys and the drinks served in the main village,
+  and the villages the `cityprefs` module held (they arrive switched off, for you to check in the Village Editor, with
+  the default hiding for a village). If Cities was **active**, the step switches it off and the Villages module on;
+  nothing of Cities is deleted, and you can remove it on the Modules page when you are satisfied. If it was off, the
+  Villages module stays off. Do not run both at once. The upgrade's report lists what was carried over and what was
+  skipped (a village whose name a race module already uses, or one whose name this version does not allow).
+- **Turning it off.** Deactivate it on the Modules page: the roads and the village texts stop, and the next time a
+  player opens the village anyone in another village is moved to the main village. Its tables and what players
+  stored are kept, so switching it on again finds them. Uninstalling it moves every player who is in a village of the
+  module to the main village and keeps its tables.
+
 ### The update check
 
 The game tells its administrators when a newer release is out. It never downloads or installs anything: upgrading
@@ -721,11 +751,15 @@ can be installed without waiting for the next one. It is off by default.
 
 ### Before you turn Cities on
 
-The Cities module (`cities`) and cityprefs are not bundled. Since 2026-12-15 (issue #70) they may go on the compatible
-module list (`docs/MODULE-POLICY.md`, "Cities and cityprefs"), and you install them from it as any module that is not
+The game now bundles its own module for this job, Villages (section 9, "The Villages module"), and I suggest you use
+that instead. This section is about the original Cities module (`cities`) and cityprefs, which are not bundled. Since
+2026-12-15 (issue #70) they may go on the compatible module list (`docs/MODULE-POLICY.md`, "Cities, cityprefs and the
+Villages module"), and you install them from it as any module that is not
 bundled: you upload the files, and the Modules page installs them only when they match a listed version. Until
-Dragonsys/lotgd-modules lists them (that work is not part of this game), the Modules page does not install them. Read
-this first.
+Dragonsys/lotgd-modules lists them (that work is not part of this game), the Modules page does not install them. Never
+switch Cities and the Villages module on together: both own the Travel page, the home village and the village texts.
+The bundled race modules and the other bundled modules look for the Villages module (`runmodule.php?module=villages`),
+not for Cities, so with the original Cities module they do not make their villages places. Read this first.
 
 - **What changes.** Players travel between villages. Cities adds a daily travel allowance, a travel page, dangers on
   the road and a home city for each player. Each of the four bundled race modules (Human, Dwarf, Elf and Troll) then
@@ -1169,7 +1203,7 @@ move the game or change the server.
   only by you) and rotated. An access log holds the one-use links from account mail while they work (section 11).
 - [ ] **Staff.** Each staff flag granted on purpose, to someone who uses it (section 16); the login banner, the
   Message of the day and the sender address set; someone reads petitions.
-- [ ] **What runs.** Only the 25 bundled modules, and any module from the compatible module list that you chose to
+- [ ] **What runs.** Only the 26 bundled modules, and any module from the compatible module list that you chose to
   install (`docs/MODULE-POLICY.md`, "Compatible modules"; for Cities, first read "Before you turn Cities on", section
   9); Content Security Policy at Enforce (`csp_mode`, section 6); the 1.1.2 data cache off.
 - [ ] **The license.** The credits stay on every page, the source code address (`sourceurl`) points at the source

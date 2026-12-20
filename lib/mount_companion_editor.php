@@ -107,7 +107,7 @@ function resurrection_object_flag(array $posted, string $key): int {
 
 /**
  * A posted place: one the form offers, or the place the row already stores (maintenance task 16: a stored place the
- * game lacks, such as a race module's village, which only the Cities module (not bundled) makes a place, shows as
+ * game lacks, such as a race module's village, which only the villages module makes a place, shows as
  * available nowhere and may be kept until staff choose a real one).
  * @param array<string, mixed> $posted
  */

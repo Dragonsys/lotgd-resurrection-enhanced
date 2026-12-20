@@ -72,7 +72,7 @@ tlschema();
 
 addnav("F?Forest","forest.php");
 // Maintenance task 95 (#33): the healer, the bank and the shops' reach on one page, before the forest.
-// A village that hides the forest (Cities' capital) does not offer the page that gets the player ready for it (task 106, #72).
+// A village that hides the forest (the capital of the villages module) does not offer the page that gets the player ready for it (task 106, #72).
 if (!is_blocked("forest.php")) addnav("Y?Get Ready for the Forest","getready.php");
 if (getsetting("pvp",1)){
 	addnav("S?Slay Other Players","pvp.php");

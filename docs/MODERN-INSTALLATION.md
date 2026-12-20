@@ -82,12 +82,13 @@ The command runs the supported installation service, creates the historical core
 `--modules` chooses what the install activates:
 
 - `--modules=recommended` (the default): 1.1.2's recommended modules that are bundled and the daily
-  contracts (`contracts`, maintenance task 115), 24 of the 25: `cedrikspotions`, `contracts`, `crazyaudrey`, `dag`,
+  contracts (`contracts`, maintenance task 115), 24 of the 26: `cedrikspotions`, `contracts`, `crazyaudrey`, `dag`,
   `darkhorse`, `drinks`, `fairy`, `findgem`, `findgold`, `foilwench`, `game_dice`, `game_stones`, `glowingstream`,
   `goldmine`, `lovers`, `outhouse`, `racedwarf`, `raceelf`, `racehuman`, `racetroll`, `sethsong`, `specialtydarkarts`,
-  `specialtymysticpower`, `specialtythiefskills`. The one bundled module that is not on that list, `game_fivesix`, is
+  `specialtymysticpower`, `specialtythiefskills`. The two bundled modules that are not on that list, `game_fivesix` and
+  `villages` (the Villages module, maintenance task 118: several villages, which a host switches on on purpose), are
   installed and inactive. A new game is playable right away.
-- `--modules=none`: all 25 installed and inactive, for an operator who chooses modules one by one on the Modules
+- `--modules=none`: all 26 installed and inactive, for an operator who chooses modules one by one on the Modules
   page.
 
 The install runs as a plan of parts, in order (maintenance task 74, issue #101; `lib/installer/fresh_install.php`): first the settings table and a marker that says an install is under way, then each table, the seed, the settings, each bundled module (installed inactive) and last the completion. The marker counts each part as it commits, and a part that ran without being counted is safe to run again. Until the last part, the database keeps the first administrator's login, email and password hash (never the password) and the modules to activate. The command runs every part in one go; `setup.php` runs as many as fit in one request and continues on the next. An install that stopped partway, the command's or the page's, is finished with:

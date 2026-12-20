@@ -31,8 +31,8 @@ final class ArtTest extends TestCase
     private SceneFiles $files;
 
     /**
-     * The more particular scenes (maintenance task 110's 20, issue #95, and the contract board's, task 115) have their
-     * art generated and added separately.
+     * The more particular scenes (maintenance task 110's 20, issue #95, the contract board's, task 115, and task 118's six,
+     * issue #173) have their art generated and added separately.
      * Every test starts with none of their files there, so the tests that pin the older scenes hold whether or not the
      * art has arrived, and the new tests make the files they need (show()) in the test's own setup. The real files, if
      * any, are put back afterwards (SceneFiles).
@@ -53,8 +53,10 @@ final class ArtTest extends TestCase
     {
         $ops = [];
         foreach (Art::OP_SCENES as $byOp) { $ops = array_merge($ops, array_values($byOp)); }
-        $all = array_unique(array_merge(array_values(Art::PAGE_SCENES), array_values(Art::MODULE_SCENES), array_keys(Art::STATE_SCENES),
-            Art::EVENT_SCENES, $ops));
+        $places = [];
+        foreach (Art::RACE_PLACE_SCENES as $byPage) { $places = array_merge($places, array_values($byPage)); }
+        $all = array_unique(array_merge(array_values(Art::PAGE_SCENES), array_values(Art::MODULE_SCENES), array_values(Art::MODULE_VARIANTS),
+            array_keys(Art::STATE_SCENES), Art::EVENT_SCENES, $places, $ops));
         sort($all);
         return $all;
     }
@@ -244,7 +246,7 @@ final class ArtTest extends TestCase
     private const array FALLBACK_MODULES = [
         'contracts', 'darkhorse', 'game_dice', 'game_fivesix', 'game_stones', 'fairy', 'findgem', 'findgold', 'foilwench', 'glowingstream',
         'goldmine', 'racedwarf', 'raceelf', 'racehuman', 'racetroll', 'specialtydarkarts', 'specialtymysticpower',
-        'specialtythiefskills',
+        'specialtythiefskills', 'villages',
     ];
 
     /** The game's own settings, as a fresh install stores them, or as $changed overrides them. */
@@ -315,8 +317,8 @@ final class ArtTest extends TestCase
             self::assertSame(Art::FALLBACK, Art::place('runmodule.php', $module), $module);
             self::assertSame($fallback, Art::scene('runmodule.php', Art::PLAYER, self::names([], 'Daily News'), null, $module), $module);
         }
-        // Every bundled module is listed once here or in the mapped list: 25.
-        self::assertCount(25, array_unique(array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES)));
+        // Every bundled module is listed once here or in the mapped list: 26.
+        self::assertCount(26, array_unique(array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES)));
         $bundled = array_map(static fn (string $f): string => basename($f, '.php'), glob(Art::ASSETS . '/../modules/*.php') ?: []);
         sort($bundled);
         $listed = array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES);
@@ -336,10 +338,14 @@ final class ArtTest extends TestCase
         }
     }
 
-    /** Maintenance task 110 (issue #95): the 20 more particular scenes, and task 115's `contracts`. */
+    /**
+     * Maintenance task 110 (issue #95): the 20 more particular scenes, task 115's `contracts`, and task 118's six (issue #173):
+     * `travel`, `road`, `bestiarium`, `greatkegs`, `gadrielsweapons` and `bertoldsbestiary`.
+     */
     private const array NEW_SCENES = [
-        'bartender', 'cedrikspotions', 'clanhall', 'contracts', 'crazyaudrey', 'dag', 'darkhorse', 'glorfindal', 'glukmoore', 'hof', 'innroom',
-        'mail', 'mausoleum', 'news', 'outhouse', 'qexelcrag', 'ritual', 'romar', 'seance', 'veteransclub', 'warriors',
+        'bartender', 'bertoldsbestiary', 'bestiarium', 'cedrikspotions', 'clanhall', 'contracts', 'crazyaudrey', 'dag', 'darkhorse',
+        'gadrielsweapons', 'glorfindal', 'glukmoore', 'greatkegs', 'hof', 'innroom', 'mail', 'mausoleum', 'news', 'outhouse', 'qexelcrag',
+        'ritual', 'road', 'romar', 'seance', 'travel', 'veteransclub', 'warriors',
     ];
 
     public function testTheNewScenesAreEachNamedAndWithNoSvg(): void
@@ -474,17 +480,161 @@ final class ArtTest extends TestCase
         self::assertFileDoesNotExist(Art::ASSETS . '/scenes/contracts.svg');
     }
 
+    /**
+     * Maintenance task 118 (issue #173): the villages module's pages show the travel banner, and its pages on the road the road's:
+     * the road is a state the module's page chooses (resurrection_scene_variant('road')), used only on that module's own page.
+     */
+    public function testTheVillagesModuleShowsTravelAndItsRoadPagesTheRoad(): void
+    {
+        $at = fn (string $variant = '', string $module = 'villages', string $script = 'runmodule.php'): ?array
+            => Art::scene($script, Art::PLAYER, self::names([], 'Travel'), null, $module, ['op' => 'continue'], $variant);
+        // No file: the fallback, named for the page, on the road too.
+        self::assertSame('fallback', self::shown($at()));
+        self::assertSame('fallback', self::shown($at('road')));
+        $this->show('travel');
+        self::assertSame(['src' => CustomArt::url('assets/custom/scenes/travel.webp'), 'alt' => 'Travel', 'width' => 1200, 'height' => 400], $at());
+        // The road has no file yet: its pages keep the travel banner, never the fallback; so does the tavern found on the road
+        // while its own file is missing.
+        self::assertSame('travel', self::shown($at('road')));
+        self::assertSame('travel', self::shown($at('darkhorse')));
+        self::assertSame('fallback', self::shown($at('darkhorse', 'fairy')), 'a module with no scene of its own');
+        $this->show('road');
+        self::assertSame(['src' => CustomArt::url('assets/custom/scenes/road.webp'), 'alt' => 'The Road', 'width' => 1200, 'height' => 400], $at('road'));
+        self::assertSame('travel', self::shown($at('')), 'the list of roads and the confirmation');
+        // Only the villages module's page may choose it: not another module's, not a script's, not another scene's name.
+        self::assertSame('fallback', self::shown($at('road', 'fairy')));
+        self::assertSame('fallback', self::shown($at('road', '')));
+        self::assertSame('forest', self::shown($at('road', '', 'forest.php')));
+        self::assertSame('forest', self::shown($at('road', 'villages', 'forest.php')));
+        foreach (['romar', 'rock', 'forest', 'Road', '../road', 'travel'] as $variant) {
+            self::assertSame('travel', self::shown($at($variant)), $variant);
+        }
+        // The tavern found on the road keeps its own scene.
+        $this->show('darkhorse');
+        self::assertSame('darkhorse', self::shown($at('darkhorse')));
+        // No scene on the module's staff pages (the village editor calls check_su_access()), a popup or an operator page.
+        foreach ([Art::POPUP, Art::SUPERUSER, Art::OPERATOR] as $kind) {
+            self::assertNull(Art::scene('runmodule.php', $kind, self::names(), null, 'villages', ['op' => 'editor'], 'road'), $kind);
+        }
+        self::assertSame(['villages' => 'road'], Art::MODULE_VARIANTS);
+        self::assertSame('Travel', Art::NAMES['travel']);
+        self::assertSame('The Road', Art::NAMES['road']);
+        // The module names the road on every page that is on it, and nowhere else.
+        $travel = (string)file_get_contents(Art::ASSETS . '/../modules/villages/travel.php');
+        self::assertStringContainsString("resurrection_scene_variant('road')", $travel);
+        foreach (['villages_event_entrance', 'villages_event_run', 'villages_event_after', 'villages_continue', 'villages_fight_page',
+                  'villages_fight_round'] as $function) {
+            self::assertMatchesRegularExpression('/function ' . $function . '\(.*?\n\}\n/s', $travel, $function);
+            preg_match('/function ' . $function . '\(.*?\n\}\n/s', $travel, $body);
+            self::assertStringContainsString('villages_on_the_road();', $body[0], $function);
+        }
+        foreach (['villages_travel_list', 'villages_travel_confirm', 'villages_travel_post'] as $function) {
+            preg_match('/function ' . $function . '\(.*?\n\}\n/s', $travel, $body);
+            self::assertStringNotContainsString('villages_on_the_road', $body[0], $function);
+        }
+        // The tavern found on the road gives the road back when the player leaves it, as the forest's page gets the forest's.
+        $tavern = (string)file_get_contents(Art::ASSETS . '/../modules/darkhorse.php');
+        self::assertSame(2, substr_count($tavern, 'resurrection_scene_variant($outside);'));
+        self::assertStringNotContainsString("resurrection_scene_variant('');", $tavern);
+    }
+
+    /**
+     * Maintenance task 118 (issue #173): the pages a race module retitles in its own village have their own banners: the dwarf
+     * village's Bestiarium and Great Kegs of Ale, the elf village's Gadriel's Weapons and the human village's Bertold's Bestiary.
+     */
+    public function testARaceVillagesOwnPlacesAreFoundByPageAndVillage(): void
+    {
+        $names = ['racehuman' => 'Romar', 'racedwarf' => 'Qexelcrag', 'raceelf' => 'Glorfindal', 'racetroll' => 'Glukmoore'];
+        $of = static fn (string $module): mixed => $names[$module] ?? null;
+        $cases = [
+            ['Qexelcrag', 'mercenarycamp.php', '', 'bestiarium'], ['Qexelcrag', '/game/mercenarycamp.php', '', 'bestiarium'],
+            ['Qexelcrag', 'runmodule.php', 'drinks', 'greatkegs'], ['Glorfindal', 'weapons.php', '', 'gadrielsweapons'],
+            ['Romar', 'stables.php', '', 'bertoldsbestiary'],
+            // Another page of the village, another village's page, the capital, the troll village (no place of its own).
+            ['Qexelcrag', 'weapons.php', '', ''], ['Qexelcrag', 'stables.php', '', ''], ['Qexelcrag', 'runmodule.php', 'lovers', ''],
+            ['Qexelcrag', 'runmodule.php', '', ''], ['Qexelcrag', 'runmodule.php', 'racedwarf', ''], ['Qexelcrag', 'drinks.php', '', ''],
+            ['Qexelcrag', 'inn.php', 'drinks', ''], ['Glorfindal', 'mercenarycamp.php', '', ''], ['Romar', 'weapons.php', '', ''],
+            ['Degolburg', 'mercenarycamp.php', '', ''], ['Degolburg', 'weapons.php', '', ''], ['Degolburg', 'stables.php', '', ''],
+            ['Degolburg', 'runmodule.php', 'drinks', ''], ['Glukmoore', 'weapons.php', '', ''], ['Glukmoore', 'stables.php', '', ''],
+            ['', 'weapons.php', '', ''], ['qexelcrag', 'mercenarycamp.php', '', ''], [' Romar', 'stables.php', '', ''],
+        ];
+        foreach ($cases as [$location, $script, $module, $expected]) {
+            self::assertSame($expected, Art::racePlace($location, $of, $script, $module), "$location $script $module");
+        }
+        // A renamed village keeps its places; the old name is no village. A module that is not active gives nothing.
+        $renamed = static fn (string $module): mixed => $module === 'racedwarf' ? 'Khazad Dum' : ($names[$module] ?? null);
+        self::assertSame('bestiarium', Art::racePlace('Khazad Dum', $renamed, 'mercenarycamp.php'));
+        self::assertSame('', Art::racePlace('Qexelcrag', $renamed, 'mercenarycamp.php'));
+        self::assertSame('', Art::racePlace('Romar', static fn (string $m): mixed => null, 'stables.php'));
+        self::assertSame('', Art::racePlace('Romar', static fn (string $m): mixed => '', 'stables.php'));
+        self::assertSame('', Art::racePlace('Romar', static fn (string $m): mixed => ['Romar'], 'stables.php'));
+        // The table names only the bundled race modules' places, with a name each and no SVG.
+        self::assertSame(['racedwarf', 'raceelf', 'racehuman'], array_keys(Art::RACE_PLACE_SCENES));
+        self::assertSame(['bestiarium', 'greatkegs', 'gadrielsweapons', 'bertoldsbestiary'],
+            array_merge(...array_map('array_values', array_values(Art::RACE_PLACE_SCENES))));
+        foreach (['bestiarium' => 'A Bestiarium', 'greatkegs' => 'Great Kegs of Ale', 'gadrielsweapons' => "Gadriel's Weapons",
+                  'bertoldsbestiary' => "Bertold's Bestiary"] as $scene => $name) {
+            self::assertSame($name, Art::NAMES[$scene], $scene);
+            self::assertFileDoesNotExist(Art::ASSETS . "/scenes/$scene.svg");
+        }
+        // They are the pages and titles the modules give in their village, by their hooks (the module's own page is MODULE_SCENES').
+        $modules = ['racedwarf' => ['mercenarycamptext', 'drinks-text', 'A Bestiarium', 'Great Kegs of Ale'], 'raceelf' => ['weaponstext', "Gadriel's Weapons"],
+            'racehuman' => ['stabletext', "Bertold's Bestiary"]];
+        foreach ($modules as $module => $needles) {
+            $code = (string)file_get_contents(Art::ASSETS . "/../modules/$module.php");
+            foreach ($needles as $needle) { self::assertStringContainsString($needle, $code, "$module $needle"); }
+        }
+        self::assertSame('greatkegs', Art::MODULE_SCENES['racedwarf']);
+    }
+
+    public function testARaceVillagesOwnPlacesShowTheirScenesOnlyWhileTheirFilesExist(): void
+    {
+        $at = fn (string $script, string $module, string $variant): ?array
+            => Art::scene($script, Art::PLAYER, self::names([], 'The Page'), null, $module, ['act' => 'buy', 'id' => '3'], $variant);
+        $pages = [['mercenarycamp.php', '', 'bestiarium', 'mercenarycamp', 'A Bestiarium'], ['runmodule.php', 'drinks', 'greatkegs', 'inn', 'Great Kegs of Ale'],
+            ['weapons.php', '', 'gadrielsweapons', 'weapons', "Gadriel's Weapons"], ['stables.php', '', 'bertoldsbestiary', 'stables', "Bertold's Bestiary"]];
+        // No file: the scene the page showed before, so a game without the art shows what it showed.
+        foreach ($pages as [$script, $module, $variant, $old]) {
+            self::assertSame($old, self::shown($at($script, $module, $variant)), $script);
+        }
+        $this->show('bestiarium', 'greatkegs', 'gadrielsweapons', 'bertoldsbestiary');
+        foreach ($pages as [$script, $module, $variant, $old, $alt]) {
+            self::assertSame(['src' => CustomArt::url("assets/custom/scenes/$variant.webp"), 'alt' => $alt, 'width' => 1200, 'height' => 400],
+                $at($script, $module, $variant), $script);
+            // Not in that village (no variant): the page's own scene.
+            self::assertSame($old, self::shown($at($script, $module, '')), "$script outside the village");
+        }
+        // A place's scene counts only on its own page: not on another page, another module's page or the village.
+        foreach ([['mercenarycamp.php', '', 'greatkegs', 'mercenarycamp'], ['mercenarycamp.php', '', 'gadrielsweapons', 'mercenarycamp'],
+                  ['weapons.php', '', 'bestiarium', 'weapons'], ['stables.php', '', 'gadrielsweapons', 'stables'],
+                  ['runmodule.php', 'lovers', 'greatkegs', 'inn'], ['runmodule.php', 'sethsong', 'greatkegs', 'inn'],
+                  ['runmodule.php', 'fairy', 'bertoldsbestiary', 'fallback'], ['inn.php', '', 'greatkegs', 'inn'],
+                  ['village.php', '', 'bestiarium', 'village'], ['forest.php', '', 'greatkegs', 'forest']] as [$script, $module, $variant, $scene]) {
+            self::assertSame($scene, self::shown($at($script, $module, $variant)), "$script $module $variant");
+        }
+        // The dwarf village's own page is the kegs', whatever the variant; the others' module pages keep theirs.
+        self::assertSame('greatkegs', self::shown($at('runmodule.php', 'racedwarf', '')));
+        // A module's own `scene` hook answer still wins, and no popup or staff page has one.
+        self::assertSame('forest', self::shown(Art::scene('weapons.php', Art::PLAYER, self::names(), fn (array $a) => ['scene' => 'forest'] + $a, '', [], 'gadrielsweapons')));
+        self::assertNull(Art::scene('weapons.php', Art::PLAYER, self::names(), fn (array $a) => ['scene' => ''] + $a, '', [], 'gadrielsweapons'));
+        foreach ([Art::POPUP, Art::SUPERUSER, Art::OPERATOR] as $kind) {
+            self::assertNull(Art::scene('weapons.php', $kind, self::names(), null, '', [], 'gadrielsweapons'), $kind);
+        }
+        // The drink editor stays without a scene.
+        self::assertNull(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, 'drinks', ['act' => 'editor'], 'greatkegs'));
+    }
+
     public function testTheModulesWithTheirOwnScenes(): void
     {
         $expected = ['darkhorse' => 'darkhorse', 'game_dice' => 'darkhorse', 'game_fivesix' => 'darkhorse', 'game_stones' => 'darkhorse',
             'crazyaudrey' => 'crazyaudrey', 'cedrikspotions' => 'cedrikspotions', 'dag' => 'dag', 'outhouse' => 'outhouse',
-            'contracts' => 'contracts'];
+            'contracts' => 'contracts', 'villages' => 'travel', 'racedwarf' => 'greatkegs'];
         $this->show(...array_values(array_unique($expected)));
         foreach ($expected as $module => $scene) {
             self::assertSame($scene, self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, $module)), $module);
         }
         // The others keep theirs: the inn's and the village's modules, and the fallback's.
-        foreach (['lovers' => 'inn', 'sethsong' => 'inn', 'drinks' => 'inn', 'fairy' => 'fallback', 'cities' => 'fallback', '' => 'fallback'] as $module => $scene) {
+        foreach (['lovers' => 'inn', 'sethsong' => 'inn', 'drinks' => 'inn', 'fairy' => 'fallback', 'raceelf' => 'fallback', '' => 'fallback'] as $module => $scene) {
             self::assertSame($scene, self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, (string)$module)), $module);
         }
         // A module's name only counts on runmodule.php, and the drink editor stays without a scene.
@@ -520,7 +670,7 @@ final class ArtTest extends TestCase
     }
 
     /**
-     * The tavern is a forest special, which runs inside forest.php (and on Cities' road inside that module's page): the event
+     * The tavern is a forest special, which runs inside forest.php (and on the villages module's road inside that module's page): the event
      * names its scene, and every page it draws shows it in place of the page's own, while its file exists. In task 110's first version the
      * scene was chosen by module only, so the tavern in the forest showed the forest's.
      */
@@ -530,10 +680,10 @@ final class ArtTest extends TestCase
             self::shown(Art::scene($script, Art::PLAYER, self::names(), null, $module, [], $variant));
         // No file: the scene the page showed, the forest's special in the forest, the road's and the games' pages the fallback.
         self::assertSame('forest', $at('forest.php'));
-        self::assertSame('fallback', $at('runmodule.php', 'cities'));
+        self::assertSame('fallback', $at('runmodule.php', 'villages'));
         self::assertSame('fallback', $at('runmodule.php', 'game_stones'));
         $this->show('darkhorse');
-        foreach ([['forest.php', ''], ['runmodule.php', 'cities'], ['runmodule.php', 'darkhorse'], ['runmodule.php', 'game_dice'],
+        foreach ([['forest.php', ''], ['runmodule.php', 'villages'], ['runmodule.php', 'darkhorse'], ['runmodule.php', 'game_dice'],
                   ['runmodule.php', 'game_fivesix'], ['runmodule.php', 'game_stones']] as [$script, $module]) {
             self::assertSame('darkhorse', $at($script, $module), "$script $module");
         }

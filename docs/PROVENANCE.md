@@ -23,7 +23,7 @@ The source is not authenticated against a canonical upstream release archive. It
 - 243 files; 205 PHP files; 187 module entrypoints; 18 supporting PHP files; 37 avatar GIFs.
 
 All 37 module-tree files in core match the archive byte-for-byte. The archive adds 205 module-tree files and contains all 59 active installer recommendations. It is historical reference material: no archive module or asset is imported. Beyond the 24 bundled modules, only the modules on the compatible module list install, converted and tested in Dragonsys/lotgd-modules ([docs/MODULE-POLICY.md](MODULE-POLICY.md)).
-The Cities module and `cityprefs` may go on that list since 2026-12-15 (maintenance task 98); they are never bundled.
+The Cities module and `cityprefs` may go on that list since 2026-12-15 (maintenance task 98); they are never bundled. The bundled Villages module (maintenance task 118) is not the archive's Cities module: it was written for this game and takes none of its code or text.
 
 ## Reconstruction limits
 

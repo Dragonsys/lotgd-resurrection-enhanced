@@ -201,7 +201,7 @@ function resurrection_race_onboarding(): void {
                 if ($locked !== []) {
                     modulehook('setrace', [], false, $locked[$race]);
                     // A race module that is not bundled may name a village of its own that is a place only while the
-                    // Cities module is active: without it the player stays in the village (maintenance task 105).
+                    // villages module is active: without it the player stays in the village (maintenance task 105).
                     resurrection_race_location();
                 }
             });

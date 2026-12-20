@@ -5,7 +5,7 @@ new day ("Invalid bundled identity"). A race module that is not bundled now work
 on the race page of a new character and after a Dragon Kill, a race it holds back (a minimum of Dragon Kills) cannot be
 forced, its race is a race the new day accepts, a player whose race module is off or gone is asked to choose again,
 its portrait can be the module's own, the race shows by its translated name in the panel, the bio, the warrior list and
-the Hall of Fame, and its village is only a place while a module makes it one (the Cities module).
+the Hall of Fame, and its village is only a place while a module makes it one (the Villages module).
 
 The fixtures are converted copies of Dragonsys/lotgd-modules's racecat (a race built the way its racebuilder builds
 them), raceorc (a race-pack race) and racegnome (a race with a village of its own) in tests/fixtures/race-modules/, and
@@ -388,9 +388,9 @@ class RaceModulesHttpTests(unittest.TestCase):
         self.assertIn(browser.request(html.unescape(action), fields)[0], (200, 302, 303))
         self.assertEqual('Human', self.account(PLAYER)['race'])
 
-    def test_a_race_with_a_village_of_its_own_stays_in_the_village_without_cities(self):
+    def test_a_race_with_a_village_of_its_own_stays_in_the_village_without_the_villages_module(self):
         """racetestvillage moves its player to Testville whether or not it is a place; without a module that makes it
-        one (here its `isplace` setting, standing for Cities) the player stays in the village, and a player already out
+        one (here its `isplace` setting, standing for the Villages module) the player stays in the village, and a player already out
         in a village that is no place is put back by village.php. With it a place, the player is in Testville."""
         self.setting('racetestvillage', 'isplace', 0)
         self.prepare(PLAYER)
@@ -404,7 +404,7 @@ class RaceModulesHttpTests(unittest.TestCase):
         _, forms = self.race_page(browser, PLAYER)
         self.assertEqual(200, self.choose(browser, forms, 'Testling')[0])
         self.assertEqual('Testville', self.account(PLAYER)['location'])
-        # The village is no place any more (Cities off): village.php is the village, with its navs.
+        # The village is no place any more (the Villages module off): village.php is the village, with its navs.
         self.setting('racetestvillage', 'isplace', 0)
         self.query("UPDATE accounts SET specialty='DA', lasthit=NOW() WHERE acctid=?", [self.accounts[PLAYER]])
         browser = self.player(PLAYER)

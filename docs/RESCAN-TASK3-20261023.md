@@ -597,6 +597,8 @@ are not listed.
 | `upgrades/0018-daily-contracts-module.php` | `db_identifier(db_prefix('modules'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the contracts module's row and activates the module after its install; the module name is bound). |
 | `upgrades/0018-daily-contracts-module.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of a table name from the fixed list of the install tables (the clean-up when the install fails; the module name is bound). |
 | `upgrades/0019-season-summaries.php` | `db_identifier(db_prefix('seasons'))` | 1 | server | Maintenance task 117: `db_identifier()` of a fixed table name, written out in the step's own `CREATE TABLE`. |
+| `upgrades/0020-villages-module.php` | `db_identifier(db_prefix('modules'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the villages module's row and switches the module on after its install when the Cities module was on; the module name is bound). |
+| `upgrades/0020-villages-module.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of a table name from the fixed list of the install tables (the clean-up when the install fails; the module name is bound). |
 | `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
 <!-- /sql-sweep-table -->
 

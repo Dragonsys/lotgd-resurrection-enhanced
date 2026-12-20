@@ -113,7 +113,7 @@ MODULE_EDITORS = [("Dag's Bounty Lists", 'runmodule.php?module=dag&manage=true&a
 FOLDED = {('superuser.php', 'Return to the Grotto'): 'home', ('village.php', 'Return to the Mundane'): 'back'}
 # Links of modules bundled after the record was taken (b2780d0): the Grotto lists a settings page for each module that has one, so
 # the record cannot hold these, and the comparison leaves them out. Every other link is still compared as before.
-ADDED_AFTER_THE_RECORD = {'configuration.php?op=modulesettings&module=contracts'}
+ADDED_AFTER_THE_RECORD = {'configuration.php?op=modulesettings&module=contracts', 'configuration.php?op=modulesettings&module=villages'}
 # Links whose number and labels follow the database's rows (other tests' rows too): the gamelog's pages and categories,
 # the creature levels' counts, the module categories' counts, the petition list's pages, Dag's bounty lists.
 DATA = re.compile(r'\A(?:gamelog\.php\?(?:cat|start)=|creatures\.php\?level=|modules\.php(?:\?cat=|\Z)|viewpetition\.php\?page=|'

@@ -129,7 +129,7 @@ class DebugOutputHttpTests(unittest.TestCase):
                 every |= value
             cls.hash = cls.php_eval("echo password_hash(" + json.dumps(PASSWORD) + ", PASSWORD_BCRYPT, ['cost' => 4]);")
             cls.modules = {row['modulename']: row['active'] for row in cls.query('SELECT modulename,active FROM modules')}
-            cls.query('UPDATE modules SET active=1')
+            cls.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
             cls.accounts = {}
             for login, flags in ((STAFFER, every), (PLAYER, cls.flags['SU_DEBUG_OUTPUT']), (SLAYER, every)):
                 cls.accounts[login] = cls.make_account(login, flags)

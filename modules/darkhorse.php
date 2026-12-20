@@ -232,8 +232,8 @@ function darkhorse_bartender($from){
 // already the tavern's name (Phase 5 task 4 removed headings that repeat the page title).
 function darkhorse_runevent($type, $link, $showname=true){
 	global $session;
-	// Maintenance task 107 (issue #71): the tavern found on Cities' road runs on the address Cities builds, and its links, its
-	// games' and its way back are made from it, so no other address is run (Cities fills the address from the request).
+	// Maintenance task 107 (issue #71): the tavern found on the villages module's road runs on the address that module builds, and its links, its
+	// games' and its way back are made from it, so no other address is run (the villages module builds the address from the stored journey).
 	if ($type === 'travel') {
 		require_once 'lib/event_security.php';
 		if (!resurrection_event_base_link_valid($type, $link)) resurrection_event_refuse(403, 'Event unavailable.', $link);
@@ -243,6 +243,8 @@ function darkhorse_runevent($type, $link, $showname=true){
 	$session['user']['specialinc']="module:darkhorse";
 	// Every page of the tavern, found in the forest or on the road, shows the tavern's scene (maintenance task 110, issue
 	// #95), and its way back is stored for the page's own refusals: the old man's, and the games', read it.
+	$outside = resurrection_scene_variant();	// what the page showed outside the tavern: the forest's, or the villages module's road (task 118)
+	if ($outside === 'darkhorse') $outside = '';
 	resurrection_scene_variant('darkhorse');
 	require_once 'lib/darkhorse_entry.php';
 	if (resurrection_darkhorse_return_valid($gameret)) $_SESSION['darkhorse_return'] = $gameret;
@@ -377,14 +379,14 @@ function darkhorse_runevent($type, $link, $showname=true){
 			output(" How exactly you got to the tavern is not exactly clear.");
 		}
 		$session['user']['specialinc']="";
-		resurrection_scene_variant('');	// out of the tavern: the page is the forest again
+		resurrection_scene_variant($outside);	// out of the tavern: the page is the forest again, or the road
 		break;
 	case "leaveleave":
         require_once "lib/darkhorse_entry.php";
         if (!resurrection_darkhorse_leave($from."op=leaveleave")) break;
 		output("You decide that the tavern holds no appeal for you today.");
 		$session['user']['specialinc']="";
-		resurrection_scene_variant('');
+		resurrection_scene_variant($outside);
 		break;
 	}
 	rawoutput("</span>");
