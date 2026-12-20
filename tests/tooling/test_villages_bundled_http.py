@@ -453,6 +453,248 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
             self.assertEqual({self.village, 'all', stored}, {v for v, _, _ in self.options(form, field)})
 
 
+    # 5b. The race villages in the Village Editor (maintenance task 122, issue #183) --------------------------------------
+
+    def race_row(self, module):
+        """The race village's row in the village list, as it is now."""
+        rows = self.query('SELECT * FROM villages_list WHERE module=?', [module])
+        self.assertEqual(1, len(rows), module)
+        return rows[0]
+
+    def editor(self, query=''):
+        """The Village Editor page (a page of the staff who edit users): (browser, body)."""
+        browser = self.player(core.USERS)
+        status, body = self.get(browser, core.USERS, self.EDITOR + query)
+        self.assertEqual(200, status, text(body)[:800])
+        return browser, body
+
+    def test_the_village_editor_lists_the_four_race_villages_and_edits_them_like_any_other_but_never_their_names_and_never_deletes_them(self):
+        """With the race modules on, the editor lists Romar, Qexelcrag, Glorfindal and Glukmoore beside the main village, each with its
+        own controls: what it hides, the modules that do nothing there, its texts, the square, the road to it, its sort order and
+        its roads. Its name is shown and is the race module's setting; a posted name changes nothing. It has no switch and no
+        delete, and a forged switch or delete is refused."""
+        self.world()
+        browser, body = self.editor()
+        self.assertIn('5 villages are stored.', text(body))
+        for race, (module, city, *_) in RACES.items():
+            self.assertIn(city, text(body), race)
+            row = self.race_row(module)
+            self.assertEqual(('1', '1', '1', '0', city), (row['active'], row['chat'], row['travel'], row['sort'], row['name']))
+        self.assertEqual(4, text(body).count('Race village'))
+        addresses = ' '.join(a for a, _ in self.forms(body))
+        self.assertNotIn('sub=delete', addresses)
+        self.assertNotIn('sub=deactivate', addresses)
+        self.assertNotIn('sub=activate', addresses)
+        # The form: no name to change, a road to it, its sort order, texts, hidden links, modules and roads.
+        romar = self.race_row('racehuman')
+        browser, body = self.editor('&sub=edit&id=' + romar['villageid'])
+        action, fields = self.editor_form(body, 'sub=save&id=' + romar['villageid'])
+        self.assertIn('Romar', text(body))
+        self.assertIn('Its race module keeps The stables open here', text(body))
+        for absent in ('name', 'author', 'active'):
+            self.assertNotIn(absent, fields)
+        for present in ('travel', 'sort', 'chat', 'modules', 'text[title]', 'text[text]', 'block[inn.php]', 'block[stables.php]', 'action_token', 'csrf_token'):
+            self.assertIn(present, fields, present)
+        self.assertEqual({'inn.php': '2', 'rock.php': '2', 'hof.php': '2', 'mercenarycamp.php': '2', 'train.php': '1', 'clan.php': '1', 'stables.php': '0'},
+                         {k[6:-1]: v for k, v in fields.items() if k.startswith('block[') and v != '0'} | {'stables.php': fields['block[stables.php]']}, 'the default hiding, and Bertold\'s Bestiary open')
+        self.assertEqual({'0', '1', '2', '3'}, set(re.findall(r'<option value="([0-9])"', body[body.index('id="vl-travel"'):body.index('id="vl-sort"')])))
+        self.assertEqual({str(self.race_row(m)['villageid']) for m in RACE_MODULES if m != 'racehuman'},
+                         set(re.findall(r'name="route\[\]" value="([0-9]+)"', body)) - {str(self.query('SELECT villageid FROM villages_list WHERE capital=1')[0]['villageid'])})
+        # Saved with a name, an author and an active box posted too: those are not the form's, and change nothing.
+        post = {k: v for k, v in fields.items() if k != 'chat'}
+        post.update({'name': 'Hacked', 'author': 'Someone', 'active': '', 'travel': '3', 'sort': '5', 'text[title]': 'Romar Staff Title',
+                     'block[stables.php]': '2', 'block[gypsy.php]': '1', 'modules': 'darkhorse'})
+        hops = self.follow(browser, action, post)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        self.assertIn('The village is saved.', text(hops[-1][3]))
+        row = self.race_row('racehuman')
+        self.assertEqual((romar['villageid'], 'Romar', '', '1', '0', '3', '5', 'racehuman'),
+                         (row['villageid'], row['name'], row['author'], row['active'], row['chat'], row['travel'], row['sort'], row['module']))
+        self.assertEqual({('title', 'Romar Staff Title')}, {(r['topic'], r['body']) for r in self.query('SELECT topic,body FROM villages_text WHERE villageid=?', [row['villageid']])})
+        blocks = {(r['kind'], r['target']): r['visitors'] for r in self.query('SELECT kind,target,visitors FROM villages_block WHERE villageid=?', [row['villageid']])}
+        self.assertEqual(('0', '1', '0'), (blocks[('nav', 'stables.php')], blocks[('nav', 'gypsy.php')], blocks[('module', 'darkhorse')]))
+        # A forged switch or delete, with the form's own csrf token and without one, is refused and changes nothing.
+        for sub in ('deactivate', 'activate', 'delete'):
+            for forged in (fields, {'csrf_token': fields['csrf_token']}):
+                forgery = 'runmodule.php?module=villages&op=editor&sub=%s&id=%s&admin=true' % (sub, row['villageid'])
+                self.allow(core.USERS, forgery)
+                status, _, refused = browser.request(forgery, forged)
+                self.assertEqual(409, status, sub + ' ' + text(refused)[:300])
+                self.assertIn('A race village belongs to its race module', text(refused))
+            status, refused = self.get(browser, core.USERS, self.EDITOR.replace('&admin=true', '&sub=%s&id=%s&admin=true' % (sub, row['villageid'])))
+            self.assertEqual(409, status, sub)
+        self.assertEqual(['1'], [r['active'] for r in self.query('SELECT active FROM villages_list WHERE villageid=?', [row['villageid']])])
+        # The name is the race module's setting, shown by the editor as it is now.
+        self.addCleanup(self.query, 'DELETE FROM module_settings WHERE modulename=? AND setting=?', ['racehuman', 'villagename'])
+        self.setting('racehuman', 'villagename', 'Romaria')
+        browser, body = self.editor()
+        self.assertIn('Romaria', text(body))
+        self.assertNotIn('Hacked', text(body))
+        self.assertEqual('Romaria', self.race_row('racehuman')['name'], 'the same row, named by the setting')
+        self.assertEqual(romar['villageid'], self.race_row('racehuman')['villageid'])
+
+    def test_a_staff_block_of_the_stables_or_the_mercenary_camp_hides_it_and_the_default_view_of_every_race_village_is_what_it_was(self):
+        """The Human module's stables (Bertold's Bestiary) and the Dwarf module's mercenary camp (the Bestiarium) are open in their
+        villages by default, as before; the race modules no longer unblock them, so the village's stored blocks decide: a block
+        staff set (for everyone, or for visitors only) hides the place. With the defaults every race village shows and hides what
+        it showed before: the Human's stables and the Dwarf's camp, the clan halls to its own, and the rest hidden."""
+        self.world()
+        self.editor()
+        every = ('inn.php', 'stables.php', 'rock.php', 'hof.php', 'mercenarycamp.php', 'clan.php', 'train.php')
+        for visitor, home in (('home', True), ('visitor', False)):
+            for race, (module, city, title, section, unblocked, line) in RACES.items():
+                with self.subTest(view=visitor, race=race):
+                    if home:
+                        _, body = self.at(race)
+                    else:
+                        _, body = self.at('Elf' if race != 'Elf' else 'Troll', location=city)
+                    shown = self.pages(body)
+                    expected = {'inn.php': False, 'stables.php': 'stables.php' in unblocked, 'rock.php': False, 'hof.php': False,
+                                'mercenarycamp.php': 'mercenarycamp.php' in unblocked, 'clan.php': home, 'train.php': home}
+                    self.assertEqual(expected, {page: page in shown for page in every})
+        # A block for everyone hides it from the village's own people too.
+        for module, city, race, place in (('racehuman', 'Romar', 'Human', 'stables.php'), ('racedwarf', 'Qexelcrag', 'Dwarf', 'mercenarycamp.php')):
+            with self.subTest(block=place):
+                row = self.race_row(module)
+                self.query("INSERT INTO villages_block (villageid,kind,target,visitors) VALUES (?,'nav',?,0)", [row['villageid'], place])
+                _, body = self.at(race)
+                self.assertNotIn(place, self.pages(body), 'hidden from the village\'s own people')
+                _, body = self.at('Elf', location=city)
+                self.assertNotIn(place, self.pages(body), 'and from a visitor')
+                # For visitors only: its people keep it, a visitor does not.
+                self.query("UPDATE villages_block SET visitors=1 WHERE villageid=? AND target=?", [row['villageid'], place])
+                _, body = self.at(race)
+                self.assertIn(place, self.pages(body))
+                _, body = self.at('Elf', location=city)
+                self.assertNotIn(place, self.pages(body))
+                # Shown again once the block is gone: the editor's choice is the only one.
+                self.query("DELETE FROM villages_block WHERE villageid=? AND target=?", [row['villageid'], place])
+                _, body = self.at(race)
+                self.assertIn(place, self.pages(body))
+        # The same through the editor's own form.
+        row = self.race_row('racehuman')
+        browser, body = self.editor('&sub=edit&id=' + row['villageid'])
+        action, fields = self.editor_form(body, 'sub=save')
+        hops = self.follow(browser, action, {**fields, 'block[stables.php]': '2'})
+        self.assertIn('The village is saved.', text(hops[-1][3]))
+        _, body = self.at('Human')
+        self.assertNotIn('stables.php', self.pages(body))
+        self.assertIn('inn.php', self.pages(self.at('Human', location='Romar')[1]) | {'inn.php'})
+
+    def test_a_race_text_and_chat_setting_of_the_editor_win_over_the_race_modules_own(self):
+        """A race module's own village texts are the default. Where staff set a text in the editor it wins (the page's title, here),
+        the other texts stay the race module's, the village keeps its race module's commentary section, and a village whose square
+        staff switched off takes no new words."""
+        self.world()
+        self.editor()
+        row = self.race_row('racehuman')
+        _, body = self.at('Human')
+        self.assertIn('Romar, City of Men', text(body))
+        self.assertIn('heart of Romar', text(body))
+        self.query("INSERT INTO villages_text (villageid,topic,body) VALUES (?,'title','The Staff Title of Romar')", [row['villageid']])
+        browser, body = self.at('Human')
+        self.assertIn('The Staff Title of Romar', text(body))
+        self.assertNotIn('Romar, City of Men', text(body))
+        self.assertIn('heart of Romar', text(body), 'the race module\'s other texts stay')
+        self.assertEqual('village-Human', self.race_section(browser, body))
+        self.query('UPDATE villages_list SET chat=0 WHERE villageid=?', [row['villageid']])
+        _, body = self.at('Human')
+        self.assertNotRegex(body, r'name=.insertcommentary.', 'the square takes no words')
+        self.query('UPDATE villages_list SET chat=1 WHERE villageid=?', [row['villageid']])
+        _, body = self.at('Human')
+        self.assertRegex(body, r'name=.insertcommentary.')
+
+    def race_section(self, browser, body):
+        """The commentary section a village page's talk form posts to."""
+        found = re.search(r'name=.section. value=.([A-Za-z0-9_-]+).', body)
+        return found.group(1) if found else ''
+
+    def test_a_race_village_is_gone_from_the_editor_with_its_race_module_off_and_comes_back_with_the_same_settings(self):
+        """With a race module off its village is not in the editor, cannot be edited (the row is not found), and is not offered on
+        the other villages' roads; its row, texts, blocks and roads stay exactly as they were, even when another village is saved;
+        with the module on again it is back with the same settings."""
+        self.world()
+        browser, body = self.editor()
+        romar = self.race_row('racehuman')
+        other = self.race_row('raceelf')
+        rid, oid = romar['villageid'], other['villageid']
+        self.query('UPDATE villages_list SET chat=0,sort=7,travel=2 WHERE villageid=?', [rid])
+        self.query("INSERT INTO villages_text (villageid,topic,body) VALUES (?,'title','Staff title')", [rid])
+        self.query("INSERT INTO villages_block (villageid,kind,target,visitors) VALUES (?,'nav','gypsy.php',1),(?,'module','darkhorse',0)", [rid, rid])
+        self.query('INSERT INTO villages_route (fromid,toid) VALUES (?,?)', [oid, rid])
+        kept = lambda: [self.query('SELECT * FROM villages_list WHERE villageid=?', [rid]), self.query('SELECT * FROM villages_text WHERE villageid=?', [rid]),
+                        self.query('SELECT * FROM villages_block WHERE villageid=? ORDER BY target', [rid]), self.query('SELECT * FROM villages_route ORDER BY fromid,toid')]
+        before = kept()
+        self.assertIn('Romar', text(body))
+        self.only('villages', 'raceelf', 'racedwarf', 'racetroll')
+        browser, body = self.editor()
+        self.assertNotIn('Romar', text(body))
+        self.assertIn('4 villages are stored.', text(body))
+        status, refused = self.get(browser, core.USERS, self.EDITOR.replace('&admin=true', '&sub=edit&id=%s&admin=true' % rid))
+        self.assertEqual(404, status, text(refused)[:300])
+        # The other village's form does not offer it, and saving that form keeps the road to it.
+        browser, form = self.editor('&sub=edit&id=' + oid)
+        self.assertNotIn('value="%s"' % rid, form)
+        action, fields = self.editor_form(form, 'sub=save')
+        hops = self.follow(browser, action, fields)
+        self.assertIn('The village is saved.', text(hops[-1][3]))
+        self.assertEqual(before, kept(), 'untouched while the race module is off, and by another village\'s save')
+        self.only('villages', *RACE_MODULES)
+        browser, body = self.editor()
+        self.assertIn('Romar', text(body))
+        self.assertEqual(before, kept())
+        browser, form = self.editor('&sub=edit&id=' + rid)
+        action, fields = self.editor_form(form, 'sub=save')
+        self.assertEqual(('', '2', '7'), (fields.get('chat', ''), fields['travel'], fields['sort']))
+        self.assertEqual('Staff title', fields['text[title]'])
+        self.assertEqual('1', fields['block[gypsy.php]'])
+        self.assertEqual('darkhorse', fields['modules'])
+
+    def test_the_village_editor_and_its_link_exist_only_while_the_villages_module_is_on(self):
+        """The Grotto's Village Editor link and the editor's page are the Villages module's: with it off the link is gone and the page
+        is not served (the race villages, which the editor lists, are not places then either); with it on both are there."""
+        self.world()
+        browser = self.player(core.USERS)
+        status, grotto = self.get(browser, core.USERS, 'superuser.php')
+        self.assertEqual(200, status, text(grotto)[:600])
+        self.assertIn('Village Editor', text(grotto))
+        self.assertIn('runmodule.php?module=villages&op=editor&admin=true', ' '.join(self.hrefs(grotto)))
+        status, body = self.get(browser, core.USERS, self.EDITOR)
+        self.assertEqual(200, status)
+        self.assertIn('Romar', text(body))
+        self.only(*RACE_MODULES)
+        status, grotto = self.get(browser, core.USERS, 'superuser.php')
+        self.assertEqual(200, status, text(grotto)[:600])
+        self.assertNotIn('Village Editor', text(grotto))
+        self.assertNotIn('op=editor', ' '.join(self.hrefs(grotto)))
+        status, body = self.get(browser, core.USERS, self.EDITOR)
+        self.assertIn('Error', text(body)[:300], 'the page of a module that is off is the game\'s error page')
+        self.assertNotIn('Romar', text(body))
+        self.assertNotIn('The main village takes its name', text(body))
+
+    def test_a_race_village_road_follows_the_editors_road_setting_and_roads_to_it_are_offered_only_while_its_race_module_is_on(self):
+        """The road to a race village is the one its row says: the usual road by default (safe from the main village, dangerous
+        from the others), none (no player's road, staff only), a safe or a dangerous road; a village whose roads name others is
+        out of reach of a race village they do not name; and the road is offered only while the race module is on."""
+        self.world()
+        self.editor()
+        romar = self.race_row('racehuman')
+        for travel, from_capital, from_elf in (('1', False, True), ('3', False, False), ('2', True, True)):
+            with self.subTest(travel=travel):
+                self.query('UPDATE villages_list SET travel=? WHERE villageid=?', [travel, romar['villageid']])
+                for start, dangerous in ((self.village, from_capital), ('Glorfindal', from_elf)):
+                    _, body = self.trip_page('Elf', start)
+                    links = self.go_links(body)
+                    self.assertIn('Romar', links, start)
+                    self.assertIn('Go to Romar (%s road)' % ('dangerous' if dangerous else 'safe'), text(body), start + ' ' + travel)
+        self.query('UPDATE villages_list SET travel=0 WHERE villageid=?', [romar['villageid']])
+        _, body = self.trip_page('Elf', self.village)
+        self.assertNotIn('Romar', self.go_links(body), 'no road in')
+        self.query('UPDATE villages_list SET travel=1 WHERE villageid=?', [romar['villageid']])
+        self.only('villages', 'raceelf', 'racedwarf', 'racetroll')
+        _, body = self.trip_page('Elf', self.village)
+        self.assertNotIn('Romar', self.go_links(body), 'its race module is off')
+
     # 6. The travel events -------------------------------------------------------------------------------------------
 
     def waylaid(self, **columns):
@@ -640,6 +882,8 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 self.assertEqual(new, self.query('SELECT value FROM module_settings WHERE modulename=? AND setting=?', [module, 'villagename'])[0]['value'])
                 self.assertEqual(new, self.query('SELECT ' + column + ' AS place FROM ' + table + ' WHERE ' + idcolumn + '=?', [ident])[0]['place'])
                 self.assertEqual(new, self.account(core.PLAYER)['location'])
+                # The village's row in the editor follows by its race module (not by its name), and is not made twice.
+                self.assertEqual([(new, module)], [(r['name'], r['module']) for r in self.query('SELECT name,module FROM villages_list WHERE module=?', [module])])
 
 
     def test_the_dwarven_kegs_serve_a_drink_only_when_its_preference_says_so_in_the_dwarven_village(self):

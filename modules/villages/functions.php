@@ -3,6 +3,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 /**
  * The villages module's helpers (maintenance task 118, issue #173). Other modules may call the four named in
  * docs/MODULE-AUTHOR-GUIDE.md: villages_id(), villages_name(), villages_home() and villages_pref().
+ *
+ * The four bundled race villages are stored too (maintenance task 122, issue #183), each keyed by its race module in the
+ * row's `module` column: the race module still makes the place (its validlocation, moderate, travel and village text
+ * hooks), and the row holds what staff set in the Village Editor for it.
  */
 
 /** The texts a village may replace, in the order its editor shows them. The key is the stored topic. */
@@ -26,6 +30,28 @@ const VILLAGES_DEFAULT_BLOCKS = [
 	['nav', 'mercenarycamp.php', 0], ['nav', 'train.php', 1], ['nav', 'clan.php', 1],
 ];
 
+/**
+ * The bundled race villages, in the order their rows are made: the race module => [the race, the place the race module
+ * keeps open in its own village]. The race's name is also the commentary section's ('village-Human'). The village's name is
+ * the race module's `villagename` setting, never the stored name. The place a race module keeps open is left out of the
+ * village's default blocks, so the stored blocks are the one rule (the race modules used to unblock it themselves).
+ */
+const VILLAGES_RACES = [
+	'racedwarf' => ['Dwarf', 'mercenarycamp.php'],
+	'raceelf' => ['Elf', ''],
+	'racehuman' => ['Human', 'stables.php'],
+	'racetroll' => ['Troll', ''],
+];
+
+/**
+ * What a new village hides, for a race village without the place its race module keeps open.
+ * @return list<array{0: string, 1: string, 2: int}>
+ */
+function villages_default_blocks(string $module = ''): array {
+	$own = VILLAGES_RACES[$module][1] ?? '';
+	return array_values(array_filter(VILLAGES_DEFAULT_BLOCKS, static fn (array $block): bool => $own === '' || $block[1] !== $own));
+}
+
 /** What the main village hides from visitors. */
 const VILLAGES_CAPITAL_BLOCKS = [
 	['nav', 'forest.php', 1], ['nav', 'train.php', 1], ['nav', 'weapons.php', 1], ['nav', 'armor.php', 1],
@@ -46,23 +72,55 @@ function villages_capital_name(): string {
 	return (string)getsetting('villagename', LOCATION_FIELDS);
 }
 
+/** The race module's own name for its village: its setting, or the module's default while none is stored (an empty string when it has neither). */
+function villages_race_setting_name(string $module): string {
+	return trim((string)get_module_setting('villagename', $module));
+}
+
+/** Whether a stored row is a race module's village. @param array<string, mixed> $row */
+function villages_is_race(array $row): bool {
+	return (string)($row['module'] ?? '') !== '';
+}
+
+/** Whether a stored row is a race village whose race module is active: the only race villages the editor and the roads offer. @param array<string, mixed> $row */
+function villages_race_on(array $row): bool {
+	return villages_is_race($row) && (bool)is_module_active((string)$row['module']);
+}
+
+/** The commentary section a race module gives its village, or an empty string for a module that is not a race. */
+function villages_race_section(string $module): string {
+	return isset(VILLAGES_RACES[$module]) ? 'village-' . VILLAGES_RACES[$module][0] : '';
+}
+
+/** The race module whose village has this name (by its setting), or an empty string. */
+function villages_race_module_for(string $name): string {
+	foreach (array_keys(VILLAGES_RACES) as $module) {
+		if (villages_race_setting_name($module) === $name) return $module;
+	}
+	return '';
+}
+
 /**
- * Every village the module stores, the main village first, then by sort order and name.
+ * Every village the module stores, the main village first, then by sort order and name. A race village is stored too, with
+ * its race module's name in `module` (an empty string for the others); whether its race module is on is villages_race_on().
  * @return array<int, array<string, mixed>> keyed by village ID
  */
 function villages_rows(): array {
-	$rows = db_query('SELECT villageid,name,capital,active,author,chat,travel,sort FROM ' . db_prefix('villages_list') . ' ORDER BY capital DESC, sort, name', true);
+	$rows = db_query('SELECT villageid,name,capital,active,author,chat,travel,sort,module FROM ' . db_prefix('villages_list') . ' ORDER BY capital DESC, sort, name', true);
 	$byid = [];
 	$capital = villages_capital_name();
 	foreach ($rows as $row) {
+		$row['module'] = (string)($row['module'] ?? '');
 		// The main village is named by the game setting alone; a stored name that fell behind it (a rename that bypassed the settings page) is not used.
 		if ((int)$row['capital'] === 1) $row['name'] = $capital;
+		// A race village is named by its race module's setting alone, in the same way.
+		elseif ($row['module'] !== '' && villages_race_setting_name($row['module']) !== '') $row['name'] = villages_race_setting_name($row['module']);
 		$byid[(int)$row['villageid']] = $row;
 	}
 	return $byid;
 }
 
-/** The ID of the stored village with this exact name, 0 when none is (a race village is not stored). */
+/** The ID of the stored village with this exact name (a race village's too), 0 when none is. */
 function villages_id(string $name): int {
 	foreach (villages_rows() as $id => $row) {
 		if ((string)$row['name'] === $name) return $id;
@@ -94,8 +152,8 @@ function villages_places(): array {
 }
 
 /**
- * The places other modules add, name => section: every valid place that is neither the main village nor one of this
- * module's own rows.
+ * The places other modules add, name => section: every valid place that is neither the main village nor a stored row (the
+ * race villages are stored; what is left is a place a third-party module makes).
  * @return array<string, string>
  */
 function villages_race_places(): array {
@@ -137,7 +195,8 @@ function villages_pref(string $module, string $setting, ?int $villageid = null):
 /** The commentary section of the village a player is in: the main village's own, or village-v and the stored ID. */
 function villages_section(string $name): string {
 	$row = villages_row_by_name($name);
-	return ($row === null || (int)$row['capital'] === 1) ? 'village' : 'village-v' . (int)$row['villageid'];
+	if ($row === null || (int)$row['capital'] === 1) return 'village';
+	return villages_is_race($row) ? villages_race_section((string)$row['module']) : 'village-v' . (int)$row['villageid'];
 }
 
 /**
@@ -160,14 +219,18 @@ function villages_ambush_percent(int $dangerous, int $dragonkills): int {
 /** The road from one place to another: 1 when it is dangerous, 0 when it is safe. The server decides, never the request. */
 function villages_danger(string $from, string $to): int {
 	$row = villages_row_by_name($to);
-	if ($row !== null && (int)$row['capital'] === 0) return (int)$row['travel'] === 2 ? 1 : 0;
+	if ($row !== null && (int)$row['capital'] === 0) {
+		$travel = (int)$row['travel'];
+		// A race village's usual road (1) is the one the race modules always offered: safe to and from the main village, dangerous between two others.
+		if (!(villages_is_race($row) && $travel === 1)) return $travel === 2 ? 1 : 0;
+	}
 	$capital = villages_capital_name();
 	return ($from === $capital || $to === $capital) ? 0 : 1;
 }
 
 /**
  * Whether the roads from one stored village reach another. A village with no road rows reaches every place; one with
- * rows reaches only the villages they name, so a race village (which is not stored) is out of its reach.
+ * rows reaches only the villages they name, so a place that is not stored (a third-party module's) is out of its reach.
  */
 function villages_route_allowed(int $fromid, int $toid): bool {
 	if ($fromid <= 0) return true;
@@ -221,7 +284,7 @@ function villages_name_error(string $name, int $exceptid = 0): string {
 	if ($lower === mb_strtolower(villages_capital_name())) return 'That is the main village\'s name.';
 	if ($lower === mb_strtolower((string)getsetting('innname', LOCATION_INN))) return 'That is the inn\'s name.';
 	foreach (villages_rows() as $id => $row) {
-		if ($id !== $exceptid && mb_strtolower((string)$row['name']) === $lower) return 'Another village has that name.';
+		if ($id !== $exceptid && mb_strtolower((string)$row['name']) === $lower) return villages_is_race($row) ? 'A race already has a village by that name.' : 'Another village has that name.';
 	}
 	foreach (villages_race_places() as $place => $section) {
 		if (mb_strtolower($place) === $lower) return 'A race already has a village by that name.';

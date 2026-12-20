@@ -207,7 +207,6 @@ function racehuman_dohook($hookname,$args){
 			$args['schemas']['stablename'] = "module-racehuman";
 			$args['gatenav']="Village Gates";
 			$args['schemas']['gatenav'] = "module-racehuman";
-			unblocknav("stables.php");
 		}
 		break;
 	case "stabletext":

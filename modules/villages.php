@@ -58,9 +58,9 @@ function villages_uninstall(){
 	global $session;
 	if (!db_table_exists(db_prefix('villages_list'))) return true;
 	$capital = (string)getsetting('villagename', LOCATION_FIELDS);
-	db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0)', true, [$capital]);
+	db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module IS NULL)', true, [$capital]);
 	if (isset($session['user']['location'])) {
-		$names = array_column(db_query('SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0', true), 'name');
+		$names = array_column(db_query('SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module IS NULL', true), 'name');
 		if (in_array((string)$session['user']['location'], array_map('strval', $names), true)) $session['user']['location'] = $capital;
 	}
 	return true;

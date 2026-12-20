@@ -31,6 +31,12 @@ function villages_dohook_private($hookname, $args){
 	case "villagetext":
 		$location = (string)($session['user']['location'] ?? '');
 		$row = villages_row_by_name($location);
+		if ($row === null && $location !== villages_capital_name() && villages_race_module_for($location) !== '') {
+			// A race module installed since the rows were made: its village gets its row now.
+			require_once("modules/villages/install.php");
+			villages_ensure_races();
+			$row = villages_row_by_name($location);
+		}
 		if ($row !== null) {
 			$id = (int)$row['villageid'];
 			if ((int)$row['capital'] === 0) {
@@ -44,13 +50,13 @@ function villages_dohook_private($hookname, $args){
 					else $args[$topic] = $body;
 					$args['schemas'][$topic] = $schema;
 				}
-				$args['section'] = 'village-v' . $id;
+				// A race village keeps its race module's own commentary section.
+				if (!villages_is_race($row)) $args['section'] = 'village-v' . $id;
 			}
 			villages_apply_blocks(villages_blocks($id), $location);
 		} elseif ($location !== villages_capital_name()) {
-			// A village another module makes (a race's): the stored villages' rules for any village that is not the main one.
-			// A race module that keeps one of its own places open unblocks it afterwards.
-			villages_apply_blocks(VILLAGES_DEFAULT_BLOCKS, $location);
+			// A place another module makes and no row holds: the rules a new village gets (less the place a race module keeps open).
+			villages_apply_blocks(villages_default_blocks(villages_race_module_for($location)), $location);
 		}
 		break;
 	case "village":
@@ -73,27 +79,33 @@ function villages_dohook_private($hookname, $args){
 		break;
 	case "validlocation":
 	case "validforestloc":
+		// A race village is made a place by its race module, not here.
 		foreach (villages_rows() as $id => $row) {
-			if ((int)$row['capital'] === 0 && (int)$row['active'] === 1) $args[(string)$row['name']] = 'village-v' . $id;
+			if ((int)$row['capital'] === 0 && (int)$row['active'] === 1 && !villages_is_race($row)) $args[(string)$row['name']] = 'village-v' . $id;
 		}
 		break;
 	case "moderate":
 		tlschema("commentary");
 		foreach (villages_rows() as $id => $row) {
-			if ((int)$row['capital'] === 0 && (int)$row['active'] === 1) $args['village-v' . $id] = sprintf_translate("Village of %s", (string)$row['name']);
+			if ((int)$row['capital'] === 0 && (int)$row['active'] === 1 && !villages_is_race($row)) $args['village-v' . $id] = sprintf_translate("Village of %s", (string)$row['name']);
 		}
 		tlschema();
 		break;
 	case "stablelocs":
 	case "camplocs":
 		foreach (villages_rows() as $id => $row) {
-			if ((int)$row['capital'] === 0 && (int)$row['active'] === 1) $args[(string)$row['name']] = sprintf_translate("The Village of %s", (string)$row['name']);
+			if ((int)$row['capital'] === 0 && (int)$row['active'] === 1 && !villages_is_race($row)) $args[(string)$row['name']] = sprintf_translate("The Village of %s", (string)$row['name']);
 		}
 		break;
 	case "blockcommentarea":
 		if (preg_match('/\Avillage-v([0-9]+)\z/', (string)($args['section'] ?? ''), $found) === 1) {
 			$row = villages_rows()[(int)$found[1]] ?? null;
 			if ($row !== null && (int)$row['chat'] === 0) $args['block'] = 'yes';
+		} else {
+			// A race village's square is its race module's section (village-Human).
+			foreach (villages_rows() as $row) {
+				if (villages_is_race($row) && (int)$row['chat'] === 0 && villages_race_section((string)$row['module']) === (string)($args['section'] ?? '')) $args['block'] = 'yes';
+			}
 		}
 		break;
 	case "drinks-check":
@@ -119,7 +131,8 @@ function villages_dohook_private($hookname, $args){
 		$staff = (int)$session['user']['superuser'] & SU_EDIT_USERS;
 		foreach (villages_rows() as $row) {
 			$name = (string)$row['name'];
-			if ($name === $here || (int)$row['active'] !== 1) continue;
+			// A race module adds its own road to its village.
+			if ($name === $here || (int)$row['active'] !== 1 || villages_is_race($row)) continue;
 			$link = "runmodule.php?module=villages&op=travel&city=" . urlencode($name);
 			$key = villages_hotkey($name);
 			$label = $key === '' ? array("Go to %s", $name) : array("%s?Go to %s", $key, $name);
@@ -192,6 +205,10 @@ function villages_dohook_private($hookname, $args){
 			if ($old === '' || $new === '' || $old === $new) break;
 			require_once("modules/villages/editor.php");
 			villages_rename_capital($old, $new);
+		} elseif (isset(VILLAGES_RACES[(string)($args['module'] ?? '')]) && ($args['setting'] ?? '') === 'villagename') {
+			// A race module's village was renamed: its row follows (the race module itself moves the players, mounts and homes).
+			require_once("modules/villages/install.php");
+			villages_ensure_races();
 		}
 		break;
 	}

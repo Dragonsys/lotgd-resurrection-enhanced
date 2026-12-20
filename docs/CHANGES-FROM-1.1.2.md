@@ -1351,6 +1351,22 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   page shows what it showed before otherwise (`docs/MAINT118-20261219.md`, section 9).
 - **Why:** issue #173 (`docs/MAINT118-20261219.md`).
 
+### Maintenance task 122: the race villages in the Village Editor (this modified version)
+
+- **Old behavior:** the Village Editor of the Villages module (task 118) listed the main village and the villages staff added.
+  The four race villages (Human, Dwarf, Elf and Troll) were not in it: their texts were the race modules' own, what they hide
+  was the module's default with the race modules' `unblocknav()` of the Human village's stables and the Dwarf village's
+  mercenary camp on top (so staff could not hide those two), and their roads and chat had no setting.
+- **New behavior:** each of the four is a row of the module's village list, keyed by its race module, and is edited like any
+  village (what it hides, the modules that do nothing there, texts, chat, road kind, sort order, roads). Its name is its race
+  module's `villagename` setting: the editor shows it and cannot change it. It is never switched off or deleted in the
+  editor, only by switching its race module off, which also removes it from the editor and the roads to it, keeping its
+  row and settings for when the module is on again. The stables and the mercenary camp are open by default and staff can
+  hide them. The race modules' own texts stay the default until staff set one. A village a host added under a race village's
+  name becomes the race's row. A fresh install and an upgrade (step `0022-race-villages`) make the same rows. The default
+  player view is the same as before.
+- **Why:** issue #183 (`docs/MAINT122-20261220.md`).
+
 ### Maintenance task 117: the staff game reset, a new season or a new game, with a season record (this modified version)
 
 - **Old behavior:** a game could only be started over by hand in the database. There was no staff page for it, and

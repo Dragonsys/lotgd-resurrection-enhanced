@@ -208,7 +208,6 @@ function racedwarf_dohook($hookname,$args){
 			$args['mercenarycamp']="A Bestiarium";
 			$args['schemas']['mercenarycamp'] = "module-racedwarf";
 			$args['section']="village-$race";
-			unblocknav("mercenarycamp.php");
 		}
 		break;
 	case "village":

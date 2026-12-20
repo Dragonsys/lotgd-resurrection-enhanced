@@ -653,7 +653,12 @@ use it, switch it on on the Modules page.
 
 - **What it does.** The village you named in Settings stays the main village. You add more on its page (the Village
   Editor, in the Superuser menu, for staff who edit users): each has its own name, texts, what it hides from visitors,
-  and the roads that lead to it. The four race villages (Human, Dwarf, Elf and Troll) are places too while it is on.
+  and the roads that lead to it. The four race villages (Human, Dwarf, Elf and Troll) are places too while it is on, and
+  they are in the Village Editor too (while their race module is on): you edit their texts, what they hide, their chat,
+  their road and its kind (none, the usual road, safe or dangerous) and the roads from them, but never their names (a name
+  is the race module's own setting, on its Modules page entry), and a race village is never switched off or deleted there.
+  The Human village's stables (Bertold's Bestiary) and the Dwarf village's mercenary camp (the Bestiarium) are open
+  unless you hide them there.
   Each player has a home village, a number of free journeys a day (`allowance`, 3 by default) and then every journey
   costs a forest fight. A road can be safe or dangerous, and a dangerous road may end in an ambush; the settings
   `safechance` and `dangerchance` (0 to 100) are the chances, and the dangerous one may never be lower than the safe
