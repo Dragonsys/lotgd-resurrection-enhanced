@@ -1324,6 +1324,22 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   signed-in player's mount first, so a mounted player sees the Mount row there. No upgrade step.
 - **Why:** issue #169, found in task 115's review (`docs/MAINT116-20261218.md`).
 
+### Maintenance task 121: modules add their own questions to the F.A.Q. (this modified version)
+
+- **Old behavior:** the F.A.Q. was fixed text, so a module's rules were written nowhere a player looks. A module could
+  add a link and a page of its own to the contents (`faq-toc`), as the Villages module does, each in its own look and
+  none in the same list. 1.1.2's `faq` module let anyone with the settings page run any PHP function to add one.
+- **New behavior:** a module answers the hook `faq-entries` with plain data, a `title`, a `text` (color codes allowed),
+  and optionally a `section` (Game play, Places, Money and items; any other name is Modules) and an `order`. The game
+  keeps only well-formed entries (a missing or empty title or text, a non-string or non-UTF-8 value drops the entry;
+  lengths are capped at 120 and 2000 characters; at most 25 entries from a module), shows them as text (HTML and PHP are
+  shown, never run; layout codes are removed) on a page of the F.A.Q. linked from its contents, translated in the
+  module's own schema, sorted by group, `order` and module, and only for active modules. A Game Settings switch (Home
+  page and names, Help pages, "Show the questions modules add to the F.A.Q.", default yes) hides them all. The Villages
+  (1.1.0) and Contracts (1.1) modules add their own entries. No upgrade step: the modules' versions rose, so the upgrade
+  command registers the hook for a game that has them.
+- **Why:** issue #176 (`docs/MAINT121-20261220.md`).
+
 ### Maintenance task 118: the Villages module (this modified version)
 
 - **Old behavior:** the villages of a game (a main village, other villages with their own texts, roads between them, a

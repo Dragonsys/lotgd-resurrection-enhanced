@@ -702,6 +702,13 @@ pop-up left is a module's own page that still draws itself with `popup_header()`
 character panel, More section or tab bar. Staff pages render in the staff shell since maintenance task 13 (below,
 "Staff screens").
 
+The F.A.Q.'s contents page also links a page of the questions the active modules add (`petition.php?op=faqmodules`,
+maintenance task 121), only while there are any: text in the game's frame like the built-in F.A.Q. pages, with
+"Return to Contents" above and below, one centered bold heading for each of the game's groups (Game play, Places,
+Money and items, Modules) in that order, and under it the group's questions, each numbered from 1 with the question in
+yellow and the answer in green. It has no table and no control, so it fits a 390-pixel screen, and the number and the
+heading say what the color says.
+
 ### Staff screens (Maintenance task 13)
 
 Every page only staff can open renders in the staff shell (`lib/staff_shell.php`; `MAINT13-20261202.md`, with the map of

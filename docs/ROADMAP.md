@@ -311,6 +311,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   Preferences Addon"); no code or text was taken; documents only, no code or upgrade step.
 - [x] Maintenance task 120: the road fight's auto-rounds test made steady (2026-12-20, `docs/MAINT120-20261220.md`,
   issue #181): it counts the fight log's rounds instead of leaning on the log's fold; test only.
+- [x] Maintenance task 121: modules add their own F.A.Q. entries (2026-12-20, `docs/MAINT121-20261220.md`, issue
+  #176): the `faq-entries` hook takes plain data (title, text, group, order), the game checks it, sorts it into its
+  groups and shows it on one more F.A.Q. page; a Game Settings switch hides it; the Villages and Contracts modules
+  add their own; no upgrade step.
 - [x] Maintenance task 122: the race villages in the Village Editor (2026-12-20, `docs/MAINT122-20261220.md`, issue #183):
   Romar, Qexelcrag, Glorfindal and Glukmoore are rows of the Villages module's list keyed by their race module, edited
   like any village but never renamed, switched off or deleted there; the stables and the mercenary camp can be hidden;

@@ -89,6 +89,33 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   and `$_GET['module']`, as the example does. A module's editor page, a pop-up and the superuser and operator pages
   have no scene, whatever the hook says. `assets/LICENSE` does not cover your folder: give it its own license file,
   and say a picture you generated is generated. Give `alt` already translated, as any text a player reads.
+- **The `faq-entries` hook.** (Maintenance task 121, issue #176.) Your module's rules, written where players read
+  them: the F.A.Q.'s contents link a page of the questions the active modules add. The hook gets
+  `['entries' => []]`; append your entries to `entries` and return the arguments. An entry is plain data, never code:
+  `title` (the question, required), `text` (the answer, required), `section` (optional) and `order` (optional).
+  - `section` is one of the game's groups: `Game play`, `Places` or `Money and items` (any case, `game-play` is
+    `Game play`). A missing or unknown name, or anything that is not text, puts the entry in `Modules`. A module cannot
+    make a group.
+  - `order` is a whole number from -1000 to 1000 (a number, or a string of digits): the lowest comes first inside the
+    group. Anything else is 0. Entries with the same order stay in the order you gave them, and your module's come
+    after those of a module the game asked first (the hook's priority, then the module's name).
+  - Write `title` and `text` in English. The game translates both in your module's schema, `module-mymodule`, the one
+    your own `output()` calls use, so a translator can give your questions in another language without your doing
+    anything; do not translate them yourself. A `title` is plain text on one line, at most 120 characters, its color
+    codes removed. A `text` is at most 2000 characters and may use color codes, `` `n ``, `` `b `` and `` `i ``; the
+    codes that lay out the page (`` `c ``, `` `H ``, `` `< ``, `` `> ``, `` `w `` and `` `h ``) are removed, and a color
+    or style you leave open is closed at the end of the entry.
+  - The text is shown as text: HTML and PHP in it are escaped and run nothing. Put no link or markup in an entry; a
+    module that needs a page of its own keeps `faq-toc`.
+  - What is not well formed is dropped without an error: an entry that is not an array, or has no `title` or no `text`
+    that is a non-empty UTF-8 string. The game reads at most 25 entries from your module and shows at most 100 in all.
+  - Each module is asked on its own with an empty list, so you cannot see or change another module's entries. The hook
+    is asked for a visitor who is not signed in too, so an entry is the same for every reader; do not read the
+    player. Only an active module is asked, and the Game Settings switch `faqmodules` ("Show the questions modules
+    add to the F.A.Q.", default yes) hides every module's entries.
+  - The bundled `villages` and `contracts` modules answer it from `villages_faq_entries()` and
+    `contracts_faq_entries()`. A module that already registered its hooks needs its version raised so that the upgrade
+    command registers `faq-entries` (section 8).
 - **The `creatureportrait` hook.** A foe's card shows a portrait. A creature with no portrait of its own (any creature a
   module adds) gets the portrait of its type. The hook gets `['creature' => ..., 'fight' => ..., 'type' => 'unknown']`;
   set `type` to one of `Art::CREATURE_TYPES`: humanoid, beast, undead, spirit, monster, demon, construct, plant,
@@ -135,6 +162,11 @@ function mymodule_dohook($hookname, $args){
 		break;
 	case "creatureportrait":
 		if (($args['creature']['creaturename'] ?? '') === 'Lantern Wisp') $args['type'] = 'spirit';
+		break;
+	case "faq-entries":
+		// Plain data for the F.A.Q.'s page of module questions; the game checks, sorts and shows it as text.
+		$args['entries'][] = ['title' => 'Where is the Haunted Glade?', 'text' => 'North of the forest. Bring a lantern.',
+			'section' => 'Places', 'order' => 10];
 		break;
 	}
 	return $args;
@@ -279,7 +311,8 @@ A hook not in this list never fires, and a module that registers it is never cal
 `creatureencounter`, `creatureportrait`, `dagnav`, `darkhorsegame`, `delete_character`, `dk-preserve`,
 `dkpointlabels`, `donation`, `donation_adjustments`, `donator_point_messages`, `dragonkill`, `dragonkilltext`,
 `drinks-check`, `drinks-text`, `everyfooter`, `everyfooter-loggedin`, `everyheader`, `everyheader-loggedin`,
-`everyhit`, `everyhit-loggedin`, `faq-posttoc`, `faq-pretoc`, `faq-toc`, `fightnav`, `fightnav-specialties`,
+`everyhit`, `everyhit-loggedin`, `faq-entries`,
+`faq-posttoc`, `faq-pretoc`, `faq-toc`, `fightnav`, `fightnav-specialties`,
 `fightoptions`, `footer-popup`, `footer-{module}`, `footer-{script}`, `forest`, `forest-desc`, `forestevent`,
 `forestsearch`, `forestwin`, `game-reset`,
 `gardens`, `graveyard`, `graveyard-desc`, `grottonav`, `gypsy`, `header-graveyard`, `header-popup`,

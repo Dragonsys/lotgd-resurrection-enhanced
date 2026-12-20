@@ -3,6 +3,12 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 function contracts_dohook_private($hookname,$args){
 	require_once("modules/contracts/misc_functions.php");
 	global $session;
+	// The F.A.Q. may be read by a visitor who is not signed in: its entries do not depend on a player.
+	if ($hookname === "faq-entries") {
+		if (!is_array($args)) $args = [];
+		$args['entries'] = array_merge(is_array($args['entries'] ?? null) ? $args['entries'] : [], contracts_faq_entries());
+		return $args;
+	}
 	if (empty($session['user']['acctid'])) return $args;
 	$id = (int)$session['user']['acctid'];
 	switch($hookname){

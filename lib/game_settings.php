@@ -130,6 +130,7 @@ function resurrection_game_settings_help(): array {
         'bard' => 'Color codes work. Default: Seth.',
         'clanregistrar' => 'Color codes work. Default: Karissa.',
         'deathoverlord' => 'Color codes work. Default: Ramius.',
+        'faqmodules' => 'Yes: the F.A.Q. has a page of questions that the active modules add about themselves, such as the places they open and the money they move. No: that page and its link are left out, whatever the modules say. The game\'s own questions are not affected. Default: Yes.',
         'newspapername' => 'The name at the top of the news page, the realm\'s newspaper: one edition for each game day. Color codes work. At most 64 characters on one line. Blank shows the default: The Degolburg Herald.',
         // Game day
         'daysperday' => 'From 1 to 6 (the default is 4: a game day lasts 6 hours). Each player gets one new day each game day, with their forest fights, player fights and interest, and daily maintenance runs once a game day. A change takes effect at once and usually moves the game\'s date, so every player gets a new day at their next page.',

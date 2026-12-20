@@ -12,7 +12,7 @@ function villages_getmoduleinfo(){
 	$info = array(
 		"name"=>"Villages",
 		"author"=>"Eric Baugh",
-		"version"=>"1.0.0",
+		"version"=>"1.1.0",
 		"category"=>"Village",
 		"download"=>"core_module",
 		"settings"=>array(
