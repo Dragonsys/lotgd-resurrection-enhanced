@@ -74,6 +74,7 @@ const RESURRECTION_STAFF_ENTRIES = [
     'accountmail' => ['Game', 'Account mail', 'configuration.php?op=accountmail', SU_EDIT_CONFIG],
     'privacy' => ['Game', 'Privacy policy', 'configuration.php?op=privacy', SU_EDIT_CONFIG],
     'untranslated' => ['Game', 'Untranslated texts', 'untranslated.php', SU_IS_TRANSLATOR],
+    'reset' => ['Game', 'Reset game', 'gamereset.php', SU_MEGAUSER],
     'gamelog' => ['Records', 'Game log', 'gamelog.php', SU_EDIT_CONFIG],
     'stats' => ['Records', 'Stats', 'stats.php', SU_EDIT_CONFIG],
     'referers' => ['Records', 'Referring sites', 'referers.php', SU_EDIT_CONFIG],
@@ -85,7 +86,7 @@ const RESURRECTION_STAFF_ENTRIES = [
  * The entries the Grotto did not have, with the keys each would like, in order: they take their keys after the
  * Grotto's links and the module links. Staff home would like G (the folded Return to the Grotto's key), then H.
  */
-const RESURRECTION_STAFF_NEW_KEYS = ['home' => 'GH', 'bans' => '', 'motd' => '', 'webcron' => '', 'accountmail' => '', 'privacy' => '', 'audit' => ''];
+const RESURRECTION_STAFF_NEW_KEYS = ['home' => 'GH', 'bans' => '', 'motd' => '', 'webcron' => '', 'accountmail' => '', 'privacy' => '', 'audit' => '', 'reset' => ''];
 
 /** The template parts the shell uses: a template that lacks one gets the safe frame's (src/Ui/SafeFrame.php). */
 const RESURRECTION_STAFF_PARTS = ['staffmark', 'staffnavstart', 'staffnavend', 'staffnavhead', 'staffnavsub', 'staffback', 'pagenav'];
@@ -377,7 +378,7 @@ function resurrection_staff_shell_current(string $script, array $get): string {
         'masters.php' => 'masters', 'mounts.php' => 'mounts', 'companions.php' => 'companions', 'weaponeditor.php' => 'weapons',
         'armoreditor.php' => 'armor', 'badword.php' => 'badwords', 'modules.php' => 'modules', 'referers.php' => 'referers',
         'stats.php' => 'stats', 'gamelog.php' => 'gamelog', 'looteditor.php' => 'loot', 'motd.php' => 'motd',
-        'translatortool.php' => 'untranslated'];
+        'translatortool.php' => 'untranslated', 'gamereset.php' => 'reset'];
     if (isset($map[$script])) return $map[$script];
     if ($script === 'user.php') return resurrection_staff_shell_ban_op($op) ? 'bans' : 'accounts';
     if ($script === 'moderate.php') return $op === 'audit' ? 'audit' : 'moderation';

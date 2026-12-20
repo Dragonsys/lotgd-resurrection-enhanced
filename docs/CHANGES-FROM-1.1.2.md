@@ -1324,6 +1324,21 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   signed-in player's mount first, so a mounted player sees the Mount row there. No upgrade step.
 - **Why:** issue #169, found in task 115's review (`docs/MAINT116-20261218.md`).
 
+### Maintenance task 117: the staff game reset, a new season or a new game, with a season record (this modified version)
+
+- **Old behavior:** a game could only be started over by hand in the database. There was no staff page for it, and
+  nothing kept what a finished season looked like.
+- **New behavior:** a top administrator (the `SU_MEGAUSER` flag) opens Staff home, Game, Reset game, and starts a **new
+  season** (every character restarts at level 1, the accounts stay, and the Keep clans tick box keeps the clans or
+  deletes them) or a **new game** (the same, and every account without a staff flag is deleted with its mail, comments,
+  petitions and module data; the clans are deleted). It asks for the administrator's own password and the typed word
+  RESET, and says to back up first. It runs in one transaction with the game down for maintenance, so a failure leaves
+  the game as it was; the new `game-reset` module hook lets a module clear its own data; the game log records who did
+  it; the news starts with one new line. A record of the ending season (dates, the top ten by Dragon kills and by
+  level, the largest clan) is saved before anything changes and shown to players under Hall of Fame, Past seasons.
+  Upgrade step `0019-season-summaries` adds the `seasons` table.
+- **Why:** issue #99 (`docs/MAINT117-20261218.md`).
+
 ### Maintenance task 110, follow-up: a Dark Horse Tavern record that cannot be read can be cleared (this modified version)
 
 - **Old behavior:** the old man, each of his games and the exit refused a record of a game that could not be read (one

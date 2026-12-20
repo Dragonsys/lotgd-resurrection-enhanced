@@ -292,6 +292,10 @@ Kept as written. Dates are when the work was done.
 - [MAINT116-20261218.md](MAINT116-20261218.md): maintenance task 116, the stats panel no longer stops a page when the
   player's mount is not loaded (the maintenance page, a deleted mount row); the tests; no upgrade step (issue #169,
   2026-12-18).
+- [MAINT117-20261218.md](MAINT117-20261218.md): maintenance task 117, the staff game reset: a new season keeping the
+  players (with or without the clans) or a new game, from Staff home, Game, Reset game; what goes and what stays, the
+  password and RESET confirmation, the one transaction and the closed game, the `game-reset` hook, the season record
+  and Past seasons; the tests; upgrade step 0019 (issue #99, 2026-12-18).
 
 ### Kept from the original project
 

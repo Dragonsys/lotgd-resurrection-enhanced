@@ -80,6 +80,9 @@ parameters:
         - lib/translator_switch.php
         - lib/petition_status.php
         - lib/account_list.php
+        - lib/game_reset.php
+        - lib/game_reset_lock.php
+        - lib/game_reset_page.php
         - scripts/install.php
         - scripts/upgrade.php
     bootstrapFiles:

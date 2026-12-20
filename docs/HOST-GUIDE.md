@@ -373,7 +373,7 @@ Sign in as the administrator and open Settings (`configuration.php`). Every staf
 column at the left on a computer, and on a phone the Menu at the top of the page. It lists Staff home (`superuser.php`,
 1.1.2's Grotto); then Players (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day),
 World (the content editors, Nasty words and the modules' editors), Game (Settings, Modules, Web maintenance, Account
-mail, Privacy policy, Untranslated texts) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
+mail, Privacy policy, Untranslated texts, Reset game) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
 whose flags allow it; and last Back to the game. An account's flags are on its Staff flags tab in Accounts, each
 named by what it opens (since 1.1.0: the Settings flag is 1.1.2's Edit Game Configurations, the Accounts flag its Edit
 Users, the Moderation flag its Moderate Comments). Settings is under Game. Its settings are in ten groups, listed at the
@@ -1256,6 +1256,7 @@ choose how to go on. The staff menu keeps the same hotkey for each entry on ever
 | Game | Web maintenance | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for turning it on or off and for a new address |
 | Game | Account mail | the same | A game log line for turning it on or off, for each test mail and its confirmation, and for the staff recovery choice |
 | Game | Privacy policy (`configuration.php?op=privacy`) | the same | A game log line for each change and for restoring the default text |
+| Game | Reset game (`gamereset.php`) | Megauser: may set and clear every flag here and always has Accounts; runs the web upgrade; sees the update notice and fight scripts | A game log line for each reset: who, the kind and what it did with the clans; a record of the ending season (Hall of Fame, Past seasons) |
 | Game | Untranslated texts (`untranslated.php`) | Translation tool and untranslated texts (T links while turned on) | Each translation keeps its author |
 | Records | Game log (`gamelog.php`), Stats (`stats.php`), Referring sites (`referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |
 | Records | Moderation audit (`moderate.php?op=audit`) | Moderation audit: see and restore deleted comments | Restoring a comment takes it out of the audit |
