@@ -22,7 +22,7 @@ Other modules install only from the compatible module list (below). Archive-only
 never imported, and nothing comes from the separate module archive (`PROVENANCE.md`, "Module archive") to raise the
 module count: no advertising, mightyblogs, charrestore, TopWebGames or payment modules, remote integrations or
 developer utilities. The Villages module is not the archive's Cities module: I wrote it for this game and it carries no
-code or text of Cities. The original Cities module (`cities`) and its companion `cityprefs` are not ruled out: they may
+code or text of Cities (it credits the ideas to Cities and `cityprefs` and their authors, below). The original Cities module (`cities`) and its companion `cityprefs` are not ruled out: they may
 go on the compatible module list like any other module, and are never bundled ("Cities, cityprefs and the Villages
 module", below).
 
@@ -71,6 +71,11 @@ village a place players can travel to, and the game had not certified its module
   module carries a game's Cities settings over and, where Cities was on, switches Cities off and the Villages module on
   (upgrade step `0020-villages-module`). The race modules and the other bundled modules answer the Villages module's
   address, `runmodule.php?module=villages`, and test for it with `is_module_active('villages')`.
+  **Credit for the ideas (issue #178, maintenance task 119, my decision of 2026-12-20).** The Villages module takes its
+  ideas, not its code or text, from two modules of 1.1.2's archive: "Multiple Cities" (`cities`) by Eric Stevens and
+  "City Preferences Addon" (`cityprefs`) by Sixf00t4. I give the credit here and in the other documents named in
+  `docs/MAINT119-20261220.md`, not in the module's own files or pages. It stays a clean-room rewrite: that credit does
+  not make it a port or a derivative of those modules, and none of their code or text is in it.
 ## What admitting a module would take
 
 For the record, and for anyone reviewing a module for their own copy. File presence in the historical archive is not Resurrection support: the archive preserves historical material, and Resurrection curates an implementation. Review the module for provenance, licensing, author attribution, dependencies, runtime compatibility, database behavior, security, gameplay behavior and fit with the release, with every support file and asset, never the entrypoint alone. Then certify it as the 24 were, register it and meet the rules of the author guide ([`MODULE-AUTHOR-GUIDE.md`](MODULE-AUTHOR-GUIDE.md), section 9), and record every behavior it adds or changes in [`CHANGES-FROM-1.1.2.md`](CHANGES-FROM-1.1.2.md).

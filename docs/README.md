@@ -300,6 +300,9 @@ Kept as written. Dates are when the work was done.
   does the Cities module's job: villages with their own texts, a home village, journeys paid as free journeys or forest
   fights with ambushes, a village editor, the carry-over of Cities' settings, and the module policy rewritten; upgrade
   step 0020 (issue #173, 2026-12-19).
+- [MAINT119-20261220.md](MAINT119-20261220.md): maintenance task 119, the documents credit the Villages module's ideas
+  to the Cities modules' authors (Eric Stevens, "Multiple Cities"; Sixf00t4, "City Preferences Addon") and say no code
+  or text was taken; documents only (issue #178, 2026-12-20).
 - [MAINT120-20261220.md](MAINT120-20261220.md): maintenance task 120, the road fight's auto-rounds test counts the
   rounds of the fight log instead of leaning on its fold, which a power move breaks; test only (issue #181, 2026-12-20).
 
