@@ -1426,6 +1426,39 @@ class GameSettingsHttpTests(unittest.TestCase):
         self.assertRegex(control, r'\A<input name="mailfromname" value="Legend of the Green Dragon" id="rz-set-mailfromname" aria-describedby="rz-help-mailfromname" maxlength="64">\Z')
         self.assertEqual('Legend of the Green Dragon', self.values(body)['mailfromname'])
 
+    def test_the_faq_switch_is_in_home_page_and_names_defaults_on_and_saves(self):
+        """TESTS (task 121, issue #176): "Show the questions modules add to the F.A.Q." is a yes or no setting in Home page
+        and names, in a "Help pages" part after the newspaper's name, with its label, its help and its key. With no
+        stored row it shows Yes (the game's default) and opening the page stores nothing; a save of No stores 0 and logs
+        it as any change, and the F.A.Q.'s contents page then leaves out the page of module questions. At 105beeb there
+        was no such setting."""
+        self.settings({'faqmodules': None})
+        browser, body = self.open_settings()
+        rows = self.rows(body)
+        self.assertEqual('names', rows['faqmodules'][0])
+        self.assertEqual('Show the questions modules add to the F.A.Q.', html.unescape(rows['faqmodules'][1].group(3)))
+        names = self.groups(body)['names'][1]
+        order = re.findall(r'id="rz-row-([A-Za-z0-9_]+)"', names)
+        self.assertEqual(order.index('newspapername') + 1, order.index('faqmodules'))
+        self.assertIn('<h3 class="rz-settings-subtitle">Help pages</h3>', names)
+        badges, help_line, control = self.row(body, 'faqmodules')
+        self.assertEqual('', badges)
+        self.assertIn('questions that the active modules add about themselves', help_line)
+        self.assertTrue(help_line.endswith('Default: Yes.'), help_line)
+        shown = self.values(body)
+        self.assertEqual('1', shown['faqmodules'])
+        self.assertNotIn('faqmodules', self.stored(), 'opening the page stored a row')
+        before, marker = self.stored(), self.log_marker()
+        hops = self.press(browser, body, SAVE, {'faqmodules': '0'})
+        self.assertEqual((200, SAVE), (hops[-1][1], hops[-1][0]))
+        self.assertIn('<p class="rz-settings-notice" role="status">Settings saved.</p>', hops[-1][3])
+        self.assertEqual({**before, 'faqmodules': '0'}, self.stored())
+        self.assertEqual(1, sum('`^faqmodules`@' in line for line in self.logged(marker)), self.logged(marker))
+        self.assertEqual('0', self.values(hops[-1][3])['faqmodules'])
+        status, _, faq = Browser(self.port).request('petition.php?op=faq')
+        self.assertEqual(200, status)
+        self.assertNotIn('petition.php?op=faqmodules', faq)
+
     def test_a_sender_name_with_a_line_break_or_65_characters_is_refused_keeping_the_other_edits(self):
         """TESTS 4 (task 19): a sender name with a line break, or one of 65 characters, saved beside two ordinary edits, is
         refused with one line; nothing is stored or logged, and the form comes back with every value sent, the name marked

@@ -187,12 +187,12 @@ final class ModuleContractsTest extends TestCase
     {
         self::assertContains('contracts', resurrection_bundled_modules());
         self::assertContains('contracts', resurrection_recommended_modules());
-        self::assertSame('1.0', resurrection_bundled_module_versions()['contracts']);
-        self::assertSame('1.0', contracts_getmoduleinfo()['version']);
+        self::assertSame('1.1', resurrection_bundled_module_versions()['contracts']);
+        self::assertSame('1.1', contracts_getmoduleinfo()['version']);
         // Maintenance task 115: the module's author is credited by name.
         self::assertSame('Eric Baugh', contracts_getmoduleinfo()['author']);
         $hooks = array_column(db_query('SELECT location FROM module_hooks WHERE modulename=? ORDER BY location', true, ['contracts']), 'location');
-        self::assertSame(['bankdeposit', 'bountyclaimed', 'forestevent', 'forestwin', 'newday', 'pvpwin', 'village'], $hooks);
+        self::assertSame(['bankdeposit', 'bountyclaimed', 'faq-entries', 'forestevent', 'forestwin', 'newday', 'pvpwin', 'village'], $hooks);
     }
 
     public function testADrawGivesTheConfiguredNumberOfDifferentContractsWithTheirTargets(): void

@@ -198,6 +198,11 @@ function villages_dohook_private($hookname, $args){
 		$label = translate_inline("`@Frequently Asked Questions on Travel and Villages`0", "module-villages");
 		output_notl("&#149;<a href='runmodule.php?module=villages&op=faq'>%s</a><br/>", $label, true);
 		break;
+	case "faq-entries":
+		// Maintenance task 121 (issue #176): what the module does, as plain data for the F.A.Q.'s page of module questions.
+		require_once("modules/villages/faq.php");
+		$args['entries'] = array_merge(is_array($args['entries'] ?? null) ? $args['entries'] : [], villages_faq_entries());
+		break;
 	case "changesetting":
 		if (($args['module'] ?? '') === 'core' && ($args['setting'] ?? '') === 'villagename') {
 			$old = (string)($args['old'] ?? '');

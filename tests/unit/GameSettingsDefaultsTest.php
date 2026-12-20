@@ -292,9 +292,11 @@ final class GameSettingsDefaultsTest extends TestCase
             self::assertSame($stored[$key], $shown[$key], $key . ' is shown as another value than the one stored');
             self::assertNull(resurrection_game_settings_problem($descriptor, $stored[$key]), $key);
         }
-        // The one setting a fresh install leaves unstored shows what the bundled specialty modules read.
-        self::assertSame(['specialtybonus'], $missing);
+        // The settings a fresh install leaves unstored show what the game reads: the bundled specialty modules' bonus, and
+        // (maintenance task 121, no upgrade step) the F.A.Q.'s module questions, on until the switch is turned off.
+        self::assertSame(['faqmodules', 'specialtybonus'], $missing);
         self::assertSame('1', $shown['specialtybonus']);
+        self::assertSame('1', $shown['faqmodules']);
         // The three it no longer offers keep their rows (lib/translator.php reads them).
         self::assertSame(['collecttexts', 'permacollect', 'tl_maxallowed'], array_column(db_query("SELECT setting FROM settings WHERE setting IN ('permacollect','tl_maxallowed','collecttexts') ORDER BY setting"), 'setting'));
         foreach (['permacollect', 'tl_maxallowed', 'collecttexts'] as $key) self::assertArrayNotHasKey($key, $schema);

@@ -12,6 +12,21 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 require_once __DIR__ . '/../../lib/player_mutation.php';
 require_once __DIR__ . '/../../lib/e_rand.php';
 
+/**
+ * The questions the module adds to the F.A.Q.'s page of module questions (the hook `faq-entries`, maintenance task 121,
+ * issue #176): plain data, what the board is and what a contract pays.
+ *
+ * @return list<array{title: string, text: string, section: string, order: int}>
+ */
+function contracts_faq_entries(): array {
+    return [
+        ['title' => 'What is the Contract Board?', 'section' => 'Game play', 'order' => 10,
+            'text' => 'Each new day the Contract Board in the village posts a few goals, such as winning forest fights, finding a forest event, depositing gold at the bank, winning a player fight or collecting a bounty at Dag Durnick\'s table. Only goals you can meet are posted. Finish a goal, then collect its reward at the board.'],
+        ['title' => 'What do contracts pay?', 'section' => 'Money and items', 'order' => 10,
+            'text' => 'Each contract you collect pays gold and experience that grow with your level. Collect every contract of the day and the board may add a bonus gem, once a day. Contracts you have not collected when the next new day begins are lost.'],
+    ];
+}
+
 /** The kinds of contract, in the order the board lists them. */
 const CONTRACTS_KINDS = ['win', 'thrill', 'suicide', 'event', 'bank', 'pvp', 'bounty'];
 /** The largest whole number the game stores in a column. */

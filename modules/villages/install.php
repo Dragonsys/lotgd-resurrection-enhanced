@@ -146,6 +146,7 @@ function villages_install_private(){
 	// The editor, the help page and a village's rename.
 	module_addhook("superuser");
 	module_addhook("faq-toc");
+	module_addhook("faq-entries");
 	module_addhook("changesetting");
 	return true;
 }

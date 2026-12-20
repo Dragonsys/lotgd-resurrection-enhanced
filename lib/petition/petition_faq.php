@@ -26,6 +26,13 @@ $t = translate_inline("`@Frequently Asked Questions on Game Play (with spoilers)
 output_notl("&#149;<a href='petition.php?op=faq2'>%s</a><br/>", $t, true);
 $t = translate_inline("`@Frequently Asked Questions on Technical Issues`0");
 output_notl("&#149;<a href='petition.php?op=faq3'>%s</a><br/>", $t, true);
+// Maintenance task 121 (issue #176): the questions the active modules add, as one more page of the contents, only
+// while there are some (lib/faq_entries.php).
+require_once("lib/faq_entries.php");
+if (resurrection_faq_entries() !== []) {
+	$t = translate_inline("`@Frequently Asked Questions from the Game's Modules`0");
+	output_notl("&#149;<a href='petition.php?op=faqmodules'>%s</a><br/>", $t, true);
+}
 modulehook("faq-toc");
 modulehook("faq-posttoc");
 output("`nThank you,`nthe Management.`n");

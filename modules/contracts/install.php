@@ -15,5 +15,7 @@ function contracts_install_private(){
 	module_addhook("bankdeposit");
 	module_addhook("pvpwin");
 	module_addhook("bountyclaimed");
+	// What the board is and what it pays, for the F.A.Q.'s page of module questions (maintenance task 121, issue #176).
+	module_addhook("faq-entries");
 	return true;
 }
