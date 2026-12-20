@@ -835,6 +835,12 @@ class VillagesCoreHttpTests(unittest.TestCase):
         self.assertEqual(before, self.fight_state())
         return text(body)
 
+    @staticmethod
+    def rounds_logged(body):
+        """The rounds the page's fight log shows, folded or not (the template's `battleround` item)."""
+        raw = body.decode('utf-8', 'replace') if isinstance(body, bytes) else str(body)
+        return raw.count('class="rz-battle-round"')
+
     def test_the_road_fight_offers_the_automatic_rounds_as_the_forest_does(self):
         """With `autofight` on, the road fight shows the Automatic Fighting group beside Fight and Run, as the forest's does: For 5
         Rounds, For 10 Rounds and, when `autofightfull` is 1, Until current enemy dies. Each is a POST of the fight's own form
@@ -861,15 +867,14 @@ class VillagesCoreHttpTests(unittest.TestCase):
         browser, body = self.fight_page(browser)
         rounds = {f.get('rounds'): (a, f) for a, f in self.fight_forms(body) if f.get('rounds')}
         self.assertEqual({'five', 'ten'}, set(rounds))
-        # One press of Fight is one round; one press of For 5 Rounds runs a run of rounds, which the fight's log sums up.
+        # One press of Fight is one round; one press of For 5 Rounds runs several, each a round of the fight's log. The log's
+        # folded summary is not counted on: a round with a line out of the ordinary (a power move) is never folded.
         single = self.follow(browser, *self.fight_forms(body)[0])[-1][3]
-        self.assertNotRegex(text(single), r'\d+ rounds: you dealt')
+        self.assertEqual(1, self.rounds_logged(single), text(single)[-900:])
         browser, body = self.fight_page(browser)
         rounds = {f.get('rounds'): (a, f) for a, f in self.fight_forms(body) if f.get('rounds')}
         body = self.follow(browser, *rounds['five'])[-1][3]
-        ran = re.search(r'(\d+) rounds: you dealt', text(body))
-        self.assertIsNotNone(ran, text(body)[-900:])
-        self.assertGreaterEqual(int(ran.group(1)), 2)
+        self.assertGreaterEqual(self.rounds_logged(body), 2, text(body)[-900:])
         self.assertEqual(('road', 'The Road'), self.scene_of(body))
         self.assertIn('For 5 Rounds', text(body))
         self.assertTrue(self.fight_forms(body, 'specialty') == [] and self.fight_forms(body), 'the fight goes on with its forms')

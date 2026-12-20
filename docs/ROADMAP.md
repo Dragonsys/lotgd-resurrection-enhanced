@@ -306,6 +306,8 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   a home village, free journeys and forest fights, a safe and a dangerous road, ambushes, the village editor, the
   carry-over of Cities' settings), the module policy rewritten, and the roads made POSTs with a one-use token, so
   nobody sets the danger or travels free; upgrade step `0020-villages-module`.
+- [x] Maintenance task 120: the road fight's auto-rounds test made steady (2026-12-20, `docs/MAINT120-20261220.md`,
+  issue #181): it counts the fight log's rounds instead of leaning on the log's fold; test only.
 
 ## Next
 
