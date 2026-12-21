@@ -17,7 +17,7 @@ function resurrection_bundled_modules(): array {
  * @return array<string, string>
  */
 function resurrection_bundled_module_versions(): array {
-    return ['cedrikspotions' => '2.6', 'contracts' => '1.1', 'crazyaudrey' => '1.1', 'dag' => '1.4', 'darkhorse' => '1.1', 'drinks' => '1.1',
+    return ['cedrikspotions' => '2.6', 'contracts' => '1.2', 'crazyaudrey' => '1.1', 'dag' => '1.4', 'darkhorse' => '1.1', 'drinks' => '1.1',
         'fairy' => '1.1', 'findgem' => '1.1', 'findgold' => '1.1', 'foilwench' => '1.1', 'game_dice' => '1.1',
         'game_fivesix' => '1.7', 'game_stones' => '1.1', 'glowingstream' => '1.1', 'goldmine' => '1.0', 'lovers' => '1.0',
         'outhouse' => '2.0', 'racedwarf' => '1.1', 'raceelf' => '1.0', 'racehuman' => '1.0', 'racetroll' => '1.0',

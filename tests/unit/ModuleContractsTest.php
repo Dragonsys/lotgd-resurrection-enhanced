@@ -187,12 +187,66 @@ final class ModuleContractsTest extends TestCase
     {
         self::assertContains('contracts', resurrection_bundled_modules());
         self::assertContains('contracts', resurrection_recommended_modules());
-        self::assertSame('1.1', resurrection_bundled_module_versions()['contracts']);
-        self::assertSame('1.1', contracts_getmoduleinfo()['version']);
+        self::assertSame('1.2', resurrection_bundled_module_versions()['contracts']);
+        self::assertSame('1.2', contracts_getmoduleinfo()['version']);
         // Maintenance task 115: the module's author is credited by name.
         self::assertSame('Eric Baugh', contracts_getmoduleinfo()['author']);
         $hooks = array_column(db_query('SELECT location FROM module_hooks WHERE modulename=? ORDER BY location', true, ['contracts']), 'location');
         self::assertSame(['bankdeposit', 'bountyclaimed', 'faq-entries', 'forestevent', 'forestwin', 'newday', 'pvpwin', 'village'], $hooks);
+    }
+
+    /**
+     * Maintenance task 126 (issue #192): the module's two questions are a page of the F.A.Q. of their own, with the module's
+     * title and a table of contents, and are no longer on the shared page. The module (1.1) used to answer with its entries
+     * only, which put them on the shared page.
+     */
+    public function testTheFaqQuestionsAreAPageOfTheirOwnAndNotOnTheSharedPage(): void
+    {
+        require_once 'lib/faq_entries.php';
+        require_once 'modules/contracts/dohook.php';
+        $answer = contracts_dohook_private('faq-entries', ['entries' => []]);
+        self::assertTrue(resurrection_faq_wants_page($answer));
+        self::assertSame('Frequently Asked Questions on Daily Contracts', resurrection_faq_page_title($answer));
+        self::assertSame(contracts_faq_entries(), $answer['entries']);
+        self::assertCount(2, resurrection_faq_clean_entries($answer));
+        // Entries a module already had in the list stay in front of its own.
+        $answer = contracts_dohook_private('faq-entries', ['entries' => [['title' => 'T?', 'text' => 'A.']]]);
+        self::assertCount(3, $answer['entries']);
+        self::assertSame('T?', $answer['entries'][0]['title']);
+        // As the F.A.Q. reads the active modules: a page of its own, grouped as the entries say, and none on the shared page.
+        $read = resurrection_faq_read();
+        self::assertArrayHasKey('contracts', $read['pages']);
+        self::assertSame('Frequently Asked Questions on Daily Contracts', $read['pages']['contracts']['title']);
+        self::assertSame(['gameplay', 'money'], array_keys($read['pages']['contracts']['groups']));
+        self::assertSame(['What is the Contract Board?', 'What do contracts pay?'],
+            array_column(array_merge(...array_values($read['pages']['contracts']['groups'])), 'title'));
+        foreach ($read['shared'] as $entries) {
+            foreach ($entries as $entry) self::assertNotSame('contracts', $entry['module'], 'none of its questions is on the shared page');
+        }
+        // With the module off nothing is left of the page.
+        db_query("UPDATE modules SET active=0 WHERE modulename='contracts'");
+        self::assertArrayNotHasKey('contracts', resurrection_faq_read()['pages']);
+    }
+
+    /**
+     * Maintenance task 126: a game with the module at 1.1 ends, after the module's upgrade, with the hooks and the version
+     * a fresh install makes (1.2), and the hook it already had now asks for the page.
+     */
+    public function testAnOlderModuleUpgradesToTheFreshInstallsHooksAndVersion(): void
+    {
+        require_once 'lib/faq_entries.php';
+        require_once 'modules/contracts/dohook.php';
+        $listed = static fn (): array => array_column(db_query("SELECT location FROM module_hooks WHERE modulename='contracts' ORDER BY location"), 'location');
+        $fresh = $listed();
+        self::assertSame(['bankdeposit', 'bountyclaimed', 'faq-entries', 'forestevent', 'forestwin', 'newday', 'pvpwin', 'village'], $fresh);
+        self::assertSame('1.2', db_query("SELECT version FROM modules WHERE modulename='contracts'")[0]['version']);
+        db_query("UPDATE modules SET version='1.1' WHERE modulename='contracts'");
+        $GLOBALS['module_settings'] = [];
+        self::assertTrue(resurrection_upgrade_module('contracts'));
+        self::assertSame($fresh, $listed(), 'the upgrade leaves the hooks a fresh install makes');
+        self::assertSame('1.2', db_query("SELECT version FROM modules WHERE modulename='contracts'")[0]['version']);
+        self::assertSame(resurrection_bundled_module_versions()['contracts'], contracts_getmoduleinfo()['version']);
+        self::assertTrue(resurrection_faq_wants_page(contracts_dohook_private('faq-entries', ['entries' => []])));
     }
 
     public function testADrawGivesTheConfiguredNumberOfDifferentContractsWithTheirTargets(): void

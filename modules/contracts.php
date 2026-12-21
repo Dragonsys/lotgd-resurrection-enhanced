@@ -11,7 +11,7 @@ function contracts_getmoduleinfo(){
 	$info = array(
 		"name"=>"Daily Contracts",
 		"author"=>"Eric Baugh",
-		"version"=>"1.1",
+		"version"=>"1.2",
 		"category"=>"Village",
 		"download"=>"core_module",
 		"settings"=>array(

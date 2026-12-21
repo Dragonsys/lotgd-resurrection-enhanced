@@ -1439,6 +1439,18 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   "Frequently Asked Questions on Travel and Villages"; Contracts stays on the shared page. No upgrade step.
 - **Why:** issue #189 (`docs/MAINT125-20261220.md`).
 
+### Maintenance task 126: the Contracts module's F.A.Q. questions are a page of their own (this modified version)
+
+- **Old behavior:** the bundled Contracts module (1.1) put its two questions, "What is the Contract Board?" and "What do
+  contracts pay?", on the shared page of module questions (task 121), which the F.A.Q.'s contents linked.
+- **New behavior:** Contracts (1.2) asks for a page of its own through the `faq-entries` hook (task 125): "Frequently Asked
+  Questions on Daily Contracts", at `petition.php?op=faqmodules&module=contracts`, with a table of contents, linked from the
+  F.A.Q.'s contents for a visitor and a player. The two questions and their texts are unchanged and are no longer on the
+  shared page. With Villages and Contracts both on their own pages no bundled module is left on the shared page, so its
+  contents link shows only while a module that did not ask for a page is active (task 125's design). No upgrade step:
+  the module's version rose, so the upgrade command runs its install again, which registers the same hooks.
+- **Why:** issue #192 (`docs/MAINT126-20261220.md`).
+
 ### Maintenance task 117: the staff game reset, a new season or a new game, with a season record (this modified version)
 
 - **Old behavior:** a game could only be started over by hand in the database. There was no staff page for it, and

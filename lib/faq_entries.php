@@ -285,7 +285,7 @@ function resurrection_faq_toc_html(array $groups): string {
         $number = 0;
         foreach ($entries as $entry) {
             $number++;
-            $html .= '&#149;<a href="#' . resurrection_faq_anchor((string)$key, $number) . '">' . $number . '. '
+            $html .= '<a href="#' . resurrection_faq_anchor((string)$key, $number) . '">' . $number . '. '
                 . resurrection_faq_h(resurrection_faq_entry_title($entry)) . '</a><br>';
         }
     }

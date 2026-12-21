@@ -127,7 +127,9 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
     player. Only an active module is asked, and the Game Settings switch `faqmodules` ("Show the questions modules
     add to the F.A.Q.", default yes) hides every module's entries.
   - The bundled `villages` and `contracts` modules answer it from `villages_faq_entries()` and
-    `contracts_faq_entries()`. A module that already registered its hooks needs its version raised so that the upgrade
+    `contracts_faq_entries()`, and both ask for a page of their own (`villages_faq_page_title()` and
+    `contracts_faq_page_title()` give the titles), so with only the bundled modules on nothing is on the shared page. A
+    module that already registered its hooks needs its version raised so that the upgrade
     command registers `faq-entries` (section 8).
     The `villages` module (1.3.0) has no `faq-toc` page of its own any more (maintenance task 123, issue #185): a link
     printed by `faq-toc` led to a page of the module's, and the F.A.Q. keeps the game's navigations, so that link was

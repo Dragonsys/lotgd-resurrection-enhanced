@@ -9,7 +9,8 @@ without an error, and lets a Game Settings switch hide them all. The bundled vil
 The fixtures are synthetic modules in tests/fixtures/faq-modules/: faqentriesa gives four good entries, out of order,
 one full of HTML, PHP and layout codes; faqentriesb gives entries that are not well formed. Maintenance task 125 (issue
 #189) adds faqentriesc, which asks for a page of its own with a title and 56 questions, and faqentriesd, which asks for
-one with no title. As test_module_scene_http.py,
+one with no title. Task 126 (issue #192) gives the bundled contracts module a page of its own too, so with only the bundled
+modules on nothing is left on the shared page. As test_module_scene_http.py,
 the server runs on a symlinked copy of the tree whose lib folder has a compatible list naming them, with its own
 configuration file, on the installed test database the shard's install left; the fixtures are installed and activated on
 the module manager, as a host does, and their files are made in modules/ and removed with the class (the test refuses to
@@ -47,6 +48,7 @@ MODULES = ('faqentriesa', 'faqentriesb', 'faqentriesc', 'faqentriesd')
 BUNDLED = ('villages', 'contracts')
 PAGE = 'petition.php?op=faqmodules'
 VILLAGES_URL = PAGE + '&module=villages'
+CONTRACTS_URL = PAGE + '&module=contracts'
 LANTERN_URL = PAGE + '&module=faqentriesc'
 FERRY_URL = PAGE + '&module=faqentriesd'
 LINK = re.compile(r"<a href='petition\.php\?op=faqmodules(?:[?&]c=[0-9a-z-]+)?'>")
@@ -56,6 +58,7 @@ TOC = re.compile(r'<a href="#(faq-[a-z]+-[0-9]+)">([^<]*)</a>')
 ANCHOR = re.compile(r"<a id='(faq-[a-z]+-[0-9]+)'></a>")
 LANTERN = 'The Lantern Guide'
 VILLAGES_PAGE = 'Frequently Asked Questions on Travel and Villages'
+CONTRACTS_PAGE = 'Frequently Asked Questions on Daily Contracts'
 
 
 def own(module):
@@ -447,23 +450,34 @@ class FaqEntriesHttpTests(unittest.TestCase):
         self.assertNotIn('WRONG SCHEMA', plain)
 
     def test_the_villages_and_contracts_modules_add_their_questions_while_they_are_active(self):
-        """With the fixtures off and the two bundled modules on, the page shows the Villages module's four questions under
-        Places, in its order, and the Contracts module's under Game play and Money and items, with their exact texts; each
-        goes when its module is switched off. Both modules register the hook (the upgrade runs their install again,
-        because their versions rose). Since task 125 the Villages module's questions are on its own page, and the
-        Contracts module's stay on the shared page."""
+        """With the fixtures off and the two bundled modules on, Villages' twelve questions are on its own page under Places
+        and Contracts' two on its own page under Game play and Money and items, each with its exact texts and a table of
+        contents, and each goes when its module is switched off. Both modules register the hook (the upgrade runs their install
+        again, because their versions rose). Since task 125 the Villages module's questions are on its own page, and since
+        task 126 (issue #192) the Contracts module's are too: with only the bundled modules on nothing is left on the shared
+        page, so the contents carry no link to it (task 125's design) and the page says no module has added a question. Before
+        task 126 the Contracts questions were on the shared page, which the contents linked."""
         self.off(*MODULES)
         self.assertEqual(0, len(LINK.findall(self.contents())))
         self.assertIn(NONE, html.unescape(text(self.visitor(PAGE))))
         self.on(*BUNDLED)
-        self.assertEqual(1, len(LINK.findall(self.contents())))
-        body = self.visitor(PAGE)
-        plain = html.unescape(text(body))
+        self.assertEqual(0, len(LINK.findall(self.contents())), 'nothing is left on the shared page')
+        plain = html.unescape(text(self.visitor(PAGE)))
+        self.assertIn(NONE, plain)
+        for title in (CONTRACTS_BOARD[0], CONTRACTS_PAY[0], VILLAGES[0][0]):
+            self.assertNotIn(title, plain, 'the shared page has none of the bundled modules\' questions')
+        contracts = self.visitor(CONTRACTS_URL)
+        plain = html.unescape(text(contracts))
+        self.assertIn(CONTRACTS_PAGE, plain)
+        self.assertNotIn(MISSING, plain)
         for title, answer in [CONTRACTS_BOARD, CONTRACTS_PAY]:
             self.assertIn(title, plain)
             self.assertIn(answer, plain)
-        self.assertInOrder(body, 'Game play', '1. ' + CONTRACTS_BOARD[0], 'Money and items', '1. ' + CONTRACTS_PAY[0])
-        self.assertNotIn(VILLAGES[0][0], plain, 'Villages has a page of its own')
+        self.assertInOrder(contracts, 'Questions on this page', 'Game play', '1. ' + CONTRACTS_BOARD[0], 'Money and items', '1. ' + CONTRACTS_PAY[0])
+        links, anchors = self.toc(contracts)
+        self.assertEqual(['1. ' + CONTRACTS_BOARD[0], '1. ' + CONTRACTS_PAY[0]], [html.unescape(title) for _, title in links])
+        self.assertEqual(anchors, [anchor for anchor, _ in links], 'each link jumps to the anchor before its question')
+        self.assertNotIn(VILLAGES[0][0], plain)
         villages = self.visitor(VILLAGES_URL)
         plain = html.unescape(text(villages))
         for title, answer in VILLAGES:
@@ -471,27 +485,37 @@ class FaqEntriesHttpTests(unittest.TestCase):
             self.assertIn(answer, plain)
         self.assertInOrder(villages, 'Places', '1. ' + VILLAGES[0][0], '2. ' + VILLAGES[1][0], '3. ' + VILLAGES[2][0], '4. ' + VILLAGES[3][0])
         self.assertNotIn(CONTRACTS_BOARD[0], plain)
-        # Signed in, the contents link the shared page and Villages' own page, and no link of the module's old page.
-        player = self.as_player('petition.php?op=faq')
-        self.assertNotIn('module=villages&op=faq', html.unescape(player))
-        self.assertEqual(1, len(LINK.findall(player)))
-        self.assertEqual([VILLAGES_PAGE], own('villages').findall(player))
+        # Signed in or not, the contents link the two own pages and no shared page, and no link of the module's old page.
+        for label, get in (('a visitor', self.visitor), ('a player', self.as_player)):
+            with self.subTest(label):
+                contents = get('petition.php?op=faq')
+                self.assertNotIn('module=villages&op=faq', html.unescape(contents))
+                self.assertEqual(0, len(LINK.findall(contents)))
+                self.assertEqual([VILLAGES_PAGE], own('villages').findall(contents))
+                self.assertEqual([CONTRACTS_PAGE], own('contracts').findall(contents))
         # Each module's questions go with it.
         self.off('contracts')
-        plain = html.unescape(text(self.visitor(PAGE)))
-        self.assertNotIn(CONTRACTS_BOARD[0], plain)
-        self.assertNotIn(CONTRACTS_PAY[0], plain)
-        self.assertEqual(0, len(LINK.findall(self.contents())), 'nothing is left on the shared page')
+        self.assertIn(MISSING, html.unescape(text(self.visitor(CONTRACTS_URL))))
+        self.assertNotIn(CONTRACTS_BOARD[0], html.unescape(text(self.visitor(CONTRACTS_URL))))
+        self.assertEqual([], own('contracts').findall(self.contents()))
         self.assertIn(VILLAGES[0][0], html.unescape(text(self.visitor(VILLAGES_URL))))
+        self.assertEqual([VILLAGES_PAGE], own('villages').findall(self.contents()))
         self.off('villages')
         self.assertIn(MISSING, html.unescape(text(self.visitor(VILLAGES_URL))))
         self.assertNotIn(VILLAGES[0][0], html.unescape(text(self.visitor(VILLAGES_URL))))
         self.assertEqual(0, len(LINK.findall(self.contents())))
         self.assertEqual([], own('villages').findall(self.contents()))
         self.on('contracts')
+        self.assertIn(CONTRACTS_BOARD[0], html.unescape(text(self.visitor(CONTRACTS_URL))))
+        self.assertEqual([CONTRACTS_PAGE], own('contracts').findall(self.contents()))
+        self.assertNotIn(VILLAGES[0][0], html.unescape(text(self.visitor(PAGE))))
+        # With the fixtures that stay on the shared page back on, its link returns and still holds none of Contracts' questions.
+        self.on('villages', *MODULES)
+        self.assertEqual(1, len(LINK.findall(self.contents())))
         plain = html.unescape(text(self.visitor(PAGE)))
-        self.assertIn(CONTRACTS_BOARD[0], plain)
-        self.assertNotIn(VILLAGES[0][0], plain)
+        self.assertIn('Where is the Moon Well?', plain)
+        self.assertNotIn(CONTRACTS_BOARD[0], plain)
+        self.assertNotIn(CONTRACTS_PAY[0], plain)
 
     def test_the_villages_help_is_on_the_page_of_module_questions_and_the_contents_link_nothing_of_its_own(self):
         """Maintenance task 123 (issue #185). Villages' contents link led to runmodule.php?module=villages&op=faq, which never
@@ -671,25 +695,27 @@ class FaqEntriesHttpTests(unittest.TestCase):
         built-in pages stay; stored 1 (or no row) they all return."""
         self.on(*BUNDLED)
         contents = self.contents()
-        for module in ('faqentriesc', 'faqentriesd', 'villages'):
+        for module in ('faqentriesc', 'faqentriesd', 'villages', 'contracts'):
             self.assertEqual(1, len(own(module).findall(contents)), module)
         self.switch(0)
         contents = self.contents()
         self.assertEqual(0, len(LINK.findall(contents)))
-        for module in ('faqentriesc', 'faqentriesd', 'villages'):
+        for module in ('faqentriesc', 'faqentriesd', 'villages', 'contracts'):
             self.assertEqual([], own(module).findall(contents), module)
             self.assertNotIn('module=' + module, contents)
         self.assertNotIn('op=faqmodules', contents)
         for label, get in (('a visitor', self.visitor), ('a player', self.as_player)):
             with self.subTest(label):
-                for url in (LANTERN_URL, FERRY_URL, VILLAGES_URL):
+                for url in (LANTERN_URL, FERRY_URL, VILLAGES_URL, CONTRACTS_URL):
                     plain = html.unescape(text(get(url)))
                     self.assertIn(MISSING, plain, url)
                     self.assertNotIn('Lantern question', plain)
                     self.assertNotIn(VILLAGES[0][0], plain)
+                    self.assertNotIn(CONTRACTS_BOARD[0], plain)
         self.switch(1)
-        for module in ('faqentriesc', 'faqentriesd', 'villages'):
+        for module in ('faqentriesc', 'faqentriesd', 'villages', 'contracts'):
             self.assertEqual(1, len(own(module).findall(self.contents())), module)
+        self.assertIn(CONTRACTS_BOARD[0], html.unescape(text(self.visitor(CONTRACTS_URL))))
         self.assertIn('Lantern question 1?', html.unescape(text(self.visitor(LANTERN_URL))))
         self.query("DELETE FROM settings WHERE setting='faqmodules'")
         self.assertIn('Lantern question 1?', html.unescape(text(self.visitor(LANTERN_URL))))
