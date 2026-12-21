@@ -331,6 +331,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT128-20261220.md](MAINT128-20261220.md): maintenance task 128, the account verification test pins the game
   clock for the whole class, so a game day that turns during the run no longer sends an account to the new day's
   page; `tests/tooling/game_clock.py`; test only (issue #196, 2026-12-21).
+- [MAINT129-20261220.md](MAINT129-20261220.md): maintenance task 129, SonarQube clean-up batch A: 38 calls that passed
+  an argument the function never reads (`rawoutput(..., true)` and three others) now pass only what it reads; no
+  behavior change (Part of #198, batch A, 2026-12-20).
 - [MAINT130-20261221.md](MAINT130-20261221.md): maintenance task 130, six small Sonar findings cleared without a
   behavior change (dead code, `Number.parseInt`, `session.cookie_httponly` in the local play ini); part of #198
   (batch B, 2026-12-21).

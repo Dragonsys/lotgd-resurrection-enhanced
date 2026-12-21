@@ -129,7 +129,7 @@ if ($op==""){
 		rawoutput("</td>");
 		rawoutput("</tr>");
 	}
-	rawoutput("</table>",true);
+	rawoutput("</table>");
 }else if ($op=="add1"){
 	try {
 		$rows = resurrection_donation_search($name);

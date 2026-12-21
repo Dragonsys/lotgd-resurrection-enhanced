@@ -382,7 +382,7 @@ class PhoneTablesTest(unittest.TestCase):
             self.assertIn(text, (ROOT / path).read_text(), path)
         # The about page's module list: an rz-fit box around the table, whose own markup stays 1.1.2's.
         about = (ROOT / 'lib' / 'about' / 'about_listmodules.php').read_text()
-        table = 'rawoutput("<table border=\'0\' cellpadding=\'2\' cellspacing=\'1\' bgcolor=\'#999999\'>",true);'
+        table = 'rawoutput("<table border=\'0\' cellpadding=\'2\' cellspacing=\'1\' bgcolor=\'#999999\'>");'
         self.assertIn('rawoutput("<div class=\'rz-fit\'>");\n' + table, about)
         self.assertIn('rawoutput("</table>");\nrawoutput("</div>");\n?>', about)
         rule = self.phone_rule('.rz-content table.rz-fit, .rz-content .rz-fit > table')

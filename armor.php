@@ -127,7 +127,7 @@ if ($op==""){
 		rawoutput("</td></tr>");
 		++$i;
 	}
-	rawoutput("</table>",true);
+	rawoutput("</table>");
 	villagenav();
 }elseif ($op=="buy"){
 	// POST + CSRF + the one-use intent issued with this item's form; the purchase runs on the locked account.

@@ -113,7 +113,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 		// The form starts hidden and the link shows it (assets/ui/behaviors.js: data-rz-reveal-area on the form's div;
 		// 1.1.2 used an inline script and onClick).
 		$e = translate_inline("Edit Clan Info");
-		rawoutput("<a href='#' data-rz-reveal='hidearea'>$e</a>",true);
+		rawoutput("<a href='#' data-rz-reveal='hidearea'>$e</a>");
 		output_notl("`n");
 	}
 
