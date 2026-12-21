@@ -87,7 +87,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 		$demote = translate_inline("Demote");
 		$stepdown = translate_inline("`\$Step down as founder");
 		$remove = translate_inline("Remove From Clan");
-		rawoutput("<tr class='trhead'><td>$rank</td><td>$name</td><td>$lev</td><td>$dk</td><td>$jd</td><td>$lo</td>".($session['user']['clanrank']>CLAN_MEMBER?"<td>$ops</td>":"")."</tr>",true);
+		rawoutput("<tr class='trhead'><td>$rank</td><td>$name</td><td>$lev</td><td>$dk</td><td>$jd</td><td>$lo</td>".($session['user']['clanrank']>CLAN_MEMBER?"<td>$ops</td>":"")."</tr>");
 		$i=0;
 		$tot = 0;
 		require_once("lib/clan/func.php");
@@ -100,7 +100,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 			output_notl($ranks[$row['clanrank']]);
 			rawoutput("</td><td>");
 			$link = "bio.php?char=".$row['acctid']."&ret=".urlencode($_SERVER['REQUEST_URI']);
-			rawoutput("<a href='".htmlspecialchars($link, ENT_QUOTES, 'UTF-8')."'>", true);
+			rawoutput("<a href='".htmlspecialchars($link, ENT_QUOTES, 'UTF-8')."'>");
 			addnav("", $link);
 			output_notl("`&%s`0", $row['name']);
 			rawoutput("</a>");

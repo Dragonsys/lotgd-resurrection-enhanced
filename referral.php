@@ -56,7 +56,7 @@ if ($session['user']['loggedin']){
 		output_notl($none);
 		rawoutput("</td></tr>");
 	}
-	rawoutput("</table>",true);
+	rawoutput("</table>");
 	page_footer();
 }else{
 	page_header("Welcome to Legend of the Green Dragon");

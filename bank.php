@@ -95,7 +95,7 @@ if ($op==""){
 		$msg = resurrection_bank_attribute(translate_inline("Complete Transfer"));
 		rawoutput("<form action='bank.php?op=transfer3' method='POST'>".resurrection_bank_fields('bank-transfer', $amt));
 		output("`6Transfer `^%s`6 to `&%s`6.",$amt,$row['name']);
-		rawoutput("<input type='hidden' name='to' value='".resurrection_bank_attribute($row['login'])."'><input type='hidden' name='amount' value='$amt'><input type='submit' class='button' value='$msg'></form>",true);
+		rawoutput("<input type='hidden' name='to' value='".resurrection_bank_attribute($row['login'])."'><input type='hidden' name='amount' value='$amt'><input type='submit' class='button' value='$msg'></form>");
 		addnav("","bank.php?op=transfer3");
 	}elseif(db_num_rows($result)>100){
 		output("`@Elessa`6 looks at you disdainfully and coldly, but politely, suggests you try narrowing down the field of who you want to send money to just a little bit!`n`n");
@@ -120,7 +120,7 @@ if ($op==""){
 		rawoutput("<input name='to' id='to' value='".resurrection_bank_attribute($to)."'>");
 		output(" (partial names are ok, you will be asked to confirm the transaction before it occurs).`n");
 		rawoutput("<input type='submit' class='button' value='$msg'></form>");
-		rawoutput(resurrection_focus_marker('amount'),true);
+		rawoutput(resurrection_focus_marker('amount'));
 		addnav("","bank.php?op=transfer2");
 	}elseif(db_num_rows($result)>1){
 		rawoutput("<form action='bank.php?op=transfer3' method='POST'>".resurrection_bank_fields('bank-transfer', $amt));
@@ -137,7 +137,7 @@ if ($op==""){
 			rawoutput("<option value=\"".resurrection_bank_attribute($row['login'])."\">".resurrection_bank_attribute(full_sanitize($row['name']))."</option>");
 		}
 		$msg = resurrection_bank_attribute(translate_inline("Complete Transfer"));
-		rawoutput("</select><input type='hidden' name='amount' value='$amt'><input type='submit' class='button' value='$msg'></form>",true);
+		rawoutput("</select><input type='hidden' name='amount' value='$amt'><input type='submit' class='button' value='$msg'></form>");
 		addnav("","bank.php?op=transfer3");
 	}else{
 		output("`@Elessa`6 blinks at you from behind her spectacles, \"`@I'm sorry, but I can find no one matching that name who does business with our bank!  Please try again.`6\"");
@@ -216,7 +216,7 @@ if ($op==""){
 	output_notl("`^");
 	output("`n`iEnter 0 or nothing to deposit it all`i");
 	rawoutput("</form>");
-	rawoutput(resurrection_focus_marker('input'),true);
+	rawoutput(resurrection_focus_marker('input'));
   addnav("","bank.php?op=depositfinish");
 }elseif($op=="depositfinish"){
 	try {

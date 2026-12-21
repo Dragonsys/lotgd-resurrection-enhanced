@@ -266,8 +266,7 @@ function crazyaudrey_village_action(){
 		}
 	}elseif ($op=="baskets" || $op == "play" || $op == "run"){
 
-		crazyaudrey_baskets("module-internal",
-				"runmodule.php?module=crazyaudrey");
+		crazyaudrey_baskets("module-internal");
 	}
 }
 

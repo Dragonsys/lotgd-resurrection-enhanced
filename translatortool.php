@@ -148,7 +148,7 @@ if ($op==""){
 	rawoutput("<select name='u'".resurrection_control_id('translator-list-u').">");
 	while ($row = db_fetch_assoc($result)){
 		// The option sends the namespace itself (1.1.2 sent it URL-encoded, which then matched no row).
-		rawoutput("<option value=\"".htmlentities($row['uri'], ENT_QUOTES, $charset)."\">".htmlentities($row['uri'], ENT_QUOTES, $charset)." ({$row['c']})</option>",true);
+		rawoutput("<option value=\"".htmlentities($row['uri'], ENT_QUOTES, $charset)."\">".htmlentities($row['uri'], ENT_QUOTES, $charset)." ({$row['c']})</option>");
 	}
 	rawoutput("</select>");
 	$show = htmlentities(translate_inline("Show"), ENT_QUOTES, $charset);

@@ -341,6 +341,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 128: the account verification test made steady across a game day's turn (2026-12-21,
   `docs/MAINT128-20261220.md`, issue #196): the class pins the game clock (`tests/tooling/game_clock.py`) and puts it
   back, so a new day that begins during the run no longer replaces a page it follows; test only.
+- [x] Maintenance task 129: SonarQube clean-up, batch A, arguments a function never reads (2026-12-20,
+  `docs/MAINT129-20261220.md`, Part of #198 (batch A)): the 38 `php:S930` findings, 35 `rawoutput(..., true)` calls, one
+  `full_sanitize()`, `motd_poll_form()` and `crazyaudrey_baskets()`; no behavior change, no upgrade step.
 - [x] Maintenance task 130: small Sonar findings without a behavior change (2026-12-21, `docs/MAINT130-20261221.md`,
   part of #198, batch B): dead code in `bell_rand.php`, `pvpsupport.php` and `datacache.php`, `Number.parseInt` in two
   scripts and `session.cookie_httponly` in the local play ini; no behavior or upgrade step.

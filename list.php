@@ -131,7 +131,7 @@ $race = translate_inline("Race");
 $sex = translate_inline("Sex");
 $last = translate_inline("Last On");
 
-rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid-fit").">",true);
+rawoutput("<table border=0 cellpadding=2 cellspacing=1".resurrection_presentation("grid-fit").">");
 rawoutput("<tr class='trhead'><td>$alive</td><td>$level</td><td>$name</td><td>$loc</td><td>$race</td><td>$sex</td><td>$last</tr>");
 $writemail = translate_inline("Write Mail");
 $alive = translate_inline("`1Yes`0");
@@ -139,7 +139,7 @@ $dead = translate_inline("`4No`0");
 $unconscious = translate_inline("`6Unconscious`0");
 for($i=0;$i<$max;$i++){
 	$row = db_fetch_assoc($result);
-	rawoutput("<tr class='".($i%2?"trdark":"trlight")."'><td>",true);
+	rawoutput("<tr class='".($i%2?"trdark":"trlight")."'><td>");
 	if ($row['alive'] == true) {
 		$a = $alive;
 	} else if ($row['hitpoints'] > 0) {

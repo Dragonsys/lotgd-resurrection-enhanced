@@ -92,7 +92,7 @@ if ($op=="" || $op=="search"){
 		. resurrection_admin_text(translate_inline("Find creatures by name, weapon, death message or author")) . "</label>"
 		. "<span class='rz-admin-search-row'><input name='q' id='q' type='search' value=\"" . resurrection_admin_text($q) . "\">"
 		. "<button type='submit' class='button'>" . resurrection_admin_text(translate_inline("Search")) . "</button></span></form>");
-	rawoutput(resurrection_focus_marker('q'),true);
+	rawoutput(resurrection_focus_marker('q'));
 
 	// 1.1.2's "Level N: (M creatures)" links are one filter on the page, each level with its count; level=N still works.
 	$levels = [];

@@ -27,8 +27,8 @@ $mauth = translate_inline("Module Author");
 $mdown = translate_inline("Download Location");
 // Phase 6 task 9: the list sits in an rz-fit box, which fits it to a phone's width; the table's markup stays 1.1.2's.
 rawoutput("<div class='rz-fit'>");
-rawoutput("<table border='0' cellpadding='2' cellspacing='1' bgcolor='#999999'>",true);
-rawoutput("<tr class='trhead'><td>$mname</td><td>$mver</td><td>$mauth</td><td>$mdown</td></tr>",true);
+rawoutput("<table border='0' cellpadding='2' cellspacing='1' bgcolor='#999999'>");
+rawoutput("<tr class='trhead'><td>$mname</td><td>$mver</td><td>$mauth</td><td>$mdown</td></tr>");
 if (db_num_rows($result) == 0) {
 	rawoutput("<tr class='trlight'><td colspan='4' align='center'>");
 	output("`i-- No modules installed --`i");
@@ -48,7 +48,7 @@ while ($row = db_fetch_assoc($result)) {
 	rawoutput("<tr class='".($i%2?"trlight":"trdark")."'>");
 	rawoutput("<td valign='top'>");
 	output_notl("`&%s`0", $row['formalname']);
-	rawoutput("<td valign='top'>",true);
+	rawoutput("<td valign='top'>");
 	output_notl("`^%s`0", $row['version']);
 	rawoutput("</td><td valign='top'>");
 	output_notl("`^%s`0", $row['moduleauthor'], true);

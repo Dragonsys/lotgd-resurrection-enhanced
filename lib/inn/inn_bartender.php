@@ -103,7 +103,7 @@ if ($act==""){
 	output_notl("`n`!&#0096;! `@&#0096;@ `#&#0096;# `\$&#0096;\$ `%&#0096;% `^&#0096;^ `&&#0096;& `n",true);
 	output("`% Got it?`0\"  You can practice below:");
 	// The request URI is attacker-influenced; it is escaped as an attribute.
-	rawoutput("<form action=\"".htmlspecialchars($REQUEST_URI, ENT_QUOTES, 'UTF-8')."\" method='POST'>",true);
+	rawoutput("<form action=\"".htmlspecialchars($REQUEST_URI, ENT_QUOTES, 'UTF-8')."\" method='POST'>");
 	$testtext = httppost('testtext');
 	output("You entered %s`n", prevent_colors(HTMLEntities($testtext, ENT_COMPAT, getsetting("charset", "ISO-8859-1"))), true);
 	output("It looks like %s`n", $testtext);

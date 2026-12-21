@@ -92,7 +92,7 @@ function showform($layout,$row,$nosave=false,$keypref=false,$primary=false){
 			rawoutput("<table id='showFormTable$title_id' cellpadding='2' cellspacing='0' class='rz-form-section'".($tabbed ? " role='tabpanel' aria-labelledby='showFormButton$title_id'" : "").">");
 			rawoutput("<tr><td colspan='2' class='trhead'>");
 			output_notl("`b%s`b", $info[0], true);
-			rawoutput("</td></tr>",true);
+			rawoutput("</td></tr>");
 			$i=0;
 		}elseif ($info[1]=="note"){
 			rawoutput("<tr class='".($i%2?'trlight':'trdark')."'><td colspan='2'>");
@@ -232,12 +232,12 @@ function showform($layout,$row,$nosave=false,$keypref=false,$primary=false){
 			$max = round((float)$info[3],2);
 			$step = round((float)$info[4],2);
 			if ($step==0) $step=1;
-			rawoutput("<select name='$keyout' id='$id'>", true);
+			rawoutput("<select name='$keyout' id='$id'>");
 			$val = round((float)$row[$key], 2);
 			for($j = $min; $j <= $max; $j = round($j+$step,2)) {
-				rawoutput("<option value='$j'".($val==$j?" selected":"").">".HTMLEntities("$j", ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."</option>", true);
+				rawoutput("<option value='$j'".($val==$j?" selected":"").">".HTMLEntities("$j", ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."</option>");
 			}
-			rawoutput("</select>", true);
+			rawoutput("</select>");
 			break;
 		case "bitfieldpretrans":
 			$pretrans = 1;
@@ -251,7 +251,7 @@ function showform($layout,$row,$nosave=false,$keypref=false,$primary=false){
 			list($k,$v)=resurrection_array_next($info);
 			list($k,$v)=resurrection_array_next($info);
 			list($k,$disablemask)=resurrection_array_next($info);
-			rawoutput("<input type='hidden' name='$keyout"."[0]' value='1'>", true);
+			rawoutput("<input type='hidden' name='$keyout"."[0]' value='1'>");
 			while (list($k,$v)=resurrection_array_next($info)){
 				// Maintenance task 15: a 0 entry is a group heading, not a box (no bit is 0, and a 0 box set nothing).
 				if ((string)$v === '0') {
@@ -354,7 +354,7 @@ function showform($layout,$row,$nosave=false,$keypref=false,$primary=false){
 			rawoutput("<select name='$keyout' id='$id'>");
 			rawoutput("<option value='0'".($current==0?" selected":"").">$no</option>");
 			rawoutput("<option value='1'".($current==1?" selected":"").">$yes</option>");
-			rawoutput("</select>", true);
+			rawoutput("</select>");
 			break;
 		case "hidden":
 			if(isset($row[$key])) rawoutput("<input type='hidden' name='$keyout' value=\"".HTMLEntities($row[$key], ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\">".HTMLEntities($row[$key], ENT_COMPAT, getsetting("charset", "ISO-8859-1")));
@@ -429,9 +429,9 @@ function showform($layout,$row,$nosave=false,$keypref=false,$primary=false){
 				rawoutput("<input size='50' name='$keyout' id='$id' value=\"".HTMLEntities($val, ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\">");
 			}
 		}
-		rawoutput("</td></tr>",true);
+		rawoutput("</td></tr>");
 	}
-	rawoutput("</table><br>",true);
+	rawoutput("</table><br>");
 	$sections = array();
 	foreach ($formSections as $x=>$title) $sections[(int)$x] = (string)$title;
 	if ($tabbed && $sections !== array()) {
