@@ -319,6 +319,9 @@ Kept as written. Dates are when the work was done.
   now: two buttons in Game Settings that run the release check and the compatible list's download at once, the one-use
   POST, the minute between runs, the lock shared with daily maintenance, the game log line, the words; no upgrade step
   (issue #187, 2026-12-20).
+- [MAINT125-20261220.md](MAINT125-20261220.md): maintenance task 125, a module can have its own F.A.Q. page
+  (`petition.php?op=faqmodules&module=<name>`) with a table of contents, and the shared page has one too; 50 questions on
+  an own page; Villages 1.3.0 uses it; no upgrade step (issue #189, 2026-12-20).
 
 ### Kept from the original project
 

@@ -141,6 +141,82 @@ final class FaqEntriesTest extends TestCase
         self::assertSame(100, RESURRECTION_FAQ_TOTAL_ENTRIES);
     }
 
+    /**
+     * Maintenance task 125 (issue #189): a module's answer may also say `'page' => true` (exactly true), which gives it a page
+     * of its own; anything else leaves it on the shared page.
+     */
+    public function testAModuleAsksForAPageOfItsOwnWithTrueAndNothingElse(): void
+    {
+        self::assertTrue(resurrection_faq_wants_page(['entries' => [], 'page' => true]));
+        foreach ([false, 1, 0, '1', 'true', 'yes', [], [true], null, 1.0, new \stdClass()] as $given) {
+            self::assertFalse(resurrection_faq_wants_page(['page' => $given]), var_export($given, true));
+        }
+        foreach ([[], ['entries' => []], null, 'page', true, 5] as $answer) {
+            self::assertFalse(resurrection_faq_wants_page($answer), var_export($answer, true));
+        }
+        // A page title is plain text on one line, cut at 120 characters; none or an unusable one is "no title".
+        self::assertSame('The Lantern Guide', resurrection_faq_page_title(['pagetitle' => "  `4The`0 \n Lantern\tGuide  "]));
+        self::assertSame(str_repeat('a', 120), resurrection_faq_page_title(['pagetitle' => str_repeat('a', 500)]));
+        foreach ([[], ['pagetitle' => ''], ['pagetitle' => '   '], ['pagetitle' => '`4`0'], ['pagetitle' => 5], ['pagetitle' => ['x']],
+                  ['pagetitle' => null], ['pagetitle' => "bad \xff"], null, 'pagetitle', true] as $answer) {
+            self::assertNull(resurrection_faq_page_title($answer), var_export($answer, true));
+        }
+        // A title is translated and cleaned again in the module's schema.
+        self::assertSame('The Lantern Guide', resurrection_faq_page_title_text('lanterns', 'The Lantern Guide'));
+    }
+
+    public function testAModuleWithItsOwnPageIsReadFor50EntriesAndOneWithoutFor25(): void
+    {
+        $many = [];
+        for ($i = 1; $i <= 80; $i++) $many[] = self::good(['title' => 'Q' . $i]);
+        self::assertCount(25, resurrection_faq_clean_entries(['entries' => $many]));
+        self::assertCount(25, resurrection_faq_clean_entries(['entries' => $many, 'page' => 1]), 'only true asks for a page');
+        $page = resurrection_faq_clean_entries(['entries' => $many, 'page' => true]);
+        self::assertCount(50, $page);
+        self::assertSame('Q50', $page[49]['title']);
+        self::assertCount(7, resurrection_faq_clean_entries(['entries' => $many, 'page' => true], 7));
+        // The 50 count the entries looked at, as the 25 do.
+        $junk = array_fill(0, 60, 'junk');
+        $junk[] = self::good(['title' => 'Late']);
+        self::assertSame([], resurrection_faq_clean_entries(['entries' => $junk, 'page' => true]));
+        self::assertSame(50, RESURRECTION_FAQ_PAGE_ENTRIES);
+        self::assertSame(25, RESURRECTION_FAQ_MODULE_ENTRIES);
+        self::assertSame(100, RESURRECTION_FAQ_TOTAL_ENTRIES, 'the shared page stays at 100 whatever the pages of its own have');
+        self::assertSame(120, RESURRECTION_FAQ_PAGE_TITLE_LENGTH);
+    }
+
+    public function testTheAddressOfAPageOfItsOwnTakesOnlyLettersDigitsAndUnderscores(): void
+    {
+        foreach (['villages', 'faq_entries_c', 'Mod9', '0', str_repeat('a', 50)] as $name) {
+            self::assertTrue(resurrection_faq_valid_module_name($name), $name);
+        }
+        foreach (['', ' ', 'a b', 'a-b', 'a.b', 'a/b', '../x', "a\n", "a\0", 'a%20b', '<b>', "a'b", 'é', str_repeat('a', 51), null, 5, ['a'], true, 1.5] as $name) {
+            self::assertFalse(resurrection_faq_valid_module_name($name), var_export($name, true));
+        }
+    }
+
+    public function testTheTableOfContentsLinksEachQuestionToTheAnchorBeforeIt(): void
+    {
+        self::assertSame('faq-places-2', resurrection_faq_anchor('places', 2));
+        self::assertSame('', resurrection_faq_toc_html([]));
+        $entry = static fn (string $title): array => ['title' => $title, 'text' => 't', 'group' => 'x', 'order' => 0, 'module' => 'mymodule'];
+        $html = resurrection_faq_toc_html([
+            'gameplay' => [$entry('<b>Hi</b> & "you"?')],
+            'places' => [$entry('First?'), $entry('Second?')],
+            'nosuchgroup' => [$entry('Odd?')],
+        ]);
+        self::assertStringStartsWith('<div class="faq-toc"><b>Questions on this page</b>', $html);
+        self::assertStringEndsWith('</div>', $html);
+        preg_match_all('/<a href="#([a-z0-9-]+)">([^<]*)<\/a>/', $html, $links, PREG_SET_ORDER);
+        self::assertSame(['faq-gameplay-1', 'faq-places-1', 'faq-places-2', 'faq-nosuchgroup-1'], array_column($links, 1));
+        self::assertSame(['1. &lt;b&gt;Hi&lt;/b&gt; &amp; &quot;you&quot;?', '1. First?', '2. Second?', '1. Odd?'], array_column($links, 2));
+        // The groups' headings, in the order given; an unknown group is Modules.
+        self::assertSame(['Game play', 'Places', 'Modules'], array_map(static fn (array $m): string => $m[1],
+            (static function (string $html): array { preg_match_all('/<i>([^<]*)<\/i>/', $html, $m, PREG_SET_ORDER); return $m; })($html)));
+        foreach (['<b>Hi</b>', '<script', 'onerror'] as $raw) self::assertStringNotContainsString($raw, $html);
+    }
+
+
     public function testEntriesAreSortedByGroupThenOrderThenAsked(): void
     {
         $entry = static fn (string $title, string $group, int $order, string $module = 'm'): array =>
@@ -231,7 +307,7 @@ final class FaqEntriesTest extends TestCase
         }
         // The modules' versions rose with the new hook, so an upgrade runs their install again (Villages again in task 123,
         // when its own help page and its faq-toc hook went).
-        self::assertSame('1.2.0', resurrection_bundled_module_versions()['villages'] ?? null);
+        self::assertSame('1.3.0', resurrection_bundled_module_versions()['villages'] ?? null);
         self::assertSame('1.1', resurrection_bundled_module_versions()['contracts'] ?? null);
     }
 

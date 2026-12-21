@@ -707,7 +707,12 @@ maintenance task 121), only while there are any: text in the game's frame like t
 "Return to Contents" above and below, one centered bold heading for each of the game's groups (Game play, Places,
 Money and items, Modules) in that order, and under it the group's questions, each numbered from 1 with the question in
 yellow and the answer in green. It has no table and no control, so it fits a 390-pixel screen, and the number and the
-heading say what the color says.
+heading say what the color says. Since maintenance task 125 (issue #189) every page of questions starts with a table of
+contents, "Questions on this page", a line for each group's name and a link line for each question ("1. The question")
+that jumps to the question on the same page. A module with many questions has a page of its own in the same look,
+`petition.php?op=faqmodules&module=<name>`, with its title as a heading above the table; the contents page links it by
+its title under the link to the shared page, which shows only while a module is left on it. A name that is no such page
+shows "There is no such page of questions." in the same frame.
 
 ### Staff screens (Maintenance task 13)
 

@@ -66,7 +66,9 @@ The rules that govern changes are kept outside the repository; what changed from
     fight (`options.search` of the stored combat state, `src/Game/ForestCombatState.php`), which the win reads.
   - `lib/faq_entries.php`: the questions the active modules add to the F.A.Q. (maintenance task 121): the hook
     `faq-entries` asked module by module, the check of what a module answers (`resurrection_faq_clean_entries()`), the
-    game's groups and their order, and the entry's HTML for `lib/petition/petition_faqmodules.php`.
+    game's groups and their order, and the entry's HTML for `lib/petition/petition_faqmodules.php`. Since task 125 it
+    also reads the pages of the modules that ask for one of their own (`resurrection_faq_read()`) and builds the table
+    of contents and its anchors.
   - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/compatible_list_update.php`,
     `lib/abuse_limits.php`, `lib/signin_throttle.php`: described below.
   - `lib/check_now.php`: the two buttons of Game Settings' Updates section, Check for an update now and Download the

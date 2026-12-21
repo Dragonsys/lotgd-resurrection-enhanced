@@ -328,6 +328,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   the compatible list's download at once, with the daily run's code and checks and whatever the daily switch says; a
   one-use POST for a top administrator, refused for a minute after the last run and while daily maintenance runs, one
   game log line each; no upgrade step.
+- [x] Maintenance task 125: a module can have its own F.A.Q. page (2026-12-20, `docs/MAINT125-20261220.md`, issue #189):
+  the `faq-entries` answer may add `page` and `pagetitle`; the page is `petition.php?op=faqmodules&module=<name>`, linked
+  from the contents, with a table of contents on every page of questions; 50 questions on an own page; Villages 1.3.0
+  has its own page; no upgrade step.
 
 ## Next
 

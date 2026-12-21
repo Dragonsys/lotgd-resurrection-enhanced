@@ -1415,6 +1415,20 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   again, which drops the old hook.
 - **Why:** issue #185 (`docs/MAINT123-20261220.md`).
 
+### Maintenance task 125: a module can have its own F.A.Q. page, with a table of contents (this modified version)
+
+- **Old behavior:** every module's questions were on one shared page, "Frequently Asked Questions from the Game's Modules"
+  (task 121), at most 25 from a module and 100 in all, with no table of contents. With many modules, or a module with many
+  questions (Villages has twelve), the page grew long.
+- **New behavior:** a module may answer `faq-entries` with `page => true` (and a `pagetitle`) to have a page of its own at
+  `petition.php?op=faqmodules&module=<name>`, in the same look, opened by a visitor and a player. Every page of questions
+  starts with a table of contents of links to its questions, grouped as the page is. The F.A.Q.'s contents page links
+  each own page by its title under the shared page's link, which shows only while a module is left on it. A module with
+  its own page may give 50 questions (25 otherwise); the shared page stays at 100. An unknown, inactive or page-less name
+  shows "no such page". The Game Settings switch hides the pages and links too. Villages (1.3.0) has its own page,
+  "Frequently Asked Questions on Travel and Villages"; Contracts stays on the shared page. No upgrade step.
+- **Why:** issue #189 (`docs/MAINT125-20261220.md`).
+
 ### Maintenance task 117: the staff game reset, a new season or a new game, with a season record (this modified version)
 
 - **Old behavior:** a game could only be started over by hand in the database. There was no staff page for it, and
