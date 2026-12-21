@@ -10,6 +10,8 @@ Version History:
 Version 1.0 - First public release
 Version 1.1 - Fixed a small bug that caused 2 "Return to the Inn" navs to
               show up
+Version 1.2 - The install function drops the migrated seenbard field from the
+              session too (it lacked `global $session;`)
 
 */
 
@@ -19,7 +21,7 @@ require_once("lib/http.php");
 function sethsong_getmoduleinfo(){
 	$info = array(
 		"name"=>"Seth the Bard's Songs",
-		"version"=>"1.1",
+		"version"=>"1.2",
 		"author"=>"Eric Stevens",
 		"category"=>"Inn",
 		"download"=>"core_module",
@@ -47,6 +49,7 @@ function sethsong_getmoduleinfo(){
 }
 
 function sethsong_install(){
+	global $session;
 	// Convert the seenbard field.
 	$sql = "DESCRIBE " . db_prefix("accounts");
 	$result = db_query($sql);

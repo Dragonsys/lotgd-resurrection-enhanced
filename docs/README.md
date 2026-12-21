@@ -337,6 +337,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT130-20261221.md](MAINT130-20261221.md): maintenance task 130, six small Sonar findings cleared without a
   behavior change (dead code, `Number.parseInt`, `session.cookie_httponly` in the local play ini); part of #198
   (batch B, 2026-12-21).
+- [MAINT131-20261220.md](MAINT131-20261220.md): maintenance task 131, four real defects from SonarQube (batch C of
+  issue #198): `urltoarray()`, the base URL's scheme, and the session field in the Lovers and Seth the Bard's Songs
+  installs; their new versions; the four tests; no core upgrade step (2026-12-20).
 - [MAINT132-20261221.md](MAINT132-20261221.md): maintenance task 132, the SonarQube findings in the tooling scripts: a
   `--release-ref` starting with `-` is refused, two favicon patterns no longer backtrack, the portrait build writes only
   inside its output folder; tooling only (issue #198, batch D, 2026-12-21).
