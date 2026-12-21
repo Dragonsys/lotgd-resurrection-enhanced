@@ -51,7 +51,8 @@ MANIFEST = ROOT / 'scripts' / 'art' / 'favicon-manifest.json'
 SAMPLES = 8
 RASTERIZER = f'build_favicon.py, {SAMPLES}x{SAMPLES} samples per pixel'
 ELEMENT = re.compile(r'<(rect|path)\b([^>]*?)/>')
-ATTRIBUTE = re.compile(r'([a-z-]+)="([^"]*)"')
+ATTRIBUTE = re.compile(r'(?<![a-z-])([a-z-]+)="([^"]*)"')
+NUMBER = re.compile(r'-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)')
 SKIPPED = re.compile(r'<\?xml[^>]*\?>|<svg\b[^>]*>|</svg>|<title>[^<]*</title>|\s+')
 
 
@@ -80,7 +81,7 @@ def shapes(svg):
             continue
         points, x, y = [], 0.0, 0.0
         for command, numbers in re.findall(r'([MLHVZ])([^MLHVZ]*)', values['d']):
-            args = [float(n) for n in re.findall(r'-?[0-9]*\.?[0-9]+', numbers)]
+            args = [float(n) for n in NUMBER.findall(numbers)]
             if command in 'ML':
                 x, y = args
             elif command == 'H':

@@ -32,6 +32,9 @@ release. `--release-ref REF` treats REF as the one release, with no tag involved
 install, upgrade and comparison above run on every commit even before a release exists ("HEAD installed, ...").
 
     python3 scripts/release-upgrade-check.py [--plan] [--release-ref REF]
+
+It exits 0 when every check passes (or there is no release yet), 2 when REF starts with "-" (nothing is run), and a
+failed check stops it with a message and exit 1. CI runs it without a REF and with `--release-ref HEAD`.
 """
 import argparse
 import base64
@@ -228,6 +231,10 @@ def main(argv=None):
     parser.add_argument('--release-ref', help='treat this ref as the release (the self-test; no tag is involved)')
     parser.add_argument('--repo', default=str(ROOT), help=argparse.SUPPRESS)
     options = parser.parse_args(argv)
+    if options.release_ref is not None and options.release_ref.startswith('-'):
+        # The ref goes to `git archive`: a value such as --output=FILE must never reach it as an option.
+        print(f'Release upgrade check: refusing --release-ref {options.release_ref!r}: a ref cannot start with "-".', file=sys.stderr)
+        return 2
     head = git(options.repo, 'rev-parse', '--short', 'HEAD')
     releases = [options.release_ref] if options.release_ref else choose_releases(options.repo)
     if not releases:
