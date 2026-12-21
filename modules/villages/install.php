@@ -143,9 +143,8 @@ function villages_install_private(){
 	module_addhook("villages-usetravel");
 	module_addhook("master-autochallenge");
 	module_addhook("mountfeatures");
-	// The editor, the help page and a village's rename.
+	// The editor, the F.A.Q. questions and a village's rename.
 	module_addhook("superuser");
-	module_addhook("faq-toc");
 	module_addhook("faq-entries");
 	module_addhook("changesetting");
 	return true;

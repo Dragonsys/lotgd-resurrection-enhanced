@@ -1383,6 +1383,22 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   player view is the same as before.
 - **Why:** issue #183 (`docs/MAINT122-20261220.md`).
 
+### Maintenance task 123: the Villages module's help moves onto the F.A.Q.'s page of module questions (this modified version)
+
+- **Old behavior:** the Villages module (1.1.0) printed a link, "Frequently Asked Questions on Travel and Villages", on the
+  F.A.Q.'s contents page for a signed-in player (the `faq-toc` hook), to its own page, `runmodule.php?module=villages&op=faq`.
+  The link never worked: a visitor who is not signed in was sent to the sign-in timeout, and a signed-in player's click was
+  refused as a bad navigation, because the F.A.Q. keeps the game's navigations and the link was never saved. Four of the page's
+  five questions were also on the page of module questions (task 121).
+- **New behavior:** the module (1.2.0) registers no `faq-toc` hook, has no help page, and `op=faq` is refused like any unknown
+  operation. Its help is its twelve questions on `petition.php?op=faqmodules`, in the group Places: the four of task 121, "What if
+  the way is blocked?" (from the old page) and seven more written from the module's code (winning on the road, where to see
+  home and free journeys, how likely an ambush is and how the dragon kills change it, a mount's extra journeys, the master
+  who finds a truant far from home, losing a fight on the road, the race villages). A visitor and a player both reach them
+  from the contents page's own link. No upgrade step: the module's version rose, so the upgrade command runs its install
+  again, which drops the old hook.
+- **Why:** issue #185 (`docs/MAINT123-20261220.md`).
+
 ### Maintenance task 117: the staff game reset, a new season or a new game, with a season record (this modified version)
 
 - **Old behavior:** a game could only be started over by hand in the database. There was no staff page for it, and

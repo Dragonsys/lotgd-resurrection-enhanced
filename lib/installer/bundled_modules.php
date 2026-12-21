@@ -21,7 +21,7 @@ function resurrection_bundled_module_versions(): array {
         'fairy' => '1.1', 'findgem' => '1.1', 'findgold' => '1.1', 'foilwench' => '1.1', 'game_dice' => '1.1',
         'game_fivesix' => '1.7', 'game_stones' => '1.1', 'glowingstream' => '1.1', 'goldmine' => '1.0', 'lovers' => '1.0',
         'outhouse' => '2.0', 'racedwarf' => '1.1', 'raceelf' => '1.0', 'racehuman' => '1.0', 'racetroll' => '1.0',
-        'sethsong' => '1.1', 'specialtydarkarts' => '1.1', 'specialtymysticpower' => '1.0', 'specialtythiefskills' => '1.0', 'villages' => '1.1.0'];
+        'sethsong' => '1.1', 'specialtydarkarts' => '1.1', 'specialtymysticpower' => '1.0', 'specialtythiefskills' => '1.0', 'villages' => '1.2.0'];
 }
 
 /** The module tables a module's install writes its own rows into, with the column that names the module. */

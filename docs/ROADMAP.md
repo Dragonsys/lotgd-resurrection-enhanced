@@ -319,6 +319,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   Romar, Qexelcrag, Glorfindal and Glukmoore are rows of the Villages module's list keyed by their race module, edited
   like any village but never renamed, switched off or deleted there; the stables and the mercenary camp can be hidden;
   gone from the editor while the race module is off; upgrade step `0022-race-villages`.
+- [x] Maintenance task 123: the Villages module's help on the F.A.Q.'s page of module questions (2026-12-20,
+  `docs/MAINT123-20261220.md`, issue #185): its `faq-toc` link never opened (sign-in timeout for a visitor, a bad
+  navigation for a player), so the link, the help page and the `faq` op are gone and the help is twelve questions of
+  `faq-entries`; Villages 1.2.0; no upgrade step.
 
 ## Next
 
