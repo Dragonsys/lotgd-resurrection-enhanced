@@ -11,9 +11,3 @@ parameters:
 			identifier: whitespace.fileEnd
 			count: 1
 			path: lib/all_tables.php
-
-		-
-			message: '#^Undefined variable\: \$array$#'
-			identifier: variable.undefined
-			count: 1
-			path: lib/arraytourl.php

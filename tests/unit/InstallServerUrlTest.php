@@ -48,4 +48,48 @@ final class InstallServerUrlTest extends TestCase
             self::assertSame(str_ends_with($url, '/') ? $url : $url . '/', resurrection_valid_server_url($url));
         }
     }
+
+    /** @param array<string, string> $server */
+    private static function requestFallback(array $server): ?string
+    {
+        require_once 'lib/server_url.php';
+        $saved = $_SERVER;
+        try {
+            foreach (['HTTPS', 'SERVER_NAME', 'SERVER_PORT', 'REQUEST_URI'] as $name) unset($_SERVER[$name]);
+            $_SERVER = $server + $_SERVER;
+            return resurrection_request_server_url();
+        } finally {
+            $_SERVER = $saved;
+        }
+    }
+
+    /** Issue #198 (Sonar php:S5332): the fallback shown to a player when no serverurl is set was always http://. */
+    public function testTheRequestFallbackFollowsTheRequestScheme(): void
+    {
+        self::assertSame('https://game.example.org/', self::requestFallback(['HTTPS' => 'on', 'SERVER_NAME' => 'game.example.org', 'SERVER_PORT' => '443', 'REQUEST_URI' => '/referral.php']));
+        self::assertSame('https://game.example.org/', self::requestFallback(['HTTPS' => '1', 'SERVER_NAME' => 'game.example.org', 'REQUEST_URI' => '/referral.php']));
+        self::assertSame('https://game.example.org:8443/game/', self::requestFallback(['HTTPS' => 'on', 'SERVER_NAME' => 'game.example.org', 'SERVER_PORT' => '8443', 'REQUEST_URI' => '/game/referral.php']));
+    }
+
+    public function testTheRequestFallbackOverPlainHttpIsAsBefore(): void
+    {
+        self::assertSame('http://game.example.org/', self::requestFallback(['SERVER_NAME' => 'game.example.org', 'SERVER_PORT' => '80', 'REQUEST_URI' => '/referral.php']));
+        self::assertSame('http://game.example.org/', self::requestFallback(['HTTPS' => 'off', 'SERVER_NAME' => 'game.example.org', 'SERVER_PORT' => '80', 'REQUEST_URI' => '/referral.php']));
+        self::assertSame('http://127.0.0.1:8080/game/', self::requestFallback(['SERVER_NAME' => '127.0.0.1', 'SERVER_PORT' => '8080', 'REQUEST_URI' => '/game/referral.php?r=x']));
+        // Plain HTTP on port 443 keeps its port: the default port belongs to the scheme.
+        self::assertSame('http://game.example.org:443/', self::requestFallback(['SERVER_NAME' => 'game.example.org', 'SERVER_PORT' => '443', 'REQUEST_URI' => '/referral.php']));
+        self::assertNull(self::requestFallback(['SERVER_NAME' => 'bad host', 'REQUEST_URI' => '/referral.php']));
+    }
+
+    public function testTheRequestFallbackMatchesTheInstallDefault(): void
+    {
+        foreach ([
+            ['HTTPS' => 'on', 'SERVER_NAME' => 'game.example.org', 'SERVER_PORT' => '443', 'REQUEST_URI' => '/setup.php'],
+            ['HTTPS' => 'on', 'SERVER_NAME' => 'game.example.org', 'SERVER_PORT' => '8443', 'REQUEST_URI' => '/game/setup.php'],
+            ['SERVER_NAME' => 'game.example.org', 'SERVER_PORT' => '80', 'REQUEST_URI' => '/setup.php'],
+            ['SERVER_NAME' => '127.0.0.1', 'SERVER_PORT' => '8080', 'REQUEST_URI' => '/game/setup.php'],
+        ] as $server) {
+            self::assertSame(rtrim(self::stored($server), '/'), rtrim((string)self::requestFallback($server), '/'));
+        }
+    }
 }

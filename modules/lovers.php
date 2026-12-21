@@ -13,7 +13,7 @@ function lovers_getmoduleinfo(){
 	$info = array(
 		"name"=>"Violet and Seth Lovers",
 		"author"=>"Eric Stevens",
-		"version"=>"1.0",
+		"version"=>"1.1",
 		"category"=>"Inn",
 		"download"=>"core_module",
 		"prefs"=>array(
@@ -25,6 +25,7 @@ function lovers_getmoduleinfo(){
 }
 
 function lovers_install(){
+	global $session;
 	module_addhook("newday");
 	module_addhook("inn");
 

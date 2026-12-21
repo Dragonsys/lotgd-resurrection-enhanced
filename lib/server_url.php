@@ -34,9 +34,15 @@ function resurrection_server_url(): ?string {
     return $url;
 }
 
-/** 1.1.2's request-built base URL, validated, for display to the requesting player only. Never saved. */
+/**
+ * 1.1.2's request-built base URL, validated, for display to the requesting player only. Never saved. It follows the
+ * request's scheme (https when HTTPS is on) and leaves out that scheme's default port, as the install does
+ * (lib/installer/installer_default_settings.php); 1.1.2 always wrote http:// and kept any port but 80.
+ */
 function resurrection_request_server_url(): ?string {
-    $port = (string)($_SERVER['SERVER_PORT'] ?? '80');
-    return resurrection_valid_server_url("http://" . ($_SERVER['SERVER_NAME'] ?? '') . ($port == 80 ? "" : ":" . $port) .
-        dirname((string)($_SERVER['REQUEST_URI'] ?? '/')));
+    $https = is_string($_SERVER['HTTPS'] ?? null) && $_SERVER['HTTPS'] !== '' && strtolower($_SERVER['HTTPS']) !== 'off';
+    $default = $https ? '443' : '80';
+    $port = (string)($_SERVER['SERVER_PORT'] ?? $default);
+    return resurrection_valid_server_url(($https ? 'https' : 'http') . '://' . ($_SERVER['SERVER_NAME'] ?? '') .
+        ($port === $default ? '' : ':' . $port) . dirname((string)($_SERVER['REQUEST_URI'] ?? '/')));
 }

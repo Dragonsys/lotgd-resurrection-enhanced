@@ -1227,6 +1227,18 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 131: four real defects from SonarQube (this modified version)
+
+- **Old behavior:** `urltoarray()` read an undefined variable for a URL with a query, so it returned no arguments. The
+  base URL shown to a player when no `serverurl` is stored was always `http://`, so an HTTPS site showed `http://` and
+  port 443. Dropping the legacy `seenlover` and `seenbard` columns in the Lovers and Seth the Bard's Songs installs did
+  not drop the field from the signed-in player's session.
+- **New behavior:** `urltoarray()` returns the arguments after the `?`. The shown base URL follows the request's
+  scheme and leaves out its default port, as the install does; a stored `serverurl` is unchanged. Both installs drop
+  the field from the session as they were meant to. Lovers goes to 1.1 and Seth the Bard's Songs to 1.2, so the game
+  shows maintenance until the upgrade command runs; no core upgrade step.
+- **Why:** issue #198, batch C (`docs/MAINT131-20261220.md`).
+
 ### Maintenance task 130: small Sonar findings without a behavior change (this modified version)
 
 - **Old behavior:** SonarQube Cloud reported dead code after a `return` (`lib/bell_rand.php`, `lib/pvpsupport.php`),
