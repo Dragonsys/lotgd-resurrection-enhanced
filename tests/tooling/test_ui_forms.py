@@ -224,6 +224,19 @@ class TabsTest(unittest.TestCase):
         self.assertIn('if ($done) return "";', script)
         self.assertIn('return "<script src=\\"".\\Resurrection\\Ui\\AssetUrl::versioned(\'assets/ui/showform.js\')."\\" defer></script>";', script)
 
+    def test_game_settings_script_binds_the_marked_form(self):
+        """Issue 199: the save bar's form is the one marked data-rz-settings-form, not the first form inside the page (the
+        update status above the settings has forms of its own)."""
+        script = SCRIPT.read_text()
+        start = script.index('function setUpSettings(page) {')
+        body = script[start:script.index('\n  }\n', start)]
+        self.assertIn("page.querySelector('form[data-rz-settings-form]')", body)
+        self.assertNotIn("querySelector('form')", body)
+        self.assertNotRegex(body, r"querySelector\(\s*['\"]form['\"]\s*\)")
+        settings = (ROOT / 'lib' / 'game_settings.php').read_text()
+        self.assertIn("<form method=\"POST\" data-rz-settings-form action=\"", settings)
+        self.assertEqual(1, settings.count('data-rz-settings-form'))
+
     def test_the_form_script(self):
         script = SCRIPT.read_text()
         self.assertTrue(script.isascii())

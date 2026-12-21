@@ -1227,6 +1227,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 133: the Game Settings save bar watches the settings form (this modified version)
+
+- **Old behavior:** since task 124 the update status above the settings holds forms of its own (Check for an update now,
+  Download the list now). `assets/ui/showform.js` took the first form inside the settings page, so the unsaved-change
+  marks, the save bar's count, Discard and Save, and the warning before leaving all watched the check-now form: every
+  save-bar button stayed disabled. Saving from the group and form Save buttons worked.
+- **New behavior:** the settings form carries `data-rz-settings-form` and the script binds to that form only (no
+  fallback to the first form). A changed setting is marked Unsaved, the save bar counts it and its buttons work, and the
+  browser asks before the page is left. No stored row changes, so no upgrade step.
+- **Why:** issue #199 (`docs/MAINT133-20261220.md`).
+
 ### Maintenance task 131: four real defects from SonarQube (this modified version)
 
 - **Old behavior:** `urltoarray()` read an undefined variable for a URL with a query, so it returned no arguments. The

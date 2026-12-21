@@ -358,12 +358,12 @@ class UpdateCheckHttpTests(unittest.TestCase):
         self.assertIsNotNone(section, 'no Updates section on Game Settings')
         terms = dict((said(term), said(value)) for term, value in re.findall(r'<dt>(.*?)</dt><dd>(.*?)</dd>', section.group(0), re.S))
         # Above the game's own settings, and the setting itself below, under Server and mail.
-        self.assertLess(section.start(), body.index('<form method="POST" action="configuration.php?op=save">'))
+        self.assertLess(section.start(), body.index('<form method="POST" data-rz-settings-form action="configuration.php?op=save">'))
         return terms, self.notice(section.group(0))
 
     def save_settings(self, admin, settings, **changes):
         """Game Settings' own form, saved as the browser sends it, with `changes`: the page after."""
-        form = re.search(r'<form method="POST" action="configuration\.php\?op=save">(.*?)</form>', settings, re.S).group(1)
+        form = re.search(r'<form method="POST" data-rz-settings-form action="configuration\.php\?op=save">(.*?)</form>', settings, re.S).group(1)
         data = dict(re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', form))
         for name, value in re.findall(r'<input name="([^"]+)" value="([^"]*)"', form):
             data[name] = html.unescape(value)

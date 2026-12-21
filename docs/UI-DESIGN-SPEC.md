@@ -1143,9 +1143,10 @@ keep Write current. They need no script: each tab is a page.
   Needs attention, Asks first, Locked, Unsaved, Not saved. A Save button ends each group and the form. `assets/ui/showform.js`
   shows the find box (it filters by label, help and key, with a "No settings match." line), the save bar (the number of
   unsaved changes, Discard and Save) and the browser's warning before leaving with unsaved changes; with no script
-  those stay hidden and every group is open. A save that changes a setting marked Asks first answers with the
-  confirmation page, each change old to new with what it will do, and Confirm and save and Cancel. Its buttons and
-  Save stay secondary.
+  those stay hidden and every group is open. The script watches the one form marked `data-rz-settings-form`, never the
+  first form on the page (the update status above holds forms of its own). A save that changes a setting marked Asks
+  first answers with the confirmation page, each change old to new with what it will do, and Confirm and save and
+  Cancel. Its buttons and Save stay secondary.
 - Game Settings' Updates section has two action buttons (maintenance task 124, `lib/check_now.php`): **Check for an
   update now** under the update check's rows and **Download the list now** under the compatible list's. Each is the
   ordinary `.button` in an inline form (`.rz-check-now`), with a muted line under it that says what it does (the
