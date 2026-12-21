@@ -346,6 +346,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT133-20261220.md](MAINT133-20261220.md): maintenance task 133, the Game Settings save bar, unsaved marks and
   leave warning watch the settings form (`data-rz-settings-form`), not the check-now form above it (issue #199,
   2026-12-21).
+- [MAINT134-20261221.md](MAINT134-20261221.md): maintenance task 134, every web test class pins the game clock through
+  one base class (`game_clock.ClockPinned`), so a game day that turns during a run no longer replaces the page a test
+  follows; a check names any class that starts a server without it; test only (issue #209, 2026-12-21).
 
 ### Kept from the original project
 

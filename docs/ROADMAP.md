@@ -359,6 +359,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 133: the Game Settings save bar watches the settings form (2026-12-21,
   `docs/MAINT133-20261220.md`, issue #199): the form carries `data-rz-settings-form` and `showform.js` binds to it, not
   to the first form, which since task 124 is the check-now form; no upgrade step.
+- [x] Maintenance task 134: every web test steady across a game day's turn (2026-12-21, `docs/MAINT134-20261221.md`,
+  issue #209): the web test classes derive from `game_clock.ClockPinned`, which pins the game clock after a class's
+  setup and puts it back before its teardown; a check names any class that starts a server without it; test only.
 
 ## Next
 

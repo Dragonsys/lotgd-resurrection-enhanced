@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import doc_urls  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -101,7 +102,7 @@ def headings(content):
     return [plain(found) for found in re.findall(r'<h2[^>]*>(.*?)</h2>', content, re.S)]
 
 
-class AboutPagesHttpTests(unittest.TestCase):
+class AboutPagesHttpTests(game_clock.ClockPinned):
     php_eval = home.StaffHomeHttpTests.__dict__['php_eval']
     query = home.StaffHomeHttpTests.__dict__['query']
     local, follow, press, setting = home.StaffHomeHttpTests.local, home.StaffHomeHttpTests.follow, home.StaffHomeHttpTests.press, \

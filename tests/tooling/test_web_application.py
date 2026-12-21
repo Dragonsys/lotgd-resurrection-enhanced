@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from asset_urls import asset_url  # noqa: E402
 from doc_urls import host_guide_url  # noqa: E402
 from loopback_server import wait_until_ready  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from php_runtime import PHP_STRICT, php_json, php_line, php_output  # noqa: E402
 
@@ -48,7 +49,10 @@ def years_from_now(years=10):
     return time.strftime('%Y-%m-%d %H:%M:%S',time.gmtime(time.time()+years*365*86400))
 
 
-class WebApplicationTests(unittest.TestCase):
+class WebApplicationTests(game_clock.ClockPinned):
+    clock_opt_out = ('pins its own clock in setUpClass (_pin_game_clock) and keeps it for the shard, and'
+                     ' test_game_clock_pinned_away_from_rollover is about that pin')
+
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')

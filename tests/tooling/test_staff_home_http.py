@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php, PHP_STRICT, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ERROR, text  # noqa: E402
 from test_anonymous_sessions_http import Browser, Forms  # noqa: E402
@@ -75,7 +76,7 @@ def duration(seconds):
     return ' '.join(parts) or 'less than a minute'
 
 
-class StaffHomeHttpTests(unittest.TestCase):
+class StaffHomeHttpTests(game_clock.ClockPinned):
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')

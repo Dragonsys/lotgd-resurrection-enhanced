@@ -1227,6 +1227,19 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 134: every web test steady across a game day's turn (this modified version)
+
+- **Old behavior:** only the account verification test held the game clock (task 128). The other web test classes that
+  sign in ran on the shard's own clock, so a run that crossed a turn of the game day (00:00, 06:00, 12:00 and 18:00 UTC
+  by default) sent an account to the new day's page and failed: the update check test did in CI (12:00:05 UTC, pull
+  request #205) and the villages bundled test did on a local run.
+- **New behavior:** the 32 web test classes that follow accounts through game pages derive from
+  `game_clock.ClockPinned`, which pins the clock when a class has set up (the day starts a minute ago) and puts the
+  settings back before the class tears down, also when a test failed; a new class gets it by deriving from it. Three
+  classes opt out and say why. A check fails for a web test class that starts a PHP server and neither derives from it
+  nor says why not. Test only: no game page, setting or stored row changes, no upgrade step.
+- **Why:** issue #209 (`docs/MAINT134-20261221.md`).
+
 ### Maintenance task 133: the Game Settings save bar watches the settings form (this modified version)
 
 - **Old behavior:** since task 124 the update status above the settings holds forms of its own (Check for an update now,

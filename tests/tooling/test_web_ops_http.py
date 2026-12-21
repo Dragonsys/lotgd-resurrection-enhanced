@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from asset_urls import asset_url  # noqa: E402
 from php_runtime import supported_php, PHP_STRICT, php_json  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 
 COPYRIGHT = 'Game Design and Code: Copyright &copy; 2002-2005, Eric Stevens & JT Traub, &copy; 2006-2007, Dragonprime Development Team'
@@ -99,7 +100,10 @@ class Client:
         return re.search(r'name="csrf_token" value="([a-f0-9]{64})"', body).group(1)
 
 
-class SetupPageTests(unittest.TestCase):
+class SetupPageTests(game_clock.ClockPinned):
+    clock_opt_out = ('empties the database and installs the game again through the setup page in its tests (database_dump.php'
+                     ' saves and restores the whole database), so settings rows set for the class would not survive them')
+
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')

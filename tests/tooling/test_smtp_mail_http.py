@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 import page_record  # noqa: E402
 from smtp_server import SmtpTestServer  # noqa: E402
@@ -71,7 +72,7 @@ class Recording(Client):
         return answer
 
 
-class SmtpMailHttpTests(unittest.TestCase):
+class SmtpMailHttpTests(game_clock.ClockPinned):
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')
