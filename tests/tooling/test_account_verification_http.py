@@ -27,6 +27,7 @@ from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa:
 from doc_urls import host_guide_url  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
+import game_clock  # noqa: E402
 import page_record  # noqa: E402
 from test_account_mail_http import (ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, EXPIRED, INLINE, LINK, SENDER, SENDER_NAME, SERVER_URL,  # noqa: E402
                                     Client, sender, text)
@@ -97,6 +98,10 @@ class AccountVerificationHttpTests(unittest.TestCase):
         if cls.query('SELECT tokenid FROM account_tokens') or cls.query('SELECT eventid FROM account_mail_log'):
             raise RuntimeError('Fixture invalid: account mail tables are not empty')
         cls.made = []
+        # Maintenance task 128 (issue #196): the game day turns at 06:00 UTC by default, and a hit that begins a new day shows
+        # newday.php where a test expects its page (it did in CI, at 05:59:48 to 06:00:02). The clock is pinned for the whole
+        # class, the last step of the setup, and put back in tearDownClass().
+        cls.saved_clock = game_clock.pin(cls.query)
 
     @classmethod
     def tearDownClass(cls):
@@ -113,10 +118,13 @@ class AccountVerificationHttpTests(unittest.TestCase):
             cls.query('DELETE FROM account_tokens')
             cls.query('DELETE FROM account_mail_log')
         finally:
-            cls.server.terminate()
-            cls.server.wait(timeout=10)
-            cls.mail.cleanup()
-            cls.work.cleanup()
+            try:
+                game_clock.restore(cls.query, cls.saved_clock)
+            finally:
+                cls.server.terminate()
+                cls.server.wait(timeout=10)
+                cls.mail.cleanup()
+                cls.work.cleanup()
 
     def setUp(self):
         self.on()

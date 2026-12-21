@@ -1227,6 +1227,16 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 128: the account verification test steady across a game day's turn (this modified version)
+
+- **Old behavior:** `test_account_verification_http.py` followed accounts through several pages on the shard's own
+  game clock, so a run that crossed a game day's turn (06:00 UTC by default) was sent to the new day's page and
+  failed, as CI run 50739300309 did at 05:59:48 to 06:00:02.
+- **New behavior:** the class pins the game clock for its whole run (the day starts a minute ago) and puts the
+  settings back afterwards, also when a test failed. Test only: no game page, setting or stored row changes, no
+  upgrade step.
+- **Why:** issue #196 (`docs/MAINT128-20261220.md`).
+
 ### Maintenance task 124: Check for an update now and Download the list now (this modified version)
 
 - **Old behavior:** the game's release check and the compatible module list's download ran only from daily
