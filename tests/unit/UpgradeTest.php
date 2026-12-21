@@ -2574,7 +2574,7 @@ final class UpgradeTest extends TestCase
         $original = resurrection_database_snapshot();
         $saved = self::contractsModuleRows();
         self::assertCount(1, $saved['modules'], 'the fresh install installs the module');
-        self::assertSame('1.1', $saved['modules'][0]['version']);
+        self::assertSame('1.2', $saved['modules'][0]['version']);
         $hooks = array_column($saved['module_hooks'], 'location');
         sort($hooks);
         self::assertSame(['bankdeposit', 'bountyclaimed', 'faq-entries', 'forestevent', 'forestwin', 'newday', 'pvpwin', 'village'], $hooks);
@@ -2598,7 +2598,7 @@ final class UpgradeTest extends TestCase
                 'Upgrade complete: applied 4 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             // Installed and active, with the rows a fresh install makes (its settings at their defaults, its hooks).
             $made = $shape();
-            self::assertSame([['modulename' => 'contracts', 'version' => '1.1', 'active' => '1', 'category' => 'Village', 'filename' => 'contracts.php']], $made[2]);
+            self::assertSame([['modulename' => 'contracts', 'version' => '1.2', 'active' => '1', 'category' => 'Village', 'filename' => 'contracts.php']], $made[2]);
             self::assertCount(8, $made[1]);
             self::assertEquals(['bonusgems' => '1', 'goalcount' => '3', 'goldperlevel' => '20', 'expperlevel' => '8', 'use_win' => '1', 'target_win' => '5'],
                 array_intersect_key(array_column($made[0], 'value', 'setting'), array_flip(['bonusgems', 'goalcount', 'goldperlevel', 'expperlevel', 'use_win', 'target_win'])));

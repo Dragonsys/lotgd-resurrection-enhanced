@@ -472,7 +472,7 @@ final class ModuleVillagesTest extends TestCase
 
     /**
      * Maintenance task 125 (issue #189): the module's twelve questions are a page of their own in the F.A.Q., not a part of the
-     * shared page, and the Contracts module (two questions) stays on the shared page.
+     * shared page. Task 126 (issue #192) gave the Contracts module a page of its own too: no module is left on the shared page.
      */
     public function testTheFaqEntriesHookAsksForAPageOfItsOwnWithItsTitle(): void
     {
@@ -488,6 +488,6 @@ final class ModuleVillagesTest extends TestCase
         self::assertSame('T?', $answer['entries'][0]['title']);
         self::assertSame('1.3.0', villages_getmoduleinfo()['version']);
         $contracts = (string)file_get_contents(dirname(__DIR__, 2) . '/modules/contracts/dohook.php');
-        self::assertStringNotContainsString("['page']", $contracts, 'Contracts stays on the shared page');
+        self::assertStringContainsString("['page'] = true", $contracts, 'Contracts has a page of its own too (task 126)');
     }
 }

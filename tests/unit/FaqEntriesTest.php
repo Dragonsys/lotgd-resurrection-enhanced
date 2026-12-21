@@ -214,6 +214,10 @@ final class FaqEntriesTest extends TestCase
         self::assertSame(['Game play', 'Places', 'Modules'], array_map(static fn (array $m): string => $m[1],
             (static function (string $html): array { preg_match_all('/<i>([^<]*)<\/i>/', $html, $m, PREG_SET_ORDER); return $m; })($html)));
         foreach (['<b>Hi</b>', '<script', 'onerror'] as $raw) self::assertStringNotContainsString($raw, $html);
+        // Maintenance task 126 (issue #192, my decision on the test site): no table of contents, on the shared page or a
+        // module's own page (both are made here), has a bullet before its numbered links.
+        foreach (['&#149;', "\u{2022}", "\x95"] as $bullet) self::assertStringNotContainsString($bullet, $html);
+        self::assertStringContainsString('<br><a href="#faq-places-2">2. Second?</a><br>', $html);
     }
 
 
@@ -306,9 +310,9 @@ final class FaqEntriesTest extends TestCase
             self::assertStringContainsString('module_addhook("faq-entries");', (string)file_get_contents($root . $install), $install);
         }
         // The modules' versions rose with the new hook, so an upgrade runs their install again (Villages again in task 123,
-        // when its own help page and its faq-toc hook went).
+        // when its own help page and its faq-toc hook went; both again in tasks 125 and 126, which gave them pages of their own).
         self::assertSame('1.3.0', resurrection_bundled_module_versions()['villages'] ?? null);
-        self::assertSame('1.1', resurrection_bundled_module_versions()['contracts'] ?? null);
+        self::assertSame('1.2', resurrection_bundled_module_versions()['contracts'] ?? null);
     }
 
     /**

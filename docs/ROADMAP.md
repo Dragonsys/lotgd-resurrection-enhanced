@@ -332,6 +332,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   the `faq-entries` answer may add `page` and `pagetitle`; the page is `petition.php?op=faqmodules&module=<name>`, linked
   from the contents, with a table of contents on every page of questions; 50 questions on an own page; Villages 1.3.0
   has its own page; no upgrade step.
+- [x] Maintenance task 126: the Contracts module's F.A.Q. questions are on a page of their own (2026-12-20,
+  `docs/MAINT126-20261220.md`, issue #192): Contracts 1.2 asks for it through task 125's `page` and `pagetitle`; no module is
+  left on the shared page, so its contents link is absent for now; no upgrade step.
 - [x] Maintenance task 127: the contributing guide on how to write a good issue and feature request (2026-12-20,
   `docs/MAINT127-20261220.md`, issue #193): what to search first, the bug report's list, the feature request's list,
   what never to post, an example of each, and what I do with an issue; documents only, no code or upgrade step.

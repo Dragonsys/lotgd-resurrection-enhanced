@@ -13,8 +13,17 @@ require_once __DIR__ . '/../../lib/player_mutation.php';
 require_once __DIR__ . '/../../lib/e_rand.php';
 
 /**
- * The questions the module adds to the F.A.Q.'s page of module questions (the hook `faq-entries`, maintenance task 121,
- * issue #176): plain data, what the board is and what a contract pays.
+ * The title of the module's own page of questions (maintenance task 126, issue #192), which the core translates in the
+ * module's schema.
+ */
+function contracts_faq_page_title(): string {
+    return 'Frequently Asked Questions on Daily Contracts';
+}
+
+/**
+ * The questions the module adds to the F.A.Q. (the hook `faq-entries`, maintenance task 121, issue #176): plain data, what
+ * the board is and what a contract pays. Since task 126 (issue #192) the hook also asks for a page of its own in the F.A.Q.,
+ * `petition.php?op=faqmodules&module=contracts`.
  *
  * @return list<array{title: string, text: string, section: string, order: int}>
  */

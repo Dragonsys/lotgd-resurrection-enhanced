@@ -7,6 +7,9 @@ function contracts_dohook_private($hookname,$args){
 	if ($hookname === "faq-entries") {
 		if (!is_array($args)) $args = [];
 		$args['entries'] = array_merge(is_array($args['entries'] ?? null) ? $args['entries'] : [], contracts_faq_entries());
+		// Maintenance task 126 (issue #192): the questions are a page of the F.A.Q. of their own, with a table of contents.
+		$args['page'] = true;
+		$args['pagetitle'] = contracts_faq_page_title();
 		return $args;
 	}
 	if (empty($session['user']['acctid'])) return $args;
