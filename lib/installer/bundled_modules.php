@@ -70,7 +70,8 @@ function resurrection_install_bundled_module(string $module): void {
  * (`$recommended_modules` in installer.php at historical-source-1.1.2), limited to the bundled modules, and the bundled
  * modules this version adds to the game (`contracts`, maintenance task 115: the upgrade step 0018 installs and activates
  * it on a game from before). 1.1.2's installer pre-selected that list on a fresh install (installer_stage_8.php calls
- * chooseRecommendedModules() unless upgrading). Every bundled module is on it except game_fivesix.
+ * chooseRecommendedModules() unless upgrading). Every bundled module is on it except game_fivesix and villages (a host
+ * switches the Villages module on on purpose, as it changes how the whole game plays).
  * @return list<string>
  */
 function resurrection_recommended_modules(): array {

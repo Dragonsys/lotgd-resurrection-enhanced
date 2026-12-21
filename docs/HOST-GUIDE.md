@@ -22,7 +22,7 @@ host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own 
 public. **No independent security review** has been done.
 
 **Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
-whose last release is `1.1.0` (2026-12-05); its own latest release is `1.7.0` (2026-12-16). Two lists say what
+whose last release is `1.1.0` (2026-12-05); its own latest release is `1.8.0` (2026-12-21). Two lists say what
 stands between a server and a public game: the
 project's gates, which its code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`,
 "Public hosting: the project's gates"), and the host checklist, which you complete on your own server
@@ -654,11 +654,12 @@ after a fresh install, and the upgrade (step `0020-villages-module`) installs it
 use it, switch it on on the Modules page.
 
 - **What it does.** The village you named in Settings stays the main village. You add more on its page (the Village
-  Editor, in the Superuser menu, for staff who edit users): each has its own name, texts, what it hides from visitors,
-  and the roads that lead to it. The four race villages (Human, Dwarf, Elf and Troll) are places too while it is on, and
-  they are in the Village Editor too (while their race module is on): you edit their texts, what they hide, their chat,
-  their road and its kind (none, the usual road, safe or dangerous) and the roads from them, but never their names (a name
-  is the race module's own setting, on its Modules page entry), and a race village is never switched off or deleted there.
+  Editor, under Module editors in the staff navigation while the module is on, for staff who edit users): each has its
+  own name, texts, what it hides from visitors, and the roads that lead to it. The four race villages (Human, Dwarf,
+  Elf and Troll) are places too while it is on, and they are in the Village Editor too (while their race module is
+  on): you edit their texts, what they hide, their chat, their road and its kind (none, the usual road, safe or
+  dangerous) and the roads from them, but never their names (a name is the race module's own setting, on its Modules
+  page entry), and a race village is never switched off or deleted there.
   The Human village's stables (Bertold's Bestiary) and the Dwarf village's mercenary camp (the Bestiarium) are open
   unless you hide them there.
   Each player has a home village, a number of free journeys a day (`allowance`, 3 by default) and then every journey
@@ -778,32 +779,29 @@ can be installed without waiting for the next one. It is off by default.
 The game now bundles its own module for this job, Villages (section 9, "The Villages module"), and I suggest you use
 that instead. This section is about the original Cities module (`cities`) and cityprefs, which are not bundled. Since
 2026-12-15 (issue #70) they may go on the compatible module list (`docs/MODULE-POLICY.md`, "Cities, cityprefs and the
-Villages module"), and you install them from it as any module that is not
-bundled: you upload the files, and the Modules page installs them only when they match a listed version. Until
-Dragonsys/lotgd-modules lists them (that work is not part of this game), the Modules page does not install them. Never
-switch Cities and the Villages module on together: both own the Travel page, the home village and the village texts.
-The bundled race modules and the other bundled modules look for the Villages module (`runmodule.php?module=villages`),
-not for Cities, so with the original Cities module they do not make their villages places. Read this first.
+Villages module"), and you install them from it as any module that is not bundled: you upload the files, and the
+Modules page installs them only when they match a listed version. Until Dragonsys/lotgd-modules lists them (that work
+is not part of this game), the Modules page does not install them. Never switch Cities and the Villages module on
+together: both own the Travel page, the home village and the village texts. Read this first.
 
 - **What changes.** Players travel between villages. Cities adds a daily travel allowance, a travel page, dangers on
-  the road and a home city for each player. Each of the four bundled race modules (Human, Dwarf, Elf and Troll) then
-  makes its own village a place: players can go there and stay, it has its own village text and its own commentary
-  section, the mount and companion editors offer it under Availability, and a new character who picks that race starts
-  there instead of in the main village. Every page that reads a player's location then has more than one place to
-  deal with.
-- **What a host can rely on.** The 24 bundled modules were certified with Cities installed and active, as they were
-  without it (issue #71, `docs/MAINT107-20261216.md`): the four race villages are places with their own text, squares,
-  stables and camp, travel between them works, the mount and companion editors list them, the four travel events
-  (`darkhorse`, `findgem`, `findgold`, `glowingstream`) are drawn on the road at their chances and the Dark Horse
-  Tavern leads back to the road, and each module installs, activates and deactivates with Cities on. What the game
-  itself does for Cities (per-city village text, the secured travel events, the new day's reset, a fight on the road
-  and a forest death) was checked and fixed for 1.8.0 (issue #72, `docs/MAINT106-20261216.md`), as were the core
-  behavior Dwellings (which needs cityprefs) relies on (issue #73, `docs/MAINT104-20261216.md`) and races beyond the
-  four bundled ones (issue #74, `docs/MAINT105-20261216.md`). None of the four is in 1.7.0.
+  the road and a home city for each player. The game no longer knows it by name, though. Since the Villages module,
+  the game's pages and the bundled modules answer the Villages module's address (`runmodule.php?module=villages`)
+  and test for that module, never for Cities. With the original Cities module on, the four race modules (Human,
+  Dwarf, Elf and Troll) do not make their villages places, and a road event that Cities starts at its own address is
+  refused, because the game accepts a road event only at the Villages module's travel address.
+- **What a host can rely on.** Little. Earlier in 1.8.0's development the 24 bundled modules were certified with
+  Cities installed and active (issue #71, `docs/MAINT107-20261216.md`), and what the game itself does for Cities was
+  checked and fixed (issues #72 to #74, `docs/MAINT106-20261216.md`, `docs/MAINT104-20261216.md` and
+  `docs/MAINT105-20261216.md`). The Villages module then took over every place in the game and the bundled modules
+  that named Cities, and its tests replaced the Cities ones (`docs/MAINT118-20261219.md`), so that certification no
+  longer describes the game. What stays, because it names no module: the hook that runs when a character is deleted
+  hands a module the account's login and name, which Dwellings (it needs cityprefs) reads (issue #73), and a race
+  module beyond the four bundled ones can be added (issue #74).
 - **What still needs care.** Cities itself is not bundled: install it only from the compatible module list, as the
   version listed, and read its own settings. It has defects of its own that the game does not hide (for example its
-  block of the clan page names a page that does not exist, so the clan page stays offered in every city), and the Elf
-  and Troll villages have no stables or mercenary camp. Test it on a copy of your game first, as the next point says.
+  block of the clan page names a page that does not exist, so the clan page stays offered in every city). Test it on
+  a copy of your game first, as the next point says.
 - **Back up first.** Take a database backup (section 10) before you install either module, and keep it. cityprefs
   adds a table and Cities stores a home city for each player, so the database changes. Restoring the backup undoes all
   of that, and also everything players did after it was taken. Better: restore the backup into a copy of the game
@@ -811,12 +809,11 @@ not for Cities, so with the original Cities module they do not make their villag
 - **Turning it off again.** This is what the code shows; I have not run it with the converted modules, so treat it as
   untested.
   - *Deactivate* (the Modules page): the module's hooks stop running, and its settings and every player's preferences
-    stay stored, so activating it later finds them. The race modules answer the place hooks only while Cities is
-    active, so their villages stop being places. The next time a player opens the village (`village.php`), anyone whose
-    location is no longer a place is moved to the main village. Until that visit a player in another city keeps that
-    location, and what the other pages do with it has not been tested. A mount or companion offered only at a race
-    village shows in its editor as "Available nowhere", with the place named, and cannot be bought until staff choose
-    another place.
+    stay stored, so activating it later finds them. The next time a player opens the village (`village.php`), anyone
+    whose location is no longer a place is moved to the main village. Until that visit a player in another city keeps
+    that location, and what the other pages do with it has not been tested. A mount or companion offered only at a
+    place that is gone shows in its editor as "Available nowhere", with the place named, and cannot be bought until
+    staff choose another place.
   - *Uninstall*: the Modules page asks first and names what it deletes (the module's settings and every player's
     preferences for it). The original Cities module's uninstall step also moves everyone who is not in the inn to the
     main village; cityprefs' uninstall drops its table. Whether the converted versions do the same is untested here.
@@ -1050,8 +1047,9 @@ and statistics behind the panel login, as for the setup token.
 - **In the game**, for administrators: the game log (Records, Game log: `gamelog.php`) for game events such as
   maintenance, settings changes and petitions, with a filter by category, a find in the entries' text and a date range
   that work together; each player's debug log in Accounts; failed sign-ins
-  (`invalid_credentials`), sign-ins refused by the limits (`signin_throttled`) and the setup page's failed upgrade
-  attempts in the database's `faillog` table. Daily maintenance deletes its rows older than 30 days.
+  (`invalid_credentials`), sign-ins refused by the limits (`signin_throttled`), the setup page's failed upgrade
+  attempts and wrong passwords on the Reset game page (`reset_password_failed`) in the database's `faillog` table.
+  Daily maintenance deletes its rows older than 30 days.
 - The game does not rotate or trim the server's logs: that is the host's (most panels do it).
 
 ## 13. Troubleshooting
@@ -1253,7 +1251,7 @@ applies to you (section 6).
 | Petitions: the text, the name and email typed into the form, the account, the network address, the page the player was on, and the staff's discussion | `petitions`, and `commentary` for the discussion | an open petition until staff close it; a closed one 7 days | daily maintenance (closed for 7 days); deleting the character deletes the petitions it filed |
 | The debug log: a player's gold, gems, gear, staff edits to the account and bans entered | `debuglog` | a tenth of `expirecontent`: 18 days by default | daily maintenance; deleting the character deletes its own lines |
 | The game log: settings changes, maintenance, the sign-in names of characters that expired | `gamelog` | one month | daily maintenance |
-| Failed and throttled sign-ins: the network address (an IPv6 address as its /64) and a hash of the name typed; `setup.php`'s failures with the address | `faillog` | 30 days | daily maintenance |
+| Failed and throttled sign-ins: the network address (an IPv6 address as its /64) and a hash of the name typed; `setup.php`'s failures and the Reset game page's wrong passwords, each with the address | `faillog` | 30 days | daily maintenance |
 | Account mail events: the account, the network address (IPv6 as its /64) and a hash of the email address | `account_mail_log` | 30 days | daily maintenance; deleting the character deletes its rows older than a day and unlinks the last day's |
 | Account mail links: a hash of each link's token, with the address it was sent to | `account_tokens` | 7 days after it is used or expires | daily maintenance; deleting the character |
 | Referring sites: the address a visitor came from, its site, the page, and the network address of the last visitor from it | `referers` | until not seen for a month, or for `expirecontent` days when that is shorter | daily maintenance; Rebuild Sites keeps the rows |
@@ -1262,6 +1260,7 @@ applies to you (section 6).
 | Poll votes | `pollresults` | until the poll or the character is deleted | deleting the character; deleting the poll |
 | The modules' data about a player (a module's own preferences), and two records the game keeps in the same table: the summary of the last death and the counts of the Dragon kill run in progress | `module_userprefs` | as the account | deleting the character; daily maintenance deletes a preference an installed module no longer declares; uninstalling a module deletes its preferences |
 | Dragon kill chronicle: for each Dragon kill, the character, the kill's number, its real date and game day, and the run's game days, forest fights, deaths, biggest hit and gold; shown on the bio and in the Hall of Fame | `dragon_chronicle` | as the account | deleting the character; character expiration |
+| Past seasons: for each season a staff game reset ended, its dates, the kind of reset, how many characters it had, the name, Dragon kills and level of the top ten by Dragon kills and by level, and the name of the largest clan; shown in the Hall of Fame under Past seasons | `seasons` | kept: no cleanup deletes it | nothing: the names are stored as text, so deleting a character leaves its name in a past season's record |
 | The browser ID cookie (`lgi`), set for every visitor, signed in or not | the visitor's browser, and `accounts` and `bans` | 365 days in the browser | the visitor |
 | The session cookie and the form cookie (`rzform`, 2 hours, for a visitor's forms before signing in); `setup.php`'s own session (`rzsetup`) while you install | the visitor's browser; a session file on your server for a signed-in player (section 1) | the session: until sign-out or time-out, and the file until the session folder's cleanup | sign-out; the session folder's cleanup |
 
@@ -1308,7 +1307,7 @@ choose how to go on. The staff menu keeps the same hotkey for each entry on ever
 | World | Mounts, Companions | Mounts and companions | Nothing; a module's settings for a mount or companion: a game log line |
 | World | Titles (`titleedit.php`) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | Nothing |
 | World | Nasty words (`badword.php`) | Moderation and bios and nasty words; delete any comment | Nothing |
-| World | Module editors (the bounty and drink editors) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | Nothing |
+| World | Module editors (the bounty, drink and village editors) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | A debug log line for each change in the Village Editor; nothing for the others |
 | Game | Settings (`configuration.php`) and each module's settings | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for each setting changed, old value to new |
 | Game | Modules (`modules.php`) | Modules | Nothing; the page says what each operation did |
 | Game | Web maintenance | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for turning it on or off and for a new address |
@@ -1318,6 +1317,15 @@ choose how to go on. The staff menu keeps the same hotkey for each entry on ever
 | Game | Untranslated texts (`untranslated.php`) | Translation tool and untranslated texts (T links while turned on) | Each translation keeps its author |
 | Records | Game log (`gamelog.php`), Stats (`stats.php`), Referring sites (`referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |
 | Records | Moderation audit (`moderate.php?op=audit`) | Moderation audit: see and restore deleted comments | Restoring a comment takes it out of the audit |
+
+**Reset game** (Game, `gamereset.php`) is for the megauser flag only and cannot be undone, so take a backup first
+(section 10). It starts the game over in one of two ways. A new season keeps every account and starts each character
+over at level 1; the clans stay when Keep clans is ticked. A new game also deletes every account that has no staff flag,
+with its mail, comments, petitions and module data, and every clan. Staff accounts start over as characters and keep
+their logins and flags. Settings, installed modules, bans, the Privacy Policy and the game log stay in both. Before it
+changes anything the page saves the ending season's record (section 15, Past seasons). It asks for your own password
+and the word RESET; five wrong passwords in 15 minutes refuse the next. The game is down for maintenance while it
+runs, and a failure leaves it as it was.
 
 A staff action that cannot be undone asks first, on a page from the server: the first press changes nothing and shows
 a question that names what it acts on and says what is lost, with the button that does it and Cancel. It asks the
@@ -1350,8 +1358,8 @@ stores and logs nothing.
 Two flags reach further than a page. "Megauser: may set and clear every flag here and always has Accounts; runs the
 web upgrade; sees the update notice and fight scripts" is for the server's owner. "Creatures' fight scripts (the A.I.
 field in the creature editor)" lets its holder write the scripts creatures run in fights. "Developer tools in play:
-force an event; abort a fight; god mode and restart in the dragon fight" and "A New Day link in the village and the
-Shades and the news" change play for that account, so a game open to the public gives them to nobody who plays.
+force an event; abort a fight; god mode and restart in the dragon fight" and "A New Day link on the game
+pages" change play for that account, so a game open to the public gives them to nobody who plays.
 
 The debug log keeps 18 days and the game log a month by default (section 15), so the record of what staff did is
 short: keep your own notes of what matters. A staff member reads the debug log from an account's page in Accounts and

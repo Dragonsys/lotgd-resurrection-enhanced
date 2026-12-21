@@ -1,6 +1,6 @@
 # Historical characterization evidence
 
-`module-set.json` is a complete static inventory of the 24 bundled entrypoints and 13 support files, including literal hook declarations and installer recommendations. It is not proof of runtime activation. Eight representative modules have a proposed characterization scope, not release approval. The other modules remain historical-only. No separate archive modules were imported.
+`module-set.json` is a complete static inventory of the 24 entrypoints bundled with 1.1.2 and their 13 support files, including literal hook declarations and installer recommendations. It is not proof of runtime activation. Eight representative modules have a proposed characterization scope, not release approval. The other modules remain historical-only. No separate archive modules were imported.
 
 `results-20260913.json` records capability blockers and proposed evidence fields for each journey. It contains **zero observed gameplay state transitions**. BLOCKED means prerequisite investigation prevented execution; it does not imply that a PHP request was attempted and failed. Dragon progression is NOT ATTEMPTED, with a fixture plan in the characterization plan (`CHARACTERIZATION-PLAN.md`, one of Resurrection's records, removed in maintenance task 39; it is in this repository's history). No synthetic accounts were actually created.
 

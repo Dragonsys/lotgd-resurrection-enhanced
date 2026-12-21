@@ -853,3 +853,14 @@ Maintenance task 112 (`MAINT112-20261218.md`, section 2) adds one optional entry
 vocabulary: `search`, one of `''`, `slum`, `thrill` and `suicide`, the kind of forest search that began the fight, which
 the win reads to choose the gem chance. Any other value is refused like any unknown option; a fight stored without it
 is the ordinary search. No read or write site is added: the counts above are unchanged. **No site is OPEN.**
+
+Recount at `1.8.0` (maintenance task 135, 2026-12-21). By PHP `token_get_all` on tracked shipped PHP, skipping tests,
+scripts, docs, lab and comments: 92 sites in 47 files, 42 `serialize()` calls, 49 `ScalarState::read()` calls and the
+one `unserialize()` (inside `ScalarState`), and no `eval`. The same count on the `1.7.0` tree is 87 sites in 45 files,
+so five sites are new: four `serialize()` calls in `lib/game_reset.php` (maintenance task 117), which write an empty
+buff list, empty dragon points and companions and the allowed navs of a reset account, and one `ScalarState::read()` in
+`lib/module_fights.php` (maintenance task 106), which reads the stored fight to clear a module's fight that was left.
+Both kinds are constrained: a writer never builds an object, and the read goes through `ScalarState`. This count's
+method is the one written here; the method of the older counts above is not recorded, so they do not reproduce it
+exactly, and the file and line numbers of the inventory table are those of the day each row was written and have moved
+since. **No site is OPEN.**

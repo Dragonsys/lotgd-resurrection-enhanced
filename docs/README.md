@@ -27,6 +27,8 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
+- [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md): the notes for `1.8.0`, the next release (version set 2026-12-21):
+  what it adds to `1.7.0`, what changes for module authors, how to upgrade (five upgrade steps).
 - [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0`, the latest release (2026-12-16): what it
   adds to `1.6.1`, what changes for module authors, how to upgrade (two upgrade steps).
 - [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md): the notes for `1.6.1` (2026-12-14), fixes only: what it fixes
@@ -349,14 +351,17 @@ Kept as written. Dates are when the work was done.
 - [MAINT134-20261221.md](MAINT134-20261221.md): maintenance task 134, every web test class pins the game clock through
   one base class (`game_clock.ClockPinned`), so a game day that turns during a run no longer replaces the page a test
   follows; a check names any class that starts a server without it; test only (issue #209, 2026-12-21).
+- [MAINT135-20261221.md](MAINT135-20261221.md): maintenance task 135, the `1.8.0` release: its version commit, the
+  documents read in full (issue #213), the compatible module list, the screenshots and the package (2026-12-21).
 
 ### Kept from the original project
 
-These stay: the tests read the route inventory and the two rescans, and the serialized-state audit is kept
-up to date when the code it counts changes.
+These stay: the tests read the route inventory and the two rescans, and the serialized-state audit gets a
+note when the code it counts changes.
 
-- [SERIALIZED-STATE-AUDIT.md](SERIALIZED-STATE-AUDIT.md): the serialized-state audit; its inventory rows are updated
-  when that code changes (2026-09-14 onward).
+- [SERIALIZED-STATE-AUDIT.md](SERIALIZED-STATE-AUDIT.md): the serialized-state audit of 2026-09-14, with a note added
+  when a later change touched that code, and a recount at `1.8.0`; its inventory table keeps the line numbers of the day
+  each row was written.
 - [RESCAN-TASK2-20261022.md](RESCAN-TASK2-20261022.md): the final rescan, task 2: admin tools and small leftovers
   (2026-10-22).
 - [ROUTE-INVENTORY-20261022.md](ROUTE-INVENTORY-20261022.md): every route, who reaches it and whether it changes

@@ -285,7 +285,8 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                     self.setting('villages', 'newest-' + city, newest)
                     _, body = self.at(race)
                     self.assertIn(line, text(body))
-                    self.assertNotRegex(text(body), r'\b0 [.,]')
+                    # A lone 0 before a full stop or comma, not the end of the footer's version ("1.8.0 , based on").
+                    self.assertNotRegex(text(body), r'(?<![\w.])0 [.,]')
             self.setting('villages', 'newest-' + city, self.accounts[core.DEVELOPER])
             _, body = self.at(race)
             self.assertIn(self.query('SELECT name FROM accounts WHERE acctid=?', [self.accounts[core.DEVELOPER]])[0]['name'].replace('`', ''), text(body))

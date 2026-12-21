@@ -1,8 +1,8 @@
 # Contributing
 
 Resurrection Enhanced is a modified version of Resurrection, maintained by Dragonsys. Its first release, `1.5.0`, came
-out on 2026-12-08, `1.6.0` on 2026-12-12, `1.6.1` on 2026-12-14, and `1.7.0`, the latest, on 2026-12-16; `dev` is
-`1.8.0-dev`. The plan and where it stands are in [ROADMAP.md](ROADMAP.md).
+out on 2026-12-08, `1.6.0` on 2026-12-12, `1.6.1` on 2026-12-14, `1.7.0` on 2026-12-16, and `1.8.0`, the latest, on
+2026-12-21; `dev` works toward the next. The plan and where it stands are in [ROADMAP.md](ROADMAP.md).
 
 This guide has two halves. The first is for anyone who wants to tell me about a problem or an idea: how to write an
 issue I can act on. The second is for anyone who wants to send a change.
@@ -16,7 +16,7 @@ A few minutes of looking saves us both a round trip.
   filter. If your problem or idea is already there, add what you know to that issue instead of opening a new one. A
   closed issue may already say why something works the way it does.
 - **Check the known issues.** Each release's notes end with a "Known issues" section; the latest is in
-  [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md). Also read the deliberate
+  [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md). Also read the deliberate
   [changes from 1.1.2](CHANGES-FROM-1.1.2.md): something that looks like a bug may be on purpose.
 - **Find out where the problem lives.** The game bundles 26 modules (the villages, the contracts, the dragon, the
   drinks, the race modules and the rest, listed in [MODULE-POLICY.md](MODULE-POLICY.md)). A problem in one of those
@@ -88,7 +88,7 @@ This one is invented. It has what I need to find the problem in a few minutes.
 ```text
 Title: Bank: depositing 0 gold shows an error page
 
-Version: Resurrection Enhanced 1.7.0 (the footer of every page)
+Version: Resurrection Enhanced 1.8.0 (the footer of every page)
 PHP 8.4.2, MariaDB 11.4, a local game on Windows, Firefox 140 on a computer.
 
 Steps:

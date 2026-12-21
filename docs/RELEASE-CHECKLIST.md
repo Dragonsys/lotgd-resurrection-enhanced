@@ -1,7 +1,7 @@
 # Release checklist
 
 How a release of Resurrection Enhanced is cut, on GitHub only (Dragonsys/lotgd-resurrection-enhanced; the Gitea
-repository is a mirror of it). Releases happen only when the owner says `dev` is ready. Maintenance task 69 (issue #16)
+repository is a mirror of it). Releases happen only when I say `dev` is ready. Maintenance task 69 (issue #16)
 wrote this checklist and adapted the release cut workflow (`.github/workflows/release-cut.yml`) to it; `1.5.0` was made
 the same way by hand. The version rules are in [VERSIONING.md](VERSIONING.md).
 
@@ -30,10 +30,10 @@ plain text, ASCII, with no Markdown, as in the package's `INSTALL.txt`. The bloc
 release cut; the next release's change replaces it.
 
 ```
-Legend of the Green Dragon - Resurrection Enhanced 1.7.0
+Legend of the Green Dragon - Resurrection Enhanced 1.8.0
 
-The fourth release of Resurrection Enhanced, a modified version of Resurrection, after 1.6.1. A MINOR release by
-Semantic Versioning 2.0.0: new features and changed behavior that upgrade cleanly from 1.6.1.
+The fifth release of Resurrection Enhanced, a modified version of Resurrection, after 1.7.0. A MINOR release by
+Semantic Versioning 2.0.0: new features and changed behavior that upgrade cleanly from 1.7.0.
 
 Public hosting: approved by the maintainer as of 1.1.0. Every project gate is met (docs/SECURITY-STATUS.md). Each host
 completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public.
@@ -43,13 +43,13 @@ Based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford, itself based on Lege
 DragonPrime Edition by Eric Stevens and JT Traub and the DragonPrime Development Team. Licensed under CC BY-NC-SA 2.0
 (LICENSE.txt, NOTICE). Art by Dragonsys, CC BY-SA 4.0 (assets/custom/LICENSE).
 
-Fresh installs, or an upgrade from 1.6.1 (two steps, 0015 and 0016). New since 1.6.1: a new account signs in at
-once; one stop to get ready before the forest; forest events with fewer long dry streaks; automatic fighting that
-stops below a set health, a battle log that folds runs of ordinary rounds and buff totals in the character panel; one
-summary after a death, and a player killed by another player stays dead; the dragon kill chronicle; mail, the Message
-of the Day and Petition for Help open inside the game with a way back; the stats as rows, a favor bar for the dead,
-female hero portraits; the Superuser menu on every game page; the Cities module allowed on the compatible module list,
-which is taken again (359 modules). Notes: docs/RELEASE-NOTES-1.7.0.md.
+Fresh installs, or an upgrade from 1.7.0 (five steps, 0017 to 0020 and 0022). New since 1.7.0: daily contracts at a
+village Contract Board; bounties collected at Dag Durnick's table, with a notoriety score and a bounty board; forest
+searches with their own odds; the last race and specialty listed first after a Dragon kill; the dragon's cave with its
+own two buttons; 27 new scene banners; races beyond the four bundled ones; F.A.Q. pages that modules add; the bundled
+Villages module, which does the old Cities module's job; an upgrade from setup.php that needs a sign-in and no token
+file; a staff game reset (a new season or a new game); buttons to check for an update and to download the module list
+at once; the compatible module list, which is taken again (352 modules). Notes: docs/RELEASE-NOTES-1.8.0.md.
 ```
 
 ## 4. The package and the release
