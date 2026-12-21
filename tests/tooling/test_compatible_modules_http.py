@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
 import test_players_admin_http as players  # noqa: E402
@@ -52,7 +53,7 @@ def fingerprint(contents):
     return hashlib.sha256(contents.replace('\r\n', '\n').encode()).hexdigest()
 
 
-class CompatibleModulesHttpTests(unittest.TestCase):
+class CompatibleModulesHttpTests(game_clock.ClockPinned):
     php_eval = home.StaffHomeHttpTests.__dict__['php_eval']
     query = home.StaffHomeHttpTests.__dict__['query']
     make_account = home.StaffHomeHttpTests.__dict__['make_account']

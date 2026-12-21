@@ -29,7 +29,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 				}
 				invalidatedatacache("clandata-$clanid");
 			}else{
-				rawoutput('<tr class="' . ($v%2?"trlight":"trdark").'"><td>', true);
+				rawoutput('<tr class="' . ($v%2?"trlight":"trdark").'"><td>');
 				if ($row['c'] == 1) {
 					$memb = sprintf($memb_1, $row['c']);
 				} else {
@@ -38,14 +38,14 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 				output_notl("&#149; &#60;%s&#62; <a href='clan.php?detail=%s'>%s</a> %s`n",
 						$row['clanshort'],
 						$row['clanid'],
-						full_sanitize(htmlentities($row['clanname']), ENT_COMPAT, getsetting("charset", "ISO-8859-1")),
+						full_sanitize(htmlentities($row['clanname'])),
 						$memb, true);
 				rawoutput('</td></tr>');
 				addnav("","clan.php?detail={$row['clanid']}");
 				$v++;
 			}
 		}
-		rawoutput("</table>", true);
+		rawoutput("</table>");
 		addnav("Return to the Lobby","clan.php");
 	}else{
 		output("`7You ask %s`7 for the clan listings.  She stares at you blankly for a few moments, then says, \"`5Sorry pal, no one has had enough gumption to start up a clan yet.  Maybe that should be you, eh?`7\"",$registrar);

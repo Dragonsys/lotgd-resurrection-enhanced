@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php, PHP_STRICT, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ERROR, text  # noqa: E402
 from test_anonymous_sessions_http import Browser, Forms  # noqa: E402
@@ -75,7 +76,7 @@ def duration(seconds):
     return ' '.join(parts) or 'less than a minute'
 
 
-class StaffHomeHttpTests(unittest.TestCase):
+class StaffHomeHttpTests(game_clock.ClockPinned):
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')
@@ -268,19 +269,26 @@ class StaffHomeHttpTests(unittest.TestCase):
 
     def sign_in(self, login):
         """Signs `login` in through the home page's form, on to the village: (browser, village)."""
+        # A game-day boundary can pass between the reset and the first hit (the game keeps four days a real day, at 00:00,
+        # 06:00, 12:00 and 18:00 UTC, and a slow run crosses one): that hit begins a new day, whose page offers Continue as a
+        # form, not a link to the village. The reset puts the last hit past the boundary, so the sign-in is begun again.
         acctid = self.accounts[login]
-        self.query("UPDATE accounts SET restorepage='village.php', allowednavs='a:0:{}', loggedin=0, laston=NOW(), lasthit=NOW() WHERE acctid=?", [acctid])
-        self.query("UPDATE accounts_output SET output='' WHERE acctid=?", [acctid])
-        browser = Browser(self.port)
-        status, _, home = browser.request('home.php')
-        self.assertEqual(200, status)
-        hops = self.follow(browser, 'login.php', {**self.form(home, lambda target: target == 'login.php')[1], 'name': login, 'password': PASSWORD})
-        body = hops[-1][3]
-        for _ in range(3):
-            if re.search(r'href="forest\.php', body):
-                return browser, body
-            body = self.press(browser, body, 'village.php')[2]
-        self.fail('the sign-in did not lead to the village: ' + text(body)[:500])
+        for attempt in range(3):
+            self.query("UPDATE accounts SET restorepage='village.php', allowednavs='a:0:{}', loggedin=0, laston=NOW(), lasthit=NOW() WHERE acctid=?", [acctid])
+            self.query("UPDATE accounts_output SET output='' WHERE acctid=?", [acctid])
+            browser = Browser(self.port)
+            status, _, home = browser.request('home.php')
+            self.assertEqual(200, status)
+            hops = self.follow(browser, 'login.php', {**self.form(home, lambda target: target == 'login.php')[1], 'name': login, 'password': PASSWORD})
+            body = hops[-1][3]
+            for _ in range(3):
+                if re.search(r'href="forest\.php', body):
+                    return browser, body
+                if attempt < 2 and 'action="newday.php' in body:
+                    break
+                body = self.press(browser, body, 'village.php')[2]
+            else:
+                self.fail('the sign-in did not lead to the village: ' + text(body)[:500])
 
     def staff_home(self, login):
         """Signs a staff member in and presses the village's Staff home: (browser, village, Staff home)."""
@@ -369,6 +377,29 @@ class StaffHomeHttpTests(unittest.TestCase):
         return {name: (int(count.replace(',', '')), detail, href) for name, (count, detail, href) in self.dashboard(home)['queue'].items()}
 
     # Tests ----------------------------------------------------------------------------------------------------------
+
+    def test_a_sign_in_a_game_day_boundary_interrupts_is_begun_again(self):
+        """The helper every staff page test signs in with: a game-day boundary passing between its reset and the first hit
+        (the last hit then lies in the previous game day, and the hit begins a new day, whose page offers Continue as a form,
+        not a link to the village; a CI run crossing 00:00 UTC failed on it) leaves the account at the village on the second
+        reset."""
+        resets = []
+        query = self.query
+
+        def interrupted(sql, parameters=()):
+            if sql.startswith("UPDATE accounts SET restorepage='village.php'"):
+                resets.append(sql)
+                if len(resets) == 1:
+                    sql = sql.replace('lasthit=NOW()', 'lasthit=NOW() - INTERVAL 7 HOUR')
+            return query(sql, parameters)
+
+        self.query = interrupted
+        try:
+            browser, village = self.sign_in(MODERATOR)
+        finally:
+            del self.query
+        self.assertEqual(2, len(resets))
+        self.assertRegex(village, r'href="forest\.php')
 
     def test_every_flag_sees_each_tile_count_and_line(self):
         """TESTS 1: an account with every staff flag sees the four health tiles, the four counts and the game log's last

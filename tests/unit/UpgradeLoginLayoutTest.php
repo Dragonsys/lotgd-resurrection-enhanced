@@ -86,6 +86,42 @@ final class UpgradeLoginLayoutTest extends TestCase
         self::assertSame('current', resurrection_database_state());
     }
 
+    public function testAnUpgradeGrantNeedsNoTokenFileButAnInstallGrantDoes(): void
+    {
+        // Maintenance task 114 (issue #166): the upgrade's setup grant is bound to the session, not to a token file.
+        $none = ['status' => 'missing', 'key' => null, 'token' => null, 'upstream' => false];
+        $now = 1_800_000_000;
+        $grant = static fn (string $mode, int $expires): array => ['rz_setup_grant' => ['mode' => $mode, 'hash' => str_repeat('a', 64),
+            'expires' => $expires, 'applied' => 1, 'total' => 3, 'upstream' => false]];
+        $_SESSION = $grant('upgrade', $now + 60);
+        $live = resurrection_setup_grant('upgrade', $none, $now);
+        self::assertSame(['mode' => 'upgrade', 'hash' => str_repeat('a', 64), 'expires' => $now + 60, 'applied' => 1, 'total' => 3, 'upstream' => false], $live);
+        $_SESSION = $grant('install', $now + 60);
+        self::assertNull(resurrection_setup_grant('install', $none, $now), 'an install grant needs the token file');
+        $_SESSION = $grant('upgrade', $now - 1);
+        self::assertNull(resurrection_setup_grant('upgrade', $none, $now), 'expired');
+        $_SESSION = $grant('install', $now + 60);
+        self::assertNull(resurrection_setup_grant('upgrade', $none, $now), 'another mode');
+        $_SESSION = [];
+    }
+
+    public function testTheUpgradeStepsNeverUseTheTokenFile(): void
+    {
+        $source = (string)file_get_contents('lib/setup/run.php');
+        foreach (['resurrection_setup_upgrade(', 'resurrection_setup_upgrade_part('] as $name) {
+            preg_match('/function ' . preg_quote($name, '/') . '.*?\n}\n/s', $source, $function);
+            self::assertNotEmpty($function, $name);
+            foreach (['token_matches', 'token_problem', 'token_delete', 'record_used', '$tokenPath', "\$token['token']", "\$token['key']", 'setup_screen_token'] as $needle) {
+                self::assertStringNotContainsString($needle, $function[0], $name . ' ' . $needle);
+            }
+        }
+        // The sign-in key counts the failures, and the failure limit is checked before the password is.
+        $upgrade = substr($source, (int)strpos($source, 'function resurrection_setup_upgrade('));
+        $upgrade = substr($upgrade, 0, (int)strpos($upgrade, "\n}\n"));
+        self::assertStringContainsString('resurrection_setup_signin_key()', $upgrade);
+        self::assertLessThan(strpos($upgrade, 'resurrection_setup_administrator('), (int)strpos($upgrade, 'resurrection_setup_blocked('));
+    }
+
     public function testTheCheckReadsOnlyTheOriginalAccountColumns(): void
     {
         // The check is resurrection_authenticate() and the SU_MEGAUSER bit: it reads login, password, locked,

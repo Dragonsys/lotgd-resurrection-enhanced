@@ -7,7 +7,7 @@ anonymous form secret (Maintenance task 2) is checked on snapshots built here.
 import importlib.util
 import io
 import json
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 import subprocess
 import sys
@@ -142,6 +142,24 @@ class ReleaseUpgradeCheckTests(unittest.TestCase):
         # Once the release is cut, the next commit checks it alone.
         self.commit('seventh')
         self.assertEqual(['v1.1.0'], check.choose_releases(self.repo))
+
+    def test_a_release_ref_that_starts_with_a_dash_is_refused(self):
+        # The ref is handed to `git archive`; --release-ref=--output=FILE would otherwise write FILE (pythonsecurity:S8705).
+        self.commit('first')
+        calls = []
+        real_check = check.check
+        check.check = lambda release, at: calls.append((release, at))
+        try:
+            for ref in ('--output=/tmp/release-ref-must-not-be-written', '-v', '--'):
+                errors = io.StringIO()
+                with redirect_stdout(io.StringIO()), redirect_stderr(errors):
+                    self.assertEqual(2, check.main(['--repo', str(self.repo), f'--release-ref={ref}']))
+                self.assertIn('refusing --release-ref', errors.getvalue())
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(0, check.main(['--repo', str(self.repo), '--release-ref', 'HEAD']))
+        finally:
+            check.check = real_check
+        self.assertEqual([('HEAD', self.git('rev-parse', '--short', 'HEAD'))], calls)
 
     def test_the_project_check_matches_its_tags(self):
         # The project itself: no release tag yet means "no release yet"; once one exists the plan names it.

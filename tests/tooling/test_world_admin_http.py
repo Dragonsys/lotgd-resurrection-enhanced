@@ -38,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
 import test_players_admin_http as players  # noqa: E402
@@ -71,7 +72,7 @@ QUICK_BAN_REFUSED = ('Nothing was deleted and nobody was banned: a ban needs a r
 tables, one_table, content, cell_text = players.tables, players.one_table, players.content, players.cell_text
 
 
-class WorldAdminHttpTests(unittest.TestCase):
+class WorldAdminHttpTests(game_clock.ClockPinned):
     # The staff home tests' helpers, borrowed by name: no module-level name holds their class, so its tests are not
     # collected here.
     php_eval = home.StaffHomeHttpTests.__dict__['php_eval']
@@ -124,9 +125,9 @@ class WorldAdminHttpTests(unittest.TestCase):
             cls.hash = cls.php_eval("echo password_hash(" + json.dumps(home.PASSWORD) + ", PASSWORD_BCRYPT, ['cost' => 4]);")
             cls.modules = {row['modulename']: int(row['active']) for row in cls.query(
                 'SELECT modulename,active FROM modules WHERE modulename IN (?,?,?,?,?)', list(MODULES))}
-            # These tests run without the Cities module (it is not bundled): the race villages are no place here.
-            if cls.query("SELECT modulename FROM modules WHERE modulename='cities'"):
-                raise AssertionError('the Cities module is installed')
+            # These tests run without the Villages module switched on (a fresh install leaves it off): the race villages are no place here.
+            if cls.query("SELECT modulename FROM modules WHERE modulename='villages' AND active=1"):
+                raise AssertionError('the Villages module is active')
             cls.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)', ['dag', 'drinks'])
             cls.accounts = {}
             for login, flags in ((MEGA, every), (PLAYER, 0)):
@@ -383,7 +384,7 @@ class WorldAdminHttpTests(unittest.TestCase):
     # TESTS 4: places ------------------------------------------------------------------------------------------------
 
     def test_no_editor_offers_a_place_the_game_lacks_and_a_stored_one_shows_as_available_nowhere(self):
-        """TESTS 4: with the race modules on (they answer the place hooks) and no Cities module, the mount and companion
+        """TESTS 4: with the race modules on (they answer the place hooks) and the Villages module off, the mount and companion
         forms offer only the village and Everywhere (c9c1152 offered Romar and Qexelcrag, which no player can reach); a mount
         stored at Romar and a companion stored at Qexelcrag show as available nowhere with the place named, in the form and
         in the list; viewing them stores nothing, and an unchanged save keeps the place."""

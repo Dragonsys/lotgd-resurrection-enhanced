@@ -42,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
 from test_anonymous_sessions_http import Browser, Forms  # noqa: E402
@@ -91,7 +92,7 @@ def offered(body):
     return found
 
 
-class DebugOutputHttpTests(unittest.TestCase):
+class DebugOutputHttpTests(game_clock.ClockPinned):
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')
@@ -129,7 +130,7 @@ class DebugOutputHttpTests(unittest.TestCase):
                 every |= value
             cls.hash = cls.php_eval("echo password_hash(" + json.dumps(PASSWORD) + ", PASSWORD_BCRYPT, ['cost' => 4]);")
             cls.modules = {row['modulename']: row['active'] for row in cls.query('SELECT modulename,active FROM modules')}
-            cls.query('UPDATE modules SET active=1')
+            cls.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
             cls.accounts = {}
             for login, flags in ((STAFFER, every), (PLAYER, cls.flags['SU_DEBUG_OUTPUT']), (SLAYER, every)):
                 cls.accounts[login] = cls.make_account(login, flags)

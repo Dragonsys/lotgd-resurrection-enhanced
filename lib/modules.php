@@ -544,6 +544,36 @@ function modulehook($hookname, $args=false, $allowinactive=false, $only=false){
 	return $args;
 }
 
+/**
+ * The names of the active modules that have a hook on $hookname, in the order modulehook() calls them (the hook's
+ * priority, then the module's name), each once. A caller that must know which module changed an answer (the `scene`
+ * hook's `file`, maintenance task 111) calls modulehook($hookname, $args, false, $module) for each in turn: that is
+ * the same chain of calls as one modulehook($hookname, $args), each module given the previous one's answer.
+ *
+ * @return list<string>
+ */
+function module_hook_modules($hookname){
+	$sql =
+		"SELECT
+			" . db_prefix("module_hooks") . ".modulename
+		FROM
+			" . db_prefix("module_hooks") . "
+		INNER JOIN
+			" . db_prefix("modules") . "
+		ON	" . db_prefix("modules") . ".modulename = " . db_prefix("module_hooks") . ".modulename
+		WHERE
+			" . db_prefix("modules") . ".active=1 AND
+			" . db_prefix("module_hooks") . ".location=?
+		ORDER BY
+			" . db_prefix("module_hooks") . ".priority,
+			" . db_prefix("module_hooks") . ".modulename";
+	$names = array();
+	foreach (db_query($sql, true, [(string)$hookname]) as $row) {
+		if (!in_array($row['modulename'], $names, true)) $names[] = $row['modulename'];
+	}
+	return $names;
+}
+
 $module_settings = array();
 function get_all_module_settings($module=false){
 	//returns an associative array of all the settings for the given module
@@ -1396,6 +1426,23 @@ function uninstall_module($module){
 	return true;
 }
 
+/**
+ * Stores the default of every setting a module declares with one ("label,type|default") where no row exists, and leaves
+ * a stored value as it is. A fresh install does it when the module is installed; an upgrade does it for the settings
+ * a new version of the module added, so the upgraded database holds the rows a fresh install does (issue #40).
+ *
+ * @param array<string, mixed> $info the module's _getmoduleinfo() answer
+ */
+function resurrection_seed_module_settings(string $module, array $info): void {
+    foreach ($info['settings'] ?? [] as $key => $descriptor) {
+        if (!is_string($key)) { continue; }
+        $parts = explode('|', is_array($descriptor) ? $descriptor[0] : $descriptor, 2);
+        if (isset($parts[1])) {
+            db_query('INSERT INTO ' . db_prefix('module_settings') . ' (modulename,setting,value) VALUES (?,?,?) ON DUPLICATE KEY UPDATE setting=VALUES(setting)', true, [$module, $key, $parts[1]]);
+        }
+    }
+}
+
 function install_module($module, $force=true){
     if (!resurrection_module_manager()) { return false; }
     require_once 'lib/web_security.php';
@@ -1416,13 +1463,7 @@ function install_module($module, $force=true){
     foreach (array_slice($columns, 1) as $column) { $updates[] = db_identifier($column) . '=VALUES(' . db_identifier($column) . ')'; }
     db_query('INSERT INTO ' . db_prefix('modules') . ' (' . implode(',', array_map('db_identifier', $columns)) . ') VALUES (' . implode(',', array_fill(0, count($columns), '?')) . ') ON DUPLICATE KEY UPDATE ' . implode(',', $updates), true, $values);
     try {
-        foreach ($info['settings'] ?? [] as $key => $descriptor) {
-            if (!is_string($key)) { continue; }
-            $parts = explode('|', is_array($descriptor) ? $descriptor[0] : $descriptor, 2);
-            if (isset($parts[1])) {
-                db_query('INSERT INTO ' . db_prefix('module_settings') . ' (modulename,setting,value) VALUES (?,?,?) ON DUPLICATE KEY UPDATE setting=VALUES(setting)', true, [$module, $key, $parts[1]]);
-            }
-        }
+        resurrection_seed_module_settings($module, $info);
         return ($module . '_install')() !== false;
     } finally {
         resurrection_invalidate_module_runtime($module);
@@ -1454,6 +1495,7 @@ function resurrection_upgrade_module($module): bool {
     if (!module_check_requirements($info['requires'] ?? [])) { return false; }
     $mostrecentmodule = $module;
     module_wipehooks();
+    resurrection_seed_module_settings($module, $info);
     tlschema("module-{$module}");
     try { $installed = ($module . '_install')() !== false; } finally { tlschema(); }
     resurrection_invalidate_module_runtime($module);

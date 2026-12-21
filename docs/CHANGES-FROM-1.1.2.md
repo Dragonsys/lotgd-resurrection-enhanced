@@ -11,7 +11,7 @@ cited doc. The entries up to maintenance task 24 are Resurrection's, and the rec
 checkpoint documents) are Resurrection's too: they are in this repository's history and in Resurrection's repository
 at the tag `v1.1.0` (`docs/README.md`, "The original project's records"); "Now" in them means as of that task.
 This version's entries, from maintenance task 25, cite the records in `docs/`. They follow the entries up to task 24
-and run newest first, by task number. From maintenance task 34 on, an entry is three lines, **Old behavior**, **New
+and run newest first, roughly by task number. From task 34 on, an entry is three lines, **Old behavior**, **New
 behavior** and **Why**: the old behavior is this version's behavior before the task, not always 1.1.2's, and "Why"
 names the task's record. Changes that only make old behavior work on modern PHP or databases, with the same result for
 the player (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded in their docs and not repeated here.
@@ -42,8 +42,8 @@ the player (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded 
 
 Later change to the Modules row: since maintenance task 26 a module on the compatible module list installs too, when
 its files are exactly the tested ones. The list is copied from Dragonsys/lotgd-modules and can be updated from GitHub
-(tasks 53 and 57), and the Cities module and `cityprefs` may be on it (task 98). The bundled set is still the 24
-modules.
+(tasks 53 and 57), and the Cities module and `cityprefs` may be on it (task 98). Since maintenance task 118 the
+bundled set has 26 modules, among them the Villages module, which does the Cities module's job.
 
 ## Gameplay and display
 
@@ -164,7 +164,12 @@ task that replaced what they say.
   sees her race's female portrait, and the female shade while she is dead, in the header, the character panel and the
   phone header, and a player-against-player victim's fight card follows the victim's sex. The mail, MoTD and petition
   pages are player pages since task 99 and show the fallback scene; a staff page, the Translator Tool included, shows
-  none.
+  none. Since task 110 twenty more places can show a scene of their own (the mail, the news, the Hall of Fame and the
+  warriors list pages, the mausoleum and Ramius's ritual, the Veteran's Club, the inn's room and bar, the seance, a
+  clan's own hall, the Dark Horse Tavern, Crazy Audrey, Cedrik's potions, Dag, the outhouse and the four race
+  villages), each only while its file is in `assets/custom/scenes/`. Since task 111 the `scene` hook may also name a
+  banner of the module's own in `assets/<module>/`, and since task 105 a race module may name a portrait of its own with
+  the `raceportrait` hook, so "human, elf, dwarf, troll or the unknown" holds for the four bundled races only.
 - **The character panel** (the rows "Character panel layout (task 7)", "The dead's panel (task 7)", "Character panel
   icons (task 13)" and "Phone header (task 8)"): the six stat tiles are rows since maintenance task 86 (issue #94):
   one row a stat, the icon and the label on the left and the value with its note on the right, in the same parts as
@@ -256,6 +261,15 @@ Correction to the row "`theme` field type (task 15)": the hook through which a m
 | The not-installed and "not a completed installation" pages | The not-installed page linked the web installer | Both name the two paths: `php scripts/install.php` on the command line, or `setup.php` in the browser for a host without a shell. "There is no web installer." is gone | `setup.php` is the web path now | `PHASE6-TASK5B-SETUP-PAGE-20261106.md` ("Wording") |
 | Busy forms | None | `data-rz-busy` in `assets/ui/behaviors.js`: a long setup step's form disables its button, shows a note and sends once | Pressing Install twice would only meet a refusal, but should not happen | `PHASE6-TASK5B-SETUP-PAGE-20261106.md` ("Screens") |
 | The "Upgrade Needed" page (task 5b fix) | "In order to perform the upgrade, an admin will have to run through the installer", with a link to `installer.php` for admins. Resurrection replaced it with the upgrade commands and "the web installer is no longer available" | One operator line added, worded like the not-installed page's: the operator applies the upgrade with `php scripts/upgrade.php --backup-confirmed` on the command line, or, on a host without a shell, opens `setup.php` in the browser and follows its steps. The page's other text is unchanged | `setup.php` is the upgrade's web path for a host without a shell | `PHASE6-TASK5B-SETUP-PAGE-20261106.md` ("CI failure and fix") |
+
+Later changes to the rows above: the bundled set is 26 modules since tasks 115 and 118 (the daily contracts and the
+Villages module), not 24, and a fresh install activates 24 of them, the 23 that 1.1.2 recommended and the daily
+contracts (the Five Sixes Dice Game and the Villages module are installed and off). Since maintenance task 74 (issue #101) the install runs in parts of at most 20
+seconds and continues after a stop, in the browser (after the token step) or with `php scripts/install.php
+--continue`, not in one request. Since task 114 (issue #166) an upgrade from `setup.php` asks for a top
+administrator's login and password and the backup box, and no token file: its failed sign-ins are counted under one
+fixed key, and the token file stays for an install and for continuing one (and, for a host whose TLS ends at a proxy,
+its third line `https-terminated-upstream`).
 
 ### Phase 6 task 6: the host guide
 
@@ -956,8 +970,8 @@ the database changes, so there is no upgrade step: a mount or companion stored w
 Later changes to the rows above: the Message of the day is a page of the game, not a window, since maintenance task
 99, titled "Message of the day" as before (the staff menu's entry opens it); and the "Mount and companion
 Availability" row's "not part of this game" means not bundled: the Cities module and `cityprefs` may be on the
-compatible module list since task 98, and with Cities active the race modules answer `stablelocs` and `camplocs` again
-and the forms offer their villages.
+compatible module list since task 98. Since task 118 the race villages are places while the bundled Villages module is
+active, and then the race modules answer `stablelocs` and `camplocs` and the forms offer their villages.
 
 ### Maintenance task 17: Game and Records, the translator, and the Game Settings follow-ups
 
@@ -1227,6 +1241,449 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 135: the `1.8.0` release (this modified version)
+
+- **Old behavior:** `dev` was `1.8.0-dev`; the latest release was `1.7.0`; the compatible module list was the one
+  copied from Dragonsys/lotgd-modules at `abc0e28` (359 modules, 594 versions); the README's five screenshots showed
+  `1.7.0`, with a footer that read `1.7.0` and a village without the Contract Board.
+- **New behavior:** the version is `1.8.0`, a MINOR release to be tagged `v1.8.0` on `main`, with five upgrade steps
+  from `1.7.0` (0017 to 0020 and 0022); the notes are `docs/RELEASE-NOTES-1.8.0.md`. The list is copied at `a822154`:
+  352 modules and 592 versions (106 modules added and 113 removed, after lotgd-modules marked low-value modules Not
+  Planned). The screenshots are taken again from a fresh `1.8.0` install.
+- **Why:** issue #213 (`docs/MAINT135-20261221.md`).
+
+### Maintenance task 134: every web test steady across a game day's turn (this modified version)
+
+- **Old behavior:** only the account verification test held the game clock (task 128). The other web test classes that
+  sign in ran on the shard's own clock, so a run that crossed a turn of the game day (00:00, 06:00, 12:00 and 18:00 UTC
+  by default) sent an account to the new day's page and failed: the update check test did in CI (12:00:05 UTC, pull
+  request #205) and the villages bundled test did on a local run.
+- **New behavior:** the 32 web test classes that follow accounts through game pages derive from
+  `game_clock.ClockPinned`, which pins the clock when a class has set up (the day starts a minute ago) and puts the
+  settings back before the class tears down, also when a test failed; a new class gets it by deriving from it. Three
+  classes opt out and say why. A check fails for a web test class that starts a PHP server and neither derives from it
+  nor says why not. Test only: no game page, setting or stored row changes, no upgrade step.
+- **Why:** issue #209 (`docs/MAINT134-20261221.md`).
+
+### Maintenance task 133: the Game Settings save bar watches the settings form (this modified version)
+
+- **Old behavior:** since task 124 the update status above the settings holds forms of its own (Check for an update now,
+  Download the list now). `assets/ui/showform.js` took the first form inside the settings page, so the unsaved-change
+  marks, the save bar's count, Discard and Save, and the warning before leaving all watched the check-now form: every
+  save-bar button stayed disabled. Saving from the group and form Save buttons worked.
+- **New behavior:** the settings form carries `data-rz-settings-form` and the script binds to that form only (no
+  fallback to the first form). A changed setting is marked Unsaved, the save bar counts it and its buttons work, and the
+  browser asks before the page is left. No stored row changes, so no upgrade step.
+- **Why:** issue #199 (`docs/MAINT133-20261220.md`).
+
+### Maintenance task 131: four real defects from SonarQube (this modified version)
+
+- **Old behavior:** `urltoarray()` read an undefined variable for a URL with a query, so it returned no arguments. The
+  base URL shown to a player when no `serverurl` is stored was always `http://`, so an HTTPS site showed `http://` and
+  port 443. Dropping the legacy `seenlover` and `seenbard` columns in the Lovers and Seth the Bard's Songs installs did
+  not drop the field from the signed-in player's session.
+- **New behavior:** `urltoarray()` returns the arguments after the `?`. The shown base URL follows the request's
+  scheme and leaves out its default port, as the install does; a stored `serverurl` is unchanged. Both installs drop
+  the field from the session as they were meant to. Lovers goes to 1.1 and Seth the Bard's Songs to 1.2, so the game
+  shows maintenance until the upgrade command runs; no core upgrade step.
+- **Why:** issue #198, batch C (`docs/MAINT131-20261220.md`).
+
+### Maintenance task 130: small Sonar findings without a behavior change (this modified version)
+
+- **Old behavior:** SonarQube Cloud reported dead code after a `return` (`lib/bell_rand.php`, `lib/pvpsupport.php`),
+  an empty if/else around `fwrite()` (`lib/datacache.php`), `parseInt` in two scripts and a missing
+  `session.cookie_httponly` in `local/php.ini`.
+- **New behavior:** the dead code and the empty branches are gone, the scripts call `Number.parseInt` (the same
+  function) and the local play ini sets HttpOnly on PHP's session cookie. No game page, setting or stored row
+  changes, no upgrade step.
+- **Why:** part of #198, batch B (`docs/MAINT130-20261221.md`).
+
+### Maintenance task 129: arguments a function never reads are dropped (this modified version)
+
+- **Old behavior:** SonarQube Cloud reported 38 calls that passed more arguments than the function takes (35 calls of
+  `rawoutput(..., true)`, one of `full_sanitize()`, and calls of `motd_poll_form()` and `crazyaudrey_baskets()`). PHP
+  ignored the extra argument.
+- **New behavior:** the calls pass only what the function reads, after a check that none of the functions reads its
+  arguments with `func_get_args()`. No game page, setting or stored row changes, no upgrade step.
+- **Why:** part of #198, batch A (`docs/MAINT129-20261220.md`).
+
+### Maintenance task 128: the account verification test steady across a game day's turn (this modified version)
+
+- **Old behavior:** `test_account_verification_http.py` followed accounts through several pages on the shard's own
+  game clock, so a run that crossed a game day's turn (06:00 UTC by default) was sent to the new day's page and
+  failed, as CI run 50739300309 did at 05:59:48 to 06:00:02.
+- **New behavior:** the class pins the game clock for its whole run (the day starts a minute ago) and puts the
+  settings back afterwards, also when a test failed. Test only: no game page, setting or stored row changes, no
+  upgrade step.
+- **Why:** issue #196 (`docs/MAINT128-20261220.md`).
+
+### Maintenance task 124: Check for an update now and Download the list now (this modified version)
+
+- **Old behavior:** the game's release check and the compatible module list's download ran only from daily
+  maintenance, at most once a day. Game Settings showed their last results and nothing to press, so an administrator
+  who had fixed the configuration, or wanted a newly tested module version, waited for the next day's maintenance.
+- **New behavior:** Game Settings' Updates section has two buttons for a top administrator (the Settings flag):
+  **Check for an update now** and **Download the list now**. Each runs the same check, with the same checks, as daily
+  maintenance, at once and whatever the daily switch says, stores its result where a daily run does (so "Last check"
+  and "Last download" show it and the next daily run counts a day from it), shows the answer on the page and writes
+  one game log line. A button is a POST with its own one-use token (a link, a reload or a repeated form does nothing),
+  is refused for a minute after the same check's last run, manual or automatic, and while daily maintenance runs, and
+  a game whose configuration cannot run the check shows the reason in place of the button. With the list download
+  switched off the list is downloaded and verified but the bundled list stays in use until the switch is on. No
+  upgrade step.
+- **Why:** issue #187 (`docs/MAINT124-20261220.md`).
+
+### Maintenance task 111: a module's own scene banner (this modified version)
+
+- **Old behavior:** the `scene` hook could only name a scene the game already has (a file in `assets/scenes/`), so a
+  module's page with a place of its own showed one of the game's pictures or the fallback.
+- **New behavior:** the hook may also set `file` to a banner of the module's own, `assets/<module>/<name>.webp` or
+  `.png`: a regular file (no link on its path) in the folder of the module that named it, at most 400 KB, its contents
+  the type its extension says, 600 to 2400 pixels wide, 200 to 800 high, and 2.5:1 to 3.5:1. It is shown with a
+  versioned URL and the hook's `alt`, or the page's own title, before any other scene, so a module page's own banner
+  wins on its own page; the 20 scenes of task 110 and the page's other scenes apply as before when no valid file is
+  named. Any bad answer shows the scene the page would show without it. The game now calls the hook module by module,
+  to know which module named the file. No upgrade step.
+- **Why:** issue #162 (2026-12-17; `docs/MAINT111-20261217.md`).
+
+### Maintenance task 112: each forest search has its own odds (this modified version)
+
+- **Old behavior:** thrill seeking gave 10% more gold and experience and seeking suicidally 25% more, fixed in the
+  code; slumming and the ordinary search gave nothing more. Every forest win found a gem one time in `forestgemchance`
+  (25), and a search drew a forest event with the same chance whichever way it was made (`forest.php`, 1.1.2).
+- **New behavior:** Game Settings, Gameplay, Forest has three settings for each of the four searches (Slumming,
+  Normal search, Thrillseeking, Suicidal search): the gold and experience bonus in percent (-50 to 200; defaults 0, 0,
+  10 and 25), the gem chance, one win in this many (0 to 1000; 0, the default, uses `forestgemchance`), and the points
+  added to the forest event chance (-100 to 100; default 0, the sum is cut to 0 to 100). The search is kept with the
+  fight, so the win uses the chance of the search that began it. The `alter-gemchance` hook still gets the chance and
+  may change it, and gems are still found only below level 15. With the defaults every search plays as it did. A fresh
+  install stores the twelve settings; upgrade step `0017-forest-search-odds` adds them to an existing database.
+- **Why:** issue #35 (2026-12-17): let a host tune what each way of searching pays, finds and meets
+  (`docs/MAINT112-20261218.md`).
+
+### Maintenance task 113: bounties collected at Dag's, a notoriety score and a bounty board (this modified version)
+
+- **Old behavior:** a PvP win paid every open bounty on the loser to the winner at once, in the same fight, and closed
+  it (`modules/dag/misc_functions.php`, 1.1.2). Nothing kept a score of a player's PvP wins, and Dag had no board.
+- **New behavior:** a win marks each open bounty on the loser as won by the attacker (status 2, "won, not collected")
+  and pays nothing; Dag's table then offers "Collect your bounties", a page with the list, the total and a form with a
+  one-use token, and collecting pays them in one transaction, once, then fires the new `bountyclaimed` hook (the
+  collector, the gold and the bounties) and writes a news line. A won bounty stays collectable if its target later
+  kills the Dragon or is deleted (open ones still close with no payout); a deleted winner's uncollected bounties close
+  with no payout. Dag also keeps a notoriety score for each player (1 point for each PvP win as the attacker and 2 more
+  for an inn attack, both settings; a count of inn attacks too; both start again at the Dragon kill), and a bounty board
+  at his table (setting `boardshow`, default on; `boardsize` 10) with Most wanted, Most notorious, Inn attackers and Gold
+  hoarders (gold in hand only, as a band such as "over 10,000 gold"), leaving out staff and locked accounts. Dag Durnick
+  Bounties is version 1.4; no core upgrade step, the upgrade command upgrades the module.
+- **Why:** issue #40 (`docs/MAINT113-20261218.md`).
+
+### Maintenance task 114: an upgrade from `setup.php` needs a sign-in, not a token file (this modified version)
+
+- **Old behavior:** applying an upgrade in the browser needed three things: a one-use token file
+  `resurrection-setup.php` that the host made in the panel's file manager (and its value typed on the page), a top
+  administrator's login and password, and the backup box. The "Down for Maintenance" page told administrators about a
+  top administrator's login "and a one-time token file".
+- **New behavior:** while the game is installed and its database is behind the files, `setup.php` upgrades after a top
+  administrator's login and password (the same `SU_MEGAUSER` check), typed on the page, and the backup box. No token
+  file is asked for, suggested, created, read for the sign-in, recorded as used or deleted; a `resurrection-setup.php`
+  left from the install is not needed, and the finished page says it can be deleted. A wrong login or password is a
+  failure in `faillog` under one fixed key; after 10 in 15 minutes the page refuses every sign-in, even the right one,
+  until the window passes. The HTTPS rule, the action token (CSRF), the parts and the log are unchanged; the one use
+  left for the file is its optional third line `https-terminated-upstream`, for a host whose TLS ends at a proxy. A
+  first install, and the continuing of an install that stopped partway, still need the token file. An installed game
+  that is current is still the empty 404, so the sign-in route can run nothing then. `php scripts/upgrade.php` is
+  unchanged. The "Down for Maintenance" line for administrators now says to sign in on the upgrade page. No upgrade
+  step.
+- **Why:** my decision in issue #166 (option 1): the sign-in already proves who is asking, and a host that had to
+  create a file to upgrade could not do it without the panel's file manager (`docs/MAINT114-20261218.md`).
+
+### Maintenance task 115: the daily contracts, a new bundled module (this modified version)
+
+- **Old behavior:** nothing asked a player to do a particular thing on a game day; the forest, the bank and PvP
+  counted nothing for a module (no hook said a forest fight was won, a special event was drawn or gold was banked),
+  and the village had no board. The game bundled 24 modules.
+- **New behavior:** a 25th bundled module, `contracts` (Daily Contracts 1.0). Each new day a player is given a few
+  goals (3 by default, 1 to 5), different from each other, drawn from the kinds that are on and can be met: win forest
+  fights, win a thrillseeking fight, win a suicidal fight, find a forest event, add gold to the bank, win a PvP fight,
+  collect a bounty at Dag Durnick's table. Progress is kept for each player and each day; the village's Contract Board
+  lists the goals with "2 of 5" and Not done yet, Done or Collected, and each finished goal has its own Collect form
+  (a POST with a one-use token, so a replayed form pays nothing). A collected goal pays gold and experience for each
+  level of the player (20 and 8 by default) and the last of the day adds a bonus gem (1 by default, 0 turns it off),
+  once a day; what is not collected is lost at the next new day. Three hooks are new, `forestwin`, `forestevent` and
+  `bankdeposit`, and the module also counts `pvpwin` and `bountyclaimed`. A fresh install installs and activates it
+  (it is in the recommended set), and the upgrade step `0018-daily-contracts-module` installs and activates it on an
+  existing game; staff can deactivate it on the Modules page. The fresh install keeps its module plan as the word
+  `recommended`, because the names of the recommended modules no longer fit a 255-character settings value. The board
+  has a scene banner of its own, `contracts` (a 1200x400 WebP I generated, `assets/custom/scenes/contracts.webp`, shown
+  on every op of its page while the file is there, the fallback otherwise), and the module's author is `Eric Baugh`.
+- **Why:** my decisions in issue #39 (a board in the village, one Collect for each goal, gold and experience by level,
+  a bonus gem, bundled and on after an install; `docs/MAINT115-20261218.md`).
+
+### Maintenance task 116: the stats panel no longer stops a page when the mount is not loaded (this modified version)
+
+- **Old behavior:** a signed-in player's stats panel read `$playermount['mountname']` for the Mount row. While the
+  database was behind the code, the "Down for Maintenance" page printed that panel before the player's mount was
+  loaded, and a player who owned a mount got a fatal error instead of the page; a player whose mount row had been
+  deleted got it on every page. 1.1.2 showed a warning, and PHP 8 turns it into a fatal error.
+- **New behavior:** the Mount row is added only when the mount is loaded, as `getmountname()` does, so a mount with no
+  row shows no row and the page works; a dangling `hashorse` is left as it is. The maintenance page loads the
+  signed-in player's mount first, so a mounted player sees the Mount row there. No upgrade step.
+- **Why:** issue #169, found in task 115's review (`docs/MAINT116-20261218.md`).
+
+### Maintenance task 120: the road fight's auto-rounds test no longer leans on the fight log's fold (this modified version)
+
+- **Old behavior:** `test_the_road_fight_offers_the_automatic_rounds_as_the_forest_does` looked for the battle log's
+  folded summary ("N rounds: ...") after For 5 Rounds. The log folds only a run of three or more ordinary rounds, so a
+  power move among them left no summary and the test failed by chance (2 of 20 runs; it failed in CI on pull request
+  #179).
+- **New behavior:** the test counts the log's rounds (one after Fight, two or more after For 5 Rounds), folded or not.
+  Test only: no game page, setting or stored row changes, no upgrade step.
+- **Why:** issue #181 (`docs/MAINT120-20261220.md`).
+
+### Maintenance task 121: modules add their own questions to the F.A.Q. (this modified version)
+
+- **Old behavior:** the F.A.Q. was fixed text, so a module's rules were written nowhere a player looks. A module could
+  add a link and a page of its own to the contents (`faq-toc`), as the Villages module does, each in its own look and
+  none in the same list. 1.1.2's `faq` module let anyone with the settings page run any PHP function to add one.
+- **New behavior:** a module answers the hook `faq-entries` with plain data, a `title`, a `text` (color codes allowed),
+  and optionally a `section` (Game play, Places, Money and items; any other name is Modules) and an `order`. The game
+  keeps only well-formed entries (a missing or empty title or text, a non-string or non-UTF-8 value drops the entry;
+  lengths are capped at 120 and 2000 characters; at most 25 entries from a module), shows them as text (HTML and PHP are
+  shown, never run; layout codes are removed) on a page of the F.A.Q. linked from its contents, translated in the
+  module's own schema, sorted by group, `order` and module, and only for active modules. A Game Settings switch (Home
+  page and names, Help pages, "Show the questions modules add to the F.A.Q.", default yes) hides them all. The Villages
+  (1.1.0) and Contracts (1.1) modules add their own entries. No upgrade step: the modules' versions rose, so the upgrade
+  command registers the hook for a game that has them.
+- **Why:** issue #176 (`docs/MAINT121-20261220.md`).
+
+### Maintenance task 118: the Villages module (this modified version)
+
+- **Old behavior:** the villages of a game (a main village, other villages with their own texts, roads between them, a
+  home village for each player, free journeys and forest fights for a journey, ambushes on the road, a village
+  editor) came from the Cities module of 1.1.2's archive and its `cityprefs` helper, which were not bundled. A road was
+  a link: the request said how dangerous it was (`d`), whether it was a Superuser road (`su=1`, honoured for anyone)
+  and that the journey was already paid for (`continue=1`, which skipped the cost and rolled the ambush again), so
+  a player could travel free, choose the safe odds or reroll an ambush by editing the address. A preference
+  (`paidcost`) and an empty `mountfeatures` key were misused, the help page spoke of a site that no longer exists, and the
+  settings check (`validatesettings`) never ran.
+- **New behavior:** the Villages module (`villages`) is a new bundled module, written again from the old behaviour and
+  switched off after an install; staff turn it on in the module manager. It keeps what Cities did (the main village and
+  the villages staff add, with their texts, what each hides, a safe or dangerous road and the roads between them; a home
+  village for each player; the day's free journeys, then forest fights; the ambush on the road, a travel event or a
+  fight that can be fought, fought on automatically (under the game's automatic-fighting settings), fought with a
+  specialty's special abilities or run from; the race villages stay the race modules' own) and changes how a road works: a
+  journey is a POST with the CSRF token and a one-use token for that road, the server decides how dangerous a road is
+  from the village's setting, only staff who edit users may walk a Superuser road, a journey is paid once, and a
+  finished journey is completed by its own form. A game that ran Cities has its settings, its players' day count and
+  home village, its mounts' extra journeys and its village list carried over by upgrade step `0020-villages-module`
+  (switched off; Cities is switched off and the Villages module on only where Cities was on). The bundled set is 26
+  modules; `docs/MODULE-POLICY.md` is rewritten. Six scene banners I generated go with it (`travel` for the module's pages,
+  `road` for its pages on the road, and the dwarf village's Bestiarium and Great Kegs of Ale, the elf village's Gadriel's
+  Weapons and the human village's Bertold's Bestiary, in those villages); each shows only while its file exists, and the
+  page shows what it showed before otherwise (`docs/MAINT118-20261219.md`, section 9).
+- **Why:** issue #173 (`docs/MAINT118-20261219.md`).
+
+### Maintenance task 122: the race villages in the Village Editor (this modified version)
+
+- **Old behavior:** the Village Editor of the Villages module (task 118) listed the main village and the villages staff added.
+  The four race villages (Human, Dwarf, Elf and Troll) were not in it: their texts were the race modules' own, what they hide
+  was the module's default with the race modules' `unblocknav()` of the Human village's stables and the Dwarf village's
+  mercenary camp on top (so staff could not hide those two), and their roads and chat had no setting.
+- **New behavior:** each of the four is a row of the module's village list, keyed by its race module, and is edited like any
+  village (what it hides, the modules that do nothing there, texts, chat, road kind, sort order, roads). Its name is its race
+  module's `villagename` setting: the editor shows it and cannot change it. It is never switched off or deleted in the
+  editor, only by switching its race module off, which also removes it from the editor and the roads to it, keeping its
+  row and settings for when the module is on again. The stables and the mercenary camp are open by default and staff can
+  hide them. The race modules' own texts stay the default until staff set one. A village a host added under a race village's
+  name becomes the race's row. A fresh install and an upgrade (step `0022-race-villages`) make the same rows. The default
+  player view is the same as before.
+- **Why:** issue #183 (`docs/MAINT122-20261220.md`).
+
+### Maintenance task 123: the Villages module's help moves onto the F.A.Q.'s page of module questions (this modified version)
+
+- **Old behavior:** the Villages module (1.1.0) printed a link, "Frequently Asked Questions on Travel and Villages", on the
+  F.A.Q.'s contents page for a signed-in player (the `faq-toc` hook), to its own page, `runmodule.php?module=villages&op=faq`.
+  The link never worked: a visitor who is not signed in was sent to the sign-in timeout, and a signed-in player's click was
+  refused as a bad navigation, because the F.A.Q. keeps the game's navigations and the link was never saved. Four of the page's
+  five questions were also on the page of module questions (task 121).
+- **New behavior:** the module (1.2.0) registers no `faq-toc` hook, has no help page, and `op=faq` is refused like any unknown
+  operation. Its help is its twelve questions on `petition.php?op=faqmodules`, in the group Places: the four of task 121, "What if
+  the way is blocked?" (from the old page) and seven more written from the module's code (winning on the road, where to see
+  home and free journeys, how likely an ambush is and how the dragon kills change it, a mount's extra journeys, the master
+  who finds a truant far from home, losing a fight on the road, the race villages). A visitor and a player both reach them
+  from the contents page's own link. No upgrade step: the module's version rose, so the upgrade command runs its install
+  again, which drops the old hook.
+- **Why:** issue #185 (`docs/MAINT123-20261220.md`).
+
+### Maintenance task 125: a module can have its own F.A.Q. page, with a table of contents (this modified version)
+
+- **Old behavior:** every module's questions were on one shared page, "Frequently Asked Questions from the Game's Modules"
+  (task 121), at most 25 from a module and 100 in all, with no table of contents. With many modules, or a module with many
+  questions (Villages has twelve), the page grew long.
+- **New behavior:** a module may answer `faq-entries` with `page => true` (and a `pagetitle`) to have a page of its own at
+  `petition.php?op=faqmodules&module=<name>`, in the same look, opened by a visitor and a player. Every page of questions
+  starts with a table of contents of links to its questions, grouped as the page is. The F.A.Q.'s contents page links
+  each own page by its title under the shared page's link, which shows only while a module is left on it. A module with
+  its own page may give 50 questions (25 otherwise); the shared page stays at 100. An unknown, inactive or page-less name
+  shows "no such page". The Game Settings switch hides the pages and links too. Villages (1.3.0) has its own page,
+  "Frequently Asked Questions on Travel and Villages"; Contracts stays on the shared page. No upgrade step.
+- **Why:** issue #189 (`docs/MAINT125-20261220.md`).
+
+### Maintenance task 126: the Contracts module's F.A.Q. questions are a page of their own (this modified version)
+
+- **Old behavior:** the bundled Contracts module (1.1) put its two questions, "What is the Contract Board?" and "What do
+  contracts pay?", on the shared page of module questions (task 121), which the F.A.Q.'s contents linked.
+- **New behavior:** Contracts (1.2) asks for a page of its own through the `faq-entries` hook (task 125): "Frequently Asked
+  Questions on Daily Contracts", at `petition.php?op=faqmodules&module=contracts`, with a table of contents, linked from the
+  F.A.Q.'s contents for a visitor and a player. The two questions and their texts are unchanged and are no longer on the
+  shared page. With Villages and Contracts both on their own pages no bundled module is left on the shared page, so its
+  contents link shows only while a module that did not ask for a page is active (task 125's design). No upgrade step:
+  the module's version rose, so the upgrade command runs its install again, which registers the same hooks.
+- **Why:** issue #192 (`docs/MAINT126-20261220.md`).
+
+### Maintenance task 117: the staff game reset, a new season or a new game, with a season record (this modified version)
+
+- **Old behavior:** a game could only be started over by hand in the database. There was no staff page for it, and
+  nothing kept what a finished season looked like.
+- **New behavior:** a top administrator (the `SU_MEGAUSER` flag) opens Staff home, Game, Reset game, and starts a **new
+  season** (every character restarts at level 1, the accounts stay, and the Keep clans tick box keeps the clans or
+  deletes them) or a **new game** (the same, and every account without a staff flag is deleted with its mail, comments,
+  petitions and module data; the clans are deleted). It asks for the administrator's own password and the typed word
+  RESET, and says to back up first. It runs in one transaction with the game down for maintenance, so a failure leaves
+  the game as it was; the new `game-reset` module hook lets a module clear its own data; the game log records who did
+  it; the news starts with one new line. A record of the ending season (dates, the top ten by Dragon kills and by
+  level, the largest clan) is saved before anything changes and shown to players under Hall of Fame, Past seasons.
+  Upgrade step `0019-season-summaries` adds the `seasons` table.
+- **Why:** issue #99 (`docs/MAINT117-20261218.md`).
+
+### Maintenance task 110, follow-up: a Dark Horse Tavern record that cannot be read can be cleared (this modified version)
+
+- **Old behavior:** the old man, each of his games and the exit refused a record of a game that could not be read (one
+  from an older version of the game, damaged, another account's; the exit called it a wager to resolve first), each
+  with only "Return to the Main Room", whose exit refused it again: the player could neither play nor leave, and
+  nothing could clear the record. An active wager's refusal named no way to resume or abandon it either.
+- **New behavior:** leaving the tavern (the Main Room's exit and "Leave this place") never refuses a record that cannot
+  be read: it clears it under the account's lock, pays or takes nothing, and the player is back in the forest. The old
+  man's and the games' refusals of such a record say the old man cannot read it and offer "Clear the old game record"
+  (a page with a form, `op=record`, that clears it only on a POST with its action token) beside the Main Room. Only an
+  active, readable wager still refuses the exit, and its refusal (like the games') offers "Talk to the old man", where
+  it is resumed or abandoned. No upgrade step.
+- **Why:** found reviewing task 110 on the test site (issue #95); `docs/MAINT110-20261217.md`, section 8.
+
+### Maintenance task 110: 20 more scenes, in code (this modified version)
+
+- **Old behavior:** a page's scene was its script's: the inn's room and bar, the graveyard's mausoleum and Ramius's
+  ritual, the Veteran's Club behind the rock, a clan's own hall and each race's village shared the picture of their
+  script, and the news, the Hall of Fame, the mail, the warriors list and the Dark Horse's pages showed the generic
+  fallback.
+- **New behavior:** 20 scenes a page can choose more particularly (`mausoleum`, `ritual`, `veteransclub`, `innroom`,
+  `bartender`, `seance`, `clanhall`, `news`, `hof`, `mail`, `warriors`, `darkhorse`, `crazyaudrey`, `cedrikspotions`,
+  `dag`, `outhouse`, and `romar`, `qexelcrag`, `glorfindal` and `glukmoore` for the race villages while Cities is
+  active), by the page's op, its state, its module or the page itself. A scene shows only when its file is in
+  `assets/custom/scenes/` (I generate the images separately; this change adds none); until then the page shows the
+  scene it showed before, so nothing is ever a broken image. The race villages' alt text is the village's own name.
+  The Dark Horse Tavern found in the forest or on Cities' road, which runs inside another page, names its scene itself,
+  so all its pages show it (and the forest's page again after the exit). No upgrade step.
+- **Why:** issue #95 (2026-12-17; `docs/MAINT110-20261217.md`).
+
+### Maintenance task 109: the dragon's cave shows its own two buttons (this modified version)
+
+- **Old behavior:** the Green Dragon's cave screen ended on "What do you do?" and offered Enter the cave and Run away
+  like a baby in the menu only. The buttons under the text were the forest's searches (Look for Something to Kill, Go
+  Slumming, Go Thrillseeking), which were also in the menu.
+- **New behavior:** the cave's buttons are Enter the cave (the primary one, to `dragon.php`) and Run away like a baby
+  (the inn's one-time flight, a form pressed from the cave's page). The searches are neither buttons nor menu entries on
+  that screen; the menu is the two choices, The Forest and Return to the village. The forest and every other forest
+  page keep their searches. The flight is still once, for this encounter only, with its tokens. No upgrade step.
+- **Why:** issue #158 (2026-12-17; `docs/MAINT109-20261217.md`).
+
+### Maintenance task 108: a player's choices remembered across Dragon kills (this modified version)
+
+- **Old behavior:** a Dragon kill resets the race and the specialty, so the new life began with the race page and the
+  specialty page of the new day, each listing its choices in module name order, whatever the player had been. The
+  mount and the preferences (the health floor for automatic fighting among them) were kept by the reset, and no
+  stored wish for a mount exists.
+- **New behavior:** the kill notes the race and the specialty the character had, and the two pages list that choice
+  first and mark it "Your last choice", with a line saying so; the player still chooses, and nothing is chosen for them.
+  A race or specialty whose module is off is not listed first. Preferences has "Offer my last race and specialty first
+  after a Dragon kill", on until turned off; off, the notes are dropped and the pages are as before. The mount and the
+  fight preferences needed nothing (kept already; a test records it). No upgrade step: the notes are two entries of
+  the account's preferences.
+- **Why:** issue #37 (2026-12-16; `docs/MAINT108-20261216.md`).
+
+### Maintenance task 107: the bundled modules certified with Cities active (this modified version)
+
+- **Old behavior:** with the Cities module active, the village page of a race module stopped with a fatal error when the
+  account of the village's newest player was gone, and told every visitor that "0" was wandering through a village
+  nobody had joined yet. The Dark Horse Tavern found on Cities' road answered "Game unavailable." in its games and
+  refusals, under "The Forest", with a link back to the forest, because its way back knew only the forest and the
+  travel page. The Human module left the mounts of its stables at a village that was uninstalled or renamed, so they
+  were available nowhere.
+- **New behavior:** the four race modules name nobody when the newest player is gone or none joined, and the village
+  page turns a stored `0` into no name for any race module. The tavern accepts Cities' own page, in exactly the shape
+  Cities builds it, as its way back: its games, its refusals and its way out lead back to the road and on with the
+  journey. The Human module moves its mounts to every stables when it is uninstalled and to the new name when the
+  village is renamed. The villages' texts, navs, travel, squares, stables and camp, the editors' places, the travel
+  events' chances and each module's install, activate, deactivate and reinstall with Cities on were checked and
+  already worked. No upgrade step.
+- **Why:** issue #71 (2026-12-16; `docs/MAINT107-20261216.md`).
+
+### Maintenance task 106: the core behavior Cities relies on (this modified version)
+
+- **Old behavior:** with the Cities module active, a secured travel event (`findgem`, `findgold`, `glowingstream`),
+  drawn on the road or started from the travel page by a developer, ended in "Event unavailable." (403), because the
+  event runner knew only two base links. The "Get Ready for the Forest" page did not run the village's text hooks, so
+  in a village that hides the forest and the shops (Cities' capital) the village still linked to it and it offered the
+  forest and both shops. A travel fight Cities leaves stored in `badguy` after a victory, an escape or a death made
+  the next forest search answer "Forest combat unavailable" and refused a dead player's Ramius resurrection.
+- **New behavior:** the travel event type also runs under Cities' own address, in exactly the shape Cities builds
+  (`resurrection_event_base_link_valid()`); a drawn event asks to be continued, then runs, and the Developer flag's
+  list works. The get-ready page runs the same hooks as the village (`resurrection_village_texts()`), so what the
+  village blocks is not offered there, and the village does not link to it when the forest is blocked. A stored
+  travel fight (the type Cities stores) is cleared when the player opens a page of the game, not the module's own
+  (`resurrection_discard_left_module_fight()`). Village texts and hidden features, the new day's reset of the day's
+  travels, a forest death and running away were checked and already worked. No upgrade step.
+- **Why:** issue #72 (2026-12-16; `docs/MAINT106-20261216.md`).
+
+### Maintenance task 105: races beyond the four bundled ones (this modified version)
+
+- **Old behavior:** the race page offered Human, Elf, Dwarf and Troll only. A race module that was not bundled could
+  not be offered after a Dragon Kill, and a player whose race was any other name could not take a new day: the new
+  day refused with "Invalid bundled identity". Only the four bundled races had a portrait; every other race showed
+  the unknown one. A player whose race module was turned off or uninstalled stayed refused.
+- **New behavior:** a race module that names its races with the `racenames` hook is offered on the race page beside
+  the bundled ones, for a new character and after a Dragon Kill. A race a module holds back (a minimum of Dragon
+  Kills) cannot be forced with a form made for another race. The new day accepts the module's races, and a player
+  whose race no active module names is shown the race page again instead of being refused. A race module may name
+  a portrait of its own with the new `raceportrait` hook (a WebP or PNG in `assets/<module>/`, validated);
+  otherwise the unknown portrait stays. A race with a village of its own works without the Cities module: a player
+  left in a place that is not one is put in the capital. The module author guide has a section on what a race module
+  must do.
+- **Why:** issue #74 (2026-12-16; `docs/MAINT105-20261216.md`). No upgrade step: no stored row changes.
+
+### Maintenance task 104: the core behavior Dwellings relies on (this modified version)
+
+- **Old behavior:** a module that signs a player out by emptying the session (`$session = array();`, then
+  `redirect()`, as Dwellings' Go to Sleep does) ended in a server error, because `redirect()` read session keys that
+  were gone and the error handler makes that fatal; the player was signed out, and saw the 500 page. A
+  `delete_character` hook got only `acctid`, `deltype` and `dodel`, so a hook that names the deleted character (as
+  Dwellings' does, to mail the heir) threw, and the deletion was rolled back on all three paths.
+- **New behavior:** `redirect()` gives an emptied session the keys every request starts with, so the sign-out goes to
+  the home page, and the player comes back to the stored location and return page at the next sign-in. The hook also
+  gets `login` and `name`. Commentary sections named while the game runs and mail to an offline player were checked
+  and already worked. No upgrade step.
+- **Why:** issue #73 (`docs/MAINT104-20261216.md`).
+
+### Maintenance task 103: after the `v1.7.0` tag (this modified version)
+
+- **Old behavior:** `dev` was `1.7.0`, the release's version; the changelog's `1.7.0` entry said "not yet cut", and
+  the README named `1.6.1` as the latest release.
+- **New behavior:** `dev` is `1.8.0-dev`, and the footer and the home page show "Resurrection Enhanced 1.8.0-dev";
+  the changelog dates `1.7.0` as its tag (2026-12-16), and the README names it as the latest release. No upgrade
+  step.
+- **Why:** issue #151 (2026-12-16), the release checklist's first change after a release; the next release is
+  `1.8.0`, the milestone it has, and there is no `1.7.1` (`docs/MAINT103-20261216.md`).
+
 ### Maintenance task 102: a stat row's label never breaks inside a word (this modified version)
 
 - **Old behavior:** in the side panel's Buffs card the total's label (Damage shield with Lightning Aura active, 1200
@@ -1279,7 +1736,7 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Old behavior:** the module policy and the author guide said the Cities module was never imported and not admitted.
   No code refused it, but the policy ruled it out, and so `cityprefs` and Dwellings, which need it.
 - **New behavior:** the Cities module and `cityprefs` may go on the compatible module list like any other module that
-  is not bundled; a host installs them from the list and they are never bundled. Archive-only modules stay excluded.
+  is not bundled; a host installs them from the list. Archive-only modules stay excluded.
   The host guide has a new section, "Before you turn Cities on": what changes, what is not yet certified (issues #71
   to #74), the backup to take first and what turning it off does. No game behavior changes.
 - **Why:** issue #70 (`docs/MAINT98-20261215.md`).
@@ -1906,7 +2363,7 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   while an upgrade is applied and that the page takes them back when it is done; one line for administrators links the
   upgrade page, `setup.php`, and names the command and the host guide. The game stays closed until the upgrade is
   done, as before. `setup.php` still asks for a top administrator's login and a one-time token file: the owner kept
-  both (2026-12-08).
+  both (2026-12-08). Since task 114 an upgrade asks for the login and password only; an install still needs the file.
 - **Why:** the owner's request (2026-12-08): the site should hold everyone at a maintenance message until an
   administrator completes the upgrade. No stored row changes; `dev` stays `1.6.0-dev` (`docs/MAINT36-20261208.md`).
 

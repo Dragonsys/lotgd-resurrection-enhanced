@@ -632,6 +632,36 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   `rz-chronicle-facts`, `rz-chronicle-fact`, `rz-chronicle-more`). The Hall of Fame's "Dragon Kill Chronicle" is the
   ranking table of the other lists (`rz-fit`): Rank, Name, Days, Fights, Deaths, Best Hit, Gold and Record ("Full" or
   "Partial"), with a note under it saying what each column is.
+- **Last choice** (maintenance task 108, issue #37). After a Dragon kill the new day's race page and specialty page list
+  the race and the specialty the character had first. Above the choices a line in the page's text says it ("Last time
+  you chose Troll, so that choice is listed first. It is still yours to make."), and the choice's own form ends, after
+  its button, in the words "Your last choice" (`rz-remembered`: `--muted`, the small size, 8px from the button, normal
+  weight, wrapping below the button on a narrow screen). The words carry the fact, so no color or position alone does.
+  Every choice keeps its own button and form; nothing is preselected. A choice whose module is off is not on the page
+  and nothing is said. Preferences, "Offer my last race and specialty first after a Dragon kill" (a yes/no, Yes by
+  default, with a help line under its label), turns it off.
+- **Dag's bounty board and collection** (maintenance task 113, issue #40). The board (`runmodule.php?module=dag&op=board`)
+  is four tables, Most wanted, Most notorious, Inn attackers and Gold hoarders, each with its title as the table's
+  `caption`, header cells (`th scope="col"`: Rank, Name and the measure) and the phone-fitting grid of the Wanted List
+  (`rz-grid rz-fit`). Every cell is text; the Gold hoarders' measure is a band in words ("over 10,000 gold"), never an
+  amount. A section with nobody is a one-cell table with a line that says so. The collection page ("Collect your
+  bounties") is the same kind of table (Target, Gold) under "Bounties you won", then one form whose button says the
+  total ("Collect 500 gold"); a repeated form is the game's framed refusal. The nav choices "Collect your bounties"
+  (only while something waits) and "The bounty board" (while the setting is on) are in Dag's Bounties group.
+- **The contract board** (maintenance task 115, issue #39). The village's Info group has "Contract Board" (with
+  "(N to collect)" in its text while contracts wait), and the page (`runmodule.php?module=contracts`) is one table in
+  the phone-fitting grid (`rz-grid rz-fit`) with the caption "Today's contracts" and the header cells (`th scope="col"`)
+  Contract, Progress and Status. A row says the contract in a sentence, its progress as "2 of 5" and its state in words,
+  Not done yet, Done or Collected; a color repeats the word and never replaces it. A finished contract that is not yet
+  collected has a Collect button under its state, in a form of its own (a POST with a one-use token for that
+  contract), whose accessible name is "Collect the reward for: " and the contract. The lines under the table say what
+  a contract pays at the player's level, the bonus gem and whether today's is paid, and that what is not collected is
+  lost at the next new day. A refused form is the game's framed refusal with the way back to the board.
+- **The dragon's cave** (maintenance task 109, issue #158). The Green Dragon's cave screen, after its text ("What do you
+  do?"), has one row (`rz-forest-cave`, the searches' row: wrapping, 0.5rem apart) of its two choices: "Enter the cave",
+  the primary button (a link to the cave's page), and "Run away like a baby", the secondary one (the inn's flight, a
+  form). The forest's searches are not on this screen, as buttons or menu entries; the menu holds the two choices, The
+  Forest and Return to the village. The labels carry the choice, not color.
 - **Catch-up links** (maintenance task 66, issue #30). While something is new, the village shows under the fights
   warning a framed list (`--border`, the control radius, the UI font, no bullets) with up to two lines: "You have N new
   messages." with "Read the oldest new one" (opens that message's mail page), and "N new posts here." with "Jump to
@@ -672,6 +702,18 @@ pop-up left is a module's own page that still draws itself with `popup_header()`
 character panel, More section or tab bar. Staff pages render in the staff shell since maintenance task 13 (below,
 "Staff screens").
 
+The F.A.Q.'s contents page also links a page of the questions the active modules add (`petition.php?op=faqmodules`,
+maintenance task 121), only while there are any: text in the game's frame like the built-in F.A.Q. pages, with
+"Return to Contents" above and below, one centered bold heading for each of the game's groups (Game play, Places,
+Money and items, Modules) in that order, and under it the group's questions, each numbered from 1 with the question in
+yellow and the answer in green. It has no table and no control, so it fits a 390-pixel screen, and the number and the
+heading say what the color says. Since maintenance task 125 (issue #189) every page of questions starts with a table of
+contents, "Questions on this page", a line for each group's name and a link line for each question ("1. The question")
+that jumps to the question on the same page. A module with many questions has a page of its own in the same look,
+`petition.php?op=faqmodules&module=<name>`, with its title as a heading above the table; the contents page links it by
+its title under the link to the shared page, which shows only while a module is left on it. A name that is no such page
+shows "There is no such page of questions." in the same frame.
+
 ### Staff screens (Maintenance task 13)
 
 Every page only staff can open renders in the staff shell (`lib/staff_shell.php`; `MAINT13-20261202.md`, with the map of
@@ -705,7 +747,8 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   - **World:** Creatures, Masters, Weapons, Armor, Loot (only where `looteditor.php` exists), Mounts, Companions,
     Titles, Taunts, Nasty words, then **Module editors**: one entry for each link a module adds in the `superuser` hook,
     named as the module named it;
-  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Untranslated texts;
+  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Untranslated texts, Reset game (only
+    for a top administrator, `SU_MEGAUSER`; maintenance task 117);
   - **Records:** Game log, Stats, Referring sites, Moderation audit;
   - **Back to the game** (`village.php`), last, set apart by a 1px `--border` line and outlined.
 
@@ -1100,9 +1143,17 @@ keep Write current. They need no script: each tab is a page.
   Needs attention, Asks first, Locked, Unsaved, Not saved. A Save button ends each group and the form. `assets/ui/showform.js`
   shows the find box (it filters by label, help and key, with a "No settings match." line), the save bar (the number of
   unsaved changes, Discard and Save) and the browser's warning before leaving with unsaved changes; with no script
-  those stay hidden and every group is open. A save that changes a setting marked Asks first answers with the
-  confirmation page, each change old to new with what it will do, and Confirm and save and Cancel. Its buttons and
-  Save stay secondary.
+  those stay hidden and every group is open. The script watches the one form marked `data-rz-settings-form`, never the
+  first form on the page (the update status above holds forms of its own). A save that changes a setting marked Asks
+  first answers with the confirmation page, each change old to new with what it will do, and Confirm and save and
+  Cancel. Its buttons and Save stay secondary.
+- Game Settings' Updates section has two action buttons (maintenance task 124, `lib/check_now.php`): **Check for an
+  update now** under the update check's rows and **Download the list now** under the compatible list's. Each is the
+  ordinary `.button` in an inline form (`.rz-check-now`), with a muted line under it that says what it does (the
+  button's `aria-describedby`); the result is a sentence in the page's notice line (`role="status"`), a refusal (a
+  minute not yet passed, daily maintenance running) the alert line above the form with its status (429, with
+  `Retry-After`), and a game that cannot run the check shows a status paragraph with the reason in place of the
+  button. No state is a colour alone.
 - Every admin and editor control has a label: visible where the page prints label text, for screen readers only where
   it prints none (a row's checkbox, the second box of a pair). The helpers in `lib/output.php`
   (`resurrection_control_id()`, `resurrection_label_open()`, `resurrection_label_close()`, `resurrection_label_for()`)
@@ -1135,8 +1186,9 @@ says how many wait (above, "Staff screens").
   The character panel's 18 (`assets/icons/`, Phase 5 task 13) are drawn at 16px beside their labels; the list and
   where each is used are under Character panel, Icons.
 - **Every image slot has a fallback**: a page with no scene of its own shows the fallback scene, a race with no
-  portrait of its own the unknown portrait, a female character with no female portrait her race's, a foe with no
-  portrait of its own its type's fallback or the unknown one, a
+  portrait of its own the unknown portrait (a race module may name its own file; "Race portrait" below), a
+  female character with no female portrait her race's, a foe with no portrait of its own its type's fallback or the
+  unknown one, a
   missing icon nothing (the text label stays). A lookup never gives a
   broken URL: a missing file means no image.
 - The scenes, portraits and icons are Phoenix 2:33 LLC's original SVG art, in `assets/` under CC
@@ -1171,14 +1223,20 @@ says how many wait (above, "Staff screens").
   frame, on superuser and editor pages (a page that called `check_su_access()`), or on the operator pages (not
   installed, database error, upgrade needed, game unavailable). A module names its own scene for its pages through the
   `scene` hook: it gets `script`, `scene` and `alt`, and may set `scene` to another file in `assets/scenes/` (with
-  `alt`) or to `''` for none; a name with no file is ignored.
+  `alt`) or to `''` for none; a name with no file is ignored. Since maintenance task 110 (issue #95) a page may choose
+  a more particular scene ("More particular scenes" below); the hook gets the scene that is shown. Since task 111
+  (issue #162) it may also set `file` to a banner of the module's own ("A module's own banner" below).
 - **Race portrait.** An `<img>` (the template's `portrait` part) at the top of the character panel, in its own
   `--panel` card, `--portrait-width` (64px) wide, beside the player's name (Cinzel 700, `--text`) and race (`--muted`,
   `--size-small`). Since task 7 the panel's portrait is in its header card (the `statportrait` part; "Character
   panel" above), and the `portrait` part is the header's. Below `--breakpoint-phone` (task 5) it moved into the header
   beside the controls, `--portrait-width-phone` (44px) wide, the image only; since task 8 the signed-in phone header
   shows it through its own `phoneportrait` part, the same size, and the header's slot stays hidden on a phone. `width` and `height` attributes: the file's 200x240. Signed out: none. The portrait is
-  the player's race lowercased (`human`, `elf`, `dwarf`, `troll`); any other race, or none, gets `unknown`.
+  the player's race lowercased (`human`, `elf`, `dwarf`, `troll`); any other race, or none, gets `unknown`, unless
+  the race's module names a portrait of its own with the `raceportrait` hook (maintenance task 105, issue #74): a
+  WebP or PNG in `assets/<module>/`, a regular file at most 400 KB whose type matches its extension and whose sides
+  are 64 to 2048 pixels, shown at the same widths, with `width` and `height` attributes the file's own;
+  a file that fails any check is ignored and the portrait is `unknown`.
   Since maintenance task 92 (issue #106) a female character (the account's `sex` is 1) has her race's female portrait,
   `assets/custom/portraits/race/<race>-female.webp` (`human-female`, `elf-female`, `dwarf-female`, `troll-female`),
   and while she is dead the female shade, `shade-female.webp`, whatever her race. A male character, a race with no
@@ -1254,11 +1312,11 @@ With batch 1's village, forest and fallback, these are all the scenes (`assets/s
 | `armor` | `armor.php` | "Pegasus Armor" |
 | `healer` | `healer.php` | "Healer's Hut" |
 | `gardens` | `gardens.php` | "The Gardens" |
-| `rock` | `rock.php` (the Veteran's Club too) | "Curious Looking Rock" |
+| `rock` | `rock.php` (the Veteran's Club too, until its own scene has a file) | "Curious Looking Rock" |
 | `train` | `train.php` | "Bluspring's Warrior Training" |
 | `stables` | `stables.php` | "Merick's Stables" |
 | `mercenarycamp` | `mercenarycamp.php` | "Mercenary Camp" |
-| `gypsy` | `gypsy.php` (the seance too) | "Ze Gypsy Tent" |
+| `gypsy` | `gypsy.php` (the seance too, until its own scene has a file) | "Ze Gypsy Tent" |
 | `lodge` | `lodge.php` | "JCP's Hunter Lodge" |
 | `clan` | `clan.php` | "Clan Halls" |
 | `graveyard` | `graveyard.php` | "The Graveyard" |
@@ -1274,15 +1332,81 @@ The rules:
   the others are the village's nav labels, translated with the `scenes` schema as "The Forest" is. Color codes are
   left out.
 - **Module pages** (`runmodule.php`) take the scene of the place the module's page happens in, by a static map of the
-  bundled modules (`Art::MODULES`): Cedrik's potions, Dag Durnick's bounties, the drinks, Violet and Seth (`lovers`)
-  and Seth's song at the inn; Crazy Audrey's visit in the village square; the outhouses in the forest. The module is
-  the one `runmodule.php` ran, recorded before its run function, so a hook that loads another module does not change
-  it. The drink editor (`act=editor`) is an editor page and shows none, also for a player with the module's own edit
-  preference, who never passes `check_su_access()`. Every other module page shows the fallback, named by its title.
-- **Third-party modules** keep the `scene` hook: it is asked with the scene the static maps chose and may name another.
+  bundled modules (`Art::MODULES`; since task 110 eight of them, since task 115 the contract board, and since task
+  118 the Villages module's pages and the dwarf village's Great Kegs of Ale, have a scene of their own, "More
+  particular scenes" below, when its file is there): Cedrik's potions, Dag Durnick's bounties, the
+  drinks, Violet and Seth (`lovers`) and Seth's song at the inn; Crazy Audrey's visit in the village square; the
+  outhouses in the forest. The module is the one `runmodule.php` ran, recorded before its run function, so a hook
+  that loads another module does not change it. The drink editor (`act=editor`) is an editor page and shows none,
+  also for a player with the module's own edit preference, who never passes `check_su_access()`. Every other module
+  page shows the fallback, named by its title.
+- **Third-party modules** keep the `scene` hook: it is asked with the scene the static maps chose and may name another,
+  or since task 111 a banner of their own ("A module's own banner" below).
 - **Forest specials** (the fairy, the gem and gold finds, the foil wench, the glowing stream, the gold mine, Crazy
-  Audrey's forest visit, the Dark Horse's encounter) run inside `forest.php` and show the forest.
+  Audrey's forest visit) run inside `forest.php` and show the forest. The Dark Horse's encounter does too, until its
+  scene has a file: it names that scene itself for every page it draws (`Art::EVENT_SCENES`, task 110).
 - **No scene** in a module's popup frame, or on superuser, editor and operator pages, whatever the script.
+
+### More particular scenes (maintenance task 110)
+
+Issue #95: 20 more scenes, and seven added since (task 115's `contracts` and task 118's `travel`, `road`,
+`greatkegs`, `bestiarium`, `gadrielsweapons` and `bertoldsbestiary`), all 1200x400 WebP files generated by
+Dragonsys, in `assets/custom/scenes/<scene>.webp` (or `.png`) with a line in `assets/custom/SHA256SUMS`. They have
+no SVG. The game shows one only while its file exists, and
+otherwise the scene the page showed before it, so the art can arrive one file at a time and no page ever has a broken
+image. The alt text is the place's name, translated with the `scenes` schema, except the four villages' and the
+tavern's, which are their modules' own settings (a renamed village is named anew).
+
+| Scene | Where it shows | Without its file |
+|---|---|---|
+| `mausoleum` | `graveyard.php` ops `enter`, `restore`, `haunt`, `haunt2`, `haunt3` | `graveyard` |
+| `ritual` | `graveyard.php` ops `question`, `resurrection` | `graveyard` |
+| `veteransclub` | `rock.php` showing the Veteran's Club | `rock` |
+| `innroom` | `inn.php?op=room` | `inn` |
+| `bartender` | `inn.php?op=bartender` | `inn` |
+| `seance` | `gypsy.php?op=talk` | `gypsy` |
+| `clanhall` | `clan.php` showing a member's own clan hall | `clan` |
+| `news`, `hof`, `mail`, `warriors` | `news.php`, `hof.php`, `mail.php`, `list.php` | the fallback |
+| `darkhorse` | the tavern's every page, found in the forest or on the Villages module's road, and its games' pages | the forest, the fallback |
+| `crazyaudrey` | the `crazyaudrey` module's pages | `village` |
+| `cedrikspotions`, `dag` | those modules' pages | `inn` |
+| `contracts` | the `contracts` module's page, every op (task 115, issue #39) | the fallback |
+| `outhouse` | the `outhouse` module's pages | `forest` |
+| `travel` | the `villages` module's pages: the roads and a road's confirmation (task 118, issue #173; its help page was removed in task 123, issue #185) | the fallback |
+| `road` | the `villages` module's pages on the road: the ambush, its fight, the run, a roadside event, the way on (`Art::MODULE_VARIANTS`) | `travel` |
+| `greatkegs` | the `racedwarf` module's page (`op=ale`), and the `drinks` module's pages in the dwarf village | the fallback, `inn` |
+| `bestiarium`, `gadrielsweapons`, `bertoldsbestiary` | `mercenarycamp.php`, `weapons.php`, `stables.php` in the dwarf, elf and human village | `mercenarycamp`, `weapons`, `stables` |
+| `romar`, `qexelcrag`, `glorfindal`, `glukmoore` | `village.php` in a race village (below) | `village` |
+
+A race village is the village that `racehuman`, `racedwarf`, `raceelf` or `racetroll` names with its `villagename`
+setting (the scene is the module's, so a renamed village keeps it), and only while the Villages module is active; in the capital
+the village scene stays.
+
+The rules: `src/Ui/Art.php` keeps the maps (`PAGE_SCENES`, `OP_SCENES`, `MODULE_SCENES`, `MODULE_VARIANTS`, `STATE_SCENES`,
+`RACE_PLACE_SCENES`); the page says which state it shows (`resurrection_scene_variant()`: `rock.php`,
+`lib/clan/clan_start.php`, the `villages` module's road), and the race village and a race village's own places are worked out
+from the player's location (`resurrection_race_village_scene()`, `resurrection_race_place_scene()`; task 118). A state's scene
+counts only on the page whose place it replaces, and a module's only on its own page. An encounter that runs inside another page names its own scene for all its pages
+(`EVENT_SCENES`: the Dark Horse Tavern), wherever it runs. The popup frame, superuser, editor and operator pages still
+show none.
+
+### A module's own banner (maintenance task 111)
+
+Issue #162: a module with a place of its own can show its own banner picture, as a race module can bring its own
+portrait (task 105). The `scene` hook sets `file` to `assets/<module>/<name>.webp` (or `.png`). The banner slot is the
+same, so the rules above hold: the same `<img>`, at the file's own `width` and `height`, shown whole up to
+`--scene-max-height`, with the fill copy beside it on a wide card. Because the slot is made for 3:1 art, the game
+accepts a banner only from 2.5:1 to 3.5:1, 600 to 2400 pixels wide and 200 to 800 high (half to double the 1200x400
+scenes), at most 400 KB, WebP or PNG, in the folder of the module that named it, never a link. Its URL carries the
+version stamp the custom art's addresses have. The alt text is the hook's `alt` (escaped, color codes removed) or the
+page's own
+title. A banner that fails any check is not shown, and the page shows what it would show without it.
+
+The order: a valid `file`, then the hook's `scene` (`''` for none), then the page's more particular scene (task 110)
+when its file exists, then the page's usual scene. `Art::moduleScene()` checks the file; `resurrection_scene_hook()`
+(`lib/pageparts.php`) asks the hook module by module so the file is checked against the folder of the module that
+named it. The popup frame, a module's editor page, and superuser and operator pages still show none. Phone width:
+no new CSS; the banner is the existing slot, 100% wide with its height from the file's own shape.
 
 ### Art palette (Phase 5 task 5)
 

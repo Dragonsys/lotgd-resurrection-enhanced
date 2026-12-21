@@ -60,22 +60,49 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/forest_event_streak.php`: the forest event's chance after searches with no event
     (`resurrection_forest_event_chance()`), from the count kept in `accounts.forestdry` and the settings
     `foreststreakstart` and `foreststreakstep`.
+  - `lib/forest_search_odds.php`: the odds of each forest search (slumming, the ordinary search, thrillseeking,
+    searching suicidally): the gold and experience bonus, the gem chance and the change to the event chance, from the
+    twelve `forest<search>bonus`, `gem` and `event` settings (maintenance task 112). The search kind is kept with the
+    fight (`options.search` of the stored combat state, `src/Game/ForestCombatState.php`), which the win reads.
+  - `lib/faq_entries.php`: the questions the active modules add to the F.A.Q. (maintenance task 121): the hook
+    `faq-entries` asked module by module, the check of what a module answers (`resurrection_faq_clean_entries()`), the
+    game's groups and their order, and the entry's HTML for `lib/petition/petition_faqmodules.php`. Since task 125 it
+    also reads the pages of the modules that ask for one of their own (`resurrection_faq_read()`) and builds the table
+    of contents and its anchors.
   - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/compatible_list_update.php`,
     `lib/abuse_limits.php`, `lib/signin_throttle.php`: described below.
+  - `lib/check_now.php`: the two buttons of Game Settings' Updates section, Check for an update now and Download the
+    list now (maintenance task 124): the button or the reason a check cannot run, and a press
+    (`resurrection_check_now_handle()`), which takes the two tokens and a lock of its own, refuses a run while
+    maintenance runs or within a minute of the last, runs the daily check's own function and writes one game log line.
   - `lib/death_summary.php`: the one summary of a death (who or what killed the player, where, what it took, the buffs
     that end), recorded by every death path in one preference of the player and shown on the death page, in the
     Shades and, once after the new day, on the village page for a player killed while away.
   - `lib/dragon_chronicle.php`: the dragon kill chronicle: the counters of a run (forest fights, deaths, biggest hit,
     gold gained) kept in one preference of the player and the row a kill writes in the `dragon_chronicle` table, shown
     on the bio and in the Hall of Fame (`hof.php?op=chronicle`).
+  - `lib/remembered_choices.php`: the race and the specialty a Dragon kill resets, noted before the reset in two entries
+    of the player's preferences (`lastrace`, `lastspecialty`) and listed first, marked "Your last choice", on the race
+    page and the specialty page of the new day, unless the player turned `rememberchoices` off in Preferences.
   - `lib/inline_pages.php`: the way back of the pages that were pop-up windows (mail, the Message of the Day,
     petitions, the Translator Tool): Return to the game, the Village, the Forest or the Shades, or the login page for a
     visitor, read from the page the player left (`resurrection_way_back_navs()`).
   - `lib/privacy_policy.php`: the Privacy Policy page's text (`privacy.php`), its default and placeholders, the editor
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
+  - `lib/game_reset.php`, `lib/game_reset_lock.php` and `lib/game_reset_page.php`: the staff game reset
+    (`gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons` table),
+    runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook;
+    the lock file holds the settings row that closes the game while it runs (`common.php` shows Down for Maintenance
+    to everyone but a top administrator); the page file draws the Reset game page, checks the request (action token,
+    password, RESET, a throttle on wrong passwords) and draws Past seasons (`hof.php?op=seasons`).
   - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`): it calls the healer's
     potion (`lib/service_authority.php`), the bank's deposit (`lib/bank_authority.php`) and the shops' reach
     (`lib/equipment_authority.php`).
+  - `lib/village_texts.php`: the village's texts and the navs its `villagetext` hooks block
+    (`resurrection_village_texts()`), run by `village.php` and by `getready.php`, so a village that hides the forest or
+    a shop hides it on both pages (maintenance task 106).
+  - `lib/module_fights.php`: clears a stored fight of a type the game lists as a module's (the Villages module's travel fight)
+    when the player opens a page of the game, called from `common.php` (maintenance task 106).
 - **`src/`** holds classes under `Resurrection\`, one per file, loaded by `src/autoload.php` (the release package
   ships without the folder of Composer's packages, which the tests use):
   - `src/Configuration/`: where the configuration file is and how it is read.
@@ -112,7 +139,7 @@ SVG in `assets/scenes/`, `assets/portraits/` and `assets/icons/`, and the custom
 
 ## Modules and hooks
 
-The 24 bundled modules are in `modules/`, each a file with its info, install and uninstall functions and its hooks, and
+The 26 bundled modules are in `modules/`, each a file with its info, install and uninstall functions and its hooks, and
 a folder for those with more files. `lib/modules.php` runs them: `modulehook()` calls every active module hooked to a
 name, `module_addhook()` and `module_addeventhook()` register hooks and events at install, and
 `get_module_setting()`, `set_module_setting()`, `get_module_pref()` and `set_module_pref()` keep a module's settings
@@ -138,7 +165,7 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0016-dragon-chronicle.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0022-race-villages.php`; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the
@@ -150,8 +177,10 @@ by table and row by row; it runs before every merge. How versions and upgrades w
 Installs are fresh only. One service does the install, `resurrection_install_run()` (`lib/installer/install_run.php`),
 and one the upgrade, `resurrection_upgrade_run()`; the front ends only read their input and print the result. From a
 shell: `scripts/install.php` and `scripts/upgrade.php`. Without one: `setup.php` (`lib/setup/`), which answers only
-while the game is not installed or its database is behind, and asks for the token file `resurrection-setup.php` that
-the host makes (`lib/setup/token.php`). 1.1.2's `installer.php` answers 403. How a host installs:
+while the game is not installed or its database is behind. An install asks for the token file `resurrection-setup.php`
+that the host makes (`lib/setup/token.php`); an upgrade asks for a top administrator's login and password instead and
+no file (maintenance task 114; the failure limit counts under `resurrection_setup_signin_key()`, `lib/setup/guard.php`).
+1.1.2's `installer.php` answers 403. How a host installs:
 [HOST-GUIDE.md](HOST-GUIDE.md).
 
 ## Mail
@@ -171,9 +200,10 @@ Once a game day, `resurrection_maintenance_run()` (`lib/maintenance.php`) runs t
 update check (`resurrection_update_check_maintenance()`, `lib/update_check.php`), which asks GitHub for the latest
 release at most once a day and tells staff when a newer one exists, and the compatible list's download
 (`resurrection_compatible_list_update_maintenance()`, `lib/compatible_list_update.php`; off by default), which fetches
-Dragonsys/lotgd-modules's signed list of tested modules and keeps the versions it adds. A scheduler starts it with
-`cron.php`; a host without one calls `webcron.php` with its secret (`lib/webcron.php`). A player's own new day is
-`newday.php`.
+Dragonsys/lotgd-modules's signed list of tested modules and keeps the versions it adds. A top administrator can run
+either of these two at once with a button on Game Settings (`lib/check_now.php`), never while maintenance runs. A
+scheduler starts it with `cron.php`; a host without one calls `webcron.php` with its secret (`lib/webcron.php`). A
+player's own new day is `newday.php`.
 
 ## Security
 

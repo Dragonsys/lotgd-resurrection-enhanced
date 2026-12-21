@@ -8,14 +8,16 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * Flow. Install: preflight, the token step, the form, then the install in parts under a time budget, each part's page
  * sending the next by itself (maintenance task 74, issue #101), then the maintenance choice. An install that stopped
  * partway (install-continue) is continued after the token step, with the administrator and modules it started with.
- * Upgrade: preflight, one step with the token, an SU_MEGAUSER login and password and the backup box, then the upgrade
- * in parts under a time budget ("Applied N of M. Continue"). The mode is decided again on every request
- * (resurrection_setup_mode()); in every other state the answer is the empty 404, with no cookie.
+ * Upgrade (maintenance task 114, issue #166): preflight, one step with an SU_MEGAUSER login and password, re-typed on
+ * the page, and the backup box, then the upgrade in parts under a time budget ("Applied N of M. Continue"). An upgrade
+ * asks for no token file: the game already exists and the sign-in proves who is asking. The mode is decided again on
+ * every request (resurrection_setup_mode()); in every other state the answer is the empty 404, with no cookie.
  *
- * After the token is accepted the session id is rotated and the session holds a setup grant: the mode, the token's
- * SHA-256 and an expiry 30 minutes ahead. Later requests need the grant, the CSRF token and the same token file. On
- * success the token file is deleted and its key recorded (setup_tokens_used: the first 96 bits of its SHA-256), and the
- * grant ends.
+ * After the token (install) or the sign-in (upgrade) is accepted the session id is rotated and the session holds a
+ * setup grant: the mode, a SHA-256 and an expiry 30 minutes ahead. An install's grant is bound to the token file's
+ * value: later requests need the grant, the CSRF token and the same token file, and on success the token file is
+ * deleted and its key recorded (setup_tokens_used: the first 96 bits of its SHA-256). An upgrade's grant is bound to
+ * the session alone (a random value); the failure limit counts the sign-in failures under one fixed key.
  */
 require_once __DIR__ . '/token.php';
 require_once __DIR__ . '/guard.php';
@@ -72,8 +74,9 @@ function resurrection_setup_session(bool $secure): void {
 }
 
 /**
- * The session's setup grant when it is live for this mode: unexpired, and (install and upgrade) bound to the token the
- * file still holds. Null otherwise; a grant for another mode or an expired one is dropped.
+ * The session's setup grant when it is live for this mode: unexpired, and (install) bound to the token the file still
+ * holds; an upgrade's grant needs no token file (maintenance task 114). Null otherwise; a grant for another mode or an
+ * expired one is dropped.
  *
  * @param array{status: string, key: ?string, token: ?string, upstream: bool} $token
  * @return array{mode: string, hash: string, expires: int, applied: int, total: int, upstream: bool}|null
@@ -85,13 +88,14 @@ function resurrection_setup_grant(string $mode, #[\SensitiveParameter] array $to
         unset($_SESSION['rz_setup_grant']);
         return null;
     }
-    if ($mode !== 'installed' && ($token['status'] !== 'ok' || !hash_equals($grant['hash'], resurrection_setup_token_hash((string)$token['token'])))) return null;
+    if ($mode !== 'installed' && $mode !== 'upgrade' && ($token['status'] !== 'ok' || !hash_equals($grant['hash'], resurrection_setup_token_hash((string)$token['token'])))) return null;
     return ['mode' => $grant['mode'], 'hash' => $grant['hash'], 'expires' => $grant['expires'], 'applied' => (int)($grant['applied'] ?? 0), 'total' => (int)($grant['total'] ?? 0), 'upstream' => !empty($grant['upstream'])];
 }
 
 /**
- * Give the session a new grant after the token was accepted, with a new session id. upstream: the token file carries
- * the third line, so the proxy's X-Forwarded-Proto counts for this run's later requests too (T23).
+ * Give the session a new grant after the token (install) or the sign-in (upgrade, with a random value in place of the
+ * token) was accepted, with a new session id. upstream: the token file carries the third line, so the proxy's
+ * X-Forwarded-Proto counts for this run's later requests too (T23).
  */
 function resurrection_setup_grant_new(string $mode, #[\SensitiveParameter] string $token, int $now, int $total, bool $upstream): void {
     resurrection_rotate_session();
@@ -147,7 +151,8 @@ function resurrection_setup_request(string $gameDirectory, string $maxExecution)
     $tokenPath = $directory . '/' . RESURRECTION_SETUP_TOKEN_FILE;
     $token = resurrection_setup_token_read($tokenPath, $now, resurrection_setup_used_tokens());
     $https = resurrection_setup_https($_SERVER, $token['status'] === 'ok' && $token['upstream']);
-    if (!$https && !resurrection_setup_local($_SERVER)) resurrection_setup_screen_plain_http($directory);
+    // An upgrade reads the file for nothing but its optional third line (TLS ends at a proxy); it never needs it.
+    if (!$https && !resurrection_setup_local($_SERVER)) resurrection_setup_screen_plain_http($directory, $mode === 'upgrade');
     $httpsText = $https ? (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower((string)$_SERVER['HTTPS']) !== 'off' ? 'yes' : 'yes, through the proxy line in the token file')
         : 'no, but this request comes from this machine';
     resurrection_setup_session($https);
@@ -158,7 +163,7 @@ function resurrection_setup_request(string $gameDirectory, string $maxExecution)
     $failed = array_filter($checks, static fn (array $check): bool => $check['state'] === 'fail') !== [];
     if ($method !== 'POST') {
         if ($grant !== null && $mode === 'install-continue' && !$failed) resurrection_setup_screen_install_progress(...resurrection_setup_install_counts());
-        if ($grant !== null && $mode === 'upgrade' && $grant['total'] > 0) resurrection_setup_screen_progress([], $grant['applied'], $grant['total'], false, true, $tokenPath);
+        if ($grant !== null && $mode === 'upgrade' && $grant['total'] > 0) resurrection_setup_screen_progress([], $grant['applied'], $grant['total'], false);
         if ($grant !== null && $mode !== 'upgrade' && !$failed) resurrection_setup_screen_form($mode, $state['config'], []);
         resurrection_setup_screen_preflight($mode, $checks);
     }
@@ -167,12 +172,12 @@ function resurrection_setup_request(string $gameDirectory, string $maxExecution)
     }
     $step = resurrection_setup_post('step');
     if ($failed) resurrection_setup_screen_preflight($mode, $checks);
-    $expected = match ($mode) { 'upgrade' => ['token', 'upgrade', 'continue'], 'install-continue' => ['token', 'verify', 'continue'], default => ['token', 'verify', 'install'] };
+    $expected = match ($mode) { 'upgrade' => ['signin', 'upgrade', 'continue'], 'install-continue' => ['token', 'verify', 'continue'], default => ['token', 'verify', 'install'] };
     if (!in_array($step, $expected, true)) {
         unset($_SESSION['rz_setup_grant']);
         resurrection_setup_screen_preflight($mode, $checks, resurrection_setup_notice('The game\'s state changed since that page was shown, so the page starts again. Nothing was changed.', 'info'));
     }
-    if ($mode === 'upgrade') resurrection_setup_upgrade($step, $state, $token, $grant, $directory, $tokenPath, $maxExecution, $now);
+    if ($mode === 'upgrade') resurrection_setup_upgrade($step, $state, $token, $grant, $directory, $maxExecution, $now);
     resurrection_setup_install($step, $state, $token, $grant, $directory, $tokenPath, $gameDirectory, $maxExecution, $now);
 }
 
@@ -357,20 +362,21 @@ function resurrection_setup_maintenance_choice(array $state, int $now): void {
 }
 
 /**
- * Upgrade mode's steps: the token, login and backup step, and Continue.
+ * Upgrade mode's steps: the sign-in and backup step, and Continue. No token file is asked for, created or deleted
+ * (maintenance task 114, issue #166); $token is the file as read for the proxy line only.
  *
  * @param array{mode: string, config: string, located: ?string} $state
  * @param array{status: string, key: ?string, token: ?string, upstream: bool} $token
  * @param array{mode: string, hash: string, expires: int, applied: int, total: int, upstream: bool}|null $grant
  */
 function resurrection_setup_upgrade(string $step, array $state, #[\SensitiveParameter] array $token, ?array $grant, string $directory,
-        string $tokenPath, string $maxExecution, int $now): never {
+        string $maxExecution, int $now): never {
     if ($step === 'continue') {
         if ($grant === null) {
             unset($_SESSION['rz_setup_grant']);
-            resurrection_setup_screen_message(403, 'Start again', 'The setup session ended (30 minutes passed, or the token file changed or is gone). Nothing was changed. Open setup.php again; recorded steps are skipped.');
+            resurrection_setup_screen_message(403, 'Start again', 'The setup session ended (30 minutes passed). Nothing was changed. Open setup.php again; recorded steps are skipped.');
         }
-        resurrection_setup_upgrade_part($state['config'], $grant, $tokenPath, $directory, $maxExecution);
+        resurrection_setup_upgrade_part($state['config'], $grant, $directory, $maxExecution);
     }
     $pending = [];
     try {
@@ -382,33 +388,29 @@ function resurrection_setup_upgrade(string $step, array $state, #[\SensitivePara
             '<p>' . resurrection_doc_link('docs/HOST-GUIDE.md', 'The host guide, "Upgrade"', '9-upgrade') . '</p>');
     }
     $login = resurrection_setup_post('admin_login');
-    if ($step === 'token') resurrection_setup_screen_token_upgrade($directory, $pending, '');
-    // upgrade: the token first, then the backup box, then the administrator, once, before any step runs.
+    if ($step === 'signin') resurrection_setup_screen_signin($pending, '');
+    // upgrade: the failure limit first, then the backup box, then the administrator, once, before any step runs.
     resurrection_setup_reconnect($state['config']);
-    if (resurrection_setup_blocked('upgrade', $token['key'], $directory, $now)) {
-        resurrection_setup_screen_message(429, 'Too many attempts', 'Too many failed attempts against this token file. Wait 15 minutes, or create a new token file with a new value.');
-    }
-    $problem = $token['status'] !== 'ok' ? $token['status'] : (resurrection_setup_token_matches((string)$token['token'], $_POST['token'] ?? null) ? null : 'mismatch');
-    if ($problem !== null) {
-        resurrection_setup_failure('upgrade', 'token', $token['key'], $directory, $now);
-        resurrection_setup_screen_token_upgrade($directory, $pending, $login, resurrection_setup_notice(resurrection_setup_token_problem($problem, $directory)), 403);
+    $key = resurrection_setup_signin_key();
+    if (resurrection_setup_blocked('upgrade', $key, $directory, $now)) {
+        resurrection_setup_screen_message(429, 'Too many attempts', 'Too many failed sign-in attempts on this page. Wait 15 minutes, then try again. The command line upgrade (php scripts/upgrade.php) is not affected.');
     }
     if (resurrection_setup_post('backup') !== '1') {
-        resurrection_setup_screen_token_upgrade($directory, $pending, $login, resurrection_setup_notice('Take a fresh backup of the database first, then tick the box. Some upgrade changes cannot be rolled back, so the backup is the way back. Nothing was changed.'), 400);
+        resurrection_setup_screen_signin($pending, $login, resurrection_setup_notice('Take a fresh backup of the database first, then tick the box. Some upgrade changes cannot be rolled back, so the backup is the way back. Nothing was changed.'), 400);
     }
     $password = $_POST['admin_password'] ?? null;
-    unset($_POST['admin_password'], $_POST['token']);
+    unset($_POST['admin_password']);
     if (!resurrection_setup_administrator($login, $password)) {
         unset($password);
-        resurrection_setup_failure('upgrade', 'credentials', $token['key'], $directory, $now);
-        resurrection_setup_screen_token_upgrade($directory, $pending, $login, resurrection_setup_notice('The administrator login or password is wrong, or the account does not hold the top administrator flag. Nothing was changed.'), 403);
+        resurrection_setup_failure('upgrade', 'credentials', $key, $directory, $now);
+        resurrection_setup_screen_signin($pending, $login, resurrection_setup_notice('The administrator login or password is wrong, or the account does not hold the top administrator flag. Nothing was changed.'), 403);
     }
     unset($password);
     $total = count(array_filter($pending, static fn (string $line): bool => str_starts_with($line, '- step ') || str_starts_with($line, '- module ')));
-    resurrection_setup_grant_new('upgrade', (string)$token['token'], $now, max(1, $total), $token['upstream']);
+    resurrection_setup_grant_new('upgrade', bin2hex(random_bytes(16)), $now, max(1, $total), $token['upstream']);
     $grant = resurrection_setup_grant('upgrade', $token, $now);
     if ($grant === null) resurrection_setup_screen_message(500, 'Start again', 'The setup session could not be kept. Nothing was changed.');
-    resurrection_setup_upgrade_part($state['config'], $grant, $tokenPath, $directory, $maxExecution);
+    resurrection_setup_upgrade_part($state['config'], $grant, $directory, $maxExecution);
 }
 
 /** Connect to the configured database again (the dry run's service closed nothing, but a refusal may have). */
@@ -435,12 +437,12 @@ function resurrection_setup_administrator(string $login, #[\SensitiveParameter] 
 }
 
 /**
- * One part of the upgrade, under the budget, through the upgrade service. Done: the token file is deleted, its hash
- * recorded and the grant ends. Otherwise "Applied N of M. Continue".
+ * One part of the upgrade, under the budget, through the upgrade service. Done: the grant ends (a leftover token file
+ * is neither read nor deleted; the page only says it can go). Otherwise "Applied N of M. Continue".
  *
  * @param array{mode: string, hash: string, expires: int, applied: int, total: int, upstream: bool} $grant
  */
-function resurrection_setup_upgrade_part(string $config, array $grant, string $tokenPath, string $directory, string $maxExecution): never {
+function resurrection_setup_upgrade_part(string $config, array $grant, string $directory, string $maxExecution): never {
     resurrection_setup_long_request();
     $lines = [];
     $level = ob_get_level();
@@ -464,13 +466,10 @@ function resurrection_setup_upgrade_part(string $config, array $grant, string $t
     while (ob_get_level() > $level) ob_end_clean();
     $applied = min($grant['total'], $grant['applied'] + count($result['steps']) + count($result['modules']));
     if ($result['state'] === 'current') {
-        resurrection_setup_reconnect($config);
-        resurrection_setup_record_used($grant['hash']);
-        $deleted = resurrection_setup_token_delete($tokenPath);
-        resurrection_setup_token_delete($directory . '/' . RESURRECTION_SETUP_FAILURE_FILE);
         unset($_SESSION['rz_setup_grant']);
-        resurrection_setup_screen_progress($lines, $grant['total'], $grant['total'], true, $deleted, $tokenPath);
+        $leftover = $directory . '/' . RESURRECTION_SETUP_TOKEN_FILE;
+        resurrection_setup_screen_progress($lines, $grant['total'], $grant['total'], true, is_file($leftover) ? $leftover : '');
     }
     $_SESSION['rz_setup_grant']['applied'] = $applied;
-    resurrection_setup_screen_progress($lines, $applied, $grant['total'], false, true, $tokenPath);
+    resurrection_setup_screen_progress($lines, $applied, $grant['total'], false);
 }

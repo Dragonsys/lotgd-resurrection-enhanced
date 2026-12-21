@@ -1,6 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 	page_header("Clan Hall for %s",  full_sanitize($claninfo['clanname']));
+	resurrection_scene_variant('clanhall');
 	addnav("Clan Options");
 	if ($op==""){
 		require_once("lib/clan/clan_default.php");

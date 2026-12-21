@@ -51,6 +51,53 @@ final class ForestCombatStateTest extends TestCase
             catch (\DomainException) { self::addToAssertionCount(1); }
         }
     }
+    /** The kind of search that began the fight (Maintenance task 112): one of four values, kept with the fight. */
+    public function testTheSearchKindIsOneOfTheFourSearches(): void
+    {
+        foreach (['','slum','thrill','suicide'] as $search) {
+            $state=$this->state();
+            $state['options']['search']=$search;
+            self::assertSame($state,ForestCombatState::read(serialize($state)),$search);
+        }
+        // A fight stored before the kind was recorded has none and still reads.
+        self::assertArrayNotHasKey('search',ForestCombatState::read(serialize($this->state()))['options']);
+        foreach (['normal','Thrill','thrill ','dragon',null,false,0,1,[],['thrill']] as $bad) {
+            $state=$this->state();
+            $state['options']['search']=$bad;
+            try { ForestCombatState::read(serialize($state)); self::fail(var_export($bad,true)); }
+            catch (\DomainException) { self::addToAssertionCount(1); }
+        }
+    }
+    /**
+     * A fight on the Villages module's road (maintenance task 118) is the Forest's schema under its own type: it reads as
+     * 'travel' and never as the Forest's, a Forest fight never reads as a road's, and the Forest's search kind is not a road's.
+     */
+    public function testTheRoadFightIsTheForestSchemaUnderItsOwnType(): void
+    {
+        $road=$this->state();
+        $road['options']['type']='travel';
+        self::assertSame($road,ForestCombatState::read(serialize($road),'travel'));
+        $road['options']['didsurprise']=1;
+        $road['options']['maxattacks']=4;
+        self::assertSame($road,ForestCombatState::read(serialize($road),'travel'));
+        $road['enemies'][0]['type']='travel';
+        self::assertSame($road,ForestCombatState::read(serialize($road),'travel'));
+        $forest=$this->state();
+        $forest['enemies'][0]['type']='forest';
+        self::assertSame($forest,ForestCombatState::read(serialize($forest)));
+        self::assertSame($forest,ForestCombatState::read(serialize($forest),'forest'));
+        foreach ([[$road,'forest'],[$forest,'travel']] as [$state,$type]) {
+            try { ForestCombatState::read(serialize($state),$type); self::fail('A '.$type.' read accepted another type'); }
+            catch (\DomainException) { self::addToAssertionCount(1); }
+        }
+        $road=$this->state();
+        $road['options']['type']='travel';
+        $road['options']['search']='slum';
+        try { ForestCombatState::read(serialize($road),'travel'); self::fail('A road fight has no search kind'); }
+        catch (\DomainException) { self::addToAssertionCount(1); }
+        $this->expectException(\InvalidArgumentException::class);
+        ForestCombatState::read(serialize($this->state()),'dragon');
+    }
     public function testInvalidRewardsOptionsAndStructure(): void
     {
         $base=$this->state(); $cases=[[],false,'invalid', ['enemies'=>[],'options'=>['type'=>'forest']]];

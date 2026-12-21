@@ -67,6 +67,98 @@ final class Art
     public const array MODULE_EDITORS = ['drinks' => ['act', 'editor']];
 
     /**
+     * The more particular scenes (maintenance task 110, issue #95). Each is shown only while its file exists
+     * (assets/custom/scenes/<name>.webp or .png: they have no SVG), and otherwise the page shows the scene it shows
+     * without them (place()), so a game never shows a broken image and the art can arrive one file at a time.
+     *
+     * PAGE_SCENES: a whole page's own scene, by script.
+     */
+    public const array PAGE_SCENES = ['news.php' => 'news', 'hof.php' => 'hof', 'mail.php' => 'mail', 'list.php' => 'warriors'];
+
+    /**
+     * OP_SCENES: the scene of some of a page's ops, by script, then by the request's `op`; every other op of the page
+     * keeps the script's scene. The graveyard's mausoleum is where the dead enter, are restored and haunt; Ramius's
+     * question and resurrection are the ritual.
+     */
+    public const array OP_SCENES = [
+        'graveyard.php' => [
+            'enter' => 'mausoleum', 'restore' => 'mausoleum', 'haunt' => 'mausoleum', 'haunt2' => 'mausoleum', 'haunt3' => 'mausoleum',
+            'question' => 'ritual', 'resurrection' => 'ritual',
+        ],
+        'inn.php' => ['room' => 'innroom', 'bartender' => 'bartender'],
+        'gypsy.php' => ['talk' => 'seance'],
+    ];
+
+    /** Bundled module => its own scene on runmodule.php, in place of the one MODULES gives it (or the fallback). */
+    public const array MODULE_SCENES = [
+        'darkhorse' => 'darkhorse', 'game_dice' => 'darkhorse', 'game_fivesix' => 'darkhorse', 'game_stones' => 'darkhorse',
+        'crazyaudrey' => 'crazyaudrey', 'cedrikspotions' => 'cedrikspotions', 'dag' => 'dag', 'outhouse' => 'outhouse',
+        // Maintenance task 115 (issue #39): the contract board's, every op of its page.
+        'contracts' => 'contracts',
+        // Maintenance task 118 (issue #173): the villages module's Travel pages, and the dwarf village's Great Kegs of Ale.
+        'villages' => 'travel', 'racedwarf' => 'greatkegs',
+    ];
+
+    /**
+     * MODULE_VARIANTS: the one scene a bundled module's pages choose by state (maintenance task 118, issue #173), in
+     * place of MODULE_SCENES' for that module: the villages module's pages on the road (an ambush, the fight, the run,
+     * a roadside event and the rest of the way) name 'road' (resurrection_scene_variant()), its list of roads and its
+     * confirmation keep 'travel'. Used only on that module's own page; its file is checked as the others (detail()).
+     */
+    public const array MODULE_VARIANTS = ['villages' => 'road'];
+
+    /**
+     * STATE_SCENES: the scenes a page chooses by the player's state, each with the scene it replaces: the page says
+     * which one it shows (scene()'s $variant: resurrection_scene_variant() in lib/pageparts.php), and the scene is
+     * used only on the page whose place it replaces. The Veteran's Club replaces the rock (rock.php), a clan's own hall
+     * the Clan Halls (clan.php), a race's village the village (village.php: raceVillage()).
+     */
+    public const array STATE_SCENES = [
+        'veteransclub' => 'rock', 'clanhall' => 'clan',
+        'romar' => 'village', 'qexelcrag' => 'village', 'glorfindal' => 'village', 'glukmoore' => 'village',
+    ];
+
+    /**
+     * EVENT_SCENES: the scenes an encounter chooses wherever it runs (maintenance task 110, issue #95, the follow-up for
+     * the Dark Horse Tavern): the tavern is a forest special that runs inside forest.php, on the villages module's road on that
+     * module's page and, for a mount that finds it, on its own page, so it names its scene (resurrection_scene_variant())
+     * and every page of it shows that scene in place of the page's own. Not a scene of the page's place, so not in
+     * STATE_SCENES; and shown only while its file exists, as the others.
+     */
+    public const array EVENT_SCENES = ['darkhorse'];
+
+    /**
+     * The race modules whose village is a scene of its own, and that scene: the village the module's `villagename`
+     * setting names, which is where the villages module puts that race. The names are settings, so a renamed village keeps its
+     * scene: the scene is the module's, and its default name the scene's name.
+     */
+    public const array RACE_VILLAGES = ['racehuman' => 'romar', 'racedwarf' => 'qexelcrag', 'raceelf' => 'glorfindal', 'racetroll' => 'glukmoore'];
+
+    /** The module setting that names a race's village. */
+    public const string VILLAGE_SETTING = 'villagename';
+
+    /**
+     * RACE_PLACE_SCENES: the places a race module retitles inside its own village (maintenance task 118, issue #173), and
+     * their scenes: race module => [page => scene], the page being the script, and on runmodule.php the script and the
+     * module (runmodule.php:drinks). The dwarf village's Bestiarium (mercenarycamp.php) and its Great Kegs of Ale (the
+     * drinks module's pages: racedwarf's own page is MODULE_SCENES'), the elf village's Gadriel's Weapons and the human
+     * village's Bertold's Bestiary. Shown only while the player is in that module's village (racePlace()) and its file
+     * exists, and otherwise the page shows the scene it shows without it.
+     */
+    public const array RACE_PLACE_SCENES = [
+        'racedwarf' => ['mercenarycamp.php' => 'bestiarium', 'runmodule.php:drinks' => 'greatkegs'],
+        'raceelf' => ['weapons.php' => 'gadrielsweapons'],
+        'racehuman' => ['stables.php' => 'bertoldsbestiary'],
+    ];
+
+    /** The scenes whose alt text is a module's setting (scene => [module, setting]): the race villages' names, the tavern's. */
+    public const array MODULE_NAME_SETTINGS = [
+        'romar' => ['racehuman', 'villagename'], 'qexelcrag' => ['racedwarf', 'villagename'],
+        'glorfindal' => ['raceelf', 'villagename'], 'glukmoore' => ['racetroll', 'villagename'],
+        'darkhorse' => ['darkhorse', 'tavernname'],
+    ];
+
+    /**
      * The scenes whose place has an English name, translated (schema "scenes") when shown: the alt text. The village
      * and the inn are named by settings (NAME_SETTINGS); the fallback by the page's own title.
      */
@@ -76,6 +168,18 @@ final class Art
         'train' => "Bluspring's Warrior Training", 'stables' => "Merick's Stables", 'mercenarycamp' => 'Mercenary Camp',
         'gypsy' => 'Ze Gypsy Tent', 'lodge' => "JCP's Hunter Lodge", 'clan' => 'Clan Halls', 'graveyard' => 'The Graveyard',
         'shades' => 'Land of the Shades', 'dragon' => "The Green Dragon's Lair", 'fields' => 'The Fields',
+        // Maintenance task 110 (issue #95): the more particular scenes. The race villages' and the tavern's names are
+        // the module's settings (MODULE_NAME_SETTINGS); these are their defaults.
+        'mausoleum' => 'The Mausoleum', 'veteransclub' => "The Veteran's Club", 'innroom' => 'A Room at the Inn',
+        'bartender' => 'The Bartender', 'ritual' => 'The Ritual of Resurrection', 'seance' => 'The Seance',
+        'clanhall' => 'The Clan Hall', 'news' => 'The Daily News', 'hof' => 'The Hall of Fame', 'mail' => 'Ye Olde Poste Office',
+        'warriors' => 'Warriors of the Realm', 'darkhorse' => 'The Dark Horse Tavern', 'crazyaudrey' => "Crazy Audrey's Garden",
+        'cedrikspotions' => "Cedrik's Potions", 'dag' => "Dag's Bounty Board", 'outhouse' => 'The Outhouse',
+        'contracts' => 'The Contract Board',
+        // Maintenance task 118 (issue #173): the villages module's pages, and the race villages' own places.
+        'travel' => 'Travel', 'road' => 'The Road', 'bestiarium' => 'A Bestiarium', 'greatkegs' => 'Great Kegs of Ale',
+        'gadrielsweapons' => "Gadriel's Weapons", 'bertoldsbestiary' => "Bertold's Bestiary",
+        'romar' => 'Romar', 'qexelcrag' => 'Qexelcrag', 'glorfindal' => 'Glorfindal', 'glukmoore' => 'Glukmoore',
     ];
 
     /** The scenes a game setting names: scene => setting. */
@@ -84,6 +188,31 @@ final class Art
     /** The races with their own portrait: the bundled race modules' races, lowercased. Any other race is unknown. */
     public const array RACES = ['human', 'elf', 'dwarf', 'troll'];
     public const string UNKNOWN = 'unknown';
+    /**
+     * A race module's own portrait (maintenance task 105, issue #74; the `raceportrait` hook): a WebP or PNG file in the
+     * game's assets/ folder (a module's files go in assets/<module>/, because the web server refuses modules/), as large
+     * as MODULE_PORTRAIT_BYTES and between MODULE_PORTRAIT_MIN and MODULE_PORTRAIT_MAX pixels each way, as the owner's
+     * own portraits are (CUSTOM_TYPES, at most 400 KB). Anything else is ignored and the race keeps the unknown portrait.
+     */
+    public const array MODULE_PORTRAIT_TYPES = ['webp' => IMAGETYPE_WEBP, 'png' => IMAGETYPE_PNG];
+    public const int MODULE_PORTRAIT_BYTES = 409600;
+    public const int MODULE_PORTRAIT_MIN = 64;
+    public const int MODULE_PORTRAIT_MAX = 2048;
+    /**
+     * A module's own scene banner (maintenance task 111, issue #162; the `file` key of the `scene` hook): the same
+     * kinds of file and the same most bytes as a portrait (MODULE_PORTRAIT_TYPES, MODULE_PORTRAIT_BYTES), but in the
+     * module's own folder, assets/<module>/, and the size of a banner. The game's scenes are 1200x400 (3:1), so a
+     * banner is 600 to 2400 pixels wide, 200 to 800 high (half to double) and between 2.5:1 and 3.5:1: a shape the
+     * banner's slot shows whole on a phone and on a wide card, without a crop or bars at the sides.
+     */
+    public const int MODULE_SCENE_MIN_WIDTH = 600;
+    public const int MODULE_SCENE_MAX_WIDTH = 2400;
+    public const int MODULE_SCENE_MIN_HEIGHT = 200;
+    public const int MODULE_SCENE_MAX_HEIGHT = 800;
+    public const float MODULE_SCENE_MIN_RATIO = 2.5;
+    public const float MODULE_SCENE_MAX_RATIO = 3.5;
+    /** The game's own folders in assets/: no module's, whatever a module is called. */
+    public const array GAME_FOLDERS = ['brand', 'custom', 'fonts', 'icons', 'portraits', 'scenes', 'ui'];
     /** A female portrait's file name is the race's with this suffix (<race>-female); the dead female's is shade-female. */
     public const string FEMALE_SUFFIX = '-female';
     public const string SHADE = 'shade';
@@ -130,14 +259,22 @@ final class Art
      * as name() is. On runmodule.php the scene is the running module's (MODULES), and none on a module's editor page
      * (MODULE_EDITORS, by $request). The `scene` module hook gets ['script' => ..., 'scene' => ..., 'alt' => ...]
      * and may name another scene in assets/scenes/ (with its own alt text, or the page's name for that scene), or ''
-     * for none; a scene that does not exist is ignored. The hook is only asked on player pages.
+     * for none; a scene that does not exist is ignored. It may also set `file` to a banner of its own in
+     * assets/<module>/ (maintenance task 111, issue #162): moduleScene() checks it against `module`, the name of the
+     * module that set it, which the caller adds to the hook's answer. The hook is only asked on player pages.
+     *
+     * The order, first that applies: a valid `file` (whatever `scene` says, its alt text the hook's `alt`, or the
+     * page's own title when it gives none), then the hook's `scene` ('' for none, or another scene that has a file),
+     * then the page's more particular scene (maintenance task 110: detail()) when its file exists, then the page's
+     * usual one. A `file` that fails any check is as if it were not given.
      *
      * @param array<string, string>|callable(string): string $names
      * @param (callable(array{script: string, scene: string, alt: string}): mixed)|null $hook
-     * @param array<array-key, mixed> $request the request's values (the query string), for MODULE_EDITORS
+     * @param array<array-key, mixed> $request the request's values (the query string), for MODULE_EDITORS and OP_SCENES
+     * @param string $variant the scene the page chose by the player's state (STATE_SCENES), or ''
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
-    public static function scene(string $script, string $kind, array|callable $names, ?callable $hook = null, string $module = '', array $request = []): ?array
+    public static function scene(string $script, string $kind, array|callable $names, ?callable $hook = null, string $module = '', array $request = [], string $variant = ''): ?array
     {
         if ($kind !== self::PLAYER) { return null; }
         $script = basename($script);
@@ -146,6 +283,12 @@ final class Art
             if (($request[$key] ?? null) === $value) { return null; }
         }
         $scene = self::place($script, $module);
+        $detail = self::detail($script, $module, $request, $variant);
+        if ($detail !== null && self::file('scenes', $detail) !== null) { $scene = $detail; }
+        elseif ($script === self::RUNMODULE && isset(self::MODULE_SCENES[$module]) && self::file('scenes', self::MODULE_SCENES[$module]) !== null) {
+            // A state or an event chose a scene whose file is missing: the module's own, before the fallback (maintenance task 118).
+            $scene = self::MODULE_SCENES[$module];
+        }
         $name = is_array($names)
             ? static fn (string $scene): string => (string)($names[$scene] ?? $names[self::FALLBACK] ?? '')
             : static fn (string $scene): string => (string)$names($scene);
@@ -153,6 +296,14 @@ final class Art
         if ($hook !== null) {
             $asked = $alt;
             $args = $hook(['script' => $script, 'scene' => $scene, 'alt' => $alt]);
+            $banner = is_array($args) ? self::moduleScene($args['file'] ?? null, $args['module'] ?? null) : null;
+            if ($banner !== null) {
+                $given = $args['alt'] ?? null;
+                $bannerAlt = is_string($given) && trim($given) !== '' && $given !== $asked ? $given : $name(self::FALLBACK);
+                if (trim($bannerAlt) !== '') {
+                    return ['src' => $banner['src'], 'alt' => $bannerAlt, 'width' => $banner['width'], 'height' => $banner['height']];
+                }
+            }
             if (is_array($args) && array_key_exists('scene', $args)) {
                 if ($args['scene'] === '' || $args['scene'] === null) { return null; }
                 if (is_string($args['scene']) && $args['scene'] !== $scene && self::file('scenes', $args['scene']) !== null) {
@@ -181,16 +332,95 @@ final class Art
     }
 
     /**
+     * The more particular scene of a player page (maintenance task 110), whether or not its file exists, or null: the
+     * scene an encounter chose ($variant, when it is one of EVENT_SCENES: on any page); the place a race village's
+     * module retitled ($variant, when RACE_PLACE_SCENES names it for this page); on runmodule.php the module's own
+     * (MODULE_SCENES, or the scene its pages chose by state, MODULE_VARIANTS); otherwise the state the page chose ($variant, when it belongs to this page's place:
+     * STATE_SCENES), the script's op (OP_SCENES, by the request's `op`), or the whole page's (PAGE_SCENES). scene()
+     * shows it only when its file exists, otherwise the module's own scene when its file does (a module's page that an
+     * event or a state gave a scene of its own), otherwise place()'s.
+     *
+     * @param array<array-key, mixed> $request
+     */
+    public static function detail(string $script, string $module = '', array $request = [], string $variant = ''): ?string
+    {
+        $script = basename($script);
+        if ($variant !== '' && in_array($variant, self::EVENT_SCENES, true)) { return $variant; }
+        if ($variant !== '' && in_array($variant, array_column(self::RACE_PLACE_SCENES, self::placeKey($script, $module)), true)) { return $variant; }
+        if ($script === self::RUNMODULE) {
+            if ($variant !== '' && (self::MODULE_VARIANTS[$module] ?? null) === $variant) { return $variant; }
+            return self::MODULE_SCENES[$module] ?? null;
+        }
+        if ($variant !== '' && (self::STATE_SCENES[$variant] ?? null) === self::place($script)) { return $variant; }
+        $op = $request['op'] ?? null;
+        if (is_string($op) && isset(self::OP_SCENES[$script][$op])) { return self::OP_SCENES[$script][$op]; }
+        return self::PAGE_SCENES[$script] ?? null;
+    }
+
+    /**
+     * The scene of the race village a player is in, or '': the race module (RACE_VILLAGES) whose village name,
+     * as $villageOf gives it (a function of the module: its `villagename` setting while the module is active, else null),
+     * is the player's location. The capital, any other place and a module with no village give ''.
+     *
+     * @param callable(string): mixed $villageOf
+     */
+    public static function raceVillage(string $location, callable $villageOf): string
+    {
+        if ($location === '') { return ''; }
+        foreach (self::RACE_VILLAGES as $module => $scene) {
+            $village = $villageOf($module);
+            if (is_string($village) && $village !== '' && $village === $location) { return $scene; }
+        }
+        return '';
+    }
+
+    /**
+     * The key of a page in RACE_PLACE_SCENES: its script, and on runmodule.php the module that ran too.
+     */
+    private static function placeKey(string $script, string $module): string
+    {
+        $script = basename($script);
+        return $script === self::RUNMODULE && $module !== '' ? $script . ':' . $module : $script;
+    }
+
+    /**
+     * The scene of a page that a race module retitles in its own village (RACE_PLACE_SCENES), or '': the page is one of
+     * that module's places, and the player's location is the village its `villagename` setting names, as $villageOf
+     * gives it (as raceVillage(): the setting while the module is active, else null). Any other page or place gives ''.
+     *
+     * @param callable(string): mixed $villageOf
+     */
+    public static function racePlace(string $location, callable $villageOf, string $script, string $module = ''): string
+    {
+        if ($location === '') { return ''; }
+        $key = self::placeKey($script, $module);
+        foreach (self::RACE_PLACE_SCENES as $race => $places) {
+            $village = $villageOf($race);
+            if (is_string($village) && $village !== '' && $village === $location) { return $places[$key] ?? ''; }
+        }
+        return '';
+    }
+
+    /**
      * A scene's alt text, the place's name: the setting that names it (read through $setting, as getsetting()), the
      * English name through $translate (as translate_inline() with the "scenes" schema), or for the fallback and any
      * other scene, the page's own title.
      *
+     * A race village's and the tavern's name (MODULE_NAME_SETTINGS) is its module's setting, read through $moduleSetting
+     * (as get_module_setting()), the scene's own name when that gives nothing.
+     *
      * @param callable(string): mixed $setting
      * @param callable(string): mixed $translate
+     * @param (callable(string, string): mixed)|null $moduleSetting
      */
-    public static function name(string $scene, callable $setting, callable $translate, string $title): string
+    public static function name(string $scene, callable $setting, callable $translate, string $title, ?callable $moduleSetting = null): string
     {
         if (isset(self::NAME_SETTINGS[$scene])) { return (string)$setting(self::NAME_SETTINGS[$scene]); }
+        if ($moduleSetting !== null && isset(self::MODULE_NAME_SETTINGS[$scene])) {
+            [$module, $key] = self::MODULE_NAME_SETTINGS[$scene];
+            $given = $moduleSetting($module, $key);
+            if (is_string($given) && trim($given) !== '') { return $given; }
+        }
         if (isset(self::NAMES[$scene])) { return (string)$translate(self::NAMES[$scene]); }
         return $title;
     }
@@ -211,6 +441,10 @@ final class Art
     /**
      * A race's portrait, its alt text the race as the character panel shows it, or null when the file is missing.
      *
+     * A race with no portrait of its own (any race but the four bundled ones) gets its module's, when $moduleFile gives
+     * one (maintenance task 105, issue #74): a function of the race that answers the path the module named, validated
+     * by moduleFile(); the unknown portrait otherwise. A female character's own portrait, and the shade, come first.
+     *
      * A female character (maintenance task 92, issue #106) gets the female portrait when its file is there:
      * assets/custom/portraits/race/<race>-female.webp, and while dead assets/custom/portraits/race/shade-female.webp
      * first, whatever her race. A race with no female file (a module's race, unknown) and a character who is not
@@ -218,13 +452,77 @@ final class Art
      *
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
-    public static function portrait(string $race, string $alt, bool $female = false, bool $dead = false): ?array
+    public static function portrait(string $race, string $alt, bool $female = false, bool $dead = false, ?callable $moduleFile = null): ?array
     {
         $name = self::portraitName($race);
         $src = null;
         if ($female && $dead) { $src = self::file('portraits/race', self::SHADE . self::FEMALE_SUFFIX); }
         if ($src === null && $female) { $src = self::file('portraits/race', $name . self::FEMALE_SUFFIX); }
+        if ($src === null && $name === self::UNKNOWN && $moduleFile !== null) { $src = self::moduleFile($moduleFile($race)); }
         return self::portraitFile($src ?? self::file('portraits/race', $name), $alt);
+    }
+
+    /**
+     * The URL (versioned, as the owner's art is) of a portrait file a race module named, or null when it is not one:
+     * a path of the form assets/<folder>/.../<name>.webp or .png (letters, digits, - and _; no dots but the extension's, so
+     * no way out of assets/), a real file of at most MODULE_PORTRAIT_BYTES whose contents are the image its extension
+     * says, MODULE_PORTRAIT_MIN to MODULE_PORTRAIT_MAX pixels each way. Never a broken URL.
+     */
+    public static function moduleFile(mixed $path): ?string
+    {
+        return self::moduleImage($path, null)['src'] ?? null;
+    }
+
+    /**
+     * A scene banner a module named with the `file` key of the `scene` hook (maintenance task 111, issue #162), or null
+     * when it is not one: moduleFile()'s checks, with the file in the folder of the module that named it
+     * (assets/<module>/.../<name>.webp or .png, no link anywhere on its path, and not one of the game's own folders,
+     * GAME_FOLDERS) and the size of a banner (MODULE_SCENE_*: width, height and shape). Never a broken URL; the page
+     * then shows the scene it would have shown.
+     *
+     * @return array{src: string, width: int, height: int}|null
+     */
+    public static function moduleScene(mixed $path, mixed $module): ?array
+    {
+        if (!is_string($module) || preg_match('#\A[A-Za-z0-9_-]+\z#', $module) !== 1 || in_array($module, self::GAME_FOLDERS, true)) { return null; }
+        return self::moduleImage($path, $module);
+    }
+
+    /**
+     * The checks of moduleFile() and moduleScene(): $module null is a portrait (any folder under assets/, the
+     * portrait's size); otherwise a scene banner of that module (its folder, no linked folder on the way, the
+     * banner's size).
+     *
+     * @return array{src: string, width: int, height: int}|null
+     */
+    private static function moduleImage(mixed $path, ?string $module): ?array
+    {
+        $name = '[A-Za-z0-9_-]+';
+        $pattern = $module === null
+            ? '#\Aassets/' . $name . '(?:/' . $name . ')*\.(webp|png)\z#'
+            : '#\Aassets/' . preg_quote($module, '#') . '(?:/' . $name . ')+\.(webp|png)\z#';
+        if (!is_string($path) || preg_match($pattern, $path, $match) !== 1) { return null; }
+        $relative = substr($path, strlen('assets/'));
+        $file = self::ASSETS . '/' . $relative;
+        if (!is_file($file) || !is_readable($file) || is_link($file)) { return null; }
+        // A banner's whole path is real: a folder on the way that is a link (out of its own folder) is refused too.
+        if ($module !== null && realpath($file) !== realpath(self::ASSETS) . '/' . $relative) { return null; }
+        $size = filesize($file);
+        if ($size === false || $size < 1 || $size > self::MODULE_PORTRAIT_BYTES) { return null; }
+        // A module's file may be anything: a read problem is a refusal, whether PHP warns or the game's handler throws.
+        try { $info = @getimagesize($file); } catch (\Throwable) { return null; }
+        if (!is_array($info) || $info[2] !== self::MODULE_PORTRAIT_TYPES[$match[1]]) { return null; }
+        [$width, $height] = [$info[0], $info[1]];
+        if ($module === null) {
+            foreach ([$width, $height] as $side) {
+                if ($side < self::MODULE_PORTRAIT_MIN || $side > self::MODULE_PORTRAIT_MAX) { return null; }
+            }
+        } elseif ($width < self::MODULE_SCENE_MIN_WIDTH || $width > self::MODULE_SCENE_MAX_WIDTH
+            || $height < self::MODULE_SCENE_MIN_HEIGHT || $height > self::MODULE_SCENE_MAX_HEIGHT
+            || $width / $height < self::MODULE_SCENE_MIN_RATIO || $width / $height > self::MODULE_SCENE_MAX_RATIO) {
+            return null;
+        }
+        return ['src' => AssetUrl::versioned($path), 'width' => $width, 'height' => $height];
     }
 
     /**
@@ -271,14 +569,17 @@ final class Art
      * ['creature' => the foe, 'fight' => the fight's type, 'type' => 'unknown'] and may set `type` to one of
      * CREATURE_TYPES.
      *
+     * A PvP victim's race may be a race module's: $moduleFile is portrait()'s.
+     *
      * @param array<array-key, mixed> $enemy
      * @param (callable(array{creature: array<array-key, mixed>, fight: string, type: string}): mixed)|null $hook
+     * @param (callable(string): mixed)|null $moduleFile
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
-    public static function foe(array $enemy, string $fight, string $alt, ?callable $hook = null): ?array
+    public static function foe(array $enemy, string $fight, string $alt, ?callable $hook = null, ?callable $moduleFile = null): ?array
     {
         if ($fight === self::FIGHT_PVP) {
-            return self::portrait(is_scalar($enemy['race'] ?? null) ? (string)$enemy['race'] : '', $alt, self::isFemale($enemy['sex'] ?? null));
+            return self::portrait(is_scalar($enemy['race'] ?? null) ? (string)$enemy['race'] : '', $alt, self::isFemale($enemy['sex'] ?? null), false, $moduleFile);
         }
         if ($fight === self::FIGHT_DRAGON) { return self::dragon($alt); }
         $type = $hook === null ? null : static function () use ($hook, $enemy, $fight): mixed {

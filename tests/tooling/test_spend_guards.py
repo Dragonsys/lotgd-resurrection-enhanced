@@ -74,7 +74,10 @@ GUARDED = {
     'modules/cedrikspotions.php': (1, [('modules/cedrikspotions.php', consume("'cedrik-purchase'"))], "gems for Cedrik's potions"),
     'modules/crazyaudrey.php': (3, [('modules/crazyaudrey.php', consume('"crazyaudrey-village"'))],
                                 "Crazy Audrey's game in the village (the forest one is a secured event)"),
-    'modules/dag/security.php': (2, [('modules/dag/run.php', consume("'dag-place'"))], 'a bounty'),
+    'modules/dag/security.php': (2, [('modules/dag/run.php', consume("'dag-place'")), ('modules/dag/run.php', consume("'dag-collect'"))],
+                                'a bounty, and the gold of the bounties won (issue #40: collected at Dag\'s table, not paid at the win)'),
+    'modules/contracts/misc_functions.php': (2, [('modules/contracts/run.php', consume("'contracts-collect-' . $kind"))],
+                                             'the gold and the gems of a collected daily contract (issue #39, task 115)'),
     'modules/darkhorse.php': (1, [('modules/darkhorse.php', consume("'darkhorse_information'"))], '100 gold for information'),
     'modules/drinks/security.php': (1, [('modules/drinks/run.php', consume("'drinks-buy'"))], 'a drink'),
     'modules/game_dice.php': (2, [('modules/game_dice.php', consume("'game_dice'"))], 'a dice wager and its payout'),
@@ -85,6 +88,8 @@ GUARDED = {
     'modules/lovers/lovers_violet.php': (2, [('modules/lovers.php', consume("'lovers'"))], "charm and turns at Violet's"),
     'modules/outhouse.php': (4, [('modules/outhouse.php', consume("'outhouse'"))], 'the outhouse and its tip'),
     'modules/sethsong.php': (6, [('modules/sethsong.php', consume("'sethsong'"))], "Seth's songs"),
+    'modules/villages/dohook.php': (1, [('modules/villages/travel.php', consume('villages_travel_scope($city, $su)')), ('modules/villages/travel.php', consume("'villages-' . $act"))],
+                                    'the forest fight a journey costs when no free journey is left, and the one a flight from the ambush costs (the master\'s truancy fine is the same hook; issue #173, task 118)'),
 }
 
 # Secured forest events (resurrection_secured_event()): every choice goes through resurrection_run_event().

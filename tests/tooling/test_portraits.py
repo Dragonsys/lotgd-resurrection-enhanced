@@ -174,6 +174,29 @@ class PortraitKitTests(unittest.TestCase):
             self.assertEqual((ASSETS / name).read_bytes(), data, name)
             self.assertEqual(self.sums[name], hashlib.sha256(data).hexdigest(), name)
 
+    def test_the_generator_writes_only_inside_the_output_folder(self):
+        # A kit path (or key) that climbs out of the output folder is refused, and nothing is written outside it
+        # (pythonsecurity:S2083).
+        with tempfile.TemporaryDirectory() as scratch:
+            base = Path(scratch)
+            (base / 'out').mkdir()
+            for group, key in (('creature', next(iter(self.kit['creature']))), ('special', next(iter(self.kit['special'])))):
+                kit = json.loads(KIT.read_text())
+                kit['paths'][group] = '../escaped-{key}.svg'
+                (base / 'kit.json').write_text(json.dumps(kit))
+                done = subprocess.run([sys.executable, '-I', str(GENERATOR), str(base / 'kit.json'), str(base / 'out')],
+                                      capture_output=True, text=True, timeout=120)
+                self.assertNotEqual(0, done.returncode, group)
+                self.assertIn('refusing ' + group, done.stderr)
+                self.assertEqual([], sorted(p.name for p in base.glob('escaped-*')), group)
+            kit = json.loads(KIT.read_text())
+            kit['creature'] = {'../../../escaped-key': kit['creature'][next(iter(kit['creature']))]}
+            (base / 'kit.json').write_text(json.dumps(kit))
+            done = subprocess.run([sys.executable, '-I', str(GENERATOR), str(base / 'kit.json'), str(base / 'out')],
+                                  capture_output=True, text=True, timeout=120)
+            self.assertNotEqual(0, done.returncode)
+            self.assertEqual([], sorted(p.name for p in base.rglob('escaped-*')))
+
     def test_the_generator_is_core_code_without_an_agpl_label(self):
         text = GENERATOR.read_text()
         self.assertNotIn('AGPL', text)

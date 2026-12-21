@@ -57,7 +57,6 @@ function setup_target($name) {
 		output("`\$Error:`4 That user was not found!  It's likely that their account expired just now.");
 		return false;
 	}
-	return false;
 }
 
 function pvpvictory($badguy, $killedloc, $options)

@@ -116,7 +116,7 @@ function resurrection_setup_field(string $name, string $label, string $type = 't
 /** A title and an introduction line for a screen. */
 function resurrection_setup_intro(string $mode): string {
     return match ($mode) {
-        'upgrade' => '<p class="rz-setup-lead">This game\'s database is behind its code. This page applies the upgrade, as <code>php scripts/upgrade.php --backup-confirmed</code> does, for a host without a shell.</p>',
+        'upgrade' => '<p class="rz-setup-lead">This game\'s database is behind its code. This page applies the upgrade, as <code>php scripts/upgrade.php --backup-confirmed</code> does, for a host without a shell. You sign in on this page with a top administrator\'s login and password; no token file is needed for an upgrade.</p>',
         'install-continue' => '<p class="rz-setup-lead">This game\'s install is not finished: it runs in parts, and it stopped partway. This page continues it from its last finished part, as <code>php scripts/install.php --continue</code> does. The administrator and the modules chosen when it started are kept.</p>',
         default => '<p class="rz-setup-lead">This game is not installed yet. This page installs it into an empty database, as <code>php scripts/install.php</code> does, for a host without a shell.</p>',
     };
@@ -222,7 +222,8 @@ function resurrection_setup_checks_html(array $checks): string {
 }
 
 /**
- * Screen 1, both modes: the preflight, then a button to the token step when nothing fails.
+ * Screen 1, both modes: the preflight, then a button to the token step (install) or the sign-in step (upgrade) when
+ * nothing fails.
  *
  * @param list<array{label: string, value: string, state: string}> $checks
  */
@@ -232,26 +233,32 @@ function resurrection_setup_screen_preflight(string $mode, array $checks, string
     if ($failed) {
         $html .= resurrection_setup_notice('A requirement above fails. Fix it in your hosting panel, then reload this page.');
     } else {
-        $html .= resurrection_setup_form('token') . resurrection_setup_submit('Continue');
+        $html .= resurrection_setup_form($mode === 'upgrade' ? 'signin' : 'token') . resurrection_setup_submit('Continue');
     }
     resurrection_setup_page(200, $mode === 'upgrade' ? 'Upgrade the game' : 'Install the game', $html);
 }
 
 /**
  * The token file's instructions, with a fresh suggested value (shown once, never stored) and the complete file.
+ * $proxyOnly (an upgrade, maintenance task 114): the file only tells the page that TLS ends at a proxy; the upgrade
+ * itself needs no token, so no value is asked for.
  *
  * @return array{0: string, 1: list<string>} the HTML, and the secrets it shows
  */
-function resurrection_setup_token_help(string $directory, bool $upstream = false): array {
+function resurrection_setup_token_help(string $directory, bool $upstream = false, bool $proxyOnly = false): array {
     $value = resurrection_setup_token_new();
     $file = RESURRECTION_SETUP_GUARD . "\n" . $value . ($upstream ? "\n" . RESURRECTION_SETUP_UPSTREAM : '');
-    $html = '<h2>Prove you control the site\'s files</h2>'
+    $html = '<h2>' . ($proxyOnly ? 'Tell this page that TLS ends at a proxy' : 'Prove you control the site\'s files') . '</h2>'
         . '<ol class="rz-setup-steps"><li>In your hosting panel\'s file manager, open this folder: <code class="rz-setup-path">' . resurrection_setup_h($directory) . '</code></li>'
         . '<li>Create a file named <code>' . RESURRECTION_SETUP_TOKEN_FILE . '</code> there, holding exactly these lines' . ($upstream ? '' : ' (two lines)') . ':</li></ol>'
         . '<div class="rz-setup-copy"><textarea id="rz-setup-file" class="rz-setup-file" rows="' . ($upstream ? 3 : 2) . '" readonly autocomplete="off" spellcheck="false">' . resurrection_setup_h($file) . '</textarea>'
         . '<button type="button" class="button" data-rz-copy="rz-setup-file" data-rz-copied="Copied" hidden>Copy the file</button></div>'
-        . '<p class="rz-setup-help">The first line makes the file show nothing if anyone requests it. The second line is a new random value; you may use another of the same form. Set the file to 0600 if the file manager allows. It works for 60 minutes from when you save it, once. Create it in the panel\'s file manager: some FTP clients keep your computer\'s file time, which can make it look too old.</p>'
-        . '<p class="rz-setup-help">If TLS ends at a proxy in front of this site and PHP sees plain HTTP, add a third line, exactly <code>' . RESURRECTION_SETUP_UPSTREAM . '</code>.</p>';
+        . '<p class="rz-setup-help">The first line makes the file show nothing if anyone requests it. The second line is a new random value; you may use another of the same form. Set the file to 0600 if the file manager allows. It works for 60 minutes from when you save it, once. Create it in the panel\'s file manager: some FTP clients keep your computer\'s file time, which can make it look too old.</p>';
+    if ($proxyOnly) {
+        $html .= '<p class="rz-setup-help">For an upgrade the file only carries the third line. You do not type its value anywhere: the upgrade asks for a top administrator\'s login and password instead.</p>';
+    } else {
+        $html .= '<p class="rz-setup-help">If TLS ends at a proxy in front of this site and PHP sees plain HTTP, add a third line, exactly <code>' . RESURRECTION_SETUP_UPSTREAM . '</code>.</p>';
+    }
     return [$html, [$value]];
 }
 
@@ -266,26 +273,26 @@ function resurrection_setup_screen_token_install(string $directory, string $noti
 }
 
 /**
- * Screen 2, upgrade: the token, an administrator's login and password, and the backup box, after the pending list
- * (the dry run's text, word for word as the command prints it) and the backup notice (section 3.7).
+ * Screen 2, upgrade: the sign-in (an administrator's login and password) and the backup box, after the pending list
+ * (the dry run's text, word for word as the command prints it) and the backup notice (section 3.7). No token file is
+ * asked for (maintenance task 114, issue #166).
  *
  * @param list<string> $pending the dry run's lines
  */
-function resurrection_setup_screen_token_upgrade(string $directory, array $pending, string $login, string $notice = '', int $status = 200): never {
-    [$help, $secrets] = resurrection_setup_token_help($directory);
+function resurrection_setup_screen_signin(array $pending, string $login, string $notice = '', int $status = 200): never {
     $html = $notice . resurrection_setup_intro('upgrade')
         . '<h2>What the upgrade changes</h2><pre class="rz-setup-report">' . resurrection_setup_h(implode("\n", $pending)) . '</pre>'
         . '<h2>Take a backup first</h2>'
         . '<p>MySQL and MariaDB commit a table change the moment it runs, so an upgrade that stops partway cannot be rolled back. A backup taken just before it is the way back.</p>'
         . '<p>Without a shell: use your hosting panel\'s backup tool, or phpMyAdmin\'s Export (every table, SQL format), and keep a copy of the configuration file too.</p>'
-        . $help
+        . '<h2>Sign in as a top administrator</h2>'
+        . '<p>The login and password are checked once, before anything changes, and are stored nowhere. A wrong one counts as a failed attempt: after 10 in 15 minutes this page refuses every sign-in until the window passes.</p>'
         . resurrection_setup_form('upgrade', 'rz-setup-form', 'busy')
-        . resurrection_setup_field('token', 'Then paste the value from line 2 here', 'text', '', 'The value starts with rzsetup-.')
         . resurrection_setup_field('admin_login', 'Administrator login', 'text', $login, 'An account with the top administrator flag (the first administrator has it).')
         . resurrection_setup_field('admin_password', 'Administrator password', 'password')
         . '<div class="rz-setup-field rz-setup-box"><input type="checkbox" id="rz-setup-backup" name="backup" value="1" required><label for="rz-setup-backup">I have taken a backup of the database just now.</label></div>'
         . resurrection_setup_submit('Upgrade', 'Upgrading. Do not close the page.');
-    resurrection_setup_page($status, 'Upgrade the game', $html, $secrets);
+    resurrection_setup_page($status, 'Upgrade the game', $html);
 }
 
 /**
@@ -366,13 +373,15 @@ function resurrection_setup_screen_maintenance(#[\SensitiveParameter] ?string $s
  * The upgrade's progress: what this request applied, and Continue while something remains; or done.
  *
  * @param list<string> $lines the report's lines
+ * @param string $leftover when done: the path of a token file still lying in the folder (an upgrade needs none and
+ *                         never touches it, so the page says it can be removed), or ''
  */
-function resurrection_setup_screen_progress(array $lines, int $applied, int $total, bool $done, bool $deleted, string $tokenPath): never {
+function resurrection_setup_screen_progress(array $lines, int $applied, int $total, bool $done, string $leftover = ''): never {
     if ($done) {
-        $html = (!$deleted ? resurrection_setup_notice('PHP could not delete ' . $tokenPath . '. Delete it now: it cannot be used again, but it should not stay on the server.', 'warning') : '')
-            . '<p class="rz-setup-lead">The database is current. Applied ' . $applied . ' of ' . $total . '.</p>'
+        $html = '<p class="rz-setup-lead">The database is current. Applied ' . $applied . ' of ' . $total . '.</p>'
             . '<pre class="rz-setup-report">' . resurrection_setup_h(implode("\n", $lines)) . '</pre>'
-            . '<p>The token file was ' . ($deleted ? 'deleted' : 'not deleted (see above)') . ', and it cannot be used again. Check that maintenance still runs.</p>'
+            . ($leftover !== '' ? resurrection_setup_notice('A file named ' . RESURRECTION_SETUP_TOKEN_FILE . ' is still in ' . dirname($leftover) . '. An upgrade does not use it and did not touch it. You can delete it.', 'info') : '')
+            . '<p>Check that maintenance still runs.</p>'
             . '<p><a href="index.php">Back to the game</a>.</p>';
         resurrection_setup_page(200, 'The upgrade is complete', $html);
     }
@@ -405,11 +414,12 @@ function resurrection_setup_screen_message(int $status, string $title, string $t
  * Plain HTTP from anywhere but this machine (decision 5, T23). The screen says that the token file's third line
  * exists, and shows the three-line file, so a host whose TLS ends at a proxy is not stranded.
  */
-function resurrection_setup_screen_plain_http(string $directory): never {
-    [$help, $secrets] = resurrection_setup_token_help($directory, true);
+function resurrection_setup_screen_plain_http(string $directory, bool $upgrade = false): never {
+    [$help, $secrets] = resurrection_setup_token_help($directory, true, $upgrade);
     $html = resurrection_setup_notice('This page needs HTTPS: its forms carry the database password and an administrator\'s password. Open it as https:// instead.')
         . '<p>Turn on HTTPS for the site in your hosting panel (most panels offer a free certificate), then open this page again over https://.</p>'
-        . '<p>If TLS already ends at a proxy in front of this site and PHP only sees plain HTTP, the token file can say so with a third line, exactly <code>' . RESURRECTION_SETUP_UPSTREAM . '</code>. The page then accepts the proxy\'s <code>X-Forwarded-Proto: https</code> for that token only, until it is used or 60 minutes old. The forwarded header is never trusted otherwise. Create the file as below, then reload this page.</p>'
+        . '<p>If TLS already ends at a proxy in front of this site and PHP only sees plain HTTP, the token file can say so with a third line, exactly <code>' . RESURRECTION_SETUP_UPSTREAM . '</code>. The page then accepts the proxy\'s <code>X-Forwarded-Proto: https</code> for that file only, '
+            . ($upgrade ? 'until it is 60 minutes old (an upgrade never uses it up)' : 'until it is used or 60 minutes old') . '. The forwarded header is never trusted otherwise. Create the file as below, then reload this page.</p>'
         . $help;
     resurrection_setup_page(403, 'HTTPS needed', $html, $secrets);
 }

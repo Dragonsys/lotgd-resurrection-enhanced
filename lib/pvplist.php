@@ -112,7 +112,7 @@ function pvplist($location=false,$link=false,$extra=false,$sql=false){
 		$noone = translate_inline("`iThere are no available targets.`i");
 		output_notl("<tr><td align='center' colspan='4'>$noone</td></tr>", true);
 	}
-	rawoutput("</table>",true);
+	rawoutput("</table>");
 
 	if ($num != 0 && (!isset($loc_counts[$location]) ||
 				$loc_counts[$location] != $num)) {

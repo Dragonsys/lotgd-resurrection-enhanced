@@ -19,7 +19,7 @@ if (db_num_rows($result)<=0){
 	rawoutput("<input name='name' id='name'>");
 	rawoutput("<input type='submit' class='button' value='$search'>");
 	rawoutput("</form>");
-	rawoutput(resurrection_focus_marker('name'),true);
+	rawoutput(resurrection_focus_marker('name'));
 }else{
 	output("`\$%s`) will allow you to try to haunt these people:`n",$deathoverlord);
 	$name = translate_inline("Name");
@@ -32,10 +32,10 @@ if (db_num_rows($result)<=0){
 		output_notl("%s", $row['name']);
 		rawoutput("</a></td><td>");
 		output_notl("%s", $row['level']);
-		rawoutput("</td></tr>",true);
+		rawoutput("</td></tr>");
 		addnav("","graveyard.php?op=haunt3&name=".HTMLEntities($row['login'], ENT_COMPAT, getsetting("charset", "ISO-8859-1")));
 	}
-	rawoutput("</table>",true);
+	rawoutput("</table>");
 }
 addnav(array("Question `\$%s`0 about the worth of your soul",$deathoverlord),"graveyard.php?op=question");
 $max = $session['user']['level'] * 5 + 50;

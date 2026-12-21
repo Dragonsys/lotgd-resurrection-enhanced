@@ -22,7 +22,7 @@ host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own 
 public. **No independent security review** has been done.
 
 **Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
-whose last release is `1.1.0` (2026-12-05); its own latest release is `1.7.0` (2026-12-15). Two lists say what
+whose last release is `1.1.0` (2026-12-05); its own latest release is `1.8.0` (2026-12-21). Two lists say what
 stands between a server and a public game: the
 project's gates, which its code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`,
 "Public hosting: the project's gates"), and the host checklist, which you complete on your own server
@@ -292,6 +292,9 @@ Choose one: with a shell (5.1) or without one (5.2). Both run the same install.
 
 ### 5.2 Without a shell: `setup.php`
 
+This section is the first install. An upgrade through `setup.php` needs no token file: it asks for a top
+administrator's login and password instead (section 9).
+
 1. Turn on HTTPS for the site.
 2. Create the database and its user in the panel (section 1).
 3. Upload the files (section 2).
@@ -328,9 +331,19 @@ Choose one: with a shell (5.1) or without one (5.2). Both run the same install.
 
 **Rules `setup.php` keeps.** It answers only while the game is not installed, or while its database is behind (an
 upgrade). Once the game is installed and current it is an empty 404. Plain HTTP is refused, except from the server
-itself. After 10 wrong attempts in 15 minutes against one token file it refuses that file for the rest of the 15
-minutes ("Too many attempts"); a new token file starts a new count. Install failures are counted in
-`resurrection-setup-failures.php` beside the token file, which the install deletes when it succeeds.
+itself. What each state needs:
+
+| State | What `setup.php` needs |
+|---|---|
+| No configuration file, or an empty database (first install) | the token file `resurrection-setup.php` and its value, then the install form |
+| An install that stopped partway | the token file again, then it continues from its last finished part |
+| Installed, with the database behind the files (an upgrade) | a top administrator's login and password typed on the page, and the backup box; no token file |
+| Installed and current, or anything else | nothing: an empty 404 |
+
+For an install, after 10 wrong attempts in 15 minutes against one token file the page refuses that file for the rest
+of the 15 minutes ("Too many attempts"); a new token file starts a new count. Install failures are counted in
+`resurrection-setup-failures.php` beside the token file, which the install deletes when it succeeds. For an upgrade
+the failed sign-ins are counted in the `faillog` table instead (section 9).
 
 ### 5.3 If an install fails
 
@@ -360,7 +373,7 @@ Sign in as the administrator and open Settings (`configuration.php`). Every staf
 column at the left on a computer, and on a phone the Menu at the top of the page. It lists Staff home (`superuser.php`,
 1.1.2's Grotto); then Players (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day),
 World (the content editors, Nasty words and the modules' editors), Game (Settings, Modules, Web maintenance, Account
-mail, Privacy policy, Untranslated texts) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
+mail, Privacy policy, Untranslated texts, Reset game) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
 whose flags allow it; and last Back to the game. An account's flags are on its Staff flags tab in Accounts, each
 named by what it opens (since 1.1.0: the Settings flag is 1.1.2's Edit Game Configurations, the Accounts flag its Edit
 Users, the Moderation flag its Moderate Comments). Settings is under Game. Its settings are in ten groups, listed at the
@@ -454,7 +467,8 @@ changes. The modules' settings are under **Module settings** in This page, close
   the host checklist's "Abuse control: your part" ([section 14](#14-the-host-checklist)).
 - **Check for new releases once a day** (`update_check`, under Server and mail): on by default. Once a day, daily
   maintenance asks the project's GitHub releases whether a newer release is out, and Staff home and Settings tell you
-  (section 9, "The update check"). Set it to No and the game makes no connection for it.
+  (section 9, "The update check"). Set it to No and the game makes no connection for it, unless an administrator
+  presses **Check for an update now**.
 - **Sign-ups confirm their address by mail** (`requirevalidemail`, under Sign-ups and accounts): shown locked off,
   with "Turn on account mail first" and a link to the Account mail page, until account mail is on (section 11). Then
   you may turn it on: a new player must confirm their address by mail before they can sign in. If account mail goes off
@@ -472,8 +486,9 @@ log) when it deleted something. Until 1.1.0 these three went only when someone o
 permanent bans are kept.
 
 Daily maintenance also runs the update check, at most once a day, while **Check for new releases once a day**
-(`update_check`) is on (section 9, "The update check"). It is the only thing that runs it: no page a player or a staff
-member opens ever does.
+(`update_check`) is on (section 9, "The update check"). Nothing else runs it by itself: no page a player or a staff
+member opens does. Since 1.8.0 a top administrator can also press **Check for an update now** on Settings (and
+**Download the list now** for the compatible module list, section 9), which runs the same check at once.
 
 Staff home's **Daily maintenance** tile (the Settings flag) says when maintenance last ran and how (the
 scheduler, `cron.php`, or web maintenance, `webcron.php`), with its result. It says **Needs attention** when it has
@@ -598,12 +613,19 @@ New versions can change the database. Upgrades go one release at a time. Read th
      `php scripts/upgrade.php --dry-run` lists what is pending and changes nothing;
      `php scripts/upgrade.php --backup-confirmed` applies it. If a step fails, the command stops, names the step and
      changes nothing after it: fix the cause and run it again (applied steps are skipped), or restore the backup.
-   - **Without a shell**, open `https://your-site/setup.php`. It shows what the upgrade changes. Create a new
-     `resurrection-setup.php` as for the install (section 5.2), type its value, an administrator's login and password
-     (an account with the top administrator flag, as the first administrator has), tick the backup box and press
-     Upgrade. The upgrade runs in parts, so no request runs longer than the host allows: press Continue each time the
-     page shows "Applied N of M". A part cut off by the host's time limit is not recorded and runs again on the next
-     Continue. When the page says the database is current, the token file is deleted.
+   - **Without a shell**, open `https://your-site/setup.php`. It shows what the upgrade changes. Sign in on the page:
+     type an administrator's login and password (an account with the top administrator flag, as the first
+     administrator has), tick the backup box and press Upgrade. No token file is needed or created for an upgrade.
+     The login and password are checked once, before any step runs, and are stored nowhere. A wrong login or password
+     counts as a failed attempt in the `faillog` table; after 10 in 15 minutes the page refuses every sign-in, even
+     the right one, until the 15 minutes have passed (the command line is not affected). The upgrade runs in parts,
+     so no request runs longer than the host allows: press Continue each time the page shows "Applied N of M". A part
+     cut off by the host's time limit is not recorded and runs again on the next Continue. When the page says the
+     database is current, the upgrade is done. If a `resurrection-setup.php` from the install is still in the folder,
+     the page says an upgrade does not use it and it can be deleted; the upgrade never reads it for the sign-in and
+     never deletes it. The one use left for that file during an upgrade is the optional third line,
+     `https-terminated-upstream` (section 5.2), for a host whose TLS ends at a proxy and whose PHP sees plain HTTP:
+     the page offers the file only on its "needs HTTPS" screen.
 4. **Check**: the "Down for Maintenance" page is gone, the footer shows the new version, and the checks in section 8 pass.
    Browsers fetch the new style sheets, scripts and fonts by themselves: every one of their addresses carries a
    version (`?v=` and part of the file's hash) that changes when the file changes. So the server may let browsers
@@ -614,6 +636,52 @@ New versions can change the database. Upgrades go one release at a time. Read th
    keep their cache short.
 5. When all is well, delete the old folder.
 
+### The daily contracts module
+
+Since `1.8.0` the game bundles one more module, Daily Contracts (`contracts`): the village's Contract Board gives each
+player a few goals every new day (win forest fights, find a forest event, deposit gold, win a PvP fight, collect a
+bounty at Dag Durnick's table), each collected once at the board for gold and experience by level, with a bonus gem for
+a whole day done. A fresh install installs and turns it on with the recommended modules (`--modules=none` installs it
+off), and the upgrade (step `0018-daily-contracts-module`) installs it and turns it on in a game from before. To keep it
+off, deactivate it on the Modules page after the upgrade; the upgrade never turns it on again. Its settings (how many
+goals, the rewards, and a switch and a target for each kind) are on the Modules page, in its settings.
+
+### The Villages module
+
+Since `1.8.0` the game bundles a module that turns the one village into several, Villages (`villages`). It is a module
+written for this game (`docs/MAINT118-20261219.md`), not the Cities module of the archive. It is installed and **off**
+after a fresh install, and the upgrade (step `0020-villages-module`) installs it off in a game that never had Cities. To
+use it, switch it on on the Modules page.
+
+- **What it does.** The village you named in Settings stays the main village. You add more on its page (the Village
+  Editor, under Module editors in the staff navigation while the module is on, for staff who edit users): each has its
+  own name, texts, what it hides from visitors, and the roads that lead to it. The four race villages (Human, Dwarf,
+  Elf and Troll) are places too while it is on, and they are in the Village Editor too (while their race module is
+  on): you edit their texts, what they hide, their chat, their road and its kind (none, the usual road, safe or
+  dangerous) and the roads from them, but never their names (a name is the race module's own setting, on its Modules
+  page entry), and a race village is never switched off or deleted there.
+  The Human village's stables (Bertold's Bestiary) and the Dwarf village's mercenary camp (the Bestiarium) are open
+  unless you hide them there.
+  Each player has a home village, a number of free journeys a day (`allowance`, 3 by default) and then every journey
+  costs a forest fight. A road can be safe or dangerous, and a dangerous road may end in an ambush; the settings
+  `safechance` and `dangerchance` (0 to 100) are the chances, and the dangerous one may never be lower than the safe
+  one. The Villages module's settings are on the Modules page.
+- **Travel is a button.** A journey is made by the page's own Set out button, one use per page, so following an old
+  link or reloading a page never moves a player. Staff who edit users see a "Staff" road to every village that costs
+  nothing and is never ambushed.
+- **A game that ran Cities.** If the Cities module was installed, the upgrade step carries over its settings
+  (`allowance`, `coward`, `travelspecialchance`, `safechance`, `dangerchance`, the newest player of each race village), each
+  player's home village and journeys used today, the mounts' extra journeys and the drinks served in the main village,
+  and the villages the `cityprefs` module held (they arrive switched off, for you to check in the Village Editor, with
+  the default hiding for a village). If Cities was **active**, the step switches it off and the Villages module on;
+  nothing of Cities is deleted, and you can remove it on the Modules page when you are satisfied. If it was off, the
+  Villages module stays off. Do not run both at once. The upgrade's report lists what was carried over and what was
+  skipped (a village whose name a race module already uses, or one whose name this version does not allow).
+- **Turning it off.** Deactivate it on the Modules page: the roads and the village texts stop, and the next time a
+  player opens the village anyone in another village is moved to the main village. Its tables and what players
+  stored are kept, so switching it on again finds them. Uninstalling it moves every player who is in a village of the
+  module to the main village and keeps its tables.
+
 ### The update check
 
 The game tells its administrators when a newer release is out. It never downloads or installs anything: upgrading
@@ -622,8 +690,9 @@ stays the steps above, done by hand.
 - **What it asks.** Once a day, daily maintenance (section 7: `cron.php`, or the web address) makes one HTTPS request
   to GitHub's API (`api.github.com`) for this version's latest release: GET
   /repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest. GitHub answers with the newest full
-  release; its test builds (pre-releases) are never that answer. No page ever connects: the pages show what the last
-  check stored. Without daily maintenance, no check runs.
+  release; its test builds (pre-releases) are never that answer. No page connects by itself: the pages show what the
+  last check stored. Without daily maintenance, no check runs unless an administrator presses **Check for an update
+  now** (see "Checking at once", below).
 - **What it sends.** That request line, the `Host` header, `User-Agent: Resurrection/` with the game's version after the
   slash (GitHub requires a User-Agent), `Accept: application/vnd.github+json`, `Accept-Encoding: identity` and
   `Connection: close`. Nothing else about your server: not the game's address, its settings, a cookie or a login.
@@ -640,11 +709,19 @@ stays the steps above, done by hand.
   Updates section also says whether the check is on, what it asks, and the last check's time and outcome:
   the latest release, or the stage a failed check stopped at (configuration, connect, TLS, response or version) with
   its reason. A failed check writes one line to the PHP error log (section 12), and the next check is a day later.
+- **Checking at once.** Since 1.8.0, Settings' Updates section has the button **Check for an update now**, for a top
+  administrator (the Settings flag). It runs the same check as daily maintenance and stores its answer in the same
+  place, so "Last check" shows it and the next daily check counts a day from it; only the wait for the day is skipped.
+  It works with **Check for new releases once a day** set to No too (the answer is then shown, but staff get no notice
+  while the switch is off). It is a form with the game's one-use token: a link, a reload or a repeated form does
+  nothing. It is refused for a minute after the last check, whether that was a press or daily maintenance, and while
+  daily maintenance is running. Each press is one line in the game log (Settings category). A game whose configuration
+  file names an address the check refuses, or whose PHP has no `openssl`, shows the reason in place of the button.
 - **Versions compare by their numbers.** A `-dev` build or a test build (`-rc.N`) counts as older than the release with
   the same three numbers: a server on `1.1.0-dev` is told about `1.1.0`, not about `1.0.0`.
 - **Turning it off.** Settings, Server and mail, **Check for new releases once a day** (`update_check`): Yes,
   the default, or No. With No,
-  the game makes no connection for it at all, and Staff home and Settings say the check is off. On a server that
+  the game makes no connection for it by itself, and Staff home and Settings say the check is off. On a server that
   allows no outgoing connections, every check fails at the connect stage: turn it off there.
 - **A fork's releases.** A fork that publishes its own releases on GitHub names its repository with `UPDATE_CHECK_URL`
   in the configuration file (section 4), in GitHub's form: https://HOST/repos/OWNER/REPO/releases/latest, always
@@ -661,7 +738,7 @@ the list as it was then. A host may also let the game fetch the newest list, so 
 can be installed without waiting for the next one. It is off by default.
 
 - **Turning it on.** Settings, Server and mail, **Update the compatible module list from GitHub** (`modlist_update`): No,
-  the default, or Yes. With No the game makes no connection for it and uses the bundled list alone.
+  the default, or Yes. With No the game makes no connection for it by itself and uses the bundled list alone.
 - **What it asks.** Once a day, daily maintenance (section 7) makes two HTTPS requests to GitHub
   (`raw.githubusercontent.com`): GET /Dragonsys/lotgd-modules/master/compatible-modules.json, then the same path with
   `.sig`, the list's signature. It sends what the update check sends (the request line, `Host`, `User-Agent:
@@ -681,6 +758,14 @@ can be installed without waiting for the next one. It is off by default.
   download's time and outcome: how many versions the list adds, or the stage a failed download stopped at
   (configuration, connect, TLS, response, signature or list) with its reason. A failed download writes one line to the
   PHP error log (section 12), and the next one is a day later.
+- **Downloading at once.** Since 1.8.0, Settings' Updates section has the button **Download the list now**, for a top
+  administrator (the Settings flag). It runs the same download as daily maintenance, with every check above, and
+  stores the result in the same place, so "Last download" shows it and the next daily download counts a day from it.
+  It works with the download set to No too: the list is downloaded and verified, and its kept versions are stored, but
+  the game keeps using the bundled list alone until the setting is Yes (the page says so). The same rules as for
+  **Check for an update now** apply: a one-use form, refused for a minute after the last download and while daily
+  maintenance runs, one line in the game log, and the reason shown in place of the button when the configuration
+  cannot run it.
 - **What it needs.** PHP's `openssl` and `sodium` extensions. Without either, every download fails at the configuration
   stage, and the game keeps using the bundled list.
 - **A fork's list.** A fork that publishes its own list names it with `COMPATIBLE_LIST_URL` in the configuration file
@@ -691,24 +776,32 @@ can be installed without waiting for the next one. It is off by default.
 
 ### Before you turn Cities on
 
-The Cities module (`cities`) and cityprefs are not bundled. Since 2026-12-15 (issue #70) they may go on the compatible
-module list (`docs/MODULE-POLICY.md`, "Cities and cityprefs"), and you install them from it as any module that is not
-bundled: you upload the files, and the Modules page installs them only when they match a listed version. Until
-Dragonsys/lotgd-modules lists them (that work is not part of this game), the Modules page does not install them. Read
-this first.
+The game now bundles its own module for this job, Villages (section 9, "The Villages module"), and I suggest you use
+that instead. This section is about the original Cities module (`cities`) and cityprefs, which are not bundled. Since
+2026-12-15 (issue #70) they may go on the compatible module list (`docs/MODULE-POLICY.md`, "Cities, cityprefs and the
+Villages module"), and you install them from it as any module that is not bundled: you upload the files, and the
+Modules page installs them only when they match a listed version. Until Dragonsys/lotgd-modules lists them (that work
+is not part of this game), the Modules page does not install them. Never switch Cities and the Villages module on
+together: both own the Travel page, the home village and the village texts. Read this first.
 
 - **What changes.** Players travel between villages. Cities adds a daily travel allowance, a travel page, dangers on
-  the road and a home city for each player. Each of the four bundled race modules (Human, Dwarf, Elf and Troll) then
-  makes its own village a place: players can go there and stay, it has its own village text and its own commentary
-  section, the mount and companion editors offer it under Availability, and a new character who picks that race starts
-  there instead of in the main village. Every page that reads a player's location then has more than one place to
-  deal with.
-- **What has not been certified.** The bundled modules were certified without Cities. Their Cities code paths (the race
-  modules' travel, village, commentary and Availability hooks) and the travel events of `darkhorse`, `findgem`,
-  `findgold` and `glowingstream` have not been certified with Cities active: that is issue #71. Per-city village text
-  and travel events are issue #72, Dwellings (which needs cityprefs) is issue #73, and races beyond the four bundled
-  ones are issue #74. None of the four is in 1.7.0; all are planned for a later release. Until they are done,
-  turning Cities on is at your own risk.
+  the road and a home city for each player. The game no longer knows it by name, though. Since the Villages module,
+  the game's pages and the bundled modules answer the Villages module's address (`runmodule.php?module=villages`)
+  and test for that module, never for Cities. With the original Cities module on, the four race modules (Human,
+  Dwarf, Elf and Troll) do not make their villages places, and a road event that Cities starts at its own address is
+  refused, because the game accepts a road event only at the Villages module's travel address.
+- **What a host can rely on.** Little. Earlier in 1.8.0's development the 24 bundled modules were certified with
+  Cities installed and active (issue #71, `docs/MAINT107-20261216.md`), and what the game itself does for Cities was
+  checked and fixed (issues #72 to #74, `docs/MAINT106-20261216.md`, `docs/MAINT104-20261216.md` and
+  `docs/MAINT105-20261216.md`). The Villages module then took over every place in the game and the bundled modules
+  that named Cities, and its tests replaced the Cities ones (`docs/MAINT118-20261219.md`), so that certification no
+  longer describes the game. What stays, because it names no module: the hook that runs when a character is deleted
+  hands a module the account's login and name, which Dwellings (it needs cityprefs) reads (issue #73), and a race
+  module beyond the four bundled ones can be added (issue #74).
+- **What still needs care.** Cities itself is not bundled: install it only from the compatible module list, as the
+  version listed, and read its own settings. It has defects of its own that the game does not hide (for example its
+  block of the clan page names a page that does not exist, so the clan page stays offered in every city). Test it on
+  a copy of your game first, as the next point says.
 - **Back up first.** Take a database backup (section 10) before you install either module, and keep it. cityprefs
   adds a table and Cities stores a home city for each player, so the database changes. Restoring the backup undoes all
   of that, and also everything players did after it was taken. Better: restore the backup into a copy of the game
@@ -716,12 +809,11 @@ this first.
 - **Turning it off again.** This is what the code shows; I have not run it with the converted modules, so treat it as
   untested.
   - *Deactivate* (the Modules page): the module's hooks stop running, and its settings and every player's preferences
-    stay stored, so activating it later finds them. The race modules answer the place hooks only while Cities is
-    active, so their villages stop being places. The next time a player opens the village (`village.php`), anyone whose
-    location is no longer a place is moved to the main village. Until that visit a player in another city keeps that
-    location, and what the other pages do with it has not been tested. A mount or companion offered only at a race
-    village shows in its editor as "Available nowhere", with the place named, and cannot be bought until staff choose
-    another place.
+    stay stored, so activating it later finds them. The next time a player opens the village (`village.php`), anyone
+    whose location is no longer a place is moved to the main village. Until that visit a player in another city keeps
+    that location, and what the other pages do with it has not been tested. A mount or companion offered only at a
+    place that is gone shows in its editor as "Available nowhere", with the place named, and cannot be bought until
+    staff choose another place.
   - *Uninstall*: the Modules page asks first and names what it deletes (the module's settings and every player's
     preferences for it). The original Cities module's uninstall step also moves everyone who is not in the inn to the
     main village; cityprefs' uninstall drops its table. Whether the converted versions do the same is untested here.
@@ -955,8 +1047,9 @@ and statistics behind the panel login, as for the setup token.
 - **In the game**, for administrators: the game log (Records, Game log: `gamelog.php`) for game events such as
   maintenance, settings changes and petitions, with a filter by category, a find in the entries' text and a date range
   that work together; each player's debug log in Accounts; failed sign-ins
-  (`invalid_credentials`), sign-ins refused by the limits (`signin_throttled`) and the setup page's failed upgrade
-  attempts in the database's `faillog` table. Daily maintenance deletes its rows older than 30 days.
+  (`invalid_credentials`), sign-ins refused by the limits (`signin_throttled`), the setup page's failed upgrade
+  attempts and wrong passwords on the Reset game page (`reset_password_failed`) in the database's `faillog` table.
+  Daily maintenance deletes its rows older than 30 days.
 - The game does not rotate or trim the server's logs: that is the host's (most panels do it).
 
 ## 13. Troubleshooting
@@ -993,16 +1086,21 @@ sent back to the game when it is done.
   empty database.
 
 **"This page needs HTTPS" (`setup.php`, 403).** Open it with `https://`. If HTTPS already ends at a proxy in front of
-the site and PHP sees plain HTTP, add the third line `https-terminated-upstream` to the token file (section 5.2). For
+the site and PHP sees plain HTTP, add the third line `https-terminated-upstream` to the token file (section 5.2; for an
+upgrade you do not type the file's value anywhere). For
 the game itself, make the server tell PHP `HTTPS=on` (the sample rules do), so the session and form cookies are marked
 Secure; never decide it from a header the visitor can send.
 
 **`setup.php` answers an empty page (404).** That is on purpose whenever the game is installed and current, or the
 configuration file or database cannot be used. Open the home page to see which.
 
-**The token is refused.** The page says why: no file yet, a file PHP cannot read, lines that are not exactly as shown,
-older than 60 minutes, more than 5 minutes ahead of the server's clock, or already used. Create a new file with a new
-value.
+**The token is refused (an install).** An upgrade asks for no token. The page says why: no file yet, a file PHP
+cannot read, lines that are not exactly as shown, older than 60 minutes, more than 5 minutes ahead of the server's
+clock, or already used. Create a new file with a new value.
+
+**"Too many failed sign-in attempts on this page" (an upgrade, 429).** Ten wrong logins or passwords were typed on
+`setup.php` within 15 minutes. Wait for the window to pass, or apply the upgrade with `php scripts/upgrade.php
+--backup-confirmed`, which the limit does not touch.
 
 **"Too many attempts" on sign-in.** A sign-in limit holds (section 6): wait the minutes it
 names. If every player gets it at once, the server probably sees one proxy's address for all of them (section 6,
@@ -1127,7 +1225,7 @@ move the game or change the server.
   only by you) and rotated. An access log holds the one-use links from account mail while they work (section 11).
 - [ ] **Staff.** Each staff flag granted on purpose, to someone who uses it (section 16); the login banner, the
   Message of the day and the sender address set; someone reads petitions.
-- [ ] **What runs.** Only the 24 bundled modules, and any module from the compatible module list that you chose to
+- [ ] **What runs.** Only the 26 bundled modules, and any module from the compatible module list that you chose to
   install (`docs/MODULE-POLICY.md`, "Compatible modules"; for Cities, first read "Before you turn Cities on", section
   9); Content Security Policy at Enforce (`csp_mode`, section 6); the 1.1.2 data cache off.
 - [ ] **The license.** The credits stay on every page, the source code address (`sourceurl`) points at the source
@@ -1153,7 +1251,7 @@ applies to you (section 6).
 | Petitions: the text, the name and email typed into the form, the account, the network address, the page the player was on, and the staff's discussion | `petitions`, and `commentary` for the discussion | an open petition until staff close it; a closed one 7 days | daily maintenance (closed for 7 days); deleting the character deletes the petitions it filed |
 | The debug log: a player's gold, gems, gear, staff edits to the account and bans entered | `debuglog` | a tenth of `expirecontent`: 18 days by default | daily maintenance; deleting the character deletes its own lines |
 | The game log: settings changes, maintenance, the sign-in names of characters that expired | `gamelog` | one month | daily maintenance |
-| Failed and throttled sign-ins: the network address (an IPv6 address as its /64) and a hash of the name typed; `setup.php`'s failures with the address | `faillog` | 30 days | daily maintenance |
+| Failed and throttled sign-ins: the network address (an IPv6 address as its /64) and a hash of the name typed; `setup.php`'s failures and the Reset game page's wrong passwords, each with the address | `faillog` | 30 days | daily maintenance |
 | Account mail events: the account, the network address (IPv6 as its /64) and a hash of the email address | `account_mail_log` | 30 days | daily maintenance; deleting the character deletes its rows older than a day and unlinks the last day's |
 | Account mail links: a hash of each link's token, with the address it was sent to | `account_tokens` | 7 days after it is used or expires | daily maintenance; deleting the character |
 | Referring sites: the address a visitor came from, its site, the page, and the network address of the last visitor from it | `referers` | until not seen for a month, or for `expirecontent` days when that is shorter | daily maintenance; Rebuild Sites keeps the rows |
@@ -1162,6 +1260,7 @@ applies to you (section 6).
 | Poll votes | `pollresults` | until the poll or the character is deleted | deleting the character; deleting the poll |
 | The modules' data about a player (a module's own preferences), and two records the game keeps in the same table: the summary of the last death and the counts of the Dragon kill run in progress | `module_userprefs` | as the account | deleting the character; daily maintenance deletes a preference an installed module no longer declares; uninstalling a module deletes its preferences |
 | Dragon kill chronicle: for each Dragon kill, the character, the kill's number, its real date and game day, and the run's game days, forest fights, deaths, biggest hit and gold; shown on the bio and in the Hall of Fame | `dragon_chronicle` | as the account | deleting the character; character expiration |
+| Past seasons: for each season a staff game reset ended, its dates, the kind of reset, how many characters it had, the name, Dragon kills and level of the top ten by Dragon kills and by level, and the name of the largest clan; shown in the Hall of Fame under Past seasons | `seasons` | kept: no cleanup deletes it | nothing: the names are stored as text, so deleting a character leaves its name in a past season's record |
 | The browser ID cookie (`lgi`), set for every visitor, signed in or not | the visitor's browser, and `accounts` and `bans` | 365 days in the browser | the visitor |
 | The session cookie and the form cookie (`rzform`, 2 hours, for a visitor's forms before signing in); `setup.php`'s own session (`rzsetup`) while you install | the visitor's browser; a session file on your server for a signed-in player (section 1) | the session: until sign-out or time-out, and the file until the session folder's cleanup | sign-out; the session folder's cleanup |
 
@@ -1208,15 +1307,25 @@ choose how to go on. The staff menu keeps the same hotkey for each entry on ever
 | World | Mounts, Companions | Mounts and companions | Nothing; a module's settings for a mount or companion: a game log line |
 | World | Titles (`titleedit.php`) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | Nothing |
 | World | Nasty words (`badword.php`) | Moderation and bios and nasty words; delete any comment | Nothing |
-| World | Module editors (the bounty and drink editors) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | Nothing |
+| World | Module editors (the bounty, drink and village editors) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | A debug log line for each change in the Village Editor; nothing for the others |
 | Game | Settings (`configuration.php`) and each module's settings | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for each setting changed, old value to new |
 | Game | Modules (`modules.php`) | Modules | Nothing; the page says what each operation did |
 | Game | Web maintenance | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for turning it on or off and for a new address |
 | Game | Account mail | the same | A game log line for turning it on or off, for each test mail and its confirmation, and for the staff recovery choice |
 | Game | Privacy policy (`configuration.php?op=privacy`) | the same | A game log line for each change and for restoring the default text |
+| Game | Reset game (`gamereset.php`) | Megauser: may set and clear every flag here and always has Accounts; runs the web upgrade; sees the update notice and fight scripts | A game log line for each reset: who, the kind and what it did with the clans; a record of the ending season (Hall of Fame, Past seasons) |
 | Game | Untranslated texts (`untranslated.php`) | Translation tool and untranslated texts (T links while turned on) | Each translation keeps its author |
 | Records | Game log (`gamelog.php`), Stats (`stats.php`), Referring sites (`referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |
 | Records | Moderation audit (`moderate.php?op=audit`) | Moderation audit: see and restore deleted comments | Restoring a comment takes it out of the audit |
+
+**Reset game** (Game, `gamereset.php`) is for the megauser flag only and cannot be undone, so take a backup first
+(section 10). It starts the game over in one of two ways. A new season keeps every account and starts each character
+over at level 1; the clans stay when Keep clans is ticked. A new game also deletes every account that has no staff flag,
+with its mail, comments, petitions and module data, and every clan. Staff accounts start over as characters and keep
+their logins and flags. Settings, installed modules, bans, the Privacy Policy and the game log stay in both. Before it
+changes anything the page saves the ending season's record (section 15, Past seasons). It asks for your own password
+and the word RESET; five wrong passwords in 15 minutes refuse the next. The game is down for maintenance while it
+runs, and a failure leaves it as it was.
 
 A staff action that cannot be undone asks first, on a page from the server: the first press changes nothing and shows
 a question that names what it acts on and says what is lost, with the button that does it and Cancel. It asks the
@@ -1249,8 +1358,8 @@ stores and logs nothing.
 Two flags reach further than a page. "Megauser: may set and clear every flag here and always has Accounts; runs the
 web upgrade; sees the update notice and fight scripts" is for the server's owner. "Creatures' fight scripts (the A.I.
 field in the creature editor)" lets its holder write the scripts creatures run in fights. "Developer tools in play:
-force an event; abort a fight; god mode and restart in the dragon fight" and "A New Day link in the village and the
-Shades and the news" change play for that account, so a game open to the public gives them to nobody who plays.
+force an event; abort a fight; god mode and restart in the dragon fight" and "A New Day link on the game
+pages" change play for that account, so a game open to the public gives them to nobody who plays.
 
 The debug log keeps 18 days and the game log a month by default (section 15), so the record of what staff did is
 short: keep your own notes of what matters. A staff member reads the debug log from an account's page in Accounts and

@@ -230,7 +230,10 @@ function resurrection_fresh_install(string $login, #[\SensitiveParameter] string
         }
         $db = $GLOBALS['dbinfo']['connection'];
         $db->beginTransaction();
-        $values = [RESURRECTION_INSTALL_PARTIAL . '0', $login, $email, $hash, implode(',', $activate)];
+        // The plan is kept in a settings value (255 characters): the recommended set as one word, since its names no longer
+        // fit there once the game bundled a module more (task 115). Any other plan is kept as its comma list.
+        $plan = $activate === resurrection_recommended_modules() ? 'recommended' : implode(',', $activate);
+        $values = [RESURRECTION_INSTALL_PARTIAL . '0', $login, $email, $hash, $plan];
         foreach (array_merge(['resurrection_install'], RESURRECTION_INSTALL_PENDING) as $index => $setting) {
             db_query('INSERT INTO ' . db_prefix('settings') . ' (setting,value) VALUES (?,?)', true, [$setting, $values[$index]]);
         }
@@ -378,7 +381,8 @@ function resurrection_install_parts(float $started, ?float $budget): array {
         } else {
             // The activations, the administrator, the applied steps and the completion marker commit together or not at
             // all: a failure leaves every module inactive and the install not complete.
-            $activate = $stored['install_modules'] === '' ? [] : explode(',', (string)$stored['install_modules']);
+            $activate = $stored['install_modules'] === '' ? [] : ($stored['install_modules'] === 'recommended'
+                ? resurrection_recommended_modules() : explode(',', (string)$stored['install_modules']));
             if (array_diff($activate, resurrection_bundled_modules())) { throw new RuntimeException('Only bundled modules can be activated.'); }
             $db->beginTransaction();
             resurrection_activate_installed_modules($activate);

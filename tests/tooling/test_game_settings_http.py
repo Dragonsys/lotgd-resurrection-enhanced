@@ -41,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ADMIN, ERROR, INLINE, SENDER, SERVER_URL, text  # noqa: E402
 from test_anonymous_sessions_http import Browser, Forms, Links  # noqa: E402
@@ -123,7 +124,7 @@ class BrowserForms(Forms):
         super().handle_endtag(tag)
 
 
-class GameSettingsHttpTests(unittest.TestCase):
+class GameSettingsHttpTests(game_clock.ClockPinned):
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')
@@ -820,6 +821,78 @@ class GameSettingsHttpTests(unittest.TestCase):
                     self.assertIn(LOG.format(key=key, old=old, new=value), self.logged(marker))
                     body = hops[-1][3]
 
+    def test_forest_search_odds_are_offered_with_their_ranges_and_defaults(self):
+        """Maintenance task 112 (issue #35): each forest search has a gold and experience bonus, a gem chance and an event
+        chance change in Gameplay, under the search's own heading, each a number field with its range; a row with no value
+        stored shows the default (the bonuses 0, 0, 10 and 25, the rest 0); a save stores and logs one change; the ends of
+        a range save (a negative bonus too) and a value outside it is refused with nothing stored."""
+        searches = [('slum', 'Slumming'), ('normal', 'Normal search'), ('thrill', 'Thrillseeking'), ('suicide', 'Suicidal search')]
+        defaults = {'bonus': {'slum': '0', 'normal': '0', 'thrill': '10', 'suicide': '25'}, 'gem': {}, 'event': {}}
+        ranges = {'bonus': (-50, 200), 'gem': (0, 1000), 'event': (-100, 100)}
+        names = [f'forest{search}{kind}' for search, _ in searches for kind in ('bonus', 'gem', 'event')]
+        self.settings({name: None for name in names})
+        browser, body = self.open_settings()
+        shown, rows = self.values(body), self.rows(body)
+        for search, label in searches:
+            for kind in ('bonus', 'gem', 'event'):
+                key = f'forest{search}{kind}'
+                with self.subTest(setting=key):
+                    low, high = ranges[kind]
+                    self.assertEqual(defaults[kind].get(search, '0'), shown[key], key + ' with no row')
+                    anchor, match = rows[key]
+                    self.assertEqual('play', anchor)
+                    self.assertTrue(html.unescape(match.group(3)).startswith(label + ': '), match.group(3))
+                    self.assertRegex(match.group(6), rf'<input name="{key}" value="-?\d+" id="rz-set-{key}" aria-describedby="rz-help-{key}"'
+                                     rf' type="number" inputmode="numeric" step="1" min="{low}" max="{high}">')
+                    self.assertIn(f'From {low} to {high}', html.unescape(match.group(5)))
+                    self.assertNotIn(key, self.stored(), key + ' was stored by opening the page')
+        # The headings are the searches' own, in the order the forest lists them, inside Gameplay's Forest section.
+        play = self.groups(body)['play'][1]
+        positions = [play.index('<h3 class="rz-settings-subtitle">' + heading + '</h3>') for heading in
+                     ('Slumming', 'Looking for Something to Kill', 'Thrillseeking', 'Searching Suicidally')]
+        self.assertEqual(sorted(positions), positions)
+        for search, _ in searches:
+            self.assertEqual([f'forest{search}bonus', f'forest{search}gem', f'forest{search}event'],
+                             re.findall(r'id="rz-row-(forest' + search + r'[a-z]+)"', play[positions[[s for s, _ in searches].index(search)]:]) [:3])
+        # One change stores and logs one line (a row with no value logs from nothing); the other eleven stay unstored.
+        marker = self.log_marker()
+        hops = self.press(browser, body, SAVE, {'forestthrillbonus': '50'})
+        self.assertEqual((200, SAVE), (hops[-1][1], hops[-1][0]))
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual('50', self.stored()['forestthrillbonus'])
+        self.assertEqual([LOG.format(key='forestthrillbonus', old='', new='50')], self.logged(marker))
+        self.assertEqual([], [name for name in names if name != 'forestthrillbonus' and name in self.stored()])
+        body = hops[-1][3]
+        # The ends of each range, and a value inside, save and are logged as the change they are.
+        for search, _ in searches:
+            for kind in ('bonus', 'gem', 'event'):
+                key = f'forest{search}{kind}'
+                low, high = ranges[kind]
+                for value in (str(low), str(high), '7' if kind != 'event' else '-7'):
+                    with self.subTest(setting=key, value=value):
+                        old, marker = self.stored().get(key, ''), self.log_marker()
+                        shown = self.values(body)[key]
+                        hops = self.press(browser, body, SAVE, {key: value})
+                        body = hops[-1][3]
+                        self.assertEqual(200, hops[-1][1])
+                        if value == shown:
+                            # The value the form showed is no change: nothing is stored or logged.
+                            self.assertEqual(old, self.stored().get(key, ''))
+                            self.assertEqual([], self.logged(marker))
+                            continue
+                        self.assertEqual(value, self.stored()[key])
+                        self.assertEqual([LOG.format(key=key, old=old, new=value)], self.logged(marker))
+        # Outside the range, or not a whole number: refused, and nothing is stored or logged.
+        for key, bad in [('forestslumbonus', '-51'), ('forestnormalbonus', '201'), ('forestthrillgem', '1001'), ('forestthrillgem', '-1'),
+                         ('forestsuicideevent', '101'), ('forestslumevent', '-101'), ('forestsuicidebonus', '10.5'), ('forestnormalgem', 'abc')]:
+            with self.subTest(setting=key, value=bad):
+                # A range's refusal is the game's plain one (as forestchance's), so each starts from the page again.
+                browser, body = self.open_settings()
+                before, marker = self.stored(), self.log_marker()
+                hops = self.press(browser, body, SAVE, {key: bad})
+                self.assertEqual(400, hops[-1][1])
+                self.assertEqual((before, []), (self.stored(), self.logged(marker)))
+
     def test_requirevalidemail_says_why_it_is_locked_and_links_account_mail(self):
         """TESTS 7 and DO 4: while account mail is off, the setting is shown locked, says why, and links the Account mail
         page, which opens."""
@@ -836,6 +909,26 @@ class GameSettingsHttpTests(unittest.TestCase):
         hops = self.follow(browser, address)
         self.assertEqual((200, address), (hops[-1][1], hops[-1][0]))
         self.assertIn('Account mail is what password recovery and email verification send.', text(hops[-1][3]))
+
+    def test_the_script_binds_the_save_bar_to_the_settings_form_only(self):
+        """Issue 199: the update status above the settings holds forms of its own (check now, the list download), and the
+        script took the first form inside data-rz-settings, so the save bar watched the wrong one. The form that carries
+        the setting controls has data-rz-settings-form, no other form on the page has it, and the script selects it."""
+        browser, body = self.open_settings()
+        page = body[body.index('<div class="rz-settings" data-rz-settings>'):]
+        tags = re.findall(r'<form\b[^>]*>', page)
+        self.assertGreaterEqual(len(tags), 2, 'the check-now form must render above the settings form: ' + repr(tags))
+        self.assertRegex(page, r'<div class="rz-check-now"><form class="rz-inline"')
+        marked = [tag for tag in tags if 'data-rz-settings-form' in tag]
+        self.assertEqual(1, len(marked), tags)
+        settings = page[page.index(marked[0]):]
+        self.assertIn('name="autofight"', settings.split('</form>', 1)[0])
+        # The marked form is the one with the setting controls: no other form on the page holds one.
+        for other in re.finditer(r'<form\b(?![^>]*data-rz-settings-form)[^>]*>(.*?)</form>', page, re.S):
+            self.assertNotIn('name="autofight"', other.group(1))
+            self.assertNotIn('rz-set"', other.group(1))
+        script = (ROOT / 'assets' / 'ui' / 'showform.js').read_text()
+        self.assertIn("page.querySelector('form[data-rz-settings-form]')", script)
 
     def test_without_javascript_every_group_shows_and_saving_works(self):
         """TESTS 8 and DO 12, 13: as a browser without script gets the page: every group open with every setting, the find
@@ -1353,6 +1446,39 @@ class GameSettingsHttpTests(unittest.TestCase):
                          ' At most 64 characters on one line: a save refuses a line break or any other control character. Default: Legend of the Green Dragon.', help_line)
         self.assertRegex(control, r'\A<input name="mailfromname" value="Legend of the Green Dragon" id="rz-set-mailfromname" aria-describedby="rz-help-mailfromname" maxlength="64">\Z')
         self.assertEqual('Legend of the Green Dragon', self.values(body)['mailfromname'])
+
+    def test_the_faq_switch_is_in_home_page_and_names_defaults_on_and_saves(self):
+        """TESTS (task 121, issue #176): "Show the questions modules add to the F.A.Q." is a yes or no setting in Home page
+        and names, in a "Help pages" part after the newspaper's name, with its label, its help and its key. With no
+        stored row it shows Yes (the game's default) and opening the page stores nothing; a save of No stores 0 and logs
+        it as any change, and the F.A.Q.'s contents page then leaves out the page of module questions. At 105beeb there
+        was no such setting."""
+        self.settings({'faqmodules': None})
+        browser, body = self.open_settings()
+        rows = self.rows(body)
+        self.assertEqual('names', rows['faqmodules'][0])
+        self.assertEqual('Show the questions modules add to the F.A.Q.', html.unescape(rows['faqmodules'][1].group(3)))
+        names = self.groups(body)['names'][1]
+        order = re.findall(r'id="rz-row-([A-Za-z0-9_]+)"', names)
+        self.assertEqual(order.index('newspapername') + 1, order.index('faqmodules'))
+        self.assertIn('<h3 class="rz-settings-subtitle">Help pages</h3>', names)
+        badges, help_line, control = self.row(body, 'faqmodules')
+        self.assertEqual('', badges)
+        self.assertIn('questions that the active modules add about themselves', help_line)
+        self.assertTrue(help_line.endswith('Default: Yes.'), help_line)
+        shown = self.values(body)
+        self.assertEqual('1', shown['faqmodules'])
+        self.assertNotIn('faqmodules', self.stored(), 'opening the page stored a row')
+        before, marker = self.stored(), self.log_marker()
+        hops = self.press(browser, body, SAVE, {'faqmodules': '0'})
+        self.assertEqual((200, SAVE), (hops[-1][1], hops[-1][0]))
+        self.assertIn('<p class="rz-settings-notice" role="status">Settings saved.</p>', hops[-1][3])
+        self.assertEqual({**before, 'faqmodules': '0'}, self.stored())
+        self.assertEqual(1, sum('`^faqmodules`@' in line for line in self.logged(marker)), self.logged(marker))
+        self.assertEqual('0', self.values(hops[-1][3])['faqmodules'])
+        status, _, faq = Browser(self.port).request('petition.php?op=faq')
+        self.assertEqual(200, status)
+        self.assertNotIn('petition.php?op=faqmodules', faq)
 
     def test_a_sender_name_with_a_line_break_or_65_characters_is_refused_keeping_the_other_edits(self):
         """TESTS 4 (task 19): a sender name with a line break, or one of 65 characters, saved beside two ordinary edits, is

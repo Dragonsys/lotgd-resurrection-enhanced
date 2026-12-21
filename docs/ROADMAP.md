@@ -13,12 +13,12 @@ mid-2000s, and made it run on today's PHP and databases, for other people to hos
 art. Its last release, `1.1.0` (2026-12-05), is where this version starts. Every change from 1.1.2 is recorded in
 `docs/CHANGES-FROM-1.1.2.md`.
 
-Where it stands (2026-12-15): **`1.6.1` is the latest release,** the third release of Resurrection Enhanced, a
-PATCH release tagged `v1.6.1` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.6.1),
-after `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is `1.7.0`, the fourth release, a MINOR release (maintenance
-task 101): to be merged into `main` and tagged `v1.7.0`.
-`dev` works toward the next release: each change is a pull request into it, tested on the owner's test game before it is merged; `main` gets only releases
-(`docs/VERSIONING.md`). The public hosting status, which this version keeps from Resurrection's `1.1.0`: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
+Where it stands (2026-12-21): **`1.7.0` is the latest release,** the fourth release of Resurrection Enhanced, a
+MINOR release tagged `v1.7.0` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.7.0),
+after `1.6.1` (2026-12-14), `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is `1.8.0`, the fifth release, a MINOR
+release whose version commit is maintenance task 135 and which waits to be merged into `main` and tagged.
+`dev` works toward the release: each change is a pull request into it, tested on my test game before it is merged;
+`main` gets only releases (`docs/VERSIONING.md`). The public hosting status, which this version keeps from Resurrection's `1.1.0`: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
 project's gates are in `docs/SECURITY-STATUS.md`, and the host checklist in `docs/HOST-GUIDE.md`, section 14.
 
 ## Before this version
@@ -216,7 +216,7 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   deaths, biggest hit, gold gained) in its own table, shown on the bio and in the Hall of Fame; counts kept per run in
   one player preference; upgrade step `0016-dragon-chronicle` (2026-12-15, `docs/MAINT97-20261215.md`, issue #43).
 - [x] Maintenance task 98: the Cities module and `cityprefs` may go on the compatible module list (a host installs them
-  from it; never bundled): the module policy and the author guide say so, and the host guide has "Before you turn
+  from it): the module policy and the author guide say so, and the host guide has "Before you turn
   Cities on". Documents only; the game-side work is issues #71 to #74 (2026-12-15, `docs/MAINT98-20261215.md`,
   issue #70).
 - [x] Maintenance task 99: mail, the Message of the Day, Petition for Help with its F.A.Q., the Translator Tool and the
@@ -233,13 +233,146 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 102: a stat row's label in the side panel (Damage shield in the Buffs card) keeps its natural
   width and never breaks inside a word; the value takes the rest of the row; no upgrade step (2026-12-16,
   `docs/MAINT102-20261216.md`, issue #146).
+- [x] Maintenance task 103: after the `v1.7.0` tag (2026-12-16, `docs/MAINT103-20261216.md`, issue #151): the cut
+  recorded (pull request #149 merged `dev` into `main` as `0712bd9`, tagged `v1.7.0`); `dev` made again from `main`,
+  and set to `1.8.0-dev`, the next release being `1.8.0`.
+- [x] Maintenance task 104: the core behavior Dwellings relies on (2026-12-16, `docs/MAINT104-20261216.md`, issue #73):
+  Go to Sleep no longer ends in a server error and the player comes back to the dwelling; the `delete_character` hook
+  gets the character's `login` and `name`; commentary sections named while the game runs and mail to an offline
+  player already worked; no upgrade step.
+- [x] Maintenance task 105: races beyond the four bundled ones (2026-12-16, `docs/MAINT105-20261216.md`, issue #74): a
+  race module that names its races (`racenames`) is offered on the race page for a new character and after a Dragon
+  Kill, its held-back races cannot be forced, the new day accepts its races, a player whose race module is off or gone
+  chooses again, a module may supply a validated portrait (`raceportrait`), a race with a village works without
+  Cities, and the module author guide says what a race module must do; no upgrade step.
+- [x] Maintenance task 106: the core behavior Cities relies on (2026-12-16, `docs/MAINT106-20261216.md`, issue #72): the
+  secured travel events run under Cities' address (a developer's list included), the get-ready page offers only what
+  the village does, a travel fight left stored no longer closes the forest or Ramius; per-city village text, the new
+  day's reset and a forest death on the road already worked; no upgrade step.
+- [x] Maintenance task 107: the bundled modules certified with Cities active (2026-12-16, `docs/MAINT107-20261216.md`,
+  issue #71): the race villages' text and newest player (a gone account, none yet), the Dark Horse Tavern's way back on
+  Cities' road, the Human module's mounts when its village is removed or renamed; the villages' places, the editors'
+  places, the travel chances and the 24 modules' lifecycle with Cities on already worked; no upgrade step.
+- [x] Maintenance task 108: a player's choices remembered across Dragon kills (2026-12-16, `docs/MAINT108-20261216.md`,
+  issue #37): the race and the specialty the kill resets are listed first, marked "Your last choice", on the new day's
+  pages (a Preferences choice turns it off); the mount and the fight preferences are kept by the kill already; no
+  upgrade step.
+- [x] Maintenance task 109: the dragon's cave shows its own two buttons (2026-12-17, `docs/MAINT109-20261217.md`, issue
+  #158): Enter the cave and Run away like a baby replace the forest's searches under the cave's text and in its menu;
+  the other forest pages keep their searches; no upgrade step.
+- [x] Maintenance task 110: 20 more scenes, in code (2026-12-17, `docs/MAINT110-20261217.md`, issue #95): the
+  graveyard's mausoleum and ritual, the Veteran's Club, the inn's room and bar, the seance, a clan's hall, the news, the
+  Hall of Fame, the mail, the warriors list, eight modules' pages and the four race villages choose their own scene
+  by op, state, module or page; a scene shows when its file is in `assets/custom/scenes/` (the 20 images are there, and
+  seven more went with tasks 115 and 118), otherwise the page's earlier scene; the Dark Horse Tavern in the forest
+  shows its own scene on every page, and a tavern record that cannot be read is cleared when the player leaves or asks
+  (follow-up after the test-site review); no upgrade step.
+- [x] Maintenance task 111: a module's own scene banner (2026-12-17, `docs/MAINT111-20261217.md`, issue #162): the
+  `scene` hook may set `file` to a banner in the module's own `assets/<module>/` folder (WebP or PNG, 400 KB, 600 to
+  2400 by 200 to 800 pixels, 2.5:1 to 3.5:1, no link), shown before any other scene with a versioned URL; a bad file
+  shows the scene the page would show without it; no upgrade step.
+- [x] Maintenance task 112: each forest search has its own odds (2026-12-18, `docs/MAINT112-20261218.md`, issue #35):
+  twelve Game Settings, three for each of slumming, the ordinary search, thrillseeking and searching suicidally (the
+  gold and experience bonus, the gem chance, the change to the forest event chance), kept with the fight so the win
+  reads them; the defaults are 1.1.2's play; upgrade step `0017-forest-search-odds`.
+- [x] Maintenance task 113: bounties collected at Dag's, a notoriety score and a bounty board (2026-12-18,
+  `docs/MAINT113-20261218.md`, issue #40): a PvP win marks the loser's open bounties won (status 2) and pays nothing,
+  the player collects them at Dag Durnick's table with a one-use form, which fires the new `bountyclaimed` hook; a
+  notoriety score and inn attack count for each player (the Dragon kill resets them); a board with Most wanted, Most
+  notorious, Inn attackers and Gold hoarders (gold in hand, in bands); Dag Durnick Bounties 1.4, no core upgrade step.
+- [x] Maintenance task 114: an upgrade from `setup.php` needs a sign-in, not a token file (2026-12-18,
+  `docs/MAINT114-20261218.md`, issue #166): while the database is behind, a top administrator's login and password
+  typed on the page and the backup box run the upgrade, with the failure limit (10 in 15 minutes, `faillog`), the
+  HTTPS rule and the CSRF token as before; a first install still needs the token file; no upgrade step.
+- [x] Maintenance task 115: the daily contracts, a new bundled module (2026-12-18, `docs/MAINT115-20261218.md`,
+  issue #39):
+  each new day a player is given a few goals from a pool (win forest fights, a thrillseeking or a suicidal fight, find
+  a forest event, deposit gold, win a PvP fight, collect a bounty at Dag's), counted through the hooks and collected
+  one by one at a village board (with a banner of its own, `contracts`) for gold and experience by level, with a bonus
+  gem for the whole day; the module's author is Eric Baugh; the new hooks
+  `forestwin`, `forestevent` and `bankdeposit`; the module is installed and on after an install and an upgrade
+  (step `0018-daily-contracts-module`).
+- [x] Maintenance task 116: the stats panel no longer stops a page when the player's mount is not loaded (2026-12-18,
+  `docs/MAINT116-20261218.md`, issue #169): the Mount row is added only when the mount is loaded, so the "Down for
+  Maintenance" page works for a player with a mount and a deleted mount row no longer stops a page; the maintenance
+  page loads the mount; no upgrade step.
+- [x] Maintenance task 117: the staff game reset (2026-12-18, `docs/MAINT117-20261218.md`, issue #99): a top
+  administrator starts a new season (the players stay; clans kept or deleted) or a new game (the player accounts go)
+  from Staff home, Game, Reset game, with the administrator's password and the typed word RESET, in one transaction
+  with the game down for maintenance; a record of each ended season under Hall of Fame, Past seasons; the
+  `game-reset` module hook; upgrade step `0019-season-summaries`.
+- [x] Maintenance task 118: the Villages module (2026-12-19, `docs/MAINT118-20261219.md`, issue #173): the Cities
+  module's job as a bundled module written again from its behaviour (villages with their own texts and blocks, roads,
+  a home village, free journeys and forest fights, a safe and a dangerous road, ambushes, the village editor, the
+  carry-over of Cities' settings), the module policy rewritten, and the roads made POSTs with a one-use token, so
+  nobody sets the danger or travels free; upgrade step `0020-villages-module`.
+- [x] Maintenance task 119: the documents credit the Villages module's ideas to the Cities modules' authors
+  (2026-12-20, `docs/MAINT119-20261220.md`, issue #178): Eric Stevens ("Multiple Cities") and Sixf00t4 ("City
+  Preferences Addon"); no code or text was taken; documents only, no code or upgrade step.
+- [x] Maintenance task 120: the road fight's auto-rounds test made steady (2026-12-20, `docs/MAINT120-20261220.md`,
+  issue #181): it counts the fight log's rounds instead of leaning on the log's fold; test only.
+- [x] Maintenance task 121: modules add their own F.A.Q. entries (2026-12-20, `docs/MAINT121-20261220.md`, issue
+  #176): the `faq-entries` hook takes plain data (title, text, group, order), the game checks it, sorts it into its
+  groups and shows it on one more F.A.Q. page; a Game Settings switch hides it; the Villages and Contracts modules
+  add their own; no upgrade step.
+- [x] Maintenance task 122: the race villages in the Village Editor (2026-12-20, `docs/MAINT122-20261220.md`, issue #183):
+  Romar, Qexelcrag, Glorfindal and Glukmoore are rows of the Villages module's list keyed by their race module, edited
+  like any village but never renamed, switched off or deleted there; the stables and the mercenary camp can be hidden;
+  gone from the editor while the race module is off; upgrade step `0022-race-villages`.
+- [x] Maintenance task 123: the Villages module's help on the F.A.Q.'s page of module questions (2026-12-20,
+  `docs/MAINT123-20261220.md`, issue #185): its `faq-toc` link never opened (sign-in timeout for a visitor, a bad
+  navigation for a player), so the link, the help page and the `faq` op are gone and the help is twelve questions of
+  `faq-entries`; Villages 1.2.0; no upgrade step.
+- [x] Maintenance task 124: Check for an update now and Download the list now (2026-12-20,
+  `docs/MAINT124-20261220.md`, issue #187): two buttons in Game Settings' Updates section run the release check and
+  the compatible list's download at once, with the daily run's code and checks and whatever the daily switch says; a
+  one-use POST for a top administrator, refused for a minute after the last run and while daily maintenance runs, one
+  game log line each; no upgrade step.
+- [x] Maintenance task 125: a module can have its own F.A.Q. page (2026-12-20, `docs/MAINT125-20261220.md`, issue #189):
+  the `faq-entries` answer may add `page` and `pagetitle`; the page is `petition.php?op=faqmodules&module=<name>`, linked
+  from the contents, with a table of contents on every page of questions; 50 questions on an own page; Villages 1.3.0
+  has its own page; no upgrade step.
+- [x] Maintenance task 126: the Contracts module's F.A.Q. questions are on a page of their own (2026-12-20,
+  `docs/MAINT126-20261220.md`, issue #192): Contracts 1.2 asks for it through task 125's `page` and `pagetitle`; no module is
+  left on the shared page, so its contents link is absent for now; no upgrade step.
+- [x] Maintenance task 127: the contributing guide on how to write a good issue and feature request (2026-12-20,
+  `docs/MAINT127-20261220.md`, issue #193): what to search first, the bug report's list, the feature request's list,
+  what never to post, an example of each, and what I do with an issue; documents only, no code or upgrade step.
+- [x] Maintenance task 128: the account verification test made steady across a game day's turn (2026-12-21,
+  `docs/MAINT128-20261220.md`, issue #196): the class pins the game clock (`tests/tooling/game_clock.py`) and puts it
+  back, so a new day that begins during the run no longer replaces a page it follows; test only.
+- [x] Maintenance task 129: SonarQube clean-up, batch A, arguments a function never reads (2026-12-20,
+  `docs/MAINT129-20261220.md`, Part of #198 (batch A)): the 38 `php:S930` findings, 35 `rawoutput(..., true)` calls, one
+  `full_sanitize()`, `motd_poll_form()` and `crazyaudrey_baskets()`; no behavior change, no upgrade step.
+- [x] Maintenance task 130: small Sonar findings without a behavior change (2026-12-21, `docs/MAINT130-20261221.md`,
+  part of #198, batch B): dead code in `bell_rand.php`, `pvpsupport.php` and `datacache.php`, `Number.parseInt` in two
+  scripts and `session.cookie_httponly` in the local play ini; no behavior or upgrade step.
+- [x] Maintenance task 131: four real defects from SonarQube (2026-12-20, `docs/MAINT131-20261220.md`, part of #198,
+  batch C): `urltoarray()` reads its own argument, the shown base URL follows the request's HTTPS, and the Lovers
+  and Seth the Bard's Songs installs drop the legacy field from the session; Lovers 1.1, Seth 1.2; no core upgrade
+  step.
+- [x] Maintenance task 132: the tooling scripts' SonarQube findings (2026-12-21, `docs/MAINT132-20261221.md`,
+  issue #198, batch D): `release-upgrade-check.py` refuses a `--release-ref` that starts with `-` (exit 2);
+  `build_favicon.py`'s two patterns no longer backtrack (the icons are byte for byte the same);
+  `build_creature_portraits.py` writes only inside its output folder; no game change or upgrade step. Part of #198
+  (batch D).
+- [x] Maintenance task 133: the Game Settings save bar watches the settings form (2026-12-21,
+  `docs/MAINT133-20261220.md`, issue #199): the form carries `data-rz-settings-form` and `showform.js` binds to it, not
+  to the first form, which since task 124 is the check-now form; no upgrade step.
+- [x] Maintenance task 134: every web test steady across a game day's turn (2026-12-21, `docs/MAINT134-20261221.md`,
+  issue #209): the web test classes derive from `game_clock.ClockPinned`, which pins the game clock after a class's
+  setup and puts it back before its teardown; a check names any class that starts a server without it; test only.
+- [x] Maintenance task 135: the `1.8.0` release (2026-12-21, `docs/MAINT135-20261221.md`, issue #213), a MINOR
+  release of the changes of tasks 103 to 134 with five upgrade steps (0017 to 0020 and 0022): its version commit, the
+  documents read in full against it, the compatible module list from lotgd-modules (352 modules), the screenshots,
+  then `dev` into `main`, tagged `v1.8.0` by the release cut workflow.
 
 ## Next
 
-- The next release, when the owner says `dev` is ready: a pull request merges `dev` into `main`, the release cut
-  workflow tags and publishes it on GitHub with its package, and `dev` is made again from `main`
-  (`docs/RELEASE-CHECKLIST.md`).
-- New tasks are added here as the owner names them.
+- The `1.8.0` release: a pull request merges `dev` into `main`, the release cut workflow tags and publishes it on
+  GitHub with its package, and `dev` is made again from `main` (`docs/RELEASE-CHECKLIST.md`). Later releases follow the
+  same way, when I say `dev` is ready.
+- New tasks are added here as I name them. Issues for later releases wait in the milestones for `1.9.0` and `2.0.0`.
 
 ## Supported targets
 

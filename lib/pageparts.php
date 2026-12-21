@@ -804,7 +804,10 @@ function charstats(){
 		addcharstat("Equipment Info");
 		addcharstat("Weapon", $u['weapon']);
 		addcharstat("Armor", $u['armor']);
-		if ($u['hashorse'])
+		// Maintenance task 116 (issue #169): the row only when the mount is loaded, as getmountname() does. A player's
+		// mount row can be gone, and the stats panel of the maintenance page is printed before any mount is loaded;
+		// 1.1.2 showed a warning there, PHP 8 stopped the page.
+		if ($u['hashorse'] && isset($playermount['mountname']))
 			addcharstat("Creature", $playermount['mountname'] . "`0");
 
 		// The new template's panel (Phase 5 task 7) renders from the numbers; it needs the rows as charstats() set
@@ -1073,11 +1076,73 @@ function resurrection_page_kind(){
 }
 
 /**
+ * The scene a page chose by the player's state (maintenance task 110, issue #95; Art::STATE_SCENES): a page calls it
+ * with the scene's name where it shows that state (rock.php for the Veteran's Club, lib/clan/clan_start.php for a
+ * clan's hall), and the page's scene banner asks for it without an argument. Art::scene() uses it only on the page
+ * whose place the scene replaces, and only when the scene's file exists.
+ */
+function resurrection_scene_variant($set = null){
+	static $kept = '';
+	if (is_string($set)) $kept = $set;
+	return $kept;
+}
+
+/**
+ * The scene of the race village the player is in (maintenance task 110, issue #95), or '': only while the villages module is active,
+ * and only in the village a bundled race module names with its `villagename` setting (Art::RACE_VILLAGES). The capital
+ * and every other place keep the village scene.
+ */
+function resurrection_race_village_scene(){
+	global $session;
+	require_once __DIR__ . '/../src/Ui/Art.php';
+	if (!is_module_active('villages')) return '';
+	return \Resurrection\Ui\Art::raceVillage((string)($session['user']['location'] ?? ''), 'resurrection_race_village_name');
+}
+
+/** A race module's village name, its `villagename` setting while the module is active, else null (Art::raceVillage(), racePlace()). */
+function resurrection_race_village_name($module){
+	return is_module_active($module) ? get_module_setting(\Resurrection\Ui\Art::VILLAGE_SETTING, $module) : null;
+}
+
+/**
+ * The scene of a page a race module retitles inside its own village (maintenance task 118, issue #173; Art::RACE_PLACE_SCENES), or '':
+ * the dwarf village's Bestiarium and Great Kegs of Ale, the elf village's weapon shop and the human village's stables. Only while the
+ * villages module is active and the player is in that village, as resurrection_race_village_scene(); the page is the script and
+ * the running module.
+ */
+function resurrection_race_place_scene($script, $module){
+	global $session;
+	require_once __DIR__ . '/../src/Ui/Art.php';
+	if (!is_module_active('villages')) return '';
+	return \Resurrection\Ui\Art::racePlace((string)($session['user']['location'] ?? ''), 'resurrection_race_village_name', (string)$script, (string)$module);
+}
+
+/**
+ * The `scene` hook for Art::scene() (maintenance task 111, issue #162): the hook's answer, with `module` set to the
+ * name of the module that last changed `file`, or '' when none did. The hook goes module by module (the same chain
+ * as one modulehook() call), so a module's banner is checked against that module's own folder, assets/<module>/:
+ * the game, not the module, says who named it, whatever `module` the hook's answers carried.
+ */
+function resurrection_scene_hook($args){
+	$owner = '';
+	foreach (module_hook_modules('scene') as $module) {
+		$before = $args['file'] ?? null;
+		$answer = modulehook("scene", $args, false, $module);
+		if (!is_array($answer)) continue;
+		$args = $answer;
+		if (($args['file'] ?? null) !== $before) $owner = $module;
+	}
+	$args['module'] = $owner;
+	return $args;
+}
+
+/**
  * The page's scene banner through the template's scene part, or nothing: on a module's popup frame, superuser, editor
  * and operator pages, or when no scene file exists. Each scene's alt text is the place's name: the
  * village's and the inn's from their settings, the other places' names translated (schema "scenes"), and for the
  * fallback the page's own title (Phase 5 task 12). On runmodule.php the scene is the running module's place. A module
- * names its own scene for its pages through the `scene` hook.
+ * names its own scene for its pages through the `scene` hook, or a banner of its own through the hook's `file`
+ * (maintenance task 111).
  */
 function resurrection_scene_html(){
 	global $SCRIPT_NAME, $resurrection_page_title, $resurrection_running_module;
@@ -1089,11 +1154,16 @@ function resurrection_scene_html(){
 		$name = \Resurrection\Ui\Art::name((string)$scene,
 			function ($setting) { return getsetting($setting, $setting === 'innname' ? LOCATION_INN : LOCATION_FIELDS); },
 			function ($text) { return translate_inline($text, "scenes"); },
-			$title);
+			$title,
+			function ($module, $setting) { return is_module_active($module) ? get_module_setting($setting, $module) : null; });
 		return trim(full_sanitize($name));
 	};
-	$scene = \Resurrection\Ui\Art::scene((string)$SCRIPT_NAME, $kind, $names, function ($args) { return modulehook("scene", $args); },
-		(string)($resurrection_running_module ?? ''), $_GET);
+	$variant = resurrection_scene_variant();
+	$module = (string)($resurrection_running_module ?? '');
+	if ($variant === '') {
+		$variant = basename((string)$SCRIPT_NAME) === 'village.php' ? resurrection_race_village_scene() : resurrection_race_place_scene($SCRIPT_NAME, $module);
+	}
+	$scene = \Resurrection\Ui\Art::scene((string)$SCRIPT_NAME, $kind, $names, 'resurrection_scene_hook', $module, $_GET, $variant);
 	if ($scene === null) return "";
 	return templatereplace("scene", array(
 		"src"=>htmlspecialchars($scene['src'], ENT_QUOTES, "UTF-8"),
@@ -1101,6 +1171,24 @@ function resurrection_scene_html(){
 		"width"=>(string)$scene['width'],
 		"height"=>(string)$scene['height'],
 	));
+}
+
+/**
+ * The path of the portrait a race module named for its race, for Art::portrait()'s last argument (maintenance task 105,
+ * issue #74): the answer of the `raceportrait` hook, [`race` => the race, `portrait` => ''], whose `portrait` a module
+ * sets to a WebP or PNG file under assets/ (such as assets/<module>/portrait.webp) when `race` is its own. Art::moduleFile()
+ * validates the path; no race, no answer, or an invalid one leaves the unknown portrait. Kept for the request, by race.
+ */
+function resurrection_race_portrait_path($race, $reset = false){
+	static $kept = array();
+	if ($reset) { $kept = array(); return null; }
+	$race = (string)$race;
+	if (in_array($race, array('', '0', RACE_UNKNOWN), true)) return null;
+	if (!array_key_exists($race, $kept)) {
+		$args = modulehook("raceportrait", array("race"=>$race, "portrait"=>""));
+		$kept[$race] = is_array($args) ? ($args['portrait'] ?? null) : null;
+	}
+	return $kept[$race];
 }
 
 /**
@@ -1116,7 +1204,7 @@ function resurrection_portrait_html(){
 	list($race, $racename) = resurrection_charpanel_race((string)($session['user']['race'] ?? ''));
 	$racename = trim(full_sanitize($racename));
 	$portrait = \Resurrection\Ui\Art::portrait($race, $racename, \Resurrection\Ui\Art::isFemale($session['user']['sex'] ?? null),
-		empty($session['user']['alive']));
+		empty($session['user']['alive']), 'resurrection_race_portrait_path');
 	if ($portrait === null) return "";
 	return templatereplace("portrait", array(
 		"src"=>htmlspecialchars($portrait['src'], ENT_QUOTES, "UTF-8"),
@@ -1411,7 +1499,7 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 	// 1.1.2's panel printed a name's markup as HTML; the header has always shown it as text).
 	$name = resurrection_appoencode_closed((string)$name);
 	$portrait = "";
-	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)), \Resurrection\Ui\Art::isFemale($u['sex'] ?? null), !$alive);
+	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)), \Resurrection\Ui\Art::isFemale($u['sex'] ?? null), !$alive, 'resurrection_race_portrait_path');
 	if ($art !== null) {
 		$portrait = templatereplace("statportrait", array(
 			"src"=>htmlspecialchars($art['src'], ENT_QUOTES, "UTF-8"),
@@ -1500,7 +1588,7 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 
 	// The equipment rows, and any row a module added to Equipment Info.
 	$equipment = array(array("Weapon", "Weapon", $u['weapon']), array("Armor", "Armor", $u['armor']));
-	if ($u['hashorse']) $equipment[] = array("Creature", "Mount", ($playermount['mountname'] ?? '')."`0");
+	if ($u['hashorse'] && isset($playermount['mountname'])) $equipment[] = array("Creature", "Mount", $playermount['mountname']."`0");
 	$rows = "";
 	foreach ($equipment as $item) {
 		list($row, $label, $value) = $item;
@@ -1662,7 +1750,7 @@ function resurrection_phonehead_html(){
 	$count = function ($value) { return number_format((float)round((float)$value)); };
 	list($race, $racename) = resurrection_charpanel_race((string)($u['race'] ?? ''));
 	$portrait = "";
-	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)), \Resurrection\Ui\Art::isFemale($u['sex'] ?? null), !$alive);
+	$art = \Resurrection\Ui\Art::portrait($race, trim(full_sanitize($racename)), \Resurrection\Ui\Art::isFemale($u['sex'] ?? null), !$alive, 'resurrection_race_portrait_path');
 	if ($art !== null) {
 		$portrait = templatereplace("phoneportrait", array(
 			"src"=>htmlspecialchars($art['src'], ENT_QUOTES, "UTF-8"),

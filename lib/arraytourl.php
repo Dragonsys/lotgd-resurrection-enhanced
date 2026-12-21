@@ -41,7 +41,7 @@ function arraytourl($array){
 function urltoarray($url){
 	//takes a URL and returns its arguments in array form.
 	if (strpos($url,"?")!==false){
-		$url = substr($array,strpos($url,"?")+1);
+		$url = substr($url,strpos($url,"?")+1);
 	}
 	$a = explode("&",$url);
 	$array = array();

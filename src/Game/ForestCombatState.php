@@ -11,13 +11,16 @@ require_once __DIR__ . '/CreatureAi.php';
 
 /**
  * Forest business state: one schema for one Forest value, read by the ordinary Forest route and the
- * Forest-specialty route (`forest.php?op=specialty`). Other callers keep their own schemas.
+ * Forest-specialty route (`forest.php?op=specialty`). A fight on the Villages module's road (maintenance task 118) is
+ * the same schema with its own type, 'travel', which it reads as `read($encoded, 'travel')`; it has no search kind.
+ * Other callers keep their own schemas.
  */
 final class ForestCombatState
 {
     /** @return array<string,mixed> */
-    public static function read(mixed $encoded): array
+    public static function read(mixed $encoded, string $type = 'forest'): array
     {
+        if (!in_array($type, ['forest','travel'], true)) throw new \InvalidArgumentException('Unknown Forest combat type.');
         $state = ScalarState::read($encoded);
         if (!is_array($state) || array_diff(array_keys($state), ['enemies','options']) !== [] ||
             !is_array($state['enemies'] ?? null) || !is_array($state['options'] ?? null) ||
@@ -25,8 +28,9 @@ final class ForestCombatState
             throw new \DomainException('Invalid Forest combat.');
         }
         $options = $state['options'];
-        if (($options['type'] ?? null) !== 'forest' ||
-            array_diff(array_keys($options), ['type','maxattacks','didsurprise','denyflawless','experience','experiencegained','encounter']) !== []) {
+        if (($options['type'] ?? null) !== $type ||
+            array_diff(array_keys($options), ['type','maxattacks','didsurprise','denyflawless','experience','experiencegained','encounter',
+                ...($type === 'forest' ? ['search'] : [])]) !== []) {
             throw new \DomainException('Invalid Forest combat options.');
         }
         foreach (['didsurprise'] as $key) if (array_key_exists($key,$options)) self::flag($options[$key]);
@@ -39,6 +43,10 @@ final class ForestCombatState
                 if (!is_int($index) || $index < 0 || !isset($state['enemies'][$index])) throw new \DomainException('Invalid combat reward target.');
                 self::number($value,0,2147483647);
             }
+        }
+        // Maintenance task 112: the kind of search that began the fight, which its win reads for the gem chance.
+        if (array_key_exists('search',$options) && !in_array($options['search'],['','slum','thrill','suicide'],true)) {
+            throw new \DomainException('Invalid search kind.');
         }
         if (array_key_exists('encounter',$options) && (!is_string($options['encounter']) || !preg_match('/^[a-f0-9]{32}$/D',$options['encounter']))) throw new \DomainException('Invalid encounter identity.');
         $targets = 0;
@@ -72,7 +80,7 @@ final class ForestCombatState
                 if ($enemy[$key] === null && !in_array($key,['creaturename','creatureweapon'],true)) continue;
                 if (!is_string($enemy[$key]) || strlen($enemy[$key]) > 4096) throw new \DomainException('Invalid combat text.');
             }
-            if ($enemy['creaturename'] === '' || (isset($enemy['type']) && $enemy['type'] !== 'forest')) throw new \DomainException('Invalid combat identity.');
+            if ($enemy['creaturename'] === '' || (isset($enemy['type']) && $enemy['type'] !== $type)) throw new \DomainException('Invalid combat identity.');
             if (!empty($enemy['creatureaiscript']) && !CreatureAi::supported($enemy['creatureaiscript'])) throw new \DomainException('Unsupported creature behavior.');
             self::flag($enemy['diddamage'] ?? null);
             foreach ($flags as $key) if (array_key_exists($key,$enemy)) self::flag($enemy[$key]);

@@ -224,6 +224,19 @@ class TabsTest(unittest.TestCase):
         self.assertIn('if ($done) return "";', script)
         self.assertIn('return "<script src=\\"".\\Resurrection\\Ui\\AssetUrl::versioned(\'assets/ui/showform.js\')."\\" defer></script>";', script)
 
+    def test_game_settings_script_binds_the_marked_form(self):
+        """Issue 199: the save bar's form is the one marked data-rz-settings-form, not the first form inside the page (the
+        update status above the settings has forms of its own)."""
+        script = SCRIPT.read_text()
+        start = script.index('function setUpSettings(page) {')
+        body = script[start:script.index('\n  }\n', start)]
+        self.assertIn("page.querySelector('form[data-rz-settings-form]')", body)
+        self.assertNotIn("querySelector('form')", body)
+        self.assertNotRegex(body, r"querySelector\(\s*['\"]form['\"]\s*\)")
+        settings = (ROOT / 'lib' / 'game_settings.php').read_text()
+        self.assertIn("<form method=\"POST\" data-rz-settings-form action=\"", settings)
+        self.assertEqual(1, settings.count('data-rz-settings-form'))
+
     def test_the_form_script(self):
         script = SCRIPT.read_text()
         self.assertTrue(script.isascii())
@@ -349,6 +362,8 @@ class PhoneTablesTest(unittest.TestCase):
              'companions.php': "rawoutput(\"</h3><table width='100%' class='rz-stack'>\");",
              'mounts.php': "rawoutput(\"</h3><table class='rz-stack'>\");"}
     FIT = {'list.php': 'resurrection_presentation("grid-fit")', 'modules/dag/run.php': 'resurrection_presentation("grid-fit")',
+           'modules/dag/board.php': 'resurrection_presentation("grid-fit")',
+           'modules/contracts/board.php': 'resurrection_presentation("grid-fit")',
            'hof.php': "rawoutput(\"<table cellspacing='0' cellpadding='2' align='center' class='rz-fit'>\");"}
 
     @classmethod
@@ -380,7 +395,7 @@ class PhoneTablesTest(unittest.TestCase):
             self.assertIn(text, (ROOT / path).read_text(), path)
         # The about page's module list: an rz-fit box around the table, whose own markup stays 1.1.2's.
         about = (ROOT / 'lib' / 'about' / 'about_listmodules.php').read_text()
-        table = 'rawoutput("<table border=\'0\' cellpadding=\'2\' cellspacing=\'1\' bgcolor=\'#999999\'>",true);'
+        table = 'rawoutput("<table border=\'0\' cellpadding=\'2\' cellspacing=\'1\' bgcolor=\'#999999\'>");'
         self.assertIn('rawoutput("<div class=\'rz-fit\'>");\n' + table, about)
         self.assertIn('rawoutput("</table>");\nrawoutput("</div>");\n?>', about)
         rule = self.phone_rule('.rz-content table.rz-fit, .rz-content .rz-fit > table')

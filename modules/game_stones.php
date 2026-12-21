@@ -43,7 +43,7 @@ function game_stones_run(){
     require_once 'src/Game/StonesGame.php';
     // Return locations are application-owned. Never reflect a submitted URL.
     $return = $_SESSION['darkhorse_return'] ?? '';
-    if (!in_array($return, ['forest.php', 'travel.php'], true) || ($session['user']['specialinc'] ?? '') !== 'module:darkhorse') {
+    if (!resurrection_darkhorse_return_valid($return) || ($session['user']['specialinc'] ?? '') !== 'module:darkhorse') {
         resurrection_darkhorse_refuse(403, 'Game unavailable. Nothing was changed.');
     }
     if (empty($session['loggedin']) || !is_module_active('darkhorse')) {
@@ -57,7 +57,7 @@ function game_stones_run(){
         $stones = ($wager['active'] ?? false) ? \Resurrection\Game\StonesState::decode($wager['data']) : [];
     } catch (DomainException $error) {
         // Not the game's own page, whose GET reads the same state and would refuse it again: the Main Room.
-        resurrection_darkhorse_refuse(409, 'Invalid Stones state. Nothing was changed.');
+        resurrection_darkhorse_refuse_wager(409, 'Invalid Stones state. Nothing was changed.');
     }
     $result = null;
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -122,8 +122,8 @@ function game_stones_run(){
     }
     rawoutput('</form>');
     {
-        addnav('Other Games', $return . '?op=oldman');
-        addnav('Return to Main Room', $return . '?op=tavern');
+        addnav('Other Games', resurrection_darkhorse_return_url($return, 'oldman'));
+        addnav('Return to Main Room', resurrection_darkhorse_return_url($return, 'tavern'));
     }
     page_footer();
 }

@@ -80,7 +80,7 @@
   Array.prototype.forEach.call(document.querySelectorAll('[data-rz-resize]'), function (button) {
     button.addEventListener('click', function () {
       var box = document.getElementById(button.getAttribute('data-rz-resize'));
-      var step = parseInt(button.getAttribute('data-rz-step'), 10) || 0;
+      var step = Number.parseInt(button.getAttribute('data-rz-step'), 10) || 0;
       if (box && box.rows + step > 3 && box.rows + step < 50) { box.rows = box.rows + step; }
     });
   });
@@ -96,7 +96,8 @@
   });
 
   function setUpSettings(page) {
-    var form = page.querySelector('form');
+    // The marked form, not the first form: the update status above holds forms of its own (check now, download).
+    var form = page.querySelector('form[data-rz-settings-form]');
     if (!form) { return; }
     var groups = Array.prototype.slice.call(page.querySelectorAll('details.rz-settings-group'));
     var rows = Array.prototype.slice.call(page.querySelectorAll('.rz-set, .rz-settings-note'));

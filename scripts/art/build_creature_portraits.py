@@ -3,7 +3,8 @@
 
 Every portrait is one SVG layered from parts: a frame tinted by creature type, wings, a body for the type, headgear,
 ears, eyes, a mouth part and a held item, each part in the art palette. The kit names each creature's recipe; this
-script only draws. Run: build_creature_portraits.py KIT_JSON OUT_DIR. The output is deterministic: the same kit gives
+script only draws. Run: build_creature_portraits.py KIT_JSON OUT_DIR. Every file is written inside OUT_DIR: a kit path
+that leaves it stops the build (exit 1). The output is deterministic: the same kit gives
 the same bytes, so a test can rebuild and compare. Art: Phoenix 2:33 LLC, CC BY-SA 4.0 (assets/LICENSE).
 """
 import json
@@ -249,10 +250,13 @@ def portrait(title, r):
 
 def main():
     kit = json.loads(pathlib.Path(sys.argv[1]).read_text())
-    out = pathlib.Path(sys.argv[2])
+    out = pathlib.Path(sys.argv[2]).resolve()
     for group in ('creature', 'master', 'fallback', 'special'):
         for key, entry in kit[group].items():
-            path = out / kit['paths'][group].format(key=key)
+            path = (out / kit['paths'][group].format(key=key)).resolve()
+            if not path.is_relative_to(out):
+                # A key or path in the kit must never write outside the output folder.
+                raise SystemExit(f'build_creature_portraits: refusing {group} {key!r}: {path} is outside {out}.')
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(portrait(entry['name'], entry['recipe']))
 

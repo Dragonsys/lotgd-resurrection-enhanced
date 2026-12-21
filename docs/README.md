@@ -10,8 +10,8 @@ Green Dragon - Resurrection. There are two kinds:
 
 The project's overview is the [README](../README.md); the plan and its progress are in [ROADMAP.md](ROADMAP.md); every
 release, with its date and notes, is in [CHANGELOG.md](CHANGELOG.md). [SECURITY.md](SECURITY.md) says how to report a
-security problem, [CONTRIBUTING.md](CONTRIBUTING.md) how to report a bug or send a change, and
-[PROVENANCE.md](PROVENANCE.md) where the code came from.
+security problem, [CONTRIBUTING.md](CONTRIBUTING.md) how to write a good bug report or feature request and how to
+send a change, and [PROVENANCE.md](PROVENANCE.md) where the code came from.
 
 **The original project's records.** Resurrection's own build records (its phases, its maintenance tasks 1 to 24, its
 checkpoints and audits, its release notes up to `1.1.0` and its release checklist) were removed from this repository in
@@ -27,10 +27,12 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
-- [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0`, the next release (version set 2026-12-15):
-  what it adds to `1.6.1`, what changes for module authors, how to upgrade (two upgrade steps).
-- [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md): the notes for `1.6.1`, the latest release (2026-12-14), fixes
-  only: what it fixes since `1.6.0`, how to upgrade.
+- [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md): the notes for `1.8.0`, the next release (version set 2026-12-21):
+  what it adds to `1.7.0`, what changes for module authors, how to upgrade (five upgrade steps).
+- [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0`, the latest release (2026-12-16): what it
+  adds to `1.6.1`, what changes for module authors, how to upgrade (two upgrade steps).
+- [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md): the notes for `1.6.1` (2026-12-14), fixes only: what it fixes
+  since `1.6.0`, how to upgrade.
 - [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md): the notes for `1.6.0` (2026-12-12): what it adds to `1.5.0`, how
   to upgrade.
 - [RELEASE-NOTES-1.5.0.md](RELEASE-NOTES-1.5.0.md): the notes for `1.5.0`, the first release of
@@ -254,14 +256,112 @@ Kept as written. Dates are when the work was done.
   documents read in full (issue #145), the compatible module list, the tag and the package (2026-12-15).
 - [MAINT102-20261216.md](MAINT102-20261216.md): maintenance task 102, a stat row's label never breaks inside a word
   (issue #146, 2026-12-16).
+- [MAINT103-20261216.md](MAINT103-20261216.md): maintenance task 103, after the `v1.7.0` tag: the cut recorded, `dev`
+  to `1.8.0-dev` (issue #151, 2026-12-16).
+- [MAINT104-20261216.md](MAINT104-20261216.md): maintenance task 104, the core behavior Dwellings relies on: the
+  sign-out, commentary sections, mail to a sleeper and the `delete_character` hook (issue #73, 2026-12-16).
+- [MAINT105-20261216.md](MAINT105-20261216.md): maintenance task 105, races beyond the four bundled ones: the race
+  page, the new day, portraits, names and the home village for a race module (issue #74, 2026-12-16).
+- [MAINT106-20261216.md](MAINT106-20261216.md): maintenance task 106, the core behavior Cities relies on: the village
+  and the get-ready page, the travel events, the new day and the fight on the road (issue #72, 2026-12-16).
+- [MAINT107-20261216.md](MAINT107-20261216.md): maintenance task 107, the bundled modules certified with Cities active:
+  the race villages, the editors' places, the travel events, the Dark Horse Tavern's way back and the lifecycle of
+  the 24 (issue #71, 2026-12-16).
+- [MAINT108-20261216.md](MAINT108-20261216.md): maintenance task 108, a player's choices remembered across Dragon
+  kills: the last race and specialty listed first on the new day's pages, and what the kill already keeps (issue #37,
+  2026-12-16).
+- [MAINT109-20261217.md](MAINT109-20261217.md): maintenance task 109, the dragon's cave shows its own two buttons, Enter
+  the cave and Run away like a baby, not the forest's searches (issue #158, 2026-12-17).
+- [MAINT110-20261217.md](MAINT110-20261217.md): maintenance task 110, 20 more scenes in code: a page's op, state or
+  module chooses its own scene, shown once its file is in `assets/custom/scenes/`, the earlier scene until then; the
+  follow-up: the Dark Horse Tavern's scene in the forest and its unreadable records (issue #95, 2026-12-17).
+- [MAINT111-20261217.md](MAINT111-20261217.md): maintenance task 111, a module's own scene banner: the `scene` hook's
+  `file` key, its checks, its order and its tests (issue #162, 2026-12-17).
+- [MAINT112-20261218.md](MAINT112-20261218.md): maintenance task 112, each forest search has its own gold and
+  experience bonus, gem chance and event chance change in Game Settings, kept with the fight; the defaults are 1.1.2's
+  play; upgrade step 0017 (issue #35, 2026-12-18).
+- [MAINT113-20261218.md](MAINT113-20261218.md): maintenance task 113, Dag Durnick's bounties are collected at his
+  table with a one-use form (a PvP win marks them won and pays nothing), a notoriety score, and a bounty board with
+  Most wanted, Most notorious, Inn attackers and Gold hoarders; the `bountyclaimed` hook; Dag 1.4, no core upgrade step
+  (issue #40, 2026-12-18).
+- [MAINT114-20261218.md](MAINT114-20261218.md): maintenance task 114, an upgrade from `setup.php` needs a top
+  administrator's sign-in and no token file; what each `setup.php` mode needs, the failure limit, the tests (issue #166,
+  2026-12-18).
+- [MAINT115-20261218.md](MAINT115-20261218.md): maintenance task 115, the daily contracts, a new bundled module: a
+  contract board in the village, goals drawn at each new day, counted by the forest, bank, PvP and bounty hooks and
+  collected once each for gold and experience by level, a bonus gem for a whole day; the new hooks `forestwin`,
+  `forestevent` and `bankdeposit`; upgrade step 0018 (issue #39, 2026-12-18).
+- [MAINT116-20261218.md](MAINT116-20261218.md): maintenance task 116, the stats panel no longer stops a page when the
+  player's mount is not loaded (the maintenance page, a deleted mount row); the tests; no upgrade step (issue #169,
+  2026-12-18).
+- [MAINT117-20261218.md](MAINT117-20261218.md): maintenance task 117, the staff game reset: a new season keeping the
+  players (with or without the clans) or a new game, from Staff home, Game, Reset game; what goes and what stays, the
+  password and RESET confirmation, the one transaction and the closed game, the `game-reset` hook, the season record
+  and Past seasons; the tests; upgrade step 0019 (issue #99, 2026-12-18).
+- [MAINT118-20261219.md](MAINT118-20261219.md): maintenance task 118, the Villages module, a new bundled module that
+  does the Cities module's job: villages with their own texts, a home village, journeys paid as free journeys or forest
+  fights with ambushes, a village editor, the carry-over of Cities' settings, and the module policy rewritten; upgrade
+  step 0020 (issue #173, 2026-12-19).
+- [MAINT119-20261220.md](MAINT119-20261220.md): maintenance task 119, the documents credit the Villages module's ideas
+  to the Cities modules' authors (Eric Stevens, "Multiple Cities"; Sixf00t4, "City Preferences Addon") and say no code
+  or text was taken; documents only (issue #178, 2026-12-20).
+- [MAINT120-20261220.md](MAINT120-20261220.md): maintenance task 120, the road fight's auto-rounds test counts the
+  rounds of the fight log instead of leaning on its fold, which a power move breaks; test only (issue #181, 2026-12-20).
+- [MAINT121-20261220.md](MAINT121-20261220.md): maintenance task 121, modules add their own questions to the F.A.Q.:
+  the `faq-entries` hook, the groups, what the game keeps and how it shows a text, the Game Settings switch, the
+  Villages and Contracts entries; the tests; no upgrade step (issue #176, 2026-12-20).
+- [MAINT122-20261220.md](MAINT122-20261220.md): maintenance task 122, the four race villages in the Village Editor of the
+  Villages module: rows keyed by their race module, names from the race module's setting, no delete, the stables and the
+  mercenary camp open by default and blockable, gone while the race module is off; upgrade step 0022 (issue #183,
+  2026-12-20).
+- [MAINT123-20261220.md](MAINT123-20261220.md): maintenance task 123, the Villages module's help is its questions on the
+  F.A.Q.'s page of module questions: its contents link, which never opened, and its help page are gone; module 1.2.0; no
+  upgrade step (issue #185, 2026-12-20).
+- [MAINT124-20261220.md](MAINT124-20261220.md): maintenance task 124, Check for an update now and Download the list
+  now: two buttons in Game Settings that run the release check and the compatible list's download at once, the one-use
+  POST, the minute between runs, the lock shared with daily maintenance, the game log line, the words; no upgrade step
+  (issue #187, 2026-12-20).
+- [MAINT125-20261220.md](MAINT125-20261220.md): maintenance task 125, a module can have its own F.A.Q. page
+  (`petition.php?op=faqmodules&module=<name>`) with a table of contents, and the shared page has one too; 50 questions on
+  an own page; Villages 1.3.0 uses it; no upgrade step (issue #189, 2026-12-20).
+- [MAINT126-20261220.md](MAINT126-20261220.md): maintenance task 126, the bundled Contracts module's two F.A.Q.
+  questions are on a page of its own, "Frequently Asked Questions on Daily Contracts", and no module is left on the shared
+  page; Contracts 1.2; no upgrade step (issue #192, 2026-12-20).
+- [MAINT127-20261220.md](MAINT127-20261220.md): maintenance task 127, the contributing guide says how to write a good
+  bug report and a good feature request, what to check first, what never to post and what happens to an issue next;
+  documents only (issue #193, 2026-12-20).
+- [MAINT128-20261220.md](MAINT128-20261220.md): maintenance task 128, the account verification test pins the game
+  clock for the whole class, so a game day that turns during the run no longer sends an account to the new day's
+  page; `tests/tooling/game_clock.py`; test only (issue #196, 2026-12-21).
+- [MAINT129-20261220.md](MAINT129-20261220.md): maintenance task 129, SonarQube clean-up batch A: 38 calls that passed
+  an argument the function never reads (`rawoutput(..., true)` and three others) now pass only what it reads; no
+  behavior change (Part of #198, batch A, 2026-12-20).
+- [MAINT130-20261221.md](MAINT130-20261221.md): maintenance task 130, six small Sonar findings cleared without a
+  behavior change (dead code, `Number.parseInt`, `session.cookie_httponly` in the local play ini); part of #198
+  (batch B, 2026-12-21).
+- [MAINT131-20261220.md](MAINT131-20261220.md): maintenance task 131, four real defects from SonarQube (batch C of
+  issue #198): `urltoarray()`, the base URL's scheme, and the session field in the Lovers and Seth the Bard's Songs
+  installs; their new versions; the four tests; no core upgrade step (2026-12-20).
+- [MAINT132-20261221.md](MAINT132-20261221.md): maintenance task 132, the SonarQube findings in the tooling scripts: a
+  `--release-ref` starting with `-` is refused, two favicon patterns no longer backtrack, the portrait build writes only
+  inside its output folder; tooling only (issue #198, batch D, 2026-12-21).
+- [MAINT133-20261220.md](MAINT133-20261220.md): maintenance task 133, the Game Settings save bar, unsaved marks and
+  leave warning watch the settings form (`data-rz-settings-form`), not the check-now form above it (issue #199,
+  2026-12-21).
+- [MAINT134-20261221.md](MAINT134-20261221.md): maintenance task 134, every web test class pins the game clock through
+  one base class (`game_clock.ClockPinned`), so a game day that turns during a run no longer replaces the page a test
+  follows; a check names any class that starts a server without it; test only (issue #209, 2026-12-21).
+- [MAINT135-20261221.md](MAINT135-20261221.md): maintenance task 135, the `1.8.0` release: its version commit, the
+  documents read in full (issue #213), the compatible module list, the screenshots and the package (2026-12-21).
 
 ### Kept from the original project
 
-These stay: the tests read the route inventory and the two rescans, and the serialized-state audit is kept
-up to date when the code it counts changes.
+These stay: the tests read the route inventory and the two rescans, and the serialized-state audit gets a
+note when the code it counts changes.
 
-- [SERIALIZED-STATE-AUDIT.md](SERIALIZED-STATE-AUDIT.md): the serialized-state audit; its inventory rows are updated
-  when that code changes (2026-09-14 onward).
+- [SERIALIZED-STATE-AUDIT.md](SERIALIZED-STATE-AUDIT.md): the serialized-state audit of 2026-09-14, with a note added
+  when a later change touched that code, and a recount at `1.8.0`; its inventory table keeps the line numbers of the day
+  each row was written.
 - [RESCAN-TASK2-20261022.md](RESCAN-TASK2-20261022.md): the final rescan, task 2: admin tools and small leftovers
   (2026-10-22).
 - [ROUTE-INVENTORY-20261022.md](ROUTE-INVENTORY-20261022.md): every route, who reaches it and whether it changes

@@ -1551,6 +1551,45 @@ return array(
 			'name'=>'days', 'type'=>'key', 'columns'=>'days,fights'
 			),
 		),
+	// Maintenance task 117 (issue #99; lib/game_reset.php): one row for each season a staff game reset ended. season is its
+	// number, started and ended its dates, kind "season" (a new season keeping the players) or "newgame", keepclans 1 when
+	// the clans stayed, players how many characters it had, and summary the JSON record of the top ten by Dragon kills and
+	// by level and the largest clan. Upgrade step 0019 makes the same table on a database from before it.
+	'seasons'=>array(
+		'seasonid'=>array(
+			'name'=>'seasonid', 'type'=>'int(11) unsigned', 'extra'=>'auto_increment'
+			),
+		'season'=>array(
+			'name'=>'season', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'started'=>array(
+			'name'=>'started', 'type'=>'datetime'
+			),
+		'ended'=>array(
+			'name'=>'ended', 'type'=>'datetime'
+			),
+		'kind'=>array(
+			'name'=>'kind', 'type'=>'varchar(10)', 'default'=>''
+			),
+		'keepclans'=>array(
+			'name'=>'keepclans', 'type'=>'tinyint(4) unsigned', 'default'=>'0'
+			),
+		'players'=>array(
+			'name'=>'players', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'summary'=>array(
+			'name'=>'summary', 'type'=>'mediumtext'
+			),
+		'key-PRIMARY'=>array(
+			'name'=>'PRIMARY',
+			'type'=>'primary key',
+			'unique'=>'1',
+			'columns'=>'seasonid'
+			),
+		'key-season'=>array(
+			'name'=>'season', 'type'=>'key', 'columns'=>'season'
+			),
+		),
 	'titles'=>array(
 		'titleid'=>array(
 			'name'=>'titleid', 'type'=>'int(11) unsigned',

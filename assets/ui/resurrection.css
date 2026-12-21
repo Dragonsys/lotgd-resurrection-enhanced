@@ -481,6 +481,8 @@ img.rz-stats-bar { display: inline-block; vertical-align: middle; height: 8px; m
   makes the page wider than the screen.
 */
 .rz-form-help { display: block; max-width: 60ch; margin: 2px 0 0; color: var(--muted); font-size: var(--size-small); font-weight: normal; }
+/* The race or specialty the player had at their last Dragon kill (maintenance task 108): words after the button. */
+.rz-remembered { margin-left: 8px; color: var(--muted); font-size: var(--size-small); font-weight: normal; }
 .rz-yesno { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
 .rz-yesno > label { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch-target); }
 .rz-stored-value { margin: 0; overflow-wrap: anywhere; }
@@ -1165,6 +1167,12 @@ a.hotmotd { color: var(--accent); }
 .rz-update-status dt { color: var(--muted); font-family: var(--font-ui); font-weight: var(--weight-ui-medium); }
 .rz-update-status dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .rz-update-status { grid-template-columns: minmax(0, 1fr); } .rz-update-status dd { margin-bottom: 8px; } }
+/* Check for an update now, Download the list now (maintenance task 124, lib/check_now.php): a button and its line. */
+.rz-check-now { margin: 0 0 16px; }
+.rz-check-now form.rz-inline .button { margin: 0; }
+.rz-check-now-note, .rz-check-now-blocked { margin: 8px 0 0; font-family: var(--font-ui); overflow-wrap: anywhere; }
+.rz-check-now-note { color: var(--muted); }
+.rz-check-now-blocked { margin-bottom: 16px; }
 
 /*
   Game Settings (Maintenance task 11, lib/game_settings.php): the links to the other settings pages, the setup checklist
@@ -2003,5 +2011,6 @@ a.hotmotd { color: var(--accent); }
 }
 
 /* The forest's searches as buttons (maintenance task 45): one click looks for a fight. */
-.rz-forest-search { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
-.rz-forest-search form { margin: 0; }
+/* The Green Dragon's cave screen (maintenance task 109): its two choices, laid out as the searches are. */
+.rz-forest-search, .rz-forest-cave { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.rz-forest-search form, .rz-forest-cave form { margin: 0; }

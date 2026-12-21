@@ -11,7 +11,7 @@ function dag_getmoduleinfo(){
 	$info = array(
 		"name"=>"Dag Durnick Bounties",
 		"author"=>"Darrel Morrone<br>Updates by Andrew Senger, JT Traub, and Eric Stevens",
-		"version"=>"1.3",
+		"version"=>"1.4",
 		"category"=>"Inn",
 		"download"=>"core_module",
 		"settings"=>array(
@@ -20,11 +20,18 @@ function dag_getmoduleinfo(){
 			"bountymax"=>"Maximum amount per level of target for bounty,int|200",
 			"bountylevel"=>"Minimum player level for being a bounty target,int|3",
 			"bountyfee"=>"Percentage of bounty kept by Dag Durnick,int|10",
-			"maxbounties"=>"How many bounties can a person set per day,int|5"
+			"maxbounties"=>"How many bounties can a person set per day,int|5",
+			"Dag Durnick Notoriety and Bounty Board Settings,title",
+			"notorietywin"=>"Notoriety points for each PvP win as the attacker (0 turns notoriety off),int,0,100|1",
+			"notorietyinn"=>"Extra notoriety points when the win was an inn attack on a sleeping player,int,0,100|2",
+			"boardshow"=>"Show the bounty board at Dag Durnick's table,bool|1",
+			"boardsize"=>"How many players each section of the bounty board lists,int,1,50|10"
 		),
 		"prefs"=>array(
 			"Dag Durnick Bounty User Preferences,title",
-			"bounties"=>"Bounties set today,int|0"
+			"bounties"=>"Bounties set today,int|0",
+			"notoriety"=>"Notoriety (PvP wins as the attacker and inn attacks; starts again at a Dragon kill),int|0",
+			"innattacks"=>"Inn attacks won (starts again at a Dragon kill),int|0"
 		)
 	);
 	return $info;

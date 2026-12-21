@@ -13,7 +13,15 @@ game runs on a symlinked copy of the tree with its own configuration file, on th
 install left, where the check is off (FreshInstallTest turns it off so that no test's daily maintenance asks GitHub);
 the class turns it on only while its configuration file names a local address, its own server or a local port that
 refuses every connection, and puts back every setting and account field it changes.
+
+Maintenance task 124 (issue #187): Game Settings' two buttons, Check for an update now and Download the list now, run
+the same check at once from a POST of an administrator: with the daily setting off too, with the result on the page and
+in the game log, refused within a minute of the last run (manual or automatic) and while daily maintenance holds its
+lock, and never by a GET, a replayed form, another button's token, a player or a staff member without the right. The
+list download uses a second local HTTPS server with a list signed by a key made for the class (COMPATIBLE_LIST_URL,
+COMPATIBLE_LIST_CAFILE, COMPATIBLE_LIST_PUBLIC_KEY).
 """
+import base64
 import hashlib
 import html
 import json
@@ -32,9 +40,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 import page_record  # noqa: E402
-from release_server import ReleaseTestServer, json_answer  # noqa: E402
+from release_server import ReleaseTestServer, json_answer, text_answer  # noqa: E402
 from test_account_mail_http import ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, INLINE, Client, text  # noqa: E402
 
 REPOSITORY = 'Dragonsys/lotgd-resurrection-enhanced'
@@ -50,7 +59,9 @@ LOG_LINE = re.compile(r'\A\[[^\]]+\] (.*)\Z')
 # Markup in every field of an answer the game does not read; none of it, escaped or not, may reach a page.
 MARK = 'rzmark'
 MARKUP = '<script>alert("' + MARK + '")</script><img src=x onerror=alert(1)><b>' + MARK + '</b>'
-SETTINGS = ('update_check', 'update_check_last', 'maintenance_day', 'maintenance_last_run', 'webcron_enabled', 'webcron_secret_hash',
+LIST_PATH = '/Dragonsys/lotgd-modules/master/compatible-modules.json'
+LIST_PREFIX = b'Dragonsys/lotgd-modules compatible-modules.json\n'
+SETTINGS = ('update_check', 'update_check_last', 'modlist_update', 'modlist_update_last', 'maintenance_day', 'maintenance_last_run', 'webcron_enabled', 'webcron_secret_hash',
             'webcron_secret_made', 'webcron_last_attempt')
 STAFF = 16  # SU_EDIT_COMMENTS: the Grotto, but not Game Settings
 # Maintenance task 13: Game Settings is the Settings page, its staff navigation entry.
@@ -81,7 +92,7 @@ class Recording(Client):
         return answer
 
 
-class UpdateCheckHttpTests(unittest.TestCase):
+class UpdateCheckHttpTests(game_clock.ClockPinned):
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')
@@ -100,6 +111,12 @@ class UpdateCheckHttpTests(unittest.TestCase):
         cls.database = {'DB_HOST': host, 'DB_USER': os.environ['RESURRECTION_TEST_DB_USER'], 'DB_PASS': os.environ['RESURRECTION_TEST_DB_PASSWORD'],
                         'DB_NAME': 'resurrection_test', 'DB_PREFIX': '', 'DB_USEDATACACHE': 0, 'DB_DATACACHEPATH': ''}
         cls.config = work / 'dbconnect.php'
+        # Maintenance task 124: the class's own signing key for the compatible list (never the shipped one): its secret half
+        # signs, the configuration file names the public half.
+        cls.list_secret, cls.list_public = php_json(subprocess.run([cls.php, '-r', PHP_STRICT + '$p = sodium_crypto_sign_keypair(); echo json_encode(['
+                                                                    'base64_encode(sodium_crypto_sign_secretkey($p)), base64_encode(sodium_crypto_sign_publickey($p))]);'],
+                                                                   capture_output=True, text=True, timeout=60), 'Key pair')
+        cls.bundled = json.loads((ROOT / 'lib/compatible-modules.json').read_text())
         # A local port that is bound and never listens, so it refuses every connection: the configuration file names
         # it whenever a test names no server of its own, and a check that ran by mistake could never ask GitHub.
         cls.refusing = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -124,6 +141,8 @@ class UpdateCheckHttpTests(unittest.TestCase):
         cls.servers.append(cls.server)
         if [row['value'] for row in cls.query("SELECT value FROM settings WHERE setting='update_check'")] != ['0']:
             raise RuntimeError('Fixture invalid: the update check is not off (FreshInstallTest turns it off for the suite)')
+        if cls.query('SELECT name FROM compatible_list'):
+            raise RuntimeError('Fixture invalid: the compatible_list table is not empty, as a fresh install leaves it')
         cls.saved_settings = {row['setting']: row['value'] for row in cls.query(
             'SELECT setting,value FROM settings WHERE setting IN (' + ','.join('?' * len(SETTINGS)) + ')', list(SETTINGS))}
         cls.admin = int(cls.query('SELECT acctid FROM accounts WHERE login=?', [ADMIN])[0]['acctid'])
@@ -171,7 +190,11 @@ class UpdateCheckHttpTests(unittest.TestCase):
         # own server.
         self.setting('update_check', '1')
         self.setting('update_check_last', None)
+        self.setting('modlist_update', '0')
+        self.setting('modlist_update_last', None)
         self.write_config()
+        # The game log's last line, for the lines a button writes (game_log()).
+        self.log_mark = int(self.query('SELECT COALESCE(MAX(logid),0) AS n FROM gamelog')[0]['n'])
         # Every sign-in starts in the village, whatever page an earlier test (in this class or before it in a shard) left
         # each account on: the sign-in's redirect to the village is then a link the account may follow. Since maintenance
         # task 20 the kept page is cleared with it (page_record.py).
@@ -187,6 +210,9 @@ class UpdateCheckHttpTests(unittest.TestCase):
         # The suite's own value: off, so that no later test's daily maintenance asks GitHub.
         self.setting('update_check', '0')
         self.setting('update_check_last', None)
+        self.setting('modlist_update', '0')
+        self.setting('modlist_update_last', None)
+        self.query('DELETE FROM compatible_list')
         self.write_config()
 
     # Fixtures -------------------------------------------------------------------------------------------------------
@@ -199,7 +225,10 @@ class UpdateCheckHttpTests(unittest.TestCase):
             if isinstance(value, int):
                 return str(value)
             return "'" + str(value).replace('\\', '\\\\').replace("'", "\\'") + "'"
-        update = update or {'UPDATE_CHECK_URL': f'https://127.0.0.1:{cls.refusing.getsockname()[1]}{PATH}'}
+        refusing = f'https://127.0.0.1:{cls.refusing.getsockname()[1]}'
+        # Maintenance task 124: the compatible list's address is the refusing port too, with the class's key, so no button
+        # pressed by a test could ever reach GitHub; a test that names a server of its own for the update check keeps this.
+        update = {'UPDATE_CHECK_URL': refusing + PATH, 'COMPATIBLE_LIST_URL': refusing + LIST_PATH, 'COMPATIBLE_LIST_PUBLIC_KEY': cls.list_public, **update}
         lines = ['<?php'] + [f'${name} = {literal(value)};' for name, value in {**cls.database, **update}.items()]
         temporary = cls.config.with_name('dbconnect.php.new')
         temporary.write_text('\n'.join(lines) + '\n')
@@ -330,12 +359,12 @@ class UpdateCheckHttpTests(unittest.TestCase):
         self.assertIsNotNone(section, 'no Updates section on Game Settings')
         terms = dict((said(term), said(value)) for term, value in re.findall(r'<dt>(.*?)</dt><dd>(.*?)</dd>', section.group(0), re.S))
         # Above the game's own settings, and the setting itself below, under Server and mail.
-        self.assertLess(section.start(), body.index('<form method="POST" action="configuration.php?op=save">'))
+        self.assertLess(section.start(), body.index('<form method="POST" data-rz-settings-form action="configuration.php?op=save">'))
         return terms, self.notice(section.group(0))
 
     def save_settings(self, admin, settings, **changes):
         """Game Settings' own form, saved as the browser sends it, with `changes`: the page after."""
-        form = re.search(r'<form method="POST" action="configuration\.php\?op=save">(.*?)</form>', settings, re.S).group(1)
+        form = re.search(r'<form method="POST" data-rz-settings-form action="configuration\.php\?op=save">(.*?)</form>', settings, re.S).group(1)
         data = dict(re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', form))
         for name, value in re.findall(r'<input name="([^"]+)" value="([^"]*)"', form):
             data[name] = html.unescape(value)
@@ -623,6 +652,386 @@ class UpdateCheckHttpTests(unittest.TestCase):
             self.assertEqual(1, server.connections)
             self.assertEqual(('ok', '9.9.9'), (self.stored()['result'], self.stored()['latest']))
             self.assertEqual([], self.logged())
+
+    # Maintenance task 124: Check for an update now and Download the list now -----------------------------------------
+
+    def now_form(self, body, op):
+        """The button of `op` on a Game Settings page: (its form fields, its label), the form as the browser would send it."""
+        found = re.findall(r'<form class="rz-inline" action="configuration\.php\?op=' + op + r'" method="POST">(.*?)</form>', body, re.S)
+        self.assertEqual(1, len(found), f'the {op} button is not on the page exactly once')
+        fields = {name: re.search(r'name="' + name + r'" value="([a-f0-9]{64})"', found[0]).group(1) for name in ('csrf_token', 'action_token')}
+        return fields, said(found[0])
+
+    def press(self, admin, op, fields, status=200):
+        """Send the form (a press, or a replay of one); the page the game answers with, after its status and frame are checked."""
+        code, headers, body = admin.request('configuration.php?op=' + op, fields)
+        if code == 200 or code == status:
+            self.assertPage(code, headers, body, status)
+        else:
+            self.assertEqual(status, code, text(body)[:1500])
+        return body
+
+    def shown(self, body):
+        """The line above Game Settings' form: (its words, whether it is a refusal)."""
+        refusal = re.search(r'<p class="rz-setting-refused" role="alert">(.*?)</p>', body, re.S)
+        notice = re.search(r'<p class="rz-settings-notice" role="status">(.*?)</p>', body, re.S)
+        self.assertFalse(refusal and notice)
+        return (said(refusal.group(1)), True) if refusal else ((said(notice.group(1)), False) if notice else (None, False))
+
+    def age(self, name, seconds):
+        """Make the stored last run `seconds` old (the moment its record names)."""
+        record = json.loads(self.query('SELECT value FROM settings WHERE setting=?', [name])[0]['value'])
+        record['time'] = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(time.time() - seconds))
+        self.setting(name, json.dumps(record))
+
+    def game_log(self):
+        """What the buttons wrote to the game log since the test began: (who, category, message)."""
+        rows = self.query("SELECT who,category,message FROM gamelog WHERE logid>? AND category='settings' ORDER BY logid", [self.log_mark])
+        self.log_mark = int(self.query('SELECT COALESCE(MAX(logid),0) AS n FROM gamelog')[0]['n'])
+        return [(int(row['who']), row['category'], row['message']) for row in rows]
+
+    def sign(self, body):
+        """The list's signature, made with the class's key."""
+        code = PHP_STRICT + ("$in = json_decode(stream_get_contents(STDIN), true); echo base64_encode(sodium_crypto_sign_detached("
+                             "base64_decode($in[0]), base64_decode($in[1]))), \"\\n\";")
+        result = subprocess.run([self.php, '-r', code], input=json.dumps([base64.b64encode(LIST_PREFIX + body).decode(), self.list_secret]),
+                                capture_output=True, text=True, timeout=60)
+        return php_output(result, 'Sign').encode()
+
+    def list_server(self, extra=None, signature=True):
+        """A local HTTPS server that answers the list's path with the bundled list plus `extra` (a module's entries), signed
+        with the class's key, and the configuration file naming it."""
+        data = json.loads(json.dumps(self.bundled))
+        for name, entries in (extra or {}).items():
+            data['modules'][name] = entries + data['modules'].get(name, [])
+        body = json.dumps(data, indent=2).encode()
+        server = self.release_server()
+        server.answers = {LIST_PATH: text_answer(body)}
+        if signature:
+            server.answers[LIST_PATH + '.sig'] = text_answer(self.sign(body))
+        self.write_config(COMPATIBLE_LIST_URL=f'https://localhost:{server.port}{LIST_PATH}', COMPATIBLE_LIST_CAFILE=str(self.certs / 'ca.pem'))
+        return server
+
+    def kept(self):
+        rows = self.query("SELECT value FROM compatible_list WHERE name='extra'")
+        return json.loads(rows[0]['value'])['modules'] if rows else None
+
+    def stored_list(self):
+        rows = self.query("SELECT value FROM settings WHERE setting='modlist_update_last'")
+        return json.loads(rows[0]['value']) if rows else None
+
+    def test_check_now_runs_the_update_check_at_once(self):
+        self.log_mark = int(self.query('SELECT COALESCE(MAX(logid),0) AS n FROM gamelog')[0]['n'])
+        with self.release_server() as server:
+            server.release = release('v9.9.9')
+            self.point_at(server)
+            admin, _, settings = self.grotto_and_settings()
+            terms, _ = self.status(settings)
+            self.assertEqual('none yet', terms['Last check'])
+            fields, label = self.now_form(settings, 'updatecheck_now')
+            self.assertEqual('Check for an update now', label)
+            self.assertEqual(0, server.connections)
+            # A press asks once, with the game's name and version, and stores what a daily check stores.
+            page = self.press(admin, 'updatecheck_now', fields)
+            self.assertEqual(1, server.connections)
+            self.assertEqual([[f'GET {PATH} HTTP/1.1', f'Host: localhost:{server.port}', f'User-Agent: Resurrection/{VERSION}',
+                               'Accept: application/vnd.github+json', 'Accept-Encoding: identity', 'Connection: close']], server.requests)
+            stored = self.stored()
+            self.assertEqual({'result': 'ok', 'stage': None, 'reason': None, 'latest': '9.9.9', 'url': PAGE + 'v9.9.9'}, {k: v for k, v in stored.items() if k != 'time'})
+            self.assertLess(abs(time.mktime(time.strptime(stored['time'], '%Y-%m-%d %H:%M:%S')) - time.mktime(time.gmtime())), 120)
+            # The page shows the answer: one line above the form, the notice, and the check's own line.
+            self.assertEqual((f'The update check found Resurrection Enhanced 9.9.9, newer than this server ({VERSION}).', False), self.shown(page))
+            terms, notice = self.status(page)
+            self.assertRegex(terms['Last check'], r'\A' + re.escape(stored['time']) + r' UTC: the latest release is 9\.9\.9, newer than this server\.\Z')
+            self.assertEqual(f'Resurrection Enhanced 9.9.9 is available. This server runs {VERSION}.', notice[0].split(' Release notes')[0])
+            self.assertEqual([(self.admin, 'settings', 'Ran the update check now from Game Settings: ok, latest release 9.9.9')], self.game_log())
+            self.assertEqual([], self.logged())
+            # The same press again, within a minute, is refused with the wait, and nothing is asked or changed.
+            fresh, _ = self.now_form(page, 'updatecheck_now')
+            self.assertNotEqual(fields['action_token'], fresh['action_token'])
+            refused = self.press(admin, 'updatecheck_now', fresh, 429)
+            self.assertRegex(self.shown(refused)[0], r'\AThe update check ran less than a minute ago\. Wait \d+ seconds?, then press the button again\.\Z')
+            self.assertTrue(self.shown(refused)[1])
+            self.assertEqual(1, server.connections)
+            self.assertEqual(stored, self.stored())
+            self.assertEqual([], self.game_log())
+            # The refusal's page offers the button again, with a new token; a minute on, it runs.
+            self.age('update_check_last', 61)
+            again, _ = self.now_form(refused, 'updatecheck_now')
+            page = self.press(admin, 'updatecheck_now', again)
+            self.assertEqual(2, server.connections)
+            self.assertEqual(('ok', '9.9.9'), (self.stored()['result'], self.stored()['latest']))
+            self.assertEqual(1, len(self.game_log()))
+            # The next daily check counts from the press: maintenance now asks nothing (a day is not up).
+            self.cron()
+            self.assertEqual(2, server.connections)
+            self.logged()
+
+    def test_check_now_runs_with_the_daily_check_off_and_says_so(self):
+        with self.release_server() as server:
+            server.release = release('v9.9.9')
+            self.point_at(server)
+            self.setting('update_check', '0')
+            admin, _, settings = self.grotto_and_settings()
+            terms, notice = self.status(settings)
+            self.assertEqual('Off. The game makes no connection to check for updates.', terms['Check for updates'])
+            fields, label = self.now_form(settings, 'updatecheck_now')
+            self.assertEqual('Check for an update now', label)
+            page = self.press(admin, 'updatecheck_now', fields)
+            self.assertEqual(1, server.connections)
+            self.assertEqual(('ok', '9.9.9'), (self.stored()['result'], self.stored()['latest']))
+            self.assertEqual((f'The update check found Resurrection Enhanced 9.9.9, newer than this server ({VERSION}). The daily check is off, so no notice '
+                              'is shown to staff until it is switched on (under Server and mail).', False), self.shown(page))
+            terms, notice = self.status(page)
+            self.assertRegex(terms['Last check'], r'UTC: the latest release is 9\.9\.9, newer than this server\.\Z')
+            self.assertEqual((OFF_NOTICE, []), notice)
+            self.assertEqual('Off. The game makes no connection to check for updates.', terms['Check for updates'])
+            # The setting is as it was: daily maintenance still asks nothing.
+            self.assertEqual('0', self.query("SELECT value FROM settings WHERE setting='update_check'")[0]['value'])
+            self.age('update_check_last', 2 * 86400)
+            self.cron()
+            self.assertEqual(1, server.connections)
+            self.assertEqual([], self.logged())
+
+    def test_check_now_counts_an_automatic_run_and_stores_a_failure_as_a_daily_run_does(self):
+        with self.release_server() as server:
+            server.release = release('v9.9.9')
+            self.point_at(server)
+            # A run by daily maintenance a moment ago: the button is refused until a minute has passed.
+            self.cron()
+            self.assertEqual(1, server.connections)
+            admin, _, settings = self.grotto_and_settings()
+            fields, _ = self.now_form(settings, 'updatecheck_now')
+            refused = self.press(admin, 'updatecheck_now', fields, 429)
+            self.assertTrue(self.shown(refused)[1])
+            self.assertEqual(1, server.connections)
+            # An answer that cannot be trusted is a failed run, stored with its stage and the one fixed line in the PHP error log.
+            server.release = release('v9.9.9', prerelease=True)
+            self.age('update_check_last', 61)
+            fields, _ = self.now_form(refused, 'updatecheck_now')
+            page = self.press(admin, 'updatecheck_now', fields)
+            reason = 'the release is a draft or a pre-release'
+            self.assertEqual(('failed', 'version', reason, '9.9.9'), tuple(self.stored()[k] for k in ('result', 'stage', 'reason', 'latest')))
+            self.assertEqual((f'The update check failed at the version stage: {reason}.', False), self.shown(page))
+            self.assertEqual([f'Resurrection: the update check failed at the version stage: {reason}.'], self.logged())
+            self.assertRegex(self.status(page)[0]['Last check'], r'UTC: failed at the version stage: ' + re.escape(reason) + r'\.\Z')
+
+    def test_check_now_is_a_post_with_its_own_token_for_an_administrator_only(self):
+        with self.release_server() as server:
+            server.release = release('v9.9.9')
+            self.point_at(server)
+            admin, _, settings = self.grotto_and_settings()
+            fields, _ = self.now_form(settings, 'updatecheck_now')
+            # A link, a reload of the page or a form without its tokens does nothing at all.
+            for data in (None, {}, {'csrf_token': fields['csrf_token']}, {'action_token': fields['action_token']},
+                         {'csrf_token': fields['csrf_token'], 'action_token': '0' * 64}, {'csrf_token': '1' * 64, 'action_token': fields['action_token']}):
+                code, _, body = admin.request('configuration.php?op=updatecheck_now', data)
+                self.assertIn(code, (403, 409), (data, text(body)[:300]))
+                self.assertEqual(0, server.connections)
+            self.assertIsNone(self.stored())
+            # The real form still works once (the refusals did not spend its token), and a replay of it does nothing.
+            admin, _, settings = self.grotto_and_settings()
+            fields, _ = self.now_form(settings, 'updatecheck_now')
+            self.press(admin, 'updatecheck_now', fields)
+            self.assertEqual(1, server.connections)
+            self.age('update_check_last', 120)
+            replay = admin.request('configuration.php?op=updatecheck_now', fields)
+            self.assertEqual(409, replay[0], text(replay[2])[:300])
+            self.assertEqual(1, server.connections)
+            # The list button's token is no good for this one, and this one's no good for it.
+            admin, _, settings = self.grotto_and_settings()
+            update, _ = self.now_form(settings, 'updatecheck_now')
+            download, _ = self.now_form(settings, 'modlist_now')
+            self.assertNotEqual(update['action_token'], download['action_token'])
+            self.assertEqual(409, admin.request('configuration.php?op=updatecheck_now', {**update, 'action_token': download['action_token']})[0])
+            self.assertEqual(409, admin.request('configuration.php?op=modlist_now', {**download, 'action_token': update['action_token']})[0])
+            self.assertEqual(1, server.connections)
+            # A player and a staff member without the right to change the settings are refused, with no connection: the
+            # address is allowed past the navigation check, as a tampered link would be, so what refuses is the page's own
+            # access check.
+            for login, acctid in (('UpdateCheckPlayer', self.player), ('UpdateCheckStaff', self.staff)):
+                client, _ = self.sign_in(login, PASSWORD)
+                for op in ('updatecheck_now', 'modlist_now'):
+                    address = 'configuration.php?op=' + op
+                    self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(address), address), acctid])
+                    code, _, body = client.request(address, fields)
+                    self.assertEqual((403, 'This action is not authorized.'), (code, body), (login, op))
+            # Nor is a visitor who is not signed in: sent to the sign-in page, or refused.
+            for op in ('updatecheck_now', 'modlist_now'):
+                code, _, body = Client(self.port).request('configuration.php?op=' + op, fields)
+                self.assertIn(code, (302, 303, 403), op)
+                self.assertNotIn('rz-settings', body, op)
+            self.assertEqual(1, server.connections)
+            self.assertIsNone(self.stored_list())
+            self.logged()
+
+    def test_a_game_that_cannot_run_the_check_says_why_instead_of_offering_the_button(self):
+        with self.release_server() as server:
+            server.release = release('v9.9.9')
+            self.point_at(server)
+            admin, _, settings = self.grotto_and_settings()
+            fields, _ = self.now_form(settings, 'updatecheck_now')
+            download, _ = self.now_form(settings, 'modlist_now')
+            # The configuration file now names an address the check refuses (plain HTTP): no button, and the reason.
+            self.write_config(UPDATE_CHECK_URL=f'http://localhost:{server.port}{PATH}', COMPATIBLE_LIST_URL=f'http://localhost:{server.port}{LIST_PATH}')
+            self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', ['a:1:{s:17:"configuration.php";b:1;}', self.admin])
+            code, headers, settings = admin.request('configuration.php')
+            self.assertPage(code, headers, settings)
+            self.assertNotIn('op=updatecheck_now', settings)
+            self.assertNotIn('op=modlist_now', settings)
+            update_refusal = 'UPDATE_CHECK_URL must be https://HOST/repos/OWNER/REPO/releases/latest, with no user, query or fragment'
+            list_refusal = 'COMPATIBLE_LIST_URL must be https://HOST/PATH.json, with no user, query or fragment'
+            self.assertIn(f'Check for an update now is not available: the update check cannot run in this game ({update_refusal}).', said(settings))
+            self.assertIn(f'Download the list now is not available: the list download cannot run in this game ({list_refusal}).', said(settings))
+            # A press from a form drawn before the change (the first browser's, its address allowed past the navigation
+            # check as a tampered link would be) is refused with the same reason, and nothing is asked or stored.
+            for op, form, line in (('updatecheck_now', fields, f'The update check cannot run in this game: {update_refusal}.'),
+                                   ('modlist_now', download, f'The list download cannot run in this game: {list_refusal}.')):
+                address = 'configuration.php?op=' + op
+                self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(address), address), self.admin])
+                self.assertEqual((line, True), self.shown(self.press(admin, op, form, 409)))
+            self.assertEqual(0, server.connections)
+            self.assertIsNone(self.stored())
+            self.assertIsNone(self.stored_list())
+
+    def test_a_press_is_refused_while_daily_maintenance_or_another_press_runs(self):
+        with self.release_server() as server:
+            server.release = release('v9.9.9')
+            self.point_at(server)
+            admin, _, settings = self.grotto_and_settings()
+            fields, _ = self.now_form(settings, 'updatecheck_now')
+            for name, lock, line in (
+                    ('daily maintenance', 'resurrection_maintenance_lock_name()',
+                     'Daily maintenance is running now, and it makes this check itself. Wait a minute, then look at the last result below.'),
+                    ('another press', 'resurrection_check_now_lock_name()',
+                     'Another administrator is running a check now. Wait a minute, then look at the last result below.')):
+                # Another connection holds that lock, as a running maintenance or a press in progress does.
+                holder = subprocess.Popen([self.php, '-r', PHP_STRICT + (
+                    "chdir(getenv('ROOT')); define('RESURRECTION_ENTRY', true); require 'lib/dbwrapper_pdo.php'; require getenv('CONFIG');"
+                    " db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME); require 'lib/maintenance.php'; require 'lib/check_now.php';"
+                    " db_query('SELECT GET_LOCK(?,0) AS acquired', true, [" + lock + "]); echo \"held\\n\"; flush(); fgets(STDIN);")],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(self.config)))
+                try:
+                    self.assertEqual('held', holder.stdout.readline().strip(), name)
+                    refused = self.press(admin, 'updatecheck_now', fields, 429)
+                    self.assertEqual((line, True), self.shown(refused), name)
+                    self.assertEqual(0, server.connections, name)
+                    self.assertIsNone(self.stored(), name)
+                    self.assertEqual([], self.game_log(), name)
+                finally:
+                    holder.stdin.write('\n')
+                    holder.stdin.close()
+                    holder.wait(timeout=30)
+                # The refusal drew a new form: pressed after the lock is free, it runs, and a press never leaves a lock held.
+                fields, _ = self.now_form(refused, 'updatecheck_now')
+            self.press(admin, 'updatecheck_now', fields)
+            self.assertEqual(1, server.connections)
+            for lock in ('resurrection_maintenance_lock_name()', 'resurrection_check_now_lock_name()'):
+                free = php_json(subprocess.run([self.php, '-r', PHP_STRICT + (
+                    "chdir(getenv('ROOT')); define('RESURRECTION_ENTRY', true); require 'lib/dbwrapper_pdo.php'; require getenv('CONFIG');"
+                    " db_connect($DB_HOST,$DB_USER,$DB_PASS); db_select_db($DB_NAME); require 'lib/maintenance.php'; require 'lib/check_now.php';"
+                    " echo json_encode(db_query('SELECT IS_FREE_LOCK(?) AS free', true, [" + lock + "]));")],
+                    capture_output=True, text=True, timeout=60, env=dict(os.environ, ROOT=str(ROOT), CONFIG=str(self.config))), 'Lock')
+                self.assertEqual('1', str(free[0]['free']), lock)
+
+    def test_download_now_runs_the_list_download_at_once(self):
+        self.log_mark = int(self.query('SELECT COALESCE(MAX(logid),0) AS n FROM gamelog')[0]['n'])
+        name = 'rzchecknow'
+        entry = {'version': '1.0', 'commit': '0123456789abcdef0123456789abcdef01234567', 'min_game': '1.5.0', 'files': {f'modules/{name}.php': 'a' * 64}}
+        self.setting('modlist_update', '1')
+        with self.list_server({name: [entry]}) as server:
+            admin, _, settings = self.grotto_and_settings()
+            terms, _ = self.status(settings)
+            self.assertEqual('none yet', terms['Last download'])
+            fields, label = self.now_form(settings, 'modlist_now')
+            self.assertEqual('Download the list now', label)
+            self.assertEqual(0, server.connections)
+            page = self.press(admin, 'modlist_now', fields)
+            # The list and its signature, as the daily download asks, and the result stored as it stores it.
+            self.assertEqual([['GET', LIST_PATH, 'HTTP/1.1'], ['GET', LIST_PATH + '.sig', 'HTTP/1.1']], [r[0].split(' ') for r in server.requests])
+            stored = self.stored_list()
+            self.assertEqual(('ok', None, None, 1), (stored['result'], stored['stage'], stored['reason'], stored['added']))
+            self.assertEqual({name: [entry]}, self.kept())
+            self.assertEqual(('The list was downloaded and its signature verified. It adds 1 module version to the bundled list.', False), self.shown(page))
+            terms, _ = self.status(page)
+            self.assertEqual(f"{stored['time']} UTC: the list verified. It adds 1 module version to the bundled list.", terms['Last download'])
+            self.assertEqual([(self.admin, 'settings', 'Ran the compatible module list\'s download now from Game Settings: ok, 1 version(s) added')], self.game_log())
+            self.assertEqual([], self.logged())
+            # A second press within a minute is refused with the wait; the list is not asked for again.
+            fresh, _ = self.now_form(page, 'modlist_now')
+            refused = self.press(admin, 'modlist_now', fresh, 429)
+            self.assertRegex(self.shown(refused)[0], r'\AThe list download ran less than a minute ago\. Wait \d+ seconds?, then press the button again\.\Z')
+            self.assertEqual(2, server.connections)
+            self.assertEqual(stored, self.stored_list())
+            self.assertEqual([], self.game_log())
+            # A replay of the spent form does nothing.
+            self.age('modlist_update_last', 120)
+            replay = admin.request('configuration.php?op=modlist_now', fields)
+            self.assertEqual(409, replay[0])
+            self.assertEqual(2, server.connections)
+            # A GET does nothing.
+            self.assertEqual(403, admin.request('configuration.php?op=modlist_now')[0])
+            self.assertEqual(2, server.connections)
+            # A minute later it runs again, and the next daily download counts a day from it.
+            again, _ = self.now_form(refused, 'modlist_now')
+            self.press(admin, 'modlist_now', again)
+            self.assertEqual(4, server.connections)
+            self.cron()
+            self.assertEqual(4, server.connections)
+            self.logged()
+
+    def test_download_now_runs_with_the_daily_download_off_and_keeps_the_bundled_list(self):
+        name = 'rzchecknowoff'
+        entry = {'version': '1.0', 'commit': '0123456789abcdef0123456789abcdef01234567', 'min_game': '1.5.0', 'files': {f'modules/{name}.php': 'b' * 64}}
+        self.assertEqual('0', self.query("SELECT value FROM settings WHERE setting='modlist_update'")[0]['value'])
+        with self.list_server({name: [entry]}) as server:
+            admin, _, settings = self.grotto_and_settings()
+            terms, _ = self.status(settings)
+            self.assertEqual('The list this release bundles. The game makes no connection for it.', terms['Compatible module list'])
+            fields, label = self.now_form(settings, 'modlist_now')
+            self.assertEqual('Download the list now', label)
+            page = self.press(admin, 'modlist_now', fields)
+            self.assertEqual(2, server.connections)
+            self.assertEqual('ok', self.stored_list()['result'])
+            self.assertEqual(('The list was downloaded and its signature verified. It adds 1 module version to the bundled list. The download is switched off, '
+                              'so the game keeps using the bundled list until it is switched on (under Server and mail).', False), self.shown(page))
+            terms, _ = self.status(page)
+            self.assertEqual('The list this release bundles. The game makes no connection for it.', terms['Compatible module list'])
+            self.assertRegex(terms['Last download'], r'UTC: the list verified\. It adds 1 module version to the bundled list\. The download is off, so the game uses the bundled list alone\.\Z')
+            self.assertEqual('0', self.query("SELECT value FROM settings WHERE setting='modlist_update'")[0]['value'])
+            # The kept version is stored, and used by no page while the download is off.
+            self.assertEqual({name: [entry]}, self.kept())
+            self.age('modlist_update_last', 2 * 86400)
+            self.cron()
+            self.assertEqual(2, server.connections)
+
+    def test_a_list_that_cannot_be_trusted_is_a_failed_press_that_keeps_the_list(self):
+        name = 'rzchecknowkept'
+        entry = {'version': '1.0', 'commit': '0123456789abcdef0123456789abcdef01234567', 'min_game': '1.5.0', 'files': {f'modules/{name}.php': 'c' * 64}}
+        self.setting('modlist_update', '1')
+        with self.list_server({name: [entry]}) as server:
+            admin, _, settings = self.grotto_and_settings()
+            fields, _ = self.now_form(settings, 'modlist_now')
+            page = self.press(admin, 'modlist_now', fields)
+            self.assertEqual({name: [entry]}, self.kept())
+        stages = {'signature': "the list's signature does not verify", 'response': 'the server answered HTTP 404, not 200'}
+        for stage, reason in stages.items():
+            with self.subTest(stage=stage):
+                self.age('modlist_update_last', 61)
+                with self.list_server({'rzchecknowother': [entry]}, signature=stage != 'response') as server:
+                    if stage == 'signature':
+                        server.answers[LIST_PATH + '.sig'] = text_answer(b'not a signature')
+                    fields, _ = self.now_form(page, 'modlist_now')
+                    page = self.press(admin, 'modlist_now', fields)
+                last = self.stored_list()
+                self.assertEqual(('failed', stage, reason, 1), (last['result'], last['stage'], last['reason'], last['added']))
+                self.assertEqual({name: [entry]}, self.kept(), 'A failed press keeps what an earlier run kept')
+                self.assertEqual((f'The list download failed at the {stage} stage: {reason}. The game keeps the list it had.', False), self.shown(page))
+                self.assertEqual([f"Resurrection: the compatible list's download failed at the {stage} stage: {reason}."], self.logged())
+                self.assertRegex(self.status(page)[0]['Last download'], r'UTC: failed at the ' + stage + ' stage: ' + re.escape(reason) + r'\. The game uses the bundled list')
+                self.assertEqual([(self.admin, 'settings', f"Ran the compatible module list's download now from Game Settings: failed at the {stage} stage")], self.game_log()[-1:])
+        # The kept version is still in use, and the failures took nothing from it.
+        self.assertEqual({name: [entry]}, self.kept())
 
 
 if __name__ == '__main__':

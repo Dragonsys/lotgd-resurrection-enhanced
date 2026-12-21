@@ -38,6 +38,26 @@ function resurrection_upgrade_ledger_descriptor(): array {
     ];
 }
 
+/**
+ * A line a step wants the report to show (maintenance task 118: the villages step says which of the old Cities module's
+ * villages it could not carry over). A step has no output of its own; the upgrade prints the lines it left, indented under
+ * the step's own line. The text is cut to one line of at most 300 characters with control characters replaced.
+ */
+function resurrection_upgrade_note(string $note): void {
+    $line = preg_replace('/[\x00-\x1f\x7f]+/u', ' ', $note);
+    $GLOBALS['resurrection_upgrade_notes'][] = mb_substr(is_string($line) ? $line : '', 0, 300);
+}
+
+/**
+ * The lines the step that just ran left with resurrection_upgrade_note(); they are taken, so the next step starts with none.
+ * @return list<string>
+ */
+function resurrection_upgrade_take_notes(): array {
+    $notes = $GLOBALS['resurrection_upgrade_notes'] ?? [];
+    $GLOBALS['resurrection_upgrade_notes'] = [];
+    return is_array($notes) ? array_values($notes) : [];
+}
+
 /** Record a step as applied. Only after it fully succeeded, or for a fresh install, which already has it. */
 function resurrection_upgrade_record(string $step): void {
     db_query('INSERT INTO ' . db_identifier(db_prefix('upgrade_steps')) . ' (step,applied) VALUES (?,?)', true, [$step, gmdate('Y-m-d H:i:s')]);
@@ -220,6 +240,7 @@ function resurrection_upgrade(string $directory, bool $apply, callable $report, 
     foreach ($steps as $id => $step) {
         if ($spent(count($done))) { return $pause($done, $upgraded); }
         $GLOBALS['dbinfo']['error_context'] = '';
+        resurrection_upgrade_take_notes(); // Lines left by anything that ran before this step are not this step's.
         try {
             ($step['apply'])();
             resurrection_upgrade_record($id);
@@ -227,6 +248,7 @@ function resurrection_upgrade(string $directory, bool $apply, callable $report, 
         $last = $id;
         $done[] = $id;
         $report('- applied and recorded step ' . $id);
+        foreach (resurrection_upgrade_take_notes() as $note) { $report('    ' . $note); }
     }
     // Module upgrades run after the steps, so a step a module needs is already there.
     global $session;

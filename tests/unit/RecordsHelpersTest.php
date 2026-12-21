@@ -71,7 +71,7 @@ final class RecordsHelpersTest extends TestCase
             $source = (string)file_get_contents('modules/' . $module . '.php');
             self::assertSame(1, preg_match('/function ' . $module . '_uninstall\s*\(\s*\)\s*\{(.*?)\n\}/s', $source, $m), $module);
             self::assertSame($step !== '', str_contains($m[1], 'db_query('), "$module: " . trim($m[1]));
-            self::assertMatchesRegularExpression('/\A(?:|bounties|drinks|race:[A-Za-z]+|specialty:[A-Z]{2})\z/', $step, $module);
+            self::assertMatchesRegularExpression('/\A(?:|bounties|drinks|villages|race:[A-Za-z]+|specialty:[A-Z]{2})\z/', $step, $module);
         }
     }
 

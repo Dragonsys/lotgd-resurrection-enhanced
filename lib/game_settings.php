@@ -130,6 +130,7 @@ function resurrection_game_settings_help(): array {
         'bard' => 'Color codes work. Default: Seth.',
         'clanregistrar' => 'Color codes work. Default: Karissa.',
         'deathoverlord' => 'Color codes work. Default: Ramius.',
+        'faqmodules' => 'Yes: the F.A.Q. has a page of questions that the active modules add about themselves, such as the places they open and the money they move. No: that page and its link are left out, whatever the modules say. The game\'s own questions are not affected. Default: Yes.',
         'newspapername' => 'The name at the top of the news page, the realm\'s newspaper: one edition for each game day. Color codes work. At most 64 characters on one line. Blank shows the default: The Degolburg Herald.',
         // Game day
         'daysperday' => 'From 1 to 6 (the default is 4: a game day lasts 6 hours). Each player gets one new day each game day, with their forest fights, player fights and interest, and daily maintenance runs once a game day. A change takes effect at once and usually moves the game\'s date, so every player gets a new day at their next page.',
@@ -140,6 +141,18 @@ function resurrection_game_settings_help(): array {
         'suicide' => 'Yes: players with enough dragon kills (next setting) may seek the strongest foes in the forest. Default: No.',
         'suicidedk' => 'Default: 10.',
         'forestgemchance' => 'For players below level 15. Modules may change the chance. From 10 to 100 (the default is 25).',
+        'forestslumbonus' => 'From -50 to 200 (the default is 0). The percent more gold and experience each foe gives after slumming: 0 pays what the foe is worth, 10 a tenth more, -10 a tenth less. Applies to every foe of a group; foe levels and strength do not change.',
+        'forestslumgem' => 'From 0 to 1000 (the default is 0). After a win by slumming, one win in this many finds a gem, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
+        'forestslumevent' => 'From -100 to 100 (the default is 0). Points added to the chance of a forest event for slumming, after the rise for a long run of searches with no event; the result is kept between 0 and 100. A negative number makes events rarer.',
+        'forestnormalbonus' => 'From -50 to 200 (the default is 0). The percent more gold and experience each foe gives after the ordinary search, Look for Something to Kill: 0 pays what the foe is worth, 10 a tenth more, -10 a tenth less. Applies to every foe of a group; foe levels and strength do not change.',
+        'forestnormalgem' => 'From 0 to 1000 (the default is 0). After a win by the ordinary search, Look for Something to Kill, one win in this many finds a gem, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
+        'forestnormalevent' => 'From -100 to 100 (the default is 0). Points added to the chance of a forest event for the ordinary search, Look for Something to Kill, after the rise for a long run of searches with no event; the result is kept between 0 and 100. A negative number makes events rarer.',
+        'forestthrillbonus' => 'From -50 to 200 (the default is 10). The percent more gold and experience each foe gives after thrillseeking: 0 pays what the foe is worth, 10 a tenth more, -10 a tenth less. Applies to every foe of a group; foe levels and strength do not change.',
+        'forestthrillgem' => 'From 0 to 1000 (the default is 0). After a win by thrillseeking, one win in this many finds a gem, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
+        'forestthrillevent' => 'From -100 to 100 (the default is 0). Points added to the chance of a forest event for thrillseeking, after the rise for a long run of searches with no event; the result is kept between 0 and 100. A negative number makes events rarer.',
+        'forestsuicidebonus' => 'From -50 to 200 (the default is 25). The percent more gold and experience each foe gives after searching suicidally: 0 pays what the foe is worth, 10 a tenth more, -10 a tenth less. Applies to every foe of a group; foe levels and strength do not change.',
+        'forestsuicidegem' => 'From 0 to 1000 (the default is 0). After a win by searching suicidally, one win in this many finds a gem, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
+        'forestsuicideevent' => 'From -100 to 100 (the default is 0). Points added to the chance of a forest event for searching suicidally, after the rise for a long run of searches with no event; the result is kept between 0 and 100. A negative number makes events rarer.',
         'disablebonuses' => 'Yes: a creature made stronger for a player with dragon kills gives more gold and experience to match. Despite the setting\'s key, Yes turns the bonus on. Default: Yes.',
         'forestexploss' => 'The share of their experience a player loses when a forest creature kills them. From 10 to 100 (the default is 10).',
         'autofight' => 'Yes: fights offer buttons that fight 5 or 10 rounds at once. Default: No.',
@@ -164,7 +177,7 @@ function resurrection_game_settings_help(): array {
         'specialtybonus' => 'Added at each new day by the bundled specialty modules. From 0 to 5 (the default is 1).',
         'resurrectionturns' => 'Changes the forest fights a player gets when the lord of the dead resurrects them: a number such as -6 adds or takes away that many, and a number followed by %, such as -50%, changes them by that share. Default: -6.',
         'gravefightsperday' => 'The torments a dead player can use in the graveyard, given at each new day; a resurrection does not refill them.',
-        'forestchance' => 'From 0 to 100 (the default is 15). The chance that a forest search draws a special event. It rises for a player on a long run of searches with no event (the next two settings). 0 turns forest events off.',
+        'forestchance' => 'From 0 to 100 (the default is 15). The chance that a forest search draws a special event. It rises for a player on a long run of searches with no event (the next two settings). 0 turns forest events off, unless a search has points added to it below.',
         'foreststreakstart' => 'From 0 to 100 (the default is 10). Each player\'s forest searches since their last event are counted. Once the count passes this number, the chance of an event starts to rise; an event sets the count back to 0.',
         'foreststreakstep' => 'From 0 to 100 (the default is 3). The points the chance rises by for each search past the number above, up to 100. 0 keeps the chance fixed. A chance of 0 is never raised.',
         'villagechance' => 'From 0 to 100 (the default is 0).',
@@ -525,7 +538,7 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
     }
     rawoutput('</ol></nav>');
 
-    rawoutput('<form method="POST" action="' . $h($url) . '">' . resurrection_action_fields('settings-core', $context));
+    rawoutput('<form method="POST" data-rz-settings-form action="' . $h($url) . '">' . resurrection_action_fields('settings-core', $context));
     $open = false; $sub = false;
     $close = static function () use (&$open, &$sub): string {
         $html = $sub ? '</section>' : '';
@@ -1043,7 +1056,13 @@ function resurrection_game_settings_save(array $schema, array $changes): void {
 function resurrection_game_settings_page(string $op): void {
     $layout = resurrection_core_layout();
     $schema = resurrection_game_settings_schema($layout);
-    $notice = ''; $refused = null; $pending = []; $marked = []; $status = 200;
+    $notice = ''; $refused = null; $pending = []; $marked = []; $status = 200; $retry = 0;
+    if ($op === 'updatecheck_now' || $op === 'modlist_now') {
+        // Maintenance task 124: Check for an update now and Download the list now (lib/check_now.php). One POST with the
+        // CSRF token and the button's own one-use token runs the check; the page below shows its result.
+        require_once __DIR__ . '/check_now.php';
+        ['notice' => $notice, 'refused' => $refused, 'status' => $status, 'retry' => $retry] = resurrection_check_now_handle($op);
+    }
     if ($op === 'save' || $op === 'confirm') {
         $shown = resurrection_game_settings_snapshot();
         // Without the form it was made from, a save cannot tell what changed: it is refused as an expired action.
@@ -1096,6 +1115,7 @@ function resurrection_game_settings_page(string $op): void {
     $shown = resurrection_game_settings_shown($schema, resurrection_settings_values('core'));
     $context = resurrection_game_settings_remember($schema, $shown);
     if ($status !== 200) http_response_code($status);
+    if ($retry > 0) header('Retry-After: ' . $retry);
     if ($op !== '') header('Cache-Control: no-store');
     resurrection_game_settings_frame();
     resurrection_game_settings_render('configuration.php?op=save', $layout, $schema, $shown, $context, $notice, $refused, $pending, $marked);

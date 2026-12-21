@@ -324,20 +324,32 @@ if (!isset($nokeeprestore[$SCRIPT_NAME]) || !$nokeeprestore[$SCRIPT_NAME]) {
 }else{
 
 }
+// Maintenance task 117 (issue #99): while a staff game reset runs (lib/game_reset.php) the game is closed to every page but a
+// top administrator's, who may be the one resetting. A command (cron.php) and web maintenance stop on the daily
+// maintenance lock the reset holds instead.
+if ($resurrection_database_state === 'current' && PHP_SAPI !== 'cli' && !defined('RESURRECTION_WEBCRON') && !defined('IS_INSTALLER')) {
+	require_once("lib/game_reset_lock.php");
+	if (resurrection_game_reset_closed() && !((int)($session['user']['superuser'] ?? 0) & SU_MEGAUSER)) $resurrection_database_state = 'resetting';
+}
 if ($resurrection_database_state !== 'current'){
 	// A command (cron.php) and web maintenance (webcron.php) stop instead of printing a page, so maintenance never runs
 	// on a database it cannot use.
 	if (PHP_SAPI === 'cli' || defined('RESURRECTION_WEBCRON')) { throw new RuntimeException('The game cannot run on this database: ' . $resurrection_database_state . '.'); }
-	if ($resurrection_database_state === 'behind') {
+	if ($resurrection_database_state === 'resetting') {
+		// Maintenance task 117 (issue #99): a staff game reset is running; it takes seconds, and the game opens again after it.
+		page_header("Down for Maintenance");
+		output("`#The game is down for maintenance while the staff start a new season. Please check back in a moment: this page reloads by itself and takes you back to the game when it is done.`n`n");
+		rawoutput("<meta http-equiv='refresh' content='15; url=" . htmlspecialchars((string)$session['user']['restorepage'], ENT_QUOTES) . "'>");
+	} elseif ($resurrection_database_state === 'behind') {
 		// Maintenance task 36 (the owner's request of 2026-12-08): while an upgrade is pending the whole game is closed.
-		// Players see that it is down for maintenance; administrators get the upgrade page, setup.php, which still asks
-		// for a top administrator's login and a one-time token file (Phase 6 task 5b; the owner kept both), or the
+		// Players see that it is down for maintenance; administrators get the upgrade page, setup.php, which asks
+		// for a top administrator's login and password (maintenance task 114, issue #166: no token file), or the
 		// command. Until task 36 the page was 1.1.2's "Upgrade Needed", with the operator's instructions for everyone.
 		page_header("Down for Maintenance");
 		output("`#The game is down for maintenance while an upgrade is applied. Please check back soon: this page reloads by itself and takes you back to the game when the upgrade is done.`n`n");
 		// Phase 6 task 16 (R2): the host guide, online at this version's tag (lib/source_link.php).
 		require_once("lib/source_link.php");
-		output("`7Administrators: apply the upgrade on the %s (a top administrator's login and a one-time token file), or with `^php scripts/upgrade.php --backup-confirmed`7 on the server's command line, as %s describes.`n`n", "<a href='setup.php'>upgrade page</a>", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "Upgrade"', '9-upgrade'), true);
+		output("`7Administrators: apply the upgrade on the %s (sign in there as a top administrator), or with `^php scripts/upgrade.php --backup-confirmed`7 on the server's command line, as %s describes.`n`n", "<a href='setup.php'>upgrade page</a>", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "Upgrade"', '9-upgrade'), true);
 		rawoutput("<meta http-equiv='refresh' content='30; url=" . htmlspecialchars((string)$session['user']['restorepage'], ENT_QUOTES) . "'>");
 	} else {
 		// Not an upgrade: this version refuses the database, and waiting does not change that.
@@ -371,6 +383,10 @@ if ($resurrection_database_state !== 'current'){
 	// the page instead.
 	if (!is_array($session['bufflist'] ?? null)) $session['bufflist'] = array();
 	$companions = array();
+	// Maintenance task 116 (issue #169): the same for the player's mount, which 1.1.2 did not show here either. Only
+	// while an upgrade is pending: the other states may not have a mounts table to read.
+	$playermount = array();
+	if ($resurrection_database_state === 'behind' && !empty($session['user']['hashorse'])) $playermount = getmount($session['user']['hashorse']);
 	page_footer();
 }
 
@@ -379,6 +395,10 @@ if ($session['user']['hitpoints']>0){
 }else{
 	$session['user']['alive']=false;
 }
+
+// A fight a module left behind (the villages module's travel ambush) is cleared before any page of the game reads it (task 106, #72).
+require_once("lib/module_fights.php");
+resurrection_discard_left_module_fight();
 
 // The buff list, checked and normalized (src/Game/BuffState.php). 1.1.2 turned any stored value that was not an array
 // into no buffs; its only such value was the empty column (create.php, newday.php), which still reads as none.

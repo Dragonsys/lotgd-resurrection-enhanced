@@ -92,8 +92,8 @@ function racedwarf_dohook($hookname,$args){
 				$session['user']['location'] = $args['new'];
 			db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location=?', true, [$args['new'], $args['old']]);
 			db_query('UPDATE ' . db_prefix('companions') . ' SET companionlocation=? WHERE companionlocation=?', true, [$args['new'], $args['old']]);
-			if (is_module_active("cities")) {
-				db_query('UPDATE ' . db_prefix('module_userprefs') . ' SET value=? WHERE modulename=? AND setting=? AND value=?', true, [$args['new'], 'cities', 'homecity', $args['old']]);
+			if (is_module_active("villages")) {
+				db_query('UPDATE ' . db_prefix('module_userprefs') . ' SET value=? WHERE modulename=? AND setting=? AND value=?', true, [$args['new'], 'villages', 'homecity', $args['old']]);
 			}
 		}
 		break;
@@ -106,14 +106,14 @@ function racedwarf_dohook($hookname,$args){
 		if ($session['user']['race']==$race){
 			output("`#As a dwarf, you are more easily able to identify the value of certain goods.`n");
 			output("`^You gain extra gold from forest fights!");
-			if (is_module_active("cities")) {
+			if (is_module_active("villages")) {
 				if ($session['user']['dragonkills']==0 &&
 						$session['user']['age']==0){
 					//new farmthing, set them to wandering around this city.
 					set_module_setting("newest-$city",
-							$session['user']['acctid'],"cities");
+							$session['user']['acctid'],"villages");
 				}
-				set_module_pref("homecity",$city,"cities");
+				set_module_pref("homecity",$city,"villages");
 				if ($session['user']['age'] == 0)
 					$session['user']['location']=$city;
 			}
@@ -121,11 +121,11 @@ function racedwarf_dohook($hookname,$args){
 		break;
 	case "validforestloc":
 	case "validlocation":
-		if (is_module_active("cities"))
+		if (is_module_active("villages"))
 			$args[$city] = "village-$race";
 		break;
 	case "moderate":
-		if (is_module_active("cities")) {
+		if (is_module_active("villages")) {
 			tlschema("commentary");
 			$args["village-$race"]=sprintf_translate("City of %s", $city);
 			tlschema();
@@ -142,17 +142,17 @@ function racedwarf_dohook($hookname,$args){
 		$capital = getsetting("villagename", LOCATION_FIELDS);
 		$hotkey = substr($city, 0, 1);
 		$ccity = urlencode($city);
-		tlschema("module-cities");
+		tlschema("module-villages");
 		if ($session['user']['location']==$capital){
 			addnav("Safer Travel");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=cities&op=travel&city=$ccity");
+			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity");
 		}elseif ($session['user']['location']!=$city){
 			addnav("More Dangerous Travel");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=cities&op=travel&city=$ccity&d=1");
+			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity&d=1");
 		}
 		if ($session['user']['superuser'] & SU_EDIT_USERS){
 			addnav("Superuser");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=cities&op=travel&city=$ccity&su=1");
+			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity&su=1");
 		}
 		tlschema();
 		break;
@@ -174,17 +174,21 @@ function racedwarf_dohook($hookname,$args){
 			$args['schemas']['sayline'] = "module-racedwarf";
 			$args['talk']="`n`#Nearby some villagers brag:`n";
 			$args['schemas']['talk'] = "module-racedwarf";
-			$new = get_module_setting("newest-$city", "cities");
+			$new = get_module_setting("newest-$city", "villages");
 			if ($new != 0) {
 				// Bound: 1.1.2 pasted the stored setting in quoted.
 				$sql =  "SELECT name FROM " . db_prefix("accounts") .
 					" WHERE acctid=?";
 				$result = db_query_cached($sql, "newest-$city", 900, [(int)$new]);
 				$row = db_fetch_assoc($result);
-				$args['newestplayer'] = $row['name'];
-				$args['newestid']=$new;
+				// Maintenance task 107: the newest player's account may be gone, and nobody is named then (1.1.2 read the
+				// name of a row that is not there, which stopped the village's page).
+				$args['newestplayer'] = $row ? $row['name'] : "";
+				$args['newestid'] = $row ? $new : "";
 			} else {
-				$args['newestplayer'] = $new;
+				// Nobody yet: the stored 0 is no name (maintenance task 107; PHP 8 takes 0 for more than "", so the page told
+				// every visitor that "0" was wandering the village).
+				$args['newestplayer'] = "";
 				$args['newestid']="";
 			}
 			if ($new == $session['user']['acctid']) {
@@ -204,7 +208,6 @@ function racedwarf_dohook($hookname,$args){
 			$args['mercenarycamp']="A Bestiarium";
 			$args['schemas']['mercenarycamp'] = "module-racedwarf";
 			$args['section']="village-$race";
-			unblocknav("mercenarycamp.php");
 		}
 		break;
 	case "village":
@@ -245,9 +248,9 @@ function racedwarf_dohook($hookname,$args){
 		}
 		break;
 	case "camplocs":
-		// Maintenance task 16: the dwarven village is a place only while the Cities module makes it one, as for this
+		// Maintenance task 16: the dwarven village is a place only while the villages module makes it one, as for this
 		// module's other village hooks (validlocation, moderate); 1.1.2 offered it to the companion editor always.
-		if (is_module_active("cities")) $args[$city] = sprintf_translate("The Village of %s", $city);
+		if (is_module_active("villages")) $args[$city] = sprintf_translate("The Village of %s", $city);
 		break;
 	case "mercenarycamptext":
 		if ($session['user']['location'] == $city) {
@@ -307,10 +310,10 @@ function racedwarf_checkcity(){
 	$race="Dwarf";
 	$city= get_module_setting("villagename");
 
-	if ($session['user']['race']==$race && is_module_active("cities")){
+	if ($session['user']['race']==$race && is_module_active("villages")){
 		//if they're this race and their home city isn't right, set it up.
-		if (get_module_pref("homecity","cities")!=$city){ //home city is wrong
-			set_module_pref("homecity",$city,"cities");
+		if (get_module_pref("homecity","villages")!=$city){ //home city is wrong
+			set_module_pref("homecity",$city,"villages");
 		}
 	}
 	return true;

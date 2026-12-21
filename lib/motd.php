@@ -122,11 +122,11 @@ function pollitem($id,$subject,$body,$author,$date,$showpoll=true){
 	if ($showform) {
 		rawoutput("<form action='motd.php?op=vote' method='POST'>");
 		rawoutput(resurrection_action_fields('motd-vote-'.$id, resurrection_motd_context(resurrection_motd_row($id))));
-		rawoutput("<input type='hidden' name='motditem' value='$id'>",true);
+		rawoutput("<input type='hidden' name='motditem' value='$id'>");
 	}
 	rawoutput("<p class='rz-motd-meta'><span class='rz-motd-author'>" . resurrection_plain_text($author) . "</span> <span class='rz-motd-date'>" . htmlspecialchars((string)$date, ENT_QUOTES, 'UTF-8') . "</span></p>");
 	if ($body === null) {
-		rawoutput("</article>",true);
+		rawoutput("</article>");
 		return;
 	}
 	rawoutput("<fieldset class='rz-poll'><legend class='rz-poll-question'>" . resurrection_appoencode_closed(stripslashes($body['body'])) . "</legend>");
@@ -171,7 +171,7 @@ function pollitem($id,$subject,$body,$author,$date,$showpoll=true){
 		$vote = translate_inline("Vote");
 		rawoutput("<input type='submit' class='" . resurrection_button_class(true) . "' value='$vote'></form>");
 	}
-	rawoutput("</article>",true);
+	rawoutput("</article>");
 }
 
 /**

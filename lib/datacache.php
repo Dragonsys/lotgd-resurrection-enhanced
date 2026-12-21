@@ -54,11 +54,8 @@ function updatedatacache($name,$data){
 		$datacache[$name] = $data; //serialize($array);
 		$fp = fopen($fullname,"w");
 		if ($fp){
-			if (!fwrite($fp,serialize($data))){
-			}else{
-			}
+			fwrite($fp,serialize($data));
 			fclose($fp);
-		}else{
 		}
 		return true;
 	}

@@ -27,6 +27,7 @@ from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa:
 from doc_urls import host_guide_url  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
+import game_clock  # noqa: E402
 import page_record  # noqa: E402
 from test_account_mail_http import (ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, EXPIRED, INLINE, LINK, SENDER, SENDER_NAME, SERVER_URL,  # noqa: E402
                                     Client, sender, text)
@@ -54,7 +55,9 @@ def fields(body, action):
     return dict(re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', form.group(1)))
 
 
-class AccountVerificationHttpTests(unittest.TestCase):
+class AccountVerificationHttpTests(game_clock.ClockPinned):
+    clock_opt_out = 'pins and restores its own clock: the last step of setUpClass and a finally of tearDownClass (task 128)'
+
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')
@@ -97,6 +100,10 @@ class AccountVerificationHttpTests(unittest.TestCase):
         if cls.query('SELECT tokenid FROM account_tokens') or cls.query('SELECT eventid FROM account_mail_log'):
             raise RuntimeError('Fixture invalid: account mail tables are not empty')
         cls.made = []
+        # Maintenance task 128 (issue #196): the game day turns at 06:00 UTC by default, and a hit that begins a new day shows
+        # newday.php where a test expects its page (it did in CI, at 05:59:48 to 06:00:02). The clock is pinned for the whole
+        # class, the last step of the setup, and put back in tearDownClass().
+        cls.saved_clock = game_clock.pin(cls.query)
 
     @classmethod
     def tearDownClass(cls):
@@ -113,10 +120,13 @@ class AccountVerificationHttpTests(unittest.TestCase):
             cls.query('DELETE FROM account_tokens')
             cls.query('DELETE FROM account_mail_log')
         finally:
-            cls.server.terminate()
-            cls.server.wait(timeout=10)
-            cls.mail.cleanup()
-            cls.work.cleanup()
+            try:
+                game_clock.restore(cls.query, cls.saved_clock)
+            finally:
+                cls.server.terminate()
+                cls.server.wait(timeout=10)
+                cls.mail.cleanup()
+                cls.work.cleanup()
 
     def setUp(self):
         self.on()
@@ -769,7 +779,7 @@ class AccountVerificationHttpTests(unittest.TestCase):
         self.assertRegex(body, r'<select name="requirevalidemail"[^>]*>')
         self.assertNotIn('rz-locked-requirevalidemail', body)
         self.assertNotIn('rz-set rz-set-locked" id="rz-row-requirevalidemail"', body)
-        form = re.search(r'<form method="POST" action="configuration\.php\?op=save">(.*?)</form>', body, re.S).group(1)
+        form = re.search(r'<form method="POST" data-rz-settings-form action="configuration\.php\?op=save">(.*?)</form>', body, re.S).group(1)
         data = dict(re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', form))
         for name, value in re.findall(r'<input name="([^"]+)" value="([^"]*)"', form):
             data[name] = html.unescape(value)

@@ -26,7 +26,8 @@ const RESURRECTION_SETUP_FAILURES = ['token' => 'setup_invalid_token', 'credenti
  * - install-existing: the configuration file loads, the database is reachable and empty (state 2).
  * - install-continue: the configuration file loads and its database holds an install that runs in parts or stopped
  *   partway (maintenance task 74, issue #101); the page continues it.
- * - upgrade: a completed install whose database is behind the code.
+ * - upgrade: a completed install whose database is behind the code. It needs a top administrator's sign-in on the page
+ *   and no token file (maintenance task 114); every other mode above still needs the token file.
  * - none: every other state (installed and current, ahead, out of order, populated or partly installed, a 1.1.2
  *   database, an unreachable database, or a configuration file that cannot be used). The caller answers the empty 404.
  *
@@ -97,9 +98,19 @@ function resurrection_setup_https(array $server, bool $upstreamLine): bool {
 }
 
 /**
- * Whether attempts against this token file are refused for now (section 3.9): 10 failures in 15 minutes. Upgrade mode
- * counts faillog rows; install mode (no database yet) reads the counter file beside the token file. A file that cannot
- * be read has no key, and nothing can succeed against it anyway.
+ * The failure limit's key for an upgrade's sign-in (maintenance task 114, issue #166): an upgrade has no token file to
+ * key the count on, so every failed sign-in on setup.php counts under this one fixed key (16 hex characters, as a
+ * token file's key has). It is not derived from anything secret and never matches a token file's key.
+ */
+function resurrection_setup_signin_key(): string {
+    return substr(hash('sha256', 'resurrection-setup-upgrade-signin'), 0, 16);
+}
+
+/**
+ * Whether attempts are refused for now (section 3.9): 10 failures in 15 minutes against the key (install: the token
+ * file's; upgrade: the sign-in's, resurrection_setup_signin_key()). Upgrade mode counts faillog rows; install mode (no
+ * database yet) reads the counter file beside the token file. A token file that cannot be read has no key, and nothing
+ * can succeed against it anyway.
  */
 function resurrection_setup_blocked(string $mode, ?string $key, string $directory, int $now): bool {
     if ($key === null) return false;
@@ -114,8 +125,9 @@ function resurrection_setup_blocked(string $mode, ?string $key, string $director
 }
 
 /**
- * Record a failed attempt: a faillog row with fixed words, the IP and the token file's key (upgrade mode), or one more
- * in the counter file (install mode, when the folder is writable; otherwise nothing is stored).
+ * Record a failed attempt: a faillog row with fixed words, the IP and the sign-in key (upgrade mode), or one more
+ * in the counter file under the token file's key (install mode, when the folder is writable; otherwise nothing is
+ * stored).
  *
  * @param string $reason token or credentials
  */

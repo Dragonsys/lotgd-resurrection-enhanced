@@ -4,24 +4,24 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * @return list<string>
  */
 function resurrection_bundled_modules(): array {
-    return ['cedrikspotions','crazyaudrey','dag','darkhorse','drinks','fairy','findgem','findgold',
+    return ['cedrikspotions','contracts','crazyaudrey','dag','darkhorse','drinks','fairy','findgem','findgold',
         'foilwench','game_dice','game_fivesix','game_stones','glowingstream','goldmine','lovers','outhouse',
-        'racedwarf','raceelf','racehuman','racetroll','sethsong','specialtydarkarts','specialtymysticpower','specialtythiefskills'];
+        'racedwarf','raceelf','racehuman','racetroll','sethsong','specialtydarkarts','specialtymysticpower','specialtythiefskills','villages'];
 }
 
 /**
  * Each bundled module's version, as its file's getmoduleinfo() declares it (tests/unit/UpgradeTest.php checks that the
  * two agree). common.php compares the installed modules' stored versions with these on every request, and the upgrade
  * command upgrades a module whose stored version is older (lib/upgrade.php), so a module's version is read here
- * without loading 24 module files per request.
+ * without loading every module file per request.
  * @return array<string, string>
  */
 function resurrection_bundled_module_versions(): array {
-    return ['cedrikspotions' => '2.6', 'crazyaudrey' => '1.1', 'dag' => '1.3', 'darkhorse' => '1.1', 'drinks' => '1.1',
+    return ['cedrikspotions' => '2.6', 'contracts' => '1.2', 'crazyaudrey' => '1.1', 'dag' => '1.4', 'darkhorse' => '1.1', 'drinks' => '1.1',
         'fairy' => '1.1', 'findgem' => '1.1', 'findgold' => '1.1', 'foilwench' => '1.1', 'game_dice' => '1.1',
-        'game_fivesix' => '1.7', 'game_stones' => '1.1', 'glowingstream' => '1.1', 'goldmine' => '1.0', 'lovers' => '1.0',
+        'game_fivesix' => '1.7', 'game_stones' => '1.1', 'glowingstream' => '1.1', 'goldmine' => '1.0', 'lovers' => '1.1',
         'outhouse' => '2.0', 'racedwarf' => '1.1', 'raceelf' => '1.0', 'racehuman' => '1.0', 'racetroll' => '1.0',
-        'sethsong' => '1.1', 'specialtydarkarts' => '1.1', 'specialtymysticpower' => '1.0', 'specialtythiefskills' => '1.0'];
+        'sethsong' => '1.2', 'specialtydarkarts' => '1.1', 'specialtymysticpower' => '1.0', 'specialtythiefskills' => '1.0', 'villages' => '1.3.0'];
 }
 
 /** The module tables a module's install writes its own rows into, with the column that names the module. */
@@ -67,13 +67,15 @@ function resurrection_install_bundled_module(string $module): void {
 
 /**
  * The modules a fresh install activates unless the operator chooses none: 1.1.2's installer list
- * (`$recommended_modules` in installer.php at historical-source-1.1.2), limited to the bundled modules. 1.1.2's
- * installer pre-selected that list on a fresh install (installer_stage_8.php calls chooseRecommendedModules() unless
- * upgrading). Every bundled module is on it except game_fivesix.
+ * (`$recommended_modules` in installer.php at historical-source-1.1.2), limited to the bundled modules, and the bundled
+ * modules this version adds to the game (`contracts`, maintenance task 115: the upgrade step 0018 installs and activates
+ * it on a game from before). 1.1.2's installer pre-selected that list on a fresh install (installer_stage_8.php calls
+ * chooseRecommendedModules() unless upgrading). Every bundled module is on it except game_fivesix and villages (a host
+ * switches the Villages module on on purpose, as it changes how the whole game plays).
  * @return list<string>
  */
 function resurrection_recommended_modules(): array {
-    return ['cedrikspotions','crazyaudrey','dag','darkhorse','drinks','fairy','findgem','findgold',
+    return ['cedrikspotions','contracts','crazyaudrey','dag','darkhorse','drinks','fairy','findgem','findgold',
         'foilwench','game_dice','game_stones','glowingstream','goldmine','lovers','outhouse',
         'racedwarf','raceelf','racehuman','racetroll','sethsong','specialtydarkarts','specialtymysticpower','specialtythiefskills'];
 }
