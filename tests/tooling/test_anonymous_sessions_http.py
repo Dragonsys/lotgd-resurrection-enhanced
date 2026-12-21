@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json, php_line, php_output  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ADMIN, ERROR, LINK, SENDER, SERVER_URL, text  # noqa: E402
 
@@ -159,7 +160,7 @@ class Browser:
         return response.status, response.headers, response.read().decode('utf-8', errors='replace')
 
 
-class AnonymousSessionsHttpTests(unittest.TestCase):
+class AnonymousSessionsHttpTests(game_clock.ClockPinned):
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')

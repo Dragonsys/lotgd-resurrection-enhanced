@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
 from test_anonymous_sessions_http import Browser  # noqa: E402
@@ -121,7 +122,7 @@ def cell_text(inner):
     return text(inner).strip()
 
 
-class PlayersAdminHttpTests(unittest.TestCase):
+class PlayersAdminHttpTests(game_clock.ClockPinned):
     # The staff home tests' helpers, borrowed by name: no module-level name holds their class, so its tests are not
     # collected here.
     php_eval = home.StaffHomeHttpTests.__dict__['php_eval']

@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
 from loopback_server import start_php_server  # noqa: E402
+import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 import page_record  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -54,7 +55,7 @@ HAMLET = f'runmodule.php?module={MODULE}'
 MARKER = 'dw104-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
 
 
-class DwellingsCoreHttpTests(unittest.TestCase):
+class DwellingsCoreHttpTests(game_clock.ClockPinned):
     php_eval = home.StaffHomeHttpTests.__dict__['php_eval']
     query = home.StaffHomeHttpTests.__dict__['query']
     make_account = home.StaffHomeHttpTests.__dict__['make_account']

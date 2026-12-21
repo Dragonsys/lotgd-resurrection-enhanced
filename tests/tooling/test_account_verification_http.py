@@ -55,7 +55,9 @@ def fields(body, action):
     return dict(re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', form.group(1)))
 
 
-class AccountVerificationHttpTests(unittest.TestCase):
+class AccountVerificationHttpTests(game_clock.ClockPinned):
+    clock_opt_out = 'pins and restores its own clock: the last step of setUpClass and a finally of tearDownClass (task 128)'
+
     @classmethod
     def setUpClass(cls):
         host = os.environ.get('RESURRECTION_TEST_DB_HOST')
