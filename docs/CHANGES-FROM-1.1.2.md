@@ -1227,6 +1227,22 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 124: Check for an update now and Download the list now (this modified version)
+
+- **Old behavior:** the game's release check and the compatible module list's download ran only from daily
+  maintenance, at most once a day. Game Settings showed their last results and nothing to press, so an administrator
+  who had fixed the configuration, or wanted a newly tested module version, waited for the next day's maintenance.
+- **New behavior:** Game Settings' Updates section has two buttons for a top administrator (the Settings flag):
+  **Check for an update now** and **Download the list now**. Each runs the same check, with the same checks, as daily
+  maintenance, at once and whatever the daily switch says, stores its result where a daily run does (so "Last check"
+  and "Last download" show it and the next daily run counts a day from it), shows the answer on the page and writes
+  one game log line. A button is a POST with its own one-use token (a link, a reload or a repeated form does nothing),
+  is refused for a minute after the same check's last run, manual or automatic, and while daily maintenance runs, and
+  a game whose configuration cannot run the check shows the reason in place of the button. With the list download
+  switched off the list is downloaded and verified but the bundled list stays in use until the switch is on. No
+  upgrade step.
+- **Why:** issue #187 (`docs/MAINT124-20261220.md`).
+
 ### Maintenance task 111: a module's own scene banner (this modified version)
 
 - **Old behavior:** the `scene` hook could only name a scene the game already has (a file in `assets/scenes/`), so a

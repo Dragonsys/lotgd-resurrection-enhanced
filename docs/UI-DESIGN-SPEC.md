@@ -1141,6 +1141,13 @@ keep Write current. They need no script: each tab is a page.
   those stay hidden and every group is open. A save that changes a setting marked Asks first answers with the
   confirmation page, each change old to new with what it will do, and Confirm and save and Cancel. Its buttons and
   Save stay secondary.
+- Game Settings' Updates section has two action buttons (maintenance task 124, `lib/check_now.php`): **Check for an
+  update now** under the update check's rows and **Download the list now** under the compatible list's. Each is the
+  ordinary `.button` in an inline form (`.rz-check-now`), with a muted line under it that says what it does (the
+  button's `aria-describedby`); the result is a sentence in the page's notice line (`role="status"`), a refusal (a
+  minute not yet passed, daily maintenance running) the alert line above the form with its status (429, with
+  `Retry-After`), and a game that cannot run the check shows a status paragraph with the reason in place of the
+  button. No state is a colour alone.
 - Every admin and editor control has a label: visible where the page prints label text, for screen readers only where
   it prints none (a row's checkbox, the second box of a pair). The helpers in `lib/output.php`
   (`resurrection_control_id()`, `resurrection_label_open()`, `resurrection_label_close()`, `resurrection_label_for()`)

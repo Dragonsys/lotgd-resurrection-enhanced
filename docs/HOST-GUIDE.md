@@ -467,7 +467,8 @@ changes. The modules' settings are under **Module settings** in This page, close
   the host checklist's "Abuse control: your part" ([section 14](#14-the-host-checklist)).
 - **Check for new releases once a day** (`update_check`, under Server and mail): on by default. Once a day, daily
   maintenance asks the project's GitHub releases whether a newer release is out, and Staff home and Settings tell you
-  (section 9, "The update check"). Set it to No and the game makes no connection for it.
+  (section 9, "The update check"). Set it to No and the game makes no connection for it, unless an administrator
+  presses **Check for an update now**.
 - **Sign-ups confirm their address by mail** (`requirevalidemail`, under Sign-ups and accounts): shown locked off,
   with "Turn on account mail first" and a link to the Account mail page, until account mail is on (section 11). Then
   you may turn it on: a new player must confirm their address by mail before they can sign in. If account mail goes off
@@ -485,8 +486,9 @@ log) when it deleted something. Until 1.1.0 these three went only when someone o
 permanent bans are kept.
 
 Daily maintenance also runs the update check, at most once a day, while **Check for new releases once a day**
-(`update_check`) is on (section 9, "The update check"). It is the only thing that runs it: no page a player or a staff
-member opens ever does.
+(`update_check`) is on (section 9, "The update check"). Nothing else runs it by itself: no page a player or a staff
+member opens does. Since 1.8.0 a top administrator can also press **Check for an update now** on Settings (and
+**Download the list now** for the compatible module list, section 9), which runs the same check at once.
 
 Staff home's **Daily maintenance** tile (the Settings flag) says when maintenance last ran and how (the
 scheduler, `cron.php`, or web maintenance, `webcron.php`), with its result. It says **Needs attention** when it has
@@ -687,8 +689,9 @@ stays the steps above, done by hand.
 - **What it asks.** Once a day, daily maintenance (section 7: `cron.php`, or the web address) makes one HTTPS request
   to GitHub's API (`api.github.com`) for this version's latest release: GET
   /repos/Dragonsys/lotgd-resurrection-enhanced/releases/latest. GitHub answers with the newest full
-  release; its test builds (pre-releases) are never that answer. No page ever connects: the pages show what the last
-  check stored. Without daily maintenance, no check runs.
+  release; its test builds (pre-releases) are never that answer. No page connects by itself: the pages show what the
+  last check stored. Without daily maintenance, no check runs unless an administrator presses **Check for an update
+  now** (see "Checking at once", below).
 - **What it sends.** That request line, the `Host` header, `User-Agent: Resurrection/` with the game's version after the
   slash (GitHub requires a User-Agent), `Accept: application/vnd.github+json`, `Accept-Encoding: identity` and
   `Connection: close`. Nothing else about your server: not the game's address, its settings, a cookie or a login.
@@ -705,11 +708,19 @@ stays the steps above, done by hand.
   Updates section also says whether the check is on, what it asks, and the last check's time and outcome:
   the latest release, or the stage a failed check stopped at (configuration, connect, TLS, response or version) with
   its reason. A failed check writes one line to the PHP error log (section 12), and the next check is a day later.
+- **Checking at once.** Since 1.8.0, Settings' Updates section has the button **Check for an update now**, for a top
+  administrator (the Settings flag). It runs the same check as daily maintenance and stores its answer in the same
+  place, so "Last check" shows it and the next daily check counts a day from it; only the wait for the day is skipped.
+  It works with **Check for new releases once a day** set to No too (the answer is then shown, but staff get no notice
+  while the switch is off). It is a form with the game's one-use token: a link, a reload or a repeated form does
+  nothing. It is refused for a minute after the last check, whether that was a press or daily maintenance, and while
+  daily maintenance is running. Each press is one line in the game log (Settings category). A game whose configuration
+  file names an address the check refuses, or whose PHP has no `openssl`, shows the reason in place of the button.
 - **Versions compare by their numbers.** A `-dev` build or a test build (`-rc.N`) counts as older than the release with
   the same three numbers: a server on `1.1.0-dev` is told about `1.1.0`, not about `1.0.0`.
 - **Turning it off.** Settings, Server and mail, **Check for new releases once a day** (`update_check`): Yes,
   the default, or No. With No,
-  the game makes no connection for it at all, and Staff home and Settings say the check is off. On a server that
+  the game makes no connection for it by itself, and Staff home and Settings say the check is off. On a server that
   allows no outgoing connections, every check fails at the connect stage: turn it off there.
 - **A fork's releases.** A fork that publishes its own releases on GitHub names its repository with `UPDATE_CHECK_URL`
   in the configuration file (section 4), in GitHub's form: https://HOST/repos/OWNER/REPO/releases/latest, always
@@ -726,7 +737,7 @@ the list as it was then. A host may also let the game fetch the newest list, so 
 can be installed without waiting for the next one. It is off by default.
 
 - **Turning it on.** Settings, Server and mail, **Update the compatible module list from GitHub** (`modlist_update`): No,
-  the default, or Yes. With No the game makes no connection for it and uses the bundled list alone.
+  the default, or Yes. With No the game makes no connection for it by itself and uses the bundled list alone.
 - **What it asks.** Once a day, daily maintenance (section 7) makes two HTTPS requests to GitHub
   (`raw.githubusercontent.com`): GET /Dragonsys/lotgd-modules/master/compatible-modules.json, then the same path with
   `.sig`, the list's signature. It sends what the update check sends (the request line, `Host`, `User-Agent:
@@ -746,6 +757,14 @@ can be installed without waiting for the next one. It is off by default.
   download's time and outcome: how many versions the list adds, or the stage a failed download stopped at
   (configuration, connect, TLS, response, signature or list) with its reason. A failed download writes one line to the
   PHP error log (section 12), and the next one is a day later.
+- **Downloading at once.** Since 1.8.0, Settings' Updates section has the button **Download the list now**, for a top
+  administrator (the Settings flag). It runs the same download as daily maintenance, with every check above, and
+  stores the result in the same place, so "Last download" shows it and the next daily download counts a day from it.
+  It works with the download set to No too: the list is downloaded and verified, and its kept versions are stored, but
+  the game keeps using the bundled list alone until the setting is Yes (the page says so). The same rules as for
+  **Check for an update now** apply: a one-use form, refused for a minute after the last download and while daily
+  maintenance runs, one line in the game log, and the reason shown in place of the button when the configuration
+  cannot run it.
 - **What it needs.** PHP's `openssl` and `sodium` extensions. Without either, every download fails at the configuration
   stage, and the game keeps using the bundled list.
 - **A fork's list.** A fork that publishes its own list names it with `COMPATIBLE_LIST_URL` in the configuration file

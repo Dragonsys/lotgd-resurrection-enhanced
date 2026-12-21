@@ -1056,7 +1056,13 @@ function resurrection_game_settings_save(array $schema, array $changes): void {
 function resurrection_game_settings_page(string $op): void {
     $layout = resurrection_core_layout();
     $schema = resurrection_game_settings_schema($layout);
-    $notice = ''; $refused = null; $pending = []; $marked = []; $status = 200;
+    $notice = ''; $refused = null; $pending = []; $marked = []; $status = 200; $retry = 0;
+    if ($op === 'updatecheck_now' || $op === 'modlist_now') {
+        // Maintenance task 124: Check for an update now and Download the list now (lib/check_now.php). One POST with the
+        // CSRF token and the button's own one-use token runs the check; the page below shows its result.
+        require_once __DIR__ . '/check_now.php';
+        ['notice' => $notice, 'refused' => $refused, 'status' => $status, 'retry' => $retry] = resurrection_check_now_handle($op);
+    }
     if ($op === 'save' || $op === 'confirm') {
         $shown = resurrection_game_settings_snapshot();
         // Without the form it was made from, a save cannot tell what changed: it is refused as an expired action.
@@ -1109,6 +1115,7 @@ function resurrection_game_settings_page(string $op): void {
     $shown = resurrection_game_settings_shown($schema, resurrection_settings_values('core'));
     $context = resurrection_game_settings_remember($schema, $shown);
     if ($status !== 200) http_response_code($status);
+    if ($retry > 0) header('Retry-After: ' . $retry);
     if ($op !== '') header('Cache-Control: no-store');
     resurrection_game_settings_frame();
     resurrection_game_settings_render('configuration.php?op=save', $layout, $schema, $shown, $context, $notice, $refused, $pending, $marked);

@@ -69,6 +69,10 @@ The rules that govern changes are kept outside the repository; what changed from
     game's groups and their order, and the entry's HTML for `lib/petition/petition_faqmodules.php`.
   - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/compatible_list_update.php`,
     `lib/abuse_limits.php`, `lib/signin_throttle.php`: described below.
+  - `lib/check_now.php`: the two buttons of Game Settings' Updates section, Check for an update now and Download the
+    list now (maintenance task 124): the button or the reason a check cannot run, and a press
+    (`resurrection_check_now_handle()`), which takes the two tokens and a lock of its own, refuses a run while
+    maintenance runs or within a minute of the last, runs the daily check's own function and writes one game log line.
   - `lib/death_summary.php`: the one summary of a death (who or what killed the player, where, what it took, the buffs
     that end), recorded by every death path in one preference of the player and shown on the death page, in the
     Shades and, once after the new day, on the village page for a player killed while away.
@@ -194,9 +198,10 @@ Once a game day, `resurrection_maintenance_run()` (`lib/maintenance.php`) runs t
 update check (`resurrection_update_check_maintenance()`, `lib/update_check.php`), which asks GitHub for the latest
 release at most once a day and tells staff when a newer one exists, and the compatible list's download
 (`resurrection_compatible_list_update_maintenance()`, `lib/compatible_list_update.php`; off by default), which fetches
-Dragonsys/lotgd-modules's signed list of tested modules and keeps the versions it adds. A scheduler starts it with
-`cron.php`; a host without one calls `webcron.php` with its secret (`lib/webcron.php`). A player's own new day is
-`newday.php`.
+Dragonsys/lotgd-modules's signed list of tested modules and keeps the versions it adds. A top administrator can run
+either of these two at once with a button on Game Settings (`lib/check_now.php`), never while maintenance runs. A
+scheduler starts it with `cron.php`; a host without one calls `webcron.php` with its secret (`lib/webcron.php`). A
+player's own new day is `newday.php`.
 
 ## Security
 
