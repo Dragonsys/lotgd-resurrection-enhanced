@@ -15,7 +15,7 @@ Words in `code font` are functions, hooks, classes, constants, settings or files
 (`resurrection_compatible_modules()`) and every one of its PHP files is exactly as listed for a tested version
 (`resurrection_module_compatible()`, maintenance task 26 of this modified version); any other installed module may only
 be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9), or added to
-the compatible list. The 26 bundled modules are final (`docs/MODULE-POLICY.md`). A module converted and tested in
+the compatible list. The game bundles these 26 modules (`docs/MODULE-POLICY.md`). A module converted and tested in
 Dragonsys/lotgd-modules is added to that repository's compatible list (`compatible-modules.json`) when it is marked
 tested, and the game copies the list into `lib/compatible-modules.json` at each release (maintenance task 53); a
 changed file, even at the same version number, is refused until a list naming the changed code is copied in, or, on a
@@ -79,7 +79,8 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
     a phone and on a wide card.
 
   The banner is shown at the file's own size, with a version stamp on its URL (`?v=`, the first 12 hex characters of
-  the SHA-256 of the file, as the owner's art has), so a file you replace is fetched again. Its alt text is your `alt`
+  the SHA-256 of the file, as the custom art's addresses have), so a file you replace is fetched again. Its alt text is
+  your `alt`
   (escaped on the page, color codes removed), or the page's own title when you give none. Anything that fails a check
   is as if you had not named a file: the page shows the scene it would show without it, never a broken image, and
   nothing else about the page changes. The order for one page is: a valid `file`; then the `scene` you name (`''` for
@@ -447,8 +448,9 @@ for each player, a town's own text; and the original Cities module before it) ca
 - **The `travel` event type.** `module_events("travel", $chance, $baseLink)` draws a travel event by the same rules as
   the forest's: the chance is a percentage, and a module's event gives its own with
   `module_addeventhook('travel', 'return 20;')`. The bundled
-  secured events (`findgem`, `findgold`, `glowingstream`; `resurrection_secured_event()`) ask the player to continue
-  with an action token before they run, and only under a base link the game knows: the forest's and,
+  secured events that also happen on the road (`findgem`, `findgold` and `glowingstream`; the function
+  `resurrection_secured_event()` lists every secured event) ask the player to continue with an action token before
+  they run, and only under a base link the game knows: the forest's and,
   for the `travel` type, the Villages module's own,
   `runmodule.php?module=villages&city=<urlencoded city>&d=<empty, 0 or 1>&continue=1&`.
   Any other (another module's travel page, say) is refused with "Event unavailable."; the list is

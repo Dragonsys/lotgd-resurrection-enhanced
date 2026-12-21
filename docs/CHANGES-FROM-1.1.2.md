@@ -11,7 +11,7 @@ cited doc. The entries up to maintenance task 24 are Resurrection's, and the rec
 checkpoint documents) are Resurrection's too: they are in this repository's history and in Resurrection's repository
 at the tag `v1.1.0` (`docs/README.md`, "The original project's records"); "Now" in them means as of that task.
 This version's entries, from maintenance task 25, cite the records in `docs/`. They follow the entries up to task 24
-and run newest first, by task number. From maintenance task 34 on, an entry is three lines, **Old behavior**, **New
+and run newest first, roughly by task number. From task 34 on, an entry is three lines, **Old behavior**, **New
 behavior** and **Why**: the old behavior is this version's behavior before the task, not always 1.1.2's, and "Why"
 names the task's record. Changes that only make old behavior work on modern PHP or databases, with the same result for
 the player (the many PHP 8 and MySQL 8.4 fatals fixed in Phase 3), are recorded in their docs and not repeated here.
@@ -164,7 +164,12 @@ task that replaced what they say.
   sees her race's female portrait, and the female shade while she is dead, in the header, the character panel and the
   phone header, and a player-against-player victim's fight card follows the victim's sex. The mail, MoTD and petition
   pages are player pages since task 99 and show the fallback scene; a staff page, the Translator Tool included, shows
-  none.
+  none. Since task 110 twenty more places can show a scene of their own (the mail, the news, the Hall of Fame and the
+  warriors list pages, the mausoleum and Ramius's ritual, the Veteran's Club, the inn's room and bar, the seance, a
+  clan's own hall, the Dark Horse Tavern, Crazy Audrey, Cedrik's potions, Dag, the outhouse and the four race
+  villages), each only while its file is in `assets/custom/scenes/`. Since task 111 the `scene` hook may also name a
+  banner of the module's own in `assets/<module>/`, and since task 105 a race module may name a portrait of its own with
+  the `raceportrait` hook, so "human, elf, dwarf, troll or the unknown" holds for the four bundled races only.
 - **The character panel** (the rows "Character panel layout (task 7)", "The dead's panel (task 7)", "Character panel
   icons (task 13)" and "Phone header (task 8)"): the six stat tiles are rows since maintenance task 86 (issue #94):
   one row a stat, the icon and the label on the left and the value with its note on the right, in the same parts as
@@ -256,6 +261,15 @@ Correction to the row "`theme` field type (task 15)": the hook through which a m
 | The not-installed and "not a completed installation" pages | The not-installed page linked the web installer | Both name the two paths: `php scripts/install.php` on the command line, or `setup.php` in the browser for a host without a shell. "There is no web installer." is gone | `setup.php` is the web path now | `PHASE6-TASK5B-SETUP-PAGE-20261106.md` ("Wording") |
 | Busy forms | None | `data-rz-busy` in `assets/ui/behaviors.js`: a long setup step's form disables its button, shows a note and sends once | Pressing Install twice would only meet a refusal, but should not happen | `PHASE6-TASK5B-SETUP-PAGE-20261106.md` ("Screens") |
 | The "Upgrade Needed" page (task 5b fix) | "In order to perform the upgrade, an admin will have to run through the installer", with a link to `installer.php` for admins. Resurrection replaced it with the upgrade commands and "the web installer is no longer available" | One operator line added, worded like the not-installed page's: the operator applies the upgrade with `php scripts/upgrade.php --backup-confirmed` on the command line, or, on a host without a shell, opens `setup.php` in the browser and follows its steps. The page's other text is unchanged | `setup.php` is the upgrade's web path for a host without a shell | `PHASE6-TASK5B-SETUP-PAGE-20261106.md` ("CI failure and fix") |
+
+Later changes to the rows above: the bundled set is 26 modules since tasks 115 and 118 (the daily contracts and the
+Villages module), not 24, and a fresh install activates 24 of them, the 23 that 1.1.2 recommended and the daily
+contracts (the Five Sixes Dice Game and the Villages module are installed and off). Since maintenance task 74 (issue #101) the install runs in parts of at most 20
+seconds and continues after a stop, in the browser (after the token step) or with `php scripts/install.php
+--continue`, not in one request. Since task 114 (issue #166) an upgrade from `setup.php` asks for a top
+administrator's login and password and the backup box, and no token file: its failed sign-ins are counted under one
+fixed key, and the token file stays for an install and for continuing one (and, for a host whose TLS ends at a proxy,
+its third line `https-terminated-upstream`).
 
 ### Phase 6 task 6: the host guide
 
@@ -956,8 +970,8 @@ the database changes, so there is no upgrade step: a mount or companion stored w
 Later changes to the rows above: the Message of the day is a page of the game, not a window, since maintenance task
 99, titled "Message of the day" as before (the staff menu's entry opens it); and the "Mount and companion
 Availability" row's "not part of this game" means not bundled: the Cities module and `cityprefs` may be on the
-compatible module list since task 98, and with Cities active the race modules answer `stablelocs` and `camplocs` again
-and the forms offer their villages.
+compatible module list since task 98. Since task 118 the race villages are places while the bundled Villages module is
+active, and then the race modules answer `stablelocs` and `camplocs` and the forms offer their villages.
 
 ### Maintenance task 17: Game and Records, the translator, and the Game Settings follow-ups
 
@@ -1227,6 +1241,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 135: the `1.8.0` release (this modified version)
+
+- **Old behavior:** `dev` was `1.8.0-dev`; the latest release was `1.7.0`; the compatible module list was the one
+  copied from Dragonsys/lotgd-modules at `abc0e28` (359 modules, 594 versions); the README's five screenshots showed
+  `1.7.0`, with a footer that read `1.7.0` and a village without the Contract Board.
+- **New behavior:** the version is `1.8.0`, a MINOR release to be tagged `v1.8.0` on `main`, with five upgrade steps
+  from `1.7.0` (0017 to 0020 and 0022); the notes are `docs/RELEASE-NOTES-1.8.0.md`. The list is copied at `a822154`:
+  352 modules and 592 versions (106 modules added and 113 removed, after lotgd-modules marked low-value modules Not
+  Planned). The screenshots are taken again from a fresh `1.8.0` install.
+- **Why:** issue #213 (`docs/MAINT135-20261221.md`).
+
 ### Maintenance task 134: every web test steady across a game day's turn (this modified version)
 
 - **Old behavior:** only the account verification test held the game clock (task 128). The other web test classes that
@@ -1272,6 +1297,15 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   function) and the local play ini sets HttpOnly on PHP's session cookie. No game page, setting or stored row
   changes, no upgrade step.
 - **Why:** part of #198, batch B (`docs/MAINT130-20261221.md`).
+
+### Maintenance task 129: arguments a function never reads are dropped (this modified version)
+
+- **Old behavior:** SonarQube Cloud reported 38 calls that passed more arguments than the function takes (35 calls of
+  `rawoutput(..., true)`, one of `full_sanitize()`, and calls of `motd_poll_form()` and `crazyaudrey_baskets()`). PHP
+  ignored the extra argument.
+- **New behavior:** the calls pass only what the function reads, after a check that none of the functions reads its
+  arguments with `func_get_args()`. No game page, setting or stored row changes, no upgrade step.
+- **Why:** part of #198, batch A (`docs/MAINT129-20261220.md`).
 
 ### Maintenance task 128: the account verification test steady across a game day's turn (this modified version)
 
@@ -1396,6 +1430,16 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   signed-in player's mount first, so a mounted player sees the Mount row there. No upgrade step.
 - **Why:** issue #169, found in task 115's review (`docs/MAINT116-20261218.md`).
 
+### Maintenance task 120: the road fight's auto-rounds test no longer leans on the fight log's fold (this modified version)
+
+- **Old behavior:** `test_the_road_fight_offers_the_automatic_rounds_as_the_forest_does` looked for the battle log's
+  folded summary ("N rounds: ...") after For 5 Rounds. The log folds only a run of three or more ordinary rounds, so a
+  power move among them left no summary and the test failed by chance (2 of 20 runs; it failed in CI on pull request
+  #179).
+- **New behavior:** the test counts the log's rounds (one after Fight, two or more after For 5 Rounds), folded or not.
+  Test only: no game page, setting or stored row changes, no upgrade step.
+- **Why:** issue #181 (`docs/MAINT120-20261220.md`).
+
 ### Maintenance task 121: modules add their own questions to the F.A.Q. (this modified version)
 
 - **Old behavior:** the F.A.Q. was fixed text, so a module's rules were written nowhere a player looks. A module could
@@ -1416,7 +1460,7 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 
 - **Old behavior:** the villages of a game (a main village, other villages with their own texts, roads between them, a
   home village for each player, free journeys and forest fights for a journey, ambushes on the road, a village
-  editor) came from the Cities module of 1.1.2's archive and its `cityprefs` helper, which were never bundled. A road was
+  editor) came from the Cities module of 1.1.2's archive and its `cityprefs` helper, which were not bundled. A road was
   a link: the request said how dangerous it was (`d`), whether it was a Superuser road (`su=1`, honoured for anyone)
   and that the journey was already paid for (`continue=1`, which skipped the cost and rolled the ambush again), so
   a player could travel free, choose the safe odds or reroll an ambush by editing the address. A preference
@@ -1692,7 +1736,7 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Old behavior:** the module policy and the author guide said the Cities module was never imported and not admitted.
   No code refused it, but the policy ruled it out, and so `cityprefs` and Dwellings, which need it.
 - **New behavior:** the Cities module and `cityprefs` may go on the compatible module list like any other module that
-  is not bundled; a host installs them from the list and they are never bundled. Archive-only modules stay excluded.
+  is not bundled; a host installs them from the list. Archive-only modules stay excluded.
   The host guide has a new section, "Before you turn Cities on": what changes, what is not yet certified (issues #71
   to #74), the backup to take first and what turning it off does. No game behavior changes.
 - **Why:** issue #70 (`docs/MAINT98-20261215.md`).
@@ -2319,7 +2363,7 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   while an upgrade is applied and that the page takes them back when it is done; one line for administrators links the
   upgrade page, `setup.php`, and names the command and the host guide. The game stays closed until the upgrade is
   done, as before. `setup.php` still asks for a top administrator's login and a one-time token file: the owner kept
-  both (2026-12-08).
+  both (2026-12-08). Since task 114 an upgrade asks for the login and password only; an install still needs the file.
 - **Why:** the owner's request (2026-12-08): the site should hold everyone at a maintenance message until an
   administrator completes the upgrade. No stored row changes; `dev` stays `1.6.0-dev` (`docs/MAINT36-20261208.md`).
 

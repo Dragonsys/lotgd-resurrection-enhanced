@@ -13,12 +13,12 @@ mid-2000s, and made it run on today's PHP and databases, for other people to hos
 art. Its last release, `1.1.0` (2026-12-05), is where this version starts. Every change from 1.1.2 is recorded in
 `docs/CHANGES-FROM-1.1.2.md`.
 
-Where it stands (2026-12-16): **`1.7.0` is the latest release,** the fourth release of Resurrection Enhanced, a
+Where it stands (2026-12-21): **`1.7.0` is the latest release,** the fourth release of Resurrection Enhanced, a
 MINOR release tagged `v1.7.0` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.7.0),
-after `1.6.1` (2026-12-14), `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is `1.8.0-dev` (maintenance task
-103).
-`dev` works toward the next release: each change is a pull request into it, tested on the owner's test game before it is merged; `main` gets only releases
-(`docs/VERSIONING.md`). The public hosting status, which this version keeps from Resurrection's `1.1.0`: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
+after `1.6.1` (2026-12-14), `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is `1.8.0`, the fifth release, a MINOR
+release whose version commit is maintenance task 135 and which waits to be merged into `main` and tagged.
+`dev` works toward the release: each change is a pull request into it, tested on my test game before it is merged;
+`main` gets only releases (`docs/VERSIONING.md`). The public hosting status, which this version keeps from Resurrection's `1.1.0`: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
 project's gates are in `docs/SECURITY-STATUS.md`, and the host checklist in `docs/HOST-GUIDE.md`, section 14.
 
 ## Before this version
@@ -216,7 +216,7 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   deaths, biggest hit, gold gained) in its own table, shown on the bio and in the Hall of Fame; counts kept per run in
   one player preference; upgrade step `0016-dragon-chronicle` (2026-12-15, `docs/MAINT97-20261215.md`, issue #43).
 - [x] Maintenance task 98: the Cities module and `cityprefs` may go on the compatible module list (a host installs them
-  from it; never bundled): the module policy and the author guide say so, and the host guide has "Before you turn
+  from it): the module policy and the author guide say so, and the host guide has "Before you turn
   Cities on". Documents only; the game-side work is issues #71 to #74 (2026-12-15, `docs/MAINT98-20261215.md`,
   issue #70).
 - [x] Maintenance task 99: mail, the Message of the Day, Petition for Help with its F.A.Q., the Translator Tool and the
@@ -263,10 +263,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 110: 20 more scenes, in code (2026-12-17, `docs/MAINT110-20261217.md`, issue #95): the
   graveyard's mausoleum and ritual, the Veteran's Club, the inn's room and bar, the seance, a clan's hall, the news, the
   Hall of Fame, the mail, the warriors list, eight modules' pages and the four race villages choose their own scene
-  by op, state, module or page; a scene shows when its file is in `assets/custom/scenes/` (the images are generated
-  separately), otherwise the page's earlier scene; the Dark Horse Tavern in the forest shows its own scene on every page,
-  and a tavern record that cannot be read is cleared when the player leaves or asks (follow-up after the test-site
-  review); no upgrade step.
+  by op, state, module or page; a scene shows when its file is in `assets/custom/scenes/` (the 20 images are there, and
+  seven more went with tasks 115 and 118), otherwise the page's earlier scene; the Dark Horse Tavern in the forest
+  shows its own scene on every page, and a tavern record that cannot be read is cleared when the player leaves or asks
+  (follow-up after the test-site review); no upgrade step.
 - [x] Maintenance task 111: a module's own scene banner (2026-12-17, `docs/MAINT111-20261217.md`, issue #162): the
   `scene` hook may set `file` to a banner in the module's own `assets/<module>/` folder (WebP or PNG, 400 KB, 600 to
   2400 by 200 to 800 pixels, 2.5:1 to 3.5:1, no link), shown before any other scene with a versioned URL; a bad file
@@ -362,13 +362,17 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 134: every web test steady across a game day's turn (2026-12-21, `docs/MAINT134-20261221.md`,
   issue #209): the web test classes derive from `game_clock.ClockPinned`, which pins the game clock after a class's
   setup and puts it back before its teardown; a check names any class that starts a server without it; test only.
+- [x] Maintenance task 135: the `1.8.0` release (2026-12-21, `docs/MAINT135-20261221.md`, issue #213), a MINOR
+  release of the changes of tasks 103 to 134 with five upgrade steps (0017 to 0020 and 0022): its version commit, the
+  documents read in full against it, the compatible module list from lotgd-modules (352 modules), the screenshots,
+  then `dev` into `main`, tagged `v1.8.0` by the release cut workflow.
 
 ## Next
 
-- The next release, when the owner says `dev` is ready: a pull request merges `dev` into `main`, the release cut
-  workflow tags and publishes it on GitHub with its package, and `dev` is made again from `main`
-  (`docs/RELEASE-CHECKLIST.md`).
-- New tasks are added here as the owner names them.
+- The `1.8.0` release: a pull request merges `dev` into `main`, the release cut workflow tags and publishes it on
+  GitHub with its package, and `dev` is made again from `main` (`docs/RELEASE-CHECKLIST.md`). Later releases follow the
+  same way, when I say `dev` is ready.
+- New tasks are added here as I name them. Issues for later releases wait in the milestones for `1.9.0` and `2.0.0`.
 
 ## Supported targets
 

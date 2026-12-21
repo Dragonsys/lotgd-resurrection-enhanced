@@ -2,8 +2,9 @@
 
 Every third-party package in `composer.lock`, with the license the lock file records for it, and the fonts the game
 ships. The table follows the lock file; it was first written on 2026-10-24 and checked against the lock file again on
-2026-11-20 (Phase 6 task 31) and on 2026-12-15 (release 1.7.0: the 26 packages, their versions and licenses, and the
-16 font files' checksums all still match). This is an engineering record, not legal advice. Dependencies are not
+2026-11-20 (Phase 6 task 31), on 2026-12-15 (release 1.7.0) and on 2026-12-21 (release 1.8.0): each time the 26
+packages, their versions and licenses, and the 16 font files' checksums all still matched. This is an engineering
+record, not legal advice. Dependencies are not
 changed by it.
 
 ## Summary

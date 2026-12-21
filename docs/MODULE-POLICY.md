@@ -4,37 +4,40 @@ Which modules ship with Resurrection, and what admitting another one would take.
 
 ## What ships
 
-The 24 modules bundled with LoGD 1.1.2, and two this modified version adds: `contracts`, the daily contracts
+The bundled set is 26 modules: the 24 bundled with LoGD 1.1.2 (`cedrikspotions`, `crazyaudrey`, `dag`, `darkhorse`,
+`drinks`, `fairy`, `findgem`, `findgold`, `foilwench`, `game_dice`, `game_fivesix`, `game_stones`, `glowingstream`,
+`goldmine`, `lovers`, `outhouse`, `racedwarf`, `raceelf`, `racehuman`, `racetroll`, `sethsong`, `specialtydarkarts`,
+`specialtymysticpower` and `specialtythiefskills`) and two this modified version adds: `contracts`, the daily contracts
 (maintenance task 115, issue #39, `MAINT115-20261218.md`), and `villages`, the Villages module, which turns the one
-village into several (maintenance task 118, issue #173, `MAINT118-20261219.md`). No others.
+village into several (maintenance task 118, issue #173, `MAINT118-20261219.md`). The list is
+`resurrection_bundled_modules()` (`lib/installer/bundled_modules.php`).
 
-- All 24 from 1.1.2 were certified: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (`BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS, Phase 3). `contracts` and `villages` go through the same certification test (`tests/unit/ModuleCertificationTest.php`, all 26 active together).
-- A fresh install activates the 23 that 1.1.2's installer recommended and `contracts`, 24 of the 26. `game_fivesix` and `villages`, the two bundled modules that are not on that list, are installed and inactive (`villages` changes how the whole game plays, so a host switches it on on purpose); `--modules=none` installs all 26 inactive (`PHASE4-TASK1B-FRESH-INSTALL-20261029.md`).
-- Bundled and compatible modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, or it is on the compatible module list and its files are exactly a listed version's (`resurrection_module_admitted()`, below); any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced (`MODULE-MANAGER-AUTHORITY-20261017.md`).
+- All 24 from 1.1.2 were certified: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (Resurrection's `BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS, Phase 3; removed in maintenance task 39, it is in this repository's history). `contracts` and `villages` go through the same certification test (`tests/unit/ModuleCertificationTest.php`, all 26 active together).
+- A fresh install activates the 23 that 1.1.2's installer recommended and `contracts`, 24 of the 26. `game_fivesix` and `villages`, the two bundled modules that are not on that list, are installed and inactive (`villages` changes how the whole game plays, so a host switches it on on purpose); `--modules=none` installs all 26 inactive (Resurrection's `PHASE4-TASK1B-FRESH-INSTALL-20261029.md`, removed in task 39).
+- Bundled and compatible modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, or it is on the compatible module list and its files are exactly a listed version's (`resurrection_module_admitted()`, below); any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced (Resurrection's `MODULE-MANAGER-AUTHORITY-20261017.md`, removed in task 39).
 - Module code is trusted PHP: it runs with the game's full rights over the database and the server. The certification covers these 26 only.
 
-## No other module is admitted
+## Other modules
 
-Resurrection certified these 24 and added no other module up to its `1.1.0` release; this modified version
-added the daily contracts (task 115) on my decision in issue #39, and the Villages module (task 118) on my decision in
-issue #173. Those 26 are the bundled set, and no module is added to it without a decision of mine recorded the same way.
-Other modules install only from the compatible module list (below). Archive-only modules are
-never imported, and nothing comes from the separate module archive (`PROVENANCE.md`, "Module archive") to raise the
-module count: no advertising, mightyblogs, charrestore, TopWebGames or payment modules, remote integrations or
-developer utilities. The Villages module is not the archive's Cities module: I wrote it for this game and it carries no
-code or text of Cities (it credits the ideas to Cities and `cityprefs` and their authors, below). The original Cities module (`cities`) and its companion `cityprefs` are not ruled out: they may
-go on the compatible module list like any other module, and are never bundled ("Cities, cityprefs and the Villages
-module", below).
+Resurrection certified the 24 and added no other module up to its `1.1.0` release; this modified version added the daily
+contracts (task 115) on my decision in issue #39, and the Villages module (task 118) on my decision in issue #173. Other
+modules install from the compatible module list (below). Nothing is imported from the separate module archive
+(`PROVENANCE.md`, "Module archive") just to raise the module count: a module from it comes in as a converted, tested
+module on the compatible list, and I do not import advertising, mightyblogs, charrestore, TopWebGames or payment
+modules, remote integrations or developer utilities. The Villages module is not the archive's Cities module: I wrote it
+for this game and it carries no code or text of Cities (it credits the ideas to Cities and `cityprefs` and their
+authors, below). The original Cities module (`cities`) and its companion `cityprefs` may go on the compatible module
+list like any other module ("Cities, cityprefs and the Villages module", below).
 
 A host may change their own copy under the license (`LICENSE.txt`). A module added to a copy that way has had none of the review below; whoever adds it takes that on.
 
 ## Compatible modules (this repository, maintenance task 26)
 
-This repository, Dragonsys/lotgd-resurrection-enhanced, is a modified version (`README.md`). Since maintenance task 26 (2026-12-07, `docs/MAINT26-20261207.md`) its Modules page also installs the modules on its compatible module list, which ships with the game in `lib/compatible-modules.json` (since maintenance task 53; before it, `lib/compatible_modules.php`). None of them is bundled, none is certified as the 24 are, and none is added to a release of Resurrection.
+This repository, Dragonsys/lotgd-resurrection-enhanced, is a modified version (`README.md`). Since maintenance task 26 (2026-12-07, `docs/MAINT26-20261207.md`) its Modules page also installs the modules on its compatible module list, which ships with the game in `lib/compatible-modules.json` (since maintenance task 53; before it, `lib/compatible_modules.php`). None of them is bundled, none is certified the way the bundled modules are, and none is added to a release of Resurrection.
 
-- **What is on the list.** The modules of Dragonsys/lotgd-modules that its index (`docs/README.md` there) marks as converted and tested for Resurrection, and that are not bundled: 359 at its commit `abc0e28` (copied at the `1.7.0` release, maintenance task 101; at `b30b97e` for `1.6.1`, task 81; at `6552ad9` for `1.6.0`, task 70; first at `cac09ca`, task 53), with their earlier tested versions, 594 versions in all. Each is listed as the version it was tested at, with the commit, the oldest version of this game it works with (`min_game`), and the SHA-256 of every PHP file it ships, by its path in the game folder (`modules/<name>.php`, `modules/lib/...`, `modules/<name>/...`; line ends read as LF).
+- **What is on the list.** The modules of Dragonsys/lotgd-modules that its index (`docs/README.md` there) marks as converted and tested for Resurrection, and that are not bundled: 352 at its commit `a822154` (copied at the `1.8.0` release, maintenance task 135; at `abc0e28` for `1.7.0`, task 101, when it held 359; at `b30b97e` for `1.6.1`, task 81; at `6552ad9` for `1.6.0`, task 70; first at `cac09ca`, task 53), with their earlier tested versions, 592 versions in all. Between `1.7.0`'s copy and this one 106 modules were added and 113 left, because Dragonsys/lotgd-modules marked low-value modules Not Planned and took their conversions off the list. Each is listed as the version it was tested at, with the commit, the oldest version of this game it works with (`min_game`), and the SHA-256 of every PHP file it ships, by its path in the game folder (`modules/<name>.php`, `modules/lib/...`, `modules/<name>/...`; line ends read as LF).
 - **The check.** Before a module that is not bundled is listed as installable, installed, activated, reinstalled or uninstalled, `resurrection_module_compatible()` (`lib/module_compatibility.php`) reads its files, without loading them, and admits it only when every file of one listed version is there with its listed hash. A module that is not on the list shows "Not a bundled module, and not on the compatible module list"; one whose files differ from every listed version, even at the same version number, shows that its files are not those of the tested version, and neither is loaded. Installing also checks that the version the loaded module declares is the listed one.
-- **Making the list.** Since maintenance task 53 the list belongs to Dragonsys/lotgd-modules: it is rebuilt there, as `compatible-modules.json`, each time modules are marked tested, and a version already listed stays while its module is still tested, so an earlier tested version can still be installed. This game takes a copy only when a release is made: `scripts/update-compatible-modules.py <commit>` copies the file from that lotgd-modules commit, byte for byte, after the game's own check accepts it, and records the commit and the file's SHA-256 in `lib/compatible-modules.lock`; `--check` verifies the copy against its lock. Since maintenance task 57 (issue #20) a host may also let daily maintenance download the newest list (off by default; since maintenance task 124 a top administrator can also press Download the list now on Game Settings; `docs/HOST-GUIDE.md`, section 9, "The compatible module list's download"). lotgd-modules signs each list it publishes (Ed25519, `compatible-modules.json.sig`), the game verifies it against the public key it ships, and a list that verifies and passes every rule below can only add versions to the bundled list, never remove or change one.
+- **Making the list.** Since maintenance task 53 the list belongs to Dragonsys/lotgd-modules: it is rebuilt there, as `compatible-modules.json`, each time modules are marked tested, and a version already listed stays while its module is still tested, so an earlier tested version can still be installed; a module marked Not Planned there leaves the list. This game takes a copy only when a release is made: `scripts/update-compatible-modules.py <commit>` copies the file from that lotgd-modules commit, byte for byte, after the game's own check accepts it, and records the commit and the file's SHA-256 in `lib/compatible-modules.lock`; `--check` verifies the copy against its lock. Since maintenance task 57 (issue #20) a host may also let daily maintenance download the newest list (off by default; since maintenance task 124 a top administrator can also press Download the list now on Game Settings; `docs/HOST-GUIDE.md`, section 9, "The compatible module list's download"). lotgd-modules signs each list it publishes (Ed25519, `compatible-modules.json.sig`), the game verifies it against the public key it ships, and a list that verifies and passes every rule below can only add versions to the list this release carries, never remove or change one.
 - **The game's check of the list.** The list is data, never code. `resurrection_compatible_list_parse()` refuses the whole file if it breaks any rule of its format (format 1; module names; each entry exactly its version, a 40-hex commit, a SemVer `min_game` and its files, each under `modules/` with a 64-hex SHA-256 and listed for one module only; no bundled module); a refused or missing list lets only the bundled modules install. An entry whose `min_game` is newer than the game is left out.
 - **What it is not.** The check proves the files are the ones that were tested; it is not a sandbox, and a compatible module is trusted PHP with the game's full rights, as every module is. Once installed and active, a module runs on every request without its files being checked again: a file changed after that runs as changed, until the module is deactivated (it then cannot be activated again until its files match).
 
@@ -43,26 +46,27 @@ This repository, Dragonsys/lotgd-resurrection-enhanced, is a modified version (`
 I decided on 2026-12-15 that the Cities module (`cities`) and `cityprefs` may go on the compatible module list. Until
 then this policy ruled the Cities module out (it said it was never imported), because only Cities makes a race module's
 village a place players can travel to, and the game had not certified its modules with it. Maintenance task 98
-(`docs/MAINT98-20261215.md`) changes the policy's text; no code refused these modules.
+(`docs/MAINT98-20261215.md`) changed the policy's text; no code refused these modules.
 
 - **How they are admitted.** As any module that is not bundled is. They go on the list when Dragonsys/lotgd-modules has
   converted and tested them, each as a listed version with the SHA-256 of every file, and a host installs them from
-  the list on the Modules page. They are not bundled, not in a release's package and not certified as the 24 are.
-  Converting them, and Dwellings (which needs `cityprefs`), is work in Dragonsys/lotgd-modules, not in this game; until
-  they are listed, the Modules page does not install them.
-- **What stays excluded.** Archive-only modules, as above. The list's rules, the bundled registry and the Modules
-  page's refusals are unchanged.
-- **The game's own work.** With Cities on, the bundled modules behave differently, and that was tracked in four issues
-  in the milestone for `1.8.0`: #71 certified the bundled modules with Cities active (done, maintenance task 107,
-  `docs/MAINT107-20261216.md`: the race modules' `travel`, `validlocation`, `moderate`, `stablelocs` and `camplocs`
-  hooks, the travel events of `darkhorse`, `findgem`, `findgold` and `glowingstream`, and the mount and companion
-  editors' "Available nowhere" place); #72 checked the core game behaviour Cities relies on (per-city village text,
-  travel events; done, maintenance task 106, `docs/MAINT106-20261216.md`); #73 checked the core game behaviour
-  Dwellings relies on (done, maintenance task 104, `docs/MAINT104-20261216.md`); #74 is races beyond the four bundled
-  ones (done, maintenance task 105, `docs/MAINT105-20261216.md`). A host can rely on the bundled modules with Cities on
-  as listed; Cities itself must come from the compatible list and is still the module's own code
-  ([`HOST-GUIDE.md`](HOST-GUIDE.md), "Before you turn Cities on").
-- **The Villages module (issue #173, maintenance task 118).** The game now ships its own module for the same job,
+  the list on the Modules page. They are not in a release's package and not certified the way the bundled modules
+  are. Converting them, and Dwellings (which needs `cityprefs`), is work in Dragonsys/lotgd-modules, not in this game.
+  They are not on the list copied at `1.8.0` (`a822154`), so the Modules page does not install them.
+- **What stays excluded.** Archive-only modules that nobody has converted and tested. The list's rules, the bundled
+  registry and the Modules page's refusals are unchanged.
+- **The game's own work.** Four issues in the milestone for `1.8.0` made the game ready for Cities: #71 certified the
+  bundled modules with Cities active (maintenance task 107, `docs/MAINT107-20261216.md`), #72 checked the core game
+  behaviour Cities relies on (per-city village text, travel events; task 106, `docs/MAINT106-20261216.md`), #73 checked
+  the core game behaviour Dwellings relies on (task 104, `docs/MAINT104-20261216.md`) and #74 added races beyond the
+  four bundled ones (task 105, `docs/MAINT105-20261216.md`). Those tasks were run against a converted copy of Cities.
+  Since task 118 the game's own places come from the Villages module, below: the race modules and the core look for
+  `runmodule.php?module=villages`, and the secured travel events run only under the Villages module's road address
+  (`lib/event_security.php`). So a host cannot rely on the bundled modules with the original Cities module on: they do
+  not make their villages places for it. The fixes of tasks 104, 105 and 106 that are not about a village address (the
+  sign-out, the `delete_character` hook, races beyond the four, the get-ready page's village hooks) hold with either
+  module ([`HOST-GUIDE.md`](HOST-GUIDE.md), "Before you turn Cities on").
+- **The Villages module (issue #173, maintenance task 118).** The game ships its own module for the same job,
   `villages`, written for this game from the behavior of Cities and sharing no code or text with it
   (`docs/MAINT118-20261219.md`). It is bundled and installed, but off until a host switches it on, so that a game that
   does not want several villages stays as it was. It does not change this section's rules for the original Cities
@@ -78,9 +82,10 @@ village a place players can travel to, and the game had not certified its module
   "City Preferences Addon" (`cityprefs`) by Sixf00t4. I give the credit here and in the other documents named in
   `docs/MAINT119-20261220.md`, not in the module's own files or pages. It stays a clean-room rewrite: that credit does
   not make it a port or a derivative of those modules, and none of their code or text is in it.
+
 ## What admitting a module would take
 
-For the record, and for anyone reviewing a module for their own copy. File presence in the historical archive is not Resurrection support: the archive preserves historical material, and Resurrection curates an implementation. Review the module for provenance, licensing, author attribution, dependencies, runtime compatibility, database behavior, security, gameplay behavior and fit with the release, with every support file and asset, never the entrypoint alone. Then certify it as the 24 were, register it and meet the rules of the author guide ([`MODULE-AUTHOR-GUIDE.md`](MODULE-AUTHOR-GUIDE.md), section 9), and record every behavior it adds or changes in [`CHANGES-FROM-1.1.2.md`](CHANGES-FROM-1.1.2.md).
+For the record, and for anyone reviewing a module for their own copy. File presence in the historical archive is not Resurrection support: the archive preserves historical material, and Resurrection curates an implementation. Review the module for provenance, licensing, author attribution, dependencies, runtime compatibility, database behavior, security, gameplay behavior and fit with the release, with every support file and asset, never the entrypoint alone. Then certify it as the bundled modules were, register it and meet the rules of the author guide ([`MODULE-AUTHOR-GUIDE.md`](MODULE-AUTHOR-GUIDE.md), section 9), and record every behavior it adds or changes in [`CHANGES-FROM-1.1.2.md`](CHANGES-FROM-1.1.2.md).
 
 ## History (as recorded)
 

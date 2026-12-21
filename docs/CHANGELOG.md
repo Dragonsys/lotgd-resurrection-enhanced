@@ -5,6 +5,23 @@ tag's, in UTC. Each of this version's entries links its release notes, which say
 and the known issues; every change from 1.1.2 is in [docs/CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md), and how
 versions work is in [docs/VERSIONING.md](VERSIONING.md).
 
+## 1.8.0 (not yet cut)
+
+The fifth release of Resurrection Enhanced, a MINOR release after `1.7.0`. For players: daily contracts at a village
+Contract Board, bounties collected at Dag Durnick's table with a notoriety score and a bounty board, forest searches
+with their own odds, the last race and specialty listed first after a Dragon kill, the dragon's cave with its own two
+buttons, 27 new scene banners, races beyond the four bundled ones, F.A.Q. pages that modules add, and past seasons in
+the Hall of Fame. For hosts: the bundled Villages module (it does the old Cities module's job, with a Village Editor
+that holds the race villages), an upgrade from `setup.php` that needs a sign-in and no token file, a staff game reset
+(a new season or a new game), buttons to check for an update and download the module list at once, and the list taken
+again (352 modules). Five upgrade steps from `1.7.0` (0017 to 0020 and 0022). To be tagged `v1.8.0` on `main`'s merge
+of `dev` by the release cut workflow. Notes: [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md). Its public hosting
+status:
+
+**Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
+host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
+public. **No independent security review** has been done.
+
 ## 1.7.0 (2026-12-16)
 
 The fourth release of Resurrection Enhanced, a MINOR release after `1.6.1`. For players: a new account signs in at
