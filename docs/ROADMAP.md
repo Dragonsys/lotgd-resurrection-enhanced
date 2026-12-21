@@ -335,6 +335,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 127: the contributing guide on how to write a good issue and feature request (2026-12-20,
   `docs/MAINT127-20261220.md`, issue #193): what to search first, the bug report's list, the feature request's list,
   what never to post, an example of each, and what I do with an issue; documents only, no code or upgrade step.
+- [x] Maintenance task 128: the account verification test made steady across a game day's turn (2026-12-21,
+  `docs/MAINT128-20261220.md`, issue #196): the class pins the game clock (`tests/tooling/game_clock.py`) and puts it
+  back, so a new day that begins during the run no longer replaces a page it follows; test only.
 
 ## Next
 

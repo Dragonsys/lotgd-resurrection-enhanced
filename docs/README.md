@@ -325,6 +325,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT127-20261220.md](MAINT127-20261220.md): maintenance task 127, the contributing guide says how to write a good
   bug report and a good feature request, what to check first, what never to post and what happens to an issue next;
   documents only (issue #193, 2026-12-20).
+- [MAINT128-20261220.md](MAINT128-20261220.md): maintenance task 128, the account verification test pins the game
+  clock for the whole class, so a game day that turns during the run no longer sends an account to the new day's
+  page; `tests/tooling/game_clock.py`; test only (issue #196, 2026-12-21).
 
 ### Kept from the original project
 
