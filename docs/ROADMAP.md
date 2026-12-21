@@ -347,6 +347,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 130: small Sonar findings without a behavior change (2026-12-21, `docs/MAINT130-20261221.md`,
   part of #198, batch B): dead code in `bell_rand.php`, `pvpsupport.php` and `datacache.php`, `Number.parseInt` in two
   scripts and `session.cookie_httponly` in the local play ini; no behavior or upgrade step.
+- [x] Maintenance task 132: the tooling scripts' SonarQube findings (2026-12-21, `docs/MAINT132-20261221.md`,
+  issue #198, batch D): `release-upgrade-check.py` refuses a `--release-ref` that starts with `-` (exit 2);
+  `build_favicon.py`'s two patterns no longer backtrack (the icons are byte for byte the same);
+  `build_creature_portraits.py` writes only inside its output folder; no game change or upgrade step. Part of #198
+  (batch D).
 
 ## Next
 

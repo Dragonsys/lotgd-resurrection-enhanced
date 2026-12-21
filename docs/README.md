@@ -337,6 +337,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT130-20261221.md](MAINT130-20261221.md): maintenance task 130, six small Sonar findings cleared without a
   behavior change (dead code, `Number.parseInt`, `session.cookie_httponly` in the local play ini); part of #198
   (batch B, 2026-12-21).
+- [MAINT132-20261221.md](MAINT132-20261221.md): maintenance task 132, the SonarQube findings in the tooling scripts: a
+  `--release-ref` starting with `-` is refused, two favicon patterns no longer backtrack, the portrait build writes only
+  inside its output folder; tooling only (issue #198, batch D, 2026-12-21).
 
 ### Kept from the original project
 
