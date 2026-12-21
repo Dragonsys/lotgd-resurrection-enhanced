@@ -215,13 +215,21 @@ function resurrection_compatible_list_status_render(): void {
             $asks = 'nothing: ' . $refusal->getMessage();
         }
         rawoutput('<dt>Downloads</dt><dd>' . $h($asks) . '</dd>');
+    }
+    // Maintenance task 124: a download made by hand (Download the list now) is shown with the download off too, and says
+    // that the game then keeps using the bundled list.
+    if ($enabled || $last !== null) {
         $stages = ['config' => 'configuration', 'connect' => 'connect', 'tls' => 'TLS', 'response' => 'response', 'signature' => 'signature', 'list' => 'list'];
+        $kept = $enabled ? '' : ' The download is off, so the game uses the bundled list alone.';
         $outcome = match (true) {
             $last === null => 'none yet',
-            $last['result'] === 'ok' => $last['time'] . ' UTC: the list verified. ' . ($last['added'] === 0 ? 'It adds no version to the bundled list.' : 'It adds ' . $last['added'] . ' module version' . ($last['added'] === 1 ? '' : 's') . ' to the bundled list.'),
+            $last['result'] === 'ok' => $last['time'] . ' UTC: the list verified. ' . ($last['added'] === 0 ? 'It adds no version to the bundled list.' : 'It adds ' . $last['added'] . ' module version' . ($last['added'] === 1 ? '' : 's') . ' to the bundled list.') . $kept,
+            !$enabled => $last['time'] . ' UTC: failed at the ' . $stages[(string)$last['stage']] . ' stage: ' . $last['reason'] . '.' . $kept,
             default => $last['time'] . ' UTC: failed at the ' . $stages[(string)$last['stage']] . ' stage: ' . $last['reason'] . '. The game uses the bundled list' . ($last['added'] > 0 ? ' and the ' . $last['added'] . ' version' . ($last['added'] === 1 ? '' : 's') . ' an earlier download added.' : '.'),
         };
         rawoutput('<dt>Last download</dt><dd>' . $h($outcome) . '</dd>');
     }
     rawoutput('</dl>');
+    require_once __DIR__ . '/check_now.php';
+    resurrection_check_now_render('list');
 }

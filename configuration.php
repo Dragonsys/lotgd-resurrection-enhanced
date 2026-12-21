@@ -6,7 +6,7 @@ require_once 'lib/typed_editor.php';
 require_once 'lib/configuration_descriptors.php';
 check_su_access(SU_EDIT_CONFIG);
 try {
-    $op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'save', 'confirm', 'modulesettings', 'webcron', 'webcron_on', 'webcron_off', 'webcron_new', 'accountmail', 'accountmail_test', 'accountmail_on', 'accountmail_off', 'accountmail_staff_on', 'accountmail_staff_off', 'privacy', 'privacy_save', 'privacy_default'], '');
+    $op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'save', 'confirm', 'updatecheck_now', 'modlist_now', 'modulesettings', 'webcron', 'webcron_on', 'webcron_off', 'webcron_new', 'accountmail', 'accountmail_test', 'accountmail_on', 'accountmail_off', 'accountmail_staff_on', 'accountmail_staff_off', 'privacy', 'privacy_save', 'privacy_default'], '');
     if (str_starts_with($op, 'webcron')) {
         // Web maintenance (Phase 6 task 5a): every change is a POST with the CSRF token. Turning it on and making a new
         // address both make a new secret, which this page shows once.

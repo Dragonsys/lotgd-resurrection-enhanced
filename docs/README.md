@@ -315,6 +315,10 @@ Kept as written. Dates are when the work was done.
 - [MAINT123-20261220.md](MAINT123-20261220.md): maintenance task 123, the Villages module's help is its questions on the
   F.A.Q.'s page of module questions: its contents link, which never opened, and its help page are gone; module 1.2.0; no
   upgrade step (issue #185, 2026-12-20).
+- [MAINT124-20261220.md](MAINT124-20261220.md): maintenance task 124, Check for an update now and Download the list
+  now: two buttons in Game Settings that run the release check and the compatible list's download at once, the one-use
+  POST, the minute between runs, the lock shared with daily maintenance, the game log line, the words; no upgrade step
+  (issue #187, 2026-12-20).
 
 ### Kept from the original project
 

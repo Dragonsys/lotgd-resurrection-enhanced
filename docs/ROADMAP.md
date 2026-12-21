@@ -323,6 +323,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `docs/MAINT123-20261220.md`, issue #185): its `faq-toc` link never opened (sign-in timeout for a visitor, a bad
   navigation for a player), so the link, the help page and the `faq` op are gone and the help is twelve questions of
   `faq-entries`; Villages 1.2.0; no upgrade step.
+- [x] Maintenance task 124: Check for an update now and Download the list now (2026-12-20,
+  `docs/MAINT124-20261220.md`, issue #187): two buttons in Game Settings' Updates section run the release check and
+  the compatible list's download at once, with the daily run's code and checks and whatever the daily switch says; a
+  one-use POST for a top administrator, refused for a minute after the last run and while daily maintenance runs, one
+  game log line each; no upgrade step.
 
 ## Next
 

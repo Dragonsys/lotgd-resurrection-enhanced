@@ -1167,6 +1167,12 @@ a.hotmotd { color: var(--accent); }
 .rz-update-status dt { color: var(--muted); font-family: var(--font-ui); font-weight: var(--weight-ui-medium); }
 .rz-update-status dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .rz-update-status { grid-template-columns: minmax(0, 1fr); } .rz-update-status dd { margin-bottom: 8px; } }
+/* Check for an update now, Download the list now (maintenance task 124, lib/check_now.php): a button and its line. */
+.rz-check-now { margin: 0 0 16px; }
+.rz-check-now form.rz-inline .button { margin: 0; }
+.rz-check-now-note, .rz-check-now-blocked { margin: 8px 0 0; font-family: var(--font-ui); overflow-wrap: anywhere; }
+.rz-check-now-note { color: var(--muted); }
+.rz-check-now-blocked { margin-bottom: 16px; }
 
 /*
   Game Settings (Maintenance task 11, lib/game_settings.php): the links to the other settings pages, the setup checklist

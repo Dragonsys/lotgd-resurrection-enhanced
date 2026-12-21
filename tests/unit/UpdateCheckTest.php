@@ -423,7 +423,10 @@ final class UpdateCheckTest extends TestCase
         sort($calls);
         // Maintenance task 57: the compatible list's download is the client's other use, from daily maintenance too:
         // two GETs (the list and its signature) in its run, which only its maintenance part calls.
-        self::assertSame(['lib/compatible_list_update.php: ReleaseClient::fetch', 'lib/compatible_list_update.php: ReleaseClient::fetch',
+        // Maintenance task 124: the two buttons on Game Settings (lib/check_now.php) are the one other caller of each run, from
+        // a POST of an administrator who may change the settings, never from a page that only shows (a GET).
+        self::assertSame(['lib/check_now.php: resurrection_compatible_list_update_run', 'lib/check_now.php: resurrection_update_check_run',
+            'lib/compatible_list_update.php: ReleaseClient::fetch', 'lib/compatible_list_update.php: ReleaseClient::fetch',
             'lib/compatible_list_update.php: resurrection_compatible_list_update_run', 'lib/maintenance.php: resurrection_compatible_list_update_maintenance',
             'lib/maintenance.php: resurrection_update_check_maintenance', 'lib/update_check.php: ReleaseClient::latest',
             'lib/update_check.php: resurrection_update_check_run'], $calls);
