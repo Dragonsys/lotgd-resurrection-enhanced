@@ -538,7 +538,7 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
     }
     rawoutput('</ol></nav>');
 
-    rawoutput('<form method="POST" action="' . $h($url) . '">' . resurrection_action_fields('settings-core', $context));
+    rawoutput('<form method="POST" data-rz-settings-form action="' . $h($url) . '">' . resurrection_action_fields('settings-core', $context));
     $open = false; $sub = false;
     $close = static function () use (&$open, &$sub): string {
         $html = $sub ? '</section>' : '';

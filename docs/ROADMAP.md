@@ -356,6 +356,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `build_favicon.py`'s two patterns no longer backtrack (the icons are byte for byte the same);
   `build_creature_portraits.py` writes only inside its output folder; no game change or upgrade step. Part of #198
   (batch D).
+- [x] Maintenance task 133: the Game Settings save bar watches the settings form (2026-12-21,
+  `docs/MAINT133-20261220.md`, issue #199): the form carries `data-rz-settings-form` and `showform.js` binds to it, not
+  to the first form, which since task 124 is the check-now form; no upgrade step.
 
 ## Next
 

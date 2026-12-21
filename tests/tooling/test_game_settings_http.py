@@ -909,6 +909,26 @@ class GameSettingsHttpTests(unittest.TestCase):
         self.assertEqual((200, address), (hops[-1][1], hops[-1][0]))
         self.assertIn('Account mail is what password recovery and email verification send.', text(hops[-1][3]))
 
+    def test_the_script_binds_the_save_bar_to_the_settings_form_only(self):
+        """Issue 199: the update status above the settings holds forms of its own (check now, the list download), and the
+        script took the first form inside data-rz-settings, so the save bar watched the wrong one. The form that carries
+        the setting controls has data-rz-settings-form, no other form on the page has it, and the script selects it."""
+        browser, body = self.open_settings()
+        page = body[body.index('<div class="rz-settings" data-rz-settings>'):]
+        tags = re.findall(r'<form\b[^>]*>', page)
+        self.assertGreaterEqual(len(tags), 2, 'the check-now form must render above the settings form: ' + repr(tags))
+        self.assertRegex(page, r'<div class="rz-check-now"><form class="rz-inline"')
+        marked = [tag for tag in tags if 'data-rz-settings-form' in tag]
+        self.assertEqual(1, len(marked), tags)
+        settings = page[page.index(marked[0]):]
+        self.assertIn('name="autofight"', settings.split('</form>', 1)[0])
+        # The marked form is the one with the setting controls: no other form on the page holds one.
+        for other in re.finditer(r'<form\b(?![^>]*data-rz-settings-form)[^>]*>(.*?)</form>', page, re.S):
+            self.assertNotIn('name="autofight"', other.group(1))
+            self.assertNotIn('rz-set"', other.group(1))
+        script = (ROOT / 'assets' / 'ui' / 'showform.js').read_text()
+        self.assertIn("page.querySelector('form[data-rz-settings-form]')", script)
+
     def test_without_javascript_every_group_shows_and_saving_works(self):
         """TESTS 8 and DO 12, 13: as a browser without script gets the page: every group open with every setting, the find
         box and the save bar hidden until the script shows them, a Save ending each group and the form, no inline script

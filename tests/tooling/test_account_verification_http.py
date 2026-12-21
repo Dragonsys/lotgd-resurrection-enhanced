@@ -777,7 +777,7 @@ class AccountVerificationHttpTests(unittest.TestCase):
         self.assertRegex(body, r'<select name="requirevalidemail"[^>]*>')
         self.assertNotIn('rz-locked-requirevalidemail', body)
         self.assertNotIn('rz-set rz-set-locked" id="rz-row-requirevalidemail"', body)
-        form = re.search(r'<form method="POST" action="configuration\.php\?op=save">(.*?)</form>', body, re.S).group(1)
+        form = re.search(r'<form method="POST" data-rz-settings-form action="configuration\.php\?op=save">(.*?)</form>', body, re.S).group(1)
         data = dict(re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', form))
         for name, value in re.findall(r'<input name="([^"]+)" value="([^"]*)"', form):
             data[name] = html.unescape(value)

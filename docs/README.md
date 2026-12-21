@@ -343,6 +343,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT132-20261221.md](MAINT132-20261221.md): maintenance task 132, the SonarQube findings in the tooling scripts: a
   `--release-ref` starting with `-` is refused, two favicon patterns no longer backtrack, the portrait build writes only
   inside its output folder; tooling only (issue #198, batch D, 2026-12-21).
+- [MAINT133-20261220.md](MAINT133-20261220.md): maintenance task 133, the Game Settings save bar, unsaved marks and
+  leave warning watch the settings form (`data-rz-settings-form`), not the check-now form above it (issue #199,
+  2026-12-21).
 
 ### Kept from the original project
 

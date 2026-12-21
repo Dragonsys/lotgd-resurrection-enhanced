@@ -96,7 +96,8 @@
   });
 
   function setUpSettings(page) {
-    var form = page.querySelector('form');
+    // The marked form, not the first form: the update status above holds forms of its own (check now, download).
+    var form = page.querySelector('form[data-rz-settings-form]');
     if (!form) { return; }
     var groups = Array.prototype.slice.call(page.querySelectorAll('details.rz-settings-group'));
     var rows = Array.prototype.slice.call(page.querySelectorAll('.rz-set, .rz-settings-note'));
