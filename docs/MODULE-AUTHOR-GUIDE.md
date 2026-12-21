@@ -105,10 +105,23 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
     codes removed. A `text` is at most 2000 characters and may use color codes, `` `n ``, `` `b `` and `` `i ``; the
     codes that lay out the page (`` `c ``, `` `H ``, `` `< ``, `` `> ``, `` `w `` and `` `h ``) are removed, and a color
     or style you leave open is closed at the end of the entry.
-  - The text is shown as text: HTML and PHP in it are escaped and run nothing. Put no link or markup in an entry; a
-    module that needs a page of its own keeps `faq-toc`.
+  - The text is shown as text: HTML and PHP in it are escaped and run nothing. Put no link or markup in an entry. A
+    module with many questions asks for a page of its own (next but one point).
   - What is not well formed is dropped without an error: an entry that is not an array, or has no `title` or no `text`
-    that is a non-empty UTF-8 string. The game reads at most 25 entries from your module and shows at most 100 in all.
+    that is a non-empty UTF-8 string. The game reads at most 25 entries from your module and shows at most 100 on the
+    shared page (50 from a module with a page of its own, below).
+  - **A page of your own.** (Maintenance task 125, issue #189.) Beside `entries`, set `$args['page'] = true` (exactly
+    `true`) to have your own page instead of a place on the shared page, "Frequently Asked Questions from the Game's
+    Modules". Optionally set `$args['pagetitle']` to its title: plain text on one line, at most 120 characters, written
+    in English and translated by the game in your module's schema like the entries. Without one the page is "Frequently
+    Asked Questions from" and your module's name. The page is `petition.php?op=faqmodules&module=<yourmodule>`, in the
+    shared page's look, opened by a visitor and a player alike with their navigation; the F.A.Q.'s contents page links it
+    by its title under the link to the shared page. Its questions are not on the shared page, and it is read for 50
+    entries, not 25; the shared page keeps its 100 whatever the own pages hold. Every page of questions, the shared page
+    too, has a table of contents at the top: your groups' names and a link to each question. The address takes only a
+    name of letters, digits and `_`; an unknown, inactive or page-less module name shows "no such page". The switch
+    `faqmodules` hides your page and its link too. A module with no usable entry has no page. Do not use `runmodule.php`
+    for these questions: the F.A.Q. keeps the game's navigation, which a module page's link would not pass.
   - Each module is asked on its own with an empty list, so you cannot see or change another module's entries. The hook
     is asked for a visitor who is not signed in too, so an entry is the same for every reader; do not read the
     player. Only an active module is asked, and the Game Settings switch `faqmodules` ("Show the questions modules
@@ -116,11 +129,13 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   - The bundled `villages` and `contracts` modules answer it from `villages_faq_entries()` and
     `contracts_faq_entries()`. A module that already registered its hooks needs its version raised so that the upgrade
     command registers `faq-entries` (section 8).
-    The `villages` module (1.2.0) has no `faq-toc` page of its own any more (maintenance task 123, issue #185): a link
+    The `villages` module (1.3.0) has no `faq-toc` page of its own any more (maintenance task 123, issue #185): a link
     printed by `faq-toc` led to a page of the module's, and the F.A.Q. keeps the game's navigations, so that link was
     never saved and the page never opened from there. Its help is its entries. A module whose page must open from
-    the F.A.Q. cannot rely on `faq-toc`; put what the page says into `faq-entries`. A hook you stop registering is
-    dropped by the same version rise: the upgrade removes a module's hooks before its install registers them again.
+    the F.A.Q. cannot rely on `faq-toc`; put what the page says into `faq-entries`, with `page` if you want a page of
+    your own (Villages does since 1.3.0, with the title "Frequently Asked Questions on Travel and Villages"). A hook you
+    stop registering is dropped by the same version rise: the upgrade removes a module's hooks before its install
+    registers them again.
 - **The `creatureportrait` hook.** A foe's card shows a portrait. A creature with no portrait of its own (any creature a
   module adds) gets the portrait of its type. The hook gets `['creature' => ..., 'fight' => ..., 'type' => 'unknown']`;
   set `type` to one of `Art::CREATURE_TYPES`: humanoid, beast, undead, spirit, monster, demon, construct, plant,
@@ -172,6 +187,9 @@ function mymodule_dohook($hookname, $args){
 		// Plain data for the F.A.Q.'s page of module questions; the game checks, sorts and shows it as text.
 		$args['entries'][] = ['title' => 'Where is the Haunted Glade?', 'text' => 'North of the forest. Bring a lantern.',
 			'section' => 'Places', 'order' => 10];
+		// Optional, for a module with many questions: a page of its own, with a table of contents.
+		$args['page'] = true;
+		$args['pagetitle'] = 'The Haunted Glade Guide';
 		break;
 	}
 	return $args;

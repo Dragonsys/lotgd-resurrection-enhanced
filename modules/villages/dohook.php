@@ -196,6 +196,9 @@ function villages_dohook_private($hookname, $args){
 		// Maintenance task 121 (issue #176): what the module does, as plain data for the F.A.Q.'s page of module questions.
 		require_once("modules/villages/faq.php");
 		$args['entries'] = array_merge(is_array($args['entries'] ?? null) ? $args['entries'] : [], villages_faq_entries());
+		// Maintenance task 125 (issue #189): twelve questions are a page of their own, with a table of contents.
+		$args['page'] = true;
+		$args['pagetitle'] = villages_faq_page_title();
 		break;
 	case "changesetting":
 		if (($args['module'] ?? '') === 'core' && ($args['setting'] ?? '') === 'villagename') {

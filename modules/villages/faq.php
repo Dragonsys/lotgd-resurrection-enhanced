@@ -1,9 +1,18 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 /**
+ * The title of the module's own page of questions (maintenance task 125, issue #189), which the core translates in the
+ * module's schema. It is the title the old help page had until task 123.
+ */
+function villages_faq_page_title(): string {
+	return 'Frequently Asked Questions on Travel and Villages';
+}
+
+/**
  * The questions the module adds to the F.A.Q.'s page of module questions (the hook `faq-entries`, maintenance task 121,
  * issue #176): plain data, short, in the group Places. Since maintenance task 123 (issue #185) they are all the module's
- * help: the page of its own that the `faq-toc` hook linked is gone, and what it said is here.
+ * help: the page of its own that the `faq-toc` hook linked is gone, and what it said is here. Since task 125 (issue
+ * #189) the hook also asks for a page of its own in the F.A.Q., `petition.php?op=faqmodules&module=villages`.
  *
  * @return list<array{title: string, text: string, section: string, order: int}>
  */

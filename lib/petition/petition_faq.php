@@ -28,10 +28,17 @@ $t = translate_inline("`@Frequently Asked Questions on Technical Issues`0");
 output_notl("&#149;<a href='petition.php?op=faq3'>%s</a><br/>", $t, true);
 // Maintenance task 121 (issue #176): the questions the active modules add, as one more page of the contents, only
 // while there are some (lib/faq_entries.php).
+// Maintenance task 125 (issue #189): a module with many questions has a page of its own, one link each under it; the
+// shared page's link shows only while some module is left on it.
 require_once("lib/faq_entries.php");
-if (resurrection_faq_entries() !== []) {
+$faqmodules = resurrection_faq_read();
+if ($faqmodules['shared'] !== []) {
 	$t = translate_inline("`@Frequently Asked Questions from the Game's Modules`0");
 	output_notl("&#149;<a href='petition.php?op=faqmodules'>%s</a><br/>", $t, true);
+}
+foreach ($faqmodules['pages'] as $faqmodule => $faqpage) {
+	$t = resurrection_faq_h(resurrection_faq_page_title_text((string)$faqmodule, $faqpage['title']));
+	output_notl("&#149;<a href='petition.php?op=faqmodules&amp;module=" . $faqmodule . "'>`@" . $t . "`0</a><br/>", true);
 }
 modulehook("faq-toc");
 modulehook("faq-posttoc");

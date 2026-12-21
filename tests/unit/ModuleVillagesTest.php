@@ -466,7 +466,28 @@ final class ModuleVillagesTest extends TestCase
         self::assertContains('faq-toc', $listed());
         self::assertTrue(resurrection_upgrade_module('villages'));
         self::assertSame($fresh, $listed(), 'the upgrade leaves the hooks a fresh install makes');
-        self::assertSame('1.2.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
+        self::assertSame('1.3.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
         self::assertSame(resurrection_bundled_module_versions()['villages'], villages_getmoduleinfo()['version']);
+    }
+
+    /**
+     * Maintenance task 125 (issue #189): the module's twelve questions are a page of their own in the F.A.Q., not a part of the
+     * shared page, and the Contracts module (two questions) stays on the shared page.
+     */
+    public function testTheFaqEntriesHookAsksForAPageOfItsOwnWithItsTitle(): void
+    {
+        require_once 'lib/faq_entries.php';
+        $answer = villages_dohook_private('faq-entries', ['entries' => []]);
+        self::assertTrue(resurrection_faq_wants_page($answer));
+        self::assertSame('Frequently Asked Questions on Travel and Villages', resurrection_faq_page_title($answer));
+        self::assertCount(12, resurrection_faq_clean_entries($answer));
+        self::assertSame(villages_faq_entries(), $answer['entries']);
+        // Entries a module already had in the list stay in front of its own.
+        $answer = villages_dohook_private('faq-entries', ['entries' => [['title' => 'T?', 'text' => 'A.']]]);
+        self::assertCount(13, $answer['entries']);
+        self::assertSame('T?', $answer['entries'][0]['title']);
+        self::assertSame('1.3.0', villages_getmoduleinfo()['version']);
+        $contracts = (string)file_get_contents(dirname(__DIR__, 2) . '/modules/contracts/dohook.php');
+        self::assertStringNotContainsString("['page']", $contracts, 'Contracts stays on the shared page');
     }
 }
