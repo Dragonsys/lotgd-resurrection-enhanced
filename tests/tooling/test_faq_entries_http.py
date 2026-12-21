@@ -59,6 +59,28 @@ VILLAGES = [
     ('What happens on the road?', 'You may meet a stranger, an event, or a creature. You can fight or run. Running may fail; when it '
      'works you are back where you started, and you may have used up a journey for trying. Win the fight and you go on.'),
 ]
+# The rest of the Villages module's help, which was a page of its own until maintenance task 123 (issue #185): the same
+# questions, in the same group, after the first four.
+VILLAGES_MOVED = [
+    ('Do I earn anything for winning on the road?', 'A win pays as in the forest: gold, experience, and now and then a gem. A flawless '
+     'fight on the road gives no extra forest fight.'),
+    ('What if the way is blocked?', 'A village may allow only some roads out of it, and some places have no road to them. If a road is '
+     'not listed, it is not open from where you stand.'),
+    ('Where can I see my home and my free journeys?', 'The panel at the side shows your home and the free journeys you have left '
+     'today, under Personal Info. Your journeys for the day start over with each new day.'),
+    ('How likely is an ambush?', 'The Travel page marks each road safe or dangerous, and a dangerous road meets an ambush more often. '
+     'With no dragon killed, or one, you meet only half of a road\'s chance of an ambush; from the second dragon the share grows with '
+     'each one you have killed, and at the thirtieth you meet all of it.'),
+    ('Does my mount help me travel?', 'A mount may give its rider extra free journeys each day. The host sets how many for each mount; '
+     'a mount with none adds nothing.'),
+    ('What if my master finds me far from home?', 'A master who hunts you down for being truant while you are away from your home '
+     'village takes one of your free journeys for the long road back, or a forest fight when you have none left. With neither left, it '
+     'costs you nothing. A host may switch this off.'),
+    ('What if I lose the fight on the road?', 'A defeat on the road is a defeat as in the forest: you die, the gold you carry is lost '
+     'with a share of your experience, and you may begin fighting again tomorrow. Your journey ends and you go to the Shades.'),
+    ('Are the race villages on the roads too?', 'Yes, while the module of their race is on. Unless the host says otherwise, the road '
+     'between a race village and the main village is safe, and the road between two other villages is dangerous.'),
+]
 CONTRACTS_BOARD = ('What is the Contract Board?', 'Each new day the Contract Board in the village posts a few goals, such as winning forest '
                    'fights, finding a forest event, depositing gold at the bank, winning a player fight or collecting a bounty at Dag '
                    'Durnick\'s table. Only goals you can meet are posted. Finish a goal, then collect its reward at the board.')
@@ -426,9 +448,10 @@ class FaqEntriesHttpTests(unittest.TestCase):
             self.assertIn(answer, plain)
         self.assertInOrder(body, 'Game play', '1. ' + CONTRACTS_BOARD[0], 'Places', '1. ' + VILLAGES[0][0], '2. ' + VILLAGES[1][0],
                            '3. ' + VILLAGES[2][0], '4. ' + VILLAGES[3][0], 'Money and items', '1. ' + CONTRACTS_PAY[0])
-        # Signed in, the Villages module's own help page is linked as before, and the page of questions too.
+        # Signed in, the contents link the page of questions and nothing of Villages' own (task 123 removed its page).
         player = self.as_player('petition.php?op=faq')
-        self.assertIn('Frequently Asked Questions on Travel and Villages', html.unescape(player))
+        self.assertNotIn('Frequently Asked Questions on Travel and Villages', html.unescape(player))
+        self.assertNotIn('module=villages', html.unescape(player))
         self.assertEqual(1, len(LINK.findall(player)))
         # Each module's questions go with it.
         self.off('contracts')
@@ -443,6 +466,36 @@ class FaqEntriesHttpTests(unittest.TestCase):
         plain = html.unescape(text(self.visitor(PAGE)))
         self.assertIn(CONTRACTS_BOARD[0], plain)
         self.assertNotIn(VILLAGES[0][0], plain)
+
+    def test_the_villages_help_is_on_the_page_of_module_questions_and_the_contents_link_nothing_of_its_own(self):
+        """Maintenance task 123 (issue #185). Villages' contents link led to runmodule.php?module=villages&op=faq, which never
+        opened from the F.A.Q.: a visitor was sent to the sign-in timeout, and a player's click was refused as a bad navigation
+        (the F.A.Q. keeps the game's navs, so the link was never saved). The help is now Villages' questions on the page of
+        module questions, which a visitor and a player both reach from the contents page's own link. Before the task the
+        contents carried the Villages link for a signed-in player and the page held four questions."""
+        self.on(*BUNDLED)
+        for label, get in (('a visitor', self.visitor), ('a player', self.as_player)):
+            with self.subTest(label):
+                contents = html.unescape(get('petition.php?op=faq'))
+                self.assertNotIn('module=villages', contents)
+                self.assertNotIn('op=faq&', contents)
+                self.assertNotIn('Travel and Villages', contents)
+                links = re.findall(r"<a href='(petition\.php\?op=faqmodules(?:[?&]c=[0-9a-z-]+)?)'>", contents)
+                self.assertEqual(1, len(links), contents[:800])
+                body = get(links[0])
+                plain = html.unescape(text(body))
+                for title, answer in [*VILLAGES, *VILLAGES_MOVED]:
+                    self.assertIn(title, plain)
+                    self.assertIn(answer, plain)
+                self.assertInOrder(body, 'Places', *[title for title, _ in [*VILLAGES, *VILLAGES_MOVED]])
+
+    def test_the_old_villages_help_page_is_gone_and_its_hook_is_not_registered(self):
+        """The module no longer listens to faq-toc, in the database or in the files, while it still answers faq-entries."""
+        hooks = [row['location'] for row in self.query("SELECT location FROM module_hooks WHERE modulename='villages'")]
+        self.assertIn('faq-entries', hooks)
+        self.assertNotIn('faq-toc', hooks)
+        self.assertEqual([], self.query("SELECT location FROM module_hooks WHERE location='faq-toc' AND modulename IN ('villages','contracts')"))
+        self.assertEqual('1.2.0', self.query("SELECT version FROM modules WHERE modulename='villages'")[0]['version'])
 
     def test_the_bundled_modules_listen_to_the_hook_in_the_database(self):
         """The two bundled modules' rows in module_hooks include faq-entries, and a fixture module's does too."""

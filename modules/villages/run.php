@@ -2,7 +2,8 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 /**
  * The module's page, runmodule.php?module=villages. Its operations: the roads (travel), a fight on the road (fight, flee and the player's special abilities, specialty),
- * finishing a journey (continue), the staff editor (editor) and the help page (faq). Anything else is refused.
+ * finishing a journey (continue), and the staff editor (editor). Anything else is refused. The module's help is its questions on the F.A.Q.'s page of module
+ * questions (the hook `faq-entries`); the page of its own that this file once served is gone (maintenance task 123).
  */
 function villages_run_private(){
 	global $session;
@@ -15,17 +16,12 @@ function villages_run_private(){
 		villages_travel_run('travel');
 		return;
 	}
-	if (!is_string($op) || !in_array($op, ['', 'travel', 'fight', 'flee', 'specialty', 'continue', 'editor', 'faq'], true)) {
+	if (!is_string($op) || !in_array($op, ['', 'travel', 'fight', 'flee', 'specialty', 'continue', 'editor'], true)) {
 		villages_refuse(400, 'Invalid travel request. Nothing was changed.');
 	}
 	if ($op === 'editor') {
 		require_once("modules/villages/editor.php");
 		villages_editor_run();
-		return;
-	}
-	if ($op === 'faq') {
-		require_once("modules/villages/faq.php");
-		villages_faq_page();
 		return;
 	}
 	require_once("modules/villages/travel.php");

@@ -312,6 +312,9 @@ Kept as written. Dates are when the work was done.
   Villages module: rows keyed by their race module, names from the race module's setting, no delete, the stables and the
   mercenary camp open by default and blockable, gone while the race module is off; upgrade step 0022 (issue #183,
   2026-12-20).
+- [MAINT123-20261220.md](MAINT123-20261220.md): maintenance task 123, the Villages module's help is its questions on the
+  F.A.Q.'s page of module questions: its contents link, which never opened, and its help page are gone; module 1.2.0; no
+  upgrade step (issue #185, 2026-12-20).
 
 ### Kept from the original project
 

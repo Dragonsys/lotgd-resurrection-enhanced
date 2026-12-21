@@ -1356,7 +1356,7 @@ tavern's, which are their modules' own settings (a renamed village is named anew
 | `cedrikspotions`, `dag` | those modules' pages | `inn` |
 | `contracts` | the `contracts` module's page, every op (task 115, issue #39) | the fallback |
 | `outhouse` | the `outhouse` module's pages | `forest` |
-| `travel` | the `villages` module's pages: the roads, a road's confirmation, the help page (task 118, issue #173) | the fallback |
+| `travel` | the `villages` module's pages: the roads and a road's confirmation (task 118, issue #173; its help page was removed in task 123, issue #185) | the fallback |
 | `road` | the `villages` module's pages on the road: the ambush, its fight, the run, a roadside event, the way on (`Art::MODULE_VARIANTS`) | `travel` |
 | `greatkegs` | the `racedwarf` module's page (`op=ale`), and the `drinks` module's pages in the dwarf village | the fallback, `inn` |
 | `bestiarium`, `gadrielsweapons`, `bertoldsbestiary` | `mercenarycamp.php`, `weapons.php`, `stables.php` in the dwarf, elf and human village | `mercenarycamp`, `weapons`, `stables` |

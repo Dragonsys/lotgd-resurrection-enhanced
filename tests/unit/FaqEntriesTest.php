@@ -229,8 +229,34 @@ final class FaqEntriesTest extends TestCase
         foreach (['modules/villages/install.php', 'modules/contracts/install.php'] as $install) {
             self::assertStringContainsString('module_addhook("faq-entries");', (string)file_get_contents($root . $install), $install);
         }
-        // The modules' versions rose with the new hook, so an upgrade runs their install again.
-        self::assertSame('1.1.0', resurrection_bundled_module_versions()['villages'] ?? null);
+        // The modules' versions rose with the new hook, so an upgrade runs their install again (Villages again in task 123,
+        // when its own help page and its faq-toc hook went).
+        self::assertSame('1.2.0', resurrection_bundled_module_versions()['villages'] ?? null);
         self::assertSame('1.1', resurrection_bundled_module_versions()['contracts'] ?? null);
+    }
+
+    /**
+     * Maintenance task 123 (issue #185): Villages' help was a page of its own, linked from the contents by the `faq-toc` hook,
+     * a link that never opened from the F.A.Q. Its five questions are answered by `villages_faq_entries()` now, together with
+     * what the page's text left to the module's rules, and the page, its hook and its operation are gone.
+     */
+    public function testVillagesAnswersTheQuestionsOfItsOldHelpPageAndHasNoPageOrContentsHookOfItsOwn(): void
+    {
+        $root = dirname(__DIR__, 2) . '/';
+        $entries = villages_faq_entries();
+        $titles = array_column($entries, 'title');
+        // The old page's five questions.
+        foreach (['Why do I have a home village?', 'How do I get to another village?', 'What does a journey cost?', 'What happens on the road?', 'What if the way is blocked?'] as $title) {
+            self::assertContains($title, $titles);
+        }
+        $text = implode(' ', array_column($entries, 'text'));
+        foreach (['only some roads out of it', 'Personal Info', 'half of a road', 'thirtieth', 'extra free journeys', 'truant', 'Shades', 'race village', 'no extra forest fight'] as $phrase) {
+            self::assertStringContainsString($phrase, $text, $phrase);
+        }
+        self::assertCount(12, $entries);
+        self::assertFalse(function_exists('villages_faq_page'), 'the page itself is gone');
+        self::assertStringNotContainsString('faq-toc', (string)file_get_contents($root . 'modules/villages/install.php'));
+        self::assertStringNotContainsString('faq-toc', (string)file_get_contents($root . 'modules/villages/dohook.php'));
+        self::assertStringNotContainsString("'faq'", (string)file_get_contents($root . 'modules/villages/run.php'));
     }
 }

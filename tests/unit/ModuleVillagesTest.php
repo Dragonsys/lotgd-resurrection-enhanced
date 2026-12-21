@@ -443,4 +443,30 @@ final class ModuleVillagesTest extends TestCase
         }
         self::assertContains('villages-usetravel', $hooks);
     }
+
+    /**
+     * Maintenance task 123 (issue #185): the module has no contents link of its own on the F.A.Q. The `faq-toc` hook, which
+     * wrote a link to a page that never opened from there, is no longer registered nor answered, and a game that had it
+     * registered (the module at 1.1.0) ends, after the module's upgrade, with the hooks a fresh install makes.
+     */
+    public function testTheFaqTocHookIsNotRegisteredNorAnsweredAndAnOlderModuleUpgradesToTheFreshInstallsHooks(): void
+    {
+        $listed = static fn (): array => array_column(db_query("SELECT location FROM module_hooks WHERE modulename='villages' ORDER BY location"), 'location');
+        $fresh = $listed();
+        self::assertContains('faq-entries', $fresh);
+        self::assertNotContains('faq-toc', $fresh, 'a fresh install does not register it');
+        // What the module wrote for faq-toc: a link to its page. It writes nothing now, for a signed-in player too.
+        $GLOBALS['output'] = '';
+        self::assertNotEmpty($GLOBALS['session']['user']['acctid'], 'a signed-in player');
+        self::assertSame(['x' => 1], villages_dohook_private('faq-toc', ['x' => 1]));
+        self::assertSame('', (string)$GLOBALS['output'], 'no contents link');
+        // A game with the module at 1.1.0: its hooks include faq-toc.
+        db_query("REPLACE INTO module_hooks (modulename,location,`function`,whenactive,priority) VALUES ('villages','faq-toc','villages_dohook','',50)");
+        db_query("UPDATE modules SET version='1.1.0' WHERE modulename='villages'");
+        self::assertContains('faq-toc', $listed());
+        self::assertTrue(resurrection_upgrade_module('villages'));
+        self::assertSame($fresh, $listed(), 'the upgrade leaves the hooks a fresh install makes');
+        self::assertSame('1.2.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
+        self::assertSame(resurrection_bundled_module_versions()['villages'], villages_getmoduleinfo()['version']);
+    }
 }

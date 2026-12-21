@@ -116,6 +116,11 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   - The bundled `villages` and `contracts` modules answer it from `villages_faq_entries()` and
     `contracts_faq_entries()`. A module that already registered its hooks needs its version raised so that the upgrade
     command registers `faq-entries` (section 8).
+    The `villages` module (1.2.0) has no `faq-toc` page of its own any more (maintenance task 123, issue #185): a link
+    printed by `faq-toc` led to a page of the module's, and the F.A.Q. keeps the game's navigations, so that link was
+    never saved and the page never opened from there. Its help is its entries. A module whose page must open from
+    the F.A.Q. cannot rely on `faq-toc`; put what the page says into `faq-entries`. A hook you stop registering is
+    dropped by the same version rise: the upgrade removes a module's hooks before its install registers them again.
 - **The `creatureportrait` hook.** A foe's card shows a portrait. A creature with no portrait of its own (any creature a
   module adds) gets the portrait of its type. The hook gets `['creature' => ..., 'fight' => ..., 'type' => 'unknown']`;
   set `type` to one of `Art::CREATURE_TYPES`: humanoid, beast, undead, spirit, monster, demon, construct, plant,

@@ -192,12 +192,6 @@ function villages_dohook_private($hookname, $args){
 			addnav("Village Editor", "runmodule.php?module=villages&op=editor&admin=true");
 		}
 		break;
-	case "faq-toc":
-		if (!$loggedin) break;
-		addnav("", "runmodule.php?module=villages&op=faq");
-		$label = translate_inline("`@Frequently Asked Questions on Travel and Villages`0", "module-villages");
-		output_notl("&#149;<a href='runmodule.php?module=villages&op=faq'>%s</a><br/>", $label, true);
-		break;
 	case "faq-entries":
 		// Maintenance task 121 (issue #176): what the module does, as plain data for the F.A.Q.'s page of module questions.
 		require_once("modules/villages/faq.php");

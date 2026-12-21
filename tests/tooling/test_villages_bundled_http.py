@@ -672,6 +672,23 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         self.assertNotIn('Romar', text(body))
         self.assertNotIn('The main village takes its name', text(body))
 
+    def test_the_villages_help_page_is_gone_and_its_address_is_refused_like_any_unknown_operation(self):
+        """Maintenance task 123 (issue #185): the module's help is its questions on the F.A.Q.'s page of module questions
+        (tests/tooling/test_faq_entries_http.py), so op=faq is an operation the module no longer has. Before the task the
+        address served the help page ("Travel and Villages") with a 200; now it gets the same refusal as any other unknown one."""
+        self.world()
+        self.prepare(core.PLAYER, location=self.village)
+        browser = self.player(core.PLAYER)
+        refusals = []
+        for op in ('faq', 'nosuchop'):
+            status, body = self.get(browser, core.PLAYER, 'runmodule.php?module=villages&op=' + op)
+            plain = html.unescape(text(body))
+            refusals.append((status, plain.count('Invalid travel request. Nothing was changed.')))
+            self.assertNotIn('Travel and Villages', plain)
+            self.assertNotIn('Why do I have a home village?', plain)
+            self.assertNotIn('Back to the FAQ', plain)
+        self.assertEqual([(400, 1), (400, 1)], refusals)
+
     def test_a_race_village_road_follows_the_editors_road_setting_and_roads_to_it_are_offered_only_while_its_race_module_is_on(self):
         """The road to a race village is the one its row says: the usual road by default (safe from the main village, dangerous
         from the others), none (no player's road, staff only), a safe or a dangerous road; a village whose roads name others is
