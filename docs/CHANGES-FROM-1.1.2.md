@@ -1227,6 +1227,16 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 130: small Sonar findings without a behavior change (this modified version)
+
+- **Old behavior:** SonarQube Cloud reported dead code after a `return` (`lib/bell_rand.php`, `lib/pvpsupport.php`),
+  an empty if/else around `fwrite()` (`lib/datacache.php`), `parseInt` in two scripts and a missing
+  `session.cookie_httponly` in `local/php.ini`.
+- **New behavior:** the dead code and the empty branches are gone, the scripts call `Number.parseInt` (the same
+  function) and the local play ini sets HttpOnly on PHP's session cookie. No game page, setting or stored row
+  changes, no upgrade step.
+- **Why:** part of #198, batch B (`docs/MAINT130-20261221.md`).
+
 ### Maintenance task 128: the account verification test steady across a game day's turn (this modified version)
 
 - **Old behavior:** `test_account_verification_http.py` followed accounts through several pages on the shard's own

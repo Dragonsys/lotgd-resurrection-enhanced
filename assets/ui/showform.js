@@ -80,7 +80,7 @@
   Array.prototype.forEach.call(document.querySelectorAll('[data-rz-resize]'), function (button) {
     button.addEventListener('click', function () {
       var box = document.getElementById(button.getAttribute('data-rz-resize'));
-      var step = parseInt(button.getAttribute('data-rz-step'), 10) || 0;
+      var step = Number.parseInt(button.getAttribute('data-rz-step'), 10) || 0;
       if (box && box.rows + step > 3 && box.rows + step < 50) { box.rows = box.rows + step; }
     });
   });

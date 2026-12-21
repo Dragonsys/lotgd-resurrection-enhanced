@@ -245,7 +245,7 @@
     var name = field.getAttribute('data-rz-preview');
     var data = function (key) { return field.getAttribute('data-rz-preview-' + key) || ''; };
     var t = field.value;
-    var l = parseInt(data('limit'), 10) || 200;
+    var l = Number.parseInt(data('limit'), 10) || 200;
     var out = "<span class='colLtWhite'>" + data('start') + ' ';
     var end = '</span>';
     var x = 0;

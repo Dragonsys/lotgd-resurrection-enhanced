@@ -608,25 +608,6 @@ function bell_rand($min=false,$max=false){
 	}
 	//We're above 0.99997
 	return $min + $val * ($max-$min);
-
-	//below optomizations don't work atm.
-	echo $r." = ";
-	$index="0.00000";
-	for ($n = 0; $n<strlen($r); $n++){
-		$f = substr($r,0,$n);
-		if (isset($bell_curve[(float)$f])) $index = $f;
-	}
-	if (strlen($index)>=7){
-		return $min + $bell_curve[(float)$f] * ($max-$min);
-	}
-	$o = strlen($f)-2;
-	$o = pow(10,$o); // $o is orders of magnitude of our current closest index match
-	for ($n = 0; $n<10000; $n++){
-		$x = $n / $o;
-		if (isset($bell_curve[(float)($f+$x)])) return $min + $bell_curve[(float)($f+$x)] * ($max-$min);
-		if (isset($bell_curve[(float)($f-$x)])) return $min + $bell_curve[(float)($f-$x)] * ($max-$min);
-	}
-	echo "\n<br>Unable to locate random value, \$r was $r<br>\n";
 }
 
 ?>
