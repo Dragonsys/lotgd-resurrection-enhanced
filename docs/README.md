@@ -27,10 +27,10 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
-- [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md): the notes for `1.8.0`, the next release (version set 2026-12-21):
-  what it adds to `1.7.0`, what changes for module authors, how to upgrade (five upgrade steps).
-- [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0`, the latest release (2026-12-16): what it
-  adds to `1.6.1`, what changes for module authors, how to upgrade (two upgrade steps).
+- [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md): the notes for `1.8.0`, the latest release (2026-12-21): what it
+  adds to `1.7.0`, what changes for module authors, how to upgrade (five upgrade steps).
+- [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0` (2026-12-16): what it adds to `1.6.1`, what
+  changes for module authors, how to upgrade (two upgrade steps).
 - [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md): the notes for `1.6.1` (2026-12-14), fixes only: what it fixes
   since `1.6.0`, how to upgrade.
 - [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md): the notes for `1.6.0` (2026-12-12): what it adds to `1.5.0`, how
@@ -353,6 +353,8 @@ Kept as written. Dates are when the work was done.
   follows; a check names any class that starts a server without it; test only (issue #209, 2026-12-21).
 - [MAINT135-20261221.md](MAINT135-20261221.md): maintenance task 135, the `1.8.0` release: its version commit, the
   documents read in full (issue #213), the compatible module list, the screenshots and the package (2026-12-21).
+- [MAINT136-20261221.md](MAINT136-20261221.md): maintenance task 136, after the `v1.8.0` tag: the cut recorded, `dev`
+  to `1.9.0-dev` (issue #219, 2026-12-21).
 
 ### Kept from the original project
 

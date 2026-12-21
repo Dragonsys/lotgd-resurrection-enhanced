@@ -150,12 +150,11 @@ server the Internet can reach.
 
 ## Status
 
-- **Released:** `1.7.0`, the latest release, on 2026-12-16, the fourth release of Resurrection Enhanced, a MINOR
-  release after `1.6.1` (2026-12-14). It is tagged `v1.7.0` on `main`. What is in it and how to upgrade: the
-  [release notes for 1.7.0](docs/RELEASE-NOTES-1.7.0.md).
-- **Version:** `dev` is `1.8.0`, the fifth release of Resurrection Enhanced, a MINOR release to be merged into `main`
-  and tagged `v1.8.0` ([release notes for 1.8.0](docs/RELEASE-NOTES-1.8.0.md)); `main` gets only releases. A server
-  should run a release, not `dev`.
+- **Released:** `1.8.0`, the latest release, on 2026-12-21, the fifth release of Resurrection Enhanced, a MINOR
+  release after `1.7.0` (2026-12-16). It is tagged `v1.8.0` on `main`. What is in it and how to upgrade: the
+  [release notes for 1.8.0](docs/RELEASE-NOTES-1.8.0.md).
+- **Version:** `dev` is `1.9.0-dev`, the work toward the next release; `main` gets only releases. A server should
+  run a release, not `dev`.
 - **Public hosting:** the status Resurrection reached at `1.1.0`, which this version keeps:
 
   **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md).
