@@ -13,11 +13,11 @@ mid-2000s, and made it run on today's PHP and databases, for other people to hos
 art. Its last release, `1.1.0` (2026-12-05), is where this version starts. Every change from 1.1.2 is recorded in
 `docs/CHANGES-FROM-1.1.2.md`.
 
-Where it stands (2026-12-21): **`1.7.0` is the latest release,** the fourth release of Resurrection Enhanced, a
-MINOR release tagged `v1.7.0` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.7.0),
-after `1.6.1` (2026-12-14), `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is `1.8.0`, the fifth release, a MINOR
-release whose version commit is maintenance task 135 and which waits to be merged into `main` and tagged.
-`dev` works toward the release: each change is a pull request into it, tested on my test game before it is merged;
+Where it stands (2026-12-21): **`1.8.0` is the latest release,** the fifth release of Resurrection Enhanced, a
+MINOR release tagged `v1.8.0` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.8.0),
+after `1.7.0` (2026-12-16), `1.6.1` (2026-12-14), `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is `1.9.0-dev`
+(maintenance task 136).
+`dev` works toward the next release: each change is a pull request into it, tested on my test game before it is merged;
 `main` gets only releases (`docs/VERSIONING.md`). The public hosting status, which this version keeps from Resurrection's `1.1.0`: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
 project's gates are in `docs/SECURITY-STATUS.md`, and the host checklist in `docs/HOST-GUIDE.md`, section 14.
 
@@ -366,13 +366,17 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   release of the changes of tasks 103 to 134 with five upgrade steps (0017 to 0020 and 0022): its version commit, the
   documents read in full against it, the compatible module list from lotgd-modules (352 modules), the screenshots,
   then `dev` into `main`, tagged `v1.8.0` by the release cut workflow.
+- [x] Maintenance task 136: after the `v1.8.0` tag (2026-12-21, `docs/MAINT136-20261221.md`, issue #219): the cut
+  recorded (pull request #218 merged `dev` into `main` as `7a7ee35`, tagged `v1.8.0`); `dev` made again from `main`,
+  and set to `1.9.0-dev`, the next release being `1.9.0`.
 
 ## Next
 
-- The `1.8.0` release: a pull request merges `dev` into `main`, the release cut workflow tags and publishes it on
-  GitHub with its package, and `dev` is made again from `main` (`docs/RELEASE-CHECKLIST.md`). Later releases follow the
-  same way, when I say `dev` is ready.
-- New tasks are added here as I name them. Issues for later releases wait in the milestones for `1.9.0` and `2.0.0`.
+- The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow
+  tags and publishes it on GitHub with its package, and `dev` is made again from `main`
+  (`docs/RELEASE-CHECKLIST.md`). Later releases follow the same way.
+- New tasks are added here as I name them. Issues for the next release wait in the milestone for `1.9.0`, and those
+  for later ones in the milestone for `2.0.0`.
 
 ## Supported targets
 
