@@ -268,8 +268,8 @@ function resurrection_battle_victim_sex(mixed $acctid): int {
 /**
  * A foe's portrait on its card (Phase 5 task 14), through the template's fighterportrait part, or nothing: by the
  * fight's type, the creature's, the master's, the Green Dragon's or a PvP victim's race portrait (Art::foe()); a
- * creature with no portrait of its own gets the fallback of the type a module names through the `creatureportrait`
- * hook, or the unknown one. A PvP victim's portrait is the female one when the victim is female (issue #106): the fight's
+ * creature with no portrait of its own gets the picture a module ships for it (the hook's `src`, issue #212), else the
+ * fallback of the type a module names through the `creatureportrait` hook, or the unknown one. A PvP victim's portrait is the female one when the victim is female (issue #106): the fight's
  * state holds no sex, so it is read from their account, only for the card. The alt text is the foe's name as the card
  * shows it, its color codes dropped.
  *

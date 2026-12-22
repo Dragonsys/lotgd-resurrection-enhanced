@@ -71,7 +71,9 @@ and the portrait by race (the race lowercased; any other race, or none, gets
 dead), and since Phase 5 task 13 the character panel's icons by name (`Art::icon()`: one of the 18 names below,
 otherwise nothing), and since Phase 5 task 14 a foe's portrait on its battle card (a seeded creature's by creatureid,
 a seeded master's by masterid, the Green Dragon's, a PvP victim's race portrait; any other creature the fallback of
-the type a module names with the `creatureportrait` hook, or `unknown`). `docs/UI-DESIGN-SPEC.md` has the image rules, the icon list and where each is used, the scene list with its mapping rules, and the art palette.
+the type a module names with the `creatureportrait` hook, or `unknown`; since maintenance task 138 the hook may also
+name a picture its module ships for its own foe, in `assets/<module>/`). `docs/UI-DESIGN-SPEC.md` has the image rules,
+the icon list and where each is used, the scene list with its mapping rules, and the art palette.
 
 Since maintenance task 110 (issue #95) 20 more scenes, with no SVG, can be added to `custom/scenes/` as 1200x400 WebP
 files named for the scene (`mausoleum`, `ritual`, `veteransclub`, `innroom`, `bartender`, `seance`, `clanhall`, `news`,

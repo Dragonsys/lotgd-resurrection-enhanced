@@ -143,6 +143,21 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   module adds) gets the portrait of its type. The hook gets `['creature' => ..., 'fight' => ..., 'type' => 'unknown']`;
   set `type` to one of `Art::CREATURE_TYPES`: humanoid, beast, undead, spirit, monster, demon, construct, plant,
   dragon or unknown. Anything else is unknown.
+
+  A module that has a picture for its own foe (maintenance task 138, issue #212, since 1.9.0) can also set `src`: the
+  path of a file of its own in `assets/<module>/` (not `modules/`, which the server rules refuse, and not the game's
+  `images/` folder, which is left to the 1.1.2 files), such as `assets/<module>/<name>.webp`. The rules are the race
+  portrait's (`raceportrait`, below): it ends in .webp or .png, its folder and file names hold only letters, digits,
+  `_` and `-`, and the game uses it only if it is a regular file in `assets/` (a folder that is a link out of
+  `assets/` is refused), its contents are the image its extension says, it is at most 400 KB and each side is 64 to
+  2048 pixels. The card shows it 80 pixels wide, the height from the file's own, with a version stamp on its address
+  so a changed file is fetched again. Anything else (a path outside `assets/`, a missing file, another type, a file
+  too large, a value that is not text) is ignored and the foe shows the picture of its `type`, so a bad answer never
+  breaks the fight page. Name a `type` as well: a game without this change ignores `src`. The hook is asked, once
+  for each card, only for a foe with no portrait of its own, so a seeded creature or master keeps its own and never
+  reaches the module; a PvP victim and the Green Dragon never ask it. Mark your foe in the stored fight (the Twin
+  Rats set `createdby`) and answer only for that mark, and give the foe a `creatureid` that no creature of the game
+  has, so the card has no portrait of a stock creature in the way.
 - **The `bountyclaimed` hook.** (Maintenance task 113, issue #40.) Dag Durnick's bounties are collected at his table
   and no longer paid when a player wins a PvP fight: a win marks the loser's open bounties as won, and the winner
   collects them from Dag. The hook fires once for each collection, after the collection has committed and the gold is
@@ -184,7 +199,10 @@ function mymodule_dohook($hookname, $args){
 		// Or name a scene the game has, such as the forest: $args['scene'] = 'forest';
 		break;
 	case "creatureportrait":
-		if (($args['creature']['creaturename'] ?? '') === 'Lantern Wisp') $args['type'] = 'spirit';
+		if (($args['creature']['creaturename'] ?? '') === 'Lantern Wisp') {
+			$args['type'] = 'spirit';
+			$args['src'] = 'assets/haunted/wisp.webp'; // Optional: a picture of the module's own, for the card.
+		}
 		break;
 	case "mountportrait":
 		if (($args['mount']['mountname'] ?? '') === 'Dune Camel') $args['portrait'] = 'assets/mymodule/camel.webp';

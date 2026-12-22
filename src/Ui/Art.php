@@ -510,8 +510,12 @@ final class Art
         $relative = substr($path, strlen('assets/'));
         $file = self::ASSETS . '/' . $relative;
         if (!is_file($file) || !is_readable($file) || is_link($file)) { return null; }
-        // A banner's whole path is real: a folder on the way that is a link (out of its own folder) is refused too.
-        if ($module !== null && realpath($file) !== realpath(self::ASSETS) . '/' . $relative) { return null; }
+        // A folder on the way may be a link too. A banner's whole path is real (a link out of its own folder is refused);
+        // any other file's real path must still lie inside assets/, so a linked folder cannot lead out of the game's folder.
+        $real = realpath($file);
+        $root = realpath(self::ASSETS);
+        if ($real === false || $root === false) { return null; }
+        if ($module !== null ? $real !== $root . '/' . $relative : !str_starts_with($real, $root . '/')) { return null; }
         $size = filesize($file);
         if ($size === false || $size < 1 || $size > self::MODULE_PORTRAIT_BYTES) { return null; }
         // A module's file may be anything: a read problem is a refusal, whether PHP warns or the game's handler throws.
@@ -532,29 +536,32 @@ final class Art
 
     /**
      * A creature's portrait: its own, by creatureid, for a seeded creature (a file the kit drew); for any other creature
-     * (one added in the editor, a module's, a fight's doppelganger) the fallback of the type $type names, or the
-     * unknown fallback. $type is asked only for a creature with no portrait of its own, and may name any of
-     * CREATURE_TYPES; anything else is unknown. A renamed seeded creature keeps its id's portrait. Null only when the
-     * alt text is empty or the files are missing.
+     * (one added in the editor, a module's, a fight's doppelganger) the picture a module ships for it ($src, issue #212:
+     * the path moduleFile() accepts), else the fallback of the type $type names, or the unknown fallback. $src and
+     * $type are asked only for a creature with no portrait of its own; $type may name any of CREATURE_TYPES, anything
+     * else is unknown. A renamed seeded creature keeps its id's portrait. Null only when the alt text is empty or the
+     * files are missing.
      *
      * @param (callable(): mixed)|null $type
+     * @param (callable(): mixed)|null $src
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
-    public static function creature(mixed $id, string $alt, ?callable $type = null): ?array
+    public static function creature(mixed $id, string $alt, ?callable $type = null, ?callable $src = null): ?array
     {
-        return self::portraitFile(self::own('portraits/creature', $id) ?? self::fallback($type), $alt);
+        return self::portraitFile(self::own('portraits/creature', $id) ?? self::foeFile($src) ?? self::fallback($type), $alt);
     }
 
     /**
      * A training master's portrait, by masterid (the masters table's creatureid), for a seeded master; any other master
-     * gets a fallback as any other creature does (creature()).
+     * gets a module's picture or a fallback as any other creature does (creature()).
      *
      * @param (callable(): mixed)|null $type
+     * @param (callable(): mixed)|null $src
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
-    public static function master(mixed $id, string $alt, ?callable $type = null): ?array
+    public static function master(mixed $id, string $alt, ?callable $type = null, ?callable $src = null): ?array
     {
-        return self::portraitFile(self::own('portraits/master', $id) ?? self::fallback($type), $alt);
+        return self::portraitFile(self::own('portraits/master', $id) ?? self::foeFile($src) ?? self::fallback($type), $alt);
     }
 
     /**
@@ -624,8 +631,10 @@ final class Art
      * player's race portrait (portrait(), by the victim's race, the female one when the foe's `sex` is female), the
      * Green Dragon its own, a training master the master's (by its creatureid), every other foe the creature's (by its
      * creatureid). $hook is the `creatureportrait` module hook: for a foe with no portrait of its own it gets
-     * ['creature' => the foe, 'fight' => the fight's type, 'type' => 'unknown'] and may set `type` to one of
-     * CREATURE_TYPES.
+     * ['creature' => the foe, 'fight' => the fight's type, 'type' => 'unknown'], once, and may set `type` to one of
+     * CREATURE_TYPES, and `src` (issue #212) to a picture its own module ships for the foe: a WebP or PNG under
+     * assets/ that moduleFile() accepts, shown instead of the type's fallback. A `src` that is not such a file is
+     * ignored and the type decides, as before.
      *
      * A PvP victim's race may be a race module's: $moduleFile is portrait()'s.
      *
@@ -640,12 +649,22 @@ final class Art
             return self::portrait(is_scalar($enemy['race'] ?? null) ? (string)$enemy['race'] : '', $alt, self::isFemale($enemy['sex'] ?? null), false, $moduleFile);
         }
         if ($fight === self::FIGHT_DRAGON) { return self::dragon($alt); }
-        $type = $hook === null ? null : static function () use ($hook, $enemy, $fight): mixed {
-            $args = $hook(['creature' => $enemy, 'fight' => $fight, 'type' => self::UNKNOWN]);
-            return is_array($args) ? ($args['type'] ?? null) : null;
-        };
+        // The hook is asked at most once, and only if the foe has no portrait of its own: its answer serves `src` and `type`.
+        $type = $src = null;
+        if ($hook !== null) {
+            $answer = null;
+            $ask = static function () use ($hook, $enemy, $fight, &$answer): array {
+                if ($answer === null) {
+                    $args = $hook(['creature' => $enemy, 'fight' => $fight, 'type' => self::UNKNOWN]);
+                    $answer = is_array($args) ? $args : [];
+                }
+                return $answer;
+            };
+            $type = static fn (): mixed => $ask()['type'] ?? null;
+            $src = static fn (): mixed => $ask()['src'] ?? null;
+        }
         $id = $enemy['creatureid'] ?? null;
-        return $fight === self::FIGHT_TRAINING ? self::master($id, $alt, $type) : self::creature($id, $alt, $type);
+        return $fight === self::FIGHT_TRAINING ? self::master($id, $alt, $type, $src) : self::creature($id, $alt, $type, $src);
     }
 
     /** The creature type a name gives: one of CREATURE_TYPES, or unknown for anything else. */
@@ -660,6 +679,18 @@ final class Art
         if (is_int($id)) { $id = (string)$id; }
         if (!is_string($id) || preg_match('/\A[1-9][0-9]{0,9}\z/', $id) !== 1) { return null; }
         return self::file($folder, $id);
+    }
+
+    /**
+     * The picture a module ships for its own foe: the URL moduleFile() gives for the path $src answers (versioned, a
+     * file in assets/ that is a WebP or PNG by its contents and of a portrait's size), or null for no $src or any other
+     * answer, which leaves the foe its type's fallback.
+     *
+     * @param (callable(): mixed)|null $src
+     */
+    private static function foeFile(?callable $src): ?string
+    {
+        return $src === null ? null : self::moduleFile($src());
     }
 
     /** @param (callable(): mixed)|null $type */

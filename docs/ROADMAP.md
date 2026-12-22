@@ -374,6 +374,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   description, the two player counts as separate choices and the list's address; the game answers
   `/.well-known/game-listing.json` (`game_listing.php`) only while listed, tells the list when it is saved on or off,
   and keeps what the list said; upgrade step 0023; the sample server files route the one address.
+- [x] Maintenance task 138: a module's own picture for its own foe (2026-12-21, `docs/MAINT138-20261221.md`, issue
+  #212): the `creatureportrait` hook may set `src` to a WebP or PNG its module ships in `assets/<module>/`, and the
+  fight page shows it on the foe's card, at the portrait's width and with a versioned address, when it passes the race
+  portraits' checks; anything else keeps the type's fallback. No upgrade step.
 - [x] Maintenance task 139: a module decides what the stables offer (2026-12-21, `docs/MAINT139-20261221.md`, issue
   #217): the hook `stables-offer` can hide a mount from a player, refuse a purchase with its own words or change the
   price, in the list, on examine, on the purchase screen and in the confirmed purchase (asked once, under lock); a
