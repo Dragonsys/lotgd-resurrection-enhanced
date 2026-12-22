@@ -4,145 +4,41 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // addnews ready
 // mail ready
 
-function racedwarf_getmoduleinfo(){
-	$info = array(
-		"name"=>"Race - Dwarf",
-		"version"=>"1.2",
-		"author"=>"Eric Stevens",
-		"category"=>"Races",
-		"download"=>"core_module",
-		"settings"=>array(
-			"Dwarven Race Settings,title",
-			"villagename"=>"Name for the dwarven village|Qexelcrag",
-			"minedeathchance"=>"Chance for Dwarves to die in the mine,range,0,100,1|5",
+// Original module by Eric Stevens. Rewritten on the shared race helper by Eric Baugh.
+// Maintenance task 142 (issue #221): the race is described here as data and the shared race helper (lib/race_helper.php)
+// answers the race hooks for it. The texts are the module's own, so they stay in the module's translation schema. What only
+// the Dwarves have, their ale, their Bestiarium and its Grizzly Bear, is answered here.
+function racedwarf_race(){
+	require_once("lib/race_helper.php");
+	return array(
+		"name"=>"Dwarf",
+		"info"=>array(
+			"name"=>"Race - Dwarf",
+			"author"=>"Eric Stevens<br>Rewritten by Eric Baugh",
+			"version"=>"1.3",
+			"prefs-drinks"=>array(
+				"Dwarven Race Drink Preferences,title",
+				"servedkeg"=>"Is this drink served in the dwarven inn?,bool|0",
+			),
 		),
-		"prefs-drinks"=>array(
-			"Dwarven Race Drink Preferences,title",
-			"servedkeg"=>"Is this drink served in the dwarven inn?,bool|0",
+		"title"=>"Dwarven Race Settings",
+		"village"=>array("label"=>"Name for the dwarven village", "default"=>"Qexelcrag"),
+		"minedeath"=>array(
+			"label"=>"Chance for Dwarves to die in the mine",
+			"chance"=>5,
+			"save"=>"Fortunately your dwarven skill let you escape unscathed.`n",
 		),
-	);
-	return $info;
-}
-
-function racedwarf_install(){
-	module_addhook("chooserace");
-	module_addhook("setrace");
-	module_addhook("creatureencounter");
-	module_addhook("villagetext");
-	module_addhook("villages-register");
-	module_addhook("village");
-	module_addhook("drinks-text");
-	module_addhook("changesetting");
-	module_addhook("drinks-check");
-	module_addhook("raceminedeath");
-	module_addhook("racenames");
-	module_addhook("mercenarycamptext");
-	// Maintenance task 141: the villages module answers these for the village now. A module installed again drops
-	// the answers an older version registered, so a game that upgraded holds the hooks a fresh install does.
-	foreach (array("validlocation", "validforestloc", "moderate", "travel", "camplocs", "stablelocs") as $answeredNowByVillages) {
-		module_drophook($answeredNowByVillages);
-	}
-	$sql = "SELECT companionid FROM ".db_prefix("companions")." WHERE name = 'Grizzly Bear'";
-	$result = db_query($sql);
-	if (db_num_rows($result) == 0) {
-		$sql = "INSERT INTO " . db_prefix("companions") . " (`companionid`, `name`, `category`, `description`, `attack`, `attackperlevel`, `defense`, `defenseperlevel`, `maxhitpoints`, `maxhitpointsperlevel`, `abilities`, `cannotdie`, `cannotbehealed`, `companionlocation`, `companionactive`, `companioncostdks`, `companioncostgems`, `companioncostgold`, `jointext`, `dyingtext`, `allowinshades`, `allowinpvp`, `allowintrain`) VALUES (0, 'Grizzly Bear', 'Wild Beasts', 'You look at the beast knowing that this Grizzly Bear will provide an effective block against attack with its long curved claws and massive body of silver-tipped fur.', 1, 2, 5, 2, 25, 25, 'a:4:{s:5:\"fight\";s:1:\"0\";s:4:\"heal\";s:1:\"0\";s:5:\"magic\";s:1:\"0\";s:6:\"defend\";s:1:\"1\";}', 0, 0, ?, 1, 0, 4, 600, 'You hear a low, deep belly growl coming from a shadowed corner of the Bestiarium.  Curious you walk over to investigate your purchase. As you approach a large form shuffles on all four legs towards the front of its hewn rock enclosure.`n`nThe hunched shoulders of the largest bear you have ever seen ripple as its front haunches push against the ground causing it to stand on its hind legs.  It makes another low growl before dropping back on all four legs to follow you on your adventure.', 'The grizzly gets scared by the multitude of blows and hits he has to take and flees into the forest.', 1, 0, 0)";
-		db_query($sql, true, [(string)get_module_setting("villagename", "racedwarf")]);
-		debug("Inserted new companion: Grizzly Bear");
-	}
-	// With the villages module installed, the village gets its row now, on or off, as it did before (the module asks the
-	// modules that hold a villages-register hook, this one among them); installed before it, the module's own install does.
-	if (is_module_installed("villages")) {
-		require_once("modules/villages/install.php");
-		villages_ensure_races();
-	}
-	return true;
-}
-
-function racedwarf_uninstall(){
-	global $session;
-	$vname = getsetting("villagename", LOCATION_FIELDS);
-	$gname = get_module_setting("villagename");
-	db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location=?', true, [$vname, $gname]);
-	if ($session['user']['location'] == $gname)
-		$session['user']['location'] = $vname;
-	// Force anyone who was a Dwarf to rechoose race
-	$sql = "UPDATE  " . db_prefix("accounts") . " SET race='" . RACE_UNKNOWN . "' WHERE race='Dwarf'";
-	db_query($sql);
-	if ($session['user']['race'] == 'Dwarf')
-		$session['user']['race'] = RACE_UNKNOWN;
-	db_query('UPDATE ' . db_prefix('companions') . ' SET companionlocation=? WHERE companionlocation=?', true, ['all', $gname]);
-	return true;
-}
-
-function racedwarf_dohook($hookname,$args){
-	//yeah, the $resline thing is a hack.  Sorry, not sure of a better way
-	//to handle this.
-	// It could be passed as a hook arg?
-	global $session,$resline;
-	$city = get_module_setting("villagename");
-	$race = "Dwarf";
-	switch($hookname){
-	case "racenames":
-		$args[$race] = $race;
-		break;
-	case "raceminedeath":
-		if ($session['user']['race'] == $race) {
-			$args['chance'] = get_module_setting("minedeathchance");
-			$args['racesave'] = "Fortunately your dwarven skill let you escape unscathed.`n";
-			$args['schema'] = "module-racedwarf";
-		}
-		break;
-	case "changesetting":
-		// Ignore anything other than villagename setting changes for myself
-		if ($args['setting'] == "villagename" && $args['module']=="racedwarf") {
-			if ($session['user']['location'] == $args['old'])
-				$session['user']['location'] = $args['new'];
-			db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location=?', true, [$args['new'], $args['old']]);
-			db_query('UPDATE ' . db_prefix('companions') . ' SET companionlocation=? WHERE companionlocation=?', true, [$args['new'], $args['old']]);
-			if (is_module_active("villages")) {
-				db_query('UPDATE ' . db_prefix('module_userprefs') . ' SET value=? WHERE modulename=? AND setting=? AND value=?', true, [$args['new'], 'villages', 'homecity', $args['old']]);
-			}
-		}
-		break;
-	case "chooserace":
-		output("Deep in the subterranean strongholds of %s, home to the noble and fierce `#Dwarven`0 people whose desire for privacy and treasure bears no resemblance to their tiny stature.`n`n", $city);
-		require_once('lib/race_onboarding.php');
-		resurrection_race_form($race);
-		break;
-	case "setrace":
-		if ($session['user']['race']==$race){
-			output("`#As a dwarf, you are more easily able to identify the value of certain goods.`n");
-			output("`^You gain extra gold from forest fights!");
-			if (is_module_active("villages")) {
-				if ($session['user']['dragonkills']==0 &&
-						$session['user']['age']==0){
-					//new farmthing, set them to wandering around this city.
-					set_module_setting("newest-$city",
-							$session['user']['acctid'],"villages");
-				}
-				set_module_pref("homecity",$city,"villages");
-				if ($session['user']['age'] == 0)
-					$session['user']['location']=$city;
-			}
-		}
-		break;
-	case "creatureencounter":
-		if ($session['user']['race']==$race){
-			//get those folks who haven't manually chosen a race
-			racedwarf_checkcity();
-			$args['creaturegold']=round($args['creaturegold']*1.2,0);
-		}
-		break;
-	case "villages-register":
-		// Maintenance task 141: the village is registered with the villages module, which makes it a place, gives it its road,
-		// its commentary and its listings. The texts here are the editor's topics; staff's own texts win over them.
-		require_once("modules/villages/functions.php");
-		$args = villages_register($args, "racedwarf", array(
-			"name"=>trim((string)$city),
-			"section"=>"village-$race",
+		"choose"=>"Deep in the subterranean strongholds of %s, home to the noble and fierce `#Dwarven`0 people whose desire for privacy and treasure bears no resemblance to their tiny stature.`n`n",
+		"chosen"=>array(
+			"`#As a dwarf, you are more easily able to identify the value of certain goods.`n",
+			"`^You gain extra gold from forest fights!",
+		),
+		"gold"=>1.2,
+		"relocate"=>array("companions"),
+		"register"=>array(
 			"texts"=>array(
-				"title"=>array("The Caverns of %s", $city),
-				"text"=>array("`#`c`bCavernous %s, home of the dwarves`b`c`n`3Deep in the heart of Mount %s lie the ancient caverns that the Dwarves have called home for centuries.  Colossal columns, covered with deeply carved geometric shapes, stretch up into the darkness, supporting the massive weight of the mountain above.  All around you, stout dwarves discuss legendary treasures and drink heartily from mighty steins, which they readily fill from tremendous barrels nearby.`n", $city, $city),
+				"title"=>array("The Caverns of %s", RESURRECTION_RACE_CITY),
+				"text"=>array("`#`c`bCavernous %s, home of the dwarves`b`c`n`3Deep in the heart of Mount %s lie the ancient caverns that the Dwarves have called home for centuries.  Colossal columns, covered with deeply carved geometric shapes, stretch up into the darkness, supporting the massive weight of the mountain above.  All around you, stout dwarves discuss legendary treasures and drink heartily from mighty steins, which they readily fill from tremendous barrels nearby.`n", RESURRECTION_RACE_CITY, RESURRECTION_RACE_CITY),
 				"clock"=>"`n`3A cleverly crafted crystal prism allows a beam of light to fall through a crack in the great ceiling.`nIt illuminates age old markings carved into the cavern floor, telling you that on the surface it is `#%s`3.`n",
 				"sayline"=>"brags",
 				"talk"=>"`n`#Nearby some villagers brag:`n",
@@ -152,42 +48,47 @@ function racedwarf_dohook($hookname,$args){
 				"tavernnav"=>"Ale Square",
 			),
 			"open"=>array("mercenarycamp.php"),
-		));
-		break;
-	case "villagetext":
-		racedwarf_checkcity();
-		if ($session['user']['location'] == $city){
-			if (is_module_active("calendar")) {
-				$args['calendar'] = "`n`3A second prism marks out the date on the calendar as `#Year %4\$s`3, `#%3\$s %2\$s`3.`nYet a third shows the day of the week as `#%1\$s`3.`nSo finely wrought are these displays that you marvel at the cunning and skill involved.`n";
-				$args['schemas']['calendar'] = "module-racedwarf";
-			}
-			$new = get_module_setting("newest-$city", "villages");
-			if ($new != 0) {
-				// Bound: 1.1.2 pasted the stored setting in quoted.
-				$sql =  "SELECT name FROM " . db_prefix("accounts") .
-					" WHERE acctid=?";
-				$result = db_query_cached($sql, "newest-$city", 900, [(int)$new]);
-				$row = db_fetch_assoc($result);
-				// Maintenance task 107: the newest player's account may be gone, and nobody is named then (1.1.2 read the
-				// name of a row that is not there, which stopped the village's page).
-				$args['newestplayer'] = $row ? $row['name'] : "";
-				$args['newestid'] = $row ? $new : "";
-			} else {
-				// Nobody yet: the stored 0 is no name (maintenance task 107; PHP 8 takes 0 for more than "", so the page told
-				// every visitor that "0" was wandering the village).
-				$args['newestplayer'] = "";
-				$args['newestid']="";
-			}
-			if ($new == $session['user']['acctid']) {
-				$args['newest']="`n`3Being rather new to this life, you pound an empty stein against an ale keg in an attempt to get some of the fabulous ale therein.";
-			} else {
-				$args['newest']="`n`3Pounding an empty stein against a yet unopened barrel of ale, wondering how to get to the sweet nectar inside is `#%s`3.";
-			}
-			$args['schemas']['newest'] = "module-racedwarf";
-			$args['mercenarycamp']="A Bestiarium";
-			$args['schemas']['mercenarycamp'] = "module-racedwarf";
-		}
-		break;
+		),
+		"villagetext"=>array(
+			"calendar"=>"`n`3A second prism marks out the date on the calendar as `#Year %4\$s`3, `#%3\$s %2\$s`3.`nYet a third shows the day of the week as `#%1\$s`3.`nSo finely wrought are these displays that you marvel at the cunning and skill involved.`n",
+			"newest"=>array(
+				"self"=>"`n`3Being rather new to this life, you pound an empty stein against an ale keg in an attempt to get some of the fabulous ale therein.",
+				"other"=>"`n`3Pounding an empty stein against a yet unopened barrel of ale, wondering how to get to the sweet nectar inside is `#%s`3.",
+			),
+			"extras"=>array("mercenarycamp"=>"A Bestiarium"),
+		),
+		"hooks"=>array("village", "drinks-text", "drinks-check", "mercenarycamptext"),
+	);
+}
+
+function racedwarf_getmoduleinfo(){
+	require_once("lib/race_helper.php");
+	return resurrection_race_moduleinfo("racedwarf");
+}
+
+function racedwarf_install(){
+	require_once("lib/race_helper.php");
+	if (!resurrection_race_install("racedwarf")) return false;
+	$sql = "SELECT companionid FROM ".db_prefix("companions")." WHERE name = 'Grizzly Bear'";
+	$result = db_query($sql);
+	if (db_num_rows($result) == 0) {
+		$sql = "INSERT INTO " . db_prefix("companions") . " (`companionid`, `name`, `category`, `description`, `attack`, `attackperlevel`, `defense`, `defenseperlevel`, `maxhitpoints`, `maxhitpointsperlevel`, `abilities`, `cannotdie`, `cannotbehealed`, `companionlocation`, `companionactive`, `companioncostdks`, `companioncostgems`, `companioncostgold`, `jointext`, `dyingtext`, `allowinshades`, `allowinpvp`, `allowintrain`) VALUES (0, 'Grizzly Bear', 'Wild Beasts', 'You look at the beast knowing that this Grizzly Bear will provide an effective block against attack with its long curved claws and massive body of silver-tipped fur.', 1, 2, 5, 2, 25, 25, 'a:4:{s:5:\"fight\";s:1:\"0\";s:4:\"heal\";s:1:\"0\";s:5:\"magic\";s:1:\"0\";s:6:\"defend\";s:1:\"1\";}', 0, 0, ?, 1, 0, 4, 600, 'You hear a low, deep belly growl coming from a shadowed corner of the Bestiarium.  Curious you walk over to investigate your purchase. As you approach a large form shuffles on all four legs towards the front of its hewn rock enclosure.`n`nThe hunched shoulders of the largest bear you have ever seen ripple as its front haunches push against the ground causing it to stand on its hind legs.  It makes another low growl before dropping back on all four legs to follow you on your adventure.', 'The grizzly gets scared by the multitude of blows and hits he has to take and flees into the forest.', 1, 0, 0)";
+		db_query($sql, true, [(string)get_module_setting("villagename", "racedwarf")]);
+		debug("Inserted new companion: Grizzly Bear");
+	}
+	return true;
+}
+
+function racedwarf_uninstall(){
+	require_once("lib/race_helper.php");
+	return resurrection_race_uninstall("racedwarf");
+}
+
+function racedwarf_dohook($hookname,$args){
+	require_once("lib/race_helper.php");
+	global $session;
+	$city = get_module_setting("villagename");
+	switch($hookname){
 	case "village":
 		if ($session['user']['location'] == $city) {
 			tlschema($args['schemas']['tavernnav']);
@@ -274,22 +175,10 @@ function racedwarf_dohook($hookname,$args){
 			blocknav("mercenarycamp.php?op=heal", true);
 		}
 		break;
+	default:
+		return resurrection_race_dohook("racedwarf", $hookname, $args);
 	}
 	return $args;
-}
-
-function racedwarf_checkcity(){
-	global $session;
-	$race="Dwarf";
-	$city= get_module_setting("villagename");
-
-	if ($session['user']['race']==$race && is_module_active("villages")){
-		//if they're this race and their home city isn't right, set it up.
-		if (get_module_pref("homecity","villages")!=$city){ //home city is wrong
-			set_module_pref("homecity",$city,"villages");
-		}
-	}
-	return true;
 }
 
 function racedwarf_run(){

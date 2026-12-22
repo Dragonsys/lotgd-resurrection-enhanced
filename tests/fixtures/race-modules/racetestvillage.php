@@ -6,6 +6,11 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // maintenance task 106 (issue #72) runs it with the villages module on, where, since maintenance task 141 (issue #214),
 // the village is a place because the module registers it with the villages-register hook.
 
+// Maintenance task 142 (issue #221): the race a module registers. The hooks below are the module's own.
+function racetestvillage_race(){
+	return array("name"=>"Testling");
+}
+
 function racetestvillage_getmoduleinfo(){
 	return array(
 		"name"=>"Race - Test Village (synthetic)",

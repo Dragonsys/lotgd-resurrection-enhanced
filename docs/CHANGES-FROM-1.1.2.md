@@ -1241,6 +1241,28 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 142: a required shared race helper (this modified version)
+
+- **Old behavior:** the four bundled race modules (Dwarf, Elf, Human and Troll) each carried their own copy of the same
+  code: the race page, the choice, the new day's buff or extra fights, the mine, the fights against other players, the
+  village's registration and texts, its renaming and the uninstall. The game found a module's races by asking each active
+  module's `racenames` hook, so any module that answered that hook (and had a `chooserace` hook) was offered as a race,
+  however it was written. In the Elf's village text the calendar's translation schema was written `modules-raceelf`, a
+  name nothing else uses.
+- **New behavior:** one shared race helper, `lib/race_helper.php`, answers those hooks, and a race module describes its
+  race as data in a function `<module>_race()` and hands the hooks to the helper. The four bundled races are written that
+  way (the Troll module went from 212 lines to 71, the Elf's from 249 to 113, the Human's from 264 to 125 and the Dwarf's
+  from 311 to 198; what is left is their own texts and what only they have: the Dwarf's ale, its Bestiarium and its
+  Grizzly Bear, the Elf's weapon shop and the Human's stables). The helper is required: the game offers a race on the
+  race page, accepts it from a form and knows it for a player who holds it only when its module has a valid
+  `<module>_race()`. A race module that answers `racenames`, `chooserace` and `setrace` and has no spec is no longer
+  offered, a form forged for its race is refused, and a player who holds it is shown the race page again at the next new
+  day, as for a race whose module is off. The four races play as before, with the same texts, bonuses, buffs, villages,
+  hooks, settings and preferences (the same rows in a fresh and an upgraded game, so no upgrade step); the game itself
+  no longer asks `racenames`, and the helper still answers it for a module that does. The Elf's calendar text is now in
+  the module's own schema, `module-raceelf`. Dwarf 1.3, Elf, Human and Troll 1.2.
+- **Why:** issue #221 (2026-12-22), the third step of the villages work after task 141's API; it gives a race module the
+  one door the village has, and a test race built only on the helper gets a race and a village. `docs/MAINT142-20261222.md`.
 ### Maintenance task 141: any module can add a village (this modified version)
 
 - **Old behavior:** the Villages module knew the four race villages (Human, Dwarf, Elf and Troll) by a list in its own

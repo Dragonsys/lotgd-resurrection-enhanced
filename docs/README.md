@@ -369,7 +369,10 @@ Kept as written. Dates are when the work was done.
 - [MAINT141-20261222.md](MAINT141-20261222.md): maintenance task 141, an API for any module to add a village: the
   `villages-register` hook and `villages_register()`, only registered villages are places, the four race modules use it,
   Villages 1.4.0; no upgrade step (issue #214, 2026-12-22).
-
+- [MAINT142-20261222.md](MAINT142-20261222.md): maintenance task 142, a required shared race helper: `lib/race_helper.php`
+  answers the race hooks for a race module described as data, the four bundled races use it, only races registered through
+  it are offered, and the Elf's calendar schema is fixed; Dwarf 1.3, Elf, Human and Troll 1.2; no upgrade step
+  (issue #221, 2026-12-22).
 ### Kept from the original project
 
 These stay: the tests read the route inventory and the two rescans, and the serialized-state audit gets a

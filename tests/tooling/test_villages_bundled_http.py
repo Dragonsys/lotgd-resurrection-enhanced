@@ -172,7 +172,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
 
     def test_a_race_player_in_the_capital_has_the_capitals_text_and_the_race_module_sets_their_home_city(self):
         """In the capital the text is the villages module's (and the forest, training and the shops are gone). A Human who has no home city
-        yet gets Romar as one from the race module's `villagetext` answer whichever village they are in (`racehuman_checkcity`),
+        yet gets Romar as one from the race module's `villagetext` answer whichever village they are in (`resurrection_race_checkcity()`),
         which the character panel shows."""
         self.world()
         self.prepare(core.PLAYER, race='Human', location=self.village)

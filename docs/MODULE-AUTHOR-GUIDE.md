@@ -307,20 +307,62 @@ staff choose another.
 ### A race module
 
 A race module adds a race to the choice on a new character's race page and after a Dragon Kill (maintenance task
-105, issue #74). The four bundled races are the model (`modules/racehuman.php`). It must do these things:
+105, issue #74). Since maintenance task 142 (issue #221) the race is registered through the shared race helper,
+`lib/race_helper.php`: the module describes its race as data, and the helper answers the race hooks for it. The four
+bundled races are the model (`modules/racetroll.php` is the smallest, `modules/racedwarf.php` shows a race with extras
+of its own, and `tests/fixtures/race-modules/racepixie.php` is a race that is nothing but its data). The helper is
+required: the game offers, sets and keeps only the races registered through it. A module has to do these things:
 
+- **Register the race: `<module>_race()`.** The module defines the function `<module>_race()`, which
+  returns a list. Its one required key is `name`, the race's name; every other key switches on what it describes. The
+  game finds a module's race by calling that function, not by asking a hook: a module with no such function, or whose
+  list is not valid (`resurrection_race_spec_error()` says why), is not a race module. Its race is not on the race page,
+  a form forged for it is refused, the race is not one the game knows, and a player who holds it is shown the race page
+  again at the next new day, as for a race whose module is off. A name is accepted when it is text of 1 to 25
+  characters with no control character, is not "0" or "Horrible Gelatinous Blob" (the "no race yet" names) and is not
+  the name of a bundled race; when two modules name the same race, the first by module name keeps it. The name is the
+  key stored in the player's `race` and the text to translate (below). Before task 142 the game asked every module for
+  its `racenames` answer; the helper still gives that answer to a module that asks for it, but the game no longer asks.
+- **Describe it.** The keys the helper reads, all optional but `name`:
+  - `info`: what `_getmoduleinfo()` answers besides the settings (`name`, `version`, and any key of your own, such as
+    `prefs`); `author`, `category` and `download` default to the bundled races' values.
+  - `title`: the heading of the module's settings.
+  - `village`: the race's own village, a `label` (the setting's text) and a `default` name. It adds the `villagename`
+    setting, registers the village with the Villages module (below) and keeps the race's players at home.
+  - `register`: the `villages_register()` description of that village besides its name and its commentary section
+    (`village-<Race>`): `texts`, `open`, `travel` and `chat`. A text argument that is exactly
+    `RESURRECTION_RACE_CITY` is the village's name.
+  - `villagetext`: what the race adds to the village page: a `calendar` text, the two `newest` texts (`self` and
+    `other`, about the newest player), and `extras`, a map of keys of the hook's arguments to their texts (the Dwarf's
+    Bestiarium, the Elf's weapon shop, the Human's stable name).
+  - `choose` (the text on the race page, with the village's name as its one argument), `chosen` (the texts printed,
+    one by one, when the race is chosen), `minedeath` (the mine's `label`, its default `chance` and an optional `save`
+    text), `buff` (a `name` and a `stat`, `defense` or `attack`: the buff of every new day and the same gain in player
+    fights and in the stats other modules ask for), `turns` (a bonus of 1 to 3 extra forest fights a day: `label`,
+    `default`, `setrace`, `newday` and `tag`), `gold` (a factor for the gold the race finds in the forest), `relocate`
+    (a list of the places that name the village, `companions` for a camp and `mounts` for stables: they follow the
+    village when it is renamed and are open to all when the module is uninstalled), `settings` (more settings) and
+    `hooks` (more hooks the module answers itself).
+- **Hand the hooks to the helper.** The module's `_getmoduleinfo()`, `_install()`, `_uninstall()` and `_dohook()` are
+  one line each: `resurrection_race_moduleinfo()`, `resurrection_race_install()`, `resurrection_race_uninstall()` and
+  `resurrection_race_dohook()`. The helper registers exactly the hooks the description needs, answers them (`racenames`,
+  `chooserace`, `setrace`, `newday`, `raceminedeath`, `pvpadjust`, `adjuststats`, `creatureencounter`, `changesetting`,
+  `villagetext` and `villages-register`, each only where the description asks for it), moves the players and the
+  places when the village is renamed or the module goes, and has the village's row made at install. A module with
+  hooks of its own lists them under `hooks`, answers them in its own `_dohook()` and passes every other hook on, as
+  `modules/racedwarf.php` does for its ale and its Bestiarium. The texts stay in the module, so they stay in the
+  module's own translation schema, `module-<module>`.
+- **Or answer the race hooks yourself.** A race that does not fit the helper (one held back by a minimum of Dragon
+  Kills or a cost, one that lives in another race's village) may answer the race hooks in its own `_dohook()`. It still
+  registers its race with `<module>_race()`, which can be nothing but the name, and it uses the pieces below.
 - **Offer the race: `chooserace`.** Print the race's description and its form with
   `resurrection_race_form('Gnome')`, once, and print nothing when the player may not take the race yet (a minimum of
   Dragon Kills, a cost). Never print a link or a form of your own for it: the form carries the action token the game
   checks. The game asks the hook once for each race to see the form and again when the player presses it, so a race
-  you hold back cannot be forced by a forged form.
-- **Name the race: `racenames`.** The game finds a module's races by asking its `racenames` hook, which gets `[]` and
-  returns `['Gnome' => 'Gnome']`. A module with no answer is not a race module. A name is accepted when it is text of
-  1 to 25 characters with no control character, is not "0" or "Horrible Gelatinous Blob" (the "no race yet" names)
-  and is not the name of a bundled race; when two modules name the same race, the first by module name keeps it. The
-  name is the key stored in the player's `race` and the text to translate (below).
+  you hold back cannot be forced by a forged form. The helper's own answer prints the `choose` text and the form.
 - **Set the race: `setrace`.** Set `$session['user']['race']` to the name, add your own settings (a bonus, a
-  village), and set `$session['user']['location']` to a place that exists (below).
+  village), and set `$session['user']['location']` to a place that exists (below). The helper's answer prints the
+  `chosen` texts, and for a race with a village sets the newest player, the home village and the location.
 - **Show the portrait: `raceportrait`.** A race with no portrait shows the unknown one. A module may name its own:
   the hook gets `['race' => 'Gnome', 'portrait' => '']` and sets `portrait` to the path of a file of its own in
   `assets/<module>/` (not `modules/`: the server rules refuse that folder), ending in .webp or .png, with
@@ -337,9 +379,10 @@ A race module adds a race to the choice on a new character's race page and after
   translation row with that schema and the name as its text translates it, and with none the name shows as it is.
   Never store a language key or a markup in the name.
 - **A place for the race to live.** Without the Villages module the game has one village. If your race has a village of
-  its own, register it with the Villages module: answer the `villages-register` hook with `villages_register()`, as the
-  bundled races do (`modules/racehuman.php`). The Villages module asks that hook only while it is active, so with it off
-  your village is not a place, and a player found there is put back in the capital by `village.php`. Do not answer
+  its own, say so with `village` (and `register`) and the helper registers it with the Villages module; a race that
+  answers the hooks itself answers the `villages-register` hook with `villages_register()`, as the helper does. The
+  Villages module asks that hook only while it is active, so with it off your village is not a place, and a player
+  found there is put back in the capital by `village.php`. Do not answer
   `validlocation`, `validforestloc`, `moderate`, `stablelocs`, `camplocs` or `travel` for the village yourself: with the
   Villages module on, a place it did not register is no place (since maintenance task 141, issue #214), and its own
   answers cover every registered village. After `setrace` the game itself checks the location: a
@@ -348,34 +391,54 @@ A race module adds a race to the choice on a new character's race page and after
   village navigation belongs behind an `is_module_active('villages')` test. The registration, and the Villages module's own
   hooks and helpers, are in section 2, "A module that makes more villages".
 - **When the module goes.** A module turned off, or uninstalled without resetting its players, does not leave them
-  stuck: a player whose race is a module race that no active module names is shown the race page again at the next
-  new day (the bundled races stay valid in that case, as in 1.1.2) and chooses a race that exists. Your `_uninstall()`
-  may still set `race` to `'0'` for its players, as a bundled race module does.
+  stuck: a player whose race is a module race that no active module registers is shown the race page again at the next
+  new day (the bundled races stay valid in that case, as in 1.1.2) and chooses a race that exists. The helper's
+  `resurrection_race_uninstall()` sets the race of the module's players to the "no race yet" placeholder and gives the
+  village's players back to the capital; a race that answers the hooks itself may do the same in its own `_uninstall()`.
 
 ```php
 <?php
+function mygnome_race(){
+	require_once("lib/race_helper.php");
+	return array(
+		"name"=>"Gnome",
+		"info"=>array("name"=>"Race - Gnome", "version"=>"1.0", "author"=>"A. Author"),
+		"title"=>"Gnome Race Settings",
+		"village"=>array("label"=>"Name for the gnome village", "default"=>"Gemhollow"),
+		"minedeath"=>array("label"=>"Chance for Gnomes to die in the mine", "chance"=>20),
+		"choose"=>"In the burrows of %s the `^Gnome`0 folk count their gems.`n`n",
+		"chosen"=>array("`^You are a Gnome.`0`n"),
+		"buff"=>array("name"=>"`^Gnomish Cunning`0", "stat"=>"defense"),
+		"register"=>array("texts"=>array("title"=>array("The Burrows of %s", RESURRECTION_RACE_CITY))),
+		"hooks"=>array("raceportrait"),
+	);
+}
+
+function mygnome_getmoduleinfo(){
+	require_once("lib/race_helper.php");
+	return resurrection_race_moduleinfo("mygnome");
+}
+
+function mygnome_install(){
+	require_once("lib/race_helper.php");
+	return resurrection_race_install("mygnome");
+}
+
+function mygnome_uninstall(){
+	require_once("lib/race_helper.php");
+	return resurrection_race_uninstall("mygnome");
+}
+
 function mygnome_dohook($hookname, $args){
-	global $session;
-	switch ($hookname) {
-	case "racenames":
-		$args['Gnome'] = 'Gnome';
-		break;
-	case "chooserace":
-		if ($session['user']['dragonkills'] >= 1) {
-			output("`^Gnome`0: small, quick and good with gems.`n");
-			resurrection_race_form('Gnome');
-		}
-		break;
-	case "setrace":
-		if ($session['user']['race'] === 'Gnome') {
-			output("`^You are a Gnome.`0`n");
-		}
-		break;
-	case "raceportrait":
+	require_once("lib/race_helper.php");
+	if ($hookname == "raceportrait") {
 		if ($args['race'] === 'Gnome') $args['portrait'] = 'assets/mygnome/portrait.png';
-		break;
+		return $args;
 	}
-	return $args;
+	return resurrection_race_dohook("mygnome", $hookname, $args);
+}
+
+function mygnome_run(){
 }
 ```
 
@@ -441,7 +504,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 `mountportrait`, `mundanenav`, `newday`, `newday-intercept`, `newday-runonce`, `news-intercept`, `notifyuserprefchange`,
 `onlinecharlist`, `pdkpointrecalc`, `petitionform`, `petitions-descriptions`, `player-login`,
 `player-logout`, `pointsdesc`, `potion`, `pre-newday`, `pre-travel`, `process-create`, `process-createclan`, `pvpadjust`,
-`pvpcount`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`, `racenames`,
+`pvpcount`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`,
 `raceportrait`, `ramiusfavors`,
 `rock`, `runevent_{module}`, `scene`, `set-specialty`, `setrace`, `shades`, `showformextensions`, `showsettings`,
 `soberup`, `soldmount`, `specialtycolor`, `specialtynames`, `stable-mount`, `stablelocs`, `stables-desc`,

@@ -13,13 +13,15 @@ final class ExpressionTest extends TestCase
         self::assertSame(20.0, Expression::evaluate('return 20;'));
         self::assertSame(1.0, Expression::evaluate('return true;'));
         self::assertSame(0.0, Expression::evaluate('return false;'));
+        // Since maintenance task 142 the race modules name the stat in their spec and the race helper makes the expression.
+        require_once 'lib/race_helper.php';
         foreach (['raceelf'=>'defense', 'racetroll'=>'attack'] as $module=>$stat) {
             $source = file_get_contents('modules/' . $module . '.php');
-            preg_match('/"(?:atkmod|defmod)"=>"([^"]+)"/', $source, $match);
-            self::assertNotEmpty($match, $module);
-            self::assertSame(1.3, Expression::evaluate($match[1], [$stat=>10, 'level'=>10]));
-            self::assertSame(0.0, Expression::evaluate($match[1], [$stat=>0, 'level'=>10]));
-            self::assertSame(1.3, Expression::evaluate('debug:' . $match[1], [$stat=>'10', 'level'=>'10']));
+            self::assertStringContainsString('"stat"=>"' . $stat . '")', $source, $module);
+            $expression = resurrection_race_buff_expression($stat);
+            self::assertSame(1.3, Expression::evaluate($expression, [$stat=>10, 'level'=>10]));
+            self::assertSame(0.0, Expression::evaluate($expression, [$stat=>0, 'level'=>10]));
+            self::assertSame(1.3, Expression::evaluate('debug:' . $expression, [$stat=>'10', 'level'=>'10']));
         }
     }
 
