@@ -1241,6 +1241,22 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 139: a module decides what the stables offer, refuse and charge (this modified version)
+
+- **Old behavior:** a module could add mounts to Merick's stables but could not treat players differently: every mount
+  that was active, stabled here and within the player's Dragon kills was listed, examined and sold to everyone at the
+  price on the mount, and a trade-in or a sale gave back two-thirds of that stored price.
+- **New behavior:** the new hook `stables-offer` is asked about a mount and the player looking at it, wherever the
+  stables decide: the list, the examine and purchase screens and the confirmed purchase inside the player's locked
+  transaction. A module can hide the mount from that player (not listed, not examined, not bought, and a form posted by
+  hand is refused), refuse the purchase with words of its own (shown as text on the stables page, nothing charged) or
+  change the price in gold and gems; the confirmed purchase asks once and the price shown is the price charged. A
+  trade-in or a sale now gives back two-thirds of what the player paid, kept as a preference row; a player who bought
+  before, or got the mount another way, gets two-thirds of the stored price as before. The list also skips a category
+  heading with no mount under it. With no module on the hook nothing else changes. No upgrade step.
+- **Why:** issue #217 (2026-12-21), for the Mount Pack planned in `Dragonsys/lotgd-modules#243`;
+  `docs/MAINT139-20261221.md`.
+
 ### Maintenance task 137: the Game List (this modified version)
 
 - **Old behavior:** nothing told the shared Dragonsys game list (https://games.dragonsys.org) about the game, and the

@@ -7243,6 +7243,141 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query($argv[1],t
             for row in saved: q('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
             q('UPDATE accounts SET '+','.join(k+'=?' for k in original if k!='acctid')+' WHERE acctid=?',[*[v for k,v in original.items() if k!='acctid'],player])
 
+    def test_stables_offer_hook_http(self):
+        """Maintenance task 139 (issue #217): a module on the `stables-offer` hook hides a mount from a player, refuses a purchase
+        or changes the price, in the list, on examine, on the purchase screen and in the confirmed purchase; the price shown is the
+        price charged, and a trade-in gives back two-thirds of what the player paid. The fixture is tests/fixtures/stables-offer/."""
+        q=self.query;player=int(q('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid'])
+        original=q('SELECT * FROM accounts WHERE acctid=?',[player])[0]
+        village=q("SELECT value FROM settings WHERE setting='villagename'");village=village[0]['value'] if village else 'Degolburg'
+        text=lambda body:re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>','',body)))
+        buff='a:4:{s:4:"name";s:4:"Pony";s:6:"rounds";i:20;s:6:"atkmod";d:1.1;s:6:"schema";s:6:"mounts";}'
+        module=ROOT/'modules'/'stablesoffer.php'
+        self.assertFalse(module.exists(),'Refusing to overwrite an existing module file')
+        ids={}
+        def module_off():
+            for table in ('module_hooks','module_settings','modules'): q(f"DELETE FROM {table} WHERE modulename='stablesoffer'")
+        def module_on(**settings):
+            module_off()
+            q("INSERT INTO modules (modulename,active,version) VALUES ('stablesoffer',1,'1.0')")
+            q("INSERT INTO module_hooks (modulename,location,`function`,whenactive,priority) VALUES ('stablesoffer','stables-offer','stablesoffer_dohook','',50)")
+            for key,value in settings.items(): q("INSERT INTO module_settings (modulename,setting,value) VALUES ('stablesoffer',?,?)",[key,str(value)])
+        try:
+            shutil.copyfile(ROOT/'tests'/'fixtures'/'stables-offer'/'stablesoffer.php',module)
+            for key,name,category,gold,gems in [('pony','Fixture Pony','Fixture',100,2),('horse','Fixture Horse','Fixture',300,2),('third','Fixture Third','Fixture Secret Heading',50,0)]:
+                q("INSERT INTO mounts (mountname,mountdesc,mountcategory,mountbuff,mountcostgems,mountcostgold,mountactive,mountforestfights,newday,recharge,partrecharge,mountfeedcost,mountlocation,mountdkcost) VALUES (?,'Fixture',?,?,?,?,1,0,'','','',5,'all',0)",
+                  [name,category,buff,gems,gold])
+                ids[key]=int(q('SELECT MAX(mountid) AS id FROM mounts')[0]['id'])
+            q("UPDATE accounts SET dragonkills=2,dragonpoints=?,race='Human',specialty='DA',alive=1,gold=1000,gems=10,hashorse=0,fedmount=0,level=5,location=?,bufflist='a:0:{}',lasthit=NOW() WHERE acctid=?",
+              ['a:2:{i:0;s:2:"ff";i:1;s:2:"ff";}',village,player])
+            q("DELETE FROM module_userprefs WHERE modulename='resurrection_stables' AND userid=?",[player])
+            state=lambda:tuple(q('SELECT gold,gems,hashorse,fedmount FROM accounts WHERE acctid=?',[player])[0].values())
+            logs=lambda:int(q('SELECT COUNT(*) AS n FROM debuglog WHERE actor=?',[player])[0]['n'])
+            paid=lambda:[json.loads(r['value']) for r in q("SELECT value FROM module_userprefs WHERE modulename='resurrection_stables' AND setting='paid' AND userid=?",[player])]
+            listed=lambda body:{int(i) for i in re.findall(r'op=examine&(?:amp;)?id=(\d+)',body)}&set(ids.values())
+            client=self._security_client()
+            def request(url,data=None):
+                q('UPDATE accounts SET lastnewday=? WHERE acctid=?',[self._current_game_day(),player])
+                self._security_allow(player,url);return client(url,data)
+            buy=lambda key:f"stables.php?op=confirmbuy&id={ids[key]}"
+            def form(key):
+                status,body=request(f"stables.php?op=buymount&id={ids[key]}");self.assertEqual(200,status,body[:1500]);return self._security_fields(body,buy(key))
+            def reset(gold=1000,gems=10,mount=0):
+                q('UPDATE accounts SET gold=?,gems=?,hashorse=?,fedmount=0,bufflist=? WHERE acctid=?',[gold,gems,mount,'a:0:{}',player])
+                q("DELETE FROM module_userprefs WHERE modulename='resurrection_stables' AND userid=?",[player])
+            everything={ids['pony'],ids['horse'],ids['third']}
+            pony,horse=str(ids['pony']),str(ids['horse'])
+
+            # No module on the hook: every mount is offered at its stored price, and the price paid is kept.
+            status,body=request('stables.php');self.assertEqual(everything,listed(body));self.assertIn('Fixture Secret Heading',text(body))
+            status,body=request(f"stables.php?op=examine&id={ids['pony']}");self.assertIn('Cost: 100 gold, 2 gems',text(body))
+            status,body=request(f"stables.php?op=buymount&id={ids['pony']}");self.assertIn('Cost: 100 gold, 2 gems',text(body))
+            status,body=request(buy('pony'),form('pony'));self.assertIn('leads out a fine',body);self.assertNotIn('You paid',text(body))
+            self.assertEqual(('900','8',pony,'0'),state());self.assertEqual([{'v':1,'mount':ids['pony'],'gold':100,'gems':2}],paid())
+            status,body=request('stables.php');self.assertIn('offers you 67 gold and 1 gems',text(body))
+            fields=self._security_fields(request('stables.php?op=sellmount')[1],'stables.php?op=confirmsell')
+            status,body=request('stables.php?op=confirmsell',fields);self.assertIn('lone tear',body);self.assertEqual(('967','9','0','0'),state());self.assertEqual([],paid())
+
+            # A hidden mount: not listed (nor a heading with nothing under it), not examined, not bought, and a form posted
+            # directly for it, issued while it was still offered, is refused under lock with nothing charged.
+            reset();module_on();fields=form('pony');before=state();n=logs()
+            module_on(hide=ids['pony'])
+            status,body=request('stables.php');self.assertEqual({ids['horse'],ids['third']},listed(body))
+            module_on(hide=f"{ids['pony']}, {ids['third']}")
+            status,body=request('stables.php');self.assertEqual({ids['horse']},listed(body));self.assertNotIn('Fixture Secret Heading',text(body))
+            for page in [f"stables.php?op=examine&id={ids['pony']}",f"stables.php?op=buymount&id={ids['pony']}"]:
+                status,body=request(page);self.assertEqual(200,status);self.assertIn('dinnae be any such beestie',body,page);self.assertNotIn('op=buymount&amp;id',body);self.assertNotIn('op=confirmbuy',body)
+            status,body=request(buy('pony'),fields);self.assertEqual(200,status,body[:800]);self.assertIn('dinnae be any such beestie',body)
+            self.assertEqual(before,state());self.assertEqual(n,logs());self.assertEqual([],paid())
+            # The module limited to another race leaves this player's stables as they were.
+            module_on(hide=ids['pony'],race='Troll');status,body=request('stables.php');self.assertEqual(everything,listed(body))
+            module_on(hide=ids['pony'],race='Human');status,body=request('stables.php');self.assertEqual({ids['horse'],ids['third']},listed(body))
+
+            # A refused purchase: the mount can be looked at, the module's words appear as text (never markup) on the stables
+            # page, no form is offered, and a form posted anyway changes nothing.
+            words="Only <b>Gharn</b> & \"his\" kin may ride this beast."
+            module_on();fields=form('pony');module_on(refuse=ids['pony'],refusetext=words);before=state();n=logs()
+            status,body=request(f"stables.php?op=examine&id={ids['pony']}");self.assertIn('op=buymount',body);self.assertIn('Cost: 100 gold, 2 gems',text(body))
+            for status,body in [request(f"stables.php?op=buymount&id={ids['pony']}"),request(buy('pony'),fields)]:
+                self.assertEqual(200,status,body[:800]);self.assertIn('Only &lt;b&gt;Gharn&lt;/b&gt; &amp;',body);self.assertNotIn('<b>Gharn',body)
+                self.assertIn('Only <b>Gharn</b> & "his" kin may ride this beast.',text(body));self.assertNotIn('op=confirmbuy',body);self.assertNotIn('leads out',body)
+                self.assertIn('stables.php?op=examine',body,'the stables page is back')
+            self.assertEqual(before,state());self.assertEqual(n,logs());self.assertEqual([],paid())
+            # Another mount is not refused.
+            status,body=request(buy('horse'),form('horse'));self.assertIn('leads out a fine',body);reset()
+
+            # A price that is not usable is refused, with the stables' own words, rather than charged.
+            module_on(badprice=ids['pony'])
+            status,body=request(f"stables.php?op=examine&id={ids['pony']}");self.assertIn('Cost: 100 gold, 2 gems',text(body))
+            status,body=request(f"stables.php?op=buymount&id={ids['pony']}");self.assertIn('willnae sell ye that one',body);self.assertNotIn('op=confirmbuy',body)
+            module_on();fields=form('pony');module_on(badprice=ids['pony']);before=state()
+            status,body=request(buy('pony'),fields);self.assertIn('willnae sell ye that one',body);self.assertEqual(before,state());self.assertEqual([],paid())
+
+            # A changed price: the price shown is the price charged, and it is what the trade-in is based on afterwards.
+            module_on(reprice=ids['pony'],gold=60,gems=0,race='Troll')
+            status,body=request(f"stables.php?op=examine&id={ids['pony']}");self.assertIn('Cost: 100 gold, 2 gems',text(body),'another race pays the stored price')
+            module_on(reprice=ids['pony'],gold=60,gems=0)
+            status,body=request(f"stables.php?op=examine&id={ids['pony']}");self.assertIn('Cost: 60 gold, 0 gems',text(body))
+            status,body=request(f"stables.php?op=buymount&id={ids['pony']}");self.assertIn('Cost: 60 gold, 0 gems',text(body))
+            fields=form('pony');n=logs()
+            status,body=request(buy('pony'),fields);self.assertIn('leads out a fine',body);self.assertIn('You paid 60 gold, 0 gems.',text(body))
+            self.assertEqual(('940','10',pony,'0'),state());self.assertEqual([{'v':1,'mount':ids['pony'],'gold':60,'gems':0}],paid());self.assertEqual(n+1,logs())
+            self.assertIn('spent 60 gold and spent 0 gems',q('SELECT message FROM debuglog WHERE actor=? ORDER BY id DESC LIMIT 1',[player])[0]['message'])
+            # Funds are counted against the changed price: too little gold shows the price asked, and nothing is charged.
+            reset(gold=10,gems=0);module_on(reprice=ids['pony'],gold=75,gems=0);before=state()
+            status,body=request(buy('pony'),form('pony'));self.assertIn("Fixture Pony costs 75 gold an' 0 gems",text(body));self.assertEqual(before,state());self.assertEqual([],paid())
+
+            # The trade-in after a changed price: what the player paid, 60 gold, gives back round(60 x 2/3) = 40 gold and no gems,
+            # not the 67 gold and 1 gem of the price on the mount. Bought, then the module is gone.
+            reset();module_on(reprice=ids['pony'],gold=60,gems=0);request(buy('pony'),form('pony'));module_off();self.assertEqual(('940','10',pony,'0'),state())
+            status,body=request('stables.php');self.assertIn('offers you 40 gold and 0 gems',text(body))
+            q('UPDATE accounts SET gold=255 WHERE acctid=?',[player]);before=state()
+            # 255 + 40 is short of the horse's 300 gold (255 + 67 would not have been).
+            status,body=request(buy('horse'),form('horse'));self.assertIn('Cannae ye see that',body);self.assertEqual(before,state())
+            q('UPDATE accounts SET gold=940 WHERE acctid=?',[player])
+            status,body=request(buy('horse'),form('horse'));self.assertIn('You hand over the reins',body);self.assertNotIn('You paid',text(body))
+            self.assertEqual(('680','8',horse,'0'),state());self.assertEqual([{'v':1,'mount':ids['horse'],'gold':300,'gems':2}],paid())
+            fields=self._security_fields(request('stables.php?op=sellmount')[1],'stables.php?op=confirmsell')
+            status,body=request('stables.php?op=confirmsell',fields);self.assertIn('lone tear',body);self.assertEqual(('880','9','0','0'),state());self.assertEqual([],paid())
+            # Bought at a price a module changed, sold: two-thirds of what was paid.
+            reset();module_on(reprice=ids['pony'],gold=60,gems=0);request(buy('pony'),form('pony'));module_off()
+            fields=self._security_fields(request('stables.php?op=sellmount')[1],'stables.php?op=confirmsell')
+            status,body=request('stables.php?op=confirmsell',fields);self.assertEqual(('980','10','0','0'),state());self.assertEqual([],paid())
+
+            # A player who bought before the price was kept (no record), and a record that names another mount, get two-thirds of
+            # the price on the mount, as before.
+            for record in [None,{'v':1,'mount':ids['horse'],'gold':1,'gems':0}]:
+                reset(mount=ids['pony'])
+                if record is not None: q("INSERT INTO module_userprefs (modulename,setting,userid,value) VALUES ('resurrection_stables','paid',?,?)",[player,json.dumps(record)])
+                status,body=request('stables.php');self.assertIn('offers you 67 gold and 1 gems',text(body),record)
+                fields=self._security_fields(request('stables.php?op=sellmount')[1],'stables.php?op=confirmsell')
+                status,body=request('stables.php?op=confirmsell',fields);self.assertEqual(('1067','11','0','0'),state(),record)
+        finally:
+            module_off();module.unlink(missing_ok=True)
+            q("DELETE FROM module_userprefs WHERE modulename='resurrection_stables' AND userid=?",[player])
+            for mount in ids.values(): q('DELETE FROM mounts WHERE mountid=?',[mount])
+            q('UPDATE accounts SET '+','.join(k+'=?' for k in original if k!='acctid')+' WHERE acctid=?',[*[v for k,v in original.items() if k!='acctid'],player])
+
     @contextmanager
     def _service_fixture(self):
         # WebPlayer at the mercenary camp, the healer or the gypsy, restored afterwards. Each request issues only the URL it

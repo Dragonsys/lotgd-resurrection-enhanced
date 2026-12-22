@@ -587,7 +587,10 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   the whole table row, at least `--touch-target` (44px) tall, and the row darkens to `--ground` on hover. The form,
   its action token and target are unchanged. An item the player cannot afford is plain text, as before. No primary on
   the page. The stables' and mercenary camp's lists, and the healer's potions, are navs or one form each, not buy
-  tables, and are unchanged.
+  tables, and are unchanged. At the stables (maintenance task 139, issue #217) a module's refusal of a purchase is
+  one paragraph of text on the stables page, where the "no such beastie" and "too little gold" lines are, with the
+  page's own navigation under it and no form; a category's heading in the list appears only above a mount that is
+  listed.
 - **Upgrade marks** (maintenance task 60, issue #24). In the same lists, an item better than the player's own (more
   damage or defense) has a small badge after its name (`rz-badge rz-shop-mark`): "Upgrade", filled `--accent` with
   `--ground` text, when the carried gold plus the trade-in buys it now; "Upgrade: N gold from the bank", outlined in
