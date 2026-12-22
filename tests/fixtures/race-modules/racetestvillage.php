@@ -2,8 +2,9 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 // A synthetic race module for the tests (maintenance task 105, issue #74): a race with a village of its own whose setrace
 // hook puts the player there whether or not the village is a place. Its validlocation answer is given while the villages
-// module is active, as the real race modules' is, or while its `isplace` setting is on (task 105's tests stand for
-// the villages module with that setting); maintenance task 106 (issue #72) runs it with the villages module as well.
+// module is off and its `isplace` setting is on (task 105's tests stand for the villages module with that setting);
+// maintenance task 106 (issue #72) runs it with the villages module on, where, since maintenance task 141 (issue #214),
+// the village is a place because the module registers it with the villages-register hook.
 
 function racetestvillage_getmoduleinfo(){
 	return array(
@@ -24,6 +25,7 @@ function racetestvillage_install(){
 	module_addhook("setrace");
 	module_addhook("racenames");
 	module_addhook("validlocation");
+	module_addhook("villages-register");
 	return true;
 }
 
@@ -51,7 +53,11 @@ function racetestvillage_dohook($hookname,$args){
 		}
 		break;
 	case "validlocation":
-		if (get_module_setting("isplace") || is_module_active("villages")) $args[get_module_setting("villagename")] = "village-$race";
+		if (get_module_setting("isplace")) $args[get_module_setting("villagename")] = "village-$race";
+		break;
+	case "villages-register":
+		require_once("modules/villages/functions.php");
+		$args = villages_register($args, "racetestvillage", array("name"=>get_module_setting("villagename"), "section"=>"village-$race"));
 		break;
 	}
 	return $args;

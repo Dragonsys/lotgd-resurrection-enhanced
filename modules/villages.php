@@ -7,12 +7,15 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // between them, and the journey a player takes on those roads (free journeys each day, then forest fights; an ambush
 // on the way). It replaces the Cities module of 1.1.2's archive, which was written again from the way it behaved:
 // docs/MAINT118-20261219.md. Licensed with the core, CC BY-NC-SA 2.0.
+// Any module may add a village of its own by answering the villages-register hook (maintenance task 141, issue #214; the
+// four race modules do), and a place a module adds without registering it is no place: the module answers the place hooks
+// for every village there is, and answers them last. The helpers are in modules/villages/functions.php.
 
 function villages_getmoduleinfo(){
 	$info = array(
 		"name"=>"Villages",
 		"author"=>"Eric Baugh",
-		"version"=>"1.3.0",
+		"version"=>"1.4.0",
 		"category"=>"Village",
 		"download"=>"core_module",
 		"settings"=>array(

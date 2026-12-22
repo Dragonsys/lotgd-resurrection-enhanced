@@ -1,12 +1,15 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 /**
- * The villages module's helpers (maintenance task 118, issue #173). Other modules may call the four named in
- * docs/MODULE-AUTHOR-GUIDE.md: villages_id(), villages_name(), villages_home() and villages_pref().
+ * The villages module's helpers (maintenance task 118, issue #173). Other modules may call the five named in
+ * docs/MODULE-AUTHOR-GUIDE.md: villages_id(), villages_name(), villages_home(), villages_pref() and, to add a village of
+ * their own, villages_register().
  *
- * The four bundled race villages are stored too (maintenance task 122, issue #183), each keyed by its race module in the
- * row's `module` column: the race module still makes the place (its validlocation, moderate, travel and village text
- * hooks), and the row holds what staff set in the Village Editor for it.
+ * A module that makes a village registers it (maintenance task 141, issue #214): it answers this module's
+ * `villages-register` hook with villages_register(), and this module keeps the village as a row of its list keyed by the
+ * module in the row's `module` column (the four bundled race villages have been rows of that kind since maintenance task
+ * 122, issue #183). The row holds what staff set in the Village Editor, and this module alone answers the place hooks for
+ * it. A place a module adds without registering it is no place.
  */
 
 /** The texts a village may replace, in the order its editor shows them. The key is the stored topic. */
@@ -30,27 +33,8 @@ const VILLAGES_DEFAULT_BLOCKS = [
 	['nav', 'mercenarycamp.php', 0], ['nav', 'train.php', 1], ['nav', 'clan.php', 1],
 ];
 
-/**
- * The bundled race villages, in the order their rows are made: the race module => [the race, the place the race module
- * keeps open in its own village]. The race's name is also the commentary section's ('village-Human'). The village's name is
- * the race module's `villagename` setting, never the stored name. The place a race module keeps open is left out of the
- * village's default blocks, so the stored blocks are the one rule (the race modules used to unblock it themselves).
- */
-const VILLAGES_RACES = [
-	'racedwarf' => ['Dwarf', 'mercenarycamp.php'],
-	'raceelf' => ['Elf', ''],
-	'racehuman' => ['Human', 'stables.php'],
-	'racetroll' => ['Troll', ''],
-];
-
-/**
- * What a new village hides, for a race village without the place its race module keeps open.
- * @return list<array{0: string, 1: string, 2: int}>
- */
-function villages_default_blocks(string $module = ''): array {
-	$own = VILLAGES_RACES[$module][1] ?? '';
-	return array_values(array_filter(VILLAGES_DEFAULT_BLOCKS, static fn (array $block): bool => $own === '' || $block[1] !== $own));
-}
+/** The commentary sections a module may name for its village: village- and up to 40 letters, digits or underscores. */
+const VILLAGES_SECTION_PATTERN = '/\Avillage-[A-Za-z0-9_]{1,40}\z/';
 
 /** What the main village hides from visitors. */
 const VILLAGES_CAPITAL_BLOCKS = [
@@ -72,40 +56,281 @@ function villages_capital_name(): string {
 	return (string)getsetting('villagename', LOCATION_FIELDS);
 }
 
-/** The race module's own name for its village: its setting, or the module's default while none is stored (an empty string when it has neither). */
-function villages_race_setting_name(string $module): string {
-	return trim((string)get_module_setting('villagename', $module));
+/**
+ * Moves what is kept under a village's old name to its new one: players, homes, companions, mounts and its newest-player
+ * setting. (The editor, a rename of the main village and the sync of a registered village all call it.)
+ */
+function villages_move_village(int $id, string $old, string $new): void {
+	global $session;
+	db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location=?', true, [$new, $old]);
+	if ((string)($session['user']['location'] ?? '') === $old) $session['user']['location'] = $new;
+	db_query('UPDATE ' . db_prefix('companions') . ' SET companionlocation=? WHERE companionlocation=?', true, [$new, $old]);
+	db_query('UPDATE ' . db_prefix('mounts') . ' SET mountlocation=? WHERE mountlocation=?', true, [$new, $old]);
+	db_query('UPDATE ' . db_prefix('module_userprefs') . ' SET value=? WHERE modulename=? AND setting=? AND value=?', true, [$new, 'villages', 'homecity', $old]);
+	db_query('UPDATE ' . db_prefix('module_settings') . ' SET setting=? WHERE modulename=? AND setting=?', true, ['newest-' . $new, 'villages', 'newest-' . $old]);
+	invalidatedatacache('modulesettings-villages');
 }
 
-/** Whether a stored row is a race module's village. @param array<string, mixed> $row */
-function villages_is_race(array $row): bool {
+/**
+ * What a new village hides, less the places its module keeps open (the registration's `open`), so the stored blocks are the
+ * one rule and a module never has to unblock anything itself.
+ * @param list<string> $open
+ * @return list<array{0: string, 1: string, 2: int}>
+ */
+function villages_default_blocks_without(array $open): array {
+	return array_values(array_filter(VILLAGES_DEFAULT_BLOCKS, static fn (array $block): bool => !in_array($block[1], $open, true)));
+}
+
+/** Whether a stored row is a module's village, one that module registered. @param array<string, mixed> $row */
+function villages_is_registered_row(array $row): bool {
 	return (string)($row['module'] ?? '') !== '';
 }
 
-/** Whether a stored row is a race village whose race module is active: the only race villages the editor and the roads offer. @param array<string, mixed> $row */
-function villages_race_on(array $row): bool {
-	return villages_is_race($row) && (bool)is_module_active((string)$row['module']);
+/**
+ * Whether a stored row is a registered village whose module registers it right now, which is the only kind of module village
+ * that is a place, has a road or shows in the editor. Only a module that is on answers the hook, so this is also "its
+ * module is on". @param array<string, mixed> $row
+ */
+function villages_registered_on(array $row): bool {
+	return villages_is_registered_row($row) && isset(villages_registered()[(string)$row['module']]);
 }
 
-/** The commentary section a race module gives its village, or an empty string for a module that is not a race. */
-function villages_race_section(string $module): string {
-	return isset(VILLAGES_RACES[$module]) ? 'village-' . VILLAGES_RACES[$module][0] : '';
+/**
+ * The commentary section of a stored village: the main village's own, the one its module named for a registered village, or
+ * village-v and the stored ID. @param array<string, mixed> $row
+ */
+function villages_row_section(array $row): string {
+	if ((int)$row['capital'] === 1) return 'village';
+	if (villages_is_registered_row($row)) return (string)(villages_registered()[(string)$row['module']]['section'] ?? 'village-v' . (int)$row['villageid']);
+	return 'village-v' . (int)$row['villageid'];
 }
 
-/** The race module whose village has this name (by its setting), or an empty string. */
-function villages_race_module_for(string $name): string {
-	foreach (array_keys(VILLAGES_RACES) as $module) {
-		if (villages_race_setting_name($module) === $name) return $module;
-	}
+/** Whether a stored village is a place players can be in: the main village, a staff village that is on, a registered village that is on. @param array<string, mixed> $row */
+function villages_row_is_place(array $row): bool {
+	if ((int)$row['capital'] === 1) return true;
+	return villages_is_registered_row($row) ? villages_registered_on($row) : (int)$row['active'] === 1;
+}
+
+/** Why a name is not one a village can have in its form, whoever makes it, or an empty string. Nothing else is stored here, so a module may ask this while it registers. */
+function villages_name_form_error(string $name): string {
+	if ($name === '') return 'The name is empty.';
+	if (mb_strlen($name) > 25) return 'The name is longer than 25 characters.';
+	if ($name !== trim($name)) return 'The name begins or ends with a space.';
+	if (str_contains($name, '`')) return 'The name has a colour code in it.';
+	if (preg_match('/[\x00-\x1f\x7f<>%]/', $name) === 1) return 'The name has a character a village cannot have: a control character, <, > or %.';
+	$lower = mb_strtolower($name);
+	if ($lower === mb_strtolower(villages_capital_name())) return 'That is the main village\'s name.';
+	if ($lower === mb_strtolower((string)getsetting('innname', LOCATION_INN))) return 'That is the inn\'s name.';
 	return '';
 }
 
 /**
- * Every village the module stores, the main village first, then by sort order and name. A race village is stored too, with
- * its race module's name in `module` (an empty string for the others); whether its race module is on is villages_race_on().
+ * A registration cleaned: the module's village as villages_register() keeps it, or the reason it was refused. Unknown keys
+ * and topics are ignored; a value that is wrong refuses the whole registration, so a mistake is seen and not half applied.
+ * @param array<mixed> $spec
+ * @return array{name: string, section: ?string, texts: array<string, string|list<mixed>>, open: list<string>, travel: int, chat: int}|string
+ */
+function villages_clean_registration(string $module, array $spec): array|string {
+	if (preg_match('/\A[A-Za-z][A-Za-z0-9_]{0,39}\z/', $module) !== 1) return 'the module name is not one a module can have';
+	if (!isset($spec['name']) || !is_string($spec['name'])) return 'it has no name';
+	$name = trim($spec['name']);
+	$error = villages_name_form_error($name);
+	if ($error !== '') return 'its name ' . $name . ' is refused: ' . $error;
+	$section = null;
+	if (isset($spec['section'])) {
+		$section = $spec['section'];
+		if (!is_string($section) || preg_match(VILLAGES_SECTION_PATTERN, $section) !== 1 || preg_match('/\Avillage-v[0-9]+\z/', $section) === 1) {
+			return 'its commentary section is not village- and up to 40 letters, digits or underscores, and may not be village-v and a number';
+		}
+	}
+	$texts = [];
+	foreach ((array)($spec['texts'] ?? []) as $topic => $value) {
+		if (!isset(VILLAGES_TEXT_TOPICS[(string)$topic])) continue;
+		if (is_array($value)) {
+			$value = array_values($value);
+			if ($value === [] || !is_string($value[0]) || $value[0] === '' || array_filter(array_slice($value, 1), static fn ($part): bool => !is_scalar($part)) !== []) continue;
+		} elseif (!is_string($value) || $value === '') {
+			continue;
+		}
+		$texts[(string)$topic] = $value;
+	}
+	$open = [];
+	foreach ((array)($spec['open'] ?? []) as $target) {
+		if (is_string($target) && preg_match('/\A[A-Za-z0-9_.\/-]{1,100}\z/', $target) === 1) $open[] = $target;
+	}
+	$travel = $spec['travel'] ?? 1;
+	if (is_string($travel) && preg_match('/\A[0-2]\z/', $travel) === 1) $travel = (int)$travel;
+	if (!is_int($travel) || $travel < 0 || $travel > 2) return 'its travel setting is not 0, 1 or 2';
+	$chat = $spec['chat'] ?? 1;
+	if (is_bool($chat) || (is_string($chat) && preg_match('/\A[01]\z/', $chat) === 1)) $chat = (int)$chat;
+	if (!is_int($chat) || $chat < 0 || $chat > 1) return 'its chat setting is not 0 or 1';
+	return ['name' => $name, 'section' => $section, 'texts' => $texts, 'open' => array_values(array_unique($open)), 'travel' => $travel, 'chat' => $chat];
+}
+
+/**
+ * The call a module's `villages-register` answer makes to add its village (maintenance task 141, issue #214). It checks the
+ * description, keeps it in the hook's arguments under the module's name and returns them; a description that is not valid is
+ * left out, with a line in the debug output, and never stops the page. The keys: `name` (required: the village's name, as
+ * the editor's rules ask), `section` (the commentary section, village- and up to 40 letters, digits or underscores; the
+ * default is a section of its own that the village's ID makes), `texts` (topic => text, for the topics of
+ * VILLAGES_TEXT_TOPICS, each a string or a list of a format and its values as the `villagetext` hook takes them; translated
+ * under the module's own schema), `open` (the places a new village's default blocks leave open), `travel` (0 no road, 1 the
+ * usual road, 2 a dangerous one) and `chat` (1 when players can talk in the square). The texts are the module's defaults, which
+ * a text staff set in the Village Editor replaces, and `open`, `travel` and `chat` are copied into the row once, when it is
+ * made, after which the editor's values are the ones used.
+ * @param array<mixed> $args the hook's arguments
+ * @param array<mixed> $spec
+ * @return array<mixed>
+ */
+function villages_register(array $args, string $module, array $spec): array {
+	$clean = villages_clean_registration($module, $spec);
+	if (is_string($clean)) {
+		debug('The villages-register answer of ' . $module . ' is left out: ' . $clean . '.');
+		return $args;
+	}
+	$args[$module] = $clean;
+	return $args;
+}
+
+/**
+ * The villages modules register right now, module => the registration (see villages_register()) with the stored village's
+ * `villageid` and its final `section`. The hook is asked once per request, and the stored list is brought up to date when it
+ * is: a village a module registers for the first time gets its row, one it renamed has its row renamed, and a village whose
+ * module does not answer (it is off, or no longer registers) is simply not in the answer, so it is hidden: its row and
+ * what staff set stay. Pass true to ask again (a module's village was renamed in this request, or a test wants a fresh look); a
+ * test that wants the answer forgotten altogether unsets $GLOBALS['villages_registered'].
+ * @return array<string, array{name: string, section: string, texts: array<string, string|list<mixed>>, open: list<string>, travel: int, chat: int, villageid: int}>
+ */
+function villages_registered(bool $ask = false): array {
+	// A call made while the answer is being put together (a sync that reads the list) sees what was known before.
+	if (!empty($GLOBALS['villages_registering'])) return $GLOBALS['villages_registered'] ?? [];
+	if (isset($GLOBALS['villages_registered']) && !$ask) return $GLOBALS['villages_registered'];
+	$GLOBALS['villages_registering'] = true;
+	try {
+		$GLOBALS['villages_registered'] = villages_with_a_session(static function (): array {
+			$asked = modulehook('villages-register', []);
+			return villages_sync_registered(is_array($asked) ? $asked : []);
+		});
+	} finally {
+		$GLOBALS['villages_registering'] = false;
+	}
+	return $GLOBALS['villages_registered'];
+}
+
+/**
+ * Runs a call that may reach modulehook() with a session that has staff rights to read. The upgrade and install commands
+ * ask the modules for their villages too (the module's own install does), where no player is signed in and there is no
+ * session, or one with no staff rights; for the call the session gets none, and is put back as it was.
+ * @template T
+ * @param callable(): T $call
+ * @return T
+ */
+function villages_with_a_session(callable $call): mixed {
+	$hadSession = array_key_exists('session', $GLOBALS);
+	$sessionWas = $GLOBALS['session'] ?? null;
+	$patched = !is_array($sessionWas) || !is_array($sessionWas['user'] ?? null) || !isset($sessionWas['user']['superuser']);
+	if ($patched) {
+		$guest = is_array($sessionWas) ? $sessionWas : [];
+		if (!is_array($guest['user'] ?? null)) $guest['user'] = [];
+		$guest['user']['superuser'] ??= 0;
+		$GLOBALS['session'] = $guest;
+	}
+	try {
+		return $call();
+	} finally {
+		if ($patched) {
+			if ($hadSession) $GLOBALS['session'] = $sessionWas;
+			else unset($GLOBALS['session']);
+		}
+	}
+}
+
+/**
+ * Cleans what the modules answered, drops a name or a section another module (earlier in the alphabet) already has, and
+ * brings the stored list up to date. @param array<mixed> $asked module => registration
+ * @return array<string, array{name: string, section: string, texts: array<string, string|list<mixed>>, open: list<string>, travel: int, chat: int, villageid: int}>
+ */
+function villages_sync_registered(array $asked): array {
+	ksort($asked);
+	$names = [];
+	$sections = [];
+	$kept = [];
+	foreach ($asked as $module => $spec) {
+		$module = (string)$module;
+		$clean = is_array($spec) ? villages_clean_registration($module, $spec) : 'it is not a list';
+		if (is_string($clean)) {
+			debug('The villages-register answer of ' . $module . ' is left out: ' . $clean . '.');
+			continue;
+		}
+		$lower = mb_strtolower($clean['name']);
+		if (isset($names[$lower])) {
+			debug('The village ' . $clean['name'] . ' of ' . $module . ' is left out: ' . $names[$lower] . ' has a village by that name.');
+			continue;
+		}
+		if ($clean['section'] !== null && isset($sections[$clean['section']])) {
+			debug('The village ' . $clean['name'] . ' of ' . $module . ' is left out: ' . $sections[$clean['section']] . ' has the commentary section ' . $clean['section'] . '.');
+			continue;
+		}
+		$names[$lower] = $module;
+		if ($clean['section'] !== null) $sections[$clean['section']] = $module;
+		$kept[$module] = $clean;
+	}
+	$registered = [];
+	foreach ($kept as $module => $spec) {
+		$id = villages_sync_village($module, $spec);
+		if ($id <= 0) continue;
+		$registered[$module] = $spec + ['villageid' => $id];
+		$registered[$module]['section'] = $spec['section'] ?? 'village-v' . $id;
+	}
+	return $registered;
+}
+
+/**
+ * The stored village of a registered module: found by the module, renamed when its name changed, taken over from a staff
+ * village of that name, or made. Returns its ID, or 0 when another module's village holds the name.
+ * @param array{name: string, section: ?string, texts: array<string, string|list<mixed>>, open: list<string>, travel: int, chat: int} $spec
+ */
+function villages_sync_village(string $module, array $spec): int {
+	$name = $spec['name'];
+	$mine = db_query('SELECT villageid,name FROM ' . db_prefix('villages_list') . ' WHERE module=?', true, [$module]);
+	$other = db_query('SELECT villageid,name,capital,module FROM ' . db_prefix('villages_list') . ' WHERE name=?', true, [$name]);
+	if ($mine !== []) {
+		$id = (int)$mine[0]['villageid'];
+		$old = (string)$mine[0]['name'];
+		if ($old === $name) return $id;
+		if ($other !== [] && (int)$other[0]['villageid'] !== $id) {
+			// The main village's own row is never moved by a module.
+			if ((int)$other[0]['capital'] === 1) return $id;
+			// A village already stored under the new name makes way, as the main village's rename does.
+			$moved = mb_substr($name, 0, 20) . ' (' . (int)$other[0]['villageid'] . ')';
+			villages_move_village((int)$other[0]['villageid'], (string)$other[0]['name'], $moved);
+			db_query('UPDATE ' . db_prefix('villages_list') . ' SET name=? WHERE villageid=?', true, [$moved, (int)$other[0]['villageid']]);
+		}
+		villages_move_village($id, $old, $name);
+		db_query('UPDATE ' . db_prefix('villages_list') . ' SET name=? WHERE villageid=?', true, [$name, $id]);
+		return $id;
+	}
+	if ($other !== []) {
+		// A village a host added under the module's name (while the module was off) becomes the module's village.
+		if ((string)($other[0]['module'] ?? '') !== '' || (int)$other[0]['capital'] === 1) return 0;
+		db_query('UPDATE ' . db_prefix('villages_list') . ' SET module=?,active=1 WHERE villageid=?', true, [$module, (int)$other[0]['villageid']]);
+		return (int)$other[0]['villageid'];
+	}
+	db_query('INSERT IGNORE INTO ' . db_prefix('villages_list') . ' (name,capital,active,author,chat,travel,sort,module) VALUES (?,0,1,?,?,?,0,?)', true, [$name, '', $spec['chat'], $spec['travel'], $module]);
+	$made = (int)db_affected_rows() === 1;
+	$id = (int)(db_query('SELECT villageid FROM ' . db_prefix('villages_list') . ' WHERE module=?', true, [$module])[0]['villageid'] ?? 0);
+	if ($made && $id > 0) villages_put_blocks($id, villages_default_blocks_without($spec['open']));
+	return $id;
+}
+
+/**
+ * Every village the module stores, the main village first, then by sort order and name. A registered village is stored too,
+ * with its module's name in `module` (an empty string for the others); whether its module registers it now is
+ * villages_registered_on(). A registered village is named by its module's registration, a main village by the game setting.
  * @return array<int, array<string, mixed>> keyed by village ID
  */
 function villages_rows(): array {
+	$registered = villages_registered();
 	$rows = db_query('SELECT villageid,name,capital,active,author,chat,travel,sort,module FROM ' . db_prefix('villages_list') . ' ORDER BY capital DESC, sort, name', true);
 	$byid = [];
 	$capital = villages_capital_name();
@@ -113,14 +338,14 @@ function villages_rows(): array {
 		$row['module'] = (string)($row['module'] ?? '');
 		// The main village is named by the game setting alone; a stored name that fell behind it (a rename that bypassed the settings page) is not used.
 		if ((int)$row['capital'] === 1) $row['name'] = $capital;
-		// A race village is named by its race module's setting alone, in the same way.
-		elseif ($row['module'] !== '' && villages_race_setting_name($row['module']) !== '') $row['name'] = villages_race_setting_name($row['module']);
+		// A registered village is named by its module's registration alone, in the same way.
+		elseif ($row['module'] !== '' && isset($registered[$row['module']])) $row['name'] = $registered[$row['module']]['name'];
 		$byid[(int)$row['villageid']] = $row;
 	}
 	return $byid;
 }
 
-/** The ID of the stored village with this exact name (a race village's too), 0 when none is. */
+/** The ID of the stored village with this exact name (a registered village's too), 0 when none is. */
 function villages_id(string $name): int {
 	foreach (villages_rows() as $id => $row) {
 		if ((string)$row['name'] === $name) return $id;
@@ -142,8 +367,8 @@ function villages_row_by_name(string $name): ?array {
 }
 
 /**
- * Every place the game accepts as a location, name => commentary section: the main village, the stored villages that
- * are on (this module's own answer to the validlocation hook) and the places other modules add (the race villages).
+ * Every place the game accepts as a location, name => commentary section: the main village and the villages that are on,
+ * which this module's own answer to the validlocation hook leaves, as it drops every other name (maintenance task 141).
  * @return array<string, string>
  */
 function villages_places(): array {
@@ -152,18 +377,16 @@ function villages_places(): array {
 }
 
 /**
- * The places other modules add, name => section: every valid place that is neither the main village nor a stored row (the
- * race villages are stored; what is left is a place a third-party module makes).
+ * The places this module itself makes, name => commentary section: the main village, the staff villages that are on and the
+ * villages registered right now. They are the only places there are while the module is on.
  * @return array<string, string>
  */
-function villages_race_places(): array {
-	$own = [villages_capital_name() => true];
-	foreach (villages_rows() as $row) { $own[(string)$row['name']] = true; }
-	$races = [];
-	foreach (villages_places() as $name => $section) {
-		if (!isset($own[(string)$name])) $races[(string)$name] = $section;
+function villages_own_places(): array {
+	$places = [villages_capital_name() => 'village'];
+	foreach (villages_rows() as $row) {
+		if ((int)$row['capital'] === 0 && villages_row_is_place($row)) $places[(string)$row['name']] = villages_row_section($row);
 	}
-	return $races;
+	return $places;
 }
 
 /**
@@ -192,11 +415,10 @@ function villages_pref(string $module, string $setting, ?int $villageid = null):
 	return $value === null ? null : (string)$value;
 }
 
-/** The commentary section of the village a player is in: the main village's own, or village-v and the stored ID. */
+/** The commentary section of the village a player is in: the main village's own, the one a registered village's module named, or village-v and the stored ID. */
 function villages_section(string $name): string {
 	$row = villages_row_by_name($name);
-	if ($row === null || (int)$row['capital'] === 1) return 'village';
-	return villages_is_race($row) ? villages_race_section((string)$row['module']) : 'village-v' . (int)$row['villageid'];
+	return $row === null ? 'village' : villages_row_section($row);
 }
 
 /**
@@ -221,8 +443,8 @@ function villages_danger(string $from, string $to): int {
 	$row = villages_row_by_name($to);
 	if ($row !== null && (int)$row['capital'] === 0) {
 		$travel = (int)$row['travel'];
-		// A race village's usual road (1) is the one the race modules always offered: safe to and from the main village, dangerous between two others.
-		if (!(villages_is_race($row) && $travel === 1)) return $travel === 2 ? 1 : 0;
+		// A registered village's usual road (1) is the one the race modules always offered: safe to and from the main village, dangerous between two others.
+		if (!(villages_is_registered_row($row) && $travel === 1)) return $travel === 2 ? 1 : 0;
 	}
 	$capital = villages_capital_name();
 	return ($from === $capital || $to === $capital) ? 0 : 1;
@@ -273,21 +495,13 @@ function villages_trip(?int $acctid = null): ?array {
 	return ['danger' => (int)$found[1], 'to' => $found[2]];
 }
 
-/** Why a name cannot be a village's, or an empty string when it can. */
+/** Why a name cannot be a village's, or an empty string when it can. A registered village's name (its module's) is one no other village can have, whether or not its module is on. */
 function villages_name_error(string $name, int $exceptid = 0): string {
-	if ($name === '') return 'The name is empty.';
-	if (mb_strlen($name) > 25) return 'The name is longer than 25 characters.';
-	if ($name !== trim($name)) return 'The name begins or ends with a space.';
-	if (str_contains($name, '`')) return 'The name has a colour code in it.';
-	if (preg_match('/[\x00-\x1f\x7f<>%]/', $name) === 1) return 'The name has a character a village cannot have: a control character, <, > or %.';
+	$error = villages_name_form_error($name);
+	if ($error !== '') return $error;
 	$lower = mb_strtolower($name);
-	if ($lower === mb_strtolower(villages_capital_name())) return 'That is the main village\'s name.';
-	if ($lower === mb_strtolower((string)getsetting('innname', LOCATION_INN))) return 'That is the inn\'s name.';
 	foreach (villages_rows() as $id => $row) {
-		if ($id !== $exceptid && mb_strtolower((string)$row['name']) === $lower) return villages_is_race($row) ? 'A race already has a village by that name.' : 'Another village has that name.';
-	}
-	foreach (villages_race_places() as $place => $section) {
-		if (mb_strtolower($place) === $lower) return 'A race already has a village by that name.';
+		if ($id !== $exceptid && mb_strtolower((string)$row['name']) === $lower) return villages_is_registered_row($row) ? 'A module already makes a village by that name.' : 'Another village has that name.';
 	}
 	return '';
 }

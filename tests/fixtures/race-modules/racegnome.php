@@ -42,7 +42,7 @@ function racegnome_install(){
 	module_addhook("raceminedeath");
 	module_addhook("setrace");
 	module_addhook("travel");
-	module_addhook("validlocation");
+	module_addhook("villages-register");
 	module_addhook("villagetext");
 	module_addhook("racenames");
 	module_addhook("raceportrait");
@@ -221,9 +221,11 @@ function racegnome_dohook($hookname,$args){
 		tlschema();
 		break;
 
-	case "validlocation":
-		if (is_module_active("villages"))
-			$args[$city] = "village-$race";
+	case "villages-register":
+		// Maintenance task 141 (issue #214): the Villages module asks, while it is on, which villages a module makes; the
+		// answer is what made the village a place before, when this module's validlocation answer did.
+		require_once("modules/villages/functions.php");
+		$args = villages_register($args, "racegnome", array("name"=>$city, "section"=>"village-$race"));
 		break;
 
 	case "villagetext":

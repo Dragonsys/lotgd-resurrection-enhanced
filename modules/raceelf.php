@@ -7,7 +7,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 function raceelf_getmoduleinfo(){
 	$info = array(
 		"name"=>"Race - Elf",
-		"version"=>"1.0",
+		"version"=>"1.1",
 		"author"=>"Eric Stevens",
 		"category"=>"Races",
 		"download"=>"core_module",
@@ -25,16 +25,24 @@ function raceelf_install(){
 	module_addhook("setrace");
 	module_addhook("newday");
 	module_addhook("villagetext");
-	module_addhook("travel");
-	module_addhook("validlocation");
-	module_addhook("validforestloc");
-	module_addhook("moderate");
+	module_addhook("villages-register");
 	module_addhook("changesetting");
 	module_addhook("raceminedeath");
 	module_addhook("pvpadjust");
 	module_addhook("adjuststats");
 	module_addhook("racenames");
 	module_addhook("weaponstext");
+	// Maintenance task 141: the villages module answers these for the village now. A module installed again drops
+	// the answers an older version registered, so a game that upgraded holds the hooks a fresh install does.
+	foreach (array("validlocation", "validforestloc", "moderate", "travel", "camplocs", "stablelocs") as $answeredNowByVillages) {
+		module_drophook($answeredNowByVillages);
+	}
+	// With the villages module installed, the village gets its row now, on or off, as it did before (the module asks the
+	// modules that hold a villages-register hook, this one among them); installed before it, the module's own install does.
+	if (is_module_installed("villages")) {
+		require_once("modules/villages/install.php");
+		villages_ensure_races();
+	}
 	return true;
 }
 
@@ -126,53 +134,34 @@ function raceelf_dohook($hookname,$args){
 			);
 		}
 		break;
-	case "validforestloc":
-	case "validlocation":
-		if (is_module_active("villages"))
-			$args[$city]="village-$race";
-		break;
-	case "moderate":
-		if (is_module_active("villages")) {
-			tlschema("commentary");
-			$args["village-$race"]=sprintf_translate("City of %s", $city);
-			tlschema();
-		}
-		break;
-	case "travel":
-		$capital = getsetting("villagename", LOCATION_FIELDS);
-		$hotkey = substr($city, 0, 1);
-		$ccity=urlencode($city);
-		tlschema("module-villages");
-		if ($session['user']['location']==$capital){
-			addnav("Safer Travel");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity");
-		}elseif ($session['user']['location']!=$city){
-			addnav("More Dangerous Travel");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity&d=1");
-		}
-		if ($session['user']['superuser'] & SU_EDIT_USERS){
-			addnav("Superuser");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity&su=1");
-		}
-		tlschema();
+	case "villages-register":
+		// Maintenance task 141: the village is registered with the villages module, which makes it a place, gives it its road,
+		// its commentary and its listings. The texts here are the editor's topics; staff's own texts win over them.
+		require_once("modules/villages/functions.php");
+		$args = villages_register($args, "raceelf", array(
+			"name"=>trim((string)$city),
+			"section"=>"village-$race",
+			"texts"=>array(
+				"title"=>array("%s City", $city),
+				"text"=>array("`^`c`b%s, Ancestral Home of the Elves`b`c`n`6You stand on the forest floor.  %s rises about you, appearing to be one with the forest.  Ancient, frail-looking buildings appear to grow from the forest floor, the tree limbs, and on the very treetops.  The magnificent trees clutch delicately to these homes of elves.  Bright motes of light swirl around you as you move about.`n", $city, $city),
+				"clock"=>"`n`6Capturing one of the tiny lights, you peer delicately into your hands.`nThe fairy within tells you that it is `^%s`6 before disappearing in a tiny sparkle.`n",
+				"sayline"=>"converses",
+				"talk"=>"`n`^Nearby some villagers converse:`n",
+				"gatenav"=>"Village Gates",
+				"fightnav"=>"Honor Avenue",
+				"marketnav"=>"Mercantile",
+				"tavernnav"=>"Towering Halls",
+			),
+			"open"=>array(),
+		));
 		break;
 	case "villagetext":
 		raceelf_checkcity();
 		if ($session['user']['location'] == $city){
-			$args['text']=array("`^`c`b%s, Ancestral Home of the Elves`b`c`n`6You stand on the forest floor.  %s rises about you, appearing to be one with the forest.  Ancient, frail-looking buildings appear to grow from the forest floor, the tree limbs, and on the very treetops.  The magnificent trees clutch delicately to these homes of elves.  Bright motes of light swirl around you as you move about.`n", $city, $city);
-			$args['schemas']['text'] = "module-raceelf";
-			$args['clock']="`n`6Capturing one of the tiny lights, you peer delicately into your hands.`nThe fairy within tells you that it is `^%s`6 before disappearing in a tiny sparkle.`n";
-			$args['schemas']['clock'] = "module-raceelf";
 			if (is_module_active("calendar")) {
 				$args['calendar']="`n`6Another fairy whispers in your ear, \"`^Today is `&%3\$s %2\$s`^, `&%4\$s`^.  It is `&%1\$s`^.`6\"`n";
 				$args['schemas']['calendar'] = "modules-raceelf";
 			}
-			$args['title']= array("%s City", $city);
-			$args['schemas']['title'] = "module-raceelf";
-			$args['sayline']="converses";
-			$args['schemas']['sayline'] = "module-raceelf";
-			$args['talk']="`n`^Nearby some villagers converse:`n";
-			$args['schemas']['talk'] = "module-raceelf";
 			$new = get_module_setting("newest-$city", "villages");
 			if ($new != 0) {
 				// Bound: 1.1.2 pasted the stored setting in quoted.
@@ -196,15 +185,6 @@ function raceelf_dohook($hookname,$args){
 				$args['newest']="`n`6Looking at the buildings high above, and looking a little queasy at the prospect of such heights is `^%s`6.";
 			}
 			$args['schemas']['newest'] = "module-raceelf";
-			$args['gatenav']="Village Gates";
-			$args['schemas']['gatenav'] = "module-raceelf";
-			$args['fightnav']="Honor Avenue";
-			$args['schemas']['fightnav'] = "module-raceelf";
-			$args['marketnav']="Mercantile";
-			$args['schemas']['marketnav'] = "module-raceelf";
-			$args['tavernnav']="Towering Halls";
-			$args['schemas']['tavernnav'] = "module-raceelf";
-			$args['section']="village-$race";
 			$args['schemas']['weaponshop'] = "module-raceelf";
 			$args['weaponshop'] = "Gadriel's Weapons";
 		}

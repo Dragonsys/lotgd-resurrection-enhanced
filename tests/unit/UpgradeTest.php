@@ -2710,7 +2710,7 @@ final class UpgradeTest extends TestCase
         $saved = self::villagesModuleRows();
         self::assertCount(1, $saved['modules'], 'the fresh install installs the module');
         self::assertSame('0', $saved['modules'][0]['active'], 'and leaves it switched off');
-        self::assertSame('1.3.0', $saved['modules'][0]['version']);
+        self::assertSame('1.4.0', $saved['modules'][0]['version']);
         self::assertCount(5, $saved['villages_list'], 'with the main village and the four race villages stored (task 122)');
         self::assertSame('1', $saved['villages_list'][0]['capital']);
         $hooks = array_column($saved['module_hooks'], 'location');
@@ -2737,7 +2737,7 @@ final class UpgradeTest extends TestCase
                 '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list',
                 'Upgrade complete: applied 3 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             $made = $shape();
-            self::assertSame([['modulename' => 'villages', 'version' => '1.3.0', 'active' => '0', 'category' => 'Village', 'filename' => 'villages.php']], $made[2], 'installed, switched off');
+            self::assertSame([['modulename' => 'villages', 'version' => '1.4.0', 'active' => '0', 'category' => 'Village', 'filename' => 'villages.php']], $made[2], 'installed, switched off');
             self::assertSame(array_column($saved['module_settings'], 'value', 'setting'), array_column($made[0], 'value', 'setting'), 'the same settings as a fresh install');
             self::assertSame([['name' => 'Degolburg', 'capital' => '1', 'active' => '1', 'module' => null], ['name' => 'Qexelcrag', 'capital' => '0', 'active' => '1', 'module' => 'racedwarf'],
                 ['name' => 'Glorfindal', 'capital' => '0', 'active' => '1', 'module' => 'raceelf'], ['name' => 'Romar', 'capital' => '0', 'active' => '1', 'module' => 'racehuman'],

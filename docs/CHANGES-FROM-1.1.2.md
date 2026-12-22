@@ -1241,6 +1241,29 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 141: any module can add a village (this modified version)
+
+- **Old behavior:** the Villages module knew the four race villages (Human, Dwarf, Elf and Troll) by a list in its own
+  code. Their race modules made them places themselves, by answering `validlocation`, `validforestloc`, `moderate`,
+  `travel`, `stablelocs` and `camplocs`, and a fresh install made their rows. Any other module that added a name to those
+  hooks made a place the Villages module knew nothing about, and a third-party module had no way to give its village
+  the editor, the road and the texts the races had. 1.1.2 has one village and no such list.
+- **New behavior:** a module registers its village with the new `villages-register` hook (`villages_register()`: a
+  name, and optionally a commentary section, texts, the places it keeps open, a road setting and a chat setting), and
+  the Villages module makes it a place and answers all those hooks for it. With the Villages module on, a village a
+  module makes is a place only if the module registered it; a place added by hand to `validlocation`, `validforestloc`,
+  `stablelocs` or `camplocs` is dropped by the Villages module, which answers last. The four race modules register
+  theirs and no longer answer those hooks. The Villages module's version is 1.4.0 (Dwarf 1.2, Elf, Human and Troll 1.1);
+  the race villages' rows are made as before (at install, on or off), now by asking the installed modules for their
+  registrations. The
+  moderators' list says "Village of Romar" where the race modules' own label said "City of Romar"; the mount and companion
+  editors offer every registered village as a place (before, only the Human's for stables and the Dwarf's for camps); a
+  race village's road setting "None, staff only" now hides it from the Travel page; the error for a name a module
+  holds reads "A module already makes a village by that name." and the editor's "Race village" is "Module village". No
+  setting, no stored column and no upgrade step.
+- **Why:** issue #214 (2026-12-22), the second step of the villages' API after the race villages' rows (task 122);
+  `docs/MAINT141-20261222.md`.
+
 ### Maintenance task 140: images for mounts (this modified version)
 
 - **Old behavior:** a mount had no image anywhere. 1.1.2 (`historical-source-1.1.2`) shows a mount only by name: the

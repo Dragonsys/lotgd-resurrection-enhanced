@@ -366,6 +366,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT140-20261221.md](MAINT140-20261221.md): maintenance task 140, images for mounts: five generated portraits shown
   on the stables' Examine page, a host's own file, the `mountportrait` module hook, the category's fallback and the
   unknown mount's, and a category icon in the character panel's Mount row; no upgrade step (issue #216, 2026-12-21).
+- [MAINT141-20261222.md](MAINT141-20261222.md): maintenance task 141, an API for any module to add a village: the
+  `villages-register` hook and `villages_register()`, only registered villages are places, the four race modules use it,
+  Villages 1.4.0; no upgrade step (issue #214, 2026-12-22).
 
 ### Kept from the original project
 

@@ -48,7 +48,8 @@ import test_staff_shell_http as shell  # noqa: E402
 MEGA, PLAYER = 'WorldMega', 'WorldPlayer'
 MARKER = 'w16-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
 # The modules these tests turn on, each put back as it was: the two module editors, the Dark Horse tavern (a module that
-# names its comment section) and the two race modules that answer the editors' place hooks (stablelocs, camplocs).
+# names its comment section) and two race modules (which answered the editors' place hooks, stablelocs and camplocs, until
+# maintenance task 141 gave those to the villages module, which these tests leave off).
 MODULES = ('dag', 'drinks', 'darkhorse', 'racehuman', 'racedwarf')
 # Every World page and module editor, by the entry it is under: (entry, the links pressed from Staff home).
 WORLD = [('Creatures', ['creatures.php']), ('Masters', ['masters.php']), ('Weapons', ['weaponeditor.php']), ('Armor', ['armoreditor.php']),
@@ -384,7 +385,7 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
     # TESTS 4: places ------------------------------------------------------------------------------------------------
 
     def test_no_editor_offers_a_place_the_game_lacks_and_a_stored_one_shows_as_available_nowhere(self):
-        """TESTS 4: with the race modules on (they answer the place hooks) and the Villages module off, the mount and companion
+        """TESTS 4: with the race modules on and the Villages module off (it answers the place hooks, so nothing does), the mount and companion
         forms offer only the village and Everywhere (c9c1152 offered Romar and Qexelcrag, which no player can reach); a mount
         stored at Romar and a companion stored at Qexelcrag show as available nowhere with the place named, in the form and
         in the list; viewing them stores nothing, and an unchanged save keeps the place."""

@@ -707,6 +707,11 @@ use it, switch it on on the Modules page.
   page entry), and a race village is never switched off or deleted there.
   The Human village's stables (Bertold's Bestiary) and the Dwarf village's mercenary camp (the Bestiarium) are open
   unless you hide them there.
+  Another module can add a village of its own the same way the race modules do (maintenance task 141, issue #214: it
+  registers the village with the Villages module, which the module author's guide describes). Such a village is listed
+  in the Village Editor while its module is on, cannot be switched off or deleted there, and is no place at all while
+  the module is off. A module that only adds a name to the game's list of places, without registering it, no longer
+  makes a place while the Villages module is on.
   Each player has a home village, a number of free journeys a day (`allowance`, 3 by default) and then every journey
   costs a forest fight. A road can be safe or dangerous, and a dangerous road may end in an ambush; the settings
   `safechance` and `dangerchance` (0 to 100) are the chances, and the dangerous one may never be lower than the safe

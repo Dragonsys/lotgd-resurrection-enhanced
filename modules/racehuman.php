@@ -7,7 +7,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 function racehuman_getmoduleinfo(){
 	$info = array(
 		"name"=>"Race - Human",
-		"version"=>"1.0",
+		"version"=>"1.1",
 		"author"=>"Eric Stevens",
 		"category"=>"Races",
 		"download"=>"core_module",
@@ -26,15 +26,22 @@ function racehuman_install(){
 	module_addhook("setrace");
 	module_addhook("newday");
 	module_addhook("villagetext");
+	module_addhook("villages-register");
 	module_addhook("stabletext");
-	module_addhook("travel");
-	module_addhook("validlocation");
-	module_addhook("validforestloc");
-	module_addhook("moderate");
 	module_addhook("changesetting");
 	module_addhook("raceminedeath");
-	module_addhook("stablelocs");
 	module_addhook("racenames");
+	// Maintenance task 141: the villages module answers these for the village now. A module installed again drops
+	// the answers an older version registered, so a game that upgraded holds the hooks a fresh install does.
+	foreach (array("validlocation", "validforestloc", "moderate", "travel", "camplocs", "stablelocs") as $answeredNowByVillages) {
+		module_drophook($answeredNowByVillages);
+	}
+	// With the villages module installed, the village gets its row now, on or off, as it did before (the module asks the
+	// modules that hold a villages-register hook, this one among them); installed before it, the module's own install does.
+	if (is_module_installed("villages")) {
+		require_once("modules/villages/install.php");
+		villages_ensure_races();
+	}
 	return true;
 }
 
@@ -132,53 +139,31 @@ function racehuman_dohook($hookname,$args){
 			output("`n`&Because you are human, you gain `^%s extra`& forest fights for today!`n`0", $word, $bonus==1?$fight:$fights);
 		}
 		break;
-	case "validforestloc":
-	case "validlocation":
-		if (is_module_active("villages"))
-			$args[$city]="village-$race";
-		break;
-	case "moderate":
-		if (is_module_active("villages")) {
-			tlschema("commentary");
-			$args["village-$race"]=sprintf_translate("City of %s", $city);
-			tlschema();
-		}
-		break;
-	case "travel":
-		$capital = getsetting("villagename", LOCATION_FIELDS);
-		$hotkey = substr($city, 0, 1);
-		$ccity = urlencode($city);
-		tlschema("module-villages");
-		if ($session['user']['location']==$capital){
-			addnav("Safer Travel");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity");
-		}elseif ($session['user']['location']!=$city){
-			addnav("More Dangerous Travel");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity&d=1");
-		}
-		if ($session['user']['superuser'] & SU_EDIT_USERS){
-			addnav("Superuser");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity&su=1");
-		}
-		tlschema();
+	case "villages-register":
+		// Maintenance task 141: the village is registered with the villages module, which makes it a place, gives it its road,
+		// its commentary and its listings. The texts here are the editor's topics; staff's own texts win over them.
+		require_once("modules/villages/functions.php");
+		$args = villages_register($args, "racehuman", array(
+			"name"=>trim((string)$city),
+			"section"=>"village-$race",
+			"texts"=>array(
+				"title"=>array("%s, City of Men", $city),
+				"text"=>array("`7You are standing in the heart of %s.  Though called a city, this stronghold of humans is little more than a fortified village.  The city's low defensive walls are surrounded by rolling plains which gradually turn into thick forest in the distance.  Some residents are engaged in conversation around the well in the village square.`n", $city),
+				"clock"=>"`n`7The great sundial at the heart of the city reads `&%s`7.`n",
+				"sayline"=>"says",
+				"talk"=>"`n`&Nearby some villagers talk:`n",
+				"gatenav"=>"Village Gates",
+			),
+			"open"=>array("stables.php"),
+		));
 		break;
 	case "villagetext":
 		racehuman_checkcity();
 		if ($session['user']['location'] == $city){
-			$args['text']=array("`7You are standing in the heart of %s.  Though called a city, this stronghold of humans is little more than a fortified village.  The city's low defensive walls are surrounded by rolling plains which gradually turn into thick forest in the distance.  Some residents are engaged in conversation around the well in the village square.`n", $city);
-			$args['schemas']['text'] = "module-racehuman";
-			$args['clock']="`n`7The great sundial at the heart of the city reads `&%s`7.`n";
-			$args['schemas']['clock'] = "module-racehuman";
 			if (is_module_active("calendar")) {
 				$args['calendar'] = "`n`7A smaller contraption next to it reads `&%s`7, `&%s %s %s`7.`n";
 				$args['schemas']['calendar'] = "module-racehuman";
 			}
-			$args['title']=array("%s, City of Men", $city);
-			$args['schemas']['title'] = "module-racehuman";
-			$args['sayline']="says";
-			$args['schemas']['sayline'] = "module-racehuman";
-			$args['talk']="`n`&Nearby some villagers talk:`n";
-			$args['schemas']['talk'] = "module-racehuman";
 			$new = get_module_setting("newest-$city", "villages");
 			if ($new != 0) {
 				// Bound: 1.1.2 pasted the stored setting in quoted.
@@ -202,11 +187,8 @@ function racehuman_dohook($hookname,$args){
 				$args['newest']="`n`7Wandering the village, jaw agape, is `&%s`7.";
 			}
 			$args['schemas']['newest'] = "module-racehuman";
-			$args['section']="village-$race";
 			$args['stablename']="Bertold's Bestiary";
 			$args['schemas']['stablename'] = "module-racehuman";
-			$args['gatenav']="Village Gates";
-			$args['schemas']['gatenav'] = "module-racehuman";
 		}
 		break;
 	case "stabletext":
@@ -257,15 +239,6 @@ function racehuman_dohook($hookname,$args){
 		$args['schemas']['mountsold'] = "module-racehuman";
 		$args['offer']="`n`n`6Bertold strokes your creature's flank and offers you `&%s`6 gold and `%%s`6 gems for %s`6.";
 		$args['schemas']['offer'] = "module-racehuman";
-		break;
-	case "stablelocs":
-		// Maintenance task 16: the human village is a place only while the villages module makes it one, as for this
-		// module's other village hooks (validlocation, moderate); 1.1.2 offered it to the mount editor always.
-		if (is_module_active("villages")) {
-			tlschema("mounts");
-			$args[$city]=sprintf_translate("The Village of %s", $city);
-			tlschema();
-		}
 		break;
 	}
 	return $args;
