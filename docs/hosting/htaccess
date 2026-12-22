@@ -9,16 +9,24 @@
 #   mod_rewrite's RewriteRule and mod_headers' Header (both need AllowOverride FileInfo), and Require (needs
 #   AllowOverride AuthConfig).
 #
-# Each block is wrapped, so a module the server lacks skips its block instead of failing. The first block refuses
-# every path on the guide's deny list with a 404; it works in a sub-folder too, because a .htaccess rule sees the
-# path from its own folder. The second block refuses the files again (403) where mod_rewrite is missing. Without
-# mod_rewrite the folders are not refused: the game's own internal PHP files still answer a direct request with an
-# empty 404, but anything else in them is served, so never upload the folders on the guide's "Do not upload" list.
+# Each block is wrapped, so a module the server lacks skips its block instead of failing. The first block sends the
+# game list's one address, /.well-known/game-listing.json, to the game (the game answers 404 itself while it is not
+# listed), then refuses every path on the guide's deny list with a 404; it works in a sub-folder too, because a
+# .htaccess rule sees the path from its own folder. The second block refuses the files again (403) where mod_rewrite
+# is missing. Without mod_rewrite the folders are not refused: the game's own internal PHP files still answer a direct
+# request with an empty 404, but anything else in them is served, so never upload the folders on the guide's "Do not
+# upload" list.
 #
 # Lines starting with # are comments. Apache allows no comment after a directive on the same line.
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    # The game list's listing (game_listing.php, the guide's section 3): only this one address under .well-known/
+    # goes to the game, never the whole folder, because certificate renewals use /.well-known/acme-challenge/ and
+    # must keep working. It stays above the dot-path rule below, and there is no real file at that address: a file
+    # would be served even while the game is not listed. In a sub-folder, this file sits in that folder and the
+    # rule matches there.
+    RewriteRule "^\.well-known/game-listing\.json$" game_listing.php [L]
     # Dotfiles and dot folders anywhere (.git, .github, .gitignore, .env, .local-play), except .well-known/, which
     # certificate renewals use.
     RewriteRule "(^|/)\.(?!well-known(/|$))" - [R=404,L]

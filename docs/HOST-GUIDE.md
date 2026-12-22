@@ -34,9 +34,11 @@ project's gates, which its code and documents must meet, each marked met with it
 
 - **PHP 8.4, 8.5 or 8.6.** Nothing older or newer: `composer.json` allows only these three.
 - **These PHP extensions:** `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and `session` (the list in
-  `composer.json`). Most hosts have them all on. `setup.php` checks them for you. Two more are optional (`composer.json`,
-  "suggest"): `openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's download), and
-  `sodium`, which checks the downloaded list's signature (section 9). Both ship with PHP and are on at most hosts.
+  `composer.json`). Most hosts have them all on. `setup.php` checks them for you. Three more are optional (`composer.json`,
+  "suggest"): `openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's download),
+  `sodium`, which checks the downloaded list's signature (section 9), and `curl`, which the game list uses to tell the
+  list about your game (without it PHP's own http streams do the same). All three ship with PHP and are on at most
+  hosts.
 - **A database: MariaDB 10.11 or 11.4, or MySQL 8.4.** All three are tested on every change: PHP 8.5 with MySQL 8.4,
   PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship, and PHP 8.6 with MariaDB 11.4
   (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
@@ -161,6 +163,9 @@ site; then that sub-folder is the game's folder.
 - `favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`: the game's icons (the green L)
 - `LICENSE.txt`, `NOTICE`: the license and credits
 - `.well-known/`: certificate renewals (your panel may create it)
+- `/.well-known/game-listing.json`: the Game List's listing, only when the game sends this one address to
+  `game_listing.php` (see "The game list's listing address" below). It answers 404 until an administrator turns the
+  listing on.
 
 ### Refused
 
@@ -196,9 +201,49 @@ the one you need, change the lines marked CHANGE, and check it.
   the game's folder and rename it `.htaccess`. If every page then answers 500, the host does not allow one of its
   directives: delete it again and ask the host (the file's comments say which directives it needs).
 
+Each of the three has one extra rule for the Game List, described next; a game that never turns the list on is fine
+without it, because the listing then has nothing to answer.
+
 A panel host without either can still run the game: the internal code refuses direct requests itself, the
 configuration file and the token file show an empty page, and the files in "Do not upload" are not there. Keep the
 configuration file outside the folder when you can (section 4).
+
+### The game list's listing address
+
+The Game List (Game, Game list in the staff navigation) is a public directory of running games at
+https://games.dragonsys.org. A game that its administrator lists publishes a short description of itself at one fixed
+address under its own site, `/.well-known/game-listing.json`, and the list reads it. That address starts with a dot,
+and the server rules above refuse dot paths, so the server has to send just that one address to `game_listing.php`,
+before the dot-path rule. The three sample files already hold the rule:
+
+- `hosting/htaccess`: `RewriteRule "^\.well-known/game-listing\.json$" game_listing.php [L]`, inside the
+  `RewriteEngine On` block and above the rule that refuses dot paths. In a game's sub-folder it sits in that folder's
+  `.htaccess`, and the address is `<folder>/.well-known/game-listing.json`.
+- `hosting/apache.conf`: `RewriteRule "^/\.well-known/game-listing\.json$" "/game_listing.php" [PT,L]`, in the HTTPS
+  virtual host.
+- `hosting/nginx.conf`: `location = /.well-known/game-listing.json { rewrite ^ /game_listing.php last; }`, before the
+  location that refuses dot paths.
+
+Three things to leave alone. Send only that one file to PHP, never the whole of `.well-known/`: the acme-challenge folder in it has
+to keep working or the next certificate renewal fails. Do not put a real file of that name there, since a real file
+would be served even while the listing is off. And `game_listing.php` answers on its own, before the game's session
+starts: the list reads the listing while the administrator's own request, the one that registers the game, is still
+waiting for its answer. PHP therefore needs two workers at once, which php-fpm and Apache give by default. A server that
+runs PHP one request at a time (PHP's built-in test server does unless its PHP_CLI_SERVER_WORKERS variable is set) would make the
+list wait, and the registration would time out.
+
+To check it, with the listing off, `curl -i https://<game>/.well-known/game-listing.json` answers 404 from the game (not
+your host's error page, and not 403); once an administrator turns the listing on, it answers 200 and the JSON. Then
+check that the acme-challenge folder under .well-known still answers as it did.
+
+What the game sends. Turning the listing on and saving it, and every later save while it is on, makes the server send
+one POST to the list's `/register` address with one form field, the game's own address from the Game address setting
+(Settings, Server and mail), and turning it off sends one to `/unregister`. Both go out over HTTPS from the server
+(curl when PHP has it, PHP's own streams otherwise), wait at most ten seconds and follow no redirect. The game address
+has to be an https:// address on the standard port with no query, or nothing is sent and the Game list page says why.
+If your host allows no outgoing connections, registering fails and the page shows the reason; the Join link on the
+same page lets you add the game from your browser instead. A request that fails never undoes a save, and it is kept as
+a line on the page, with a Register again button. This is not LoGDnet, which stays disabled.
 
 ## 4. The configuration file
 
@@ -1252,6 +1297,7 @@ applies to you (section 6).
 | The debug log: a player's gold, gems, gear, staff edits to the account and bans entered | `debuglog` | a tenth of `expirecontent`: 18 days by default | daily maintenance; deleting the character deletes its own lines |
 | The game log: settings changes, maintenance, the sign-in names of characters that expired | `gamelog` | one month | daily maintenance |
 | Failed and throttled sign-ins: the network address (an IPv6 address as its /64) and a hash of the name typed; `setup.php`'s failures and the Reset game page's wrong passwords, each with the address | `faillog` | 30 days | daily maintenance |
+| The number of players and of active players, only while the game is listed and an administrator chose to show them (no names, no addresses): counted from `accounts` on each request | not stored | the listing at `/.well-known/game-listing.json` and the list's own copy, which it keeps until the game is taken off | turning the counts or the listing off, then Leave on the list or its next check |
 | Account mail events: the account, the network address (IPv6 as its /64) and a hash of the email address | `account_mail_log` | 30 days | daily maintenance; deleting the character deletes its rows older than a day and unlinks the last day's |
 | Account mail links: a hash of each link's token, with the address it was sent to | `account_tokens` | 7 days after it is used or expires | daily maintenance; deleting the character |
 | Referring sites: the address a visitor came from, its site, the page, and the network address of the last visitor from it | `referers` | until not seen for a month, or for `expirecontent` days when that is shorter | daily maintenance; Rebuild Sites keeps the rows |
@@ -1313,6 +1359,7 @@ choose how to go on. The staff menu keeps the same hotkey for each entry on ever
 | Game | Web maintenance | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for turning it on or off and for a new address |
 | Game | Account mail | the same | A game log line for turning it on or off, for each test mail and its confirmation, and for the staff recovery choice |
 | Game | Privacy policy (`configuration.php?op=privacy`) | the same | A game log line for each change and for restoring the default text |
+| Game | Game list (`configuration.php?op=gamelist`) | the same | A game log line for turning the listing on or off and for each change to its settings; the page keeps the last request to the list |
 | Game | Reset game (`gamereset.php`) | Megauser: may set and clear every flag here and always has Accounts; runs the web upgrade; sees the update notice and fight scripts | A game log line for each reset: who, the kind and what it did with the clans; a record of the ending season (Hall of Fame, Past seasons) |
 | Game | Untranslated texts (`untranslated.php`) | Translation tool and untranslated texts (T links while turned on) | Each translation keeps its author |
 | Records | Game log (`gamelog.php`), Stats (`stats.php`), Referring sites (`referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |

@@ -230,7 +230,8 @@ own box.
 
 **Footer** (`--header`, 1px `--border` top, `--muted` text at `--size-small`): at the left the original credit line
 (the copyright line and license block the template's `{copyright}` tag carries, unaltered), the Credits link
-(`{credits}`, see Components) and Privacy Policy (`{privacy}`); at the right the version line, "Version:
+(`{credits}`, see Components) and Privacy Policy (`{privacy}`, which also carries the Find other games link while the
+game is listed); at the right the version line, "Version:
 {source}{version}, based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford" (the name and the version,
 `Resurrection\Version::display()`, link the `sourceurl` setting; the credit to Resurrection, see Components,
 "Attribution line"), then the time to the next new day (`{newday}`, task 4) and the page generation time.
@@ -678,6 +679,17 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   lists the placeholders as the web maintenance status is (one column on a phone), then the text in a box the
   content's full width and at least 24 lines tall, under its label, with "Save the policy" as the page's primary
   button and "Restore the default text" as a secondary one (`rz-privacy-form`, `rz-privacy-placeholders`).
+- **Game List** (maintenance task 137, issue #163). While the game is listed, the footer's credit line ends with "Find
+  other games" after Privacy Policy, 12px apart and a full tap target on a phone (`rz-gamelist-link`), in every page's
+  footer and a module's popup footer; it opens the list's page for this engine in a new tab. The staff page on Game,
+  Game list is a status list like web maintenance's (Status, Game address, Listing address, Last request to the list),
+  then one form (`rz-gamelist-form`): "List this game", the description in a box of five rows (at most 500 characters),
+  "Show the number of players" and "Show the number of active players" as two separate check boxes, the list's address
+  and "Save" as the primary button. Each field has its label and a help line tied to it. Below it, while the listing is
+  on, a second small form with "Register again" as a secondary button, then "Join and leave by hand" with its two links
+  and, while listed, the listing as it is published in a box that scrolls inside itself (`rz-gamelist-json`). A refused
+  value shows its reason above the field as an alert, with the field marked invalid; the result of a request is a status
+  line. The fields take the page's full width on a phone and the page never scrolls sideways at 320px.
 
 ### One template (Phase 5 task 15)
 
@@ -747,8 +759,8 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   - **World:** Creatures, Masters, Weapons, Armor, Loot (only where `looteditor.php` exists), Mounts, Companions,
     Titles, Taunts, Nasty words, then **Module editors**: one entry for each link a module adds in the `superuser` hook,
     named as the module named it;
-  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Untranslated texts, Reset game (only
-    for a top administrator, `SU_MEGAUSER`; maintenance task 117);
+  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Game list, Untranslated texts, Reset
+    game (only for a top administrator, `SU_MEGAUSER`; maintenance task 117);
   - **Records:** Game log, Stats, Referring sites, Moderation audit;
   - **Back to the game** (`village.php`), last, set apart by a 1px `--border` line and outlined.
 

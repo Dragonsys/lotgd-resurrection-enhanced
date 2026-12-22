@@ -388,7 +388,9 @@ function page_footer($saveuser=true){
 	$footer=str_replace("{credits}", creditslink(), $footer);
 	// The Privacy Policy (maintenance task 67), on every page: privacy.php is outside forced navigation.
 	require_once __DIR__ . '/privacy_policy.php';
-	$footer=str_replace("{privacy}", resurrection_privacy_link(), $footer);
+	// The Game List (maintenance task 137): a "Find other games" link after it, only while the game is listed.
+	require_once __DIR__ . '/game_list.php';
+	$footer=str_replace("{privacy}", resurrection_privacy_link() . resurrection_game_list_footer_link(), $footer);
 	// A page whose bytes must not depend on when or how fast it was made (account.php, Phase 6 task 13b: every
 	// forgot-password response is the same page) shows no time to the next new day, and of the page-gen line only the
 	// query count, which is the same for the same work.
@@ -523,7 +525,8 @@ function popup_footer(){
 	$footer = str_replace("{".($z)."}",$$z, $footer);
 	// The Privacy Policy (maintenance task 67), in the popup pages' footer too.
 	require_once __DIR__ . '/privacy_policy.php';
-	$footer = str_replace("{privacy}", resurrection_privacy_link(), $footer);
+	require_once __DIR__ . '/game_list.php';
+	$footer = str_replace("{privacy}", resurrection_privacy_link() . resurrection_game_list_footer_link(), $footer);
 
 	//clean up spare {fields}s from header and footer (in case they're not used)
 	$footer = preg_replace("/{[^} \t\n\r]*}/i","",$footer);
