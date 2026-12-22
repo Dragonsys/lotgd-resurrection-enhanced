@@ -1309,7 +1309,11 @@ The rules:
   beast, undead, spirit, monster, demon, construct, plant, dragon, or unknown (the hooded traveller). The type comes
   from the `creatureportrait` module hook: it gets `creature` (the foe as the fight stores it), `fight` (the fight's
   type) and `type` (`unknown`), and may set `type` to one of the nine; anything else, or no module, is unknown. The hook
-  is asked only for a foe with no portrait of its own, once per card.
+  is asked only for a foe with no portrait of its own, once per card. It may also set `src` (maintenance task 138,
+  issue #212) to a picture its module ships for the foe, a WebP or PNG in `assets/<module>/` that passes the race
+  portraits' checks (`Art::moduleFile()`: a safe path inside `assets/`, a real file, its type by its contents, at most
+  400 KB, 64 to 2048 pixels each way); the card shows it, at the same 80px width and with a versioned address, in
+  place of the type's fallback. Anything that fails a check is ignored and the type decides.
 - **Never a broken URL.** Every lookup returns a file that exists, or nothing; an empty alt text means no image. A
   missing fallback falls back to unknown.
 - **Alt text** is the foe's name as the card shows it, plain text, escaped.

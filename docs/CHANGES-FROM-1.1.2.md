@@ -1275,6 +1275,21 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** issue #217 (2026-12-21), for the Mount Pack planned in `Dragonsys/lotgd-modules#243`;
   `docs/MAINT139-20261221.md`.
 
+### Maintenance task 138: a module's own picture for its own foe (this modified version)
+
+- **Old behavior:** a fight page took a foe's picture from the game's own art (by `creatureid`), the owner's custom
+  folder, or the fallback of the creature type the `creatureportrait` hook named; a module that started a fight with a
+  foe of its own could pick a type and nothing more, so its foe looked like any beast or any spirit.
+- **New behavior:** the hook may also set `src` to a picture the module ships for the foe: a WebP or PNG in
+  `assets/<module>/` (the race portraits' rules: a safe path inside `assets/`, a real file, its type by its contents, at
+  most 400 KB, 64 to 2048 pixels each way). The foe's card shows it at the portrait's width, with a versioned address,
+  in place of the type's fallback; anything that fails a check is ignored and the type decides, as before. A foe with a
+  portrait of its own still keeps it and never asks the module. The same checks now also refuse a race portrait whose
+  folder on the way is a link out of `assets/`. No setting and no upgrade step; a game without this change ignores
+  `src`.
+- **Why:** issue #212 (2026-12-21), first for the Twin Rats' black rat Soot (lotgd-modules issue #233);
+  `docs/MAINT138-20261221.md`.
+
 ### Maintenance task 137: the Game List (this modified version)
 
 - **Old behavior:** nothing told the shared Dragonsys game list (https://games.dragonsys.org) about the game, and the

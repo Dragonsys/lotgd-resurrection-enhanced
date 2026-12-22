@@ -358,6 +358,8 @@ Kept as written. Dates are when the work was done.
 - [MAINT137-20261221.md](MAINT137-20261221.md): maintenance task 137, the Game List: listing the game on the shared
   directory of games, the listing file, telling the list, the staff page and the server rules; upgrade step 0023
   (issue #163, 2026-12-21).
+- [MAINT138-20261221.md](MAINT138-20261221.md): maintenance task 138, a module's own picture for its own foe: the
+  `creatureportrait` hook's `src`, the checks, the tests and the Twin Rats as the first user (issue #212, 2026-12-21).
 - [MAINT139-20261221.md](MAINT139-20261221.md): maintenance task 139, the `stables-offer` hook: a module hides a
   mount, refuses a purchase or changes the price at the stables, and a trade-in is based on the price paid
   (issue #217, 2026-12-21).
