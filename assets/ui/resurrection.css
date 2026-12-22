@@ -1142,7 +1142,7 @@ a.hotmotd { color: var(--accent); }
 @media (max-width: 480px) { .rz-webcron-status { grid-template-columns: minmax(0, 1fr); } .rz-webcron-status dd { margin-bottom: 8px; } }
 /* The Privacy Policy (maintenance task 67): the page's text at a reading width, the footer link beside Credits, and the
    editor's box the content's full width, its placeholders listed as the web maintenance status is. */
-.rz-footer-credits .rz-privacy-link { margin-left: 12px; }
+.rz-footer-credits .rz-privacy-link, .rz-footer-credits .rz-gamelist-link { margin-left: 12px; }
 .rz-privacy { max-width: 46rem; font-family: var(--font-story); overflow-wrap: anywhere; }
 .rz-privacy h2 { margin: 24px 0 8px; font-family: var(--font-display); }
 .rz-privacy h2:first-child { margin-top: 0; }
@@ -1155,6 +1155,17 @@ a.hotmotd { color: var(--accent); }
 .rz-privacy-form label { display: block; margin: 16px 0 4px; font-family: var(--font-ui); font-weight: var(--weight-ui-medium); }
 .rz-content .rz-privacy-form textarea { display: block; width: 100%; max-width: 100%; min-height: 24em; box-sizing: border-box; margin-bottom: 12px; }
 @media (max-width: 480px) { .rz-privacy-placeholders { grid-template-columns: minmax(0, 1fr); } .rz-privacy-placeholders dd { margin-bottom: 8px; } }
+
+/* The Game List (maintenance task 137): the staff page's form at the content's full width, as the Privacy Policy's editor
+   is, and the listing as it is published in a box that scrolls sideways instead of widening the page. */
+.rz-gamelist-form label { display: block; margin: 16px 0 4px; font-family: var(--font-ui); font-weight: var(--weight-ui-medium); }
+.rz-gamelist-form .rz-gamelist-check { margin: 16px 0 4px; }
+.rz-gamelist-form .rz-gamelist-check label { display: inline; margin: 0; }
+.rz-gamelist-help { margin: 0 0 6px; color: var(--muted); }
+.rz-content .rz-gamelist-form textarea, .rz-content .rz-gamelist-form input[type="text"] { display: block; width: 100%; max-width: 100%; box-sizing: border-box; margin-bottom: 12px; }
+.rz-gamelist-form .button { margin-top: 12px; }
+.rz-gamelist-json { max-width: 100%; overflow-x: auto; margin: 8px 0 16px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: var(--radius-control); font-family: monospace; white-space: pre; }
+.rz-gamelist a { overflow-wrap: anywhere; }
 
 /*
   The update notice (maintenance task 7, lib/update_check.php): an --accent outlined box at the top of the Grotto and of

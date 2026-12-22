@@ -89,6 +89,14 @@ The rules that govern changes are kept outside the repository; what changed from
     visitor, read from the page the player left (`resurrection_way_back_navs()`).
   - `lib/privacy_policy.php`: the Privacy Policy page's text (`privacy.php`), its default and placeholders, the editor
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
+  - `lib/game_list.php` and `game_listing.php`: the Game List (maintenance task 137). The library builds the listing
+    the shared directory of games reads (format 1), checks it against the protocol's limits, draws and handles the
+    staff page on Game, Game list (`configuration.php?op=gamelist`) and tells the list about the game after a save
+    (`resurrection_game_list_notify()`); `game_listing.php` is the pre-session entry point that answers
+    the game-listing.json address under .well-known, the one address the sample server rules send to the game. `src/GameList/` holds
+    the small `ListTransport` interface, so the tests can fake the network, and `HttpListTransport`, the real one
+    (curl, or PHP's http streams): https only, no redirect, ten seconds. The settings are `game_list_enabled` and its
+    neighbours (upgrade step 0023).
   - `lib/game_reset.php`, `lib/game_reset_lock.php` and `lib/game_reset_page.php`: the staff game reset
     (`gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons` table),
     runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook;
@@ -165,7 +173,7 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0022-race-villages.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0023-game-list.php`; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the

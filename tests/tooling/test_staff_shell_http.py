@@ -64,7 +64,7 @@ STAFF = {'superuser.php', 'user.php', 'viewpetition.php', 'moderate.php', 'bios.
          'looteditor.php', 'runmodule.php', 'gamereset.php'}
 # Links the crawl never presses: every one that changes something, and the pages that are not a staff page's view.
 SKIP = re.compile(r'op=(del|delete|save|saveban|delban|special|savemodule|lasthit|activate|deactivate|install|uninstall|mass|'
-                  r'reinstall|webcron_|accountmail_|privacy_|confirm|keepalive|newsdelete|repair|close|mark|status|addbounty|cleanup|'
+                  r'reinstall|webcron_|accountmail_|privacy_|gamelist_|confirm|keepalive|newsdelete|repair|close|mark|status|addbounty|cleanup|'
                   r'closebounty|grant|rebuild|setstat|block|unblock)|logout|setnewday|fixnavs|\bsubop=|commentid|removecomment|'
                   r'massmod|translatortool', re.I)
 # Another row's address: only this class's own rows are followed.
@@ -97,6 +97,7 @@ ENTRIES = [
     ('webcron', 'Game', 'Web maintenance', 'configuration.php?op=webcron', 'SU_EDIT_CONFIG'),
     ('accountmail', 'Game', 'Account mail', 'configuration.php?op=accountmail', 'SU_EDIT_CONFIG'),
     ('privacy', 'Game', 'Privacy policy', 'configuration.php?op=privacy', 'SU_EDIT_CONFIG'),
+    ('gamelist', 'Game', 'Game list', 'configuration.php?op=gamelist', 'SU_EDIT_CONFIG'),
     ('untranslated', 'Game', 'Untranslated texts', 'untranslated.php', 'SU_IS_TRANSLATOR'),
     ('reset', 'Game', 'Reset game', 'gamereset.php', 'SU_MEGAUSER'),
     ('gamelog', 'Records', 'Game log', 'gamelog.php', 'SU_EDIT_CONFIG'),
@@ -430,7 +431,7 @@ class StaffShellHttpTests(game_clock.ClockPinned):
         if script == 'moderate.php':
             return 'Moderation audit' if op == 'audit' else 'Moderation'
         if script == 'configuration.php':
-            return 'Web maintenance' if op.startswith('webcron') else 'Account mail' if op.startswith('accountmail') else 'Privacy policy' if op.startswith('privacy') else 'Settings'
+            return 'Web maintenance' if op.startswith('webcron') else 'Account mail' if op.startswith('accountmail') else 'Privacy policy' if op.startswith('privacy') else 'Game list' if op.startswith('gamelist') else 'Settings'
         label = next(label for _, _, label, link, _ in ENTRIES if link == script)
         return label.format(waiting=self.waiting())
 

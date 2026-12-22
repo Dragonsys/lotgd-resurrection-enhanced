@@ -369,6 +369,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 136: after the `v1.8.0` tag (2026-12-21, `docs/MAINT136-20261221.md`, issue #219): the cut
   recorded (pull request #218 merged `dev` into `main` as `7a7ee35`, tagged `v1.8.0`); `dev` made again from `main`,
   and set to `1.9.0-dev`, the next release being `1.9.0`.
+- [x] Maintenance task 137: the Game List (2026-12-21, `docs/MAINT137-20261221.md`, issue #163): an administrator can
+  list the game on the shared directory at https://games.dragonsys.org. Game, Game list turns it on, takes the
+  description, the two player counts as separate choices and the list's address; the game answers
+  `/.well-known/game-listing.json` (`game_listing.php`) only while listed, tells the list when it is saved on or off,
+  and keeps what the list said; upgrade step 0023; the sample server files route the one address.
 
 ## Next
 

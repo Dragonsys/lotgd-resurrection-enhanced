@@ -6,7 +6,7 @@ require_once 'lib/typed_editor.php';
 require_once 'lib/configuration_descriptors.php';
 check_su_access(SU_EDIT_CONFIG);
 try {
-    $op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'save', 'confirm', 'updatecheck_now', 'modlist_now', 'modulesettings', 'webcron', 'webcron_on', 'webcron_off', 'webcron_new', 'accountmail', 'accountmail_test', 'accountmail_on', 'accountmail_off', 'accountmail_staff_on', 'accountmail_staff_off', 'privacy', 'privacy_save', 'privacy_default'], '');
+    $op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'save', 'confirm', 'updatecheck_now', 'modlist_now', 'modulesettings', 'webcron', 'webcron_on', 'webcron_off', 'webcron_new', 'accountmail', 'accountmail_test', 'accountmail_on', 'accountmail_off', 'accountmail_staff_on', 'accountmail_staff_off', 'privacy', 'privacy_save', 'privacy_default', 'gamelist', 'gamelist_save', 'gamelist_register'], '');
     if (str_starts_with($op, 'webcron')) {
         // Web maintenance (Phase 6 task 5a): every change is a POST with the CSRF token. Turning it on and making a new
         // address both make a new secret, which this page shows once.
@@ -77,6 +77,21 @@ try {
         require_once 'lib/game_settings.php';
         resurrection_settings_pages_navs();
         resurrection_privacy_admin_render($notice, $refused, $shown);
+        page_footer();
+    }
+    if (str_starts_with($op, 'gamelist')) {
+        // The Game List (maintenance task 137, issue #163; lib/game_list.php): list this game on the shared directory. One
+        // form and the Register again button, each a POST with the CSRF token and a one-use action token bound to the choices shown.
+        require_once 'lib/game_list.php';
+        [$notice, $refused, $problems, $shown] = $op === 'gamelist' ? ['', false, [], null] : ($op === 'gamelist_register' ? resurrection_game_list_admin_register() : resurrection_game_list_admin_handle());
+        if ($refused) http_response_code(400);
+        header('Cache-Control: no-store');
+        page_header('Game list');
+        require_once 'lib/superusernav.php';
+        superusernav();
+        require_once 'lib/game_settings.php';
+        resurrection_settings_pages_navs();
+        resurrection_game_list_admin_render($notice, $refused, $problems, $shown);
         page_footer();
     }
     if ($op !== 'modulesettings') {

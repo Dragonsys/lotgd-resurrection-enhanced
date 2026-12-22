@@ -355,6 +355,9 @@ Kept as written. Dates are when the work was done.
   documents read in full (issue #213), the compatible module list, the screenshots and the package (2026-12-21).
 - [MAINT136-20261221.md](MAINT136-20261221.md): maintenance task 136, after the `v1.8.0` tag: the cut recorded, `dev`
   to `1.9.0-dev` (issue #219, 2026-12-21).
+- [MAINT137-20261221.md](MAINT137-20261221.md): maintenance task 137, the Game List: listing the game on the shared
+  directory of games, the listing file, telling the list, the staff page and the server rules; upgrade step 0023
+  (issue #163, 2026-12-21).
 
 ### Kept from the original project
 

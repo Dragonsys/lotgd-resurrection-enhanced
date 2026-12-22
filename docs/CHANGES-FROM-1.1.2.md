@@ -1241,6 +1241,21 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 137: the Game List (this modified version)
+
+- **Old behavior:** nothing told the shared Dragonsys game list (https://games.dragonsys.org) about the game, and the
+  game published nothing about itself: an administrator who wanted the game found there had no way to do it.
+- **New behavior:** Game, Game list (staff, the Settings flag) turns the listing on or off, takes a description of up
+  to 500 characters, two separate choices for the player counts, and the list's address. While the game is listed it
+  answers `/.well-known/game-listing.json` (`game_listing.php`, before the session starts) with a small JSON document
+  about itself, and every other time that address answers a plain 404. Saving with the listing on sends the game's own
+  address to the list's `/register`, turning it off sends `/unregister`; a failed request never undoes the save and
+  the page keeps its result, with a Register again button and the Join and Leave links as the manual way. Every page's
+  footer links the list while the game is listed. Off by default; upgrade step 0023 adds the settings. The three
+  sample server files route that one address to the game.
+- **Why:** issue #163 (2026-12-21), the shared list's protocol (format 1, with its independent player counts and the
+  game's own registration); `docs/MAINT137-20261221.md`.
+
 ### Maintenance task 136: after the `v1.8.0` tag (this modified version)
 
 - **Old behavior:** `dev` was `1.8.0`, the release's version; the changelog's `1.8.0` entry said "not yet cut", and
