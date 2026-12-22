@@ -387,6 +387,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   creature portraits' style: a mount's own file, a host's own, a module's (`mountportrait`), its category's, then the
   neutral one; the character panel's Mount row has a category icon (`mount-horses`) like every other row's; no upgrade
   step. The stables' purchase screen is not in this task.
+- [x] Maintenance task 141: an API for any module to add a village (2026-12-22, `docs/MAINT141-20261222.md`, issue
+  #214): the hook `villages-register` and `villages_register()` let a module add a village with a name, a section, texts,
+  the places it keeps open and its road and chat settings; with the Villages module on only a registered village is a
+  place, and the Villages module answers the place hooks last; the four race modules register theirs and give up their own
+  answers; Villages 1.4.0; no upgrade step.
 
 ## Next
 

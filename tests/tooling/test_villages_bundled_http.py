@@ -1,8 +1,8 @@
 """The bundled modules with the Villages module active (maintenance task 118, issue #173; docs/MAINT118-20261219.md).
 
 Eleven of the 24 bundled modules have code that only runs while the villages module is active: the four race modules
-(racehuman, racedwarf, raceelf, racetroll) answer `travel`, `validlocation`, `moderate`, `stablelocs` and `camplocs` only
-then, and darkhorse, findgem, findgold and glowingstream register `travel` events that only the villages module's road
+(racehuman, racedwarf, raceelf, racetroll) register their villages with it (`villages-register`, maintenance task 141) and
+keep their village texts in `villagetext`, which only it uses, and darkhorse, findgem, findgold and glowingstream register `travel` events that only the villages module's road
 draws. Tasks 106 and 107 ran them beside a converted copy of the Cities module; the villages module is bundled now, so these
 tests run the real bundled modules beside the real villages module, activated on the module manager and played through the
 player's own pages, and certify them with it on as Phase 3 certified them without it. The editor of the villages is tested
@@ -132,7 +132,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
     # 1. The race villages as places ---------------------------------------------------------------------------------
 
     def test_each_race_village_is_a_place_with_its_own_text_and_what_the_villages_module_blocks_there(self):
-        """With the villages module on, each bundled race module makes its village a place (`validlocation`) and names it (`villagetext`):
+        """With the villages module on, each bundled race module registers its village (`villages-register`), which makes it a place, and names its texts:
         the title, the street headings and the text of its own, and what the villages module blocks in a home city (the inn, the stables,
         the rock, the Hall of Fame and the mercenary camp), except what the module unblocks for itself (the Human's stables,
         the Dwarf's mercenary camp); training, the forest, the shops and the bank stay."""
@@ -186,7 +186,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
             self.assertNotIn(hidden, self.pages(body))
 
     def test_a_village_is_a_place_only_while_its_race_module_is_active(self):
-        """The module's `validlocation` answer is the village's: with the race module off, a player left in its village is put
+        """The module's registration is the village's: with the race module off, a player left in its village is put
         in the capital by village.php (the villages module stays on); with it on again the village is a place, and the player can go there."""
         self.world()
         self.prepare(core.PLAYER, race='Dwarf', location='Qexelcrag')
@@ -324,8 +324,8 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         return hops[-1][3]
 
     def test_each_race_village_has_its_own_square_that_moderators_see_and_the_capitals_does_not_show(self):
-        """The module's `villagetext` answer names its commentary section (village-<race>) and its `moderate` answer names it for
-        the moderators ("City of <village>"): what is said in a village is stored in its section, shows in that village and in
+        """The module's registration names its commentary section (village-<race>) and the villages module names it for
+        the moderators ("Village of <village>"; the race modules' own "City of" label went with task 141): what is said in a village is stored in its section, shows in that village and in
         the moderators' overview, and not on the capital's square; with the race module off the section is not offered."""
         self.world()
         moderator = self.player(MODERATOR)
@@ -344,7 +344,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 self.assertNotIn(words, text(body))
                 status, body = self.get(moderator, MODERATOR, 'moderate.php')
                 self.assertEqual(200, status, text(body)[:800])
-                self.assertIn('City of ' + city, text(body))
+                self.assertIn('Village of ' + city, text(body))
                 self.assertIn(words, text(body))
                 status, body = self.get(moderator, MODERATOR, 'moderate.php?area=' + section)
                 self.assertEqual(200, status, text(body)[:800])
@@ -352,7 +352,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         self.only('villages')
         status, body = self.get(moderator, MODERATOR, 'moderate.php')
         self.assertEqual(200, status, text(body)[:800])
-        self.assertNotIn('City of Romar', text(body))
+        self.assertNotIn('Village of Romar', text(body))
 
 
     # 5. The stables and the mercenary camp of a race village -------------------------------------------------------
@@ -412,19 +412,21 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
 
     def test_the_mount_and_companion_editors_list_the_race_villages_as_places_while_the_villages_module_is_on(self):
         """Maintenance task 16 made a village only a place the editors offer while a module makes it one (the villages module), and a stored
-        place the game lacks "available nowhere". With the villages module on the mount form offers the capital, Romar (the stables the
-        Human module unblocks) and everywhere, the companion form the capital, Qexelcrag (the Dwarf's camp) and everywhere; a
-        mount stored at Romar and a companion stored at Qexelcrag show as places, with nothing about nowhere, in the list and
-        the form, and an unchanged save keeps them. The villages that have no stables or no camp are not offered, and a row
-        stored at one shows as nowhere (the elves' village has neither). With the villages module off the same rows show as nowhere."""
+        place the game lacks "available nowhere". With the villages module on the mount and companion forms offer the capital, every
+        village a module registers (the four race villages, since task 141: the villages module answers `stablelocs` and `camplocs`
+        for each of them, as it does for a village staff add, where the race modules answered for the Human's stables and the
+        Dwarf's camp alone) and everywhere; a mount stored at Romar and a companion stored at Qexelcrag show as places, with
+        nothing about nowhere, in the list and the form, and an unchanged save keeps them. A row stored at a place the game lacks
+        shows as nowhere. With the villages module off the same rows show as nowhere."""
         self.world()
         mount = self.mount('Mount Romar', 'Romar')
-        elf_mount = self.mount('Mount Glorfindal', 'Glorfindal')
+        elf_mount = self.mount('Mount Atlantis', 'Atlantis')
         pal = self.companion('Companion Qexelcrag', 'Qexelcrag')
-        troll_pal = self.companion('Companion Glukmoore', 'Glukmoore')
+        troll_pal = self.companion('Companion Atlantis', 'Atlantis')
+        every = {self.village, 'all'} | {city for _, city, *_ in RACES.values()}
         for script, field, ident, stored, places, other, other_place in (
-                ('mounts.php', 'mount[mountlocation]', mount, 'Romar', {self.village, 'all', 'Romar'}, elf_mount, 'Glorfindal'),
-                ('companions.php', 'companion[companionlocation]', pal, 'Qexelcrag', {self.village, 'all', 'Qexelcrag'}, troll_pal, 'Glukmoore')):
+                ('mounts.php', 'mount[mountlocation]', mount, 'Romar', every, elf_mount, 'Atlantis'),
+                ('companions.php', 'companion[companionlocation]', pal, 'Qexelcrag', every, troll_pal, 'Atlantis')):
             with self.subTest(editor=script):
                 browser, body = self.staff_get(script + '?op=add')
                 options = self.options(body, field)
@@ -481,7 +483,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
             self.assertIn(city, text(body), race)
             row = self.race_row(module)
             self.assertEqual(('1', '1', '1', '0', city), (row['active'], row['chat'], row['travel'], row['sort'], row['name']))
-        self.assertEqual(4, text(body).count('Race village'))
+        self.assertEqual(4, text(body).count('Module village'))
         addresses = ' '.join(a for a, _ in self.forms(body))
         self.assertNotIn('sub=delete', addresses)
         self.assertNotIn('sub=deactivate', addresses)
@@ -491,7 +493,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         browser, body = self.editor('&sub=edit&id=' + romar['villageid'])
         action, fields = self.editor_form(body, 'sub=save&id=' + romar['villageid'])
         self.assertIn('Romar', text(body))
-        self.assertIn('Its race module keeps The stables open here', text(body))
+        self.assertIn('Its module keeps The stables open here', text(body))
         for absent in ('name', 'author', 'active'):
             self.assertNotIn(absent, fields)
         for present in ('travel', 'sort', 'chat', 'modules', 'text[title]', 'text[text]', 'block[inn.php]', 'block[stables.php]', 'action_token', 'csrf_token'):
@@ -521,7 +523,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 self.allow(core.USERS, forgery)
                 status, _, refused = browser.request(forgery, forged)
                 self.assertEqual(409, status, sub + ' ' + text(refused)[:300])
-                self.assertIn('A race village belongs to its race module', text(refused))
+                self.assertIn('A village that a module makes belongs to its module', text(refused))
             status, refused = self.get(browser, core.USERS, self.EDITOR.replace('&admin=true', '&sub=%s&id=%s&admin=true' % (sub, row['villageid'])))
             self.assertEqual(409, status, sub)
         self.assertEqual(['1'], [r['active'] for r in self.query('SELECT active FROM villages_list WHERE villageid=?', [row['villageid']])])
@@ -880,6 +882,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         camp's companions with it (the Human module moved no mounts in 1.1.2: they stayed at a name no village had, available
         nowhere); the new name is the place the editors offer."""
         self.world()
+        self.editor()
         mount = self.mount('Mount Romar', 'Romar')
         pal = self.companion('Companion Qexelcrag', 'Qexelcrag')
         for module, old, new, table, column, ident, idcolumn in (('racehuman', 'Romar', 'Romaria', 'mounts', 'mountlocation', mount, 'mountid'),
@@ -923,8 +926,9 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         served = self.press(browser, body, keg)[2]
         self.assertIn('module=drinks&act=buy&id=' + drink, ' '.join(self.hrefs(served)))
     def test_a_level_15_player_finds_the_green_dragon_from_the_forest_of_every_race_village(self):
-        """The race modules answer `validforestloc`: the forest of a village that is a place seeks out the Green Dragon for a
-        player of level 15 who has not met it, wherever the race module's village is (and not for one who has met it)."""
+        """The villages module answers `validforestloc` for every village that is a place (the race modules no longer do, task 141):
+        the forest of such a village seeks out the Green Dragon for a player of level 15 who has not met it, wherever the race
+        module's village is (and not for one who has met it)."""
         self.world()
         for race, (module, city, *_) in RACES.items():
             with self.subTest(race=race):

@@ -7,7 +7,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 function racedwarf_getmoduleinfo(){
 	$info = array(
 		"name"=>"Race - Dwarf",
-		"version"=>"1.1",
+		"version"=>"1.2",
 		"author"=>"Eric Stevens",
 		"category"=>"Races",
 		"download"=>"core_module",
@@ -29,24 +29,31 @@ function racedwarf_install(){
 	module_addhook("setrace");
 	module_addhook("creatureencounter");
 	module_addhook("villagetext");
-	module_addhook("travel");
+	module_addhook("villages-register");
 	module_addhook("village");
-	module_addhook("validlocation");
-	module_addhook("validforestloc");
-	module_addhook("moderate");
 	module_addhook("drinks-text");
 	module_addhook("changesetting");
 	module_addhook("drinks-check");
 	module_addhook("raceminedeath");
 	module_addhook("racenames");
-	module_addhook("camplocs");
 	module_addhook("mercenarycamptext");
+	// Maintenance task 141: the villages module answers these for the village now. A module installed again drops
+	// the answers an older version registered, so a game that upgraded holds the hooks a fresh install does.
+	foreach (array("validlocation", "validforestloc", "moderate", "travel", "camplocs", "stablelocs") as $answeredNowByVillages) {
+		module_drophook($answeredNowByVillages);
+	}
 	$sql = "SELECT companionid FROM ".db_prefix("companions")." WHERE name = 'Grizzly Bear'";
 	$result = db_query($sql);
 	if (db_num_rows($result) == 0) {
 		$sql = "INSERT INTO " . db_prefix("companions") . " (`companionid`, `name`, `category`, `description`, `attack`, `attackperlevel`, `defense`, `defenseperlevel`, `maxhitpoints`, `maxhitpointsperlevel`, `abilities`, `cannotdie`, `cannotbehealed`, `companionlocation`, `companionactive`, `companioncostdks`, `companioncostgems`, `companioncostgold`, `jointext`, `dyingtext`, `allowinshades`, `allowinpvp`, `allowintrain`) VALUES (0, 'Grizzly Bear', 'Wild Beasts', 'You look at the beast knowing that this Grizzly Bear will provide an effective block against attack with its long curved claws and massive body of silver-tipped fur.', 1, 2, 5, 2, 25, 25, 'a:4:{s:5:\"fight\";s:1:\"0\";s:4:\"heal\";s:1:\"0\";s:5:\"magic\";s:1:\"0\";s:6:\"defend\";s:1:\"1\";}', 0, 0, ?, 1, 0, 4, 600, 'You hear a low, deep belly growl coming from a shadowed corner of the Bestiarium.  Curious you walk over to investigate your purchase. As you approach a large form shuffles on all four legs towards the front of its hewn rock enclosure.`n`nThe hunched shoulders of the largest bear you have ever seen ripple as its front haunches push against the ground causing it to stand on its hind legs.  It makes another low growl before dropping back on all four legs to follow you on your adventure.', 'The grizzly gets scared by the multitude of blows and hits he has to take and flees into the forest.', 1, 0, 0)";
 		db_query($sql, true, [(string)get_module_setting("villagename", "racedwarf")]);
 		debug("Inserted new companion: Grizzly Bear");
+	}
+	// With the villages module installed, the village gets its row now, on or off, as it did before (the module asks the
+	// modules that hold a villages-register hook, this one among them); installed before it, the module's own install does.
+	if (is_module_installed("villages")) {
+		require_once("modules/villages/install.php");
+		villages_ensure_races();
 	}
 	return true;
 }
@@ -119,18 +126,6 @@ function racedwarf_dohook($hookname,$args){
 			}
 		}
 		break;
-	case "validforestloc":
-	case "validlocation":
-		if (is_module_active("villages"))
-			$args[$city] = "village-$race";
-		break;
-	case "moderate":
-		if (is_module_active("villages")) {
-			tlschema("commentary");
-			$args["village-$race"]=sprintf_translate("City of %s", $city);
-			tlschema();
-		}
-		break;
 	case "creatureencounter":
 		if ($session['user']['race']==$race){
 			//get those folks who haven't manually chosen a race
@@ -138,42 +133,34 @@ function racedwarf_dohook($hookname,$args){
 			$args['creaturegold']=round($args['creaturegold']*1.2,0);
 		}
 		break;
-	case "travel":
-		$capital = getsetting("villagename", LOCATION_FIELDS);
-		$hotkey = substr($city, 0, 1);
-		$ccity = urlencode($city);
-		tlschema("module-villages");
-		if ($session['user']['location']==$capital){
-			addnav("Safer Travel");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity");
-		}elseif ($session['user']['location']!=$city){
-			addnav("More Dangerous Travel");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity&d=1");
-		}
-		if ($session['user']['superuser'] & SU_EDIT_USERS){
-			addnav("Superuser");
-			addnav(array("%s?Go to %s", $hotkey, $city),"runmodule.php?module=villages&op=travel&city=$ccity&su=1");
-		}
-		tlschema();
+	case "villages-register":
+		// Maintenance task 141: the village is registered with the villages module, which makes it a place, gives it its road,
+		// its commentary and its listings. The texts here are the editor's topics; staff's own texts win over them.
+		require_once("modules/villages/functions.php");
+		$args = villages_register($args, "racedwarf", array(
+			"name"=>trim((string)$city),
+			"section"=>"village-$race",
+			"texts"=>array(
+				"title"=>array("The Caverns of %s", $city),
+				"text"=>array("`#`c`bCavernous %s, home of the dwarves`b`c`n`3Deep in the heart of Mount %s lie the ancient caverns that the Dwarves have called home for centuries.  Colossal columns, covered with deeply carved geometric shapes, stretch up into the darkness, supporting the massive weight of the mountain above.  All around you, stout dwarves discuss legendary treasures and drink heartily from mighty steins, which they readily fill from tremendous barrels nearby.`n", $city, $city),
+				"clock"=>"`n`3A cleverly crafted crystal prism allows a beam of light to fall through a crack in the great ceiling.`nIt illuminates age old markings carved into the cavern floor, telling you that on the surface it is `#%s`3.`n",
+				"sayline"=>"brags",
+				"talk"=>"`n`#Nearby some villagers brag:`n",
+				"gatenav"=>"Village Gates",
+				"fightnav"=>"Th' Arena",
+				"marketnav"=>"Ancient Treasures",
+				"tavernnav"=>"Ale Square",
+			),
+			"open"=>array("mercenarycamp.php"),
+		));
 		break;
 	case "villagetext":
 		racedwarf_checkcity();
 		if ($session['user']['location'] == $city){
-			// Do this differently
-			$args['text']=array("`#`c`bCavernous %s, home of the dwarves`b`c`n`3Deep in the heart of Mount %s lie the ancient caverns that the Dwarves have called home for centuries.  Colossal columns, covered with deeply carved geometric shapes, stretch up into the darkness, supporting the massive weight of the mountain above.  All around you, stout dwarves discuss legendary treasures and drink heartily from mighty steins, which they readily fill from tremendous barrels nearby.`n", $city, $city);
-			$args['schemas']['text'] = "module-racedwarf";
-			$args['clock']="`n`3A cleverly crafted crystal prism allows a beam of light to fall through a crack in the great ceiling.`nIt illuminates age old markings carved into the cavern floor, telling you that on the surface it is `#%s`3.`n";
-			$args['schemas']['clock'] = "module-racedwarf";
 			if (is_module_active("calendar")) {
 				$args['calendar'] = "`n`3A second prism marks out the date on the calendar as `#Year %4\$s`3, `#%3\$s %2\$s`3.`nYet a third shows the day of the week as `#%1\$s`3.`nSo finely wrought are these displays that you marvel at the cunning and skill involved.`n";
 				$args['schemas']['calendar'] = "module-racedwarf";
 			}
-			$args['title']= array("The Caverns of %s", $city);
-			$args['schemas']['title'] = "module-racedwarf";
-			$args['sayline']="brags";
-			$args['schemas']['sayline'] = "module-racedwarf";
-			$args['talk']="`n`#Nearby some villagers brag:`n";
-			$args['schemas']['talk'] = "module-racedwarf";
 			$new = get_module_setting("newest-$city", "villages");
 			if ($new != 0) {
 				// Bound: 1.1.2 pasted the stored setting in quoted.
@@ -197,17 +184,8 @@ function racedwarf_dohook($hookname,$args){
 				$args['newest']="`n`3Pounding an empty stein against a yet unopened barrel of ale, wondering how to get to the sweet nectar inside is `#%s`3.";
 			}
 			$args['schemas']['newest'] = "module-racedwarf";
-			$args['gatenav']="Village Gates";
-			$args['schemas']['gatenav'] = "module-racedwarf";
-			$args['fightnav']="Th' Arena";
-			$args['schemas']['fightnav'] = "module-racedwarf";
-			$args['marketnav']="Ancient Treasures";
-			$args['schemas']['marketnav'] = "module-racedwarf";
-			$args['tavernnav']="Ale Square";
-			$args['schemas']['tavernnav'] = "module-racedwarf";
 			$args['mercenarycamp']="A Bestiarium";
 			$args['schemas']['mercenarycamp'] = "module-racedwarf";
-			$args['section']="village-$race";
 		}
 		break;
 	case "village":
@@ -246,11 +224,6 @@ function racedwarf_dohook($hookname,$args){
 			$val = get_module_objpref("drinks", $args['drinkid'], "servedkeg");
 			$args['allowdrink'] = $val;
 		}
-		break;
-	case "camplocs":
-		// Maintenance task 16: the dwarven village is a place only while the villages module makes it one, as for this
-		// module's other village hooks (validlocation, moderate); 1.1.2 offered it to the companion editor always.
-		if (is_module_active("villages")) $args[$city] = sprintf_translate("The Village of %s", $city);
 		break;
 	case "mercenarycamptext":
 		if ($session['user']['location'] == $city) {

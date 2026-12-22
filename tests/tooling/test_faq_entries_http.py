@@ -547,7 +547,7 @@ class FaqEntriesHttpTests(game_clock.ClockPinned):
         self.assertIn('faq-entries', hooks)
         self.assertNotIn('faq-toc', hooks)
         self.assertEqual([], self.query("SELECT location FROM module_hooks WHERE location='faq-toc' AND modulename IN ('villages','contracts')"))
-        self.assertEqual('1.3.0', self.query("SELECT version FROM modules WHERE modulename='villages'")[0]['version'])
+        self.assertEqual('1.4.0', self.query("SELECT version FROM modules WHERE modulename='villages'")[0]['version'])
 
     def test_the_bundled_modules_listen_to_the_hook_in_the_database(self):
         """The two bundled modules' rows in module_hooks include faq-entries, and a fixture module's does too."""

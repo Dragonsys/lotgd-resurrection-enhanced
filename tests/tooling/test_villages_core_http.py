@@ -485,8 +485,8 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         return browser
 
     def test_a_race_with_a_village_of_its_own_lands_in_it_with_the_module_and_in_the_main_village_without(self):
-        """racetestvillage's setrace moves its player to Testville. With the villages module active that village is a place (its
-        validlocation answer) and its home village is recorded; without it the player is in the main village
+        """racetestvillage's setrace moves its player to Testville. With the villages module active that village is a place (the
+        module registers it with the villages-register hook, task 141) and its home village is recorded; without it the player is in the main village
         (`resurrection_race_location()`), and is not stranded in a village that is no place. racegnome does the same for its
         village."""
         for race, city in (('Testling', TESTVILLE), ('Gnome', GNOME)):
@@ -1108,7 +1108,8 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         browser = self.player(USERS)
         status, body = self.get(browser, USERS, self.EDITOR)
         self.assertEqual(200, status, text(body)[:600])
-        self.assertIn('One village is stored.', text(body))
+        # The main village and Elysombra, which racegnome registers (task 141) and the editor lists while that module is on.
+        self.assertIn('2 villages are stored.', text(body))
         status, body = self.get(browser, USERS, self.EDITOR.replace('&admin=true', '&sub=add&admin=true'))
         self.assertEqual(200, status, text(body)[:600])
         action, fields = self.editor_form(body, 'sub=save')
@@ -1144,7 +1145,7 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.assertNotIn('Villages, the main village first', text(body))
         # The list offers Switch on and Delete for the village that is off; switching on is its own form.
         status, body = self.get(browser, USERS, self.EDITOR)
-        self.assertIn('2 villages are stored.', text(body))
+        self.assertIn('3 villages are stored.', text(body))
         on, fields = self.editor_form(body, 'sub=activate&id=%s' % vid)
         self.follow(browser, on, fields)
         self.assertEqual('1', self.query('SELECT active FROM villages_list WHERE villageid=?', [vid])[0]['active'])

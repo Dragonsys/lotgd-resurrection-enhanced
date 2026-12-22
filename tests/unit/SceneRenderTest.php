@@ -281,6 +281,8 @@ final class SceneRenderTest extends TestCase
             if ($human === '0' || $human === '1') {
                 $cleanup[] = $this->php($tree, 'db_query("UPDATE modules SET active=? WHERE modulename=?", true, [' . (int)$human . ', "racehuman"]);'
                     . ' db_query("UPDATE module_settings SET value=? WHERE modulename=? AND setting=?", true, ["Romar", "racehuman", "villagename"]);'
+                    // The villages module follows the setting on its next question (task 141): its stored village is named as it was.
+                    . ' db_query("UPDATE villages_list SET name=? WHERE module=?", true, ["Romar", "racehuman"]);'
                     . ' echo "human restored";', false);
             }
             if ($villages === '0' || $villages === '1') {

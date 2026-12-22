@@ -413,9 +413,16 @@ final class ModuleCertificationTest extends TestCase
                 modulehook('changesetting', ['setting'=>'villagename','module'=>$module,'old'=>$old,'new'=>$new], false, $module);
                 self::assertSame($new, db_query('SELECT location FROM accounts WHERE acctid=?', true, [$GLOBALS['session']['user']['acctid']])[0]['location']);
                 modulehook('changesetting', ['setting'=>'villagename','module'=>$module,'old'=>$new,'new'=>$old], false, $module);
-                // Every bundled module is on here, the villages module too, so each race module adds its village as a place.
-                self::assertSame([$old => 'village-' . $race], modulehook('validlocation', [], false, $module));
-                self::assertSame([$old => 'village-' . $race], modulehook('validforestloc', [], false, $module));
+                // Every bundled module is on here, the villages module too. Each race module registers its village with the villages
+                // module (task 141) and no longer makes it a place itself; the villages module does.
+                $registration = modulehook('villages-register', [], false, $module);
+                self::assertSame([$module], array_keys($registration));
+                self::assertSame([$old, 'village-' . $race], [$registration[$module]['name'], $registration[$module]['section']]);
+                self::assertSame([], modulehook('validlocation', [], false, $module));
+                self::assertSame([], modulehook('validforestloc', [], false, $module));
+                unset($GLOBALS['villages_registered']);
+                self::assertSame('village-' . $race, modulehook('validlocation', [], false, 'villages')[$old]);
+                self::assertSame('village-' . $race, modulehook('validforestloc', [], false, 'villages')[$old]);
             }
             foreach (['specialtydarkarts'=>'DA','specialtymysticpower'=>'MP','specialtythiefskills'=>'TS'] as $module=>$spec) {
                 $GLOBALS['output'] = '';
@@ -447,6 +454,7 @@ final class ModuleCertificationTest extends TestCase
         } finally {
             db_query('UPDATE accounts SET location=? WHERE acctid=?', true, [LOCATION_FIELDS, $GLOBALS['session']['user']['acctid']]);
             foreach (resurrection_bundled_modules() as $module) deactivate_module($module);
+            unset($GLOBALS['villages_registered']);
         }
     }
 

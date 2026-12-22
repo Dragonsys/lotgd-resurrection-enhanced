@@ -223,10 +223,12 @@ function mymodule_dohook($hookname, $args){
 The `header-graveyard` hook fires as it did in 1.1.2 (where `page_header()` called it as the graveyard's
 `header-{script}`); the graveyard's code now names it itself. The hooks `camplocs` and `stablelocs` still fire, through
 `resurrection_object_locations()`: they give the places the companion and mount editors offer under Availability, each a
-place where the camps or stables offer it, keyed by the stored value. Since maintenance task 16 the bundled race modules
-answer them only while the Villages module (`villages`) is active, as they answer `validlocation`, because only that
-module makes their villages places; a module that adds a place should do the same. A mount or companion stored with a place no hook gives
-shows in the editors as available nowhere, with the place named, and a save keeps it until staff choose another.
+place where the camps or stables offer it, keyed by the stored value. Since maintenance task 141 (issue #214) the Villages
+module (`villages`) answers them, for every village that is a place and that a module registered or staff added, and drops
+every other village a module tries to add (the module runs its answer last): a module that adds a village registers it
+(see "A module that makes more villages" in section 2) and does not answer these hooks for it. A mount or companion stored
+with a place no hook gives shows in the editors as available nowhere, with the place named, and a save keeps it until
+staff choose another.
 
 - **The `stables-offer` hook.** (Maintenance task 139, issue #217.) A module can treat players differently at Merick's
   stables: leave a mount out for one player, refuse one player's purchase with words of its own, or charge one player
@@ -335,13 +337,16 @@ A race module adds a race to the choice on a new character's race page and after
   translation row with that schema and the name as its text translates it, and with none the name shows as it is.
   Never store a language key or a markup in the name.
 - **A place for the race to live.** Without the Villages module the game has one village. If your race has a village of
-  its own, answer `validlocation`, `moderate`, `stablelocs` and `travel` only while `is_module_active('villages')`, as
-  the bundled races do; with it off those answers are not given, the village is not a place, and a player
-  found there is put back in the capital by `village.php`. After `setrace` the game itself checks the location: a
+  its own, register it with the Villages module: answer the `villages-register` hook with `villages_register()`, as the
+  bundled races do (`modules/racehuman.php`). The Villages module asks that hook only while it is active, so with it off
+  your village is not a place, and a player found there is put back in the capital by `village.php`. Do not answer
+  `validlocation`, `validforestloc`, `moderate`, `stablelocs`, `camplocs` or `travel` for the village yourself: with the
+  Villages module on, a place it did not register is no place (since maintenance task 141, issue #214), and its own
+  answers cover every registered village. After `setrace` the game itself checks the location: a
   player left in a place no `validlocation` answer names is moved to the capital, so a race that sets its village
   without checking still works, in the one village (`resurrection_race_location()`). The race's own
-  village navigation belongs behind the same test. The Villages module's own hooks and helpers are in section 2, "A module
-  that makes more villages".
+  village navigation belongs behind an `is_module_active('villages')` test. The registration, and the Villages module's own
+  hooks and helpers, are in section 2, "A module that makes more villages".
 - **When the module goes.** A module turned off, or uninstalled without resetting its players, does not leave them
   stuck: a player whose race is a module race that no active module names is shown the race page again at the next
   new day (the bundled races stay valid in that case, as in 1.1.2) and chooses a race that exists. Your `_uninstall()`
@@ -443,7 +448,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 `stables-nav`, `stables-offer`, `stabletext`, `superuser`, `template-{fieldname}`, `titleedit`, `training-defeat`,
 `training-victory`, `travel`, `validateprefs`, `validforestloc`, `validlocation`, `viewcommentary`, `village`, `village-desc`,
 `village-desc-{location}`, `village-{location}`, `villagenav`, `villages-blocked`, `villages-count-travels`, `villages-deleted`,
-`villages-usetravel`, `villagetext`, `villagetext-{location}`,
+`villages-register`, `villages-usetravel`, `villagetext`, `villagetext-{location}`,
 `weaponstext`, `}collapse`, `}collapse-nav`
 
 ## 3. Presentation
@@ -524,7 +529,8 @@ A module that turns the one village into several (the bundled Villages module, `
 for each player, a town's own text; and the original Cities module before it) can rely on this (maintenance tasks 106 and
 118, issues #72 and #173, `tests/tooling/test_villages_core_http.py`):
 
-- **A village other than the default one.** A location is a place when a `validlocation` answer names it; `village.php`
+- **A village other than the default one.** A location is a place when a `validlocation` answer names it (with the Villages
+  module on, only its own answer counts: see "Registering a village" below); `village.php`
   puts a player whose location is none in the capital. Then `villagetext` and `villagetext-<location>` change the texts
   (`text`, `title`, `clock`, the nav headings `gatenav`, `fightnav`, `marketnav`, `tavernnav`, `infonav`, `othernav`,
   the names of the inn, the stables, the mercenary camp and the two shops, `section` for the village's commentary), each
@@ -583,6 +589,42 @@ uses any of them should ask `is_module_active('villages')` first.
   an action that costs a journey or a forest fight; call it through `villages_use_travel()`, not by hand. `villages-deleted`
   (`villageid`, `name`, `moved`) tells a module that a village of the module was deleted and its players moved to the
   capital, so it can remove its own rows for that village.
+- **Registering a village: the `villages-register` hook.** (Maintenance task 141, issue #214.) A module that makes a village
+  of its own tells the Villages module so; it does not make the village a place itself. The Villages module asks the hook
+  once in a request, with `[]`, the first time it needs the list of villages, and a module answers with
+  `villages_register($args, 'mymodule', $spec)` (`require_once 'modules/villages/functions.php';` first), which returns the
+  arguments with the module's registration added. `$spec` is an array with these keys:
+  - `name` (required): the village's name, text of 1 to 25 characters with no colour code, no control character, no `<`,
+    `>` or `%`, no space at either end, and neither the main village's name nor the inn's. It is read each time the
+    Villages module asks, so changing the setting that holds it renames the village's row (the module's `changesetting`
+    hook asks again when a module's `villagename` setting changes).
+  - `section` (optional): the village's commentary section, `village-` and 1 to 40 letters, digits or `_`; not `village`
+    and not `village-v<digits>`, which are the main village's and the ones the Villages module makes for staff's
+    villages. Left out, the village's section is `village-v<its number>`.
+  - `texts` (optional): the village's own texts as the editor stores them, keyed by topic (the topics the Village
+    Editor offers: `title`, `text`, `clock`, `gatenav` and the rest of `VILLAGES_TEXT_TOPICS`), each a string or a list
+    that is a `sprintf`-style format with its arguments, as `output()` takes it. They are the village's defaults, under the
+    schema `module-<yourmodule>`; a text staff set in the editor wins. A topic that is not an editor topic (the newest player,
+    a calendar line) stays in your `villagetext` answer.
+  - `open` (optional): places the village's default blocks leave open (`['stables.php']` for a village that has its own
+    stables), instead of the blocks every new village gets. They are copied into the village's blocks once, when its row is
+    made, and the Village Editor tells staff you keep them open.
+  - `travel` (optional, 1 by default): the road to the village when its row is made, 0 none (staff only), 1 the usual road,
+    2 a dangerous road. `chat` (optional, 1 by default): 1 when the village's square takes new words, 0 when not.
+  A spec that does not pass is dropped, with a line in the debug output and nothing else: it never stops the page. When
+  two modules register the same name (in any capitals) or the same section, the first by module name keeps it and the
+  later module's village is left out. The Villages module keeps a
+  row for a registered village in `villages_list`, keyed by the module. The row is made when the module is installed (or
+  when the Villages module is, if it comes later) and the module's install ends with
+  `require_once 'modules/villages/install.php'; villages_ensure_races();` once the Villages module is installed, which asks
+  every installed module that holds a `villages-register` hook, on or off, as the bundled races do; and again whenever
+  the module is on and answers. So a village keeps its settings and its roads while its module is off: it is simply not a place and not in the editor then. `travel`, `chat` and the blocks come
+  from the spec only when the row is made; after that, staff's choices in the Village Editor are the village's. A village staff
+  made with the same name before the module registered it becomes the module's and keeps what staff set. A registered
+  village cannot be switched off or deleted in the editor: switch its module off. Register only a village of your own:
+  the Villages module's `validlocation`, `validforestloc`, `stablelocs` and `camplocs` answers (it answers last, so they
+  are final) name every registered village that is a place and drop any other village a module added, apart from the
+  capital and the rows staff made and switched on.
 - **Helpers.** `villages_id()` is the number of the village the module stores under a name (the capital's too, and each
   race module's village since maintenance task 122; 0 for a place the module does not store, such as a third-party module's),
   `villages_name()` is the name of a number,
@@ -596,9 +638,10 @@ uses any of them should ask `is_module_active('villages')` first.
   A village of the module is a place only while its row is active and the module is on. The four race villages (Human,
   Dwarf, Elf and Troll) are rows too, keyed by their race module in the `module` column of `villages_list` (NULL for every
   other village): the race module's `villagename` setting is the village's name (the editor shows it and never changes it),
-  the race module stays the one that makes the place (`validlocation`) and draws its road, and the village is in the
-  Village Editor only while its race module is on. A race module that keeps one of its own places open in its village
-  must not `unblocknav()` it: the module's default blocks for that village leave it out, and staff may block it. The travel fight is stored
+  the race module registers the village (`villages-register`, above) and the Villages module makes the place and draws
+  its road, and the village is in the Village Editor only while its race module is on. A module that keeps one of its
+  own places open in its village must not `unblocknav()` it: name it in the registration's `open`, so the village's default
+  blocks leave it out, and staff may block it. The travel fight is stored
   as the type `travel` and the module clears it itself; the journey itself is stored in the `trip` preference and ends
   at the Continue form.
 ### A staff page of your own: the staff shell

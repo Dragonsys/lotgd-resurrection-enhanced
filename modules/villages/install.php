@@ -2,7 +2,9 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 /**
  * The module's four tables and its hooks. It is safe to run again: a table that is there is kept, the main village's row
- * is made once, and the hooks are registered under the module's name each time.
+ * is made once, and the hooks are registered under the module's name each time. The rows of the villages other modules
+ * register are made here by villages_ensure_races() (every installed module, on or off, that answers the module's
+ * villages-register hook), and by villages_registered() (functions.php) whenever an active module answers it.
  */
 
 /** The module's tables, in the order they are made. Each is plain DDL with no value in it. @return list<string> */
@@ -63,46 +65,54 @@ function villages_upgrade_tables(): void {
 }
 
 /**
- * The race villages' rows: one for each bundled race module that is installed (on or off), keyed by the module in the
- * `module` column and never by the name, which is the race module's `villagename` setting. A row is made once, with what a
- * village hides by default less the place its race module keeps open; a row that is there keeps everything staff set and
- * only has its stored name brought up to the setting (a village a host added under that name is taken over as the race's).
- * It is safe to run again, and a race module installed later gets its row the next time it runs.
+ * The rows of the villages the installed modules register (maintenance task 141, issue #214): one for each module, on or off,
+ * that holds a `villages-register` hook in `module_hooks`, so the four race modules get theirs as they always did, and a
+ * third-party module that registers a village gets its row the same way. The name stays from task 122, when it made the
+ * race villages alone, because the released upgrade step 0022 calls it by that name.
+ *
+ * A module is asked by calling the function its hook row names, so a module that is switched off is asked too (the hook
+ * runner would skip it). What it answers goes through the same cleaning, order and row rules as villages_registered()
+ * (villages_sync_registered(): the first module by name keeps a name, a row is made once with the default blocks less what the
+ * module keeps open, a row that is there keeps what staff set and follows a rename, a village staff added under the name is
+ * taken over). It does not touch the answer villages_registered() keeps for the request: a village of a module that is off
+ * has its row and is still not a place, has no road and is not in the editor. It is safe to run again; the Villages module's
+ * install, a race module's install and the Cities import call it.
  */
 function villages_ensure_races(): void {
 	require_once 'modules/villages/functions.php';
-	$installed = array_column(db_query('SELECT modulename FROM ' . db_prefix('modules')), 'modulename');
-	$capital = mb_strtolower(villages_capital_name());
-	foreach (array_keys(VILLAGES_RACES) as $module) {
-		if (!in_array($module, $installed, true)) continue;
-		$name = villages_race_setting_name($module);
-		if ($name === '' || mb_strlen($name) > 25 || mb_strtolower($name) === $capital) continue;
-		$mine = db_query('SELECT villageid,name FROM ' . db_prefix('villages_list') . ' WHERE module=?', true, [$module]);
-		$other = db_query('SELECT villageid,name,module FROM ' . db_prefix('villages_list') . ' WHERE name=?', true, [$name]);
-		if ($mine !== []) {
-			$id = (int)$mine[0]['villageid'];
-			$old = (string)$mine[0]['name'];
-			if ($old === $name) continue;
-			require_once 'modules/villages/editor.php';
-			// A village already stored under the new name makes way, as the main village's rename does.
-			if ($other !== [] && (int)$other[0]['villageid'] !== $id) {
-				$moved = mb_substr($name, 0, 20) . ' (' . (int)$other[0]['villageid'] . ')';
-				villages_move_village((int)$other[0]['villageid'], (string)$other[0]['name'], $moved);
-				db_query('UPDATE ' . db_prefix('villages_list') . ' SET name=? WHERE villageid=?', true, [$moved, (int)$other[0]['villageid']]);
+	global $mostrecentmodule;
+	// A hook row of a module that is not installed any more (no `modules` row) is left over and is not asked.
+	$modules = db_query('SELECT h.modulename,h.`function` FROM ' . db_prefix('module_hooks') . ' h JOIN ' . db_prefix('modules') . " m ON m.modulename=h.modulename WHERE h.location='villages-register' ORDER BY h.modulename,h.`function`", true);
+	if ($modules === []) return;
+	$before = $mostrecentmodule ?? null;
+	$registering = $GLOBALS['villages_registering'] ?? false;
+	// Whatever the sync reads of villages_registered() sees what was known, and the answer of the request is not set here.
+	$GLOBALS['villages_registering'] = true;
+	try {
+		villages_with_a_session(static function () use ($modules): void {
+			global $mostrecentmodule;
+			$asked = [];
+			foreach ($modules as $row) {
+				$module = (string)$row['modulename'];
+				$function = (string)$row['function'];
+				if (preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $module) !== 1 || preg_match('/\A[A-Za-z_][A-Za-z0-9_]*\z/', $function) !== 1) continue;
+				if (!is_file('modules/' . $module . '.php')) continue;
+				require_once 'modules/' . $module . '.php';
+				if (!is_callable($function)) continue;
+				$mostrecentmodule = $module;
+				try {
+					$answer = $function('villages-register', $asked);
+				} catch (Throwable $error) {
+					debug('The villages-register answer of ' . $module . ' stopped: ' . $error->getMessage() . '.');
+					continue;
+				}
+				if (is_array($answer)) $asked = $answer;
 			}
-			villages_move_village($id, $old, $name);
-			db_query('UPDATE ' . db_prefix('villages_list') . ' SET name=? WHERE villageid=?', true, [$name, $id]);
-			continue;
-		}
-		if ($other !== []) {
-			// A village a host added under the race's name (while its race module was off) becomes the race's village.
-			if ((string)($other[0]['module'] ?? '') === '' && (int)db_query('SELECT capital FROM ' . db_prefix('villages_list') . ' WHERE villageid=?', true, [(int)$other[0]['villageid']])[0]['capital'] === 0) {
-				db_query('UPDATE ' . db_prefix('villages_list') . ' SET module=?,active=1 WHERE villageid=?', true, [$module, (int)$other[0]['villageid']]);
-			}
-			continue;
-		}
-		db_query('INSERT INTO ' . db_prefix('villages_list') . ' (name,capital,active,author,chat,travel,sort,module) VALUES (?,0,1,?,1,1,0,?)', true, [$name, '', $module]);
-		villages_put_blocks((int)db_insert_id(), villages_default_blocks($module));
+			villages_sync_registered($asked);
+		});
+	} finally {
+		$GLOBALS['villages_registering'] = $registering;
+		$mostrecentmodule = $before;
 	}
 }
 
@@ -124,15 +134,15 @@ function villages_install_private(){
 	villages_make_tables();
 	villages_upgrade_tables();
 	villages_ensure_capital();
-	villages_ensure_races();
-	// Texts, blocks and where the village's commentary and places show.
+	// Texts, blocks and where the village's commentary and places show. The place hooks that name the places there are run
+	// last (priority 10000, where the usual hook has 50): the module drops every place it did not make, after the others spoke.
 	module_addhook("villagetext");
 	module_addhook("village");
-	module_addhook("validlocation");
-	module_addhook("validforestloc");
+	module_addhook_priority("validlocation", 10000);
+	module_addhook_priority("validforestloc", 10000);
 	module_addhook("moderate");
-	module_addhook("stablelocs");
-	module_addhook("camplocs");
+	module_addhook_priority("stablelocs", 10000);
+	module_addhook_priority("camplocs", 10000);
 	module_addhook("drinks-check");
 	module_addhook("blockcommentarea");
 	// The journey: the day's count, the page's own roads, and the truant student.
@@ -147,5 +157,7 @@ function villages_install_private(){
 	module_addhook("superuser");
 	module_addhook("faq-entries");
 	module_addhook("changesetting");
+	// Last, because the question is asked of the other modules' hooks, which sets the module being installed aside while it runs.
+	villages_ensure_races();
 	return true;
 }
