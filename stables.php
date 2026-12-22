@@ -143,6 +143,7 @@ if ($op==""){
 		tlschema($schemas['finebeast']);
 		output($texts['finebeast'][$t]);
 		tlschema();
+		rawoutput(resurrection_mount_image_html($mount));
 		output("`7Creature: `&%s`0`n", $mount['mountname']);
 		output("`7Description: `&%s`0`n", $mount['mountdesc']);
 		output("`7Cost: `^%s`& gold, `%%s`& gems`n`n", $offer['gold'], $offer['gems']);

@@ -361,6 +361,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT139-20261221.md](MAINT139-20261221.md): maintenance task 139, the `stables-offer` hook: a module hides a
   mount, refuses a purchase or changes the price at the stables, and a trade-in is based on the price paid
   (issue #217, 2026-12-21).
+- [MAINT140-20261221.md](MAINT140-20261221.md): maintenance task 140, images for mounts: five generated portraits shown
+  on the stables' Examine page, a host's own file, the `mountportrait` module hook, the category's fallback and the
+  unknown mount's, and a category icon in the character panel's Mount row; no upgrade step (issue #216, 2026-12-21).
 
 ### Kept from the original project
 

@@ -227,6 +227,11 @@ final class Art
      */
     public const array CREATURE_TYPES = ['humanoid', 'beast', 'undead', 'spirit', 'monster', 'demon', 'construct', 'plant', 'dragon', self::UNKNOWN];
     public const string GREEN_DRAGON = 'green-dragon';
+    /**
+     * The mounts' portraits (maintenance task 140, issue #216): assets/portraits/mount/<mountid>.svg for each bundled mount
+     * (1 Pony, 2 Gelding, 3 Stallion), and the fallbacks of the folder below: one a mount category (horses), unknown the last.
+     */
+    public const string MOUNT_FALLBACK = 'portraits/mount/fallback';
     /** The fights' types (battle.php's $options['type']) whose foes are not creatures from the creatures table. */
     public const string FIGHT_TRAINING = 'train';
     public const string FIGHT_PVP = 'pvp';
@@ -559,6 +564,59 @@ final class Art
     public static function dragon(string $alt): ?array
     {
         return self::portraitFile(self::file('portraits/creature', self::GREEN_DRAGON), $alt);
+    }
+
+    /**
+     * A mount's portrait (maintenance task 140, issue #216), its alt text the mount's name, or null when the alt text is
+     * empty or no file is there. The first that exists:
+     *
+     * 1. the mount's own, by mountid (assets/portraits/mount/<mountid>.svg; the three bundled mounts, Pony, Gelding and
+     *    Stallion, have one), or the owner's file for it (assets/custom/portraits/mount/<mountid>.webp or .png);
+     * 2. the module's, when $moduleFile gives one (a function of the mount that answers the path a module named in the
+     *    `mountportrait` hook, validated by moduleFile() as a race module's portrait is);
+     * 3. the fallback of the mount's category (MOUNT_FALLBACK/<category>.svg, the `mountcategory` as categorySlug() makes
+     *    it: Horses is horses), where there is one;
+     * 4. the unknown mount's.
+     *
+     * A mount an administrator added in the editor, with no file of its own, so gets its category's picture or the
+     * unknown one, and never a broken URL. $moduleFile is asked only for a mount with no portrait of its own.
+     *
+     * @param array<array-key, mixed> $mount the mount's row (mountid, mountcategory)
+     * @param (callable(array<array-key, mixed>): mixed)|null $moduleFile
+     * @return array{src: string, alt: string, width: int, height: int}|null
+     */
+    public static function mount(array $mount, string $alt, ?callable $moduleFile = null): ?array
+    {
+        $src = self::own('portraits/mount', $mount['mountid'] ?? null);
+        if ($src === null && $moduleFile !== null) { $src = self::moduleFile($moduleFile($mount)); }
+        if ($src === null) {
+            $slug = self::categorySlug($mount['mountcategory'] ?? null);
+            if ($slug !== '') { $src = self::file(self::MOUNT_FALLBACK, $slug); }
+        }
+        return self::portraitFile($src ?? self::file(self::MOUNT_FALLBACK, self::UNKNOWN), $alt);
+    }
+
+    /**
+     * The icon of a mount category, for the Mount row of the character panel (maintenance task 140, issue #216): one
+     * icon for each category that has one (assets/icons/mount-<category>.svg, the category as mount() names it; the
+     * bundled Horses has mount-horses), drawn at ICON_SIZE like every other row's, decorative like them. A category with
+     * none, no category and anything that is not a string get the plain mount icon (assets/icons/mount.svg). A host's
+     * own file (assets/custom/icons/...) replaces either, as for every other icon. Null only when both files are missing.
+     *
+     * @return array{src: string, width: int, height: int}|null
+     */
+    public static function mountIcon(mixed $category): ?array
+    {
+        $slug = self::categorySlug($category);
+        $src = $slug === '' ? null : self::file('icons', 'mount-' . $slug);
+        $src ??= self::file('icons', 'mount');
+        return $src === null ? null : ['src' => $src, 'width' => self::ICON_SIZE, 'height' => self::ICON_SIZE];
+    }
+
+    /** A mount category as a file name: lowercased, each run of anything but letters and digits one hyphen, trimmed of hyphens; '' when nothing is left or it is not text. */
+    private static function categorySlug(mixed $category): string
+    {
+        return is_string($category) ? trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower($category)), '-') : '';
     }
 
     /**

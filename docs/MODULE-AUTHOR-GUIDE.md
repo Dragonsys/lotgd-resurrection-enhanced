@@ -186,6 +186,9 @@ function mymodule_dohook($hookname, $args){
 	case "creatureportrait":
 		if (($args['creature']['creaturename'] ?? '') === 'Lantern Wisp') $args['type'] = 'spirit';
 		break;
+	case "mountportrait":
+		if (($args['mount']['mountname'] ?? '') === 'Dune Camel') $args['portrait'] = 'assets/mymodule/camel.webp';
+		break;
 	case "faq-entries":
 		// Plain data for the F.A.Q.'s page of module questions; the game checks, sorts and shows it as text.
 		$args['entries'][] = ['title' => 'Where is the Haunted Glade?', 'text' => 'North of the forest. Bring a lantern.',
@@ -257,6 +260,23 @@ shows in the editors as available nowhere, with the place named, and a save keep
   ```
   `tests/fixtures/stables-offer/stablesoffer.php` is a small module that does all three, from its settings.
 
+- **The `mountportrait` hook.** (Maintenance task 140, issue #216.) The stables' Examine page shows a portrait of the
+  mount above its name (it sits beside `stables-offer`, above, and the two are independent: `stables-offer` decides whether
+  this player is offered the mount, and the portrait is shown only for a mount it offers), in the style of a foe's card portrait. The game picks the first file that exists: the mount's own,
+  by `mountid` (the three bundled mounts, Pony, Gelding and Stallion, have one, and the owner's WebP or PNG in
+  `assets/custom/portraits/mount/<mountid>.webp` replaces it); then the file your module names; then the picture of the
+  mount's category (`mountcategory` lowercased, anything but letters and digits between words one hyphen; the bundled
+  `horses`); then the neutral mount's. The hook is asked only for a mount that has no file of its own, once for each mount
+  in a request. It gets `['mount' => ..., 'portrait' => '']`, `mount` the mount's row from the mounts table (`mountid`,
+  `mountname`, `mountcategory` and the rest); when the mount is yours, set `portrait` to the path of a file of your own in
+  `assets/<module>/`, as the `raceportrait` hook's (below): ending in .webp or .png, letters, digits `_` and `-` in the
+  folder and file names, a regular file of at most 400 KB, each side 64 to 2048 pixels, its type the extension's. The
+  page shows it 80 pixels wide, with the mount's name as its alt text. Anything else is ignored and the category's picture
+  shows, so a bad answer never breaks a page. The character panel's Mount row does not use it: its icon comes from the
+  category alone: `assets/custom/icons/mount-<category>.webp`, or the same name as a PNG, else
+  `assets/icons/mount-<category>.svg`, else the plain mount icon (the category lowercased, each run of anything but
+  letters and digits one hyphen). A mount pack that adds a category can ship its icon in its zip at one of those paths,
+  as a square image that reads at 16 pixels. A portrait you generated is said to be generated.
 - **A sign-up signs the player in.** Since maintenance task 89 a sign-up that need not confirm its address
   (`requirevalidemail` off) signs the new player in by the code `login.php` runs, so the hooks `check-login` and
   `player-login` also fire in the request that makes the account (`create.php`), after the hook `process-create`, and
@@ -395,7 +415,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 `header-{script}`, `healmultiply`, `holiday`, `hprecalc`, `incrementspecialty`, `index`, `inn`, `inn-desc`,
 `innchatter`, `innrooms`, `insertcomment`, `lodge`, `mailfunctions`, `master-autochallenge`, `mausoleum`,
 `mercenarycamptext`, `moderate`, `modify-armor`, `modify-buff`, `modify-weapon`, `modifyuserview`, `mountfeatures`,
-`mundanenav`, `newday`, `newday-intercept`, `newday-runonce`, `news-intercept`, `notifyuserprefchange`,
+`mountportrait`, `mundanenav`, `newday`, `newday-intercept`, `newday-runonce`, `news-intercept`, `notifyuserprefchange`,
 `onlinecharlist`, `pdkpointrecalc`, `petitionform`, `petitions-descriptions`, `player-login`,
 `player-logout`, `pointsdesc`, `potion`, `pre-newday`, `pre-travel`, `process-create`, `process-createclan`, `pvpadjust`,
 `pvpcount`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`, `racenames`,

@@ -1195,6 +1195,79 @@ function resurrection_race_portrait_path($race, $reset = false){
 }
 
 /**
+ * The path of the portrait a module named for a mount, for Art::mount()'s last argument (maintenance task 140, issue
+ * #216): the answer of the `mountportrait` hook, [`mount` => the mount's row, `portrait` => ''], whose `portrait` a
+ * module sets to a WebP or PNG file under assets/ (such as assets/<module>/portrait.webp) when `mount` is its own.
+ * Art::moduleFile() validates the path; no answer, or an invalid one, leaves the category's picture or the unknown one.
+ * Kept for the request, by mountid.
+ */
+function resurrection_mount_portrait_path($mount, $reset = false){
+	static $kept = array();
+	if ($reset) { $kept = array(); return null; }
+	if (!is_array($mount)) return null;
+	$id = (string)($mount['mountid'] ?? '');
+	if (!array_key_exists($id, $kept)) {
+		$args = modulehook("mountportrait", array("mount"=>$mount, "portrait"=>""));
+		$kept[$id] = is_array($args) ? ($args['portrait'] ?? null) : null;
+	}
+	return $kept[$id];
+}
+
+/**
+ * A mount's portrait (maintenance task 140, issue #216): Art::mount() for the mount's row, its alt text the mount's
+ * name as the stables show it; null when the mount has no name or no file is there.
+ *
+ * @param array<array-key, mixed> $mount the mount's row, as getmount() answers it
+ * @return array{src: string, alt: string, width: int, height: int}|null
+ */
+function resurrection_mount_portrait($mount){
+	require_once __DIR__ . '/sanitize.php';
+	require_once __DIR__ . '/../src/Ui/Art.php';
+	if (!is_array($mount) || !isset($mount['mountname']) || !is_scalar($mount['mountname'])) return null;
+	return \Resurrection\Ui\Art::mount($mount, trim(full_sanitize((string)$mount['mountname'])), 'resurrection_mount_portrait_path');
+}
+
+/**
+ * The icon in the Mount row of the character panel (maintenance task 140, issue #216): the icon of the mount's category
+ * (Art::mountIcon(): mount-horses for Horses, the plain mount icon for any other category), the same size and style as
+ * every other row's, through the template's labelicon part. Decorative, as they are: the mount's name beside it carries
+ * the meaning. Nothing when neither file is there.
+ *
+ * @param array<array-key, mixed> $mount the player's mount, as getmount() answers it
+ */
+function resurrection_mount_icon_html($mount){
+	require_once __DIR__ . '/../src/Ui/Art.php';
+	$icon = \Resurrection\Ui\Art::mountIcon(is_array($mount) ? ($mount['mountcategory'] ?? null) : null);
+	if ($icon === null) return "";
+	// Inline before the label: without the line break that ends the part.
+	return rtrim(templatereplace("labelicon", array(
+		"src"=>htmlspecialchars($icon['src'], ENT_QUOTES, "UTF-8"),
+		"width"=>(string)$icon['width'],
+		"height"=>(string)$icon['height'],
+	)), "\r\n");
+}
+
+/**
+ * The mount's portrait on the stables' Examine page (maintenance task 140, issue #216), through the template's
+ * mountportrait part, its alt text the mount's name: or nothing when the mount has no portrait or the template (a
+ * host's own) has no such part, so the page shows what it showed before.
+ *
+ * @param array<array-key, mixed> $mount the mount's row
+ */
+function resurrection_mount_image_html($mount){
+	global $template;
+	if (!isset($template['mountportrait'])) return "";
+	$portrait = resurrection_mount_portrait($mount);
+	if ($portrait === null) return "";
+	return templatereplace("mountportrait", array(
+		"src"=>htmlspecialchars($portrait['src'], ENT_QUOTES, "UTF-8"),
+		"alt"=>htmlspecialchars($portrait['alt'], ENT_QUOTES|ENT_SUBSTITUTE, "UTF-8"),
+		"width"=>(string)$portrait['width'],
+		"height"=>(string)$portrait['height'],
+	));
+}
+
+/**
  * The signed-in player's race portrait beside their name and race, through the template's portrait part, or nothing
  * (signed out). The alt text is the race as the character panel shows it, and the
  * race's name beside the portrait the same. A female character's portrait is her own (Art::portrait(), issue #106),
@@ -1596,7 +1669,10 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 	foreach ($equipment as $item) {
 		list($row, $label, $value) = $item;
 		if (($v = $changed("Equipment Info", $row)) !== null) $value = $v;
-		$rows .= templatereplace("equiprow", array("icon"=>resurrection_icon_html($label), "label"=>translate_inline($label), "value"=>$value."`0"));
+		// Maintenance task 140 (issue #216): the Mount row's icon is its category's (mount-horses for Horses).
+		$icon = $row === "Creature" ? resurrection_mount_icon_html($playermount) : "";
+		if ($icon === "") $icon = resurrection_icon_html($label);
+		$rows .= templatereplace("equiprow", array("icon"=>$icon, "label"=>translate_inline($label), "value"=>$value."`0"));
 	}
 	foreach (resurrection_charpanel_extras($standard, "Equipment Info") as $label=>$value) {
 		// The label translated as getcharstats() translates it; the value in the row's own color, as the weapon's is.

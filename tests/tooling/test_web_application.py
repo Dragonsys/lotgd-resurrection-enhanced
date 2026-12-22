@@ -7151,6 +7151,10 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             for key in ['inactive','elsewhere','costly']:
                 status,body=request(f"stables.php?op=examine&id={ids[key]}");self.assertIn('dinnae be any such beestie',body,key);self.assertNotIn('op=buymount',body)
             status,body=request(f"stables.php?op=examine&id={ids['pony']}");self.assertIn(f"op=buymount&amp;id={ids['pony']}",body);self.assertNotIn('<b>',body.split('Creature:')[1][:200])
+            # Maintenance task 140 (issue #216): the mount's portrait above "Creature:", its name (escaped) the alt text; this fixture's
+            # category has no portrait of its own, so it is the neutral mount's (the owner's art, 1199x1312). A mount that is not offered shows none.
+            self.assertRegex(body.split('Creature:')[0],r'<img class="rz-mountportrait" src="assets/custom/portraits/mount/fallback/unknown\.webp\?v=[0-9a-f]{12}" alt="Pony O&#039;Reilly \\ 雪 &lt;b&gt;" width="1199" height="1312">')
+            self.assertEqual(1,body.count('rz-mountportrait" '))
             # GET only asks: 1.1.2 bought on GET buymount (no mount) and confirmbuy, fed on GET feed and sold on GET confirmsell.
             before=state()
             for url in [f"stables.php?op=buymount&id={ids['pony']}",buy('pony'),'stables.php?op=feed','stables.php?op=confirmsell']:
@@ -7291,6 +7295,8 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query($argv[1],t
             # No module on the hook: every mount is offered at its stored price, and the price paid is kept.
             status,body=request('stables.php');self.assertEqual(everything,listed(body));self.assertIn('Fixture Secret Heading',text(body))
             status,body=request(f"stables.php?op=examine&id={ids['pony']}");self.assertIn('Cost: 100 gold, 2 gems',text(body))
+            # Task 140 (issue #216): an offered mount's Examine page has its portrait (the neutral one, for a mount with no file).
+            self.assertEqual(1,body.count('rz-mountportrait" '),'an offered mount shows its portrait');self.assertIn('assets/custom/portraits/mount/fallback/unknown.webp?v=',body)
             status,body=request(f"stables.php?op=buymount&id={ids['pony']}");self.assertIn('Cost: 100 gold, 2 gems',text(body))
             status,body=request(buy('pony'),form('pony'));self.assertIn('leads out a fine',body);self.assertNotIn('You paid',text(body))
             self.assertEqual(('900','8',pony,'0'),state());self.assertEqual([{'v':1,'mount':ids['pony'],'gold':100,'gems':2}],paid())
@@ -7307,6 +7313,7 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query($argv[1],t
             status,body=request('stables.php');self.assertEqual({ids['horse']},listed(body));self.assertNotIn('Fixture Secret Heading',text(body))
             for page in [f"stables.php?op=examine&id={ids['pony']}",f"stables.php?op=buymount&id={ids['pony']}"]:
                 status,body=request(page);self.assertEqual(200,status);self.assertIn('dinnae be any such beestie',body,page);self.assertNotIn('op=buymount&amp;id',body);self.assertNotIn('op=confirmbuy',body)
+                self.assertNotIn('rz-mountportrait',body,'a hidden mount shows no portrait')
             status,body=request(buy('pony'),fields);self.assertEqual(200,status,body[:800]);self.assertIn('dinnae be any such beestie',body)
             self.assertEqual(before,state());self.assertEqual(n,logs());self.assertEqual([],paid())
             # The module limited to another race leaves this player's stables as they were.
@@ -7318,6 +7325,7 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query($argv[1],t
             words="Only <b>Gharn</b> & \"his\" kin may ride this beast."
             module_on();fields=form('pony');module_on(refuse=ids['pony'],refusetext=words);before=state();n=logs()
             status,body=request(f"stables.php?op=examine&id={ids['pony']}");self.assertIn('op=buymount',body);self.assertIn('Cost: 100 gold, 2 gems',text(body))
+            self.assertEqual(1,body.count('rz-mountportrait" '),'a refused mount can be looked at, with its portrait')
             for status,body in [request(f"stables.php?op=buymount&id={ids['pony']}"),request(buy('pony'),fields)]:
                 self.assertEqual(200,status,body[:800]);self.assertIn('Only &lt;b&gt;Gharn&lt;/b&gt; &amp;',body);self.assertNotIn('<b>Gharn',body)
                 self.assertIn('Only <b>Gharn</b> & "his" kin may ride this beast.',text(body));self.assertNotIn('op=confirmbuy',body);self.assertNotIn('leads out',body)
@@ -7338,6 +7346,7 @@ $db=$GLOBALS['dbinfo']['connection'];$db->beginTransaction();db_query($argv[1],t
             status,body=request(f"stables.php?op=examine&id={ids['pony']}");self.assertIn('Cost: 100 gold, 2 gems',text(body),'another race pays the stored price')
             module_on(reprice=ids['pony'],gold=60,gems=0)
             status,body=request(f"stables.php?op=examine&id={ids['pony']}");self.assertIn('Cost: 60 gold, 0 gems',text(body))
+            self.assertEqual(1,body.count('rz-mountportrait" '),'a repriced mount shows its portrait')
             status,body=request(f"stables.php?op=buymount&id={ids['pony']}");self.assertIn('Cost: 60 gold, 0 gems',text(body))
             fields=form('pony');n=logs()
             status,body=request(buy('pony'),fields);self.assertIn('leads out a fine',body);self.assertIn('You paid 60 gold, 0 gems.',text(body))

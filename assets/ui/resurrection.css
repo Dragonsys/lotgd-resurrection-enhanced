@@ -786,6 +786,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   vertical-align: -3px;
 }
 
+/*
+  A mount's portrait on the stables' Examine page (maintenance task 140, issue #216): the foe portrait's size
+  (--portrait-width-foe), above the mount's name and description, in the creature portraits' style.
+*/
+.rz-mountportrait { display: block; width: var(--portrait-width-foe); height: auto; margin: 0 0 12px; }
+
 /* Footer */
 
 .rz-footer {
