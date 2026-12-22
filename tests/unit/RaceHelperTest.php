@@ -1,0 +1,348 @@
+<?php
+declare(strict_types=1);
+namespace Resurrection\Tests;
+use PHPUnit\Framework\TestCase;
+use Resurrection\Security\Csrf;
+
+/**
+ * Maintenance task 142 (issue #221): a race module registers its race with the shared race helper (lib/race_helper.php), and
+ * the game offers, sets and keeps only the races registered that way. What a spec must hold; a race built only on the helper
+ * (the fixture racepixie) getting a race, a village and every hook the bundled races have; a race written the old way, with
+ * the race hooks and no spec (racelegacy), not being a race; and the four bundled races registering the hooks they always
+ * did. Named to run after FreshInstallTest: it needs the installed database. The race page and the choice, end to end, are
+ * tests/tooling/test_race_modules_http.py.
+ */
+final class RaceHelperTest extends TestCase
+{
+    private const MODULES = ['racepixie', 'racelegacy'];
+    private int $me = 0;
+    /** @var array<string,string> */
+    private array $active = [];
+
+    public static function setUpBeforeClass(): void
+    {
+        if (getenv('RESURRECTION_TEST_DB_HOST') === false) { return; }
+        // The database wrapper installs the application's error handler when it loads, so the libraries load once, here.
+        ob_start();
+        foreach (['dbwrapper_pdo','constants','datacache','settings','output','modules','translator','sanitize','http','datetime','e_rand','buffs',
+                  'tempstat','holiday_texts','debuglog','addnews','arrayutil','pageparts','player_mutation','accounts','race_onboarding'] as $library) require_once 'lib/' . $library . '.php';
+        require_once 'lib/installer/bundled_modules.php';
+        require_once 'modules/villages.php';
+        require_once 'modules/villages/functions.php';
+        require_once 'modules/villages/install.php';
+        require_once 'modules/villages/editor.php';
+        require_once 'modules/villages/dohook.php';
+        ob_end_clean();
+    }
+
+    protected function setUp(): void
+    {
+        if (getenv('RESURRECTION_TEST_DB_HOST') === false) self::markTestSkipped('Requires installed disposable CI database.');
+        self::assertSame('resurrection_test', getenv('RESURRECTION_TEST_DB_NAME'));
+        self::assertTrue(db_connect(getenv('RESURRECTION_TEST_DB_HOST'), getenv('RESURRECTION_TEST_DB_USER'), getenv('RESURRECTION_TEST_DB_PASSWORD')));
+        self::assertTrue(db_select_db('resurrection_test'));
+        $GLOBALS['DB_PREFIX'] = '';
+        $GLOBALS['DB_USEDATACACHE'] = 0;
+        $GLOBALS['settings'] = null;
+        foreach (self::MODULES as $module) self::assertFileDoesNotExist('modules/' . $module . '.php');
+        $user = db_query('SELECT * FROM accounts WHERE login=?', true, ['FixtureAdmin'])[0];
+        $this->me = (int)$user['acctid'];
+        $GLOBALS['baseaccount'] = $user;
+        $GLOBALS['session'] = ['loggedin' => true, 'user' => $user, 'bufflist' => [], 'allowednavs' => [], 'debug' => ''];
+        $GLOBALS['session']['user']['loggedin'] = true;
+        $GLOBALS['session']['user']['prefs'] = [];
+        $GLOBALS['session']['user']['alive'] = 1;
+        $GLOBALS['session']['user']['superuser'] = SU_MANAGE_MODULES;
+        foreach (['module_settings','module_prefs','modulehook_queries','module_preload','navschema','navbysection','translation_namespace_stack',
+                  'blocked_modules','unblocked_modules'] as $key) $GLOBALS[$key] = [];
+        $GLOBALS['block_all_modules'] = false;
+        $GLOBALS['injected_modules'] = [0 => [], 1 => []];
+        $GLOBALS['translation_namespace'] = '';
+        $GLOBALS['output'] = '';
+        $GLOBALS['resline'] = '';
+        $GLOBALS['navsection'] = '';
+        $GLOBALS['companions'] = [];
+        $GLOBALS['blockednavs'] = ['blockpartial' => [], 'unblockpartial' => [], 'blockfull' => [], 'unblockfull' => []];
+        $GLOBALS['REQUEST_URI'] = 'village.php';
+        $GLOBALS['SCRIPT_NAME'] = 'village.php';
+        $_GET = [];
+        $_SESSION = [];
+        $_POST = ['csrf_token' => Csrf::token($_SESSION)];
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        unset($GLOBALS['villages_registered'], $GLOBALS['resurrection_race_specs']);
+        translator_setup();
+        self::assertTrue(is_module_installed('villages'), 'a fresh install installs the villages module');
+        foreach (['villages', 'racedwarf', 'raceelf', 'racehuman', 'racetroll'] as $module) {
+            $rows = db_query('SELECT active FROM modules WHERE modulename=?', true, [$module]);
+            if ($rows !== []) $this->active[$module] = (string)$rows[0]['active'];
+        }
+        self::assertSame('1', $this->activate('villages'));
+        // A player with no staff rights: the staff roads are another thing.
+        $GLOBALS['session']['user']['superuser'] = 0;
+    }
+
+    /** Switches a module on as the module manager does, installing it first if it is not, unless it is on already. */
+    private function activate(string $module): string
+    {
+        $GLOBALS['session']['user']['superuser'] = SU_MANAGE_MODULES;
+        try {
+            $rows = db_query('SELECT active FROM modules WHERE modulename=?', true, [$module]);
+            if ($rows === [] || (int)$rows[0]['active'] !== 1) self::assertTrue(activate_module($module), $module);
+        } finally {
+            $GLOBALS['session']['user']['superuser'] = 0;
+        }
+        $this->forget();
+        return (string)db_query('SELECT active FROM modules WHERE modulename=?', true, [$module])[0]['active'];
+    }
+
+    protected function tearDown(): void
+    {
+        if (getenv('RESURRECTION_TEST_DB_HOST') === false) return;
+        foreach (self::MODULES as $module) {
+            if (is_file('modules/' . $module . '.php')) unlink('modules/' . $module . '.php');
+            foreach (['module_hooks', 'module_settings', 'module_userprefs', 'modules'] as $table) db_query('DELETE FROM ' . $table . ' WHERE modulename=?', true, [$module]);
+        }
+        $mine = '(SELECT villageid FROM villages_list WHERE module=?)';
+        foreach (['villages_route' => ['fromid', 'toid'], 'villages_block' => ['villageid'], 'villages_text' => ['villageid']] as $table => $columns) {
+            foreach ($columns as $column) db_query('DELETE FROM ' . $table . ' WHERE ' . $column . ' IN ' . $mine, true, ['racepixie']);
+        }
+        db_query('DELETE FROM villages_list WHERE module=?', true, ['racepixie']);
+        db_query("DELETE FROM module_userprefs WHERE modulename='villages' AND userid=?", true, [$this->me]);
+        db_query("DELETE FROM module_settings WHERE modulename='villages' AND setting LIKE 'newest-%'");
+        db_query('UPDATE accounts SET location=?, race=? WHERE acctid=?', true, [villages_capital_name(), RACE_UNKNOWN, $this->me]);
+        foreach ($this->active as $module => $active) db_query('UPDATE modules SET active=? WHERE modulename=?', true, [$active, $module]);
+        unset($GLOBALS['villages_registered'], $GLOBALS['resurrection_race_specs']);
+        $GLOBALS['modulehook_queries'] = [];
+        $GLOBALS['module_settings'] = [];
+        $GLOBALS['settings'] = null;
+        resurrection_invalidate_module_runtime('villages');
+    }
+
+    /** Puts a fixture module in modules/ and installs it, switched on, as the module manager does: its row, its default settings and its hooks. */
+    private function install(string $module): void
+    {
+        global $mostrecentmodule;
+        copy('tests/fixtures/race-modules/' . $module . '.php', 'modules/' . $module . '.php');
+        require_once 'modules/' . $module . '.php';
+        $info = ($module . '_getmoduleinfo')();
+        db_query('DELETE FROM modules WHERE modulename=?', true, [$module]);
+        db_query('INSERT INTO modules (modulename,formalname,moduleauthor,active,filename,installdate,installedby,category,infokeys,version,download,description,filemoddate)'
+            . ' VALUES (?,?,?,1,?,NOW(),?,?,?,?,?,?,NOW())', true,
+            [$module, $info['name'], $info['author'], $module . '.php', 'Test', $info['category'], '|' . implode('|', array_keys($info)) . '|', $info['version'], '', '']);
+        resurrection_seed_module_settings($module, $info);
+        $mostrecentmodule = $module;
+        self::assertNotFalse(($module . '_install')());
+        $this->forget();
+    }
+
+    /** What a new request starts with: the hook lists, the module settings, the specs and what the villages module learned from its modules. */
+    private function forget(): void
+    {
+        $GLOBALS['modulehook_queries'] = [];
+        $GLOBALS['injected_modules'] = [0 => [], 1 => []];
+        $GLOBALS['module_settings'] = [];
+        unset($GLOBALS['villages_registered'], $GLOBALS['resurrection_race_specs']);
+    }
+
+    /** @return list<string> the hooks a module has stored, sorted */
+    private function hooks(string $module): array
+    {
+        $hooks = array_column(db_query('SELECT location FROM module_hooks WHERE modulename=?', true, [$module]), 'location');
+        sort($hooks);
+        return $hooks;
+    }
+
+    private function asPlayer(string $race, int $age = 0, int $dragonkills = 0): void
+    {
+        $GLOBALS['session']['user']['race'] = $race;
+        $GLOBALS['session']['user']['age'] = $age;
+        $GLOBALS['session']['user']['dragonkills'] = $dragonkills;
+        $GLOBALS['session']['user']['location'] = villages_capital_name();
+    }
+
+    public function testASpecNeedsAValidNameAndEveryKeyItGivesMustBeWhatTheHelperReads(): void
+    {
+        self::assertSame('', resurrection_race_spec_error(['name' => 'Pixie']));
+        self::assertSame('', resurrection_race_spec_error(['name' => 'Pixie', 'village' => ['label' => 'Village', 'default' => 'Pixiehollow'], 'relocate' => ['mounts']]));
+        $village = ['label' => 'Village', 'default' => 'Pixiehollow'];
+        $invalid = [
+            'not a list' => 'Pixie',
+            'no name' => [],
+            'an empty name' => ['name' => ''],
+            'the no-race name' => ['name' => '0'],
+            'the placeholder name' => ['name' => RACE_UNKNOWN],
+            'a long name' => ['name' => str_repeat('x', 26)],
+            'a control character' => ['name' => "Pi\nxie"],
+            'a space around the name' => ['name' => ' Pixie'],
+            'info that is not a list' => ['name' => 'Pixie', 'info' => 'Race - Pixie'],
+            'a village with no default' => ['name' => 'Pixie', 'village' => ['label' => 'Village']],
+            'a registration without a village' => ['name' => 'Pixie', 'register' => ['texts' => []]],
+            'village texts without a village' => ['name' => 'Pixie', 'villagetext' => []],
+            'places to move without a village' => ['name' => 'Pixie', 'relocate' => ['mounts']],
+            'a village name asked of a race with no village' => ['name' => 'Pixie', 'choose' => 'In %s'],
+            'chosen texts that are not texts' => ['name' => 'Pixie', 'chosen' => ['one', 2]],
+            'a mine chance over 100' => ['name' => 'Pixie', 'minedeath' => ['label' => 'Mine', 'chance' => 101]],
+            'a buff of no stat' => ['name' => 'Pixie', 'buff' => ['name' => 'Buff', 'stat' => 'luck']],
+            'turns out of range' => ['name' => 'Pixie', 'turns' => ['label' => 'Turns', 'default' => 4, 'setrace' => 'a', 'newday' => 'b', 'tag' => 't']],
+            'a buff and turns both' => ['name' => 'Pixie', 'buff' => ['name' => 'Buff', 'stat' => 'attack'],
+                'turns' => ['label' => 'Turns', 'default' => 2, 'setrace' => 'a', 'newday' => 'b', 'tag' => 't']],
+            'a gold factor of 0' => ['name' => 'Pixie', 'gold' => 0],
+            'a place the helper does not move' => ['name' => 'Pixie', 'village' => $village, 'relocate' => ['accounts']],
+            'a newest text of one kind' => ['name' => 'Pixie', 'village' => $village, 'villagetext' => ['newest' => ['self' => 'You']]],
+            'a bad extra key' => ['name' => 'Pixie', 'village' => $village, 'villagetext' => ['extras' => ['Bad Key' => 'text']]],
+            'a hook that is not a name' => ['name' => 'Pixie', 'hooks' => ['village hook']],
+        ];
+        foreach ($invalid as $why => $spec) self::assertNotSame('', resurrection_race_spec_error($spec), $why);
+    }
+
+    public function testARaceBuiltOnTheHelperHasTheHooksTheSettingsAndTheVillageOfABundledRace(): void
+    {
+        $this->install('racepixie');
+        $info = racepixie_getmoduleinfo();
+        self::assertSame(['Race - Pixie (helper test)', '1.0', 'Synthetic', 'Races'], [$info['name'], $info['version'], $info['author'], $info['category']]);
+        self::assertSame(['Pixie Race Settings,title', 'villagename' => 'Name for the pixie village|Pixiehollow',
+            'minedeathchance' => 'Chance for Pixies to die in the mine,range,0,100,1|30'], $info['settings']);
+        self::assertSame(['adjuststats', 'changesetting', 'chooserace', 'newday', 'pvpadjust', 'raceminedeath', 'racenames', 'setrace', 'villages-register', 'villagetext'],
+            $this->hooks('racepixie'));
+        // Offered, known and chosen: the game's own race list.
+        self::assertSame('racepixie', resurrection_race_choices()['Pixie'] ?? null);
+        self::assertTrue(resurrection_race_known('Pixie'));
+        self::assertSame(['Pixie'], resurrection_race_names('racepixie'));
+        self::assertSame(['Pixie' => 'Pixie'], modulehook('racenames', [], false, 'racepixie'));
+        self::assertTrue(resurrection_race_offered('racepixie', 'Pixie'));
+        $this->asPlayer('Pixie');
+        self::assertFalse(resurrection_race_missing());
+        modulehook('chooserace', [], false, 'racepixie');
+        self::assertStringContainsString('In the glades of Pixiehollow the', $GLOBALS['output']);
+        self::assertStringContainsString('name="setrace" value="Pixie"', $GLOBALS['output']);
+    }
+
+    public function testTheHelperRegistersTheRacesVillageAndPutsItsPlayersThere(): void
+    {
+        $this->install('racepixie');
+        $registered = villages_registered();
+        self::assertSame(['Pixiehollow', 'village-Pixie', []], [$registered['racepixie']['name'], $registered['racepixie']['section'], $registered['racepixie']['open']]);
+        self::assertSame('The Court of Pixiehollow', sprintf($registered['racepixie']['texts']['title'][0], ...array_slice($registered['racepixie']['texts']['title'], 1)));
+        self::assertSame('Pixiehollow', villages_name((int)$registered['racepixie']['villageid']));
+        self::assertSame('village-Pixie', villages_places()['Pixiehollow'] ?? null, 'the village is a place');
+        // Choosing the race (a new character): the village's newest player, the home village and the place.
+        $this->asPlayer('Pixie');
+        modulehook('setrace', [], false, 'racepixie');
+        self::assertStringContainsString('As a pixie, you flit past blows', $GLOBALS['output']);
+        self::assertSame('Pixiehollow', $GLOBALS['session']['user']['location']);
+        self::assertSame('Pixiehollow', get_module_pref('homecity', 'villages'));
+        self::assertEquals($this->me, get_module_setting('newest-Pixiehollow', 'villages'));
+        // The village's page: the newest player's text, under the module's schema, and nothing for a visitor elsewhere.
+        $args = modulehook('villagetext', ['schemas' => []], false, 'racepixie');
+        self::assertSame(['`n`2You hover, wide-eyed, above the nearest toadstool.', 'module-racepixie', (string)$this->me], [$args['newest'], $args['schemas']['newest'], (string)$args['newestid']]);
+        $GLOBALS['session']['user']['location'] = villages_capital_name();
+        self::assertArrayNotHasKey('newest', modulehook('villagetext', ['schemas' => []], false, 'racepixie'));
+        // The village renamed: the players in it, and the home village, follow.
+        $GLOBALS['session']['user']['location'] = 'Pixiehollow';
+        db_query('UPDATE accounts SET location=? WHERE acctid=?', true, ['Pixiehollow', $this->me]);
+        modulehook('changesetting', ['setting' => 'villagename', 'module' => 'racepixie', 'old' => 'Pixiehollow', 'new' => 'Moonglade'], false, 'racepixie');
+        self::assertSame('Moonglade', $GLOBALS['session']['user']['location']);
+        self::assertSame('Moonglade', db_query('SELECT location FROM accounts WHERE acctid=?', true, [$this->me])[0]['location']);
+        self::assertSame('Moonglade', db_query("SELECT value FROM module_userprefs WHERE modulename='villages' AND setting='homecity' AND userid=?", true, [$this->me])[0]['value']);
+        // Another module's rename is none of its business.
+        modulehook('changesetting', ['setting' => 'villagename', 'module' => 'racehuman', 'old' => 'Moonglade', 'new' => 'Elsewhere'], false, 'racepixie');
+        self::assertSame('Moonglade', $GLOBALS['session']['user']['location']);
+    }
+
+    public function testTheHelperGivesTheRaceItsBuffItsFightGainsAndItsMineChance(): void
+    {
+        $this->install('racepixie');
+        $this->asPlayer('Pixie');
+        $GLOBALS['session']['user']['level'] = 10;
+        $GLOBALS['session']['user']['defense'] = 10;
+        modulehook('newday', ['turnstoday' => ''], false, 'racepixie');
+        $buff = $GLOBALS['session']['bufflist']['racialbenefit'];
+        self::assertSame(['`@Pixie Quickness`0', 1.3, 1, 1, -1, 'module-racepixie'],
+            [$buff['name'], $buff['defmod'], $buff['allowinpvp'], $buff['allowintrain'], $buff['rounds'], $buff['schema']]);
+        self::assertSame(13.0, modulehook('pvpadjust', ['race' => 'Pixie', 'creaturelevel' => 10, 'creaturedefense' => 10], false, 'racepixie')['creaturedefense']);
+        self::assertSame(13.0, modulehook('adjuststats', ['race' => 'Pixie', 'level' => 10, 'defense' => 10], false, 'racepixie')['defense']);
+        self::assertSame(10, modulehook('adjuststats', ['race' => 'Elf', 'level' => 10, 'defense' => 10], false, 'racepixie')['defense'], 'another race is left as it is');
+        $mine = modulehook('raceminedeath', [], false, 'racepixie');
+        self::assertSame(['30', 'A pixie slips between the falling stones.`n', 'module-racepixie'], [(string)$mine['chance'], $mine['racesave'], $mine['schema']]);
+        $this->asPlayer('Elf');
+        self::assertSame([], modulehook('raceminedeath', [], false, 'racepixie'), 'another race is left as it is');
+    }
+
+    public function testTheHelpersUninstallGivesTheVillageBackAndMakesTheRacesPlayersChooseAgain(): void
+    {
+        $this->install('racepixie');
+        $this->asPlayer('Pixie');
+        $GLOBALS['session']['user']['location'] = 'Pixiehollow';
+        db_query('UPDATE accounts SET race=?, location=? WHERE acctid=?', true, ['Pixie', 'Pixiehollow', $this->me]);
+        self::assertTrue(racepixie_uninstall());
+        self::assertSame([RACE_UNKNOWN, villages_capital_name()], [$GLOBALS['session']['user']['race'], $GLOBALS['session']['user']['location']]);
+        $row = db_query('SELECT race,location FROM accounts WHERE acctid=?', true, [$this->me])[0];
+        self::assertSame([RACE_UNKNOWN, villages_capital_name()], [$row['race'], $row['location']]);
+    }
+
+    public function testARaceWrittenTheOldWayWithTheRaceHooksAndNoSpecIsNotARaceTheGameOffersOrKnows(): void
+    {
+        $this->install('racelegacy');
+        // Its hooks answer as they always did...
+        self::assertSame(['Legacy' => 'Legacy'], modulehook('racenames', [], false, 'racelegacy'));
+        self::assertContains('chooserace', $this->hooks('racelegacy'));
+        // ...and the game does not take them for a race.
+        self::assertNull(resurrection_race_spec('racelegacy'));
+        self::assertSame([], resurrection_race_names('racelegacy'));
+        self::assertArrayNotHasKey('Legacy', resurrection_race_choices());
+        self::assertFalse(resurrection_race_known('Legacy'));
+        $this->asPlayer('Legacy');
+        self::assertTrue(resurrection_race_missing(), 'a player who holds it is asked to choose again');
+        // A race that has the spec is still offered beside the bundled four.
+        foreach (['racedwarf', 'raceelf', 'racehuman', 'racetroll'] as $bundled) $this->activate($bundled);
+        $this->install('racepixie');
+        $choices = resurrection_race_choices();
+        self::assertSame('racepixie', $choices['Pixie']);
+        self::assertArrayNotHasKey('Legacy', $choices);
+        self::assertSame(['Dwarf', 'Elf', 'Human', 'Troll'], array_values(array_intersect(['Dwarf', 'Elf', 'Human', 'Troll'], array_keys($choices))), 'the bundled races stay');
+    }
+
+    public function testANameThatIsABundledRacesIsNotOffered(): void
+    {
+        $this->install('racepixie');
+        $GLOBALS['resurrection_race_specs']['racepixie'] = ['name' => 'Elf', 'info' => ['name' => 'x', 'version' => '1']];
+        self::assertSame([], resurrection_race_names('racepixie'));
+        unset($GLOBALS['resurrection_race_specs']);
+        self::assertSame(['Pixie'], resurrection_race_names('racepixie'));
+    }
+
+    public function testTheFourBundledRacesRegisterTheHooksTheyAlwaysDidAndTheirSpecsNameTheirRaces(): void
+    {
+        $expected = [
+            'racedwarf' => ['Dwarf', ['changesetting', 'chooserace', 'creatureencounter', 'drinks-check', 'drinks-text', 'mercenarycamptext', 'raceminedeath', 'racenames',
+                'setrace', 'village', 'villages-register', 'villagetext']],
+            'raceelf' => ['Elf', ['adjuststats', 'changesetting', 'chooserace', 'newday', 'pvpadjust', 'raceminedeath', 'racenames', 'setrace', 'villages-register', 'villagetext', 'weaponstext']],
+            'racehuman' => ['Human', ['changesetting', 'chooserace', 'newday', 'raceminedeath', 'racenames', 'setrace', 'stabletext', 'villages-register', 'villagetext']],
+            'racetroll' => ['Troll', ['adjuststats', 'changesetting', 'chooserace', 'newday', 'pvpadjust', 'raceminedeath', 'racenames', 'setrace', 'villages-register', 'villagetext']],
+        ];
+        foreach ($expected as $module => [$race, $hooks]) {
+            self::assertSame('1', $this->activate($module));
+            injectmodule($module);
+            self::assertSame($race, resurrection_race_spec($module)['name'] ?? null, $module);
+            self::assertSame($hooks, $this->hooks($module), $module);
+            self::assertSame($module, resurrection_race_choices()[$race] ?? null, $module);
+            self::assertSame('Race - ' . $race, ($module . '_getmoduleinfo')()['name'], $module);
+        }
+        // Every race's settings are the ones the game, the mine and the editor read.
+        foreach (['racedwarf' => ['5', 'Qexelcrag'], 'raceelf' => ['90', 'Glorfindal'], 'racehuman' => ['90', 'Romar'], 'racetroll' => ['90', 'Glukmoore']] as $module => [$chance, $village]) {
+            $settings = ($module . '_getmoduleinfo')()['settings'];
+            self::assertStringEndsWith('|' . $chance, $settings['minedeathchance'], $module);
+            self::assertStringEndsWith('|' . $village, $settings['villagename'], $module);
+        }
+        self::assertSame('How many extra forest fights for humans?,range,1,3,1|2', racehuman_getmoduleinfo()['settings']['bonus']);
+        self::assertSame('Is this drink served in the dwarven inn?,bool|0', racedwarf_getmoduleinfo()['prefs-drinks']['servedkeg']);
+    }
+
+    public function testTheElfCalendarTextIsInTheModulesOwnSchema(): void
+    {
+        // Until maintenance task 142 the Elf's calendar text was written modules-raceelf, a schema nothing else uses.
+        self::assertStringNotContainsString('modules-raceelf', (string)file_get_contents('modules/raceelf.php'));
+        require_once 'modules/raceelf.php';
+        self::assertStringContainsString('Another fairy whispers in your ear', raceelf_race()['villagetext']['calendar']);
+    }
+}

@@ -723,10 +723,11 @@ final class ArtTest extends TestCase
         self::assertSame('', Art::raceVillage('Romar', static fn (string $m): mixed => ['Romar']));
         // The names are the modules' own defaults.
         foreach (array_keys(Art::RACE_VILLAGES) as $module) {
-            self::assertStringContainsString('"villagename"=>"Name for the ', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"));
+            // Since maintenance task 142 the setting is made by the race helper from the spec's village label and default.
+            self::assertStringContainsString('"village"=>array("label"=>"Name for the ', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"));
         }
         foreach (Art::RACE_VILLAGES as $module => $scene) {
-            self::assertStringContainsString('|' . Art::NAMES[$scene] . '",', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"), $module);
+            self::assertStringContainsString('"default"=>"' . Art::NAMES[$scene] . '")', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"), $module);
         }
     }
 

@@ -392,7 +392,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   the places it keeps open and its road and chat settings; with the Villages module on only a registered village is a
   place, and the Villages module answers the place hooks last; the four race modules register theirs and give up their own
   answers; Villages 1.4.0; no upgrade step.
-
+- [x] Maintenance task 142: a required shared race helper (2026-12-22, `docs/MAINT142-20261222.md`, issue #221):
+  `lib/race_helper.php` answers the race hooks for a race module that describes its race as data in `<module>_race()`;
+  the four bundled races are written that way, the game offers, sets and keeps only races registered through it, the
+  village registers through the Villages API, and a test race built only on the helper gets a race and a village;
+  Dwarf 1.3, Elf, Human and Troll 1.2; no upgrade step.
 ## Next
 
 - The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow

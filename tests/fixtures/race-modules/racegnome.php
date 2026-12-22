@@ -8,6 +8,11 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 //
 // Sichae and Dannic both get credit for some bug fixes!
 
+// Maintenance task 142 (issue #221): the race a module registers. The hooks below are the module's own.
+function racegnome_race(){
+	return array("name"=>"Gnome");
+}
+
 function racegnome_getmoduleinfo(){
 	$info = array(
 		"name"=>"Race - Gnome (city)",

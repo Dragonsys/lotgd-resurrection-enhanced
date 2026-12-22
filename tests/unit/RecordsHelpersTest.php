@@ -70,7 +70,9 @@ final class RecordsHelpersTest extends TestCase
         foreach (RESURRECTION_MODULE_UNINSTALL_STEPS as $module => $step) {
             $source = (string)file_get_contents('modules/' . $module . '.php');
             self::assertSame(1, preg_match('/function ' . $module . '_uninstall\s*\(\s*\)\s*\{(.*?)\n\}/s', $source, $m), $module);
-            self::assertSame($step !== '', str_contains($m[1], 'db_query('), "$module: " . trim($m[1]));
+            // A race module's uninstall hands over to the race helper (maintenance task 142), whose uninstall changes the database.
+            $changes = str_contains($m[1], 'db_query(') || str_contains($m[1], 'resurrection_race_uninstall(');
+            self::assertSame($step !== '', $changes, "$module: " . trim($m[1]));
             self::assertMatchesRegularExpression('/\A(?:|bounties|drinks|villages|race:[A-Za-z]+|specialty:[A-Z]{2})\z/', $step, $module);
         }
     }
