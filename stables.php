@@ -22,6 +22,7 @@ $basetext=array(
 		"Naahw, wha' can oye do fer ya?`7\" he asks.",
 	),
 	"nosuchbeast"=>"`7\"`&Ach, thar dinnae be any such beestie here!`7\" shouts the dwarf!",
+	"refused"=>"`7Merick folds his arms. \"`&Nae, I willnae sell ye that one.`7\"`n`n",
 	"finebeast"=>array(
 		"`7\"`&Aye, tha' be a foyne beastie indeed!`7\" comments the dwarf.`n`n",
 		"`7\"`&Ye cert'nly have an oye fer quality!`7\" exclaims the dwarf.`n`n",
@@ -48,6 +49,7 @@ $schemas = array(
 	'title'=>'stables',
 	'desc'=>'stables',
 	'nosuchbeast'=>'stables',
+	'refused'=>'stables',
 	'finebeast'=>'stables',
 	'toolittle'=>'stables',
 	'replacemount'=>'stables',
@@ -75,6 +77,7 @@ villagenav();
 modulehook("stables-nav");
 
 require_once("lib/mountname.php");
+require_once("lib/stables_authority.php");
 list($name, $lcname) = getmountname();
 
 $repaygold = 0;
@@ -82,13 +85,24 @@ $repaygems = 0;
 $grubprice = 0;
 
 if ($playermount) {
-	$repaygold = round($playermount['mountcostgold']*2/3,0);
-	$repaygems = round($playermount['mountcostgems']*2/3,0);
+	// What the player paid counts, not the price on the mount now (the stables-offer hook may have changed it).
+	list($repaygold, $repaygems) = resurrection_stables_tradein($playermount);
 	$grubprice = round($session['user']['level']*$playermount['mountfeedcost'], 0);
 }
 $confirm = 0;
 
-require_once("lib/stables_authority.php");
+/** What a module said when it refused a purchase, in its own words, or the stables' own words. */
+function resurrection_stables_say_refusal(array $decision) {
+	global $texts, $schemas;
+	if ($decision['message'] !== '') {
+		// The module's text is output as text, never as markup: the game's own encoding handles it (colour codes only).
+		output_notl('`7%s`0`n`n', $decision['message']);
+	} else {
+		tlschema($schemas['refused']);
+		output($texts['refused']);
+		tlschema();
+	}
+}
 $op = httpget('op');
 // Only the protected POST of a confirming step acts. GET (a link, a restored page, New Day's "Continue") asks.
 $posted = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
@@ -118,7 +132,8 @@ if ($op==""){
 }elseif($op=="examine"){
 	// Bound; only a mount the listing offers this player is shown (1.1.2 examined any id the URL named).
 	$mount = resurrection_stables_mount($id);
-	if ($mount === null || !resurrection_stables_offered($mount)){
+	$offer = $mount === null ? null : resurrection_stables_decision($mount);
+	if ($offer === null || !$offer['offered']){
 		tlschema($schemas['nosuchbeast']);
 		output($texts['nosuchbeast']);
 		tlschema();
@@ -130,16 +145,20 @@ if ($op==""){
 		tlschema();
 		output("`7Creature: `&%s`0`n", $mount['mountname']);
 		output("`7Description: `&%s`0`n", $mount['mountdesc']);
-		output("`7Cost: `^%s`& gold, `%%s`& gems`n`n", $mount['mountcostgold'], $mount['mountcostgems']);
+		output("`7Cost: `^%s`& gold, `%%s`& gems`n`n", $offer['gold'], $offer['gems']);
 		addnav(array("New %s", $mount['mountname']));
 		addnav("Buy this creature","stables.php?op=buymount&id={$mount['mountid']}");
 	}
 }elseif($op=='buymount'){
 	$mount = resurrection_stables_mount($id);
-	if ($mount === null || !resurrection_stables_offered($mount)){
+	$offer = $mount === null ? null : resurrection_stables_decision($mount);
+	if ($offer === null || !$offer['offered']){
 		tlschema($schemas['nosuchbeast']);
 		output($texts['nosuchbeast']);
 		tlschema();
+	}elseif ($offer['refused']){
+		// A module refused this player: its words, no form, nothing to charge.
+		resurrection_stables_say_refusal($offer);
 	}elseif ($session['user']['hashorse']) {
 		tlschema($schemas['confirmsale']);
 		output($texts['confirmsale'],
@@ -152,7 +171,7 @@ if ($op==""){
 	} else {
 		// 1.1.2 bought on this GET; the purchase is now this form's protected POST.
 		output("`7Creature: `&%s`0`n", $mount['mountname']);
-		output("`7Cost: `^%s`& gold, `%%s`& gems`n`n", $mount['mountcostgold'], $mount['mountcostgems']);
+		output("`7Cost: `^%s`& gold, `%%s`& gems`n`n", $offer['gold'], $offer['gems']);
 		resurrection_stables_form('confirmbuy', $id, translate_inline("Buy this creature"));
 	}
 }elseif($op == 'confirmbuy') {
@@ -162,16 +181,19 @@ if ($op==""){
 	resurrection_consume_action('stables-confirmbuy', resurrection_stables_context('confirmbuy', $id));
 	$oldlcname = $lcname;
 	try {
-		// The offer, funds (counting the 2/3 trade-in), mount, purse, buff and hooks change together, under lock.
+		// The offer, price, funds (counting the 2/3 trade-in), mount, purse, buff and hooks change together, under lock.
+		// The stables-offer hook is asked once, here: the same answer decides the offer, the refusal, the funds check and
+		// the charge, and what is kept as the price paid.
 		$bought = resurrection_player_mutation(function () use ($id) {
 			global $session, $playermount;
 			$mount = resurrection_stables_mount($id, true);
-			if ($mount === null || !resurrection_stables_offered($mount)) return array('outcome'=>'missing');
-			$repaygold = $playermount ? round($playermount['mountcostgold']*2/3,0) : 0;
-			$repaygems = $playermount ? round($playermount['mountcostgems']*2/3,0) : 0;
-			if (($session['user']['gold']+$repaygold) < $mount['mountcostgold'] ||
-				($session['user']['gems']+$repaygems) < $mount['mountcostgems']){
-				return array('outcome'=>'short', 'mount'=>$mount);
+			$offer = $mount === null ? null : resurrection_stables_decision($mount);
+			if ($offer === null || !$offer['offered']) return array('outcome'=>'missing');
+			if ($offer['refused']) return array('outcome'=>'refused', 'offer'=>$offer);
+			list($repaygold, $repaygems) = $playermount ? resurrection_stables_tradein($playermount) : array(0, 0);
+			if (($session['user']['gold']+$repaygold) < $offer['gold'] ||
+				($session['user']['gems']+$repaygems) < $offer['gems']){
+				return array('outcome'=>'short', 'mount'=>$mount, 'offer'=>$offer);
 			}
 			$buff = resurrection_stables_buff($mount);
 			$replaced = $session['user']['hashorse']>0;
@@ -179,10 +201,12 @@ if ($op==""){
 			if ($debugmount1) $debugmount1="a ".$debugmount1;
 			$session['user']['hashorse']=$mount['mountid'];
 			$debugmount2=$mount['mountname'];
-			$goldcost = $repaygold-$mount['mountcostgold'];
+			$goldcost = $repaygold-$offer['gold'];
 			$session['user']['gold']+=$goldcost;
-			$gemcost = $repaygems-$mount['mountcostgems'];
+			$gemcost = $repaygems-$offer['gems'];
 			$session['user']['gems']+=$gemcost;
+			// What this player paid, so a trade-in or a sale later gives back two-thirds of it.
+			resurrection_stables_paid_store((int)$session['user']['acctid'], (int)$mount['mountid'], $offer['gold'], $offer['gems']);
 			debuglog(($goldcost <= 0?"spent ":"gained ") . abs($goldcost) . " gold and " . ($gemcost <= 0?"spent ":"gained ") . abs($gemcost) . " gems trading $debugmount1 for a new mount, a $debugmount2");
 			apply_buff('mount',$buff);
 			// Recalculate so the selling stuff works right
@@ -190,17 +214,19 @@ if ($op==""){
 			// Recalculate the special name as well.
 			modulehook("stable-mount", array());
 			modulehook("boughtmount");
-			return array('outcome'=>'bought', 'replaced'=>$replaced, 'mount'=>$mount);
+			return array('outcome'=>'bought', 'replaced'=>$replaced, 'mount'=>$mount, 'offer'=>$offer);
 		});
 	} catch (Throwable $error) { resurrection_stables_failure($error); }
 	if ($bought['outcome']=='missing'){
 		tlschema($schemas['nosuchbeast']);
 		output($texts['nosuchbeast']);
 		tlschema();
+	}elseif ($bought['outcome']=='refused'){
+		resurrection_stables_say_refusal($bought['offer']);
 	}elseif ($bought['outcome']=='short'){
 		$mount = $bought['mount'];
 		tlschema($schemas['toolittle']);
-		output($texts['toolittle'], $mount['mountname'], $mount['mountcostgold'], $mount['mountcostgems']);
+		output($texts['toolittle'], $mount['mountname'], $bought['offer']['gold'], $bought['offer']['gems']);
 		tlschema();
 	}else{
 		$mount = $bought['mount'];
@@ -213,8 +239,11 @@ if ($op==""){
 			output($texts['newmount'], $mount['mountname']);
 			tlschema();
 		}
-		$repaygold = round($playermount['mountcostgold']*2/3,0);
-		$repaygems = round($playermount['mountcostgems']*2/3,0);
+		// A price a module changed is said once, so no one pays a sum they were not told.
+		if ($bought['offer']['gold'] != $mount['mountcostgold'] || $bought['offer']['gems'] != $mount['mountcostgems']) {
+			output("`7You paid `^%s`& gold, `%%s`& gems.`n`n", $bought['offer']['gold'], $bought['offer']['gems']);
+		}
+		list($repaygold, $repaygems) = resurrection_stables_tradein($playermount);
 		require_once("lib/mountname.php");
 		list($name, $lcname) = getmountname();
 		$grubprice = round($session['user']['level']*$playermount['mountfeedcost'], 0);
@@ -306,10 +335,11 @@ if ($op==""){
 			global $session, $playermount;
 			// 1.1.2 "sold" without a mount; the player must own one.
 			if ($session['user']['hashorse']<1 || !$playermount) throw new DomainException('No mount.');
-			$repaygold = round($playermount['mountcostgold']*2/3,0);
-			$repaygems = round($playermount['mountcostgems']*2/3,0);
+			// Two-thirds of what the player paid, which is the mount's stored price unless a module changed it.
+			list($repaygold, $repaygems) = resurrection_stables_tradein($playermount);
 			$session['user']['gold']+=$repaygold;
 			$session['user']['gems']+=$repaygems;
+			resurrection_stables_paid_clear((int)$session['user']['acctid']);
 			$debugmount=$playermount['mountname'];
 			debuglog("gained $repaygold gold and $repaygems gems selling their mount, a $debugmount");
 			strip_buff('mount');
@@ -358,17 +388,17 @@ if ($confirm == 0) {
 		}
 	}
 
-	$result = db_query("SELECT mountname,mountid,mountcategory,mountdkcost FROM " . db_prefix("mounts") .  " WHERE mountactive=1 AND mountlocation IN ('all',?) ORDER BY mountcategory,mountcostgems,mountcostgold", true, [(string)$session['user']['location']]);
+	// Every mount goes through the same decision as the examine and purchase screens (stables-offer included), so one
+	// that is hidden from this player is not listed, and a category with nothing to show has no heading.
+	$result = db_query("SELECT * FROM " . db_prefix("mounts") .  " ORDER BY mountcategory,mountcostgems,mountcostgold", true);
 	$category="";
-	$number=db_num_rows($result);
-	for ($i=0;$i<$number;$i++){
-		$row = db_fetch_assoc($result);
+	foreach ($result as $row){
+		if (!resurrection_stables_decision($row)['offered']) continue;
 		if ($category!=$row['mountcategory']){
 			addnav(array("%s", $row['mountcategory']));
 			$category = $row['mountcategory'];
 		}
-		if ($row['mountdkcost'] <= $session['user']['dragonkills'])
-			addnav(array("Examine %s`0", $row['mountname']),"stables.php?op=examine&id={$row['mountid']}");
+		addnav(array("Examine %s`0", $row['mountname']),"stables.php?op=examine&id={$row['mountid']}");
 	}
 }
 

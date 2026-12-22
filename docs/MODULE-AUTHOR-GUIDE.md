@@ -207,6 +207,56 @@ answer them only while the Villages module (`villages`) is active, as they answe
 module makes their villages places; a module that adds a place should do the same. A mount or companion stored with a place no hook gives
 shows in the editors as available nowhere, with the place named, and a save keeps it until staff choose another.
 
+- **The `stables-offer` hook.** (Maintenance task 139, issue #217.) A module can treat players differently at Merick's
+  stables: leave a mount out for one player, refuse one player's purchase with words of its own, or charge one player
+  another price. The hook gets, for one mount and the player who is looking, `['mountid' => ..., 'mount' => ...,
+  'acctid' => ..., 'hide' => false, 'refuse' => '', 'gold' => ..., 'gems' => ...]`: the mount's ID and its whole
+  row from the `mounts` table, the player's account ID (the player is `$session['user']`) and the answers, set to
+  the usual: the mount's own price and no objection. Change what you want and return the arguments.
+  - `hide` set to `true` leaves the mount out for this player everywhere: it is not in the stables' list, it cannot
+    be examined or bought, and a purchase form posted by hand for it is refused as for a mount that does not exist.
+  - `refuse` set to a text, or to `true` for Merick's own words, keeps the mount in the list and lets the player look
+    at it, but refuses the purchase: nothing is charged and nothing changes, and the stables page shows the text.
+    The text is plain: it is cut at 300 characters, line breaks and control characters become spaces, the colour
+    codes work, and anything that looks like HTML is shown as written, never run. Say it the way the module's
+    other texts are said, through the module's own translation.
+  - `gold` and `gems` set to the price this player pays instead. A price is a whole number from 0 to 2147483647,
+    given as an integer, a float with no fraction (what PHP's rounding returns) or a string of digits. An answer that
+    is not one refuses the purchase rather than charging a price nobody chose.
+  - The hook is asked only about a mount the stables offer anyway (active, stabled in the player's village or
+    everywhere, within the player's Dragon kills), so it can take a mount away, refuse it or change its price, and
+    never add a mount the stables do not offer.
+    `hide` wins over `refuse`. Several modules answer one after another, each getting the answer before it.
+  - It runs wherever the stables decide: for every mount in the list, on examining a mount, on the purchase screen and
+    again, inside the player's locked purchase, when the purchase is confirmed. The confirmed purchase asks once, and
+    the one answer decides whether the mount is offered, whether it is refused, whether the player can afford it,
+    what is charged and what is kept as the price paid, so the price shown and the price charged cannot drift apart,
+    and a form posted straight to `stables.php` gets no further than a module allows. The hook may be asked several
+    times in one page view, so it only answers: it prints nothing, saves nothing and changes no player. Ask for what
+    you need in the player's `$session['user']` and your own preferences.
+  - A trade-in or a sale gives back two-thirds of what the player paid, not of the price on the mount: the stables keep
+    the price paid for the mount the player owns (one preference row, `resurrection_stables`/`paid`, which names the
+    mount and counts only while the player still has it), so a mount bought cheaply cannot be sold back at the
+    mount's own price. A player who bought before the price was kept, or got the mount some other way, gets
+    two-thirds of the mount's own price, as before.
+
+  ```php
+  function mymodule_dohook($hookname, $args) {
+      global $session;
+      if ($hookname !== 'stables-offer') return $args;
+      $id = (int)$args['mountid'];
+      if ($id === (int)get_module_setting('beastid') && $session['user']['name'] !== 'Gharn') {
+          $args['hide'] = true;                       // only Gharn may buy the Bloodbound Beast
+      } elseif ($id === (int)get_module_setting('horseid') && get_module_pref('shunned', 'mymodule') > 0) {
+          $args['refuse'] = translate_inline('The Truehorse snorts and turns away from you.');
+      } elseif ($id === (int)get_module_setting('wagonid') && $session['user']['race'] === 'Dwarf') {
+          $args['gold'] = (int)round($args['gold'] * 0.8);   // a fifth off for the dwarves
+      }
+      return $args;
+  }
+  ```
+  `tests/fixtures/stables-offer/stablesoffer.php` is a small module that does all three, from its settings.
+
 - **A sign-up signs the player in.** Since maintenance task 89 a sign-up that need not confirm its address
   (`requirevalidemail` off) signs the new player in by the code `login.php` runs, so the hooks `check-login` and
   `player-login` also fire in the request that makes the account (`create.php`), after the hook `process-create`, and
@@ -352,7 +402,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 `raceportrait`, `ramiusfavors`,
 `rock`, `runevent_{module}`, `scene`, `set-specialty`, `setrace`, `shades`, `showformextensions`, `showsettings`,
 `soberup`, `soldmount`, `specialtycolor`, `specialtynames`, `stable-mount`, `stablelocs`, `stables-desc`,
-`stables-nav`, `stabletext`, `superuser`, `template-{fieldname}`, `titleedit`, `training-defeat`,
+`stables-nav`, `stables-offer`, `stabletext`, `superuser`, `template-{fieldname}`, `titleedit`, `training-defeat`,
 `training-victory`, `travel`, `validateprefs`, `validforestloc`, `validlocation`, `viewcommentary`, `village`, `village-desc`,
 `village-desc-{location}`, `village-{location}`, `villagenav`, `villages-blocked`, `villages-count-travels`, `villages-deleted`,
 `villages-usetravel`, `villagetext`, `villagetext-{location}`,
