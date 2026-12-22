@@ -347,6 +347,22 @@ class UiTokenTests(unittest.TestCase):
         self.assertNotIn('rz-stattile', css)
         self.assertNotIn('@container (min-width: 110px)', css)
 
+    def test_the_mount_portrait_on_the_stables_examine_page(self):
+        # Maintenance task 140 (issue #216): a mount's portrait is the foe portrait's size (--portrait-width-foe), through
+        # the template's mountportrait part; the character panel's Mount row has an icon of the label size like any other
+        # row, so no portrait token or rule is left there.
+        css = without_comments((ROOT / 'assets' / 'ui' / 'resurrection.css').read_text())
+        portrait = re.search(r'\.rz-mountportrait \{([^}]*)\}', css).group(1)
+        for declaration in ('width: var(--portrait-width-foe);', 'height: auto;', 'display: block;'):
+            self.assertIn(declaration, portrait)
+        self.assertNotIn('equipportrait', css)
+        self.assertNotIn('--equip-portrait-width', self.properties)
+        part = '<!--!mountportrait--><img class="rz-mountportrait" src="{src}" alt="{alt}" width="{width}" height="{height}">\n'
+        for path in ('templates/resurrection.htm', 'src/Ui/SafeFrame.php'):
+            text = (ROOT / path).read_text()
+            self.assertIn(part, text, path)
+            self.assertNotIn('equipportrait', text, path)
+
 
 def saturation(color):
     channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]

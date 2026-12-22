@@ -11,6 +11,8 @@
  * "specialties": {"MP": "Mystical Powers"}, "module": [["addcharstat", "Label"], ["addcharstat", "Label", "value"],
  * ["setcharstat", "Section", "Label", "value"]]}. The "module" calls run in the charstats hook, as a module's would.
  * Prints JSON: the panel's HTML, anything printed while rendering it, and the hooks the panel called (after the template's).
+ * Also the mount's image for the stables' Examine page ("mountimage", resurrection_mount_image_html(); "droppart" in the input
+ * names a template part to remove first, "imagehooks" the hooks that image asked).
  * Also the page header's portrait ("header", resurrection_portrait_html()) and the phone header ("phone",
  * resurrection_phonehead_html()), which choose the portrait the way the panel does (maintenance task 92, issue #106).
  */
@@ -72,5 +74,11 @@ $html = charstats();
 $printed = (string)ob_get_clean();
 $header = resurrection_portrait_html();
 $phone = resurrection_phonehead_html();
-echo json_encode(['html' => $html, 'output' => $printed . ($output ?? ''), 'hooks' => $hooks, 'header' => $header, 'phone' => $phone],
+// The stables' Examine page's image for the same mount (maintenance task 140): "droppart" names a template part to take
+// away first, as a host's own template without it; the hooks the image asked, apart from the panel's.
+$panelhooks = $hooks;
+if (!empty($input['droppart'])) { unset($template[(string)$input['droppart']]); }
+$mountimage = resurrection_mount_image_html($playermount);
+echo json_encode(['html' => $html, 'output' => $printed . ($output ?? ''), 'hooks' => $panelhooks, 'header' => $header, 'phone' => $phone,
+    'mountimage' => $mountimage, 'imagehooks' => array_slice($hooks, count($panelhooks))],
     JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);

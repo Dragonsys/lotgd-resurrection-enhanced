@@ -771,8 +771,10 @@ final class ArtTest extends TestCase
             self::assertSame(['src' => "assets/icons/$name.svg", 'width' => 16, 'height' => 16], Art::icon($name), $name);
             self::assertFileExists(Art::ASSETS . "/icons/$name.svg");
         }
-        // Every file in assets/icons/ is one of them.
+        // Every file in assets/icons/ is one of them, or a mount category's (mount-<category>, maintenance task 140).
         $files = array_map(static fn (string $f): string => basename($f, '.svg'), glob(Art::ASSETS . '/icons/*') ?: []);
+        self::assertContains('mount-horses', $files);
+        $files = array_values(array_filter($files, static fn (string $f): bool => !str_starts_with($f, 'mount-')));
         sort($files);
         $names = self::ICONS;
         sort($names);
@@ -1006,5 +1008,202 @@ final class ArtTest extends TestCase
         self::assertSame(['assets/custom/portraits/race/elf.webp', 'assets/custom/portraits/race/elf-female.webp', 'assets/custom/portraits/race/shade-female.webp'],
             array_map(static fn (string $src): string => explode('?', $src)[0], array_slice($found, 1, 3)));
         self::assertSame(['src' => 'assets/icons/gold.svg', 'width' => 16, 'height' => 16], Art::icon('gold'));
+    }
+
+    /**
+     * Maintenance task 140 (issue #216): the mounts' portraits. The owner's art for them (assets/custom/portraits/mount/)
+     * has not arrived, so each test starts with none there (a folder that is, is put aside and back) and makes the files it needs.
+     */
+    private const array MOUNT_SIZE = ['width' => 200, 'height' => 240];
+    private const string MOUNT_CUSTOM = Art::ASSETS . '/custom/portraits/mount';
+    private ?string $mountAside = null;
+    /** @var list<string> */
+    private array $made = [];
+
+    private function mountsAside(): void
+    {
+        if (is_dir(self::MOUNT_CUSTOM)) {
+            $this->mountAside = self::MOUNT_CUSTOM . '.aside' . bin2hex(random_bytes(4));
+            rename(self::MOUNT_CUSTOM, $this->mountAside);
+        }
+    }
+
+    private function mountsBack(): void
+    {
+        foreach (array_reverse($this->made) as $path) { is_dir($path) ? @rmdir($path) : @unlink($path); }
+        $this->made = [];
+        if ($this->mountAside !== null) { rename($this->mountAside, self::MOUNT_CUSTOM); $this->mountAside = null; }
+    }
+
+    /** A valid WebP of the owner's art, copied to $to (under assets/custom/portraits/mount/). */
+    private function customMount(string $to): void
+    {
+        $path = self::MOUNT_CUSTOM . '/' . $to;
+        $new = [];
+        for ($dir = dirname($path); !is_dir($dir); $dir = dirname($dir)) { $new[] = $dir; }
+        foreach (array_reverse($new) as $dir) { mkdir($dir); $this->made[] = $dir; }
+        copy(Art::ASSETS . '/custom/portraits/race/unknown.webp', $path);
+        $this->made[] = $path;
+    }
+
+    public function testABundledMountGetsItsOwnPortrait(): void
+    {
+        $this->mountsAside();
+        try {
+            $asked = false;
+            $module = function (array $mount) use (&$asked) { $asked = true; return ''; };
+            foreach ([1 => 'Pony', 2 => 'Gelding', 3 => 'Stallion'] as $id => $name) {
+                self::assertFileExists(Art::ASSETS . "/portraits/mount/$id.svg");
+                // By id as the mounts table gives it (a string) or as an int; the category does not matter to a mount's own file.
+                foreach ([$id, (string)$id] as $key) {
+                    self::assertSame(['src' => "assets/portraits/mount/$id.svg", 'alt' => $name] + self::MOUNT_SIZE,
+                        Art::mount(['mountid' => $key, 'mountcategory' => 'Camels'], $name, $module), "$name $key");
+                }
+            }
+            // The module is not even asked for a mount with a file of its own.
+            self::assertFalse($asked);
+            self::assertSame('assets/portraits/mount/1.svg', Art::mount(['mountid' => 1], 'Pony')['src'] ?? null);
+        } finally {
+            $this->mountsBack();
+        }
+    }
+
+    public function testTheOwnersFileReplacesTheMountsSvgAndTheFallbacksOne(): void
+    {
+        $this->mountsAside();
+        try {
+            $this->customMount('1.webp');
+            $this->customMount('77.webp');
+            $this->customMount('fallback/horses.webp');
+            $own = Art::mount(['mountid' => 1, 'mountcategory' => 'Horses'], 'Pony');
+            self::assertSame(CustomArt::url('assets/custom/portraits/mount/1.webp'), $own['src'] ?? null);
+            self::assertSame([1146, 1372], [$own['width'] ?? null, $own['height'] ?? null]);
+            // Another mount keeps its svg; a mount added in the editor can have a file by its id too.
+            self::assertSame('assets/portraits/mount/2.svg', Art::mount(['mountid' => 2], 'Gelding')['src'] ?? null);
+            self::assertSame(CustomArt::url('assets/custom/portraits/mount/77.webp'), Art::mount(['mountid' => 77, 'mountcategory' => 'Camels'], 'Dune')['src'] ?? null);
+            // The category's fallback: the owner's file, in place of the svg.
+            self::assertSame(CustomArt::url('assets/custom/portraits/mount/fallback/horses.webp'), Art::mount(['mountid' => 78, 'mountcategory' => 'Horses'], 'Dun')['src'] ?? null);
+        } finally {
+            $this->mountsBack();
+        }
+    }
+
+    public function testAMountWithNoPortraitGetsTheFallbackOfItsCategory(): void
+    {
+        $this->mountsAside();
+        try {
+            $horses = ['src' => 'assets/portraits/mount/fallback/horses.svg', 'alt' => 'Dapple'] + self::MOUNT_SIZE;
+            // The category as the editor stores it: any case, any spacing, any punctuation between its words.
+            foreach (['Horses', 'horses', ' HORSES ', "\tHorses\n", '-Horses-', '../Horses', 'Horses!'] as $category) {
+                self::assertSame($horses, Art::mount(['mountid' => 99, 'mountcategory' => $category], 'Dapple'), var_export($category, true));
+            }
+            // Without an id of its own, or with an id past the three.
+            foreach ([99, '99', 0, null, '', '01', 'x', 3.0, [3], -1] as $id) {
+                $mount = ['mountid' => $id, 'mountcategory' => 'Horses'];
+                self::assertSame($horses, Art::mount($mount, 'Dapple'), var_export($id, true));
+            }
+            self::assertSame($horses, Art::mount(['mountcategory' => 'Horses'], 'Dapple'));
+            self::assertFileExists(Art::ASSETS . '/portraits/mount/fallback/horses.svg');
+        } finally {
+            $this->mountsBack();
+        }
+    }
+
+    public function testAMountOfAnyOtherCategoryGetsTheUnknownMount(): void
+    {
+        $this->mountsAside();
+        try {
+            $unknown = ['src' => 'assets/portraits/mount/fallback/unknown.svg', 'alt' => 'Mystery'] + self::MOUNT_SIZE;
+            self::assertFileExists(Art::ASSETS . '/portraits/mount/fallback/unknown.svg');
+            foreach (['Camels', 'Horses and Ponies', 'Unknown', '', ' ', '***', 'Pferde', "\0", str_repeat('a', 300), null, 5, ['Horses'], true] as $category) {
+                self::assertSame($unknown, Art::mount(['mountid' => 99, 'mountcategory' => $category], 'Mystery'), var_export($category, true));
+            }
+            // A row with nothing in it, as a module's mount may be.
+            self::assertSame($unknown, Art::mount([], 'Mystery'));
+        } finally {
+            $this->mountsBack();
+        }
+    }
+
+    /**
+     * The Mount row's icon (maintenance task 140, issue #216): the category's icon where there is one (Horses), the plain
+     * mount icon for any other category, none or anything that is not text, at the icons' size. The owner's own file for
+     * a category (assets/custom/icons/mount-<category>.webp) replaces it.
+     */
+    public function testAMountCategoryGivesItsIconOrThePlainMountIcon(): void
+    {
+        $horses = ['src' => 'assets/icons/mount-horses.svg', 'width' => 16, 'height' => 16];
+        $plain = ['src' => 'assets/icons/mount.svg', 'width' => 16, 'height' => 16];
+        self::assertFileExists(Art::ASSETS . '/icons/mount-horses.svg');
+        self::assertSame($plain, Art::icon('mount'));
+        foreach (['Horses', 'horses', ' HORSES ', '-Horses-', 'Horses!', "\tHorses\n"] as $category) {
+            self::assertSame($horses, Art::mountIcon($category), var_export($category, true));
+        }
+        foreach (['Camels', 'Horses and Ponies', 'Fixture', '', ' ', '***', "\0", '../horses/..x', null, 5, 1.5, ['Horses'], true, false] as $category) {
+            self::assertSame($plain, Art::mountIcon($category), var_export($category, true));
+        }
+        // The owner's own icon for a category, then for the plain one, as for every other icon.
+        $made = [];
+        try {
+            $dir = Art::ASSETS . '/custom/icons';
+            if (!is_dir($dir)) { mkdir($dir); $made[] = $dir; }
+            foreach (['mount-camels.webp', 'mount.webp'] as $file) {
+                copy(Art::ASSETS . '/custom/portraits/race/unknown.webp', "$dir/$file");
+                $made[] = "$dir/$file";
+            }
+            self::assertSame(['src' => CustomArt::url('assets/custom/icons/mount-camels.webp'), 'width' => 16, 'height' => 16], Art::mountIcon('Camels'));
+            self::assertSame(['src' => CustomArt::url('assets/custom/icons/mount.webp'), 'width' => 16, 'height' => 16], Art::mountIcon('Pferde'));
+            self::assertSame($horses, Art::mountIcon('Horses'));
+        } finally {
+            foreach (array_reverse($made) as $path) { is_dir($path) ? @rmdir($path) : @unlink($path); }
+        }
+    }
+
+    public function testNoAltTextNoMountImage(): void
+    {
+        self::assertNull(Art::mount(['mountid' => 1, 'mountcategory' => 'Horses'], ''));
+        self::assertNull(Art::mount(['mountid' => 1, 'mountcategory' => 'Horses'], " \t"));
+        self::assertNull(Art::mount([], ''));
+    }
+
+    public function testAModuleNamesTheFileOfAMountWithNoPortraitOfItsOwn(): void
+    {
+        $this->mountsAside();
+        $folder = Art::ASSETS . '/mounttest140' . bin2hex(random_bytes(4));
+        mkdir($folder);
+        try {
+            $image = imagecreatetruecolor(100, 120);
+            ob_start();
+            imagepng($image);
+            file_put_contents($folder . '/camel.png', (string)ob_get_clean());
+            file_put_contents($folder . '/bad.png', 'not an image');
+            $path = 'assets/' . basename($folder) . '/camel.png';
+            $asked = [];
+            $module = function (array $mount) use ($path, &$asked) {
+                $asked[] = $mount['mountname'] ?? null;
+                return ($mount['mountname'] ?? '') === 'Dune' ? $path : '';
+            };
+            $camel = Art::mount(['mountid' => 50, 'mountname' => 'Dune', 'mountcategory' => 'Camels'], 'Dune', $module);
+            self::assertNotNull($camel);
+            self::assertStringStartsWith($path . '?v=', $camel['src']);
+            self::assertSame(['Dune', 100, 120], [$camel['alt'], $camel['width'], $camel['height']]);
+            // The module wins over the category's picture, and not over the mount's own file.
+            self::assertStringStartsWith($path . '?v=', Art::mount(['mountid' => 51, 'mountname' => 'Dune', 'mountcategory' => 'Horses'], 'Dune', $module)['src'] ?? '');
+            self::assertSame('assets/portraits/mount/3.svg', Art::mount(['mountid' => 3, 'mountname' => 'Dune'], 'Dune', $module)['src'] ?? null);
+            self::assertSame(['Dune', 'Dune'], $asked);
+            // Another mount, a path that is no portrait, and an answer that is no path: the category's, then the unknown one.
+            $other = Art::mount(['mountid' => 52, 'mountname' => 'Dapple', 'mountcategory' => 'Horses'], 'Dapple', $module);
+            self::assertSame('assets/portraits/mount/fallback/horses.svg', $other['src'] ?? null);
+            foreach (['assets/' . basename($folder) . '/bad.png', 'assets/' . basename($folder) . '/missing.png', 'assets/../composer.json',
+                '/etc/passwd', 'https://example.com/a.png', 'assets/portraits/mount/1.svg', '', null, ['x'], 5] as $answer) {
+                $bad = fn (array $mount) => $answer;
+                self::assertSame('assets/portraits/mount/fallback/horses.svg', Art::mount(['mountid' => 53, 'mountcategory' => 'Horses'], 'Dapple', $bad)['src'] ?? null, var_export($answer, true));
+                self::assertSame('assets/portraits/mount/fallback/unknown.svg', Art::mount(['mountid' => 53, 'mountcategory' => 'Camels'], 'Dapple', $bad)['src'] ?? null, var_export($answer, true));
+            }
+        } finally {
+            foreach (glob($folder . '/*') ?: [] as $file) { unlink($file); }
+            rmdir($folder);
+            $this->mountsBack();
+        }
     }
 }

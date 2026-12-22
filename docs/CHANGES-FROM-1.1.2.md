@@ -1241,6 +1241,24 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 140: images for mounts (this modified version)
+
+- **Old behavior:** a mount had no image anywhere. 1.1.2 (`historical-source-1.1.2`) shows a mount only by name: the
+  character panel's Mount row (`charstats()` in `lib/pageparts.php`) and the stables (`stables.php`) print text and
+  no image. In this version creatures, masters and races had portraits, and the Mount row had the one mount icon.
+- **New behavior:** the stables' Examine page (`stables.php?op=examine`) shows the mount's portrait above the "Creature:"
+  line, 80 pixels wide as a foe's portrait is, with the mount's name as its alt text. It is the first of these that
+  exists: the mount's own file by `mountid` (generated pictures in the style of the creature images, for the three
+  bundled mounts, Pony, Gelding and Stallion, shipped as WebPs in `assets/custom/portraits/mount/` over the SVGs of
+  the same names in `assets/portraits/mount/`, which stay as the fallbacks, as for the creatures; a host's own WebP or
+  PNG there replaces them), a file a module names with the new `mountportrait` hook, the picture
+  of the mount's category (Horses), then a neutral one, so a mount added in the editor never shows a broken image. The
+  character panel's Mount row shows an icon for the mount's category (a new `mount-horses` icon for Horses; the plain
+  mount icon for a category with none), the same size and style as every other row's. Five generated portraits (as
+  WebPs, with their SVG fallbacks) and one generated icon; a new template part, `mountportrait` (the Mount row reuses `labelicon`); no setting, no stored
+  row, no upgrade step. The stables' purchase screen, the other part of the issue, is not in this change.
+- **Why:** issue #216 (2026-12-21), and my review on the test site (2026-12-22); `docs/MAINT140-20261221.md`.
+
 ### Maintenance task 139: a module decides what the stables offer, refuse and charge (this modified version)
 
 - **Old behavior:** a module could add mounts to Merick's stables but could not treat players differently: every mount

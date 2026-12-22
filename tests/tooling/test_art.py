@@ -68,6 +68,15 @@ CHECKSUMS = {
     'icons/torments.svg': '5c987dd7745f9d34077adb2baaa01bc3f2d36daa72f859f8df27a7084b7e1653',
     'icons/turns.svg': '261ba7b4b15f476a47bb7f28b1f89900ae42328b456b40daa9cf7e4e0c83fc13',
     'icons/weapon.svg': 'c5535706a49bf59fd0be6f29f4d634c9d91ee918fb791adca490676f034eeadc',
+    # Mount portraits, generated for issue #216, maintenance task 140: front-facing heads in the creature portraits' arch
+    # frame, 200x240, art palette: the three bundled mounts by mountid (1 Pony, 2 Gelding, 3 Stallion), the horses category's
+    # fallback and the unknown mount's; and the Mount row's icon for the Horses category (24x24, like icons/mount.svg).
+    'portraits/mount/1.svg': '3af5b447cfbab13078b3a98ff0a5ae06ecced099e5564ce623a01604a9633111',
+    'portraits/mount/2.svg': 'c31fb157b6d525db3ee0f4b4f295923120cd37efdef813d0f2542cc9df1b5fef',
+    'portraits/mount/3.svg': 'ddb93d50d70e5777b85c8265f2ea595cda15246fb9cefaff5b792f262060c332',
+    'portraits/mount/fallback/horses.svg': 'aeea5e1c23b895fb0c6cd01e24a16fc9cc0145638fde9b707b7fa6f41f2bfd44',
+    'portraits/mount/fallback/unknown.svg': 'da86b16ad2dcbb6a128605a9a4b2d287a987347689a443f8ddf34161911717e4',
+    'icons/mount-horses.svg': '87a8e3d79e929b1309c817b8a8f99154a10e2a4d6e9bbe43f9dfa7eab9ea1e95',
 }
 # Batch 4, the foe portraits (Jim, approved 2026-11-05; Phase 5 task 14, docs/PHASE5-TASK14-PORTRAITS-20261105.md): 313
 # SVGs drawn from the parts kit, too many to list here. Their checksums are assets/portraits/SHA256SUMS, itself pinned
@@ -151,12 +160,13 @@ class ArtTests(unittest.TestCase):
         self.assertEqual([], sorted(set(sums) & set(CHECKSUMS)))
         self.assertEqual(sorted({**CHECKSUMS, **sums, **PORTRAIT_KIT}), on_disk,
                          'Every file under assets/scenes, assets/portraits and assets/icons is listed')
-        self.assertEqual(18, sum(1 for name in CHECKSUMS if name.startswith('icons/')))
+        # The 18 standard icons, and the Horses category's icon for the Mount row (maintenance task 140).
+        self.assertEqual(19, sum(1 for name in CHECKSUMS if name.startswith('icons/')))
         for name, expected in {**CHECKSUMS, **sums}.items():
             self.assertEqual(expected, hashlib.sha256((ASSETS / name).read_bytes()).hexdigest(), name)
         # The README's table is the same list, with the kit and its checksums beside it.
         readme = (ASSETS / 'README.md').read_text()
-        self.assertEqual(CHECKSUMS, dict(re.findall(r'^\| `([a-z/]+\.svg)` \| `([0-9a-f]{64})` \|', readme, re.M)))
+        self.assertEqual(CHECKSUMS, dict(re.findall(r'^\| `([a-z0-9/-]+\.svg)` \| `([0-9a-f]{64})` \|', readme, re.M)))
         self.assertEqual(PORTRAIT_KIT, dict(re.findall(r'^\| `(portraits/(?:SHA256SUMS|creature/kit\.json))` \| `([0-9a-f]{64})` \|', readme, re.M)))
 
     def test_every_icon_the_code_names_exists(self):
@@ -168,7 +178,9 @@ class ArtTests(unittest.TestCase):
         names = re.findall(r"'([a-z]+)'", block.group(1))
         self.assertEqual(18, len(names))
         self.assertEqual(len(names), len(set(names)))
-        files = sorted(p.stem for p in (ASSETS / 'icons').glob('*.svg'))
+        # A mount category's icon (icons/mount-<category>.svg, Art::mountIcon(), maintenance task 140) is no stat's.
+        files = sorted(p.stem for p in (ASSETS / 'icons').glob('*.svg') if not p.stem.startswith('mount-'))
+        self.assertEqual(['mount-horses'], sorted(p.stem for p in (ASSETS / 'icons').glob('mount-*.svg')))
         self.assertEqual(sorted(names), files)
         pageparts = (ROOT / 'lib' / 'pageparts.php').read_text()
         literal = re.findall(r'resurrection_icon_html\("([^"$]+)"\)', pageparts)

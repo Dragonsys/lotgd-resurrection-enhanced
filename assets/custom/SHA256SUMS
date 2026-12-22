@@ -311,6 +311,11 @@ d8b097b885385688b4ecd8f5a193111dfbee6260910e58d174bec4e2d5dc29d3  ./portraits/ma
 8cbd260c9415be9a84ece10140737ea9cc3aa9a62b6abadd9df128f65fa6ab6c  ./portraits/master/7.webp
 30751a4034be65f946ebe92e36640fccaef26da2acc07cbb3514f2570468ce27  ./portraits/master/8.webp
 82bd7dd261dabbf97e5fb2dc6a18c5ac52d96faf8f1666d3e648ced43d0fe7b7  ./portraits/master/9.webp
+6f821003c6277f02d37c993af3121aa356a7609e79280e2624d943a175ea5ef3  ./portraits/mount/1.webp
+8fe5cdbe4045eeb2879c17381e88b8205a2e39cd1998f8607c482ffc25d9486c  ./portraits/mount/2.webp
+eee0f6c7dc9b474fb48cba383dd8bd7534334bd13abec90f9764919280a105b0  ./portraits/mount/3.webp
+90f7a9d7e7b9e6091d9b6caef6badf161a3d3a69da87c34c4e98e8e008803eaf  ./portraits/mount/fallback/horses.webp
+a2c2e00001492db0b5cab150ef980767c4031bbf112aa2a6b702a0a922371ece  ./portraits/mount/fallback/unknown.webp
 bdde49cbbf9fc33c772c5cff29d0281758c752d43f3978b2b3f4c1e435720f77  ./portraits/race/dwarf-female.webp
 6d15e31f688930feef50190ca9deb468cfe05018eb49307199ebcda523ba50e7  ./portraits/race/dwarf.webp
 ef0f7b25709959588edd9b33fc67e16ba48fee76f9024cc2a120a064ddf5f9b5  ./portraits/race/elf-female.webp

@@ -378,6 +378,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   #217): the hook `stables-offer` can hide a mount from a player, refuse a purchase with its own words or change the
   price, in the list, on examine, on the purchase screen and in the confirmed purchase (asked once, under lock); a
   trade-in or a sale gives back two-thirds of the price paid, kept as a preference row; no upgrade step.
+- [x] Maintenance task 140: images for mounts (2026-12-21, `docs/MAINT140-20261221.md`, issue #216): five generated
+  portraits (the three bundled mounts, the Horses category and a neutral one) on the stables' Examine page, in the
+  creature portraits' style: a mount's own file, a host's own, a module's (`mountportrait`), its category's, then the
+  neutral one; the character panel's Mount row has a category icon (`mount-horses`) like every other row's; no upgrade
+  step. The stables' purchase screen is not in this task.
 
 ## Next
 
