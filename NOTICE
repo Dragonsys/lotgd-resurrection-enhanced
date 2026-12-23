@@ -106,7 +106,10 @@ This modified version recolored the portraits' arch and halos and four icons
 blue (maintenance task 27). The game's icon, the green L, in assets/brand/ and
 built from it as favicon.ico, favicon.png, favicon.svg and apple-touch-icon.png
 in the game's top folder, is Copyright (c) 2026 Dragonsys under the same
-license (maintenance task 28), credited "Icon by Dragonsys, CC BY-SA 4.0".
+license (maintenance task 28), credited "Icon by Dragonsys, CC BY-SA 4.0". The header
+banner beside it in assets/brand/ (banner.webp and banner-2x.webp, maintenance task
+144) is by Dragonsys, Copyright (c) 2026 Dragonsys under the same
+license, and credited "Art by Dragonsys, CC BY-SA 4.0".
 That license covers those four folders and those four files only: not
 assets/fonts/ (the SIL Open Font License 1.1, see THIRD-PARTY-LICENSES.md) and
 not assets/ui/ (code, under the CC BY-NC-SA 2.0 license above).

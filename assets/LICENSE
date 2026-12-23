@@ -5,6 +5,9 @@ Copyright (c) 2026 Phoenix 2:33 LLC
 In this modified version (Dragonsys/lotgd-resurrection-enhanced): the game's
 icon, the green L (assets/brand/ and the four icon files), is Copyright (c)
 2026 Dragonsys, under the same license (maintenance task 28); and the
+header banner in assets/brand/ (banner.webp and banner-2x.webp, maintenance
+task 144, issue #232) is by Dragonsys, Copyright (c) 2026
+Dragonsys under the same license; and the
 portraits' arch and halos and four icons in assets/icons/ were recolored blue
 (maintenance task 27), so those files are modified versions of Phoenix 2:33
 LLC's art; and the mounts' portraits in assets/portraits/mount/ and the Horses
@@ -20,7 +23,7 @@ https://creativecommons.org/licenses/by-sa/4.0/ :
     assets/scenes/
     assets/portraits/
     assets/icons/
-    assets/brand/       the icon's source, the green L
+    assets/brand/       the icon's source, the green L, and the header banner
     favicon.ico, favicon.png, favicon.svg, apple-touch-icon.png
                         the icon, built from assets/brand/enhanced-l.svg
 

@@ -17,6 +17,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = ROOT / 'templates' / 'resurrection.htm'
+ASSETS = ROOT / 'assets'
+# Maintenance task 144 (issue #232): the header's banner, as the template, the popup header and the safe frame write it.
+BANNER_DIV = ('<div class="rz-wordmark">\n   <img src="assets/brand/banner.webp" '
+              'srcset="assets/brand/banner.webp 1x, assets/brand/banner-2x.webp 2x" width="287" height="88" '
+              'alt="Legend of the Green Dragon: Resurrection Enhanced">\n  </div>')
 
 # The keys each part is filled with, as the code passes them (templatereplace() calls in lib/output.php,
 # lib/pageparts.php and home.php). A key missing from its part prints a warning into the page.
@@ -151,6 +156,22 @@ def media_block(css, width):
         if depth == 0:
             return css[start:at]
     raise AssertionError(f'{marker} is not closed')
+
+
+def webp_size(path):
+    """A WebP's (width, height) from its first chunk (VP8, VP8L or VP8X), or None."""
+    data = path.read_bytes()
+    if data[:4] != b'RIFF' or data[8:12] != b'WEBP':
+        return None
+    chunk = data[12:16]
+    if chunk == b'VP8 ':
+        return (int.from_bytes(data[26:28], 'little') & 0x3fff, int.from_bytes(data[28:30], 'little') & 0x3fff)
+    if chunk == b'VP8L':
+        bits = int.from_bytes(data[21:25], 'little')
+        return ((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1)
+    if chunk == b'VP8X':
+        return (int.from_bytes(data[24:27], 'little') + 1, int.from_bytes(data[27:30], 'little') + 1)
+    return None
 
 
 def tags(text):
@@ -394,13 +415,51 @@ class TemplateTests(unittest.TestCase):
         for unsafe in ('eval(', 'innerHTML', 'document.write', 'new Function', 'http:', 'https:', 'import ', 'location.'):
             self.assertNotIn(unsafe, tabs, unsafe)
 
+    def test_the_banner_is_the_header_wordmark(self):
+        # Maintenance task 144 (issue #232): the banner replaces the text wordmark in the page header, the
+        # popup header and both of the safe frame's. One image in two sizes (srcset), its width and height set so the
+        # page does not shift, the game's name and subtitle as its alt text, and both files really there.
+        one, two = ASSETS / 'brand' / 'banner.webp', ASSETS / 'brand' / 'banner-2x.webp'
+        self.assertEqual((287, 88), webp_size(one))
+        self.assertEqual((574, 176), webp_size(two))
+        self.assertLess(one.stat().st_size, 40 * 1024)
+        self.assertLess(two.stat().st_size, 100 * 1024)
+        self.assertEqual('<div class="rz-wordmark">\n   <img src="assets/brand/banner.webp" '
+                         'srcset="assets/brand/banner.webp 1x, assets/brand/banner-2x.webp 2x" width="287" height="88" '
+                         'alt="Legend of the Green Dragon: Resurrection Enhanced">\n  </div>', BANNER_DIV)
+        frame_source = (ROOT / 'src' / 'Ui' / 'SafeFrame.php').read_text()
+        for name, text in (('the template', self.text), ('the safe frame', frame_source)):
+            self.assertEqual(2, text.count('<div class="rz-wordmark">'), name)
+            self.assertEqual(2, text.count(BANNER_DIV), name)
+            self.assertEqual(2, text.count('alt="Legend of the Green Dragon: Resurrection Enhanced"'), name)
+            self.assertNotIn('rz-wordmark-title', text, name)
+            self.assertNotIn('rz-wordmark-sub', text, name)
+        # Every frame and popup header has it: the main and popup header parts of each.
+        frame = parts(re.search(r"private const string TEMPLATE = <<<'HTML'\n(.*?)\nHTML;\n", frame_source, re.S).group(1))
+        for name, source in (('template', self.parts), ('frame', frame)):
+            self.assertIn(BANNER_DIV, source['header'], name)
+            self.assertIn(BANNER_DIV, source['popuphead'], name)
+        # The stylesheet sizes it from the two tokens, the phone's below the phone breakpoint, and the old text rules
+        # and tokens are gone.
+        css = (ASSETS / 'ui' / 'resurrection.css').read_text()
+        tokens = (ASSETS / 'ui' / 'tokens.css').read_text()
+        self.assertIn('\n.rz-wordmark img {\n  display: block;\n  width: auto;\n  height: var(--height-banner);\n'
+                      '  max-width: 100%;', css)
+        self.assertIn('\n  .rz-wordmark img { height: var(--height-banner-phone); }\n', media_block(css, '600px'))
+        self.assertRegex(tokens, r'--height-banner: 88px;')
+        self.assertRegex(tokens, r'--height-banner-phone: 72px;')
+        for gone in ('rz-wordmark-title', 'rz-wordmark-sub', '--size-wordmark', '--tracking-wordmark'):
+            self.assertNotIn(gone, css + tokens, gone)
+        # At the phone height the banner is as wide as the spec says, narrow enough for a 320px screen with its padding.
+        self.assertLessEqual(72 * 287 / 88, 320 - 2 * 16)
+
     def test_the_phone_header(self):
         # Phase 5 task 8: the compact character header is in the page header, signed in only; the stylesheet hides the
-        # header's wordmark row when it is there. Signed out the wordmark stays.
+        # header's banner row when it is there. Signed out the banner stays.
         header = self.parts['header']
         self.assertEqual(1, self.text.count('{phonehead}'))
         self.assertIn('</div>\n {phonehead}\n</header>', header)
-        self.assertIn('<span class="rz-wordmark-title">Legend of the Green Dragon</span>', header)
+        self.assertIn(BANNER_DIV, header)
         head = self.parts['phonehead']
         for piece in ('<p class="rz-phonehead-name">{name}</p>', '<p class="rz-phonehead-sub">{subtitle}</p>',
                       '<div class="rz-phonehead-mail">{mail}</div>', '<div class="rz-phonehead-bars">{bars}</div>'):
@@ -467,7 +526,7 @@ class TemplateTests(unittest.TestCase):
                          '<div class="rz-pagenav-links">{navs}</div></nav>\n', p['pagenav'])
         header = p['header']
         self.assertIn('<body class="rz-page{bodyclass}">\n<a class="rz-skip" href="#rz-content">Skip to content</a>\n', header)
-        self.assertIn('<span class="rz-wordmark-sub">Resurrection Enhanced</span>\n  </div>{staffmark}\n  <div class="rz-header-portrait">', header)
+        self.assertIn(BANNER_DIV + '{staffmark}\n  <div class="rz-header-portrait">', header)
         self.assertIn('<main class="rz-main" id="rz-content">\n   <h1 class="rz-title">{title}</h1>\n   {pagenav}<div class="rz-card rz-content">', header)
         # The side navigation goes where the game's navigation goes: page_footer() fills {navstart} and {navend} with it.
         self.assertIn('{navstart}{navad}{nav}{navend}', header)
