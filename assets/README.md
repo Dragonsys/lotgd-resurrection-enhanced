@@ -17,7 +17,8 @@ The license covers exactly four folders and four files:
 - `scenes/`
 - `portraits/`
 - `icons/`
-- `brand/`: the source of the game's icon, the green L (maintenance task 28; the dragon eye of Phase 6 task 17 before it)
+- `brand/`: the source of the game's icon, the green L (maintenance task 28; the dragon eye of Phase 6 task 17 before it),
+  and the header banner (maintenance task 144, issue #232)
 - the icon built from it, in the game's top folder: `favicon.ico`, `favicon.png`, `favicon.svg` and
   `apple-touch-icon.png` (`scripts/art/build_favicon.py`)
 
@@ -51,6 +52,8 @@ assets/
   portraits/SHA256SUMS                   the SHA-256 of batch 4's 313 SVGs (paths relative to assets/)
   icons/<name>.svg            line icons on a 24px grid: the 18 character panel icons of batch 3
   icons/mount-<category>.svg  a mount category's icon for the Mount row: horses (maintenance task 140)
+  brand/banner.webp           the header banner, 287x88, transparent edge; brand/banner-2x.webp is the same at 574x176
+                              for dense screens (maintenance task 144, issue #232)
   brand/enhanced-l.svg        the game's icon, the green L, 64x64; scripts/art/build_favicon.py builds favicon.ico,
                               favicon.png, favicon.svg and apple-touch-icon.png from it (maintenance task 28)
   fonts/<family>/             woff2 faces and OFL.txt (SIL OFL 1.1)
@@ -227,6 +230,22 @@ The SVGs and the icon are pinned here and in `tests/tooling/test_art.py`; the We
 | `icons/mount-horses.svg` | `87a8e3d79e929b1309c817b8a8f99154a10e2a4d6e9bbe43f9dfa7eab9ea1e95` |
 
 `docs/MAINT140-20261221.md` has the decisions.
+
+## The header banner (maintenance task 144)
+
+By Dragonsys, for issue #232. Copyright (c) 2026 Dragonsys, under the same license (CC BY-SA 4.0), credited
+"Art by Dragonsys, CC BY-SA 4.0". It is a green dragon around a sword and a gold ring, with "Legend of the Green Dragon"
+and "Resurrection Enhanced" in gold beside it, on a transparent background. The header shows it in place of the text
+wordmark: `templates/resurrection.htm` (the page and the pop-up header) and `src/Ui/SafeFrame.php` (both of the safe
+frame's) write one `<img>` with `banner.webp` as its `src`, both files in its `srcset` and its width and height set.
+The 2x file is the same picture trimmed and sized to twice the width, so a dense screen shows it sharp.
+
+| File | Size | SHA-256 |
+|---|---|---|
+| `brand/banner.webp` | 287x88 | `28b573fb34f13caf177f074d85116c1ea37fea21fa4e1c6818b32cc0f5d42569` |
+| `brand/banner-2x.webp` | 574x176 | `3a5974908025269752e3a179fae029dde8fdd8f97a3113163b45ca4664764030` |
+
+`tests/tooling/test_art.py` pins both. `docs/MAINT144-20261223.md` has the decisions.
 
 ## Adding or changing art
 

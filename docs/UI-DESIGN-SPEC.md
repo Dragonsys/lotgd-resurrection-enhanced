@@ -118,10 +118,6 @@ Scale (set here). Text never goes below 13px:
 | `--size-label` | `13px` | Uppercase labels, Cinzel 500 (task 1 said 12px, which broke the 13px floor; task 2 set 13px) |
 | `--tracking-label` | `0.12em` | Their letter spacing |
 | `--tracking-nav-heading` | `0.16em` | Nav group headings: Cinzel 700, `--size-label`, uppercase, `--muted` (mockup) |
-| `--size-wordmark` | `22px` | Header wordmark "Legend of the Green Dragon", Cinzel 700, `--text` (mockup) |
-| `--tracking-wordmark` | `0.06em` | Its letter spacing (mockup) |
-| `--size-wordmark-sub` | `13px` | "RESURRECTION ENHANCED" under it (the text "Resurrection Enhanced"), Cinzel 500, uppercase, `--accent` (mockup) |
-| `--tracking-wordmark-sub` | `0.2em` | Its letter spacing (mockup) |
 | `--size-panel-name` | `20px` | The character's name in the character panel, Cinzel 700, `--text` (mockup, task 7) |
 | `--size-panel-sub` | `14px` | The line under it, "Level 7 Elf · Mystical Powers", `--muted` (mockup, task 7) |
 | `--size-tile-value` | `18px` | A staff health tile's state and a queue's count, Alegreya Sans 700 (a stat tile's value from task 7 until issue #94) |
@@ -194,9 +190,12 @@ centered block, `` `> `` and `` `< `` floated blocks, `` `w `` the player's weap
 
 ## Layout (approved)
 
-**Header** (`--header`, 1px `--border` bottom, padding `--space-header-y` by `--space-side`): the wordmark at the left
-("Legend of the Green Dragon" over "RESURRECTION ENHANCED"); at the right the mail, MoTD and petition controls (see
-Components, "Header controls"). Staff pages have their own frame, the staff shell: see Components, "Staff screens".
+**Header** (`--header`, 1px `--border` bottom, padding `--space-header-y` by `--space-side`): the banner at the left
+(maintenance task 144, issue #232): the image of a green dragon around a sword and a gold ring, with "Legend
+of the Green Dragon" and "Resurrection Enhanced" in gold beside it, on a transparent background so it sits on the header
+fill (`assets/brand/banner.webp` and `banner-2x.webp`, `--height-banner` tall, its alt text the game's name and subtitle,
+and with its width and height set so the page does not shift as it loads); at the right the mail, MoTD and petition
+controls (see Components, "Header controls"). Staff pages have their own frame, the staff shell: see Components, "Staff screens".
 
 **Frame** (mockup, task 3): the page is `--ground` with `--text` in Alegreya Sans `--size-ui`. The columns sit in a
 container at most `--width-container` wide, centered, with `--space-side` padding (`--space-side-phone` on a phone)
@@ -275,6 +274,8 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
 | `--portrait-width` | `64px` | Race portrait in the character panel (Jim, task 5) |
 | `--portrait-width-phone` | `44px` | Race portrait in the phone header (Jim, task 5) |
 | `--portrait-width-foe` | `80px` | A foe's portrait on its fighter card, every width (mockup, task 14) |
+| `--height-banner` | `88px` | The banner in the header, desktop (maintenance task 144, issue #232); at this height the small line of lettering stays readable |
+| `--height-banner-phone` | `72px` | The banner below `--breakpoint-phone`; 235px wide at most, so it fits a 320px screen with its side padding (maintenance task 144) |
 | `--icon-stroke` | `1.8` | Icon stroke width |
 | `--focus-ring-width` | `2px` | Focus ring |
 | `--focus-ring-offset` | `2px` | Its offset |
@@ -336,7 +337,7 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   - **No nav, no column.** A page with no nav item, heading or help text, and nothing in `{navad}` (a forest fight,
     whose actions are forms), has no nav column at all; the content takes its space. No empty card.
 - **Phone header** (Phase 5 task 8). Below `--breakpoint-phone`, signed in, the header bar holds the `phonehead` part
-  in place of the wordmark row (the stylesheet hides that row when the part is there): the race portrait
+  in place of the banner row (the stylesheet hides that row when the part is there): the race portrait
   (`phoneportrait` part, `--portrait-width-phone`, 44px), then the character's name (Cinzel 700, `--size-phone-name`
   17px, `--text`, one line, cut with an ellipsis) over the subtitle "Level 7 Elf · 14 turns · 1,247 gold" (`--muted`,
   `--size-small` 13px; the race as the panel names it), then the mail control with its badge (44px, the header's own
@@ -346,8 +347,8 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   alone over a full bar. Dead, the subtitle reads "Level 7 Elf · 6 torments · 40 favor", the first bar is Soul,
   soulpoints against level × 5 + 50, and the second is the panel's favor bar in place of XP (issue #98). Each bar's
   label has the panel's icon for it before it (task 13: hitpoints, soulpoints when dead, experience, favor when dead;
-  16px, decorative). Signed out (and in a module's popup frame) the header keeps the wordmark, on one line, its size
-  shrunk to fit the screen (at most `--size-wordmark`), with the MoTD and Petition controls below it at the right. New
+  16px, decorative). Signed out (and in a module's popup frame) the header keeps the banner, on a row of its own at
+  `--height-banner-phone`, with the MoTD and Petition controls below it at the right. New
   translated texts: "%s turns", "%s gold", "%s torments", "%s favor", "HP", "Soul", "XP".
 - **Nav tiles** (task 8). Below `--breakpoint-phone` the nav groups lose their card and each nav is a tile in a
   two-column grid, 8px apart: at least `--nav-tile-height` (48px) tall, `--panel` fill, 1px `--border`,
@@ -752,7 +753,7 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   (`SU_INFINITE_DAYS`), each through `addnav()` so it is an allowed nav with a hotkey no other link of the page has
   taken. It is not on staff pages (the shell has its own navigation), a module's popup frame, operator pages, fights,
   or forced choices (an event in progress, the new day's questions, a refusal page with its one way out).
-- **Header.** The game's header: the wordmark, then a **Staff** mark (`staffmark` part, `.rz-staffmark`: `--accent`
+- **Header.** The game's header: the banner, then a **Staff** mark (`staffmark` part, `.rz-staffmark`: `--accent`
   fill, `--ground` text, Cinzel bold at `--size-label`, caps, `--radius-badge`), then the Mail control. No race
   portrait, no MoTD or Petition for Help control, no petition badges (Petitions in the navigation says how many wait,
   in words), no phone header and no tab bar. The body has the class `rz-staff`.
@@ -794,7 +795,7 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   content fills the rest; there is no character column.
 - **Below 900px and on a phone.** The navigation is the Menu at the top, full width, above the page title. It is closed
   on every page and opens with a tap, with no script; open, it shows every entry. Below 600px the header is one row
-  under the wordmark (Resurrection Enhanced, the Staff mark, the Mail control), the open Menu's entries are full-width
+  under the banner (the Staff mark, the Mail control), the open Menu's entries are full-width
   rows `--nav-tile-height` tall, and This page's links are tiles in two columns. Nothing is wider than the screen at
   390px (`tests/browser/staff_shell.py`, a local check with a browser).
 - **Footer.** The game's own footer, made by the same code as a player page's: the 1.1.2 credit line and license block
@@ -1215,7 +1216,8 @@ says how many wait (above, "Staff screens").
   covers `assets/scenes/`, `assets/portraits/`, `assets/icons/` and `assets/brand/`, and the four icon files in the
   game's top folder (`favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`). The game's icon, the green L
   (`assets/brand/` and those four files, maintenance task 28), is Copyright (c) 2026 Dragonsys under the same license,
-  credited "Icon by Dragonsys, CC BY-SA 4.0".
+  credited "Icon by Dragonsys, CC BY-SA 4.0". The header banner, also in `assets/brand/`, is by Dragonsys,
+  Copyright (c) 2026 Dragonsys, under the same license, credited "Art by Dragonsys, CC BY-SA 4.0" (maintenance task 144).
 - The raster art in `assets/custom/` (Custom art, below) is generated art by Dragonsys, under CC BY-SA 4.0 by its own
   `assets/custom/LICENSE`, credited "Art by Dragonsys, CC BY-SA 4.0". The game shows it in place of the SVG of the
   same folder and name.

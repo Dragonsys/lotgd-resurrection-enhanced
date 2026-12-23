@@ -397,6 +397,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   the four bundled races are written that way, the game offers, sets and keeps only races registered through it, the
   village registers through the Villages API, and a test race built only on the helper gets a race and a village;
   Dwarf 1.3, Elf, Human and Troll 1.2; no upgrade step.
+- [x] Maintenance task 144: the new banner in the game header (2026-12-23, `docs/MAINT144-20261223.md`, issue
+  #232): `assets/brand/banner.webp` and `banner-2x.webp` replace the text wordmark in the page, pop-up and safe-frame
+  headers, 88px tall (72px on a phone), with the game's name as its alt text; no upgrade step.
 ## Next
 
 - The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow

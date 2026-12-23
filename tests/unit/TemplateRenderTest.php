@@ -150,8 +150,8 @@ final class TemplateRenderTest extends TestCase
             self::assertStringNotContainsString('Newest resident', $home);
             $this->assertHome($home);
             $this->assertNavs($home, 'home.php');
-            // The phone: signed out, the wordmark and no character header; tabs Go and More.
-            self::assertStringContainsString('<span class="rz-wordmark-title">Legend of the Green Dragon</span>', $home);
+            // The phone: signed out, the banner and no character header; tabs Go and More.
+            $this->assertBanner($home);
             $this->assertPhone($home, ['rz-nav' => 'Go', 'rz-more' => 'More'], null);
             foreach (["href='motd.php'", "href='petition.php'"] as $link) {
                 self::assertStringContainsString($link, $this->more($home), $link);
@@ -171,6 +171,7 @@ final class TemplateRenderTest extends TestCase
             self::assertStringContainsString('class="rz-navitem nav"', $village);
             // No mail: the envelope link without a badge, its label the full sentence.
             $this->assertMailLink($village, 0, 0);
+            $this->assertBanner($village);
             // The village allows no about.php nav, so there is no Credits link; the 1.1.2 credit line stays.
             self::assertStringNotContainsString('rz-credits', $village);
             self::assertStringNotContainsString('href="about.php', $village);
@@ -472,6 +473,7 @@ final class TemplateRenderTest extends TestCase
         self::assertStringNotContainsString('template part was not found', $page, $label);
         self::assertStringNotContainsString('piece was not found', $page, $label);
         self::assertStringNotContainsString('Runtime error', $page, $label);
+        $this->assertBanner($page, $label);
         self::assertSame(1, substr_count($page, self::COPYRIGHT), $label);
         self::assertSame(1, substr_count($page, 'Creative Commons License</a>'), $label);
         self::assertSame(1, substr_count($page, self::ATTRIBUTION), $label);
@@ -533,6 +535,30 @@ final class TemplateRenderTest extends TestCase
         }
         foreach (['onkeypress', 'keyevent', "class='navhi'"] as $absent) {
             self::assertStringNotContainsString($absent, $page, $script . ': ' . $absent);
+        }
+    }
+
+    /**
+     * The header's banner (maintenance task 144, issue #232): once in the header, an image in two sizes with its width and
+     * height and the game's name and subtitle as its alt text, in place of the text wordmark, and both files are there at
+     * the sizes the markup says.
+     */
+    private function assertBanner(string $page, string $label = ''): void
+    {
+        $root = dirname(__DIR__, 2);
+        $banner = '<div class="rz-wordmark">' . "\n"
+            . '   <img src="assets/brand/banner.webp" srcset="assets/brand/banner.webp 1x, assets/brand/banner-2x.webp 2x"'
+            . ' width="287" height="88" alt="Legend of the Green Dragon: Resurrection Enhanced">' . "\n  </div>";
+        self::assertSame(1, substr_count($page, $banner), $label);
+        self::assertSame(1, substr_count($page, 'class="rz-wordmark"'), $label);
+        self::assertStringNotContainsString('rz-wordmark-title', $page, $label);
+        self::assertStringNotContainsString('rz-wordmark-sub', $page, $label);
+        self::assertStringContainsString('<header class="rz-header">' . "\n" . ' <div class="rz-header-inner">' . "\n  " . $banner, $page, $label);
+        foreach (['banner.webp' => [287, 88], 'banner-2x.webp' => [574, 176]] as $file => [$width, $height]) {
+            $size = getimagesize($root . '/assets/brand/' . $file);
+            self::assertIsArray($size, $file);
+            self::assertSame([$width, $height], [$size[0], $size[1]], $file);
+            self::assertSame(IMAGETYPE_WEBP, $size[2], $file);
         }
     }
 

@@ -373,6 +373,9 @@ Kept as written. Dates are when the work was done.
   answers the race hooks for a race module described as data, the four bundled races use it, only races registered through
   it are offered, and the Elf's calendar schema is fixed; Dwarf 1.3, Elf, Human and Troll 1.2; no upgrade step
   (issue #221, 2026-12-22).
+- [MAINT144-20261223.md](MAINT144-20261223.md): maintenance task 144, the new banner in the game header: a
+  transparent WebP in two sizes replaces the text wordmark in the page, pop-up and safe-frame headers, 88px tall (72px
+  on a phone); no upgrade step (issue #232, 2026-12-23).
 ### Kept from the original project
 
 These stay: the tests read the route inventory and the two rescans, and the serialized-state audit gets a

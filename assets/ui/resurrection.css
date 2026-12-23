@@ -6,7 +6,7 @@
   used in a media query. Plain CSS, no build step, no request outside the game.
 */
 @import url('fonts.css?v=e9d8b6daabb6');
-@import url('tokens.css?v=0203bfa94241');
+@import url('tokens.css?v=ed07797d0982');
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -69,25 +69,20 @@ pre { max-width: 100%; overflow-x: auto; }
   gap: 12px 24px;
 }
 
-.rz-wordmark { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rz-wordmark { min-width: 0; }
 
-.rz-wordmark-title {
-  font-family: var(--font-display);
-  font-weight: var(--weight-display-bold);
-  font-size: var(--size-wordmark);
-  letter-spacing: var(--tracking-wordmark);
-  line-height: 1.15;
-  color: var(--text);
-}
-
-.rz-wordmark-sub {
-  font-family: var(--font-display);
-  font-weight: var(--weight-display);
-  font-size: var(--size-wordmark-sub);
-  letter-spacing: var(--tracking-wordmark-sub);
-  text-transform: uppercase;
-  line-height: 1.2;
-  color: var(--accent);
+/*
+  The banner (maintenance task 144, issue #232): the image of the dragon, the sword and the two lines of
+  gold lettering, in place of the text wordmark. Its height is a token, its width follows from it, and it never
+  grows wider than the header.
+*/
+.rz-wordmark img {
+  display: block;
+  width: auto;
+  height: var(--height-banner);
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .rz-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1859,13 +1854,12 @@ a.hotmotd { color: var(--accent); }
   .rz-fit .trhead td, .rz-fit .trhead th { letter-spacing: normal; }
 
   /*
-    Phone header, signed out (and popups): the wordmark on one line, shrunk to the screen's width (its width is about
-    18 times its font size), "Resurrection" and the controls on the row below.
+    Phone header, signed out (and popups): the banner on a row of its own at its phone height, the controls on the
+    row below.
   */
   .rz-header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 6px; }
-  .rz-wordmark { display: contents; }
-  .rz-wordmark-title { grid-column: 1 / -1; white-space: nowrap; font-size: min(var(--size-wordmark), calc((100vw - 2 * var(--space-side-phone)) / 18)); }
-  .rz-wordmark-sub { grid-column: 1; }
+  .rz-wordmark { grid-column: 1 / -1; }
+  .rz-wordmark img { height: var(--height-banner-phone); }
   .rz-header-actions { grid-column: 2; justify-content: flex-end; }
   .rz-header-portrait, .rz-header-staff, .rz-header-ad { grid-column: 1 / -1; }
   .rz-header-portrait { display: none; }
@@ -2001,12 +1995,10 @@ a.hotmotd { color: var(--accent); }
   .rz-settings-group-body { padding: 0 12px 12px; }
   .rz-savebar { padding: 8px 12px; }
   /*
-    The staff shell (Maintenance task 13). The header: the wordmark, then "Resurrection", the Staff mark and the Mail
-    control on one row.
+    The staff shell (Maintenance task 13). The header: the banner, then the Staff mark and the Mail control on one row.
   */
   .rz-staff .rz-header-inner { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; }
-  .rz-staff .rz-wordmark-sub { grid-column: 1; grid-row: 2; }
-  .rz-staffmark { grid-column: 2; grid-row: 2; justify-self: start; margin-right: 0; }
+  .rz-staffmark { grid-column: 1; grid-row: 2; justify-self: start; margin-right: 0; }
   .rz-staff .rz-header-actions { grid-column: 3; grid-row: 2; }
   /* The open Menu's entries are full-width rows, 48px tall, as the phone's nav tiles are. */
   .rz-staffnav { padding: 8px; }

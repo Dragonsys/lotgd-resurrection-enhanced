@@ -19,6 +19,11 @@ ASSETS = ROOT / 'assets'
 SPEC = ROOT / 'docs' / 'UI-DESIGN-SPEC.md'
 SIZE_LIMIT = 16 * 1024
 ICON_FILES = ('favicon.ico', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png')
+# Maintenance task 144 (issue #232): the header banner, 1x and 2x: name -> (SHA-256, (width, height)).
+BANNER = {
+    'banner.webp': ('28b573fb34f13caf177f074d85116c1ea37fea21fa4e1c6818b32cc0f5d42569', (287, 88)),
+    'banner-2x.webp': ('3a5974908025269752e3a179fae029dde8fdd8f97a3113163b45ca4664764030', (574, 176)),
+}
 
 # Batch 1, as the command chat supplied it (Jim, 2026-10-30), then batches 2 and 3 (batch 4 in PORTRAIT_KIT, below). A change to the art is a new file from the
 # command chat, added here with its checksum.
@@ -249,6 +254,21 @@ class ArtTests(unittest.TestCase):
         self.assertEqual([], svg_problems('t.svg', '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(#g)"/></svg>'))
         self.assertEqual([('fill', 'red'), ('stroke', '#ABCDEF'), ('stop-color', 'blue'), ('fill', 'rgb(1,2,3)')],
                          colors('<rect fill="red" stroke="#ABCDEF" stop-color="blue" style="fill: rgb(1,2,3)"/>'))
+
+    def test_the_header_banner_is_pinned(self):
+        # Maintenance task 144 (issue #232): the banner the header shows, in two sizes, under assets/brand/ with the
+        # icon's source. WebP, with an alpha channel (the background is transparent), and listed in assets/README.md.
+        readme = (ASSETS / 'README.md').read_text()
+        for name, (digest, size) in BANNER.items():
+            data = (ASSETS / 'brand' / name).read_bytes()
+            self.assertEqual(digest, hashlib.sha256(data).hexdigest(), name)
+            self.assertEqual(b'RIFF', data[:4], name)
+            self.assertEqual(b'WEBPVP8X', data[8:16], name)
+            self.assertTrue(data[20] & 0x10, name + ' has no alpha channel')
+            self.assertEqual(size, (int.from_bytes(data[24:27], 'little') + 1, int.from_bytes(data[27:30], 'little') + 1), name)
+            self.assertIn(f'`brand/{name}`', readme, name)
+            self.assertIn(digest, readme, name)
+        self.assertEqual(['banner-2x.webp', 'banner.webp', 'enhanced-l.svg'], sorted(p.name for p in (ASSETS / 'brand').iterdir()))
 
     def test_the_license_names_exactly_its_folders_and_icon_files(self):
         license_text = (ASSETS / 'LICENSE').read_text(encoding='utf-8')

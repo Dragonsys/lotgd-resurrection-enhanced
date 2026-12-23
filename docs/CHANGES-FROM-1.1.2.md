@@ -1241,6 +1241,14 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 144: the new banner in the game header (this modified version)
+
+The header used to show the game's name as two lines of text. I have a new banner, a green dragon around a sword and a
+gold ring with "Legend of the Green Dragon" and "Resurrection Enhanced" in gold beside it, and the header now shows that
+in the page, pop-up and safe-frame headers, 88px tall on a desktop and 72px on a phone, in a 1x and a 2x size, with the
+game's name and subtitle as its alt text. The text styles and their four tokens are removed. I wanted the game to look
+like itself from the first screen (issue #232, `docs/MAINT144-20261223.md`).
+
 ### Maintenance task 142: a required shared race helper (this modified version)
 
 - **Old behavior:** the four bundled race modules (Dwarf, Elf, Human and Troll) each carried their own copy of the same

@@ -52,10 +52,6 @@
   --size-label: 13px;
   --tracking-label: 0.12em;
   --tracking-nav-heading: 0.16em;
-  --size-wordmark: 22px;
-  --tracking-wordmark: 0.06em;
-  --size-wordmark-sub: 13px;
-  --tracking-wordmark-sub: 0.2em;
   --size-panel-name: 20px;
   --size-panel-sub: 14px;
   --size-tile-value: 18px;
@@ -100,6 +96,8 @@
   --portrait-width: 64px;
   --portrait-width-phone: 44px;
   --portrait-width-foe: 80px;
+  --height-banner: 88px;
+  --height-banner-phone: 72px;
   --icon-stroke: 1.8;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
