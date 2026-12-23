@@ -7,15 +7,15 @@ versions work is in [docs/VERSIONING.md](VERSIONING.md).
 
 ## 1.8.0 (2026-12-21)
 
-The fifth release of Resurrection Enhanced, a MINOR release after `1.7.0`. For players: daily contracts at a village
+The fifth release of Resurrection Enhanced, a MINOR release after `1.7.0`. Players get daily contracts at a village
 Contract Board, bounties collected at Dag Durnick's table with a notoriety score and a bounty board, forest searches
-with their own odds, the last race and specialty listed first after a Dragon kill, the dragon's cave with its own two
-buttons, 27 new scene banners, races beyond the four bundled ones, F.A.Q. pages that modules add, and past seasons in
-the Hall of Fame. For hosts: the bundled Villages module (it does the old Cities module's job, with a Village Editor
-that holds the race villages), an upgrade from `setup.php` that needs a sign-in and no token file, a staff game reset
-(a new season or a new game), buttons to check for an update and download the module list at once, and the list taken
-again (352 modules). Five upgrade steps from `1.7.0` (0017 to 0020 and 0022). Tagged `v1.8.0` on `main`'s merge of
-`dev` (`7a7ee35`, pull request #218) by the release cut workflow. Notes:
+with their own odds, the last race and specialty listed first after a Dragon kill, and a dragon's cave with its own two
+buttons. There are 27 new scene banners, races beyond the four bundled ones, F.A.Q. pages that modules add, and past
+seasons in the Hall of Fame. Hosts get the bundled Villages module, which does the old Cities module's job and has a
+Village Editor that holds the race villages. An upgrade from `setup.php` now needs a sign-in and no token file, staff
+can reset the game for a new season or a new game, and buttons check for an update and download the module list at
+once. The list was taken again (352 modules). Five upgrade steps run from `1.7.0` (0017 to 0020 and 0022). The release
+cut workflow tagged `v1.8.0` on `main`'s merge of `dev` (`7a7ee35`, pull request #218). Notes:
 [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md). Its public hosting status:
 
 **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
@@ -24,16 +24,16 @@ public. **No independent security review** has been done.
 
 ## 1.7.0 (2026-12-16)
 
-The fourth release of Resurrection Enhanced, a MINOR release after `1.6.1`. For players: a new account signs in at
-once; one stop to get ready before the forest; forest events with fewer long dry streaks; automatic fighting that stops
-below a set health, a battle log that folds runs of ordinary rounds and buff totals in the character panel; one summary
-after a death, and a player killed by another player stays dead; the dragon kill chronicle; mail, the Message of the
-Day, Petition for Help and the F.A.Q. open inside the game with a way back; the stats as rows, a favor bar for the dead
-and female hero portraits, and the side panel's totals labels never broken inside a word. For hosts: the Superuser
-menu on every game page, the staff menu's keys the same on every staff page, the Cities module allowed on the
-compatible module list, and the list taken again (359 modules). Two upgrade steps from `1.6.1` (0015 and 0016). Tagged
-`v1.7.0` on `main`'s merge of `dev` (`0712bd9`, pull request #149) by the release cut workflow. Notes:
-[RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md). Its public hosting status:
+The fourth release of Resurrection Enhanced, a MINOR release after `1.6.1`. A new account now signs in at once, and
+players get one stop to get ready before the forest and forest events with fewer long dry streaks. Automatic fighting
+stops below a set health, the battle log folds runs of ordinary rounds, and the character panel shows buff totals. A
+death gets one summary, a player killed by another player stays dead, and the dragon kill chronicle keeps a record.
+Mail, the Message of the Day, Petition for Help and the F.A.Q. open inside the game with a way back. The stats are
+shown as rows, the dead get a favor bar, there are female hero portraits, and the side panel's totals labels are never
+broken inside a word. Hosts get the Superuser menu on every game page, with the staff menu's keys the same on every
+staff page, and the Cities module is allowed on the compatible module list. That list was taken again (359 modules).
+Two upgrade steps run from `1.6.1` (0015 and 0016). The release cut workflow tagged `v1.7.0` on `main`'s merge of `dev`
+(`0712bd9`, pull request #149). Notes: [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md). Its public hosting status:
 
 **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
@@ -41,14 +41,14 @@ public. **No independent security review** has been done.
 
 ## 1.6.1 (2026-12-14)
 
-The third release of Resurrection Enhanced, a PATCH release after `1.6.0`, fixes only: a web install runs in parts and
-continues after a proxy cuts it off; setup and the install and upgrade commands say why the database connection
-failed; web maintenance answers OK to a correct secret in a flood; sign-up asks for an email only when the game needs
-one and says why it refused; the staff row's first link opens the Grotto; the race and specialty buttons, the healer's
-button and the graveyard's menu after a torment are fixed; and the compatible module list is taken again (323
-modules). No upgrade step from `1.6.0`. Tagged `v1.6.1` on `main`'s merge of `dev` (`59676eb`, pull request #118) by the
-release cut workflow.
-Notes: [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md). Its public hosting status:
+The third release of Resurrection Enhanced, a PATCH release after `1.6.0`, with fixes only. A web install now runs in
+parts and continues after a proxy cuts it off, and setup and the install and upgrade commands say why the database
+connection failed. Web maintenance answers OK to a correct secret even in a flood, and sign-up asks for an email only
+when the game needs one and says why it refused. The staff row's first link opens the Grotto, and the race and
+specialty buttons, the healer's button and the graveyard's menu after a torment are fixed. The compatible module list
+was taken again (323 modules). No upgrade step runs from `1.6.0`. The release cut workflow tagged `v1.6.1` on `main`'s
+merge of `dev` (`59676eb`, pull request #118). Notes: [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md). Its public
+hosting status:
 
 **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
@@ -56,13 +56,14 @@ public. **No independent security review** has been done.
 
 ## 1.6.0 (2026-12-12)
 
-The second release of Resurrection Enhanced, a MINOR release after `1.5.0`: custom art by Dragonsys for every portrait
-and scene, the scene banners showing the whole picture; a new home page; the news page as a newspaper with The
-Reaper's Ledger; fewer clicks in the forest; the shops marking upgrades within reach; warnings before forest fights are
-lost, a favor meter and links straight to new mail and posts; a Privacy Policy page; compatible modules from
-Dragonsys/lotgd-modules as data, with an optional signed update; "Down for Maintenance" while an upgrade is pending;
-PHP 8.6 support; and fixes. Four upgrade steps from `1.5.0` (0011 to 0014). Tagged `v1.6.0` on `main`'s merge of `dev`
-(`420b3ca`, pull request #86) by the release cut workflow. Notes: [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md). Its public hosting status:
+The second release of Resurrection Enhanced, a MINOR release after `1.5.0`. It brought custom art by Dragonsys for
+every portrait and scene, with the scene banners showing the whole picture, a new home page, and a news page laid out
+as a newspaper with The Reaper's Ledger. The forest takes fewer clicks, the shops mark upgrades within reach, and the
+game warns before forest fights are lost. There is a favor meter, links straight to new mail and posts, and a Privacy
+Policy page. Compatible modules from Dragonsys/lotgd-modules now come as data, with an optional signed update. The game
+shows "Down for Maintenance" while an upgrade is pending, supports PHP 8.6 and has fixes. Four upgrade steps run from
+`1.5.0` (0011 to 0014). The release cut workflow tagged `v1.6.0` on `main`'s merge of `dev` (`420b3ca`, pull request
+#86). Notes: [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md). Its public hosting status:
 
 **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
@@ -70,13 +71,13 @@ public. **No independent security review** has been done.
 
 ## 1.5.0 (2026-12-08)
 
-The first release of Resurrection Enhanced, this repository's modified version of Resurrection, after `1.1.0`: two
-core fixes for modules (a module's requirement on the Dragon Point page, and module preferences in Preferences);
-compatible modules from Dragonsys/lotgd-modules install from the Modules page; a blue palette with the art recolored;
-a green L icon; the footer's version line names this version, links its source and credits Resurrection; and its own
-version numbers from `1.5.0`, following SemVer 2.0.0. No new upgrade step. Its version was set on 2026-12-08, and
-it was tagged `v1.5.0` the same day on `main`'s merge of `dev` (pull request #4). Notes:
-[RELEASE-NOTES-1.5.0.md](RELEASE-NOTES-1.5.0.md). Its public hosting status:
+The first release of Resurrection Enhanced, this repository's modified version of Resurrection, after `1.1.0`. It has
+two core fixes for modules, one for a module's requirement on the Dragon Point page and one for module preferences in
+Preferences. Compatible modules from Dragonsys/lotgd-modules install from the Modules page, the art is recolored in a
+blue palette, and there is a green L icon. The footer's version line names this version, links its source and credits
+Resurrection, and the project has its own version numbers from `1.5.0`, following SemVer 2.0.0. It adds no upgrade
+step. Its version was set on 2026-12-08, and it was tagged `v1.5.0` the same day on `main`'s merge of `dev` (pull
+request #4). Notes: [RELEASE-NOTES-1.5.0.md](RELEASE-NOTES-1.5.0.md). Its public hosting status:
 
 **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the

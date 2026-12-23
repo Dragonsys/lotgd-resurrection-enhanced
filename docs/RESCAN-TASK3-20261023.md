@@ -896,9 +896,9 @@ request value reaches the SQL text. The test and its matching are unchanged.
 Maintenance task 35 (the source code address) adds upgrade step `upgrades/0011-own-source-url.php`, and `SqlSweepTest`
 failed in the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed":
 `upgrades/0011-own-source-url.php` `$settings`). It is `db_identifier(db_prefix('settings'))`, the fixed table name
-through the configured prefix, at the step's three sites, as in step 0006: a SELECT that looks for the `sourceurl` row,
+through the configured prefix, at the step's three sites, as in step 0006. They are a SELECT that looks for the `sourceurl` row,
 an INSERT that adds it when it is missing, and an UPDATE that replaces Resurrection's old address only where it is
-stored byte for byte; both addresses are bound. No request value reaches the SQL text. The test and its matching are
+stored byte for byte. Both addresses are bound. No request value reaches the SQL text. The test and its matching are
 unchanged.
 
 ## Reviewed list change, 2026-12-08 (Maintenance task 44)
@@ -906,7 +906,7 @@ unchanged.
 Maintenance task 44 (the newspaper) adds upgrade step `upgrades/0012-newspaper.php`, and `SqlSweepTest` failed in the
 local PHPUnit run before the commit ("Interpolated into SQL and not reviewed": `upgrades/0012-newspaper.php` `$news`
 and `db_identifier(db_prefix('settings'))`). `$news` is `db_identifier(db_prefix('news'))`, the fixed table name through
-the configured prefix, at the step's four sites: SHOW COLUMNS and SHOW INDEX, and the two ALTER TABLEs that add the
+the configured prefix, at the step's four sites. They are SHOW COLUMNS and SHOW INDEX, and the two ALTER TABLEs that add the
 `newstime` column and index when missing (the definitions are written out in the step). The settings table's name is
 the same, at a SELECT that looks for the `newspapername` row and an INSERT that adds it, both with the setting name and
 value bound. No request value reaches the SQL text. The test and its matching are unchanged.
@@ -915,8 +915,8 @@ value bound. No request value reaches the SQL text. The test and its matching ar
 
 Maintenance task 57 (the compatible module list's download, issue #20) adds `lib/compatible_list_update.php` and upgrade
 step `upgrades/0013-compatible-list.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit
-("Interpolated into SQL and not reviewed"). Each site is `db_identifier(db_prefix(...))` of a fixed table name: the
-download's SELECT of its kept row and its REPLACE of that row in `compatible_list`; the step's CREATE TABLE (the
+("Interpolated into SQL and not reviewed"). Each site is `db_identifier(db_prefix(...))` of a fixed table name. They are the
+download's SELECT of its kept row and its REPLACE of that row in `compatible_list`, and the step's CREATE TABLE (the
 definition written out) and its SELECT and INSERT of the `modlist_update` settings row. Every value is bound. No request
 value reaches the SQL text. The test and its matching are unchanged.
 
@@ -931,13 +931,13 @@ policy's own queries in `lib/privacy_policy.php` bind the row's name and text. T
 ## Reviewed list change, 2026-12-13 (Maintenance task 74)
 
 Maintenance task 74 (the install in parts, issue #101) made two new sites, and `SqlSweepTest` failed in the full run
-before the commit ("Interpolated into SQL and not reviewed"). `lib/installer/bundled_modules.php` `db_prefix($table)`:
-a bundled module's install, safe to run again, first deletes its rows from each module table; the table names are the
-fixed list `RESURRECTION_INSTALL_MODULE_TABLES` and the module's name is bound. `lib/installer/fresh_install.php`
-`db_identifier(db_prefix('creatures'))`: before the seed's last statement (`ALTER TABLE creatures DROP oldcreatureexp`)
-runs again, the install reads the table's columns. A third site of `db_identifier(db_prefix('settings'))` in the
-same file counts the settings table's rows: an install stopped before writing its marker left it empty, and the
-database still counts as empty. No request value reaches the SQL text. The test and its matching are
+before the commit ("Interpolated into SQL and not reviewed"). The first is `lib/installer/bundled_modules.php`
+`db_prefix($table)`. A bundled module's install, which is safe to run again, first deletes its rows from each module
+table. The table names are the fixed list `RESURRECTION_INSTALL_MODULE_TABLES` and the module's name is bound. The
+second is `lib/installer/fresh_install.php` `db_identifier(db_prefix('creatures'))`. Before the seed's last statement
+(`ALTER TABLE creatures DROP oldcreatureexp`) runs again, the install reads the table's columns. A third site of
+`db_identifier(db_prefix('settings'))` in the same file counts the settings table's rows, because an install stopped
+before writing its marker left it empty, and the database still counts as empty. No request value reaches the SQL text. The test and its matching are
 unchanged.
 
 ## Reviewed list change, 2026-12-14 (Maintenance task 88)
@@ -945,15 +945,15 @@ unchanged.
 Maintenance task 88 (forest events with fewer long dry streaks, issue #36) adds upgrade step
 `upgrades/0015-forest-event-streak.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit
 ("Interpolated into SQL and not reviewed": `upgrades/0015-forest-event-streak.php` `db_identifier(db_prefix('accounts'))`
-and `db_identifier(db_prefix('settings'))`). Both are the fixed table names: the step's SHOW COLUMNS and ALTER TABLE of
-`accounts` (the column's definition written out) and its SELECT and INSERT of the two `settings` rows, every value bound.
+and `db_identifier(db_prefix('settings'))`). Both are fixed table names. The sites are the step's SHOW COLUMNS and ALTER TABLE of
+`accounts` (the column's definition written out) and its SELECT and INSERT of the two `settings` rows, with every value bound.
 No request value reaches the SQL text. The count's own storage, in `lib/forest_encounter.php`, goes through `saveuser()`'s
 bound update. The test and its matching are unchanged.
 
 ## Reviewed list change, 2026-12-15 (Maintenance task 97)
 
 Maintenance task 97 (the dragon kill chronicle, issue #43) adds upgrade step `upgrades/0016-dragon-chronicle.php`, whose
-`CREATE TABLE` names the table through `db_identifier(db_prefix('dragon_chronicle'))`: the fixed table name, with the
+`CREATE TABLE` names the table through `db_identifier(db_prefix('dragon_chronicle'))`. It is the fixed table name, with the
 definition written out and no value interpolated. The chronicle's own queries in `lib/dragon_chronicle.php`,
 `bio.php`, `hof.php` and `lib/charcleanup.php` bind every value. The test and its matching are unchanged.
 
@@ -961,8 +961,8 @@ definition written out and no value interpolated. The chronicle's own queries in
 
 Maintenance task 112 (each forest search has its own odds, issue #35) adds upgrade step
 `upgrades/0017-forest-search-odds.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit
-("Interpolated into SQL and not reviewed": `db_identifier(db_prefix('settings'))`). It is the fixed table name: the
-step's SELECT and INSERT of the twelve `settings` rows, every value bound. No request value reaches the SQL text. The
+("Interpolated into SQL and not reviewed": `db_identifier(db_prefix('settings'))`). It is the fixed table name, at the
+step's SELECT and INSERT of the twelve `settings` rows, with every value bound. No request value reaches the SQL text. The
 test and its matching are unchanged.
 
 ## Reviewed list change, 2026-12-21 (Maintenance task 137)
@@ -971,5 +971,5 @@ Maintenance task 137 (the Game List, issue #163) adds `lib/game_list.php` and up
 `upgrades/0023-game-list.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit ("Interpolated
 into SQL and not reviewed"). Every new site is `db_identifier()` of a fixed table name (`settings`, `game_texts`,
 `accounts`), or the placeholders for the fixed list of settings the listing reads. No value is interpolated, and no
-request value reaches the SQL text: the description, the setting names, the list's address and the time are all bound.
+request value reaches the SQL text. The description, the setting names, the list's address and the time are all bound.
 The test and its matching are unchanged.

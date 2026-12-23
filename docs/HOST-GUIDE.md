@@ -22,10 +22,10 @@ host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own 
 public. **No independent security review** has been done.
 
 **Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
-whose last release is `1.1.0` (2026-12-05); its own latest release is `1.8.0` (2026-12-21). Two lists say what
-stands between a server and a public game: the
-project's gates, which its code and documents must meet, each marked met with its evidence (`docs/SECURITY-STATUS.md`,
-"Public hosting: the project's gates"), and the host checklist, which you complete on your own server
+whose last release was `1.1.0` (2026-12-05). Its own latest release is `1.8.0` (2026-12-21). Two lists say what
+stands between a server and a public game: the project's gates, which its code and documents must meet, each marked
+met with its evidence (`docs/SECURITY-STATUS.md`, "Public hosting: the project's gates"), and the host checklist, which
+you complete on your own server
 ([section 14](#14-the-host-checklist)). What the game keeps about its players is in
 [section 15](#15-personal-data-the-game-keeps), and what each staff page opens and records in
 [section 16](#16-what-staff-find-where).
@@ -34,11 +34,11 @@ project's gates, which its code and documents must meet, each marked met with it
 
 - **PHP 8.4, 8.5 or 8.6.** Nothing older or newer: `composer.json` allows only these three.
 - **These PHP extensions:** `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and `session` (the list in
-  `composer.json`). Most hosts have them all on. `setup.php` checks them for you. Three more are optional (`composer.json`,
-  "suggest"): `openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's download),
-  `sodium`, which checks the downloaded list's signature (section 9), and `curl`, which the game list uses to tell the
-  list about your game (without it PHP's own http streams do the same). All three ship with PHP and are on at most
-  hosts.
+  `composer.json`). Most hosts have them all on, and `setup.php` checks them for you. Three more are optional
+  (`composer.json`, "suggest"): `openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's
+  download), `sodium`, which checks the downloaded list's signature (section 9), and `curl`, which the game list uses to
+  tell the list about your game (without it PHP's own http streams do the same). All three ship with PHP and are on at
+  most hosts.
 - **A database: MariaDB 10.11 or 11.4, or MySQL 8.4.** All three are tested on every change: PHP 8.5 with MySQL 8.4,
   PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship, and PHP 8.6 with MariaDB 11.4
   (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
@@ -143,9 +143,9 @@ The game does not use these. If one is uploaded by mistake, the server rules in 
 - `README.txt`: 1.1.2's own readme, kept unchanged in the repository and beside `upload/` in the package. Its install
   steps are 1.1.2's; the credits it gives are in `LICENSE.txt`, `NOTICE` and every page's footer.
 - `*.md`: the project's Markdown document in the top folder (`README.md`; the others are in `docs/`).
-  The short notes inside `assets/` and `upgrades/` come with their folders: the game needs `upgrades/` and the
-  upgrade steps in it (a fresh install records them as applied, an upgrade runs the ones a database lacks), and the
-  server rules refuse Markdown anywhere.
+  The short notes inside `assets/` and `upgrades/` come with their folders. The game needs `upgrades/` and the upgrade
+  steps in it (a fresh install records them as applied, and an upgrade runs the ones a database lacks), and the server
+  rules refuse Markdown anywhere.
 
 Upload into a new, empty folder. Leaving the files of an older copy beside the new ones mixes two versions.
 
@@ -224,26 +224,26 @@ before the dot-path rule. The three sample files already hold the rule:
 - `hosting/nginx.conf`: `location = /.well-known/game-listing.json { rewrite ^ /game_listing.php last; }`, before the
   location that refuses dot paths.
 
-Three things to leave alone. Send only that one file to PHP, never the whole of `.well-known/`: the acme-challenge folder in it has
-to keep working or the next certificate renewal fails. Do not put a real file of that name there, since a real file
-would be served even while the listing is off. And `game_listing.php` answers on its own, before the game's session
-starts: the list reads the listing while the administrator's own request, the one that registers the game, is still
-waiting for its answer. PHP therefore needs two workers at once, which php-fpm and Apache give by default. A server that
-runs PHP one request at a time (PHP's built-in test server does unless its PHP_CLI_SERVER_WORKERS variable is set) would make the
-list wait, and the registration would time out.
+There are three things to leave alone. Send only that one file to PHP, never the whole of `.well-known/`, because the
+acme-challenge folder in it has to keep working or the next certificate renewal fails. Do not put a real file of that
+name there either, since a real file would be served even while the listing is off. And `game_listing.php` answers on
+its own, before the game's session starts: the list reads the listing while the administrator's own request, the one
+that registers the game, is still waiting for its answer. PHP therefore needs two workers at once, which php-fpm and
+Apache give by default. A server that runs PHP one request at a time would make the list wait, and the registration
+would time out. PHP's built-in test server does this unless its PHP_CLI_SERVER_WORKERS variable is set.
 
-To check it, with the listing off, `curl -i https://<game>/.well-known/game-listing.json` answers 404 from the game (not
-your host's error page, and not 403); once an administrator turns the listing on, it answers 200 and the JSON. Then
-check that the acme-challenge folder under .well-known still answers as it did.
+To check it, leave the listing off and run `curl -i https://<game>/.well-known/game-listing.json`. The game should
+answer 404 itself, not your host's error page and not 403. Once an administrator turns the listing on, it answers 200
+with the JSON. Then check that the acme-challenge folder under .well-known still answers as it did.
 
-What the game sends. Turning the listing on and saving it, and every later save while it is on, makes the server send
-one POST to the list's `/register` address with one form field, the game's own address from the Game address setting
-(Settings, Server and mail), and turning it off sends one to `/unregister`. Both go out over HTTPS from the server
-(curl when PHP has it, PHP's own streams otherwise), wait at most ten seconds and follow no redirect. The game address
-has to be an https:// address on the standard port with no query, or nothing is sent and the Game list page says why.
-If your host allows no outgoing connections, registering fails and the page shows the reason; the Join link on the
-same page lets you add the game from your browser instead. A request that fails never undoes a save, and it is kept as
-a line on the page, with a Register again button. This is not LoGDnet, which stays disabled.
+Turning the listing on and saving it, and every later save while it is on, makes the server send one POST to the list's
+`/register` address. It carries one form field, the game's own address from the Game address setting (Settings, Server
+and mail). Turning the listing off sends one to `/unregister`. Both go out over HTTPS from the server (curl when PHP has
+it, PHP's own streams otherwise), wait at most ten seconds and follow no redirect. The game address has to be an
+https:// address on the standard port with no query, or nothing is sent and the Game list page says why. If your host
+allows no outgoing connections, registering fails and the page shows the reason, and the Join link on the same page
+lets you add the game from your browser instead. A request that fails never undoes a save. It is kept as a line on the
+page, with a Register again button. This is not LoGDnet, which stays disabled.
 
 ## 4. The configuration file
 
@@ -368,7 +368,7 @@ administrator's login and password instead (section 9).
    (recommended or none). Press Install. The install runs in parts of at most 20 seconds (or half of
    `max_execution_time` when that is lower), so that no request outlasts the host's limit or a proxy in front of the
    site (Cloudflare gives up after about 100 seconds). Each part's page says "Installed N of M parts" and sends the
-   next part by itself; without JavaScript, press Continue. If the page stops, see section 5.3.
+   next part by itself. Without JavaScript, press Continue. If the page stops, see section 5.3.
 8. The last screen says what was done: where the configuration file was written, the tables and modules, and that the
    token file was deleted. If it says PHP could not delete the token file, delete it now.
 9. On the same screen, choose how maintenance runs (section 7).
@@ -449,9 +449,10 @@ changes. The modules' settings are under **Module settings** in This page, close
 - **Sender name for game mail** (`mailfromname`, under Server and mail, since 1.1.0): the name a mail program shows
   beside the sender address, "Legend of the Green Dragon" by default. Set your game's own name, or leave it blank to
   send the address alone (section 11).
-- **Source code address** (`sourceurl`, under Server and mail): the version line in every footer, "Resurrection Enhanced" and the version, is its link. The
-  default points at this version's public repository, https://github.com/Dragonsys/lotgd-resurrection-enhanced, which holds its unchanged
-  source (maintenance task 35; a game that still has Resurrection's address moves to it with upgrade step 0011). `LICENSE.txt` says,
+- **Source code address** (`sourceurl`, under Server and mail): the version line in every footer, "Resurrection
+  Enhanced" and the version, links to it. The default points at this version's public repository,
+  https://github.com/Dragonsys/lotgd-resurrection-enhanced, which holds its unchanged source (maintenance task 35; a
+  game that still has Resurrection's address moves to it with upgrade step 0011). `LICENSE.txt` says,
   in its own words, that "if you put this game on a web server and allow people 'outside of a normal circle of family
   and its social acquaintances' to play there, then you are publically performing this work and MUST either a) make
   any and ALL changes which you make to the game available on request (...), b) make arrangements privately with the
@@ -460,12 +461,12 @@ changes. The modules' settings are under **Module settings** in This page, close
 - **The credits.** Every page's footer shows the 1.1.2 copyright line and license block and, in the version line under
   them, the credit to Resurrection, "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford", with its three links
   (the small pop-up frame, which a module may still draw for its own page, shows it on its own line). Section 4(d)
-  of CC BY-NC-SA 2.0 (quoted in full in `NOTICE`) covers keeping the work's copyright notices intact and giving credit, with the URI the licensor
-  names "to the extent reasonably practicable", and in a derivative work "at a minimum such credit will appear where
-  any other comparable authorship credit appears and in a manner at least as prominent as such other comparable
-  authorship credit". How the game behaves, not a license term: if the page template is changed so that it lacks
-  these lines, the game draws its built-in frame with them instead. You may change your copy of the code under the
-  license.
+  of CC BY-NC-SA 2.0 (quoted in full in `NOTICE`) covers keeping the work's copyright notices intact and giving credit,
+  with the URI the licensor names "to the extent reasonably practicable", and in a derivative work "at a minimum such
+  credit will appear where any other comparable authorship credit appears and in a manner at least as prominent as such
+  other comparable authorship credit". What follows is how the game behaves, not a license term: if the page template is
+  changed so that it lacks these lines, the game draws its built-in frame with them instead. You may change your copy of
+  the code under the license.
 - **Content Security Policy** (`csp_mode`, under Sign-in and security): leave it at Enforce (`enforce`). Every page
   the game ships works under it. Choose Report only (`report-only`) only for a third-party module that still prints
   inline script or inline style: its pages break under Enforce. Report only blocks nothing and makes the browser
@@ -652,7 +653,7 @@ New versions can change the database. Upgrades go one release at a time. Read th
    the game's folder, copy it into the new folder. Copy any `.htaccess` too. Then swap the folders' names in the
    file manager (the old folder becomes, for example, public_html_old). If the new version changes the database, the
    game now shows "Down for Maintenance" and no one can play until the upgrade is done. Players see only that the game
-   is down for maintenance; the page links administrators to the upgrade page, `setup.php`.
+   is down for maintenance, and the page links administrators to the upgrade page, `setup.php`.
 3. **Apply the upgrade**, one of:
    - **With a shell**, in the new folder, with `LOGD_DBCONNECT` set as for the install:
      `php scripts/upgrade.php --dry-run` lists what is pending and changes nothing;
@@ -662,34 +663,36 @@ New versions can change the database. Upgrades go one release at a time. Read th
      type an administrator's login and password (an account with the top administrator flag, as the first
      administrator has), tick the backup box and press Upgrade. No token file is needed or created for an upgrade.
      The login and password are checked once, before any step runs, and are stored nowhere. A wrong login or password
-     counts as a failed attempt in the `faillog` table; after 10 in 15 minutes the page refuses every sign-in, even
-     the right one, until the 15 minutes have passed (the command line is not affected). The upgrade runs in parts,
-     so no request runs longer than the host allows: press Continue each time the page shows "Applied N of M". A part
-     cut off by the host's time limit is not recorded and runs again on the next Continue. When the page says the
-     database is current, the upgrade is done. If a `resurrection-setup.php` from the install is still in the folder,
-     the page says an upgrade does not use it and it can be deleted; the upgrade never reads it for the sign-in and
-     never deletes it. The one use left for that file during an upgrade is the optional third line,
-     `https-terminated-upstream` (section 5.2), for a host whose TLS ends at a proxy and whose PHP sees plain HTTP:
-     the page offers the file only on its "needs HTTPS" screen.
+     counts as a failed attempt in the `faillog` table, and after 10 in 15 minutes the page refuses every sign-in, even
+     the right one, until the 15 minutes have passed. The command line is not affected. The upgrade runs in parts, so
+     no request runs longer than the host allows: press Continue each time the page shows "Applied N of M". A part cut
+     off by the host's time limit is not recorded and runs again on the next Continue. When the page says the database
+     is current, the upgrade is done.
+
+     If a `resurrection-setup.php` from the install is still in the folder, the page says an upgrade does not use it
+     and it can be deleted. The upgrade never reads it for the sign-in and never deletes it. The one use left for that
+     file during an upgrade is the optional third line, `https-terminated-upstream` (section 5.2), for a host whose TLS
+     ends at a proxy and whose PHP sees plain HTTP. The page offers the file only on its "needs HTTPS" screen.
 4. **Check**: the "Down for Maintenance" page is gone, the footer shows the new version, and the checks in section 8 pass.
    Browsers fetch the new style sheets, scripts and fonts by themselves: every one of their addresses carries a
    version (`?v=` and part of the file's hash) that changes when the file changes. So the server may let browsers
    cache `assets/ui/` and `assets/fonts/` for a long time. The custom art in `assets/custom/` carries a version too
    (`?v=` and part of the hash of the file's bytes, since maintenance task 92), so a picture replaced under the same
    name is fetched again, and the server may let browsers and a CDN cache it for a long time. The other images (the
-   SVG art, the icons and the site icons) carry no version: let browsers check them again (the server's default), or
+   SVG art, the icons and the site icons) carry no version, so let browsers check them again (the server's default) or
    keep their cache short.
 5. When all is well, delete the old folder.
 
 ### The daily contracts module
 
-Since `1.8.0` the game bundles one more module, Daily Contracts (`contracts`): the village's Contract Board gives each
-player a few goals every new day (win forest fights, find a forest event, deposit gold, win a PvP fight, collect a
-bounty at Dag Durnick's table), each collected once at the board for gold and experience by level, with a bonus gem for
-a whole day done. A fresh install installs and turns it on with the recommended modules (`--modules=none` installs it
-off), and the upgrade (step `0018-daily-contracts-module`) installs it and turns it on in a game from before. To keep it
-off, deactivate it on the Modules page after the upgrade; the upgrade never turns it on again. Its settings (how many
-goals, the rewards, and a switch and a target for each kind) are on the Modules page, in its settings.
+Since `1.8.0` the game bundles one more module, Daily Contracts (`contracts`). The village's Contract Board gives each
+player a few goals every new day, such as winning forest fights, finding a forest event, depositing gold, winning a PvP
+fight or collecting a bounty at Dag Durnick's table. Each goal is collected once at the board for gold and experience by
+level, and a whole day done earns a bonus gem. A fresh install installs it and turns it on with the recommended modules
+(`--modules=none` installs it off), and the upgrade (step `0018-daily-contracts-module`) installs it and turns it on in
+a game from before. To keep it off, deactivate it on the Modules page after the upgrade. The upgrade never turns it on
+again. Its settings, which cover how many goals there are, the rewards, and a switch and a target for each kind, are on
+the Modules page.
 
 ### The Villages module
 
@@ -698,39 +701,40 @@ written for this game (`docs/MAINT118-20261219.md`), not the Cities module of th
 after a fresh install, and the upgrade (step `0020-villages-module`) installs it off in a game that never had Cities. To
 use it, switch it on on the Modules page.
 
-- **What it does.** The village you named in Settings stays the main village. You add more on its page (the Village
-  Editor, under Module editors in the staff navigation while the module is on, for staff who edit users): each has its
-  own name, texts, what it hides from visitors, and the roads that lead to it. The four race villages (Human, Dwarf,
-  Elf and Troll) are places too while it is on, and they are in the Village Editor too (while their race module is
-  on): you edit their texts, what they hide, their chat, their road and its kind (none, the usual road, safe or
-  dangerous) and the roads from them, but never their names (a name is the race module's own setting, on its Modules
-  page entry), and a race village is never switched off or deleted there.
-  The Human village's stables (Bertold's Bestiary) and the Dwarf village's mercenary camp (the Bestiarium) are open
-  unless you hide them there.
-  Another module can add a village of its own the same way the race modules do (maintenance task 141, issue #214: it
-  registers the village with the Villages module, which the module author's guide describes). Such a village is listed
-  in the Village Editor while its module is on, cannot be switched off or deleted there, and is no place at all while
-  the module is off. A module that only adds a name to the game's list of places, without registering it, no longer
-  makes a place while the Villages module is on.
-  Each player has a home village, a number of free journeys a day (`allowance`, 3 by default) and then every journey
-  costs a forest fight. A road can be safe or dangerous, and a dangerous road may end in an ambush; the settings
-  `safechance` and `dangerchance` (0 to 100) are the chances, and the dangerous one may never be lower than the safe
-  one. The Villages module's settings are on the Modules page.
+- **What it does.** The village you named in Settings stays the main village. You add more on the module's own page, the
+  Village Editor, which is under Module editors in the staff navigation while the module is on, for staff who edit
+  users. Each village has its own name, texts, what it hides from visitors, and the roads that lead to it. The four race
+  villages (Human, Dwarf, Elf and Troll) are places too while the module is on, and they are in the Village Editor as
+  well, while their race module is on. There you edit their texts, what they hide, their chat, their road and its kind
+  (none, the usual road, safe or dangerous) and the roads from them. You never edit their names, because a name is the
+  race module's own setting, on its Modules page entry, and a race village is never switched off or deleted in the
+  editor. The Human village's stables (Bertold's Bestiary) and the Dwarf village's mercenary camp (the Bestiarium) are
+  open unless you hide them there.
+- **Villages from other modules.** Another module can add a village of its own the same way the race modules do, by
+  registering the village with the Villages module (maintenance task 141, issue #214; the module author's guide
+  describes it). Such a village is listed in the Village Editor while its module is on, cannot be switched off or
+  deleted there, and is no place at all while the module is off. A module that only adds a name to the game's list of
+  places, without registering it, no longer makes a place while the Villages module is on.
+- **Journeys and roads.** Each player has a home village and a number of free journeys a day (`allowance`, 3 by
+  default), and after those every journey costs a forest fight. A road can be safe or dangerous, and a dangerous road
+  may end in an ambush. The settings `safechance` and `dangerchance` (0 to 100) are the chances, and the dangerous one
+  may never be lower than the safe one. The Villages module's settings are on the Modules page.
 - **Travel is a button.** A journey is made by the page's own Set out button, one use per page, so following an old
   link or reloading a page never moves a player. Staff who edit users see a "Staff" road to every village that costs
   nothing and is never ambushed.
 - **A game that ran Cities.** If the Cities module was installed, the upgrade step carries over its settings
-  (`allowance`, `coward`, `travelspecialchance`, `safechance`, `dangerchance`, the newest player of each race village), each
-  player's home village and journeys used today, the mounts' extra journeys and the drinks served in the main village,
-  and the villages the `cityprefs` module held (they arrive switched off, for you to check in the Village Editor, with
-  the default hiding for a village). If Cities was **active**, the step switches it off and the Villages module on;
-  nothing of Cities is deleted, and you can remove it on the Modules page when you are satisfied. If it was off, the
-  Villages module stays off. Do not run both at once. The upgrade's report lists what was carried over and what was
-  skipped (a village whose name a race module already uses, or one whose name this version does not allow).
-- **Turning it off.** Deactivate it on the Modules page: the roads and the village texts stop, and the next time a
-  player opens the village anyone in another village is moved to the main village. Its tables and what players
-  stored are kept, so switching it on again finds them. Uninstalling it moves every player who is in a village of the
-  module to the main village and keeps its tables.
+  (`allowance`, `coward`, `travelspecialchance`, `safechance`, `dangerchance`, the newest player of each race village),
+  each player's home village and journeys used today, the mounts' extra journeys and the drinks served in the main
+  village. It also carries over the villages the `cityprefs` module held, which arrive switched off with the default
+  hiding for a village, for you to check in the Village Editor. If Cities was **active**, the step switches it off and
+  the Villages module on. Nothing of Cities is deleted, and you can remove it on the Modules page when you are
+  satisfied. If Cities was off, the Villages module stays off. Do not run both at once. The upgrade's report lists what
+  was carried over and what was skipped, such as a village whose name a race module already uses, or one whose name this
+  version does not allow.
+- **Turning it off.** Deactivate it on the Modules page. The roads and the village texts stop, and the next time a
+  player opens the village, anyone in another village is moved to the main village. Its tables and what players stored
+  are kept, so switching it on again finds them. Uninstalling it moves every player who is in a village of the module to
+  the main village and keeps its tables.
 
 ### The update check
 
@@ -761,18 +765,19 @@ stays the steps above, done by hand.
   its reason. A failed check writes one line to the PHP error log (section 12), and the next check is a day later.
 - **Checking at once.** Since 1.8.0, Settings' Updates section has the button **Check for an update now**, for a top
   administrator (the Settings flag). It runs the same check as daily maintenance and stores its answer in the same
-  place, so "Last check" shows it and the next daily check counts a day from it; only the wait for the day is skipped.
-  It works with **Check for new releases once a day** set to No too (the answer is then shown, but staff get no notice
-  while the switch is off). It is a form with the game's one-use token: a link, a reload or a repeated form does
-  nothing. It is refused for a minute after the last check, whether that was a press or daily maintenance, and while
-  daily maintenance is running. Each press is one line in the game log (Settings category). A game whose configuration
-  file names an address the check refuses, or whose PHP has no `openssl`, shows the reason in place of the button.
+  place, so "Last check" shows it and the next daily check counts a day from it. Only the wait for the day is skipped.
+  It also works with **Check for new releases once a day** set to No, though the answer is then shown and staff get no
+  notice while the switch is off. It is a form with the game's one-use token, so a link, a reload or a repeated form
+  does nothing. A press is refused for a minute after the last check, whether that was a press or daily maintenance,
+  and while daily maintenance is running. Each press is one line in the game log (Settings category). A game whose
+  configuration file names an address the check refuses, or whose PHP has no `openssl`, shows the reason in place of the
+  button.
 - **Versions compare by their numbers.** A `-dev` build or a test build (`-rc.N`) counts as older than the release with
   the same three numbers: a server on `1.1.0-dev` is told about `1.1.0`, not about `1.0.0`.
 - **Turning it off.** Settings, Server and mail, **Check for new releases once a day** (`update_check`): Yes,
-  the default, or No. With No,
-  the game makes no connection for it by itself, and Staff home and Settings say the check is off. On a server that
-  allows no outgoing connections, every check fails at the connect stage: turn it off there.
+  the default, or No. With No, the game makes no connection for it by itself, and Staff home and Settings say the
+  check is off. On a server that allows no outgoing connections every check fails at the connect stage, so turn it off
+  there.
 - **A fork's releases.** A fork that publishes its own releases on GitHub names its repository with `UPDATE_CHECK_URL`
   in the configuration file (section 4), in GitHub's form: https://HOST/repos/OWNER/REPO/releases/latest, always
   HTTPS, with no user, query or fragment. A server whose certificate comes from a private CA needs that CA in
@@ -794,16 +799,16 @@ can be installed without waiting for the next one. It is off by default.
   `.sig`, the list's signature. It sends what the update check sends (the request line, `Host`, `User-Agent:
   Resurrection/` and the game's version, `Accept`, `Accept-Encoding: identity`, `Connection: close`), nothing else. No
   page ever connects.
-- **How the list is checked.** TLS as for the update check, always verified. Both requests together take at most 20
-  seconds; a list of more than 1 MB is refused. The signature (Ed25519) must verify against the public key this game
-  ships, over the list's exact bytes; the key never changes when the list does, so a new list needs no new release.
-  Then the list must pass every rule the bundled one does. A list that fails anything is not used.
-- **What it changes.** A list that passes can only add tested versions: the game keeps the versions the bundled list does
-  not have, in the database (the `compatible_list` table), and uses the bundled list with those added. It never removes
-  or changes a bundled version, never downloads a module, and never runs anything it downloaded: you still upload a
-  module's files yourself, and the Modules page installs them only when they match a listed version. A failed download
-  keeps what an earlier one kept. Turned off, the game uses the bundled list alone again (what was kept stays stored,
-  unused).
+- **How the list is checked.** TLS is verified as for the update check. Both requests together take at most 20 seconds,
+  and a list of more than 1 MB is refused. The signature (Ed25519) must verify against the public key this game ships,
+  over the list's exact bytes. That key never changes when the list does, so a new list needs no new release. Then the
+  list must pass every rule the bundled one does, and a list that fails anything is not used.
+- **What it changes.** A list that passes can only add tested versions. The game keeps the versions the bundled list
+  does not have in the database (the `compatible_list` table) and uses the bundled list with those added. It never
+  removes or changes a bundled version, never downloads a module, and never runs anything it downloaded. You still
+  upload a module's files yourself, and the Modules page installs them only when they match a listed version. A failed
+  download keeps what an earlier one kept. Turned off, the game uses the bundled list alone again, and what was kept
+  stays stored, unused.
 - **What you see.** Settings' Updates section says whether the download is on, where it fetches the list, and the last
   download's time and outcome: how many versions the list adds, or the stage a failed download stopped at
   (configuration, connect, TLS, response, signature or list) with its reason. A failed download writes one line to the
@@ -811,15 +816,15 @@ can be installed without waiting for the next one. It is off by default.
 - **Downloading at once.** Since 1.8.0, Settings' Updates section has the button **Download the list now**, for a top
   administrator (the Settings flag). It runs the same download as daily maintenance, with every check above, and
   stores the result in the same place, so "Last download" shows it and the next daily download counts a day from it.
-  It works with the download set to No too: the list is downloaded and verified, and its kept versions are stored, but
-  the game keeps using the bundled list alone until the setting is Yes (the page says so). The same rules as for
-  **Check for an update now** apply: a one-use form, refused for a minute after the last download and while daily
-  maintenance runs, one line in the game log, and the reason shown in place of the button when the configuration
+  It also works with the download set to No. The list is then downloaded and verified and its kept versions are
+  stored, but the game keeps using the bundled list alone until the setting is Yes, and the page says so. The same rules
+  as for **Check for an update now** apply: a one-use form, a refusal for a minute after the last download and while
+  daily maintenance runs, one line in the game log, and the reason shown in place of the button when the configuration
   cannot run it.
 - **What it needs.** PHP's `openssl` and `sodium` extensions. Without either, every download fails at the configuration
   stage, and the game keeps using the bundled list.
 - **A fork's list.** A fork that publishes its own list names it with `COMPATIBLE_LIST_URL` in the configuration file
-  (section 4): https://HOST/PATH.json, always HTTPS, with no user, query or fragment; the signature is fetched from the
+  (section 4): https://HOST/PATH.json, always HTTPS, with no user, query or fragment. The signature is fetched from the
   same address with `.sig` added. `COMPATIBLE_LIST_PUBLIC_KEY` is its Ed25519 public key in base64, and
   `COMPATIBLE_LIST_CAFILE` a CA file, as for the update check. Values that cannot be used make every download fail at
   the configuration stage, before anything connects.
@@ -1137,9 +1142,8 @@ sent back to the game when it is done.
 
 **"This page needs HTTPS" (`setup.php`, 403).** Open it with `https://`. If HTTPS already ends at a proxy in front of
 the site and PHP sees plain HTTP, add the third line `https-terminated-upstream` to the token file (section 5.2; for an
-upgrade you do not type the file's value anywhere). For
-the game itself, make the server tell PHP `HTTPS=on` (the sample rules do), so the session and form cookies are marked
-Secure; never decide it from a header the visitor can send.
+upgrade you do not type the file's value anywhere). For the game itself, make the server tell PHP `HTTPS=on` (the sample
+rules do), so the session and form cookies are marked Secure, and never decide it from a header the visitor can send.
 
 **`setup.php` answers an empty page (404).** That is on purpose whenever the game is installed and current, or the
 configuration file or database cannot be used. Open the home page to see which.
@@ -1336,8 +1340,8 @@ by what it opens (below, as the tab names them). Only a megauser can grant every
 use it: a flag opens everything its line names.
 
 **Staff home** (`superuser.php`) opens for any flag on the tab but three, which give no staff page: "Debug output at
-the foot of every page", "A New Day link on the game pages" and "The account never expires". It shows what needs attention, each part only to staff whose
-flags open its page: the health tiles (the Settings flag), what waits for staff (petitions, bans ending this week,
+the foot of every page", "A New Day link on the game pages" and "The account never expires". It shows what needs
+attention, each part only to staff whose flags open its page: the health tiles (the Settings flag), what waits for staff (petitions, bans ending this week,
 today's comments) and the game log's last ten lines. Its This page has **Staff chat**, the staff's own comment section.
 **Back to the game** returns to the village. On an ordinary game page, a staff member's navigation also has a
 Superuser section with Moderation, Staff home and New Day, each for the flag that opens it, so the way into the
@@ -1372,12 +1376,12 @@ choose how to go on. The staff menu keeps the same hotkey for each entry on ever
 
 **Reset game** (Game, `gamereset.php`) is for the megauser flag only and cannot be undone, so take a backup first
 (section 10). It starts the game over in one of two ways. A new season keeps every account and starts each character
-over at level 1; the clans stay when Keep clans is ticked. A new game also deletes every account that has no staff flag,
-with its mail, comments, petitions and module data, and every clan. Staff accounts start over as characters and keep
-their logins and flags. Settings, installed modules, bans, the Privacy Policy and the game log stay in both. Before it
-changes anything the page saves the ending season's record (section 15, Past seasons). It asks for your own password
-and the word RESET; five wrong passwords in 15 minutes refuse the next. The game is down for maintenance while it
-runs, and a failure leaves it as it was.
+over at level 1, and the clans stay when Keep clans is ticked. A new game also deletes every account that has no staff
+flag, with its mail, comments, petitions and module data, and every clan. Staff accounts start over as characters and
+keep their logins and flags. Settings, installed modules, bans, the Privacy Policy and the game log stay in both.
+Before it changes anything, the page saves the ending season's record (section 15, Past seasons). It asks for your own
+password and the word RESET, and five wrong passwords in 15 minutes refuse the next. The game is down for maintenance
+while it runs, and a failure leaves it as it was.
 
 A staff action that cannot be undone asks first, on a page from the server: the first press changes nothing and shows
 a question that names what it acts on and says what is lost, with the button that does it and Cancel. It asks the

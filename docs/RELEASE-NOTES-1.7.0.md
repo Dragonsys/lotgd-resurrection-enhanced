@@ -1,26 +1,29 @@
 # Release notes: Legend of the Green Dragon - Resurrection Enhanced 1.7.0
 
-2026-12-15, its version commit (maintenance task 101). The tag is `v1.7.0`, on `main`'s merge of `dev`. The fourth
-release of Resurrection Enhanced, this repository's modified version of Resurrection (`README.md`), after `1.6.1`. It
-is a MINOR release by Semantic Versioning 2.0.0 (`docs/VERSIONING.md`): new features and changed behavior that upgrade
-cleanly from `1.6.1` with the upgrade command, in two steps. Read with the [1.6.1 notes](RELEASE-NOTES-1.6.1.md), the
-[1.6.0 notes](RELEASE-NOTES-1.6.0.md), the [1.5.0 notes](RELEASE-NOTES-1.5.0.md) and Resurrection's 1.1.0 notes
-(https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/v1.1.0/docs/RELEASE-NOTES-1.1.0.md):
-everything there still holds unless this page says otherwise. Its public hosting status is under "Status", below.
+2026-12-15, its version commit (maintenance task 101). The tag is `v1.7.0`, on `main`'s merge of `dev`. This is the
+fourth release of Resurrection Enhanced, this repository's modified version of Resurrection (`README.md`), and it
+follows `1.6.1`. It is a MINOR release by Semantic Versioning 2.0.0 (`docs/VERSIONING.md`), because it brings new
+features and changed behavior that upgrade cleanly from `1.6.1` with the upgrade command, in two steps.
+
+Read it together with the [1.6.1 notes](RELEASE-NOTES-1.6.1.md), the [1.6.0 notes](RELEASE-NOTES-1.6.0.md), the
+[1.5.0 notes](RELEASE-NOTES-1.5.0.md) and Resurrection's 1.1.0 notes
+(https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/v1.1.0/docs/RELEASE-NOTES-1.1.0.md).
+Everything there still holds unless this page says otherwise. The public hosting status is under "Status", below.
 
 ## What changed since 1.6.1
 
-Grouped by who notices. Every change from 1.1.2, with the old behavior, the new behavior and why, is in
-[CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md); each task's own record holds its evidence.
+The changes are grouped by who notices them. [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md) lists every change from
+1.1.2 with the old behavior, the new behavior and the reason, and each task's own record holds its evidence.
 
 ### For players
 
 - **A new account signs the player in.** After "Create your character" the player is playing at once, with no second
-  sign-in (an account that must confirm its email still waits for the confirmation). More:
+  sign-in. An account that must confirm its email still waits for the confirmation. More:
   [task 89](MAINT89-20261214.md).
-- **One stop to get ready before the forest.** The village's gate section has "Get Ready for the Forest": the gold
-  carried and banked, the healer's price, and the best item each shop would sell for the gold in hand. One form heals to
-  full and deposits the gold carried, keeping the amount the player chooses. More: [task 95](MAINT95-20261215.md).
+- **One stop to get ready before the forest.** The village's gate section has "Get Ready for the Forest". It shows the
+  gold carried and banked, the healer's price, and the best item each shop would sell for the gold in hand. One form
+  heals to full and deposits the gold carried, keeping the amount the player chooses. More:
+  [task 95](MAINT95-20261215.md).
 - **Forest events with fewer long dry streaks.** After 10 searches with no event, each further search raises the chance
   of one, until an event comes. More: [task 88](MAINT88-20261214.md).
 - **Fights are easier to read and to survive.**
@@ -30,18 +33,19 @@ Grouped by who notices. Every change from 1.1.2, with the old behavior, the new 
     unless the player turns the fold off in Preferences. More: [task 93](MAINT93-20261215.md).
   - The character panel totals what the active buffs add up to, with the rounds left. More:
     [task 91](MAINT91-20261214.md).
-- **One summary after a death:** who or what killed the player, where, what was lost and which buffs end, on the death
-  page, in the Shades and once more after the new day. A player killed by another player now stays dead until the new
-  day, where before they could be alive again on their first page. More: [task 94](MAINT94-20261215.md),
-  [task 96](MAINT96-20261215.md).
-- **The dragon kill chronicle.** Each Dragon kill is kept (game days, forest fights, deaths, biggest hit, gold gained):
-  the bio lists the latest ten and the Hall of Fame ranks them all. Kills before this release are not reconstructed, and
-  a run in progress shows partial counts. More: [task 97](MAINT97-20261215.md).
+- **One summary after a death.** It says who or what killed the player, where, what was lost and which buffs end, and
+  it shows on the death page, in the Shades and once more after the new day. A player killed by another player now
+  stays dead until the new day, where before they could be alive again on their first page. More:
+  [task 94](MAINT94-20261215.md), [task 96](MAINT96-20261215.md).
+- **The dragon kill chronicle.** Each Dragon kill is kept, with its game days, forest fights, deaths, biggest hit and
+  gold gained. The bio lists the latest ten and the Hall of Fame ranks them all. Kills before this release are not
+  reconstructed, and a run in progress shows partial counts. More: [task 97](MAINT97-20261215.md).
 - **Mail, the Message of the Day, Petition for Help and the F.A.Q. open in the game's own window,** in the middle
-  column, each with a way back ("Return to the game", the Village, the Forest or the Shades), where they opened in a
-  small separate window. More: [task 99](MAINT99-20261215.md).
-- **The character panel:** the stats are rows like Weapon, Armor and Mount, not tiles ([task 86](MAINT86-20261214.md)),
-  and a dead player sees a favor bar in place of Experience ([task 85](MAINT85-20261214.md)).
+  column, where they used to open in a small separate window. Each has a way back ("Return to the game", the Village,
+  the Forest or the Shades). More: [task 99](MAINT99-20261215.md).
+- **The character panel** shows the stats as rows like Weapon, Armor and Mount, not tiles
+  ([task 86](MAINT86-20261214.md)), and a dead player sees a favor bar in place of Experience
+  ([task 85](MAINT85-20261214.md)).
 - **The side panel's totals read whole.** A label such as "Damage shield" in the Buffs card no longer breaks inside a
   word at 1200 pixels. More: [task 102](MAINT102-20261216.md).
 - **Female hero portraits** for each race and a female shade, generated by Dragonsys, shown by the account's sex; the
@@ -50,26 +54,26 @@ Grouped by who notices. Every change from 1.1.2, with the old behavior, the new 
 ### For administrators and hosts
 
 - **Two upgrade steps,** `0015-forest-event-streak` and `0016-dragon-chronicle` (see "Upgrading", below).
-- **Two new settings in Game Settings, "Random events":** `foreststreakstart` (10) and `foreststreakstep` (3) shape the
-  rise of the forest event chance; a step of 0 gives 1.1.2's fixed chance. More: [task 88](MAINT88-20261214.md).
+- **Two new settings in Game Settings, "Random events".** `foreststreakstart` (10) and `foreststreakstep` (3) shape the
+  rise of the forest event chance, and a step of 0 gives 1.1.2's fixed chance. More: [task 88](MAINT88-20261214.md).
 - **Staff pages.** The Superuser section of the menu is on every ordinary game page, never in a fight or a forced
-  choice ([task 87](MAINT87-20261214.md)); each staff menu entry has the same key on every staff page
-  ([task 100](MAINT100-20261215.md)); the Translator Tool and the User Editor's "View last page hit" are staff pages
-  in the staff shell ([task 99](MAINT99-20261215.md)).
+  choice ([task 87](MAINT87-20261214.md)). Each staff menu entry has the same key on every staff page
+  ([task 100](MAINT100-20261215.md)). The Translator Tool and the User Editor's "View last page hit" are staff pages in
+  the staff shell ([task 99](MAINT99-20261215.md)).
 - **Custom art addresses carry a version** (`?v=` and part of the file's hash), so a picture replaced under the same
   name is fetched again, and a server or CDN may cache the art for a long time. More: [task 92](MAINT92-20261214.md).
-- **Cities.** The Cities module and `cityprefs` may go on the compatible module list; they are never bundled. The host
-  guide has "Before you turn Cities on" (section 9). More: [task 98](MAINT98-20261215.md).
-- **The compatible module list** is copied from Dragonsys/lotgd-modules again at this release: 359 modules and 594
-  versions at `abc0e28`, 36 modules and 58 versions more than `1.6.1` (`lib/compatible-modules.json`). Cities and
-  `cityprefs` are not on it yet.
+- **Cities.** The Cities module and `cityprefs` may go on the compatible module list, but they are never bundled. The
+  host guide has "Before you turn Cities on" (section 9). More: [task 98](MAINT98-20261215.md).
+- **The compatible module list** is copied from Dragonsys/lotgd-modules again at this release. It now has 359 modules
+  and 594 versions at `abc0e28`, which is 36 modules and 58 versions more than `1.6.1` (`lib/compatible-modules.json`).
+  Cities and `cityprefs` are not on it yet.
 
 ### For module authors
 
 - **Nothing opens a pop-up window any more.** `popup()`, the pop-up arguments of `addnav()` and
-  `resurrection_popup_attributes()` still work: the link opens in the same window. `popup_header()` and
+  `resurrection_popup_attributes()` still work, but the link opens in the same window. `popup_header()` and
   `popup_footer()` stay for a page that still draws itself in the small frame. A module page that should end like the
-  game's own pop-up pages calls `resurrection_way_back_navs()` before `page_footer()`. The module author guide says so.
+  game's own pop-up pages calls `resurrection_way_back_navs()` before `page_footer()`, as the module author guide says.
 - **A module that kills its player** calls `resurrection_death_note()` so the death summary shows it. More:
   [task 94](MAINT94-20261215.md).
 - **The healer's price** comes from one shared function, and the `healmultiply` hook still changes it, on the new
@@ -78,9 +82,8 @@ Grouped by who notices. Every change from 1.1.2, with the old behavior, the new 
 
 ### The project
 
-- `dev` became `1.7.0-dev` ([task 84](MAINT84-20261214.md)), and every living document was read in full against
-  `1.6.1` ([task 83](MAINT83-20261214.md)); this release's documents were read again for it
-  ([task 101](MAINT101-20261215.md)).
+`dev` became `1.7.0-dev` ([task 84](MAINT84-20261214.md)), and every living document was read in full against `1.6.1`
+([task 83](MAINT83-20261214.md)). This release's documents were read again for it ([task 101](MAINT101-20261215.md)).
 
 ## Upgrading
 
@@ -93,11 +96,11 @@ version.
 
   Each checks before it changes, so a step that stopped partway finishes on the next run, a value you set is kept and a
   rerun changes nothing. Copy the whole `upload/` folder over the game, keeping your `dbconnect.php`, then run the
-  upgrade: `setup.php` in the browser, or `php scripts/upgrade.php --backup-confirmed` with a shell (the host guide's
-  section 9). Until it runs, players see "Down for Maintenance" and administrators a link to the upgrade page. If the
-  old files still show, restart PHP so it stops serving cached copies.
-- **From an earlier version:** upgrade to `1.6.1` first (its notes' "Upgrading" section); upgrades go one release at a
-  time.
+  upgrade, either `setup.php` in the browser or `php scripts/upgrade.php --backup-confirmed` with a shell (the host
+  guide's section 9). Until it runs, players see "Down for Maintenance" and administrators see a link to the upgrade
+  page. If the old files still show, restart PHP so it stops serving cached copies.
+- **From an earlier version:** upgrade to `1.6.1` first (its notes' "Upgrading" section), since upgrades go one
+  release at a time.
 - **A fresh install** makes the same column, settings and table itself; nothing needs to run.
 
 ## Known issues
@@ -110,11 +113,11 @@ Resurrection's 1.1.0 notes' known issues still hold (their "Known issues" sectio
 
 ## Licenses and credits
 
-The core stays CC BY-NC-SA 2.0 with `LICENSE.txt`; the original authors' copyright line and license block are on
+The core stays CC BY-NC-SA 2.0 with `LICENSE.txt`, and the original authors' copyright line and license block are on
 every page. Resurrection's credit is given under section 4(d) as "based on Resurrection by Phoenix 2:33 LLC and Jim
-Lunsford" (`NOTICE`). The art is CC BY-SA 4.0: the SVGs by Phoenix 2:33 LLC (`assets/LICENSE`), and the custom art in
-`assets/custom/` by Dragonsys ("Art by Dragonsys, CC BY-SA 4.0", `assets/custom/LICENSE`), including the female hero
-portraits and the new male elf portrait generated for this release.
+Lunsford" (`NOTICE`). The art is CC BY-SA 4.0. The SVGs are by Phoenix 2:33 LLC (`assets/LICENSE`), and the custom art
+in `assets/custom/` is by Dragonsys ("Art by Dragonsys, CC BY-SA 4.0", `assets/custom/LICENSE`). That includes the
+female hero portraits and the new male elf portrait generated for this release.
 
 ## Status
 

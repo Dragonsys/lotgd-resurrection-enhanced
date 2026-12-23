@@ -9,7 +9,7 @@
 - Identity: **Legend of the Green Dragon 1.1.2 Dragonprime Edition with bundled maintenance fixes**.
 - New-project baseline tag: `historical-source-1.1.2`.
 
-The complete 11-commit core ancestry is preserved without rewriting original commit objects. Those 2019 GitHub uploads are Jim Lunsford's preservation activity, not original LoGD development history. `BUG FIXES.txt` (kept at the historical tag; removed by Resurrection on 2026-10-24) records maintenance changes already present when uploaded; their precise dates and authorship are not established by the upload history.
+The complete 11-commit core ancestry is preserved without rewriting original commit objects. Those 2019 GitHub uploads are Jim Lunsford's preservation activity, not original LoGD development history. `BUG FIXES.txt` records maintenance changes that were already present when the source was uploaded. It is kept at the historical tag, and Resurrection removed it on 2026-10-24. The upload history does not establish the precise dates or authorship of those changes.
 
 Original authors include Eric Stevens and JT Traub. Preserve DragonPrime Development Team and individual source/module credits. Jim Lunsford is the preservation owner and Resurrection's maintainer, not an original LoGD author. No official continuation or endorsement is claimed.
 
@@ -24,10 +24,11 @@ The source is not authenticated against a canonical upstream release archive. It
 
 All 37 module-tree files in core match the archive byte-for-byte. The archive adds 205 module-tree files and contains
 all 59 active installer recommendations. It is historical reference material: no archive module or asset is imported.
-Beyond the bundled modules (the 24 of 1.1.2 and the two this version adds),
-only the modules on the compatible module list install, converted and tested in Dragonsys/lotgd-modules
-([docs/MODULE-POLICY.md](MODULE-POLICY.md)).
-The Cities module and `cityprefs` may go on that list since 2026-12-15 (maintenance task 98); they are not bundled. The bundled Villages module (maintenance task 118) is not the archive's Cities module: it was written for this game and takes none of its code or text.
+Beyond the bundled modules (the 24 of 1.1.2 and the two this version adds), only the modules on the compatible module
+list install. They are converted and tested in Dragonsys/lotgd-modules ([docs/MODULE-POLICY.md](MODULE-POLICY.md)).
+Since 2026-12-15 the Cities module and `cityprefs` may go on that list (maintenance task 98), but they are not bundled.
+The bundled Villages module (maintenance task 118) is not the archive's Cities module. It was written for this game and
+takes none of its code or text.
 
 ## Reconstruction limits
 

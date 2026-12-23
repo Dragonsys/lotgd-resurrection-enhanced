@@ -1,10 +1,13 @@
 # Release notes: Legend of the Green Dragon - Resurrection Enhanced 1.5.0
 
-2026-12-08, its version commit (maintenance task 32). The tag is `v1.5.0`, on `main`'s merge of `dev`. The first
-release of Resurrection Enhanced, this repository's modified version of Resurrection (`README.md`), after Resurrection
-`1.1.0`. Its numbers are its own from `1.5.0`, following Semantic Versioning 2.0.0 (`docs/VERSIONING.md`, "This
-modified version's numbers and branches"). Read with Resurrection's 1.1.0 notes (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/v1.1.0/docs/RELEASE-NOTES-1.1.0.md): everything there
-still holds unless this page says otherwise. Its public hosting status is under "Status", below.
+2026-12-08, its version commit (maintenance task 32). The tag is `v1.5.0`, on `main`'s merge of `dev`. This is the first
+release of Resurrection Enhanced, this repository's modified version of Resurrection (`README.md`), and it follows
+Resurrection `1.1.0`. From `1.5.0` on the numbers are its own, following Semantic Versioning 2.0.0
+(`docs/VERSIONING.md`, "This modified version's numbers and branches").
+
+Read it together with Resurrection's 1.1.0 notes
+(https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/v1.1.0/docs/RELEASE-NOTES-1.1.0.md).
+Everything there still holds unless this page says otherwise. The public hosting status is under "Status", below.
 
 ## What changed since 1.1.0
 
@@ -21,32 +24,31 @@ Newest first. Every change from 1.1.2, with the old behavior, the new behavior a
 
 - **The version line reads "Version: Resurrection Enhanced 1.5.0, based on Resurrection by Phoenix 2:33 LLC and Jim
   Lunsford".** "Resurrection Enhanced 1.5.0" links the source address (`sourceurl`, under Settings, Server and mail),
-  "Resurrection" Resurrection's repository, and the two names their sites. The separate "View PHP Source" link and
-  the line "A Phoenix 2:33 LLC Project by Jim Lunsford" are gone; a popup's footer gives the credit on its own line.
-  The credit is the one section 4(d) of CC BY-NC-SA 2.0 describes, given as a credit identifying the use of
-  Resurrection (`NOTICE`), and the page template check looks for it.
+  "Resurrection" links Resurrection's repository, and the two names link their sites. The separate "View PHP Source"
+  link and the line "A Phoenix 2:33 LLC Project by Jim Lunsford" are gone, and a popup's footer gives the credit on
+  its own line. The credit is the one section 4(d) of CC BY-NC-SA 2.0 describes, given as a credit identifying the use
+  of Resurrection (`NOTICE`), and the page template check looks for it.
 - **The game's icon is a green L,** drawn by `scripts/art/build_favicon.py` itself, under CC BY-SA 4.0.
-- **What stays the same:** the original authors' copyright line and the license block, on every page.
+- **The original authors' copyright line and the license block** stay on every page.
 - More: [task 28](MAINT28-20261208.md), [task 29](MAINT29-20261208.md), [task 30](MAINT30-20261208.md).
 
 ### A blue palette (maintenance task 27)
 
-- **The site's colors are midnight blue in place of the browns,** with the gold accent kept; the portraits' backdrops
-  and four icons are recolored to match.
-- More: [the task's record](MAINT27-20261207.md).
+The site's colors are midnight blue in place of the browns, with the gold accent kept, and the portraits' backdrops and
+four icons are recolored to match. More: [the task's record](MAINT27-20261207.md).
 
 ### Compatible modules install (maintenance tasks 26 and 26b)
 
-- **The Modules page installs a module from the compatible module list** (`lib/compatible_modules.php`: the 211 tested
-  converted modules of Dragonsys/lotgd-modules, each with the SHA-256 of every PHP file), only when its files are
-  exactly a listed version's, checked before it is loaded.
-- More: [task 26](MAINT26-20261207.md), [task 26b](MAINT26B-20261207.md).
+The Modules page installs a module from the compatible module list (`lib/compatible_modules.php`). The list holds the
+211 tested converted modules of Dragonsys/lotgd-modules, each with the SHA-256 of every PHP file, and a module installs
+only when its files are exactly a listed version's, checked before it is loaded. More: [task 26](MAINT26-20261207.md),
+[task 26b](MAINT26B-20261207.md).
 
 ### Two core fixes for modules (maintenance task 25)
 
 - **The Dragon Point page no longer stops** when a module hooked on `dkpointlabels` or `pdkpointrecalc` declares a
   requirement.
-- **A module's preferences can be saved in Preferences** again; each is checked against the type the page showed.
+- **A module's preferences can be saved in Preferences** again, and each is checked against the type the page showed.
 - More: [the task's record](MAINT25-20261207.md).
 
 ## Upgrading
@@ -63,15 +65,15 @@ version.
 ## Known issues
 
 Resurrection's 1.1.0 notes' known issues still hold (their "Known issues" section). The update check compares
-this version with Resurrection's releases on GitHub, which use upstream's numbers; while this version is ahead of them
-it reports no update.
+this version with Resurrection's releases on GitHub, which use upstream's numbers, so while this version is ahead of
+them it reports no update.
 
 ## Licenses and credits
 
-The core stays CC BY-NC-SA 2.0 with `LICENSE.txt`; the original authors' copyright line and license block are on
+The core stays CC BY-NC-SA 2.0 with `LICENSE.txt`, and the original authors' copyright line and license block are on
 every page. Resurrection's credit, "A Phoenix 2:33 LLC Project by Jim Lunsford", is given under section 4(d) as
 "based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford", with both links and a link to Resurrection's repository
-(`NOTICE`). The art is CC BY-SA 4.0 (`assets/LICENSE`), the recolored art and the green L marked as such.
+(`NOTICE`). The art is CC BY-SA 4.0 (`assets/LICENSE`), and the recolored art and the green L are marked as such.
 
 ## Status
 
