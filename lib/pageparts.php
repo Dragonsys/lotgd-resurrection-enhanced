@@ -202,11 +202,11 @@ function page_footer($saveuser=true){
 	}
 
 	// The staff shell (Maintenance task 13, lib/staff_shell.php): on a page that called superusernav() for an account
-	// with the Grotto, the side navigation's keys are held first (maintenance task 100, issue #142: an entry has the
-	// same key on every staff page, the folded Return to the Grotto's and Return to the Mundane's among them), so the
-	// page's own links are built with the keys that are left, and go under "This page" (their "Navigation" heading not
-	// shown); the side navigation's entries follow, through the same nav code, with the keys held, so the page allows
-	// each of them.
+	// with the Grotto, the side navigation's keys are held first (maintenance task 100, issue #142), so an entry has the
+	// same key on every staff page, the folded Return to the Grotto's and Return to the Mundane's among them. The
+	// page's own links are then built with the keys that are left and go under "This page" (their "Navigation" heading
+	// not shown). The side navigation's entries follow through the same nav code, with the keys held, so the page
+	// allows each of them.
 	$operator = resurrection_operator_frame_active();
 	$shell = !$operator && function_exists('resurrection_staff_shell_active') && resurrection_staff_shell_active();
 	if ($shell) {
@@ -379,8 +379,8 @@ function page_footer($saveuser=true){
 	//output version
 	// 1.1.2 showed "Version: $logd_version" here. Resurrection shows its own version and credits that base
 	// (src/Version.php; $logd_version stays the base, as the about page shows it). Since maintenance task 28 the
-	// template held "Version: {source} {version}", the name the source link and {version} the rest. Since task 29 it
-	// holds "Version: {source}{version}": {source} links the name and the version, so {version} is empty. 1.1.2's
+	// template read "Version: {source} {version}", the source link giving the name and {version} the rest. Since task 29 it
+	// reads "Version: {source}{version}": {source} links both the name and the version, so {version} is empty. 1.1.2's
 	// template check still requires the tag (lib/template.php), so a template keeps it.
 	$footer=str_replace("{version}", "", $footer);
 	// The footer's Credits link, only where about.php is a nav the page allows, and the time to the next new day
@@ -1066,9 +1066,9 @@ function resurrection_fights_left_warning($details=false): string {
 /**
  * What kind of page this is, for its art (src/Ui/Art.php): an operator page (the game is not installed, has no
  * database, or cannot run on it), a superuser or editor page (one that called check_su_access()), or a player page.
- * A page in the small popup frame (popup_header() and popup_footer(), whose template parts have no scene) is used by
- * no page of the game since maintenance task 99, only by a module's own page; mail, the MoTD and petitions are player
- * pages, and the translator is a staff page.
+ * Since maintenance task 99 no page of the game uses the small popup frame (popup_header() and popup_footer(), whose
+ * template parts have no scene); only a module's own page does. Mail, the MoTD and petitions are player pages, and the
+ * translator is a staff page.
  */
 function resurrection_page_kind(){
 	global $thispage_superuser_level, $resurrection_database_state;
@@ -1123,8 +1123,8 @@ function resurrection_race_place_scene($script, $module){
 /**
  * The `scene` hook for Art::scene() (maintenance task 111, issue #162): the hook's answer, with `module` set to the
  * name of the module that last changed `file`, or '' when none did. The hook goes module by module (the same chain
- * as one modulehook() call), so a module's banner is checked against that module's own folder, assets/<module>/:
- * the game, not the module, says who named it, whatever `module` the hook's answers carried.
+ * as one modulehook() call), so a module's banner is checked against that module's own folder, assets/<module>/. The
+ * game, not the module, says who named it, whatever `module` the hook's answers carried.
  */
 function resurrection_scene_hook($args){
 	$owner = '';
@@ -1249,7 +1249,7 @@ function resurrection_mount_icon_html($mount){
 
 /**
  * The mount's portrait on the stables' Examine page (maintenance task 140, issue #216), through the template's
- * mountportrait part, its alt text the mount's name: or nothing when the mount has no portrait or the template (a
+ * mountportrait part, its alt text the mount's name, or nothing when the mount has no portrait or the template (a
  * host's own) has no such part, so the page shows what it showed before.
  *
  * @param array<array-key, mixed> $mount the mount's row
@@ -1391,14 +1391,14 @@ function resurrection_charpanel_changed($standard, $section, $label){
  * A field that is not a number (an expression a buff has not had worked out) is left out, and so is a buff that does
  * nothing by itself (a modifier of exactly 1, a regeneration of 0).
  *
- * Totalled: atkmod, defmod, dmgmod, badguyatkmod, badguydefmod, badguydmgmod (each the product of the buffs'
+ * Totalled are atkmod, defmod, dmgmod, badguyatkmod, badguydefmod and badguydmgmod (each the product of the buffs'
  * modifiers), lifetap and damageshield (the sums), regen (the sum of the whole numbers, as combat takes them),
  * minioncount with the damage a minion does to the enemy (the sum, as a range for each round), and invulnerable.
- * Not totalled, and why: tempstat-attack, tempstat-defense and tempstat-maxhitpoints (already in the stat itself, with
- * its own note beside the number); compatkmod, compdefmod and the aura (a companion's share; combat ignores
- * compatkmod/compdefmod); minions that hurt the player or whose damage is below 0 (not a bonus, and the damage is
- * not what the buff says); the must-hit flags, the allow-in flags, expireafterfight and survivenewday (rules, not
- * amounts).
+ * Not totalled are tempstat-attack, tempstat-defense and tempstat-maxhitpoints, which are already in the stat itself
+ * with their own note beside the number; compatkmod, compdefmod and the aura, which are a companion's share (combat
+ * ignores compatkmod and compdefmod); minions that hurt the player or whose damage is below 0, which are not a bonus
+ * and whose damage is not what the buff says; and the must-hit flags, the allow-in flags, expireafterfight and
+ * survivenewday, which are rules rather than amounts.
  *
  * Each entry: 'key' (the field's name, or "minioncount" or "invulnerable"), 'value' (a float for a modifier, life tap
  * or damage shield, an int for regeneration, array(count, low, high) for minions, true for invulnerable), 'buffs'
@@ -1535,9 +1535,9 @@ function resurrection_buff_totals_html($bufflist){
 /**
  * The character panel for the new template (Phase 5 task 7): a header card with the race portrait, the name and
  * "Level N Race &middot; Specialty"; the hitpoints and experience bars (soulpoints and favor when dead, issue #98); the
- * stat rows (turns or torments, spirits, attack or psyche, defense or spirit, gold while alive, gems; tiles until
- * issue #94); the equipment rows; then buffs,
- * companions and every row a module added, as label/value rows in their sections. Bars and stat rows get numbers from
+ * stat rows (turns or torments, spirits, attack or psyche, defense or spirit, gold while alive, gems; tiles until issue
+ * #94); the equipment rows; then buffs, companions and every row a module added, as label/value rows in their
+ * sections. Bars and stat rows get numbers from
  * the account; the bonus, penalty and temporary-stat notes keep charstats()'s color codes.
  *
  * @param array<string, array<string, mixed>> $standard the rows as charstats() set them, before the charstats hook

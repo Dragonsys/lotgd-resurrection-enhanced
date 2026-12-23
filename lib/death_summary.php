@@ -10,7 +10,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  *     attacked, a module's event), and then marked as seen;
  *   - as "Your last death" in the Land of the Shades for as long as the player is dead (the victim of another player is
  *     dead when they sign in: the attack leaves them no hitpoints, maintenance task 96);
- *   - once on the village page for a player killed while away, when they are alive again (after the new day);
+ *   - once on the village page for a player killed while away, when they are alive again (after the new day).
  * The existing death text, news line and mail are unchanged. A failure to record is logged and never stops the death.
  * Each death is also counted in the dragon kill chronicle's run of the player (lib/dragon_chronicle.php, task 97).
  */

@@ -143,7 +143,7 @@ class ToolingShardTests(unittest.TestCase):
         self.assertEqual(set(pinned), seen)
 
     def test_the_checks_run_on_pull_requests_and_pushes_to_main_and_dev(self):
-        # Maintenance task 46: the owner turned on GitHub Actions and SonarQube Cloud (2026-12-09). Every pull request is
+        # Maintenance task 46: I turned on GitHub Actions and SonarQube Cloud (2026-12-09). Every pull request is
         # checked, and so is the merge each leaves on dev, as are pushes to main.
         for name in ['baseline-integrity.yml', 'modern-core.yml', 'sonarqube.yml']:
             text = (ROOT / '.github' / 'workflows' / name).read_text()

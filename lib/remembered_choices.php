@@ -36,7 +36,7 @@ function resurrection_remembering(): bool {
 }
 
 /**
- * Whether a note is a value a note may hold: text of one to $max characters, plain, with no control character. Whatever
+ * Whether a value is one a note may hold: text of one to $max characters, plain, with no control character. Whatever
  * Preferences stored is checked again by src/Security/PreferenceState.php; a forged note only ever names a
  * choice, and a choice the page does not offer is ignored.
  */
@@ -46,8 +46,8 @@ function resurrection_remember_valid(mixed $value, int $max): bool {
 }
 
 /**
- * Called by the Dragon kill before it resets the character: notes the race and the specialty the player has now, or,
- * with remembering off, drops the notes. Never throws: the kill has happened.
+ * Called by the Dragon kill before it resets the character. It notes the race and the specialty the player has now or,
+ * with remembering off, drops the notes. It never throws, because the kill has happened.
  */
 function resurrection_remember_at_kill(): void {
     global $session;
@@ -93,7 +93,7 @@ function resurrection_remember_first(array $modules, string $first): array {
     return array_merge([$first], array_values(array_filter($modules, static fn(string $module): bool => $module !== $first)));
 }
 
-/** The words after the button of the remembered choice: text, so the mark never relies on colour or position alone. */
+/** The words after the remembered choice's button. They are text, so the mark never relies on colour or position alone. */
 function resurrection_remember_mark(): string {
     return '<span class="rz-remembered">' . htmlspecialchars(translate_inline('Your last choice'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
 }

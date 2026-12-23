@@ -23,11 +23,11 @@ use Resurrection\Version;
  * versions, never take one away or change one. Any failure keeps what was kept before, and the bundled list stays in
  * use. Nothing downloaded is ever run: the list is data that names the SHA-256 of module files a host uploads.
  *
- * Two settings rows, modlist_update ('1' on; the fresh install and upgrade step 0013 store '0'; no row or anything else
- * is off) and modlist_update_last (JSON: the run's
- * time in UTC, its result, on a failure its stage and fixed reason, and how many versions the list adds), and one row
- * of the compatible_list table, 'extra': the versions kept, as a format 1 list, checked again each time it is read. A
- * settings row holds at most 255 characters, too few for them (upgrade step 0013 makes the table).
+ * The download keeps two settings rows and one table row. modlist_update is '1' when the download is on (the fresh
+ * install and upgrade step 0013 store '0'; no row, or anything else, means off). modlist_update_last is JSON holding the
+ * run's time in UTC, its result, on a failure its stage and fixed reason, and how many versions the list adds. The table
+ * row is the compatible_list table's 'extra': the versions kept, as a format 1 list, checked again each time it is read.
+ * A settings row holds at most 255 characters, too few for them, so upgrade step 0013 makes the table.
  */
 
 /** Seconds between two downloads: at most one a day. */
@@ -99,7 +99,7 @@ function resurrection_compatible_list_extra_parse(string $raw): array {
 
 /**
  * $base with $other's versions added: for each module, each version $base does not list, unless one of its files is
- * another module's in either list. A version both list stays exactly $base's. Returns the list and what was added.
+ * another module's in either list. A version that both lists have stays exactly $base's. Returns the list and what was added.
  * @param array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>> $base
  * @param array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>> $other
  * @return array{0: array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>>, 1: array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>>}

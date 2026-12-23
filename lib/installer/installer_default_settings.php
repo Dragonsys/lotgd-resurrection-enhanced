@@ -37,8 +37,9 @@ $default_settings = array(
 	"forestchance"=>15,
 	"foreststreakstart"=>10,
 	"foreststreakstep"=>3,
-	// Maintenance task 112 (issue #35): each forest search's gold and experience bonus (percent), gem chance (1 in N, 0 =
-	// forestgemchance) and event chance change (points), as upgrades/0017-forest-search-odds.php stores them.
+	// Maintenance task 112 (issue #35): for each kind of forest search, the gold and experience bonus (percent), the gem
+	// chance (1 in N, with 0 meaning forestgemchance) and the change to the event chance (points), as
+	// upgrades/0017-forest-search-odds.php stores them.
 	"forestslumbonus"=>0,
 	"forestslumgem"=>0,
 	"forestslumevent"=>0,
@@ -137,7 +138,7 @@ $default_settings = array(
 	"mail_send_window"=>600,
 	// Maintenance task 7: the daily update check is on (lib/update_check.php; Jim's decision of 2026-12-01).
 	"update_check"=>1,
-	// Maintenance task 57 (issue #20): the compatible list's download is off (lib/compatible_list_update.php).
+	// Maintenance task 57 (issue #20): downloading the compatible list starts off (lib/compatible_list_update.php).
 	"modlist_update"=>0,
 	// Maintenance task 137 (issue #163): the Game List is off until an administrator turns it on (lib/game_list.php).
 	"game_list_enabled"=>0,

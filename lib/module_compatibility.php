@@ -7,9 +7,9 @@ const RESURRECTION_COMPATIBLE_LIST = 'lib/compatible-modules.json';
 /**
  * Maintenance task 53 (docs/MAINT53-20261209.md): the compatible list is Dragonsys/lotgd-modules's own
  * compatible-modules.json, copied into lib/ at each release by scripts/update-compatible-modules.py (with the commit
- * it came from in lib/compatible-modules.lock). It is data, never code: read here, checked strictly, and kept for the
- * request. A list that is missing or breaks any rule is refused whole, so no module outside the bundled ones installs;
- * an entry whose min_game is newer than this game is left out.
+ * it came from in lib/compatible-modules.lock). It is data, never code: it is read here, checked strictly and kept for
+ * the request. A list that is missing or breaks any rule is refused whole, so no module outside the bundled ones
+ * installs, and an entry whose min_game is newer than this game is left out.
  *
  * Maintenance task 57 (issue #20): with the Game Setting "Update the compatible module list from GitHub" on, the
  * versions a signed, checked download adds are used too (lib/compatible_list_update.php); the bundled list's own
@@ -133,11 +133,12 @@ function resurrection_semver_compare(string $a, string $b): int {
 
 /**
  * Maintenance task 26 (docs/MAINT26-20261207.md): a module that is not bundled may be installed when it is on the
- * compatible list (resurrection_compatible_modules(): Dragonsys/lotgd-modules's list of its tested converted modules,
- * copied in at each release since maintenance task 53) and its files are exactly a listed version's. This reads the files and never loads
- * them: the version whose every listed file is in the game folder with its listed SHA-256 (CRLF read as LF), or null
- * when the module is bundled, unlisted, or no listed version matches. A list may be given (tests); the shipped one is
- * used otherwise, and its answers are kept for the request.
+ * compatible list and its files are exactly a listed version's. The list (resurrection_compatible_modules()) is
+ * Dragonsys/lotgd-modules's record of its tested converted modules, copied in at each release since maintenance task
+ * 53. This reads the files and never loads them. It returns the version whose every listed file is in the game folder
+ * with its listed SHA-256 (CRLF read as LF), or null when the module is bundled, unlisted, or matches no listed
+ * version. A list may be passed in (tests); otherwise the shipped one is used, and its answers are kept for the
+ * request.
  * @param array<string, list<array{version: string, commit: string, min_game?: string, files: array<string, string>}>>|null $list
  */
 function resurrection_module_compatible(string $module, ?array $list = null): ?string {

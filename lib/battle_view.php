@@ -368,7 +368,7 @@ function resurrection_battle_mark(): int {
 
 /**
  * Records the one line printed since $from as an ordinary line of the round under way. $key marks a line that must
- * stay visible (the blow that brings someone down): its round is never folded. Nothing outside a round of the screen.
+ * stay visible (the blow that brings someone down): its round is never folded. It records nothing outside a round of the battle screen.
  */
 function resurrection_battle_trace(string $kind, int $amount, int $from, bool $key = false): void {
 	global $resurrection_battle, $output;

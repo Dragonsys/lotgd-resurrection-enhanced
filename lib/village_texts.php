@@ -6,9 +6,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 
 /**
  * The texts and navigation names of the village the player is in, after the `villagetext` hooks (`villagetext-<place>`
- * too) have changed them, and with the navs those hooks blocked (`blocknav()`) blocked. This is the first half of
- * village.php (maintenance task 106, issue #72), which a page that offers links the village may hide, such as the
- * get-ready page, runs too, so that a village that hides the forest hides it there as well.
+ * too) have changed them, with any navs those hooks blocked (`blocknav()`) staying blocked. This is the first half of
+ * village.php (maintenance task 106, issue #72). A page that offers links a village may hide, such as the get-ready
+ * page, runs it too, so a village that hides the forest hides it there as well.
  *
  * A location no `validlocation` answer names is put back in the main village first, as village.php always did. The caller
  * sets its own translation schema ('village' on village.php) before calling.

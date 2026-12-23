@@ -190,8 +190,8 @@ final class Art
     public const string UNKNOWN = 'unknown';
     /**
      * A race module's own portrait (maintenance task 105, issue #74; the `raceportrait` hook): a WebP or PNG file in the
-     * game's assets/ folder (a module's files go in assets/<module>/, because the web server refuses modules/), as large
-     * as MODULE_PORTRAIT_BYTES and between MODULE_PORTRAIT_MIN and MODULE_PORTRAIT_MAX pixels each way, as the owner's
+     * game's assets/ folder (a module's files go in assets/<module>/, because the web server refuses modules/), no larger
+     * than MODULE_PORTRAIT_BYTES and between MODULE_PORTRAIT_MIN and MODULE_PORTRAIT_MAX pixels each way, as the owner's
      * own portraits are (CUSTOM_TYPES, at most 400 KB). Anything else is ignored and the race keeps the unknown portrait.
      */
     public const array MODULE_PORTRAIT_TYPES = ['webp' => IMAGETYPE_WEBP, 'png' => IMAGETYPE_PNG];
@@ -337,13 +337,14 @@ final class Art
     }
 
     /**
-     * The more particular scene of a player page (maintenance task 110), whether or not its file exists, or null: the
-     * scene an encounter chose ($variant, when it is one of EVENT_SCENES: on any page); the place a race village's
-     * module retitled ($variant, when RACE_PLACE_SCENES names it for this page); on runmodule.php the module's own
-     * (MODULE_SCENES, or the scene its pages chose by state, MODULE_VARIANTS); otherwise the state the page chose ($variant, when it belongs to this page's place:
-     * STATE_SCENES), the script's op (OP_SCENES, by the request's `op`), or the whole page's (PAGE_SCENES). scene()
-     * shows it only when its file exists, otherwise the module's own scene when its file does (a module's page that an
-     * event or a state gave a scene of its own), otherwise place()'s.
+     * The more particular scene of a player page (maintenance task 110), whether or not its file exists, or null. The
+     * first that applies wins: the scene an encounter chose ($variant, when it is one of EVENT_SCENES; on any page), the
+     * place a race village's module retitled ($variant, when RACE_PLACE_SCENES names it for this page), and on
+     * runmodule.php the module's own scene (MODULE_SCENES, or the one its pages chose by state, MODULE_VARIANTS).
+     * Otherwise it is the state the page chose ($variant, when it belongs to this page's place: STATE_SCENES), the
+     * script's op (OP_SCENES, by the request's `op`), or the whole page's (PAGE_SCENES). scene() shows it only when its
+     * file exists. If not, it uses the module's own scene when that file exists (for a module page that an event or a
+     * state gave a scene of its own), and place()'s after that.
      *
      * @param array<array-key, mixed> $request
      */

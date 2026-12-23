@@ -1,8 +1,8 @@
 name: SonarQube Cloud
-# Maintenance task 46 (2026-12-09; the owner's request): a SonarQube Cloud scan of every pull request and of every push
-# to main and dev, for the project the owner made on SonarQube Cloud (organization dragonsys). The settings are in
+# Maintenance task 46 (2026-12-09; my request): a SonarQube Cloud scan of every pull request and of every push
+# to main and dev, for the project I made on SonarQube Cloud (organization dragonsys). The settings are in
 # .github/sonar-project.properties, beside this workflow, so the game's top folder gains no file. The SONAR_TOKEN
-# secret is the owner's; without it the scan is skipped with a notice.
+# secret is mine; without it the scan is skipped with a notice.
 on:
   push:
     branches: [main, dev]

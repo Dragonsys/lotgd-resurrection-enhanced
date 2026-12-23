@@ -125,13 +125,13 @@ function resurrection_change_password(int $id, #[\SensitiveParameter] string $cu
 }
 
 /**
- * The success path of a sign-in, for an account resurrection_sign_in_check() returned: login.php runs it after the
- * password and the sign-in limits, and create.php (maintenance task 89, issue #105) after it has made an account and
- * the same check has passed. It refuses a banned name, address or player ID (checkban() ends the request), reads the
- * account's stored state (a refusal answers 409 and ends the request), begins the login (a new auth version, which
- * revokes every earlier session), gives the session a new ID and CSRF token and no earlier action token, loads the
- * account into the session, and runs the check-login and player-login hooks. It returns once the player is signed
- * in; the caller redirects.
+ * The success path of a sign-in, for an account that resurrection_sign_in_check() returned. login.php runs it after the
+ * password and the sign-in limits, and create.php (maintenance task 89, issue #105) runs it once it has made an account
+ * and the same check has passed. First it refuses a banned name, address or player ID (checkban() ends the request) and
+ * reads the account's stored state (a refusal answers 409 and ends the request). Then it begins the login with a new
+ * auth version, which revokes every earlier session, gives the session a new ID and CSRF token and no earlier action
+ * token, loads the account into the session, and runs the check-login and player-login hooks. It returns once the
+ * player is signed in, and the caller redirects.
  * @param array<string, mixed> $account the row sign_in_check returned
  */
 function resurrection_sign_in_establish(array $account): void {
@@ -181,11 +181,11 @@ function resurrection_sign_in_establish(array $account): void {
 }
 
 /**
- * Signs a player in straight after create.php made their account (maintenance task 89, issue #105), through the
- * sign-in's own steps and in its order: the sign-in limits (over one, no password is checked, the attempt is logged as
- * login.php logs it, and the player signs in by hand later), resurrection_sign_in_check() (the password, a locked
- * account, a sign-up that still has to confirm its address) and resurrection_sign_in_establish(). Not for a
- * sign-up that must confirm its address: create.php does not call it then.
+ * Signs a player in straight after create.php made their account (maintenance task 89, issue #105), using the
+ * sign-in's own steps in their usual order. The sign-in limits come first: over one, no password is checked, the attempt
+ * is logged as login.php logs it, and the player signs in by hand later. Then come resurrection_sign_in_check() (the
+ * password, a locked account, a sign-up that still has to confirm its address) and resurrection_sign_in_establish().
+ * A sign-up that must confirm its address never gets here, because create.php does not call this function for it.
  * @return int|null null when the player is signed in (the caller redirects); the whole minutes until the sign-in limit
  *                  lets the address sign in; 0 when the check did not accept the account
  */

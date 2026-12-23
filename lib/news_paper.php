@@ -8,11 +8,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * Training Grounds. A warrior's repeated deaths and level gains of one game day are drawn together into one line, with
  * each news line kept in a fold below it.
  *
- * Each news line is placed by its game day from news.newstime, the moment addnews() stored it (upgrade step 0012). A
- * line stored before that step has no time (0), so its game day is not known: it is shown in the first edition of the
- * issue that begins on its date (it was stored before every line with a time), so an issue always has exactly as many
- * editions as there are game days.
- * An issue's date is the server's date where it begins.
+ * Each news line is placed by its game day, from news.newstime, the moment addnews() stored it (upgrade step 0012). A
+ * line stored before that step has no time (0), so its game day is not known. It goes in the first edition of the issue
+ * that begins on its date, since it was stored before every line with a time, so an issue always has exactly as many
+ * editions as there are game days. An issue's date is the server's date where it begins.
  *
  * An issue is one real day of the game clock (lib/datetime.php, convertgametime()): it begins at the game's epoch plus
  * "Move the start of each game day", and holds "Game days per real day" game days, its editions.
@@ -258,7 +257,7 @@ function resurrection_paper_tally(array $tally): array {
 function resurrection_paper_rows(int $issue, array $clock): array {
 	require_once __DIR__ . '/../src/Security/NewsArguments.php';
 	$begin = $clock['start'] + $issue * 86400;
-	// Bound: the times and the date are worked out from the request's offset (an integer).
+	// Every value is bound; the times and the date are worked out from the request's offset, which is an integer.
 	$sql = "SELECT newsid, newstext, newsdate, newstime, accountid, arguments, tlschema FROM " . db_prefix("news")
 		. " WHERE (newstime>=? AND newstime<?) OR (newstime=0 AND newsdate=?) ORDER BY newsid DESC LIMIT ?";
 	$result = db_query($sql, true, [$begin, $begin + 86400, date("Y-m-d", $begin), RESURRECTION_PAPER_LIMIT]);

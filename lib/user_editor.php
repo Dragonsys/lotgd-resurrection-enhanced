@@ -386,11 +386,11 @@ function resurrection_user_editor_fields(int $id, array $snapshot): string {
 }
 
 /**
- * How a save that failed ends. A stale form (a DomainException: a field the editor changed holds another value than
- * the form showed, the account is gone, or the editor's own account changed under the lock) is refused with status 409,
- * as before, but in the game's frame, saying what changed and with the way back to the account, so the editor is not
- * left on a bare line of text (maintenance task 92, issue #106). Anything else ends as resurrection_admin_failure()
- * ends it: 400, 404 or 500.
+ * How a save that failed ends. A stale form is a DomainException: a field the editor changed holds another value than
+ * the form showed, the account is gone, or the editor's own account changed under the lock. It is refused with status
+ * 409, as before, but in the game's frame, saying what changed and offering the way back to the account, so the editor
+ * is not left on a bare line of text (maintenance task 92, issue #106). Anything else ends the way
+ * resurrection_admin_failure() ends it, with a 400, 404 or 500.
  * @param array<array-key, mixed> $userinfo
  */
 function resurrection_user_editor_failure(Throwable $error, int $userid, array $userinfo): never {

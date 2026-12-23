@@ -166,14 +166,14 @@ function resurrection_refuse_page(int $status, string $plain, string $title, str
 }
 
 /**
- * Refuse a request of a page outside forced navigation (mail.php, motd.php: Maintenance task 4, in the pop-up's own frame
- * until maintenance task 99, issue #97) in the game's frame: such a page runs outside forced navigation, so
- * resurrection_refuse_page() and resurrection_refuse_action() answer it with plain text and no link
+ * Refuse a request to a page outside forced navigation (mail.php, motd.php), in the game's frame. Maintenance task 4
+ * did this in the pop-up's own frame, until maintenance task 99 (issue #97). Such a page runs outside forced
+ * navigation, so resurrection_refuse_page() and resurrection_refuse_action() answer it with plain text and no link
  * (resurrection_refusal_framed()). Here the answer is page_header() and page_footer() of a page that keeps the navigation
  * of the page the player came from (RESURRECTION_NO_KEPT_PAGE and RESURRECTION_KEEP_GAME_NAVS, as mail.php defines them),
  * with the credits, $title, $message, what the player typed ($kept, as resurrection_refuse_page() shows it), one way
  * out, $way [label, address], a button in the page, and the way back of lib/inline_pages.php in the navs. The status is
- * unchanged, with `Cache-Control: no-store`, and nothing the request asked for is done: only the navigation is written
+ * unchanged, with `Cache-Control: no-store`, and nothing the request asked for is done; only the navigation is written
  * (saveuser() under RESURRECTION_REFUSAL_PRESENTATION). Without a signed-in player, outside such a page, or if the frame
  * itself fails, the answer is $plain.
  *

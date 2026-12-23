@@ -15,7 +15,7 @@ $sql = "SELECT subject,messageid,$accounts.name,msgfrom,seen,sent FROM $mail LEF
 $result = db_query($sql);
 $db_num_rows = db_num_rows($result);
 if ($db_num_rows>0){
-	// Maintenance task 66 (#30): straight to the oldest new message. Opening it marks only that one read.
+	// Maintenance task 66 (#30): a link straight to the oldest new message. Opening it marks only that one as read.
 	require_once __DIR__ . '/../catch_up.php';
 	$firstnew = resurrection_mail_oldest_unread((int)$session['user']['acctid']);
 	if ($firstnew > 0) {

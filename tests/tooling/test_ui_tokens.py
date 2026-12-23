@@ -295,7 +295,7 @@ class UiTokenTests(unittest.TestCase):
     def test_the_image_sizes(self):
         # The race portrait 64px wide in the character panel and 44px in the phone header (Jim, 2026-10-30, task 5).
         # The scene banner was 240px tall (150px on a phone) with the picture cropped to fill it, until maintenance task
-        # 62 (issue #67): its height is now the picture's own, up to 320px (the owner's choice), so the whole picture
+        # 62 (issue #67): its height is now the picture's own, up to 320px (my choice), so the whole picture
         # shows wherever that fits, and a wider banner trims it evenly top and bottom. Since maintenance task 68 (issue
         # #80) a game page's banner shows the whole picture centered (contain) over a blurred copy of it; only the home
         # page keeps the trim (cover) and hides the copy.
