@@ -408,6 +408,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `docs/MAINT145-20261223.md`, part of issue #228): the comments in the Villages module, the race helper, race onboarding
   and the race modules, seven Village Editor messages and the records for tasks 141 and 142 are reworded; the race
   texts players read and everything the game stores stay as they were; no upgrade step.
+- [x] Maintenance task 146: the engine's name in the Game List (2026-12-23, `docs/MAINT146-20261223.md`, issue #237):
+  the listing now names the engine "Legend of the Green Dragon", fixed in the code, in place of "Legend of the Green
+  Dragon - Resurrection Enhanced"; the key `logd` and the project's own name are unchanged; no upgrade step.
 ## Next
 
 - The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow

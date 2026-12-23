@@ -48,7 +48,7 @@ final class GameListTest extends TestCase
         self::assertSame('en', $listing['language']);
         // The engine key is kept for good: the list groups games by it. The version carries no -dev, as the list requires.
         $version = preg_replace('/-.*$/', '', \Resurrection\Version::CURRENT);
-        self::assertSame(['key' => 'logd', 'name' => 'Legend of the Green Dragon - Resurrection Enhanced', 'version' => $version], $listing['engine']);
+        self::assertSame(['key' => 'logd', 'name' => 'Legend of the Green Dragon', 'version' => $version], $listing['engine']);
         self::assertMatchesRegularExpression('/\A\d+\.\d+\.\d+\z/', $listing['engine']['version']);
         self::assertTrue($listing['signup_open']);
         self::assertSame(42, $listing['players']);

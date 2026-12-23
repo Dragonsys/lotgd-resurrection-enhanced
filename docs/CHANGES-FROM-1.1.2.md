@@ -1247,6 +1247,14 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 146: the engine's name in the Game List (this modified version)
+
+The Game List's listing gave the engine's name as "Legend of the Green Dragon - Resurrection Enhanced", which is this
+project's name and not the game's. I changed it to "Legend of the Green Dragon", still fixed in the code, so the list
+groups this game under the name people already know it by. The engine key, `logd`, and the rest of the listing are
+unchanged, and so is the project's own name in the README and the release notes. No setting, no stored row and no
+upgrade step (issue #237, `docs/MAINT146-20261223.md`).
+
 ### Maintenance task 145: plainer wording in the Villages, Contracts and race code (this modified version)
 
 Task 143 gave the rest of the game a wording pass and left the bundled Villages, Contracts and race modules to their own work, so this is that work. The comments and docblocks in the Villages module, the shared race helper, the race onboarding code and the four race modules had the same stiff habits, long chains of clauses held together by colons and semicolons above all, and now read as ordinary sentences. The records for tasks 141 and 142 got the same treatment. Staff see the difference in seven Village Editor messages, which say the same things more plainly, and a typo in the Dwarf module's comments is fixed.

@@ -30,8 +30,8 @@ const RESURRECTION_GAME_LIST_FORMAT = 1;
 /** The engine's key in the list; it never changes (the list groups games by it, at <list address>/logd). */
 const RESURRECTION_GAME_LIST_ENGINE = 'logd';
 
-/** The engine's name for people. */
-const RESURRECTION_GAME_LIST_ENGINE_NAME = 'Legend of the Green Dragon - Resurrection Enhanced';
+/** The engine's name for people: the name of the game this one is built from, as the list groups it, not this project's own name. It is fixed here. */
+const RESURRECTION_GAME_LIST_ENGINE_NAME = 'Legend of the Green Dragon';
 
 /** The shared list of games. */
 const RESURRECTION_GAME_LIST_DEFAULT_ADDRESS = 'https://games.dragonsys.org';

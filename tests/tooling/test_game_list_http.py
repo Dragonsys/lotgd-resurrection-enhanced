@@ -377,7 +377,7 @@ class GameListHttpTests(game_clock.ClockPinned):
         listing = self.assertListing(answer)
         self.assertEqual([], format_one_problems(listing, GAME))
         self.assertEqual({'format': 1, 'url': GAME, 'name': 'Dragonroost Realm', 'description': DESCRIPTION, 'language': 'en',
-                          'engine': {'key': 'logd', 'name': 'Legend of the Green Dragon - Resurrection Enhanced', 'version': VERSION},
+                          'engine': {'key': 'logd', 'name': 'Legend of the Green Dragon', 'version': VERSION},
                           'signup_open': True, 'icon': GAME + '/favicon.png?v=' + ICON_VERSION, 'updated_at': '2026-12-23T04:26:40Z',
                           'extra': {'Game days a day': '4', 'Forest fights a day': '12'}},
                          {k: v for k, v in listing.items() if k not in ('players', 'active_players')})
