@@ -5,9 +5,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // mail ready
 
 // Original module by Eric Stevens. Rewritten on the shared race helper by Eric Baugh.
-// Maintenance task 142 (issue #221): the race is described here as data and the shared race helper (lib/race_helper.php)
-// answers the race hooks for it. The texts are the module's own, so they stay in the module's translation schema. The
-// stables' text, which only this race has, is answered here.
+// Maintenance task 142 (issue #221): the race is described here as data, and the shared race helper (lib/race_helper.php)
+// answers the race hooks for it. The texts stay in this module, so they stay under its translation schema. Only the stables'
+// text, which no other race has, is handled here.
 function racehuman_race(){
 	require_once("lib/race_helper.php");
 	return array(
@@ -29,7 +29,7 @@ function racehuman_race(){
 			"newday"=>"`n`&Because you are human, you gain `^%s extra`& forest fights for today!`n`0",
 		),
 		// Maintenance task 107 (issue #71): the mounts the village's stables sold go to every stables, as the Dwarf module's
-		// companions go to every camp; stored at a village that is no place any more they were available nowhere.
+		// companions go to every camp. A mount stored at a village that is no place any more was available nowhere.
 		"relocate"=>array("mounts"),
 		"register"=>array(
 			"texts"=>array(

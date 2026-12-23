@@ -5,9 +5,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // mail ready
 
 // Original module by Eric Stevens. Rewritten on the shared race helper by Eric Baugh.
-// Maintenance task 142 (issue #221): the race is described here as data and the shared race helper (lib/race_helper.php)
-// answers the race hooks for it. The texts are the module's own, so they stay in the module's translation schema. What only
-// the Dwarves have, their ale, their Bestiarium and its Grizzly Bear, is answered here.
+// Maintenance task 142 (issue #221): the race is described here as data, and the shared race helper (lib/race_helper.php)
+// answers the race hooks for it. The texts stay in this module, so they stay under its translation schema. Only what is
+// special to the Dwarves, their ale and their Bestiarium with its Grizzly Bear, is handled here.
 function racedwarf_race(){
 	require_once("lib/race_helper.php");
 	return array(
@@ -171,7 +171,7 @@ function racedwarf_dohook($hookname,$args){
 			$args['healpaid'] = "";
 			$args['schemas']['healpaid'] = "";
 
-			// We don not want the healer in this camp.
+			// We do not want the healer in this camp.
 			blocknav("mercenarycamp.php?op=heal", true);
 		}
 		break;

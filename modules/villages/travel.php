@@ -20,10 +20,11 @@ const VILLAGES_TRAVEL_LINK = 'runmodule.php?module=villages&op=travel&city=';
 const VILLAGES_CONTINUE_LINK = 'runmodule.php?module=villages&op=continue';
 
 /**
- * The page is on the road (maintenance task 118, issue #173): an ambush, its fight and the run, a roadside event and the rest
- * of the way show the road's banner (Art::MODULE_VARIANTS); the list of roads and the confirmation keep the travel banner. An
- * event ends its own page (handle_event() shows the footer when the event has links), so it is named before the event runs.
- * A scene an event chose, the Dark Horse Tavern, is kept, and the tavern gives the road back when the player leaves it.
+ * Puts the page on the road (maintenance task 118, issue #173). An ambush, its fight and the run, a roadside event and the
+ * rest of the way show the road's banner (Art::MODULE_VARIANTS), while the list of roads and the confirmation keep the travel
+ * banner. An event ends its own page (handle_event() shows the footer when the event has links), so the road is named before
+ * the event runs. If an event chose a scene of its own, such as the Dark Horse Tavern, that scene is kept, and the tavern
+ * hands the road back when the player leaves it.
  */
 function villages_on_the_road(): void {
 	if (resurrection_scene_variant() === '') resurrection_scene_variant('road');
@@ -252,9 +253,9 @@ function villages_travel_post(string $city, bool $su): never {
 }
 
 /**
- * Draws the ambush inside the journey's transaction: a roadside event now and then (it is only stored; the page shows it
- * once the journey has committed), else a creature of the player's own level, or a double of the player when the game has
- * none.
+ * Draws the ambush inside the journey's transaction: now and then a roadside event (it is only stored here, and the page
+ * shows it once the journey has committed), otherwise a creature of the player's own level, or a double of the player when
+ * the game has none.
  */
 function villages_start_ambush(string $city, int $danger): string {
 	global $session;

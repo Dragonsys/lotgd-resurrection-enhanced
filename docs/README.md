@@ -381,6 +381,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT144-20261223.md](MAINT144-20261223.md): maintenance task 144, the new banner in the game header: a
   transparent WebP in two sizes replaces the text wordmark in the page, pop-up and safe-frame headers, 88px tall (72px
   on a phone); no upgrade step (issue #232, 2026-12-23).
+- [MAINT145-20261223.md](MAINT145-20261223.md): maintenance task 145, plainer wording in the Villages, Contracts and
+  race code: comments, seven Village Editor messages and the records for tasks 141 and 142, with the race texts and
+  stored rows unchanged; no upgrade step (part of issue #228, 2026-12-23).
 ### Kept from the original project
 
 These stay because the tests read the route inventory and the two rescans, and because the serialized-state audit

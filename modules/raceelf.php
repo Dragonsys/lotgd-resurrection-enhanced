@@ -5,9 +5,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // mail ready
 
 // Original module by Eric Stevens. Rewritten on the shared race helper by Eric Baugh.
-// Maintenance task 142 (issue #221): the race is described here as data and the shared race helper (lib/race_helper.php)
-// answers the race hooks for it. The texts are the module's own, so they stay in the module's translation schema. The
-// weapon shop's text, which only this race has, is answered here.
+// Maintenance task 142 (issue #221): the race is described here as data, and the shared race helper (lib/race_helper.php)
+// answers the race hooks for it. The texts stay in this module, so they stay under its translation schema. Only the weapon
+// shop's text, which no other race has, is handled here.
 function raceelf_race(){
 	require_once("lib/race_helper.php");
 	return array(
@@ -41,8 +41,8 @@ function raceelf_race(){
 			"open"=>array(),
 		),
 		"villagetext"=>array(
-			// Until maintenance task 142 the calendar's schema had a typo, an s after "module"; it is the module's own schema
-			// now, as the other races' are.
+			// Until maintenance task 142 the calendar's schema had a typo, an s after "module". It is now the module's own schema,
+			// as the other races' are.
 			"calendar"=>"`n`6Another fairy whispers in your ear, \"`^Today is `&%3\$s %2\$s`^, `&%4\$s`^.  It is `&%1\$s`^.`6\"`n",
 			"newest"=>array(
 				"self"=>"`n`6You stare around in wonder at the excessively tall buildings and feel just a bit queasy at the prospect of looking down from those heights.",

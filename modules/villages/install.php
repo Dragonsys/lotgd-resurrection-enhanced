@@ -65,18 +65,18 @@ function villages_upgrade_tables(): void {
 }
 
 /**
- * The rows of the villages the installed modules register (maintenance task 141, issue #214): one for each module, on or off,
- * that holds a `villages-register` hook in `module_hooks`, so the four race modules get theirs as they always did, and a
- * third-party module that registers a village gets its row the same way. The name stays from task 122, when it made the
- * race villages alone, because the released upgrade step 0022 calls it by that name.
+ * The rows of the villages the installed modules register (maintenance task 141, issue #214): one for each module, on or
+ * off, that holds a `villages-register` hook in `module_hooks`. The four race modules get theirs as they always did, and a
+ * third-party module that registers a village gets its row the same way. The function keeps the name it had in task 122,
+ * when it made the race villages alone, because the released upgrade step 0022 calls it by that name.
  *
  * A module is asked by calling the function its hook row names, so a module that is switched off is asked too (the hook
- * runner would skip it). What it answers goes through the same cleaning, order and row rules as villages_registered()
- * (villages_sync_registered(): the first module by name keeps a name, a row is made once with the default blocks less what the
- * module keeps open, a row that is there keeps what staff set and follows a rename, a village staff added under the name is
- * taken over). It does not touch the answer villages_registered() keeps for the request: a village of a module that is off
- * has its row and is still not a place, has no road and is not in the editor. It is safe to run again; the Villages module's
- * install, a race module's install and the Cities import call it.
+ * runner would skip it). The answers go through the same cleaning, ordering and row rules as villages_registered(), in
+ * villages_sync_registered(): the first module by name keeps a name, a row is made once with the default blocks less what
+ * the module keeps open, an existing row keeps what staff set and follows a rename, and a village that staff added under the
+ * name is taken over. The answer that villages_registered() keeps for the request is left alone, so a village of a module
+ * that is off has its row but is still not a place, has no road and is not in the editor. It is safe to run again. The
+ * Villages module's install, a race module's install and the Cities import all call it.
  */
 function villages_ensure_races(): void {
 	require_once 'modules/villages/functions.php';
