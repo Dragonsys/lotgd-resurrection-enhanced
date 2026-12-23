@@ -37,11 +37,11 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 
 | Status | Entries |
 |---|---|
-| CLOSED | 118 |
+| CLOSED | 119 |
 | DISABLED | 3 |
 | READ-ONLY | 81 |
 | OPEN | 0 |
-| Total | 202 |
+| Total | 203 |
 
 ## Top-level pages
 
@@ -229,6 +229,7 @@ the player's current one (`specialinc`). All 24 bundled modules are certified in
 | `runmodule.php?module=villages&op=travel` | player (and `su=1` for staff who edit users) | gold and forest fights of a journey, the player's location, a stored ambush | CLOSED | `test_villages_core_http.py`, `test_villages_bundled_http.py`, `ModuleVillagesTest`, `test_spend_guards.py`: a GET with no `city` lists the roads, a GET with a `city` only shows the journey and its form; the journey is a POST with the page's CSRF token and a one-use token bound to the road, the server decides the danger and who may go (`su=1` only for staff who edit users, with no cost and no ambush), and the payment, the ambush's roll and the move are one transaction (maintenance task 118, `MAINT118-20261219.md`). |
 | `runmodule.php?module=villages&op=fight\|flee\|specialty` | player (stored ambush) | the ambush's rounds (automatic rounds as an exact `rounds` choice, a special ability as an exact `level` choice), a forest death, a flight's cost, a specialty's uses | CLOSED | Same: each round is a POST with a one-use token bound to the fight as the page showed it (an ability's also to the player's specialty state, and re-checked under the player's lock with its handler, skill and uses); a request with no ambush stored, a field or query parameter no form has, or a choice the server did not offer is refused. |
 | `runmodule.php?module=villages&op=continue` | player (stored journey) | the player's location | CLOSED | Same: a POST with a one-use token that only finishes the journey that was paid for, with no new cost and no new roll; with no journey stored it is refused. |
+| `runmodule.php?module=villages&op=home` | player | gold and gems of a change of home, the player's home village | CLOSED | `test_villages_core_http.py`, `ModuleVillagesHomeTest`, `test_spend_guards.py`: a GET only asks (a page from the server that names the village and the price, with the form that confirms it); the change is a POST with the page's CSRF token, a one-use token bound to the village and to what the change costs, and `confirmed=1`, and the server decides again who may choose which village, what it costs and whether the player can pay, in one locked transaction; a player who is dead, in a fight, in an event or on a journey is refused (maintenance task 147, `MAINT147-20261223.md`). |
 | `runmodule.php?module=villages&op=editor` | admin SU_EDIT_USERS (reached from the Grotto with `admin=true`) | the villages, their texts, hiding and roads | CLOSED | `test_villages_bundled_http.py`: every change is a POST with CSRF and a one-use token, a delete asks on a page from the server and only works for a switched-off village, every change is in the debug log. |
 | `runmodule.php?module=darkhorse&op=enter\|tavern\|bartender\|oldman\|tables\|record\|leave\|leaveleave&subop=search` | player (mounted, or the Forest event) | gold, wagers, mount entry | CLOSED | `CRS` (Dark Horse rows), `BMC`; `test_darkhorse_mounted_entry_and_exit_http`, `test_darkhorse_wagers_abandonment_and_information`. |
 | `forest.php?module=darkhorse&op=search` | player (Forest event) | event | CLOSED | Same; the travel event needs the Villages module (`runmodule.php?module=villages`, below), which is bundled and off until a host switches it on (maintenance task 118; it was issue #71's work with the Cities module before). |

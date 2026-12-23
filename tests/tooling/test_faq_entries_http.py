@@ -69,8 +69,9 @@ def own(module):
 GROUPS = ['Game play', 'Places', 'Money and items', 'Modules']
 
 VILLAGES = [
-    ('Why do I have a home village?', 'Your home is the village you were born in or chose; players of the old races call their own village '
-     'home. Some villages hide what only a resident should use, such as the training grounds and the forest, from a visitor.'),
+    ('Why do I have a home village?', 'Your home is the village you were born in or chose. To choose another, stand in it and pick Make this my home. You can always choose the main village '
+     'and your own race\'s village, and any village the host has opened to settlers. The first change after each dragon you slay is free; any other costs '
+     'gold and gems. Some villages hide the training grounds and the forest from visitors.'),
     ('How do I get to another village?', 'Choose Travel in the village, pick a road and set out. A safe road meets an ambush less often '
      'than a dangerous one. Nothing happens until you press the button that sets out.'),
     ('What does a journey cost?', 'Each day you can make a few journeys free. When they are used up, every journey costs a forest fight, '
@@ -154,7 +155,7 @@ class FaqEntriesHttpTests(game_clock.ClockPinned):
             if entry.name != 'compatible-modules.json':
                 os.symlink(entry, lib / entry.name)
         (lib / 'compatible-modules.json').write_text(json.dumps({'format': 1, 'modules': {
-            m: [{'version': '1.0', 'commit': 'a' * 40, 'min_game': '1.5.0', 'files': {'modules/%s.php' % m: h}}]
+            m: [{'version': '1.0', 'commit': 'a' * 40, 'min_game': '1.4.0', 'files': {'modules/%s.php' % m: h}}]
             for m, h in sorted(listed.items())}}, indent=2) + '\n')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -547,7 +548,7 @@ class FaqEntriesHttpTests(game_clock.ClockPinned):
         self.assertIn('faq-entries', hooks)
         self.assertNotIn('faq-toc', hooks)
         self.assertEqual([], self.query("SELECT location FROM module_hooks WHERE location='faq-toc' AND modulename IN ('villages','contracts')"))
-        self.assertEqual('1.4.0', self.query("SELECT version FROM modules WHERE modulename='villages'")[0]['version'])
+        self.assertEqual('1.5.0', self.query("SELECT version FROM modules WHERE modulename='villages'")[0]['version'])
 
     def test_the_bundled_modules_listen_to_the_hook_in_the_database(self):
         """The two bundled modules' rows in module_hooks include faq-entries, and a fixture module's does too."""

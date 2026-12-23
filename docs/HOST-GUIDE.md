@@ -719,6 +719,17 @@ use it, switch it on on the Modules page.
   default), and after those every journey costs a forest fight. A road can be safe or dangerous, and a dangerous road
   may end in an ambush. The settings `safechance` and `dangerchance` (0 to 100) are the chances, and the dangerous one
   may never be lower than the safe one. The Villages module's settings are on the Modules page.
+- **Choosing a home village.** A new character's race decides their home village, as before, and a player can change it
+  later (maintenance task 147, issue #210) with the Make this my home link under the city gates of a village they may
+  choose. They can always choose the main village and the village of their own race, and a village you added only when
+  you tick "Players may settle here" in the Village Editor (it is off for every village until you do, and a race village
+  or the main village has no such box). The first change after each dragon a player slays is free. Any other change costs
+  what the module's settings `settlegold` (1000 by default) and `settlegems` (1 by default) say, and a player who cannot
+  pay is told so. The page asks before it takes anything. A village that is switched off is no home while it is off, so its
+  settlers count the main village as home until you switch it on again, and a deleted village's settlers have the main
+  village as home for good. A race's bonuses stay with the race whatever the home is. After a dragon kill a player picks a race again, and one whose home was the old race's village moves to the new race's village, while a home in the main village or in a village you added stays.
+  The rules that follow home (the places a village hides from visitors and the truant master) follow the village the
+  player chose.
 - **Travel is a button.** A journey is made by the page's own Set out button, one use per page, so following an old
   link or reloading a page never moves a player. Staff who edit users see a "Staff" road to every village that costs
   nothing and is never ambushed.

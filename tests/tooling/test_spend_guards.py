@@ -90,6 +90,8 @@ GUARDED = {
     'modules/sethsong.php': (6, [('modules/sethsong.php', consume("'sethsong'"))], "Seth's songs"),
     'modules/villages/dohook.php': (1, [('modules/villages/travel.php', consume('villages_travel_scope($city, $su)')), ('modules/villages/travel.php', consume("'villages-' . $act"))],
                                     'the forest fight a journey costs when no free journey is left, and the one a flight from the ambush costs (the master\'s truancy fine is the same hook; issue #173, task 118)'),
+    'modules/villages/functions.php': (2, [('modules/villages/home.php', consume('VILLAGES_HOME_SCOPE'))],
+                                       'the gold and gems of a change of home that is not free (issue #210, task 147)'),
 }
 
 # Secured forest events (resurrection_secured_event()): every choice goes through resurrection_run_event().

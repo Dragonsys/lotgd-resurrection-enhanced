@@ -88,6 +88,11 @@ function villages_dohook_private($hookname, $args){
 		addnav($args['gatenav'] ?? 'City Gates');
 		tlschema();
 		addnav("T?Travel", "runmodule.php?module=villages&op=travel");
+		// Maintenance task 147 (issue #210): a village the player may choose, and does not call home, offers to be their home.
+		$standing = villages_row_by_name((string)($session['user']['location'] ?? ''));
+		if ($standing !== null && villages_row_is_place($standing) && villages_may_settle($standing, (string)($session['user']['race'] ?? ''), villages_home())) {
+			addnav("Make this my home", VILLAGES_HOME_LINK);
+		}
 		if (is_blocked("forest.php")) {
 			// A village that hides the forest still lets a visitor heal.
 			tlschema($args['schemas']['marketnav'] ?? 'village');

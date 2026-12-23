@@ -41,6 +41,9 @@ const VILLAGES_CAPITAL_BLOCKS = [
 	['nav', 'forest.php', 1], ['nav', 'train.php', 1], ['nav', 'weapons.php', 1], ['nav', 'armor.php', 1],
 ];
 
+/** The page where a player makes the village they stand in their home (maintenance task 147, issue #210). */
+const VILLAGES_HOME_LINK = 'runmodule.php?module=villages&op=home';
+
 /** The nav addresses a village may hide: those village.php and the pages it links to offer. */
 const VILLAGES_BLOCKABLE_NAVS = [
 	'forest.php' => 'The forest', 'train.php' => 'Warrior training', 'weapons.php' => 'The weapon shop',
@@ -332,7 +335,7 @@ function villages_sync_village(string $module, array $spec): int {
  */
 function villages_rows(): array {
 	$registered = villages_registered();
-	$rows = db_query('SELECT villageid,name,capital,active,author,chat,travel,sort,module FROM ' . db_prefix('villages_list') . ' ORDER BY capital DESC, sort, name', true);
+	$rows = db_query('SELECT villageid,name,capital,active,author,chat,travel,sort,module,settle FROM ' . db_prefix('villages_list') . ' ORDER BY capital DESC, sort, name', true);
 	$byid = [];
 	$capital = villages_capital_name();
 	foreach ($rows as $row) {
@@ -402,6 +405,81 @@ function villages_home(?int $acctid = null): string {
 	$home = (string)get_module_pref('homecity', 'villages', $acctid);
 	if ($home === '' || $home === $capital) return $capital;
 	return isset(villages_places()[$home]) ? $home : $capital;
+}
+
+/**
+ * Whether a player of this race, whose home is $home, may make a stored village their home (maintenance task 147, issue
+ * #210). The link in the village and the page that makes the change both ask this, so there is one rule:
+ * - never the village that already is their home;
+ * - the main village, always;
+ * - a village a module makes, only while its module is on and only for a player of the race the module describes (a village
+ *   of a module that is not a race is nobody's to choose);
+ * - a village staff added, only while it is on and staff have allowed settling there.
+ * @param array<string, mixed> $row a stored village, as villages_rows() gives it
+ */
+function villages_may_settle(array $row, string $race, string $home): bool {
+	if ((string)$row['name'] === $home) return false;
+	if ((int)$row['capital'] === 1) return true;
+	if (villages_is_registered_row($row)) {
+		if (!villages_registered_on($row)) return false;
+		require_once __DIR__ . '/../../lib/race_helper.php';
+		$spec = resurrection_race_spec((string)$row['module']);
+		return $spec !== null && isset($spec['village']) && $race !== '' && (string)$spec['name'] === $race;
+	}
+	return (int)$row['active'] === 1 && (int)($row['settle'] ?? 0) === 1;
+}
+
+/** The player's dragon kill count when they last used their free change of home, or -1 when they never have. */
+function villages_last_free_move(?int $acctid = null): int {
+	$stored = get_module_pref('freemovekills', 'villages', $acctid ?? false);
+	return ($stored === null || $stored === false || $stored === '') ? -1 : (int)$stored;
+}
+
+/**
+ * What a change of home costs a player with this many dragon kills, who last used the free change at $lastfree: the first
+ * change after each dragon kill is free (and so is the first one of a character that has never changed), any other costs
+ * the module's gold and gems. `gold` and `gems` are what this change costs, `pricegold` and `pricegems` what a paid change
+ * costs (so the page can say what the next one will).
+ * @return array{usesfree: bool, free: bool, gold: int, gems: int, pricegold: int, pricegems: int}
+ */
+function villages_settle_cost(int $dragonkills, int $lastfree): array {
+	$usesfree = $lastfree !== $dragonkills;
+	$gold = max(0, (int)get_module_setting('settlegold', 'villages'));
+	$gems = max(0, (int)get_module_setting('settlegems', 'villages'));
+	if ($usesfree) {
+		return ['usesfree' => true, 'free' => true, 'gold' => 0, 'gems' => 0, 'pricegold' => $gold, 'pricegems' => $gems];
+	}
+	return ['usesfree' => false, 'free' => $gold === 0 && $gems === 0, 'gold' => $gold, 'gems' => $gems, 'pricegold' => $gold, 'pricegems' => $gems];
+}
+
+/** A price in words: "1,000 gold", "1 gem", "250 gold and 2 gems". */
+function villages_settle_price_text(int $gold, int $gems): string {
+	$parts = [];
+	if ($gold > 0) $parts[] = sprintf_translate('%s gold', number_format($gold));
+	if ($gems > 0) $parts[] = sprintf_translate($gems === 1 ? '%s gem' : '%s gems', number_format($gems));
+	if ($parts === []) return translate_inline('nothing');
+	return count($parts) === 2 ? sprintf_translate('%s and %s', $parts[0], $parts[1]) : $parts[0];
+}
+
+/**
+ * Makes a stored village the signed-in player's home and takes the price: the free change, or gold and gems. It runs inside
+ * the player's transaction (resurrection_player_mutation()) and throws a DomainException, changing nothing, when the player
+ * is not standing in that village, may not choose it, or cannot pay. The main village is stored by its name, so a player of a
+ * race who moves there keeps it (the race modules reset a home only when none is stored).
+ * @param array<string, mixed> $row a stored village
+ */
+function villages_settle_in(array $row): void {
+	global $session;
+	if ((string)($session['user']['location'] ?? '') !== (string)$row['name']) throw new DomainException('The player is not in that village.');
+	if (!villages_may_settle($row, (string)($session['user']['race'] ?? ''), villages_home())) throw new DomainException('That village cannot be chosen.');
+	$kills = (int)($session['user']['dragonkills'] ?? 0);
+	$cost = villages_settle_cost($kills, villages_last_free_move());
+	if ((int)$session['user']['gold'] < $cost['gold'] || (int)$session['user']['gems'] < $cost['gems']) throw new DomainException('The player cannot pay.');
+	$session['user']['gold'] = (int)$session['user']['gold'] - $cost['gold'];
+	$session['user']['gems'] = (int)$session['user']['gems'] - $cost['gems'];
+	if ($cost['usesfree']) set_module_pref('freemovekills', $kills, 'villages');
+	set_module_pref('homecity', (int)$row['capital'] === 1 ? villages_capital_name() : (string)$row['name'], 'villages');
+	debuglog('made ' . (string)$row['name'] . ' their home village' . ($cost['usesfree'] ? ' with the free change' : ' for ' . $cost['gold'] . ' gold and ' . $cost['gems'] . ' gems'));
 }
 
 /**

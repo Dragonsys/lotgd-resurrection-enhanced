@@ -1169,6 +1169,128 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.assertEqual([], self.query('SELECT 1 FROM villages_block WHERE villageid=?', [vid]))
         self.assertEqual(self.village, self.account(PLAYER)['location'])
 
+    # Choosing a home village (maintenance task 147, issue #210).
+
+    HOME = 'runmodule.php?module=villages&op=home'
+
+    def home_question(self, browser, body):
+        """Presses the village's Make this my home link: (the question page, the address and fields of its form)."""
+        _, status, question = self.press(browser, body, self.HOME)
+        self.assertEqual(200, status, text(question)[:600])
+        forms = [(action, fields) for action, fields in self.forms(question) if 'op=home' in action]
+        return question, forms
+
+    def assertRefused(self, response):
+        """A request the server did not act on: an error status, or the game's bad-navigation redirect."""
+        status, headers, body = response
+        self.assertTrue(status >= 400 or 'badnav.php' in str(headers.get('Location')), (status, headers.get('Location'), text(body)[:400]))
+
+    def home_of(self, login):
+        """The player's stored home village, None while none is stored (a stored empty value means the main village too)."""
+        return self.pref(login, 'homecity') or None
+
+    def test_a_village_that_allows_settling_offers_to_be_a_home_and_asks_before_the_free_change(self):
+        """A player standing in a village that staff opened to settlers is offered "Make this my home". The link leads to a
+        question from the server that says the first change is free; nothing changes until its form is posted, and the form
+        works once: the same form posted again is refused and changes nothing."""
+        self.set_modules(villages=1, racegnome=1)
+        self.setting('villages', 'newest-' + GNOME, 0)
+        self.add_village('Hostvale', settle=1)
+        browser, body = self.visit(PLAYER, location='Hostvale', gold=0)
+        self.assertIn(self.HOME, {shell.normal(href) for href in self.hrefs(body)})
+        question, forms = self.home_question(browser, body)
+        plain = text(question)
+        self.assertIn('Make Hostvale your home?', plain)
+        self.assertIn('It costs nothing', plain)
+        self.assertIn('Any change after this one costs 1,000 gold and 1 gem', plain)
+        self.assertEqual(1, len(forms), [a for a, _ in self.forms(question)])
+        action, fields = forms[0]
+        self.assertEqual('1', fields['confirmed'])
+        self.assertIsNone(self.home_of(PLAYER), 'asked, not changed')
+        hops = self.follow(browser, action, fields)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
+        self.assertIn('Hostvale is now your home.', text(hops[-1][3]))
+        self.assertEqual(('Hostvale', '0'), (self.home_of(PLAYER), self.pref(PLAYER, 'freemovekills')))
+        # The home is the village now: the link is gone from it, and the page for it is refused.
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertNotIn(self.HOME, {shell.normal(href) for href in self.hrefs(body)})
+        self.assertRefused(browser.request(action, fields))
+        self.assertEqual(('Hostvale', '0', '0'), (self.home_of(PLAYER), self.pref(PLAYER, 'freemovekills'), self.account(PLAYER, 'gold')['gold']))
+
+    def test_a_change_after_the_free_one_costs_gold_and_gems_and_is_checked_again_when_it_is_made(self):
+        """With the free change used at this dragon kill, going home to the main village costs the host's price. A player who
+        cannot pay is told so and given no form; a form asked for while they could pay is refused once they cannot; one
+        who can pay loses exactly the price, and keeps the free change used."""
+        self.set_modules(villages=1, racegnome=1)
+        self.setting('villages', 'newest-' + GNOME, 0)
+        self.add_village('Hostvale', settle=1)
+        # Too poor: the price is named, what they have is named, and there is nothing to press.
+        self.prepare(PLAYER, gold=999, gems=5)
+        self.pref(PLAYER, 'homecity', 'Hostvale')
+        self.pref(PLAYER, 'freemovekills', 0)
+        browser = self.player(PLAYER)
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertEqual(200, status, text(body)[:600])
+        _, status, page = self.press(browser, body, self.HOME)
+        self.assertEqual(200, status)
+        self.assertIn('costs 1,000 gold and 1 gem', text(page))
+        self.assertIn('You have 999 gold and 5 gems and cannot afford it. Nothing was changed.', text(page))
+        self.assertEqual([], [a for a, _ in self.forms(page) if 'op=home' in a])
+        # With enough, the question names the price.
+        self.query('UPDATE accounts SET gold=1500, gems=2 WHERE acctid=?', [self.accounts[PLAYER]])
+        status, body = self.get(browser, PLAYER, 'village.php')
+        question, forms = self.home_question(browser, body)
+        self.assertIn('It costs 1,000 gold and 1 gem.', text(question))
+        action, fields = forms[0]
+        # Poorer by the time the answer arrives: the server counts again and refuses.
+        self.query('UPDATE accounts SET gold=500 WHERE acctid=?', [self.accounts[PLAYER]])
+        self.assertRefused(browser.request(action, fields))
+        self.assertEqual(('Hostvale', '500', '2'), (self.home_of(PLAYER), *self.account(PLAYER, 'gold', 'gems').values()))
+        # Rich again: a new question, a new form, and the exact price is taken.
+        self.query('UPDATE accounts SET gold=1500 WHERE acctid=?', [self.accounts[PLAYER]])
+        status, body = self.get(browser, PLAYER, 'village.php')
+        question, forms = self.home_question(browser, body)
+        hops = self.follow(browser, *forms[0])
+        self.assertIn(self.village + ' is now your home.', text(hops[-1][3]).replace('`', ''))
+        self.assertIn('It cost you 1,000 gold and 1 gem.', text(hops[-1][3]))
+        self.assertEqual((self.village, '0'), (self.home_of(PLAYER), self.pref(PLAYER, 'freemovekills')))
+        self.assertEqual(('500', '1'), tuple(self.account(PLAYER, 'gold', 'gems').values()))
+
+    def test_a_player_is_offered_only_the_villages_they_may_choose(self):
+        """The link is not offered, and its page refuses, in a village that staff did not open to settlers and in a village of
+        another race; a forged request for the page, or its form without its tokens or with an answer the question did not
+        offer, changes nothing."""
+        self.set_modules(villages=1, racegnome=1)
+        self.setting('villages', 'newest-' + GNOME, 0)
+        self.add_village('Closedvale', settle=0)
+        self.add_village('Hostvale', settle=1)
+        for place in ('Closedvale', GNOME):
+            browser, body = self.visit(PLAYER, location=place, gold=5000, gems=5)
+            self.assertNotIn(self.HOME, {shell.normal(href) for href in self.hrefs(body)}, place)
+            status, refused = self.get(browser, PLAYER, self.HOME)
+            self.assertEqual(403, status, (place, text(refused)[:400]))
+            self.assertIn('You cannot make this village your home. Nothing was changed.', text(refused))
+            self.assertIsNone(self.home_of(PLAYER), place)
+        # Forged requests in a village that may be chosen.
+        for forged in ('no one-use token', 'no tokens at all', 'an answer the question did not offer', 'a field it does not take'):
+            # A refusal ends the player's allowed navigation, so each forgery starts from a fresh question.
+            browser, body = self.visit(PLAYER, location='Hostvale', gold=5000, gems=5)
+            question, forms = self.home_question(browser, body)
+            action, fields = forms[0]
+            sent = {'no one-use token': {k: v for k, v in fields.items() if k != 'action_token'},
+                    'no tokens at all': {'confirmed': '1'},
+                    'an answer the question did not offer': {**fields, 'confirmed': '2'},
+                    'a field it does not take': {**fields, 'gold': '0'}}[forged]
+            self.assertRefused(browser.request(action, sent))
+            self.assertIsNone(self.home_of(PLAYER), forged)
+            self.assertEqual('5000', self.account(PLAYER, 'gold')['gold'], forged)
+        browser, body = self.visit(PLAYER, location='Hostvale', gold=5000, gems=5)
+        # The same village as home already: nothing to choose.
+        self.pref(PLAYER, 'homecity', 'Hostvale')
+        status, refused = self.get(browser, PLAYER, self.HOME)
+        self.assertEqual(409, status, text(refused)[:400])
+        self.assertIn('This village is already your home. Nothing was changed.', text(refused))
+
 
 if __name__ == '__main__':
     unittest.main()

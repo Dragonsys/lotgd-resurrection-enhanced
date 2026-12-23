@@ -311,7 +311,7 @@ final class FaqEntriesTest extends TestCase
         }
         // The modules' versions rose with the new hook, so an upgrade runs their install again (Villages again in task 123,
         // when its own help page and its faq-toc hook went; both again in tasks 125 and 126, which gave them pages of their own).
-        self::assertSame('1.4.0', resurrection_bundled_module_versions()['villages'] ?? null);
+        self::assertSame('1.5.0', resurrection_bundled_module_versions()['villages'] ?? null);
         self::assertSame('1.2', resurrection_bundled_module_versions()['contracts'] ?? null);
     }
 
