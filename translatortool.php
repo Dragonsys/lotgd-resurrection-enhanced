@@ -5,9 +5,9 @@ require_once __DIR__ . '/src/autoload.php';
 // translator ready
 // mail ready
 // Maintenance task 99 (issue #97): the Translator Tool is a page of the game, not a pop-up window. It opens from a T link
-// on any page, so it runs outside forced navigation and leaves the navigation of that page as it was (a translator in a
-// fight is never taken out of it), in the staff frame with no side navigation (its entries would need navs the page left
-// does not allow), and ends with its way back (lib/inline_pages.php).
+// on any page, so it runs outside forced navigation and leaves that page's navigation as it was (a translator in a
+// fight is never taken out of it). It is shown in the staff frame with no side navigation, since its entries would need
+// navs the page it came from does not allow, and it ends with its way back (lib/inline_pages.php).
 define("OVERRIDE_FORCED_NAV",true);
 define("RESURRECTION_NO_KEPT_PAGE",true);
 define("RESURRECTION_KEEP_GAME_NAVS",true);

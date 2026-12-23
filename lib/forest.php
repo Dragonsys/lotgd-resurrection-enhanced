@@ -32,8 +32,8 @@ function forest($noshowmessage=false) {
 
 /**
  * The forest's ways to look for a fight (maintenance task 45), in the order 1.1.2's forest() added their navs:
- * [nav label, op, type]. Slumming from level 2, Suicidally where the settings allow it, the Green Dragon at level 15
- * until seen, in a place that has a forest.
+ * [nav label, op, type]. Slumming comes from level 2, Suicidally where the settings allow it, and the Green Dragon at
+ * level 15 until the player has seen it, all in a place that has a forest.
  *
  * @return list<array{0: string, 1: string, 2: string}>
  */

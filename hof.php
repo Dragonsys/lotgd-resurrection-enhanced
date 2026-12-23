@@ -250,7 +250,7 @@ if ($op=="money"){
 	$sql = "SELECT $acc.name AS name, $chron.days AS data1, $chron.fights AS data2, $chron.deaths AS data3, $chron.hit AS data4, $chron.gold AS data5, IF($chron.partial, CAST(? AS CHAR), CAST(? AS CHAR)) AS data6 FROM $chron INNER JOIN $acc ON $acc.acctid = $chron.acctid WHERE $standardwhere ORDER BY $chron.days $order, $chron.fights $order, $chron.killed $order, $chron.id $order LIMIT $limit";
 	$title = $subop == "least" ? "The slowest dragon kills in the land" : "The fastest dragon kills in the land";
 	$headers = array("Days", "Fights", "Deaths", "Best Hit", "Gold", "Record");
-	$foot = "Each row is one dragon kill. Days are the game days of the run, Fights its forest fights, Deaths the times the hero died in it, Best Hit the most damage of one blow and Gold the gold taken from foes. A Partial record began counting after its run's first game day, so its Fights, Deaths, Best Hit and Gold cover only part of the run.";
+	$foot = "Each row is one dragon kill. Days counts the game days of the run, Fights its forest fights, Deaths how often the hero died in it, Best Hit the most damage of a single blow, and Gold the gold taken from foes. A Partial record began counting after its run's first game day, so its Fights, Deaths, Best Hit and Gold cover only part of the run.";
 	$none = "No dragon kills have been recorded yet.";
 	$table = array($title, $sql, $none, $foot, $headers, false);
 } else {

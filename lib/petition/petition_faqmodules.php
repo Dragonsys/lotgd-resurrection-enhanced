@@ -1,9 +1,9 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
-// Maintenance task 121 (issue #176): the questions the active modules add to the F.A.Q. (lib/faq_entries.php), in the
-// game's groups, as a page of the contents beside the built-in pages. Task 125 (issue #189): a module that asked for a
-// page of its own has it at `petition.php?op=faqmodules&module=<name>`, in the same look; every page has a table of
-// contents that jumps to each question.
+// Maintenance task 121 (issue #176): the questions the active modules add to the F.A.Q. (lib/faq_entries.php) appear
+// in the game's groups, as a page of the contents beside the built-in pages. Task 125 (issue #189): a module that
+// asked for a page of its own has it at `petition.php?op=faqmodules&module=<name>`, in the same look. Every page has a
+// table of contents that jumps to each question.
 require_once("lib/faq_entries.php");
 tlschema("faq");
 $faqmodules = resurrection_faq_read();

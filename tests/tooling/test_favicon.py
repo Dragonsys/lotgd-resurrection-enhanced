@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / 'scripts' / 'art' / 'build_favicon.py'
 SOURCE = ROOT / 'assets' / 'brand' / 'enhanced-l.svg'
 MANIFEST = ROOT / 'scripts' / 'art' / 'favicon-manifest.json'
-# The green L the maintainer chose on 2026-12-08 (maintenance task 28).
+# The green L I chose on 2026-12-08 (maintenance task 28).
 SOURCE_SHA256 = '84ab6d267257aa2be6cd3a0d697fa71e3661ee65995fd3dde5304b2157a19ad5'
 ICON_LINKS = ('<link rel="icon" href="favicon.ico" sizes="any">',
               '<link rel="icon" href="favicon.svg" type="image/svg+xml">',

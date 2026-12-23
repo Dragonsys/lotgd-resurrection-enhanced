@@ -194,8 +194,7 @@ function resurrection_privacy_html(string $text, ?array $values = null): string 
 
 /**
  * The footer's link to privacy.php. privacy.php runs outside forced navigation and keeps no restore page, as the MoTD
- * and Petition pages do, so the link is on every page, signed in or not; it opens in a new tab, so a fight or a forced
- * page stays as it was.
+ * and Petition pages do, so the link is on every page, signed in or not. It is a plain link and opens in the same tab.
  */
 function resurrection_privacy_link(): string {
     return '<a href="privacy.php" class="rz-privacy-link">' . htmlspecialchars(translate_inline('Privacy Policy', 'common'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a>';

@@ -268,9 +268,9 @@ if (!DB_CONNECTED || !db_select_db ($DB_NAME)){
 // steps (lib/upgrade.php); the version shown is src/Version.php.
 require_once 'lib/upgrade.php';
 $resurrection_database_state = defined("IS_INSTALLER") ? 'current' : resurrection_database_state();
-// An install in parts that is running or stopped (maintenance task 74, issue #101) may not have made the tables the
-// page below reads yet (the modules' hooks), and getsetting() would save defaults into it: its page reads nothing from
-// the database, as the pages for a database that cannot be reached do.
+// An install in parts, running or stopped partway (maintenance task 74, issue #101), may not have made the tables the
+// page below reads yet (the modules' hooks), and getsetting() would save defaults into them. So that page reads nothing
+// from the database, just as the pages for a database that cannot be reached don't.
 if ($resurrection_database_state === 'partial') {
 	if (!defined("DB_NODB")) define("DB_NODB", true);
 	unset($dbinfo['connection']);
@@ -341,7 +341,7 @@ if ($resurrection_database_state !== 'current'){
 		output("`#The game is down for maintenance while the staff start a new season. Please check back in a moment: this page reloads by itself and takes you back to the game when it is done.`n`n");
 		rawoutput("<meta http-equiv='refresh' content='15; url=" . htmlspecialchars((string)$session['user']['restorepage'], ENT_QUOTES) . "'>");
 	} elseif ($resurrection_database_state === 'behind') {
-		// Maintenance task 36 (the owner's request of 2026-12-08): while an upgrade is pending the whole game is closed.
+		// Maintenance task 36 (my request of 2026-12-08): while an upgrade is pending the whole game is closed.
 		// Players see that it is down for maintenance; administrators get the upgrade page, setup.php, which asks
 		// for a top administrator's login and password (maintenance task 114, issue #166: no token file), or the
 		// command. Until task 36 the page was 1.1.2's "Upgrade Needed", with the operator's instructions for everyone.
@@ -365,7 +365,7 @@ if ($resurrection_database_state !== 'current'){
 		} elseif ($resurrection_database_state === 'partial') {
 			// Maintenance task 74 (issue #101): an install that runs in parts, or stopped partway, is continued, not redone.
 			resurrection_operator_frame();
-			output("`#The game is unavailable: its install is not finished yet. It runs in parts, and it is running or stopped partway.`n`n");
+			output("`#The game is unavailable because its install is not finished yet. The install runs in parts, and it is either still running or stopped partway.`n`n");
 			output("If you are the operator: open `^setup.php`# to continue the install from its last finished part, or run `^php scripts/install.php --continue`# (%s).", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "If an install fails"', '53-if-an-install-fails'), true);
 		} elseif ($resurrection_database_state === 'unsupported-1.1.2') {
 			output("`#The game is unavailable: this database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported. Resurrection does not upgrade or migrate a 1.1.2 database.`n`n");

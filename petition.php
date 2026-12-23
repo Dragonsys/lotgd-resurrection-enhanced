@@ -4,9 +4,9 @@ require_once __DIR__ . '/src/autoload.php';
 // addnews ready
 // translator ready
 // mail ready
-// Maintenance task 99 (issue #97): Petition for Help and the F.A.Q. are pages of the game, not pop-up windows: for a
-// signed-in player as privacy.php is (see mail.php), for a visitor who is not signed in the same page with the way back
-// to the login page.
+// Maintenance task 99 (issue #97): Petition for Help and the F.A.Q. are pages of the game, not pop-up windows. For a
+// signed-in player they work as privacy.php does (see mail.php), and a visitor who is not signed in gets the same page
+// with a way back to the login page.
 define("ALLOW_ANONYMOUS",true);
 define("OVERRIDE_FORCED_NAV",true);
 define("RESURRECTION_NO_KEPT_PAGE",true);
