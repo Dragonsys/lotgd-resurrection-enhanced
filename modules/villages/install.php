@@ -20,6 +20,7 @@ function villages_table_definitions(): array {
 			travel tinyint(1) unsigned NOT NULL default \'1\',
 			sort int(11) NOT NULL default \'0\',
 			module varchar(40) default NULL,
+			settle tinyint(1) unsigned NOT NULL default \'0\',
 			PRIMARY KEY (villageid),
 			UNIQUE KEY name (name),
 			UNIQUE KEY module (module)
@@ -53,11 +54,17 @@ function villages_make_tables(): void {
 /**
  * Puts a village list made before the race villages were stored right (maintenance task 122, issue #183): the `module`
  * column that names a race village's race module, and its unique index. Each change is checked for first, so a rerun
- * changes nothing. The definition matches villages_table_definitions() (the column last, then the index).
+ * changes nothing. The definition matches villages_table_definitions() (the columns in their order, then the index).
+ *
+ * It also adds the `settle` column (maintenance task 147, issue #210): whether players may choose a village staff added as
+ * their home. It is off for every village there is, so an upgraded game changes nothing until staff switch it on.
  */
 function villages_upgrade_tables(): void {
 	if (!in_array('module', array_column(db_query('SHOW COLUMNS FROM ' . db_prefix('villages_list')), 'Field'), true)) {
 		db_query('ALTER TABLE ' . db_prefix('villages_list') . ' ADD COLUMN module varchar(40) default NULL AFTER sort');
+	}
+	if (!in_array('settle', array_column(db_query('SHOW COLUMNS FROM ' . db_prefix('villages_list')), 'Field'), true)) {
+		db_query('ALTER TABLE ' . db_prefix('villages_list') . ' ADD COLUMN settle tinyint(1) unsigned NOT NULL default \'0\' AFTER module');
 	}
 	if (!in_array('module', array_column(db_query('SHOW INDEX FROM ' . db_prefix('villages_list')), 'Key_name'), true)) {
 		db_query('ALTER TABLE ' . db_prefix('villages_list') . ' ADD UNIQUE KEY module (module)');

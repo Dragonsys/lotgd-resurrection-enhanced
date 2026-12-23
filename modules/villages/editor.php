@@ -123,7 +123,7 @@ function villages_editor_list(array $rows): void {
 		rawoutput(resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());
-	output("`n`7The main village takes its name from the game setting of that name, and a village a module makes (a race village, say) is named by that module. A village that is off is not a place players can be in or travel to, and only such a village can be deleted. A village a module makes is never switched off or deleted here, and it is listed only while its module is on.`0`n");
+	output("`n`7The main village takes its name from the game setting of that name, and a village a module makes (a race village, say) is named by that module. A village that is off is not a place players can be in or travel to, and only such a village can be deleted. A village you add can let players settle in it, which puts a link in the village for making it their home; the main village can always be chosen, and a village a module makes only by players of its race. A village a module makes is never switched off or deleted here, and it is listed only while its module is on.`0`n");
 }
 
 const VILLAGES_TRAVEL_LINK_STAFF = 'runmodule.php?module=villages&op=travel&city=';
@@ -136,7 +136,7 @@ const VILLAGES_RACE_ROADS = [0 => 'No road in', 1 => 'Usual road', 2 => 'Dangero
  */
 function villages_editor_form(int $id, array $rows): void {
 	$h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-	$row = $id > 0 ? $rows[$id] : ['name' => '', 'capital' => 0, 'active' => 0, 'author' => '', 'chat' => 1, 'travel' => 1, 'sort' => 0];
+	$row = $id > 0 ? $rows[$id] : ['name' => '', 'capital' => 0, 'active' => 0, 'author' => '', 'chat' => 1, 'travel' => 1, 'sort' => 0, 'settle' => 0];
 	$capital = (int)$row['capital'] === 1;
 	$bymodule = $id > 0 && villages_is_registered_row($row);
 	$texts = $id > 0 ? villages_texts($id) : [];
@@ -168,6 +168,7 @@ function villages_editor_form(int $id, array $rows): void {
 		$out .= '<p><label for="vl-name">' . $h(translate_inline('Name (up to 25 characters, no colour codes)')) . '</label> <input id="vl-name" name="name" maxlength="25" value="' . $h((string)$row['name']) . '"></p>';
 		$out .= '<p><label for="vl-author">' . $h(translate_inline('Author or credit')) . '</label> <input id="vl-author" name="author" maxlength="60" value="' . $h((string)$row['author']) . '"></p>';
 		$out .= '<p><label><input type="checkbox" name="active" value="1"' . ((int)$row['active'] === 1 ? ' checked' : '') . '> ' . $h(translate_inline('On: players can be here and travel here')) . '</label></p>';
+		$out .= '<p><label><input type="checkbox" name="settle" value="1"' . ((int)($row['settle'] ?? 0) === 1 ? ' checked' : '') . '> ' . $h(translate_inline('Players may settle here: while the village is on, a player standing in it can choose it as their home')) . '</label></p>';
 		$out .= '<p><label for="vl-travel">' . $h(translate_inline('The road to this village')) . '</label> <select id="vl-travel" name="travel">';
 		foreach ([0 => 'None (staff only)', 1 => 'A safe road', 2 => 'A dangerous road'] as $value => $label) {
 			$out .= '<option value="' . $value . '"' . ((int)$row['travel'] === $value ? ' selected' : '') . '>' . $h(translate_inline($label)) . '</option>';
@@ -213,7 +214,7 @@ function villages_editor_form(int $id, array $rows): void {
 /** Saves the form; returns the village's ID. */
 function villages_editor_save(int $id): int {
 	global $session;
-	$allowed = ['csrf_token', 'action_token', 'name', 'author', 'active', 'chat', 'travel', 'sort', 'text', 'block', 'modules', 'route'];
+	$allowed = ['csrf_token', 'action_token', 'name', 'author', 'active', 'settle', 'chat', 'travel', 'sort', 'text', 'block', 'modules', 'route'];
 	if (array_diff(array_keys($_POST), $allowed) !== [] || array_diff(array_keys($_GET), ['module', 'op', 'sub', 'id', 'admin']) !== []) {
 		villages_editor_refuse(400, 'Invalid village fields. Nothing was changed.');
 	}
@@ -222,7 +223,7 @@ function villages_editor_save(int $id): int {
 	$capital = $id > 0 && (int)$rows[$id]['capital'] === 1;
 	$bymodule = $id > 0 && villages_is_registered_row($rows[$id]);
 	$scalar = static fn (string $key): string => is_string($_POST[$key] ?? '') ? (string)($_POST[$key] ?? '') : "\0";
-	foreach (['name', 'author', 'active', 'chat', 'travel', 'sort', 'modules'] as $key) {
+	foreach (['name', 'author', 'active', 'settle', 'chat', 'travel', 'sort', 'modules'] as $key) {
 		if ($scalar($key) === "\0") villages_editor_refuse(400, 'Invalid village fields. Nothing was changed.');
 	}
 	foreach (['text', 'block', 'route'] as $key) {
@@ -238,6 +239,8 @@ function villages_editor_save(int $id): int {
 	$author = $bymodule ? (string)$rows[$id]['author'] : mb_substr(trim($scalar('author')), 0, 60);
 	if (preg_match('/[\x00-\x1f\x7f<>]/', $author) === 1) villages_editor_refuse(400, 'The credit has a character a village cannot have. Nothing was changed.');
 	$active = ($capital || $bymodule) ? 1 : ($scalar('active') === '1' ? 1 : 0);
+	// Only a village staff added can be settled by choice: the main village always can, and a module's village is its race's.
+	$settle = ($capital || $bymodule) ? 0 : ($scalar('settle') === '1' ? 1 : 0);
 	$chat = $scalar('chat') === '1' ? 1 : 0;
 	$travel = $capital ? 1 : (int)$scalar('travel');
 	if (!in_array($travel, $bymodule ? [0, 1, 2, 3] : [0, 1, 2], true)) villages_editor_refuse(400, 'The form does not offer that kind of road. Nothing was changed.');
@@ -269,14 +272,14 @@ function villages_editor_save(int $id): int {
 		}
 	}
 	$saved = $id;
-	resurrection_player_mutation(static function () use (&$saved, $id, $rows, $name, $author, $active, $chat, $travel, $sort, $texts, $blocks, $routes, $capital, $bymodule) {
+	resurrection_player_mutation(static function () use (&$saved, $id, $rows, $name, $author, $active, $settle, $chat, $travel, $sort, $texts, $blocks, $routes, $capital, $bymodule) {
 		if ($id === 0) {
-			db_query('INSERT INTO ' . db_prefix('villages_list') . ' (name,capital,active,author,chat,travel,sort) VALUES (?,0,?,?,?,?,?)', true, [$name, $active, $author, $chat, $travel, $sort]);
+			db_query('INSERT INTO ' . db_prefix('villages_list') . ' (name,capital,active,author,chat,travel,sort,settle) VALUES (?,0,?,?,?,?,?,?)', true, [$name, $active, $author, $chat, $travel, $sort, $settle]);
 			$saved = (int)db_insert_id();
 		} else {
 			$old = (string)$rows[$id]['name'];
 			if (!$capital && !$bymodule && $old !== $name) villages_move_village($id, $old, $name);
-			db_query('UPDATE ' . db_prefix('villages_list') . ' SET name=?,active=?,author=?,chat=?,travel=?,sort=? WHERE villageid=?', true, [$name, $active, $author, $chat, $travel, $sort, $id]);
+			db_query('UPDATE ' . db_prefix('villages_list') . ' SET name=?,active=?,author=?,chat=?,travel=?,sort=?,settle=? WHERE villageid=?', true, [$name, $active, $author, $chat, $travel, $sort, $settle, $id]);
 		}
 		db_query('DELETE FROM ' . db_prefix('villages_text') . ' WHERE villageid=?', true, [$saved]);
 		foreach ($texts as $topic => $body) {

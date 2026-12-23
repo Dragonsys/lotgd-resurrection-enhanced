@@ -1247,6 +1247,12 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 147: players choose a home village (this modified version)
+
+In 1.1.2's archive a character's home, which only the Cities module knew, was fixed by their race: the race modules set it when the race was chosen and put it back on every new day, village page and forest fight if it ever differed. A player could not choose one. Now a player standing in a village they may choose sees a "Make this my home" link under the city gates, and the page asks before it changes anything. They can always choose the main village and the village of their own race, and any village staff added and opened to settlers with the new "Players may settle here" box in the Village Editor, which is off for every village until staff tick it. The first change after each dragon the player slays is free, and any other costs the gold and gems the host sets in the Villages module's two new settings (1,000 gold and 1 gem by default); a player who cannot pay is told so and is given nothing to press. The race modules no longer undo a home the player chose: the shared race helper sets the race's village as home only while none is stored or the stored one is another race's village, so a character who becomes another race after a dragon kill moves to the new race's village and a home in the main village or a host village stays. A race's bonuses stay with the race, and the rules that follow home (the places a village hides from visitors and the truant master) follow the village the player chose. The Villages F.A.Q. entry about the home village says how to choose it and what it costs.
+
+Villages is 1.5.0. Its install adds a `settle` column to the village list and its upgrade does the same for a game that has the module, so a fresh install and an upgraded game hold the same data and there is no core upgrade step. The game's version stays `1.9.0-dev`, which already carries the minor bump for a feature. This is issue #210 (2026-12-23), and the record is `docs/MAINT147-20261223.md`.
+
 ### Maintenance task 146: the engine's name in the Game List (this modified version)
 
 The Game List's listing gave the engine's name as "Legend of the Green Dragon - Resurrection Enhanced", which is this

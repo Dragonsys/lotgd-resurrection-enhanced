@@ -411,6 +411,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 146: the engine's name in the Game List (2026-12-23, `docs/MAINT146-20261223.md`, issue #237):
   the listing now names the engine "Legend of the Green Dragon", fixed in the code, in place of "Legend of the Green
   Dragon - Resurrection Enhanced"; the key `logd` and the project's own name are unchanged; no upgrade step.
+- [x] Maintenance task 147: players choose a home village (2026-12-23, `docs/MAINT147-20261223.md`, issue #210): a
+  "Make this my home" link in a village a player may choose, the first change after each dragon kill free and any other
+  for the gold and gems the host sets, a "Players may settle here" switch in the Village Editor for the villages staff add
+  (off by default), and a home the player chose is no longer put back by a race module; Villages 1.5.0, no core upgrade
+  step (the module's own install adds the column).
 ## Next
 
 - The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow

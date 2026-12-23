@@ -494,7 +494,7 @@ final class ModuleVillagesTest extends TestCase
         self::assertContains('faq-toc', $listed());
         self::assertTrue(resurrection_upgrade_module('villages'));
         self::assertSame($fresh, $listed(), 'the upgrade leaves the hooks a fresh install makes');
-        self::assertSame('1.4.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
+        self::assertSame('1.5.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
         self::assertSame(resurrection_bundled_module_versions()['villages'], villages_getmoduleinfo()['version']);
     }
 
@@ -514,7 +514,7 @@ final class ModuleVillagesTest extends TestCase
         $answer = villages_dohook_private('faq-entries', ['entries' => [['title' => 'T?', 'text' => 'A.']]]);
         self::assertCount(13, $answer['entries']);
         self::assertSame('T?', $answer['entries'][0]['title']);
-        self::assertSame('1.4.0', villages_getmoduleinfo()['version']);
+        self::assertSame('1.5.0', villages_getmoduleinfo()['version']);
         $contracts = (string)file_get_contents(dirname(__DIR__, 2) . '/modules/contracts/dohook.php');
         self::assertStringContainsString("['page'] = true", $contracts, 'Contracts has a page of its own too (task 126)');
     }

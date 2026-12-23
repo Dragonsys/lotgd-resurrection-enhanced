@@ -708,7 +708,12 @@ uses any of them should ask `is_module_active('villages')` first.
   where none is stored or the stored one is no place any more), and `villages_pref()` reads another module's setting
   for a village of the module (an object preference of the type `village`, keyed by the village's number). A race
   module that sets a player's home sets the `homecity` preference of `villages` to the village's name, as the bundled
-  races do.
+  races do, but only when the player picks the race (`setrace`) or has no home stored. Since maintenance task 147 (issue
+  #210) a player may choose another home in the village, so never set a stored home back on a new day or a page view.
+  A race village stays for its own race: the race helper's `resurrection_race_home_is_open()` says the race's village may
+  be set when no home is stored or the stored one is another race's village, so a character who becomes another race after
+  a dragon kill moves to the new race's village, and a home in the main village or a host village is kept. A module with
+  its own check should do the same, or call `resurrection_race_checkcity()`.
 - **What a module may count on.** The module keeps each village in the `villages_list` table (the capital is the one
   row with `capital` 1, named after the game's village setting and renamed with it), its texts in `villages_text`,
   what it hides in `villages_block` and its roads in `villages_route`. The module's tables are kept when it is uninstalled.

@@ -249,6 +249,77 @@ final class RaceHelperTest extends TestCase
         self::assertSame('Moonglade', $GLOBALS['session']['user']['location']);
     }
 
+    public function testTheHelperSetsTheRacesVillageAsHomeOnlyWhereThePlayerHasNoHomeStored(): void
+    {
+        // Maintenance task 147 (issue #210): a player of the race may choose another village as home, and the race's checks on
+        // every new day, village page and forest fight no longer undo it. Until then a home that was not the race's village was
+        // put back each time.
+        $this->install('racepixie');
+        $this->asPlayer('Pixie');
+        $GLOBALS['module_prefs'] = [];
+        self::assertSame('', (string)get_module_pref('homecity', 'villages'));
+        self::assertTrue(resurrection_race_checkcity('Pixie', 'Pixiehollow'));
+        self::assertSame('Pixiehollow', get_module_pref('homecity', 'villages'), 'no home stored: the race\'s village');
+        set_module_pref('homecity', villages_capital_name(), 'villages');
+        resurrection_race_checkcity('Pixie', 'Pixiehollow');
+        self::assertSame(villages_capital_name(), get_module_pref('homecity', 'villages'), 'a home the player chose stays');
+        modulehook('newday', ['turnstoday' => ''], false, 'racepixie');
+        modulehook('villagetext', ['schemas' => []], false, 'racepixie');
+        self::assertSame(villages_capital_name(), get_module_pref('homecity', 'villages'), 'through a new day and a village page too');
+        // Another race's player is none of its business.
+        $this->asPlayer('Human');
+        set_module_pref('homecity', '', 'villages');
+        resurrection_race_checkcity('Pixie', 'Pixiehollow');
+        self::assertSame('', (string)get_module_pref('homecity', 'villages'));
+    }
+
+    public function testARaceVillageStaysForItsOwnRaceWhenTheDragonIsSlainAndTheRaceChanges(): void
+    {
+        // Maintenance task 147 (issue #210): after a dragon kill the player picks a race again. A home in the old race's village
+        // moves to the new race's village, and a home the player chose (the main village or a village staff added) stays.
+        foreach (['racedwarf', 'raceelf'] as $module) {
+            self::assertSame('1', $this->activate($module));
+            injectmodule($module);
+        }
+        $this->forget();
+        $dwarf = (string)get_module_setting('villagename', 'racedwarf');
+        $elf = (string)get_module_setting('villagename', 'raceelf');
+        self::assertNotNull(villages_registered(true)['racedwarf'] ?? null);
+        self::assertNotNull(villages_registered()['raceelf'] ?? null);
+        $GLOBALS['module_prefs'] = [];
+
+        $this->asPlayer('Dwarf');
+        set_module_pref('homecity', $dwarf, 'villages');
+        $this->asPlayer('Elf', 0, 1);
+        modulehook('setrace', [], false, 'raceelf');
+        self::assertSame($elf, get_module_pref('homecity', 'villages'), 'a Dwarf who becomes an Elf has the Elf village as home');
+        // The same for the race's own checks.
+        set_module_pref('homecity', $dwarf, 'villages');
+        resurrection_race_checkcity('Elf', $elf);
+        self::assertSame($elf, get_module_pref('homecity', 'villages'));
+        // The race's own village is already home and is left as it is.
+        modulehook('setrace', [], false, 'raceelf');
+        self::assertSame($elf, get_module_pref('homecity', 'villages'));
+
+        // A home the player chose stays through a change of race: the main village, and a village staff added.
+        $capital = villages_capital_name();
+        db_query('INSERT INTO villages_list (name,capital,active,author,chat,travel,sort,settle) VALUES (?,0,1,?,1,1,50,1)', true, ['Hostvale', 'Test']);
+        $this->forget();
+        $GLOBALS['module_prefs'] = [];
+        try {
+            foreach ([$capital, 'Hostvale'] as $chosen) {
+                $this->asPlayer('Elf', 0, 2);
+                set_module_pref('homecity', $chosen, 'villages');
+                modulehook('setrace', [], false, 'raceelf');
+                self::assertSame($chosen, get_module_pref('homecity', 'villages'), $chosen . ' stays home through a new race');
+                resurrection_race_checkcity('Elf', $elf);
+                self::assertSame($chosen, get_module_pref('homecity', 'villages'), $chosen . ' stays home through the race\'s checks');
+            }
+        } finally {
+            db_query('DELETE FROM villages_list WHERE name=?', true, ['Hostvale']);
+        }
+    }
+
     public function testTheHelperGivesTheRaceItsBuffItsFightGainsAndItsMineChance(): void
     {
         $this->install('racepixie');

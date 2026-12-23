@@ -19,7 +19,7 @@ function villages_faq_page_title(): string {
 function villages_faq_entries(): array {
 	// Order => [title, text]; every question is in the group Places.
 	$questions = [
-		10 => ['Why do I have a home village?', 'Your home is the village you were born in or chose; players of the old races call their own village home. Some villages hide what only a resident should use, such as the training grounds and the forest, from a visitor.'],
+		10 => ['Why do I have a home village?', 'Your home is the village you were born in or chose. To choose another, stand in it and pick Make this my home. You can always choose the main village and your own race\'s village, and any village the host has opened to settlers. The first change after each dragon you slay is free; any other costs gold and gems. Some villages hide the training grounds and the forest from visitors.'],
 		20 => ['How do I get to another village?', 'Choose Travel in the village, pick a road and set out. A safe road meets an ambush less often than a dangerous one. Nothing happens until you press the button that sets out.'],
 		30 => ['What does a journey cost?', 'Each day you can make a few journeys free. When they are used up, every journey costs a forest fight, and with none of those left you stay put. A mount may add free journeys.'],
 		40 => ['What happens on the road?', 'You may meet a stranger, an event, or a creature. You can fight or run. Running may fail; when it works you are back where you started, and you may have used up a journey for trying. Win the fight and you go on.'],

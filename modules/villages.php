@@ -15,7 +15,7 @@ function villages_getmoduleinfo(){
 	$info = array(
 		"name"=>"Villages",
 		"author"=>"Eric Baugh",
-		"version"=>"1.4.0",
+		"version"=>"1.5.0",
 		"category"=>"Village",
 		"download"=>"core_module",
 		"settings"=>array(
@@ -27,11 +27,15 @@ function villages_getmoduleinfo(){
 			"mastertruancy"=>"A master who hunts down a truant student away from home costs that student a journey,bool|1",
 			"Ambush odds,title",
 			"safechance"=>"Chance in percent of an ambush on a safe road,range,0,100,1|50",
-			"dangerchance"=>"Chance in percent of an ambush on a dangerous road (never lower than the safe road's),range,0,100,1|66"
+			"dangerchance"=>"Chance in percent of an ambush on a dangerous road (never lower than the safe road's),range,0,100,1|66",
+			"Settling,title",
+			"settlegold"=>"Gold a change of home costs once the free change is used,int|1000",
+			"settlegems"=>"Gems a change of home costs once the free change is used,int|1"
 		),
 		"prefs"=>array(
 			"Villages User Preferences,title",
 			"homecity"=>"Home village (empty means the main village),viewonly|",
+			"freemovekills"=>"Dragon kills when the free change of home was last used (-1 means never),viewonly|-1",
 			"traveltoday"=>"Free journeys used today,viewonly|0",
 			"trip"=>"Journey in progress (kept by the module),viewonly|"
 		),

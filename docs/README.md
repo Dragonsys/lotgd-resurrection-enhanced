@@ -386,6 +386,9 @@ Kept as written. Dates are when the work was done.
   stored rows unchanged; no upgrade step (part of issue #228, 2026-12-23).
 - [MAINT146-20261223.md](MAINT146-20261223.md): maintenance task 146, the engine's name in the Game List: the listing
   says "Legend of the Green Dragon", not the project's longer name; no upgrade step (issue #237, 2026-12-23).
+- [MAINT147-20261223.md](MAINT147-20261223.md): maintenance task 147, players choose a home village: a Make this my
+  home link in the village, the first change after each dragon kill free and any other for gold and gems, a "Players may
+  settle here" switch for the villages staff add, Villages 1.5.0; no core upgrade step (issue #210, 2026-12-23).
 ### Kept from the original project
 
 These stay because the tests read the route inventory and the two rescans, and because the serialized-state audit

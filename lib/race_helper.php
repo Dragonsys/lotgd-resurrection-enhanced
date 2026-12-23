@@ -223,12 +223,30 @@ function resurrection_race_buff_expression(string $stat): string {
     return "(<$stat>?(1+((1+floor(<level>/5))/<$stat>)):0)";
 }
 
-/** Gives a player of the race the race's village as home, when the villages module is on and their home is another village. */
+/**
+ * Whether a race's village may be set as a player's home now: no home is stored, or the stored one is the village of another
+ * race (a village a module registers). A home the player chose (maintenance task 147, issue #210) in the main village or in a
+ * village staff added is kept. A race village stays for its own race, so a character who becomes another race after a dragon
+ * kill moves to the new race's village. Until this task the race's checks set the village as home on every new day, village
+ * page and forest fight, whatever the stored home was.
+ */
+function resurrection_race_home_is_open(string $city): bool {
+    $home = (string)get_module_pref('homecity', 'villages');
+    if ($home === '') return true;
+    if ($home === $city) return false;
+    require_once('modules/villages/functions.php');
+    if (!function_exists('villages_rows') || !function_exists('villages_is_registered_row')) return false;
+    foreach (villages_rows() as $row) {
+        if (villages_is_registered_row($row) && (string)$row['name'] === $home) return true;
+    }
+    return false;
+}
+
+/** Gives a player of the race the race's village as home when the villages module is on and their home is open (see resurrection_race_home_is_open()). */
 function resurrection_race_checkcity(string $race, string $city): bool {
     global $session;
     if ($session['user']['race'] == $race && is_module_active('villages')) {
-        // if they're this race and their home city isn't right, set it up.
-        if (get_module_pref('homecity', 'villages') != $city) set_module_pref('homecity', $city, 'villages');
+        if (resurrection_race_home_is_open($city)) set_module_pref('homecity', $city, 'villages');
     }
     return true;
 }
@@ -322,7 +340,7 @@ function resurrection_race_dohook(string $module, string $hookname, mixed $args)
                     // new farmthing, set them to wandering around this city.
                     set_module_setting("newest-$city", $session['user']['acctid'], 'villages');
                 }
-                set_module_pref('homecity', $city, 'villages');
+                if (resurrection_race_home_is_open($city)) set_module_pref('homecity', $city, 'villages');
                 if ($session['user']['age'] == 0) $session['user']['location'] = $city;
             }
         }
