@@ -384,6 +384,8 @@ Kept as written. Dates are when the work was done.
 - [MAINT145-20261223.md](MAINT145-20261223.md): maintenance task 145, plainer wording in the Villages, Contracts and
   race code: comments, seven Village Editor messages and the records for tasks 141 and 142, with the race texts and
   stored rows unchanged; no upgrade step (part of issue #228, 2026-12-23).
+- [MAINT146-20261223.md](MAINT146-20261223.md): maintenance task 146, the engine's name in the Game List: the listing
+  says "Legend of the Green Dragon", not the project's longer name; no upgrade step (issue #237, 2026-12-23).
 ### Kept from the original project
 
 These stay because the tests read the route inventory and the two rescans, and because the serialized-state audit
