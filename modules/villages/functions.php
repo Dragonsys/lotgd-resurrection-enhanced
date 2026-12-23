@@ -5,11 +5,11 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * docs/MODULE-AUTHOR-GUIDE.md: villages_id(), villages_name(), villages_home(), villages_pref() and, to add a village of
  * their own, villages_register().
  *
- * A module that makes a village registers it (maintenance task 141, issue #214): it answers this module's
- * `villages-register` hook with villages_register(), and this module keeps the village as a row of its list keyed by the
- * module in the row's `module` column (the four bundled race villages have been rows of that kind since maintenance task
- * 122, issue #183). The row holds what staff set in the Village Editor, and this module alone answers the place hooks for
- * it. A place a module adds without registering it is no place.
+ * A module that wants a village registers it (maintenance task 141, issue #214): it answers this module's
+ * `villages-register` hook with villages_register(), and this module keeps the village as a row of its list, keyed by the
+ * module name in the row's `module` column. The four bundled race villages have been rows of that kind since maintenance
+ * task 122 (issue #183). The row holds what staff set in the Village Editor, and this module alone answers the place hooks
+ * for it. A place a module adds without registering it is not a place.
  */
 
 /** The texts a village may replace, in the order its editor shows them. The key is the stored topic. */
@@ -87,9 +87,9 @@ function villages_is_registered_row(array $row): bool {
 }
 
 /**
- * Whether a stored row is a registered village whose module registers it right now, which is the only kind of module village
- * that is a place, has a road or shows in the editor. Only a module that is on answers the hook, so this is also "its
- * module is on". @param array<string, mixed> $row
+ * Whether a stored row is a registered village whose module registers it right now. That is the only kind of module village
+ * that is a place, has a road or shows in the editor. Only a module that is on answers the hook, so it also means the
+ * module is on. @param array<string, mixed> $row
  */
 function villages_registered_on(array $row): bool {
 	return villages_is_registered_row($row) && isset(villages_registered()[(string)$row['module']]);
@@ -111,7 +111,7 @@ function villages_row_is_place(array $row): bool {
 	return villages_is_registered_row($row) ? villages_registered_on($row) : (int)$row['active'] === 1;
 }
 
-/** Why a name is not one a village can have in its form, whoever makes it, or an empty string. Nothing else is stored here, so a module may ask this while it registers. */
+/** Why a name is not a valid village name, whoever makes the village, or an empty string. It checks only the form of the name, not the stored villages, so a module may ask it while it registers. */
 function villages_name_form_error(string $name): string {
 	if ($name === '') return 'The name is empty.';
 	if (mb_strlen($name) > 25) return 'The name is longer than 25 characters.';
@@ -125,8 +125,8 @@ function villages_name_form_error(string $name): string {
 }
 
 /**
- * A registration cleaned: the module's village as villages_register() keeps it, or the reason it was refused. Unknown keys
- * and topics are ignored; a value that is wrong refuses the whole registration, so a mistake is seen and not half applied.
+ * A registration, cleaned: the village as villages_register() keeps it, or the reason it was refused. Unknown keys and
+ * topics are ignored, but a wrong value refuses the whole registration, so a mistake shows up and is never half applied.
  * @param array<mixed> $spec
  * @return array{name: string, section: ?string, texts: array<string, string|list<mixed>>, open: list<string>, travel: int, chat: int}|string
  */
@@ -168,16 +168,16 @@ function villages_clean_registration(string $module, array $spec): array|string 
 }
 
 /**
- * The call a module's `villages-register` answer makes to add its village (maintenance task 141, issue #214). It checks the
- * description, keeps it in the hook's arguments under the module's name and returns them; a description that is not valid is
- * left out, with a line in the debug output, and never stops the page. The keys: `name` (required: the village's name, as
- * the editor's rules ask), `section` (the commentary section, village- and up to 40 letters, digits or underscores; the
- * default is a section of its own that the village's ID makes), `texts` (topic => text, for the topics of
- * VILLAGES_TEXT_TOPICS, each a string or a list of a format and its values as the `villagetext` hook takes them; translated
+ * The call a module makes in its `villages-register` answer to add its village (maintenance task 141, issue #214). It
+ * checks the description, keeps it in the hook's arguments under the module's name and returns them. A description that is
+ * not valid is left out with a line in the debug output and never stops the page. The keys are `name` (required: the
+ * village's name, under the editor's rules), `section` (the commentary section: village- and up to 40 letters, digits or
+ * underscores; by default a section of its own made from the village's ID), `texts` (topic => text, for the topics of
+ * VILLAGES_TEXT_TOPICS, each a string or a list of a format and its values as the `villagetext` hook takes them, translated
  * under the module's own schema), `open` (the places a new village's default blocks leave open), `travel` (0 no road, 1 the
- * usual road, 2 a dangerous one) and `chat` (1 when players can talk in the square). The texts are the module's defaults, which
- * a text staff set in the Village Editor replaces, and `open`, `travel` and `chat` are copied into the row once, when it is
- * made, after which the editor's values are the ones used.
+ * usual road, 2 a dangerous one) and `chat` (1 when players can talk in the square). The texts are the module's defaults,
+ * which any text staff set in the Village Editor replaces. `open`, `travel` and `chat` are copied into the row once, when it
+ * is made, and from then on the editor's values are used.
  * @param array<mixed> $args the hook's arguments
  * @param array<mixed> $spec
  * @return array<mixed>
@@ -193,12 +193,12 @@ function villages_register(array $args, string $module, array $spec): array {
 }
 
 /**
- * The villages modules register right now, module => the registration (see villages_register()) with the stored village's
- * `villageid` and its final `section`. The hook is asked once per request, and the stored list is brought up to date when it
- * is: a village a module registers for the first time gets its row, one it renamed has its row renamed, and a village whose
- * module does not answer (it is off, or no longer registers) is simply not in the answer, so it is hidden: its row and
- * what staff set stay. Pass true to ask again (a module's village was renamed in this request, or a test wants a fresh look); a
- * test that wants the answer forgotten altogether unsets $GLOBALS['villages_registered'].
+ * The villages the modules register right now, module => the registration (see villages_register()) plus the stored
+ * village's `villageid` and its final `section`. The hook is asked once per request, and asking also brings the stored list
+ * up to date: a village a module registers for the first time gets its row, one that was renamed has its row renamed, and a
+ * village whose module does not answer (it is off, or it no longer registers) is left out of the answer and so hidden,
+ * while its row and what staff set stay. Pass true to ask again (a module's village was renamed in this request, or a test
+ * wants a fresh look); a test that wants the answer forgotten altogether unsets $GLOBALS['villages_registered'].
  * @return array<string, array{name: string, section: string, texts: array<string, string|list<mixed>>, open: list<string>, travel: int, chat: int, villageid: int}>
  */
 function villages_registered(bool $ask = false): array {
@@ -218,9 +218,10 @@ function villages_registered(bool $ask = false): array {
 }
 
 /**
- * Runs a call that may reach modulehook() with a session that has staff rights to read. The upgrade and install commands
- * ask the modules for their villages too (the module's own install does), where no player is signed in and there is no
- * session, or one with no staff rights; for the call the session gets none, and is put back as it was.
+ * Runs a call that may reach modulehook() with a session that has a staff-rights value to read. The upgrade and install
+ * commands ask the modules for their villages too (the module's own install does), and no player is signed in there, so
+ * there is either no session or one without that value. For the call the session gets a value of 0, and it is put back as
+ * it was afterwards.
  * @template T
  * @param callable(): T $call
  * @return T

@@ -404,6 +404,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 144: the new banner in the game header (2026-12-23, `docs/MAINT144-20261223.md`, issue
   #232): `assets/brand/banner.webp` and `banner-2x.webp` replace the text wordmark in the page, pop-up and safe-frame
   headers, 88px tall (72px on a phone), with the game's name as its alt text; no upgrade step.
+- [x] Maintenance task 145: plainer wording in the Villages, Contracts and race code (2026-12-23,
+  `docs/MAINT145-20261223.md`, part of issue #228): the comments in the Villages module, the race helper, race onboarding
+  and the race modules, seven Village Editor messages and the records for tasks 141 and 142 are reworded; the race
+  texts players read and everything the game stores stay as they were; no upgrade step.
 ## Next
 
 - The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow

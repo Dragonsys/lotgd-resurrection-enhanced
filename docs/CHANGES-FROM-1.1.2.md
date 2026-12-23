@@ -1247,6 +1247,12 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 145: plainer wording in the Villages, Contracts and race code (this modified version)
+
+Task 143 gave the rest of the game a wording pass and left the bundled Villages, Contracts and race modules to their own work, so this is that work. The comments and docblocks in the Villages module, the shared race helper, the race onboarding code and the four race modules had the same stiff habits, long chains of clauses held together by colons and semicolons above all, and now read as ordinary sentences. The records for tasks 141 and 142 got the same treatment. Staff see the difference in seven Village Editor messages, which say the same things more plainly, and a typo in the Dwarf module's comments is fixed.
+
+The race modules keep every word a player reads, since those are 1.1.2's texts, and their credit line is unchanged. Nothing the game stores changes, so a fresh install and an upgraded game still match, and the Contracts module already read plainly and is untouched. There is no setting, no stored row, no upgrade step and no version change. This is part of issue #228 (2026-12-23), and the record is `docs/MAINT145-20261223.md`.
+
 ### Maintenance task 144: the new banner in the game header (this modified version)
 
 The header used to show the game's name as two lines of text. I have a new banner, a green dragon around a sword and a

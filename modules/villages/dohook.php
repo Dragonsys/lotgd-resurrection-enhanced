@@ -1,9 +1,9 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 /**
- * The module's hooks. Every one returns the arguments it was given (a hook that returns nothing stops the page), and a
+ * The module's hooks. Each one returns the arguments it was given, because a hook that returns nothing stops the page. A
  * hook that runs inside another page's transaction (the new day, the master's hunt) writes only preferences and the
- * counters it is asked to and never saves the player.
+ * counters it was asked to keep, and never saves the player.
  */
 
 /** Hides what a village hides from this player: its navs (by prefix) and its modules. @param list<array{0: string, 1: string, 2: int}> $blocks */
@@ -23,7 +23,7 @@ function villages_hotkey(string $name): string {
 }
 
 /**
- * A late validlocation, validforestloc, stablelocs or camplocs answer with only the places there are: every key that is not
+ * Trims a late validlocation, validforestloc, stablelocs or camplocs answer to the places there are: every key that is not
  * the main village or a village that is on is dropped. The "all" key (everywhere, for a mount's or a companion's place) may
  * stay.
  * @param array<mixed> $args
@@ -98,8 +98,8 @@ function villages_dohook_private($hookname, $args){
 		break;
 	case "validlocation":
 	case "validforestloc":
-		// This module is the one that makes the places: it adds its villages, and, as it runs last (a late hook priority),
-		// it drops every name that is not the main village or a village that is on (maintenance task 141, issue #214).
+		// This module makes the places. It adds its villages and, because it runs last (a late hook priority), drops every
+		// name that is not the main village or a village that is on (maintenance task 141, issue #214).
 		$places = villages_own_places();
 		foreach ($places as $name => $section) {
 			if ((string)$name !== villages_capital_name()) $args[$name] = $section;
@@ -118,7 +118,7 @@ function villages_dohook_private($hookname, $args){
 		foreach (villages_rows() as $row) {
 			if ((int)$row['capital'] === 0 && villages_row_is_place($row)) $args[(string)$row['name']] = sprintf_translate("The Village of %s", (string)$row['name']);
 		}
-		// Runs last: a place the game does not have is no place to keep a mount or a companion. Everywhere stays.
+		// This runs last. A place the game does not have is no place to keep a mount or a companion, but "everywhere" stays.
 		$args = villages_keep_places($args, villages_own_places(), true);
 		break;
 	case "blockcommentarea":

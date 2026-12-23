@@ -5,10 +5,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * and deleting one. Every change is a POST with the page's token and a one-use token of its own; deleting asks first, on a
  * page from the server. A village's name, texts, blocked navs and modules and its roads are kept in four tables.
  *
- * The villages other modules register (the four bundled race villages among them) are listed and edited here too, while their
- * module is on (maintenance task 122, issue #183; any module since maintenance task 141, issue #214): their name is the
- * module's and is shown, never changed; they are never switched off or deleted; and while the module is off the village is
- * gone from the editor, with its row and settings kept as they were.
+ * The villages that other modules register, the four bundled race villages among them, are listed and edited here too while
+ * their module is on (race villages since maintenance task 122, issue #183; any module since task 141, issue #214). Their name
+ * belongs to the module: it is shown here and never changed. They cannot be switched off or deleted, and while the module is
+ * off the village leaves the editor, with its row and settings kept as they were.
  */
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/../../lib/player_mutation.php';
@@ -39,8 +39,8 @@ function villages_editor_run(): void {
 	}
 	$post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 	if (in_array($sub, ['save', 'activate', 'deactivate', 'delete'], true)) {
-		if (!$post && $sub !== 'delete') villages_editor_refuse(405, 'That change is made by its form. Nothing was changed.');
-		if ($sub === 'delete' && !$post) villages_editor_refuse(405, 'Deleting is made by its form. Nothing was changed.');
+		if (!$post && $sub !== 'delete') villages_editor_refuse(405, 'That change has to come from its form. Nothing was changed.');
+		if ($sub === 'delete' && !$post) villages_editor_refuse(405, 'Deleting has to come from its form. Nothing was changed.');
 		resurrection_consume_action('villages-editor-' . $sub . '-' . $id, (string)$id);
 	}
 	require_once("lib/superusernav.php");
@@ -123,7 +123,7 @@ function villages_editor_list(array $rows): void {
 		rawoutput(resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());
-	output("`n`7The main village takes its name from the game setting of that name, and a village a module makes (a race village, say) is named by that module. A village that is off is not a place players can be in or travel to, and is the only kind that can be deleted; a village a module makes is never switched off or deleted here, and is listed only while its module is on.`0`n");
+	output("`n`7The main village takes its name from the game setting of that name, and a village a module makes (a race village, say) is named by that module. A village that is off is not a place players can be in or travel to, and only such a village can be deleted. A village a module makes is never switched off or deleted here, and it is listed only while its module is on.`0`n");
 }
 
 const VILLAGES_TRAVEL_LINK_STAFF = 'runmodule.php?module=villages&op=travel&city=';
@@ -154,9 +154,9 @@ function villages_editor_form(int $id, array $rows): void {
 	output_notl("`&<h3>%s`0</h3>", $id > 0 ? translate_inline("Editing a village") : translate_inline("Adding a village"), true);
 	$out = '<form method="POST" action="' . $h($url) . '">' . resurrection_action_fields('villages-editor-save-' . $id, (string)$id);
 	if ($bymodule) {
-		$out .= '<p>' . $h(sprintf(translate_inline('This village belongs to its module, which names it %s and makes it a place while it is on. Its name is changed there, not here, and it cannot be switched off or deleted here.'), (string)$row['name'])) . '</p>';
+		$out .= '<p>' . $h(sprintf(translate_inline('This village belongs to its module, which names it %s and keeps it a place while the module is on. Rename it there, not here; it cannot be switched off or deleted here.'), (string)$row['name'])) . '</p>';
 		foreach (villages_registered()[(string)$row['module']]['open'] ?? [] as $own) {
-			$out .= '<p>' . $h(sprintf(translate_inline('Its module keeps %s open here: it is shown unless you hide it below.'), VILLAGES_BLOCKABLE_NAVS[$own] ?? $own)) . '</p>';
+			$out .= '<p>' . $h(sprintf(translate_inline('Its module keeps %s open here, so it is shown unless you hide it below.'), VILLAGES_BLOCKABLE_NAVS[$own] ?? $own)) . '</p>';
 		}
 		$out .= '<p><label for="vl-travel">' . $h(translate_inline('The road to this village')) . '</label> <select id="vl-travel" name="travel">';
 		foreach ([0 => 'None (staff only)', 1 => 'The usual road: safe from the main village, dangerous from the others', 3 => 'A safe road', 2 => 'A dangerous road'] as $value => $label) {
@@ -240,7 +240,7 @@ function villages_editor_save(int $id): int {
 	$active = ($capital || $bymodule) ? 1 : ($scalar('active') === '1' ? 1 : 0);
 	$chat = $scalar('chat') === '1' ? 1 : 0;
 	$travel = $capital ? 1 : (int)$scalar('travel');
-	if (!in_array($travel, $bymodule ? [0, 1, 2, 3] : [0, 1, 2], true)) villages_editor_refuse(400, 'That road kind is not one the form offers. Nothing was changed.');
+	if (!in_array($travel, $bymodule ? [0, 1, 2, 3] : [0, 1, 2], true)) villages_editor_refuse(400, 'The form does not offer that kind of road. Nothing was changed.');
 	$sort = max(-9999, min(9999, (int)$scalar('sort')));
 	$texts = [];
 	foreach (($capital ? [] : (array)($_POST['text'] ?? [])) as $topic => $body) {
@@ -323,7 +323,7 @@ function villages_editor_delete(int $id, array $row): void {
 	$homes = (int)db_query('SELECT COUNT(*) AS n FROM ' . db_prefix('module_userprefs') . ' WHERE modulename=? AND setting=? AND value=?', true, ['villages', 'homecity', $name])[0]['n'];
 	resurrection_staff_question('runmodule.php?module=villages&op=editor&sub=delete&id=' . $id . '&admin=true', 'Village Editor', translate_inline('Delete this village?'),
 		sprintf(translate_inline('%s (ID %s)'), $name, $id),
-		[sprintf(translate_inline('It is deleted for good, with its texts, blocked links and roads. %s players are in it now and %s call it home: they are moved to the main village.'), $here, $homes)],
+		[sprintf(translate_inline('It is deleted for good, along with its texts, hidden links and roads. %s players are in it now and %s call it home; all of them are moved to the main village.'), $here, $homes)],
 		translate_inline('Delete the village'), VILLAGES_EDITOR_LINK, ['villages-editor-delete-' . $id, (string)$id]);
 	$moved = 0;
 	resurrection_player_mutation(static function () use ($id, $name, &$moved) {

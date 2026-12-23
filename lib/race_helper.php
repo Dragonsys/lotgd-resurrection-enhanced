@@ -105,9 +105,9 @@ function resurrection_race_spec_error(mixed $spec): string {
 }
 
 /**
- * The race a module registered, or null when it has none: no `<module>_race()` function (the module is not loaded, or is
- * not a race module made for the helper) or a spec that is not valid, which is left out with a line in the debug output.
- * Kept for the request; a test that changes what a module answers asks again with $fresh.
+ * The race a module registered, or null when it has none. That means there is no `<module>_race()` function (the module is
+ * not loaded, or was not written for the helper), or its spec is not valid, in which case it is left out with a line in the
+ * debug output. The answer is kept for the request; a test that changes what a module answers asks again with $fresh.
  * @return array<string, mixed>|null
  */
 function resurrection_race_spec(string $module, bool $fresh = false): ?array {
@@ -163,10 +163,11 @@ function resurrection_race_hooks(array $spec): array {
 }
 
 /**
- * A race module's install: registers the hooks and, with the villages module installed, has the village's row made now,
- * on or off, as it was before (the module asks the modules that hold a villages-register hook, this one among them);
- * installed before it, the villages module's own install does. A module installed again drops the answers an older
- * version registered for the village, which the villages module gives now (maintenance task 141).
+ * A race module's install. It registers the hooks and, when the villages module is installed, has the village's row made
+ * right away, on or off, as before (the villages module asks every module that holds a villages-register hook, this one
+ * included). If this module is installed first, the villages module's own install makes the row. Installing a module again
+ * drops the place answers an older version registered for the village, because the villages module gives them now
+ * (maintenance task 141).
  */
 function resurrection_race_install(string $module): bool {
     $spec = resurrection_race_spec($module);
@@ -188,8 +189,8 @@ function resurrection_race_install(string $module): bool {
 }
 
 /**
- * A race module's uninstall: the players in its village go to the village, the places that named it are open to all, and
- * every player of the race chooses a race again.
+ * A race module's uninstall: the players in its village move to the main village, the places that named the village open to
+ * all, and every player of the race chooses a race again.
  */
 function resurrection_race_uninstall(string $module): bool {
     global $session;
@@ -222,7 +223,7 @@ function resurrection_race_buff_expression(string $stat): string {
     return "(<$stat>?(1+((1+floor(<level>/5))/<$stat>)):0)";
 }
 
-/** A player of the race whose home village is not the race's gets it, whenever the villages module is on. */
+/** Gives a player of the race the race's village as home, when the villages module is on and their home is another village. */
 function resurrection_race_checkcity(string $race, string $city): bool {
     global $session;
     if ($session['user']['race'] == $race && is_module_active('villages')) {
