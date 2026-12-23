@@ -2,14 +2,14 @@
 
 Current version: `1.9.0-dev`
 
-Resurrection Enhanced has its own version numbers, `MAJOR.MINOR.PATCH`, as Resurrection had. They do not continue Legend of the Green Dragon 1.1.2's: the game it is built from stays "1.1.2 Dragonprime Edition", which the About page still shows and whose authors the
-footer's copyright line credits.
+Resurrection Enhanced has its own version numbers, `MAJOR.MINOR.PATCH`, as Resurrection had. They do not continue Legend of the Green Dragon 1.1.2's. The game it is built from stays "1.1.2 Dragonprime Edition", which the About
+page still shows and whose authors the footer's copyright line credits.
 
 ## The number
 
 `src/Version.php` sets the version, once. `project.json` and the line above must say the same; `tests/tooling/test_version.py` and `scripts/validate-project.py` fail if they disagree or if the version is not a valid semantic version in one of the forms below. Change it only in a version commit (below).
 
-The footer shows "Version: Resurrection Enhanced 1.9.0-dev" (the version linking the source) and the credit to Resurrection (`sourceurl`; maintenance tasks 28 to 30 replaced Resurrection's "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition" and its separate "View PHP Source" link), and the home page shows the same text after "Game server running version:". The version is only shown, and it names where the pages link the documents (below). Whether a database needs an upgrade is decided by the upgrade steps it has applied, never by this string (`docs/MODERN-INSTALLATION.md`, "Upgrading").
+The footer shows "Version: Resurrection Enhanced 1.9.0-dev", with the version linking the source (`sourceurl`), and the credit to Resurrection. Maintenance tasks 28 to 30 replaced Resurrection's "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition" and its separate "View PHP Source" link with these. The home page shows the same text after "Game server running version:". The version is only shown, and it names where the pages link the documents (below). Whether a database needs an upgrade is decided by the upgrade steps it has applied, never by this string (`docs/MODERN-INSTALLATION.md`, "Upgrading").
 
 ## What each part means
 
@@ -27,16 +27,18 @@ Gameplay, balance, text and the interface change only when a task decides it, on
   marked Latest.
 - **`X.Y.Z`** is a release, published as a full GitHub release with its package and marked Latest.
 
-The version changes only in a version commit: a release's, on the owner's decision, or the first change on `dev` after
-a release, which sets the next `-dev` version. A release or test build gets a tag `vX.Y.Z` or `vX.Y.Z-rc.N` on `main`,
-made by the release cut workflow after `dev` is merged into `main`: the tag, then the GitHub release with the package
-from `scripts/build-release-package.py` and its `.sha256` (maintenance task 32 made `1.5.0` the same way by hand).
+The version changes only in a version commit. That is either a release's, on my decision, or the first change
+on `dev` after a release, which sets the next `-dev` version. A release or test build gets a tag `vX.Y.Z` or
+`vX.Y.Z-rc.N` on `main`. The release cut workflow makes it after `dev` is merged into `main`: the tag first, then the
+GitHub release with the package from `scripts/build-release-package.py` and its `.sha256` (maintenance task 32 made
+`1.5.0` the same way by hand).
+
 Before the release is cut, its change on `dev` takes the latest compatible module list from Dragonsys/lotgd-modules with
-`scripts/update-compatible-modules.py <commit>` (maintenance task 53), so the release ships the modules tested by then;
-between releases the list on `dev` does not follow lotgd-modules. Releases are made on
-GitHub only. The checks in `.github/workflows` run on GitHub (maintenance task 46). Since maintenance task 69
-(issue #16) the release cut workflow makes this version's releases, titled "Resurrection Enhanced
-X.Y.Z"; the steps are in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).
+`scripts/update-compatible-modules.py <commit>` (maintenance task 53), so the release ships the modules tested by then.
+Between releases the list on `dev` does not follow lotgd-modules. Releases are made on GitHub only, and the checks in
+`.github/workflows` run there (maintenance task 46). Since maintenance task 69 (issue #16) the release cut workflow
+makes this version's releases, titled "Resurrection Enhanced X.Y.Z". The steps are in
+[RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).
 
 Resurrection numbered its own releases `1.0.0` (2026-11-21) to `1.1.0` (2026-12-05), after five test builds of `1.0.0`
 and three of `1.1.0`; `main` was `1.1.1-dev` after them, where this version starts ([CHANGELOG.md](CHANGELOG.md)).
@@ -60,42 +62,43 @@ By SemVer precedence `1.0.0-dev` < `1.0.0-rc.1` < … < `1.0.0-rc.5` < `1.0.0` <
 
 ## This modified version's numbers and branches
 
-Resurrection Enhanced, this repository's modified version, numbers its own releases from `1.5.0` (its owner's
-decision of 2026-12-08, maintenance task 31): `1.1.1-dev` moved to `1.5.0-dev`, which SemVer allows, since a version may
+Resurrection Enhanced, this repository's modified version, numbers its own releases from `1.5.0`, by my
+decision of 2026-12-08 (maintenance task 31). `1.1.1-dev` moved to `1.5.0-dev`, which SemVer allows, since a version may
 skip numbers as long as it only moves forward. Its numbers follow Semantic Versioning 2.0.0 and the meanings above.
 
-- **Branches.** Work happens on `dev`. Each change is a branch from `dev` (`feature/`, `fix/`, `docs/` or `chore/`) and
-  reaches `dev` through a pull request. `main` gets only releases: when `dev` is ready, it is merged into `main` by a
-  pull request, the release is tagged, and `dev` is deleted and made again from `main`, its first change setting the
-  next `-dev` version.
-- **Keeping the number right.** At each merge into `dev`, the change is weighed against the version `dev` carries:
-  something that breaks operators or module authors needs the next MAJOR, a feature or changed behavior the next
-  MINOR, a fix only the next PATCH. If `dev`'s `-dev` version is too small for what it now holds (for example a
-  breaking change while it is `1.5.0-dev`), a change sets the larger one (`2.0.0-dev`). At the release, the number is
-  the `-dev` version without `-dev`, or a smaller one if only smaller changes came in.
-- **Since `1.5.0`.** `1.5.0` was released on 2026-12-08 (tag `v1.5.0`); `dev` was `1.5.1-dev`, then
-  `1.6.0-dev` from maintenance task 34, its first changed behavior (the update check asks this version's own releases).
+Work happens on `dev`. Each change is a branch from `dev` (`feature/`, `fix/`, `docs/` or `chore/`) and reaches `dev`
+through a pull request. `main` gets only releases. When `dev` is ready, a pull request merges it into `main` and the
+release is tagged. Then `dev` is deleted and made again from `main`, and its first change sets the next `-dev` version.
+
+At each merge into `dev`, the change is weighed against the version `dev` carries. Something that breaks operators or
+module authors needs the next MAJOR, a feature or changed behavior the next MINOR, and a fix only the next PATCH. If
+`dev`'s `-dev` version is too small for what it now holds (for example a breaking change while it is `1.5.0-dev`), a
+change sets the larger one (`2.0.0-dev`). At the release, the number is the `-dev` version without `-dev`, or a smaller
+one if only smaller changes came in.
+
+- **Since `1.5.0`.** `1.5.0` was released on 2026-12-08 (tag `v1.5.0`). `dev` was `1.5.1-dev`, then `1.6.0-dev` from
+  maintenance task 34, its first changed behavior (the update check asks this version's own releases).
 - **`1.6.0`.** Released on 2026-12-12 (tag `v1.6.0`), a MINOR release: the features and changed behavior of
   maintenance tasks 34 to 69, which upgrade from `1.5.0` with four upgrade steps. Its version commit is maintenance
-  task 70; it is the first release cut by the release cut workflow (`RELEASE-CHECKLIST.md`).
+  task 70, and it is the first release cut by the release cut workflow (`RELEASE-CHECKLIST.md`).
 - **Since `1.6.0`.** `dev` was made again from `main` at `420b3ca`, the `1.6.0` merge, and is `1.6.1-dev` from
-  maintenance task 71: the next number is a PATCH until the first feature or changed behavior moves it to `1.7.0-dev`.
+  maintenance task 71. The next number is a PATCH until the first feature or changed behavior moves it to `1.7.0-dev`.
 - **`1.6.1`.** Released on 2026-12-14 (tag `v1.6.1`), a PATCH release: the fixes of maintenance tasks 72 to 80, with
   no upgrade step. No feature or changed behavior came in, so `dev` never left `1.6.1-dev`. Its version commit is
   maintenance task 81.
 - **Since `1.6.1`.** `dev` was made again from `main` at `59676eb`, the `1.6.1` merge, and is `1.6.2-dev` from
-  maintenance task 82. Maintenance task 84 (issue #123, 2026-12-14) set `1.7.0-dev`: the next release is `1.7.0`, the
-  owner's milestone for it, and there is no `1.6.2`.
-- **`1.7.0`.** Released on 2026-12-16 (tag `v1.7.0`), a MINOR release, its version set on 2026-12-15 (maintenance
-  task 101, issue #145): the features and changed behavior of maintenance tasks 84 to 102, which upgrade from
-  `1.6.1` with two upgrade steps (`0015-forest-event-streak` and `0016-dragon-chronicle`). `dev` was `1.7.0-dev`
-  from task 84, the first change that was more than a fix being task 85.
+  maintenance task 82. Maintenance task 84 (issue #123, 2026-12-14) set `1.7.0-dev`: the next release is `1.7.0`, my
+  milestone for it, and there is no `1.6.2`.
+- **`1.7.0`.** Released on 2026-12-16 (tag `v1.7.0`) as a MINOR release, with its version set on 2026-12-15
+  (maintenance task 101, issue #145). It holds the features and changed behavior of maintenance tasks 84 to 102, which
+  upgrade from `1.6.1` with two upgrade steps (`0015-forest-event-streak` and `0016-dragon-chronicle`). `dev` was
+  `1.7.0-dev` from task 84, and task 85 was the first change that was more than a fix.
 - **Since `1.7.0`.** `dev` was made again from `main` at `0712bd9`, the `1.7.0` merge, and is `1.8.0-dev` from
   maintenance task 103 (issue #151, 2026-12-16): the next release is `1.8.0`, the milestone for it, and there is no
   `1.7.1`.
-- **`1.8.0`.** Released on 2026-12-21 (tag `v1.8.0`), a MINOR release, its version set on 2026-12-21 (maintenance
-  task 135, issue #213): the features and changed behavior of maintenance tasks 103 to 134, which upgrade from
-  `1.7.0` with five upgrade steps (`0017-forest-search-odds`, `0018-daily-contracts-module`,
+- **`1.8.0`.** Released on 2026-12-21 (tag `v1.8.0`) as a MINOR release, with its version set on 2026-12-21
+  (maintenance task 135, issue #213). It holds the features and changed behavior of maintenance tasks 103 to 134, which
+  upgrade from `1.7.0` with five upgrade steps (`0017-forest-search-odds`, `0018-daily-contracts-module`,
   `0019-season-summaries`, `0020-villages-module` and `0022-race-villages`; `0021` is not used) and the new versions of
   three bundled modules. `dev` was `1.8.0-dev` from task 103.
 - **Since `1.8.0`.** `dev` was made again from `main` at `7a7ee35`, the `1.8.0` merge, and is `1.9.0-dev` from

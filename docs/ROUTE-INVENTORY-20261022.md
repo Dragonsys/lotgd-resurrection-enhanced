@@ -619,7 +619,7 @@ Counts: CLOSED 107, DISABLED 3, READ-ONLY 74, OPEN 0, total 184.
 
 ## The newspaper, 2026-12-08
 
-Maintenance task 44 (`MAINT44-20261208.md`). `news.php` shows the day as a newspaper, one edition for each game day; it
+Maintenance task 44 (`MAINT44-20261208.md`). `news.php` shows the day as a newspaper, with one edition for each game day. It
 reads the same news, now by its stored time, and drops its `page` parameter. No page or op is added.
 
 Counts: CLOSED 107, DISABLED 3, READ-ONLY 74, OPEN 0, total 184.
@@ -627,7 +627,7 @@ Counts: CLOSED 107, DISABLED 3, READ-ONLY 74, OPEN 0, total 184.
 ## Fewer clicks in the forest, 2026-12-09
 
 Maintenance task 45 (`MAINT45-20261209.md`). The forest's searches and a secured event's choices show as forms on their
-pages too; a search that draws an event shows it, a secured event's entrance running from the search's own POST. The
+pages too. A search that draws an event shows it, and a secured event's entrance runs from the search's own POST. The
 event actions' token scope is `forest-event-<action>`. No page or op is added.
 
 Counts: CLOSED 107, DISABLED 3, READ-ONLY 74, OPEN 0, total 184.
@@ -635,7 +635,7 @@ Counts: CLOSED 107, DISABLED 3, READ-ONLY 74, OPEN 0, total 184.
 ## The Villages help page is gone, 2026-12-20
 
 Maintenance task 123 (`MAINT123-20261220.md`). `runmodule.php?module=villages&op=faq` (CLOSED, a GET that only showed help
-text) is removed: the module's help is its questions on `petition.php?op=faqmodules`, which is listed with the F.A.Q.'s
+text) is removed. The module's help is its questions on `petition.php?op=faqmodules`, which is listed with the F.A.Q.'s
 other ops. The op is refused like any unknown one (400).
 
 Counts: CLOSED 115, DISABLED 3, READ-ONLY 79, OPEN 0, total 197.

@@ -72,9 +72,9 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/compatible_list_update.php`,
     `lib/abuse_limits.php`, `lib/signin_throttle.php`: described below.
   - `lib/check_now.php`: the two buttons of Game Settings' Updates section, Check for an update now and Download the
-    list now (maintenance task 124): the button or the reason a check cannot run, and a press
-    (`resurrection_check_now_handle()`), which takes the two tokens and a lock of its own, refuses a run while
-    maintenance runs or within a minute of the last, runs the daily check's own function and writes one game log line.
+    list now (maintenance task 124). It shows the button, or the reason a check cannot run. A press
+    (`resurrection_check_now_handle()`) takes the two tokens and a lock of its own, refuses to run while maintenance is
+    running or within a minute of the last run, calls the daily check's own function and writes one game log line.
   - `lib/death_summary.php`: the one summary of a death (who or what killed the player, where, what it took, the buffs
     that end), recorded by every death path in one preference of the player and shown on the death page, in the
     Shades and, once after the new day, on the village page for a player killed while away.
@@ -91,20 +91,20 @@ The rules that govern changes are kept outside the repository; what changed from
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
   - `lib/game_list.php` and `game_listing.php`: the Game List (maintenance task 137). The library builds the listing
     the shared directory of games reads (format 1), checks it against the protocol's limits, draws and handles the
-    staff page on Game, Game list (`configuration.php?op=gamelist`) and tells the list about the game after a save
-    (`resurrection_game_list_notify()`); `game_listing.php` is the pre-session entry point that answers
-    the game-listing.json address under .well-known, the one address the sample server rules send to the game. `src/GameList/` holds
-    the small `ListTransport` interface, so the tests can fake the network, and `HttpListTransport`, the real one
-    (curl, or PHP's http streams): https only, no redirect, ten seconds. The settings are `game_list_enabled` and its
-    neighbours (upgrade step 0023).
+    staff page on Game, Game list (`configuration.php?op=gamelist`), and tells the list about the game after a save
+    (`resurrection_game_list_notify()`). `game_listing.php` is the pre-session entry point that answers the
+    game-listing.json address under .well-known, the one address the sample server rules send to the game.
+    `src/GameList/` holds the small `ListTransport` interface, so the tests can fake the network, and
+    `HttpListTransport`, the real one (curl, or PHP's http streams), which allows https only, follows no redirect and
+    gives up after ten seconds. The settings are `game_list_enabled` and its neighbours (upgrade step 0023).
   - `lib/game_reset.php`, `lib/game_reset_lock.php` and `lib/game_reset_page.php`: the staff game reset
     (`gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons` table),
-    runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook;
-    the lock file holds the settings row that closes the game while it runs (`common.php` shows Down for Maintenance
-    to everyone but a top administrator); the page file draws the Reset game page, checks the request (action token,
+    runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook.
+    The lock file holds the settings row that closes the game while it runs (`common.php` shows Down for Maintenance
+    to everyone but a top administrator). The page file draws the Reset game page, checks the request (action token,
     password, RESET, a throttle on wrong passwords) and draws Past seasons (`hof.php?op=seasons`).
-  - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`): it calls the healer's
-    potion (`lib/service_authority.php`), the bank's deposit (`lib/bank_authority.php`) and the shops' reach
+  - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`). It calls the
+    healer's potion (`lib/service_authority.php`), the bank's deposit (`lib/bank_authority.php`) and the shops' reach
     (`lib/equipment_authority.php`).
   - `lib/village_texts.php`: the village's texts and the navs its `villagetext` hooks block
     (`resurrection_village_texts()`), run by `village.php` and by `getready.php`, so a village that hides the forest or
@@ -155,8 +155,8 @@ and each player's preferences. A module's own pages run through `runmodule.php`.
 and uninstall modules on the Modules page (`modules.php`, `lib/module_manager.php`). The rules for module authors are
 in [MODULE-AUTHOR-GUIDE.md](MODULE-AUTHOR-GUIDE.md); which modules ship is in [MODULE-POLICY.md](MODULE-POLICY.md).
 A module that is not bundled installs only from the compatible list (`lib/compatible-modules.json`, read by
-`lib/module_compatibility.php`): when every PHP file of a listed version is in the game folder with its listed SHA-256
-(`resurrection_module_admitted()`).
+`lib/module_compatibility.php`), and only when every PHP file of a listed version is in the game folder with its listed
+SHA-256 (`resurrection_module_admitted()`).
 
 ## Settings and Game Settings
 
@@ -186,10 +186,9 @@ Installs are fresh only. One service does the install, `resurrection_install_run
 and one the upgrade, `resurrection_upgrade_run()`; the front ends only read their input and print the result. From a
 shell: `scripts/install.php` and `scripts/upgrade.php`. Without one: `setup.php` (`lib/setup/`), which answers only
 while the game is not installed or its database is behind. An install asks for the token file `resurrection-setup.php`
-that the host makes (`lib/setup/token.php`); an upgrade asks for a top administrator's login and password instead and
-no file (maintenance task 114; the failure limit counts under `resurrection_setup_signin_key()`, `lib/setup/guard.php`).
-1.1.2's `installer.php` answers 403. How a host installs:
-[HOST-GUIDE.md](HOST-GUIDE.md).
+that the host makes (`lib/setup/token.php`). An upgrade asks for a top administrator's login and password instead, and
+needs no file (maintenance task 114; failed attempts are counted under `resurrection_setup_signin_key()` in
+`lib/setup/guard.php`). 1.1.2's `installer.php` answers 403. How a host installs: [HOST-GUIDE.md](HOST-GUIDE.md).
 
 ## Mail
 
@@ -206,12 +205,12 @@ token is stored only as its SHA-256 hash, used once and expires.
 Once a game day, `resurrection_maintenance_run()` (`lib/maintenance.php`) runs the day's work under a database lock:
 `lib/newday/newday_runonce.php` (expired characters, old comments, news and logs, used tokens, expired bans), then the
 update check (`resurrection_update_check_maintenance()`, `lib/update_check.php`), which asks GitHub for the latest
-release at most once a day and tells staff when a newer one exists, and the compatible list's download
+release at most once a day and tells staff when a newer one exists. After that comes the compatible list's download
 (`resurrection_compatible_list_update_maintenance()`, `lib/compatible_list_update.php`; off by default), which fetches
 Dragonsys/lotgd-modules's signed list of tested modules and keeps the versions it adds. A top administrator can run
-either of these two at once with a button on Game Settings (`lib/check_now.php`), never while maintenance runs. A
-scheduler starts it with `cron.php`; a host without one calls `webcron.php` with its secret (`lib/webcron.php`). A
-player's own new day is `newday.php`.
+either of these two at once with a button on Game Settings (`lib/check_now.php`), but never while maintenance runs. A
+scheduler starts the maintenance with `cron.php`, and a host without one calls `webcron.php` with its secret
+(`lib/webcron.php`). A player's own new day is `newday.php`.
 
 ## Security
 

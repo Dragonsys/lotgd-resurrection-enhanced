@@ -121,9 +121,9 @@ The PHP serialization inventory remains 87 sites / 41 files, 31 writers/checks, 
 `DarkHorseState` adds a bounded 2 KiB/depth-6 JSON envelope to `specialmisc`, with exact keys, a random 128-bit game ID, and owner/game/stage/wager/active/result/settled consistency. Stones retains its bounded conservation schema inside the envelope. Dice data is exactly roll (1..6), tries (1..3), opponent (0..6). Five/Six data is exactly five integers (1..6). Unknown envelope keys, invalid types, foreign ownership, conflicting active games, serialized objects and malformed JSON fail closed. No external request can supply the envelope or result data. Mutation writers execute within the locked account transaction. Combat, mount, buff, companion, translated mail/MOTD and editor schemas remain unclosed.
 
 A record that fails this is refused by the old man and the games (fail closed). Since maintenance task 110 (issue #95)
-leaving the tavern clears one that cannot be read, and the player can also clear it from the refusal (`op=record`: a
-POST with an action token, only while the record still cannot be read; nothing is paid back or taken); a record that
-can be read is resolved with the old man, and only an active one holds the exit.
+leaving the tavern clears one that cannot be read. The player can also clear it from the refusal with `op=record`, a
+POST with an action token that works only while the record still cannot be read, and nothing is paid back or taken. A
+record that can be read is resolved with the old man, and only an active one holds the exit.
 
 Recounted with PHP token_get_all on tracked shipped PHP (excluding tests/tooling/comments): exactly 87 sites / 41 files, 31 serialize, 55 ScalarState::read, one actual unserialize, zero active eval. The new wager ID makes identical Five/Six rolls distinct action contexts. The full existing ScalarState parser limits remain unchanged. Both-target tests now include actual final-write rollback for each game and two-server shared jackpot execution.
 
@@ -850,17 +850,18 @@ The two site lists differ by that one line (`lib/output.php` already held sites,
 ScalarState's limits are unchanged. **No site is OPEN.**
 
 Maintenance task 112 (`MAINT112-20261218.md`, section 2) adds one optional entry to `ForestCombatState`'s options
-vocabulary: `search`, one of `''`, `slum`, `thrill` and `suicide`, the kind of forest search that began the fight, which
-the win reads to choose the gem chance. Any other value is refused like any unknown option; a fight stored without it
-is the ordinary search. No read or write site is added: the counts above are unchanged. **No site is OPEN.**
+vocabulary. It is `search`, one of `''`, `slum`, `thrill` and `suicide`, the kind of forest search that began the fight,
+and the win reads it to choose the gem chance. Any other value is refused like any unknown option, and a fight stored
+without it is the ordinary search. No read or write site is added, so the counts above are unchanged.
+**No site is OPEN.**
 
-Recount at `1.8.0` (maintenance task 135, 2026-12-21). By PHP `token_get_all` on tracked shipped PHP, skipping tests,
-scripts, docs, lab and comments: 92 sites in 47 files, 42 `serialize()` calls, 49 `ScalarState::read()` calls and the
-one `unserialize()` (inside `ScalarState`), and no `eval`. The same count on the `1.7.0` tree is 87 sites in 45 files,
-so five sites are new: four `serialize()` calls in `lib/game_reset.php` (maintenance task 117), which write an empty
-buff list, empty dragon points and companions and the allowed navs of a reset account, and one `ScalarState::read()` in
-`lib/module_fights.php` (maintenance task 106), which reads the stored fight to clear a module's fight that was left.
-Both kinds are constrained: a writer never builds an object, and the read goes through `ScalarState`. This count's
-method is the one written here; the method of the older counts above is not recorded, so they do not reproduce it
-exactly, and the file and line numbers of the inventory table are those of the day each row was written and have moved
-since. **No site is OPEN.**
+Recount at `1.8.0` (maintenance task 135, 2026-12-21). The count uses PHP `token_get_all` on tracked shipped PHP,
+skipping tests, scripts, docs, lab and comments. It finds 92 sites in 47 files: 42 `serialize()` calls, 49
+`ScalarState::read()` calls and the one `unserialize()` (inside `ScalarState`), and no `eval`. The same count on the
+`1.7.0` tree is 87 sites in 45 files, so five sites are new. Four are `serialize()` calls in `lib/game_reset.php`
+(maintenance task 117), which write an empty buff list, empty dragon points and companions and the allowed navs of a
+reset account. The fifth is a `ScalarState::read()` in `lib/module_fights.php` (maintenance task 106), which reads the
+stored fight to clear a module's fight that was left. Both kinds are constrained: a writer never builds an object, and
+the read goes through `ScalarState`. This count's method is the one written here. The method of the older counts above
+is not recorded, so they do not reproduce it exactly, and the file and line numbers of the inventory table are those of
+the day each row was written and have moved since. **No site is OPEN.**

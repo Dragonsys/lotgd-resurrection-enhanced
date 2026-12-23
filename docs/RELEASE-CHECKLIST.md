@@ -1,9 +1,9 @@
 # Release checklist
 
-How a release of Resurrection Enhanced is cut, on GitHub only (Dragonsys/lotgd-resurrection-enhanced; the Gitea
-repository is a mirror of it). Releases happen only when I say `dev` is ready. Maintenance task 69 (issue #16)
-wrote this checklist and adapted the release cut workflow (`.github/workflows/release-cut.yml`) to it; `1.5.0` was made
-the same way by hand. The version rules are in [VERSIONING.md](VERSIONING.md).
+This is how a release of Resurrection Enhanced is cut. It happens on GitHub only (Dragonsys/lotgd-resurrection-enhanced,
+which the Gitea repository mirrors), and only when I say `dev` is ready. Maintenance task 69 (issue #16) wrote this
+checklist and adapted the release cut workflow (`.github/workflows/release-cut.yml`) to it. `1.5.0` was made the same
+way by hand. The version rules are in [VERSIONING.md](VERSIONING.md).
 
 ## 1. The release's change on `dev`
 
@@ -11,10 +11,11 @@ One pull request into `dev`, its checks green, that:
 
 - sets the version (`src/Version.php`, `project.json`, the line at the top of `VERSIONING.md`) to `X.Y.Z`;
 - adds `docs/RELEASE-NOTES-X.Y.Z.md` and the release's entry in `CHANGELOG.md`, headed "X.Y.Z (not yet cut)" until
-  its tag exists; `README.md`'s Status names it as `dev`'s version, the latest release staying the last tag;
+  its tag exists, and has `README.md`'s Status name it as `dev`'s version, with the latest release staying the last
+  tag;
 - takes the latest compatible module list from Dragonsys/lotgd-modules with
   `scripts/update-compatible-modules.py <commit>`;
-- reviews every living document against the repository and the new version and fixes what is out of date;
+- reviews every living document against the repository and the new version, and fixes what is out of date;
 - writes the release's tag message in section 3 below.
 
 ## 2. Into `main`
@@ -25,9 +26,9 @@ the version commit the tag goes on.
 ## 3. The tag
 
 The annotated tag `vX.Y.Z`, tagged by Dragonsys. Its message is the block below, byte for byte: the workflow takes it
-from here at the version commit and checks it against the SHA-256 it is given. The first line names the version. It is
-plain text, ASCII, with no Markdown, as in the package's `INSTALL.txt`. The block holds the message of the latest
-release cut; the next release's change replaces it.
+from here at the version commit and checks it against the SHA-256 it is given. The first line names the version, and the
+whole message is plain ASCII text with no Markdown, like the package's `INSTALL.txt`. The block holds the message of the
+latest release cut, and the next release's change replaces it.
 
 ```
 Legend of the Green Dragon - Resurrection Enhanced 1.8.0
@@ -59,11 +60,11 @@ at once; the compatible module list, which is taken again (352 modules). Notes: 
 2. Take the SHA-256 of the tag message: the block above, with one newline after its last line.
 3. Run the **Release cut** workflow from the Actions tab, on `main`, with the version, the version commit's full SHA,
    the message's SHA-256 and the package's SHA-256. It checks every input first, then:
-   - tags `vX.Y.Z` on the version commit (an existing tag is never moved; a rerun accepts only the same tag);
-   - builds the package twice and checks both builds and the given SHA-256 agree;
+   - tags `vX.Y.Z` on the version commit (an existing tag is never moved, and a rerun accepts only the same tag);
+   - builds the package twice and checks that both builds and the given SHA-256 agree;
    - publishes the GitHub release **Resurrection Enhanced X.Y.Z** with
-     `legend-of-the-green-dragon-resurrection-X.Y.Z.zip` and its `.sha256`, the notes from
-     `docs/RELEASE-NOTES-X.Y.Z.md` at the tag; a release is marked Latest, a test build (`X.Y.Z-rc.N`) is a
+     `legend-of-the-green-dragon-resurrection-X.Y.Z.zip` and its `.sha256`, and the notes from
+     `docs/RELEASE-NOTES-X.Y.Z.md` at the tag. A release is marked Latest, and a test build (`X.Y.Z-rc.N`) is a
      pre-release;
    - downloads the zip back and checks its SHA-256.
 
