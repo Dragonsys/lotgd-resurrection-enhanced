@@ -701,6 +701,19 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   (`rz-gamelist-json`). A refused value shows its reason above the field as an alert, with the field marked invalid,
   and the result of a request is a status line. The fields take the page's full width on a phone, and the page never
   scrolls sideways at 320px.
+- **Maintenance mode** (maintenance task 148, issue #230). The staff page on Game, Maintenance mode says in bold whether
+  the game is open or closed, explains in two short paragraphs what closing does and what keeps running, and has one
+  form (`rz-maintenance-form`): a one-line message under its label with its help line tied to it, then the buttons the
+  state needs ("Close the game" as the primary button while the game is open; "Open the game" as the primary button
+  and "Save the message" as a secondary one while it is closed). A refused value is an alert above the form with the
+  field marked invalid. While the game is closed, every page and pop-up a staff member who gets through opens begins
+  with a one-line reminder band (`rz-closed-notice`, a status region, the accent border). The Down for Maintenance page a
+  player sees shows the message under "From the staff:" and a "Try again" link. A visitor on the home page sees its
+  normal layout instead: the headline "Down for Maintenance", the explanation and the message in the intro's place, and,
+  at the top of the sign-in card, one small line in the muted colour (`rz-closed-signin-note`) that says only staff can
+  sign in, which the form names as its description (`aria-describedby`). The card's fields and button are the ordinary
+  working controls, with no disabled state, and "New here?" is replaced by a short sentence with no button. All of it
+  fits 320px without scrolling sideways.
 
 ### One template (Phase 5 task 15)
 
@@ -770,7 +783,7 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   - **World:** Creatures, Masters, Weapons, Armor, Loot (only where `looteditor.php` exists), Mounts, Companions,
     Titles, Taunts, Nasty words, then **Module editors**: one entry for each link a module adds in the `superuser` hook,
     named as the module named it;
-  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Game list, Untranslated texts, Reset
+  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Game list, Maintenance mode, Untranslated texts, Reset
     game (only for a top administrator, `SU_MEGAUSER`; maintenance task 117);
   - **Records:** Game log, Stats, Referring sites, Moderation audit;
   - **Back to the game** (`village.php`), last, set apart by a 1px `--border` line and outlined.

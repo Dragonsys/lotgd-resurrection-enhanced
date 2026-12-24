@@ -97,6 +97,12 @@ The rules that govern changes are kept outside the repository; what changed from
     `src/GameList/` holds the small `ListTransport` interface, so the tests can fake the network, and
     `HttpListTransport`, the real one (curl, or PHP's http streams), which allows https only, follows no redirect and
     gives up after ten seconds. The settings are `game_list_enabled` and its neighbours (upgrade step 0023).
+  - `lib/maintenance_switch.php`: the maintenance switch (maintenance task 148). It decides which requests the closed
+    game turns away (`resurrection_maintenance_blocks()`), draws the Down for Maintenance page with its 503 and fixed
+    retry link (and the text the closed home page shows in place of its welcome, `home.php`), adds the reminder staff see on every page, and draws and handles the staff page on Game, Maintenance mode
+    (`configuration.php?op=maintenance`). `common.php` calls it after the reset gate and `login.php` refuses the accounts
+    that may not sign in. The setting is `maintenance_closed` (upgrade step 0024), and the optional message is the
+    `game_texts` row `maintenance_text`.
   - `lib/game_reset.php`, `lib/game_reset_lock.php` and `lib/game_reset_page.php`: the staff game reset
     (`gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons` table),
     runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook.
@@ -173,7 +179,7 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0023-game-list.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0024-maintenance-switch.php`; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the

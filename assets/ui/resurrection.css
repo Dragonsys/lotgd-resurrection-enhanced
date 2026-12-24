@@ -1168,6 +1168,15 @@ a.hotmotd { color: var(--accent); }
 .rz-gamelist-json { max-width: 100%; overflow-x: auto; margin: 8px 0 16px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: var(--radius-control); font-family: monospace; white-space: pre; }
 .rz-gamelist a { overflow-wrap: anywhere; }
 
+/* Maintenance mode (maintenance task 148): the staff page's form as the Game List's is, the reminder staff see on every page
+   while the game is closed as an outlined box, and the line on the home page's sign-in card that says only staff can sign in. */
+.rz-maintenance-form label { display: block; margin: 16px 0 4px; font-family: var(--font-ui); font-weight: var(--weight-ui-medium); }
+.rz-maintenance-help { margin: 0 0 6px; color: var(--muted); }
+.rz-content .rz-maintenance-form input[type="text"] { display: block; width: 100%; max-width: 100%; box-sizing: border-box; margin-bottom: 12px; }
+.rz-maintenance-form .button { margin-top: 4px; }
+.rz-closed-notice { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--radius-control); font-family: var(--font-ui); }
+.rz-home-signin .rz-closed-signin-note { margin: 0 0 12px; color: var(--muted); font-size: var(--size-small); }
+
 /*
   The update notice (maintenance task 7, lib/update_check.php): an --accent outlined box at the top of the Grotto and of
   Game Settings, as the verify prompt; Game Settings' Updates status as label and value rows, as web maintenance's.

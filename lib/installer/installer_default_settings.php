@@ -146,6 +146,8 @@ $default_settings = array(
 	"game_list_active"=>1,
 	"game_list_address"=>"https://games.dragonsys.org",
 	"game_list_changed"=>0,
+	// Maintenance task 148 (issue #230): the game is open; staff close it from Game, Maintenance mode (lib/maintenance_switch.php).
+	"maintenance_closed"=>0,
 	"emailpetitions"=>0,
 	"multimaster"=>1,
 	"pvpimmunity"=>5,

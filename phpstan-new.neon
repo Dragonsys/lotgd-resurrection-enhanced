@@ -86,6 +86,7 @@ parameters:
         - lib/game_reset_lock.php
         - lib/game_reset_page.php
         - lib/game_list.php
+        - lib/maintenance_switch.php
         - scripts/install.php
         - scripts/upgrade.php
     bootstrapFiles:

@@ -605,6 +605,7 @@ are not listed.
 | `upgrades/0020-villages-module.php` | `db_identifier(db_prefix('modules'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the villages module's row and switches the module on after its install when the Cities module was on; the module name is bound). |
 | `upgrades/0020-villages-module.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of a table name from the fixed list of the install tables (the clean-up when the install fails; the module name is bound). |
 | `upgrades/0023-game-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the five `settings` rows, every value bound). |
+| `upgrades/0024-maintenance-switch.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 148: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the one `settings` row, every value bound). |
 | `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
 <!-- /sql-sweep-table -->
 
@@ -973,3 +974,11 @@ into SQL and not reviewed"). Every new site is `db_identifier()` of a fixed tabl
 `accounts`), or the placeholders for the fixed list of settings the listing reads. No value is interpolated, and no
 request value reaches the SQL text. The description, the setting names, the list's address and the time are all bound.
 The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-23 (Maintenance task 148)
+
+Maintenance task 148 (the maintenance switch, issue #230) adds `lib/maintenance_switch.php` and upgrade step
+`upgrades/0024-maintenance-switch.php`, and `SqlSweepTest` failed in the local PHPUnit run for the step's two queries.
+Both use `db_identifier()` of the fixed table name `settings`, with the setting's name and value bound. The library's
+queries on the `game_texts` table put only `db_prefix()` of a fixed name in the text and bind the row's name and the
+message, as `lib/privacy_policy.php` does. No request value reaches the SQL text. The test and its matching are unchanged.

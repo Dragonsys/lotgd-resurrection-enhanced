@@ -3,6 +3,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 require_once __DIR__ . '/../src/Compatibility/array_cursor.php';
 require_once __DIR__ . '/../src/Security/KeptPage.php';
 require_once __DIR__ . '/../src/Ui/AssetUrl.php';
+require_once __DIR__ . '/maintenance_switch.php';
 /**
  * Library (supporting) functions for page output
  *		addnews ready
@@ -60,6 +61,8 @@ function page_header(){
 	$header.=tlbutton_pop();
 	// A refused template's notice, at the top of the content, for a superuser only (Phase 5 close-out).
 	$header.=resurrection_template_notice();
+	// The reminder for staff while the game is closed (maintenance task 148, issue #230).
+	$header.=resurrection_maintenance_notice();
 }
 
 /**
@@ -493,6 +496,7 @@ function popup_header($title="Legend of the Green Dragon"){
 	// The icons (Phase 6 task 17) and the page behaviors (Phase 6 task 3): a popup's confirmations, previews and warnings too.
 	$header = str_replace("{headscript}", resurrection_icon_links() . resurrection_behaviors_script(), $header);
 	$header .= resurrection_template_notice();
+	$header .= resurrection_maintenance_notice();
 }
 
 /**
