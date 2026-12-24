@@ -340,12 +340,13 @@ final class ArtTest extends TestCase
 
     /**
      * Maintenance task 110 (issue #95): the 20 more particular scenes, task 115's `contracts`, and task 118's six (issue #173):
-     * `travel`, `road`, `bestiarium`, `greatkegs`, `gadrielsweapons` and `bertoldsbestiary`.
+     * `travel`, `road`, `bestiarium`, `greatkegs`, `gadrielsweapons` and `bertoldsbestiary`, and task 149's two (issue #241): `motd` and
+     * `petition`.
      */
     private const array NEW_SCENES = [
         'bartender', 'bertoldsbestiary', 'bestiarium', 'cedrikspotions', 'clanhall', 'contracts', 'crazyaudrey', 'dag', 'darkhorse',
-        'gadrielsweapons', 'glorfindal', 'glukmoore', 'greatkegs', 'hof', 'innroom', 'mail', 'mausoleum', 'news', 'outhouse', 'qexelcrag',
-        'ritual', 'road', 'romar', 'seance', 'travel', 'veteransclub', 'warriors',
+        'gadrielsweapons', 'glorfindal', 'glukmoore', 'greatkegs', 'hof', 'innroom', 'mail', 'mausoleum', 'motd', 'news', 'outhouse', 'petition',
+        'qexelcrag', 'ritual', 'road', 'romar', 'seance', 'travel', 'veteransclub', 'warriors',
     ];
 
     public function testTheNewScenesAreEachNamedAndWithNoSvg(): void
@@ -369,6 +370,7 @@ final class ArtTest extends TestCase
             ['graveyard.php', ['op' => 'resurrection'], 'graveyard'], ['inn.php', ['op' => 'room'], 'inn'],
             ['inn.php', ['op' => 'bartender', 'act' => 'bribe'], 'inn'], ['gypsy.php', ['op' => 'talk'], 'gypsy'],
             ['news.php', [], 'fallback'], ['hof.php', [], 'fallback'], ['mail.php', [], 'fallback'], ['list.php', [], 'fallback'],
+            ['motd.php', [], 'fallback'], ['petition.php', [], 'fallback'],
         ];
         foreach ($pages as [$script, $request, $old]) {
             $scene = Art::scene($script, Art::PLAYER, self::names([], 'The Page'), null, '', $request);
@@ -442,11 +444,13 @@ final class ArtTest extends TestCase
         self::assertSame('The Bartender', Art::scene('inn.php', Art::PLAYER, self::names(), null, '', ['op' => 'bartender'])['alt'] ?? null);
     }
 
-    public function testTheNewsTheHallOfFameTheMailAndTheWarriorsListHaveTheirOwnScenes(): void
+    public function testTheNewsTheHallOfFameTheMailTheWarriorsListTheMotdAndThePetitionHaveTheirOwnScenes(): void
     {
-        $this->show('news', 'hof', 'mail', 'warriors');
+        $this->show('news', 'hof', 'mail', 'warriors', 'motd', 'petition');
         $alts = ['news.php' => ['news', 'The Daily News'], 'hof.php' => ['hof', 'The Hall of Fame'],
-            'mail.php' => ['mail', 'Ye Olde Poste Office'], 'list.php' => ['warriors', 'Warriors of the Realm']];
+            'mail.php' => ['mail', 'Ye Olde Poste Office'], 'list.php' => ['warriors', 'Warriors of the Realm'],
+            // Maintenance task 149 (issue #241).
+            'motd.php' => ['motd', 'The Message of the Day'], 'petition.php' => ['petition', 'The Petition Desk']];
         foreach ($alts as $script => [$scene, $alt]) {
             self::assertSame(['src' => CustomArt::url("assets/custom/scenes/$scene.webp"), 'alt' => $alt, 'width' => 1200, 'height' => 400],
                 Art::scene($script, Art::PLAYER, self::names([], 'A Page'), null, '', ['op' => 'anything']), $script);
@@ -454,6 +458,24 @@ final class ArtTest extends TestCase
         }
         // The pages with no scene of their own still show the fallback.
         self::assertSame('fallback', self::shown(Art::scene('prefs.php', Art::PLAYER, self::names())));
+    }
+
+    /** Maintenance task 149 (issue #241): every op of the petition page, the F.A.Q. pages included, and of the MoTD keeps its scene. */
+    public function testEveryOpOfThePetitionAndMotdPagesKeepsTheirScene(): void
+    {
+        $this->show('motd', 'petition');
+        foreach (['', 'primer', 'faq', 'faq1', 'faq2', 'faq3', 'faqmodules', 'submit'] as $op) {
+            self::assertSame('petition', self::shown(Art::scene('petition.php', Art::PLAYER, self::names(), null, '', ['op' => $op])), "petition op=$op");
+        }
+        foreach (['', 'add', 'addpoll', 'del', 'vote'] as $op) {
+            self::assertSame('motd', self::shown(Art::scene('motd.php', Art::PLAYER, self::names(), null, '', ['op' => $op])), "motd op=$op");
+        }
+        // One file changes one page: with the MoTD's file alone, the petition page still shows the fallback.
+        $this->files->restore();
+        $this->files->setAside();
+        $this->show('motd');
+        self::assertSame('fallback', self::shown(Art::scene('petition.php', Art::PLAYER, self::names())));
+        self::assertSame('motd', self::shown(Art::scene('motd.php', Art::PLAYER, self::names())));
     }
 
     /** Maintenance task 115 (issue #39): the contract board's own banner, on every op of its page. */

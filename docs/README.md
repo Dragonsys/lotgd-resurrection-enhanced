@@ -392,6 +392,8 @@ Kept as written. Dates are when the work was done.
 - [MAINT148-20261223.md](MAINT148-20261223.md): maintenance task 148, staff can close the game for maintenance: the
   Down for Maintenance page with a 503, a fixed retry link and an optional message, staff who manage modules still in,
   a reminder for them, and upgrade step 0024 for the `maintenance_closed` setting (issue #230, 2026-12-23).
+- [MAINT149-20261223.md](MAINT149-20261223.md): maintenance task 149, scene banners for the Message of the Day and
+  Petition for Help pages in place of the fallback scene; no upgrade step (issue #241, 2026-12-23).
 ### Kept from the original project
 
 These stay because the tests read the route inventory and the two rescans, and because the serialized-state audit
