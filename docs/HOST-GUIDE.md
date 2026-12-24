@@ -542,6 +542,27 @@ never run, when its last run failed, or when the last run is more than a game da
 schedule every 15 minutes, or even hourly, never gets there, so "Late" means a game day's maintenance can have been
 missed. It links the Web maintenance page.
 
+### Closing the game for maintenance
+
+When you need the game quiet, for a restore or a big upload, close it from Game, Maintenance mode (the Settings flag).
+It needs no shell and no file change. Players and visitors then get the same "Down for Maintenance" page the game shows
+during an upgrade, as a 503 with `Retry-After: 300`, a "Try again" link to the home page and the line you typed, if you
+typed one. The home page, which is the sign-in screen, keeps its layout instead: the "Down for Maintenance" heading, the
+explanation and your line take the place of its welcome, and the sign-in card says that only staff can sign in, with no
+way to create a character. Its form works as ever, and a player who signs in anyway is sent back to the home page with
+that sentence. Staff with the permission to manage modules, and top administrators, sign in there and use the game as
+usual, with a reminder at the top of every page. A player who was signed in is
+not logged out, and picks up where they were once the game opens. Staff who have only the Settings flag cannot close the
+game, because they would be locked out with everyone else.
+
+The daily maintenance in this section keeps running while the game is closed, from the scheduler or from web
+maintenance, since neither is a page. The game list's listing keeps answering and says sign-ups are closed. Creating a
+character and mail password recovery are pages, so they are closed too. A game reset in progress or a waiting upgrade
+show their own pages first. Closing and opening each leave a game log line. The setting is `maintenance_closed` (0 or
+1); if every account that could open the game is locked out, set it back with
+`UPDATE settings SET value='0' WHERE setting='maintenance_closed'`. It replaces the old serversuspend module, which a
+game should uninstall once it has this.
+
 ### With a scheduler that runs PHP (best)
 
 Run `cron.php` with the panel's PHP 8.4, 8.5 or 8.6, every 15 minutes. Leave web maintenance off.
@@ -1380,6 +1401,7 @@ choose how to go on. The staff menu keeps the same hotkey for each entry on ever
 | Game | Account mail | the same | A game log line for turning it on or off, for each test mail and its confirmation, and for the staff recovery choice |
 | Game | Privacy policy (`configuration.php?op=privacy`) | the same | A game log line for each change and for restoring the default text |
 | Game | Game list (`configuration.php?op=gamelist`) | the same | A game log line for turning the listing on or off and for each change to its settings; the page keeps the last request to the list |
+| Game | Maintenance mode (`configuration.php?op=maintenance`) | the same | A game log line for closing the game, for opening it and for each change to the message |
 | Game | Reset game (`gamereset.php`) | Megauser: may set and clear every flag here and always has Accounts; runs the web upgrade; sees the update notice and fight scripts | A game log line for each reset: who, the kind and what it did with the clans; a record of the ending season (Hall of Fame, Past seasons) |
 | Game | Untranslated texts (`untranslated.php`) | Translation tool and untranslated texts (T links while turned on) | Each translation keeps its author |
 | Records | Game log (`gamelog.php`), Stats (`stats.php`), Referring sites (`referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |

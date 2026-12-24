@@ -70,7 +70,7 @@ const RESURRECTION_GAME_LIST_SETTINGS = ['game_list_enabled', 'game_list_players
 const RESURRECTION_GAME_LIST_RESULT = 'game_list_result';
 
 /** The settings of the rest of the game that the listing reads. */
-const RESURRECTION_GAME_LIST_READS = ['serverurl', 'mailfromname', 'allowcreation', 'daysperday', 'turns'];
+const RESURRECTION_GAME_LIST_READS = ['serverurl', 'mailfromname', 'allowcreation', 'daysperday', 'turns', 'maintenance_closed'];
 
 /** Engine keys the list refuses, because the engine could not have a page of its own there. */
 const RESURRECTION_GAME_LIST_RESERVED_KEYS = ['join', 'leave', 'register', 'unregister', 'privacy', 'look', 'looks', 'assets', 'cron', 'icon',
@@ -192,7 +192,8 @@ function resurrection_game_list_values(array $settings, ?string $description): a
         'serverurl' => $text('serverurl'),
         'game_url' => resurrection_game_list_game_url($text('serverurl')),
         'name' => resurrection_game_list_name($text('mailfromname')),
-        'signup_open' => !in_array($text('allowcreation'), ['0', ''], true) || !array_key_exists('allowcreation', $settings),
+        // Closed for maintenance (task 148): create.php shows the Down for Maintenance page, so the listing says sign-ups are closed.
+        'signup_open' => (!in_array($text('allowcreation'), ['0', ''], true) || !array_key_exists('allowcreation', $settings)) && $text('maintenance_closed') !== '1',
         'days_per_day' => $days === false ? 4 : $days,
         'turns' => $turns === false ? 10 : $turns,
         'result' => resurrection_game_list_result_parse($text(RESURRECTION_GAME_LIST_RESULT)),

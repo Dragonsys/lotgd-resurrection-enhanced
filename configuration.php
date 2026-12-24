@@ -6,7 +6,7 @@ require_once 'lib/typed_editor.php';
 require_once 'lib/configuration_descriptors.php';
 check_su_access(SU_EDIT_CONFIG);
 try {
-    $op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'save', 'confirm', 'updatecheck_now', 'modlist_now', 'modulesettings', 'webcron', 'webcron_on', 'webcron_off', 'webcron_new', 'accountmail', 'accountmail_test', 'accountmail_on', 'accountmail_off', 'accountmail_staff_on', 'accountmail_staff_off', 'privacy', 'privacy_save', 'privacy_default', 'gamelist', 'gamelist_save', 'gamelist_register'], '');
+    $op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'save', 'confirm', 'updatecheck_now', 'modlist_now', 'modulesettings', 'webcron', 'webcron_on', 'webcron_off', 'webcron_new', 'accountmail', 'accountmail_test', 'accountmail_on', 'accountmail_off', 'accountmail_staff_on', 'accountmail_staff_off', 'privacy', 'privacy_save', 'privacy_default', 'gamelist', 'gamelist_save', 'gamelist_register', 'maintenance', 'maintenance_save'], '');
     if (str_starts_with($op, 'webcron')) {
         // Web maintenance (Phase 6 task 5a): every change is a POST with the CSRF token. Turning it on and making a new
         // address both make a new secret, which this page shows once.
@@ -92,6 +92,21 @@ try {
         require_once 'lib/game_settings.php';
         resurrection_settings_pages_navs();
         resurrection_game_list_admin_render($notice, $refused, $problems, $shown);
+        page_footer();
+    }
+    if (str_starts_with($op, 'maintenance')) {
+        // Maintenance mode (maintenance task 148, issue #230; lib/maintenance_switch.php): close the game for players, or open it
+        // again. One form, a POST with the CSRF token and a one-use action token bound to the state shown.
+        require_once 'lib/maintenance_switch.php';
+        [$notice, $refused, $shown] = $op === 'maintenance' ? ['', false, null] : resurrection_maintenance_admin_handle();
+        if ($refused) http_response_code(400);
+        header('Cache-Control: no-store');
+        page_header('Maintenance mode');
+        require_once 'lib/superusernav.php';
+        superusernav();
+        require_once 'lib/game_settings.php';
+        resurrection_settings_pages_navs();
+        resurrection_maintenance_admin_render($notice, $refused, $shown);
         page_footer();
     }
     if ($op !== 'modulesettings') {

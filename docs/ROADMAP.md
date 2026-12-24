@@ -416,6 +416,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   for the gold and gems the host sets, a "Players may settle here" switch in the Village Editor for the villages staff add
   (off by default), and a home the player chose is no longer put back by a race module; Villages 1.5.0, no core upgrade
   step (the module's own install adds the column).
+- [x] Maintenance task 148: staff can close the game for maintenance (2026-12-23, `docs/MAINT148-20261223.md`, issue
+  #230): Game, Maintenance mode closes the game with the page the upgrade already shows, a 503 and a fixed retry link,
+  an optional message, and a reminder for the staff who still get through; replaces the serversuspend module;
+  upgrade step 0024 adds the `maintenance_closed` setting.
 ## Next
 
 - The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow

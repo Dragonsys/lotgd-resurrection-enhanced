@@ -20,6 +20,14 @@ tlschema("home");
 
 $op = httpget('op');
 
+// Maintenance task 148 (issue #230): while staff have closed the game, this screen keeps its layout and says so in place of its
+// welcome (lib/maintenance_switch.php). Everything else on the home page's address, the Privacy Policy, gets the plain page.
+$closed = resurrection_maintenance_closed();
+if ($closed) {
+	if ($op == "privacy") resurrection_maintenance_refuse();
+	resurrection_maintenance_send_headers();
+}
+
 /*
  * The home page's layout (Maintenance task 40): the scene, then the welcome beside the sign-in card, then a row of
  * cards about the realm, through the template's homehero, homesignin, homefacts and homefact parts. The page's links
@@ -67,6 +75,7 @@ $msg = getsetting("loginbanner","Welcome to the realm. Sign in to continue your 
 $text = "<p>".$homeText(translate_inline("Welcome to Legend of the Green Dragon, a browser based role playing game, based on Seth Able's Legend of the Red Dragon."))."</p>";
 if (trim(full_sanitize((string)$msg)) !== "") $text .= "<p>".$homeText($msg)."</p>";
 $headline = $homeText(translate_inline("The realm is waiting."));
+if ($closed) ["headline"=>$headline, "text"=>$text] = resurrection_maintenance_home_text();
 // The Privacy Policy (maintenance task 67), in place of the welcome, the sign-in card beside it.
 if ($op == "privacy") {
 	require_once("lib/privacy_policy.php");
@@ -93,7 +102,7 @@ $signin = "";
 if ($onlinecount<getsetting("maxonline",0) || getsetting("maxonline",0)==0){
 	// Password recovery by mail (Phase 6 task 13b): a link to it, only while account mail is on; after a failed
 	// sign-in, beside the "login incorrect" message, else under the form.
-	$forgot = resurrection_account_mail_on();
+	$forgot = resurrection_account_mail_on() && !$closed;
 	$failed = !empty($session['login_incorrect']);
 	unset($session['login_incorrect']);
 	if ($forgot && $failed) {
@@ -102,7 +111,9 @@ if ($onlinecount<getsetting("maxonline",0) || getsetting("maxonline",0)==0){
 	$uname = translate_inline("<u>U</u>sername");
 	$pass = translate_inline("<u>P</u>assword");
 	$butt = translate_inline("Log in");
-	$signin .= "<form action='login.php' method='POST'>".resurrection_csrf_field('sign-in').templatereplace("login",array("username"=>$uname,"password"=>$pass,"button"=>$butt))."</form>";
+	// While the game is closed, a line first says who can sign in; the form works as ever, and login.php turns the rest back.
+	if ($closed) $signin .= "<p class='rz-closed-signin-note' id='rz-closed-signin-note'>".$homeText(translate_inline(RESURRECTION_MAINTENANCE_STAFF_ONLY))."</p>";
+	$signin .= "<form action='login.php' method='POST'".($closed ? " aria-describedby='rz-closed-signin-note'" : "").">".resurrection_csrf_field('sign-in').templatereplace("login",array("username"=>$uname,"password"=>$pass,"button"=>$butt))."</form>";
 	if ($forgot && !$failed) {
 		$signin .= "<p class='rz-login-forgot'><a href='account.php?op=forgot'>".translate_inline("Forgot your password?")."</a></p>";
 	}
@@ -122,8 +133,8 @@ rawoutput(templatereplace("homehero", array(
 		"title"=>$homeText(translate_inline("Enter the realm")),
 		"message"=>$message,
 		"form"=>$signin,
-		"new"=>$homeText(translate_inline("New here?")),
-		"create"=>"<a class='button rz-home-create' href='create.php' accesskey='c'>".translate_inline("<u>C</u>reate a character")."</a>",
+		"new"=>$homeText(translate_inline($closed ? "Creating a character is closed while the game is down." : "New here?")),
+		"create"=>$closed ? "" : "<a class='button rz-home-create' href='create.php' accesskey='c'>".translate_inline("<u>C</u>reate a character")."</a>",
 	)),
 )));
 
