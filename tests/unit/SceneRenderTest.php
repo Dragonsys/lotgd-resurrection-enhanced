@@ -45,7 +45,7 @@ final class SceneRenderTest extends TestCase
         $villages = null;
         $extra = [];
         $scenes = new SceneFiles(['innroom', 'cedrikspotions', 'contracts', 'mausoleum', 'veteransclub', 'romar', 'clanhall',
-            'travel', 'road', 'bestiarium', 'greatkegs', 'gadrielsweapons', 'bertoldsbestiary']);
+            'travel', 'road', 'bestiarium', 'greatkegs', 'gadrielsweapons', 'bertoldsbestiary', 'motd', 'petition']);
         // A bundled module switched on for a part of the test: its state as it was is kept and put back.
         $activate = function (string $module) use ($tree, &$extra): void {
             $was = $this->php($tree, '$r = db_query("SELECT active FROM modules WHERE modulename=?", true, [' . var_export($module, true) . ']);'
@@ -141,6 +141,20 @@ final class SceneRenderTest extends TestCase
             $scenes->put('contracts');
             $board = $this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=contracts');
             $this->assertScene($board, 'contracts', 'The Contract Board');
+
+            // Maintenance task 149 (issue #241): the Message of the Day and Petition for Help (and its F.A.Q.): the fallback,
+            // named for the page, while the file is not there, the page's own banner when it is.
+            $motd = $this->visit($tree, $work, $player, $session, 'motd.php');
+            self::assertStringContainsString('Message of the day', $motd);
+            $this->assertScene($motd, 'fallback', 'Message of the day');
+            $petition = $this->visit($tree, $work, $player, $session, 'petition.php');
+            $this->assertScene($petition, 'fallback', 'Petition for Help');
+            $scenes->put('motd');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'motd.php'), 'motd', 'The Message of the Day');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'petition.php'), 'fallback', 'Petition for Help');
+            $scenes->put('petition');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'petition.php'), 'petition', 'The Petition Desk');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'petition.php', 'op=faq'), 'petition', 'The Petition Desk');
 
             // The rock: the Veteran's Club for a player with a Dragon Kill, the curious rock for one with none.
             $rock = $this->visit($tree, $work, $player, $session, 'rock.php');

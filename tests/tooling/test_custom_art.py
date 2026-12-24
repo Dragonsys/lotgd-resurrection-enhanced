@@ -28,10 +28,11 @@ FEMALE = ['portraits/race/dwarf-female.webp', 'portraits/race/elf-female.webp', 
 # the scene the page showed before where it is not. The art is added separately, so any of them may be missing.
 # Maintenance task 115 (issue #39) adds the contract board's, `contracts`: 21 in all. Maintenance task 118 (issue #173) adds six:
 # `travel` and `road` (the villages module's pages) and `bestiarium`, `greatkegs`, `gadrielsweapons` and `bertoldsbestiary`
-# (places a race module retitles in its own village): 27 in all.
+# (places a race module retitles in its own village): 27 in all. Maintenance task 149 (issue #241) adds `motd` and `petition`
+# (the Message of the Day and Petition for Help pages): 29 in all.
 NEW_SCENES = ['bartender', 'bertoldsbestiary', 'bestiarium', 'cedrikspotions', 'clanhall', 'contracts', 'crazyaudrey', 'dag',
               'darkhorse', 'gadrielsweapons', 'glorfindal', 'glukmoore', 'greatkegs', 'hof', 'innroom', 'mail', 'mausoleum',
-              'news', 'outhouse', 'qexelcrag', 'ritual', 'road', 'romar', 'seance', 'travel', 'veteransclub', 'warriors']
+              'motd', 'news', 'outhouse', 'petition', 'qexelcrag', 'ritual', 'road', 'romar', 'seance', 'travel', 'veteransclub', 'warriors']
 
 
 def sums():

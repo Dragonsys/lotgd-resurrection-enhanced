@@ -26,8 +26,8 @@ final class Art
     public const string PLAYER = 'player';
     /**
      * A page in the small popup frame (popup_header(), which no page of the game uses since maintenance task 99; only a
-     * module's own page may): no scene. Mail, the MoTD and petitions are player pages with the fallback scene, and the
-     * translator is a staff page.
+     * module's own page may): no scene. Mail, the MoTD and petitions are player pages with scenes of their own
+     * (PAGE_SCENES), and the translator is a staff page.
      */
     public const string POPUP = 'popup';
     /** A superuser or editor page, one that called check_su_access(): no scene. */
@@ -73,7 +73,11 @@ final class Art
      *
      * PAGE_SCENES: a whole page's own scene, by script.
      */
-    public const array PAGE_SCENES = ['news.php' => 'news', 'hof.php' => 'hof', 'mail.php' => 'mail', 'list.php' => 'warriors'];
+    public const array PAGE_SCENES = [
+        'news.php' => 'news', 'hof.php' => 'hof', 'mail.php' => 'mail', 'list.php' => 'warriors',
+        // Maintenance task 149 (issue #241): the Message of the Day and Petition for Help, with the F.A.Q., for a visitor not signed in as well.
+        'motd.php' => 'motd', 'petition.php' => 'petition',
+    ];
 
     /**
      * OP_SCENES: the scene of some of a page's ops, by script, then by the request's `op`; every other op of the page
@@ -173,6 +177,7 @@ final class Art
         'mausoleum' => 'The Mausoleum', 'veteransclub' => "The Veteran's Club", 'innroom' => 'A Room at the Inn',
         'bartender' => 'The Bartender', 'ritual' => 'The Ritual of Resurrection', 'seance' => 'The Seance',
         'clanhall' => 'The Clan Hall', 'news' => 'The Daily News', 'hof' => 'The Hall of Fame', 'mail' => 'Ye Olde Poste Office',
+        'motd' => 'The Message of the Day', 'petition' => 'The Petition Desk',
         'warriors' => 'Warriors of the Realm', 'darkhorse' => 'The Dark Horse Tavern', 'crazyaudrey' => "Crazy Audrey's Garden",
         'cedrikspotions' => "Cedrik's Potions", 'dag' => "Dag's Bounty Board", 'outhouse' => 'The Outhouse',
         'contracts' => 'The Contract Board',
