@@ -428,6 +428,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   module (two for each level from 1 to 15, with the forest creatures' numbers and a picture each) before it falls back
   to a creature of the forest and then the player's double; staff change, add and delete them in the Village Editor;
   Villages 1.6.0, no core upgrade step (the module's own install makes the table and stores the monsters).
+- [x] Maintenance task 154: Travel no longer refuses a fight that is not its own (2026-12-25,
+  `docs/MAINT154-20261225.md`, issue #245): a master's, forest, graveyard, PvP or Dragon fight that waits sends a GET of
+  Travel to that fight's page and refuses a journey with a way to it, the village shows the page that owns a waiting
+  fight, every Travel refusal has a way back, and an ambush with no journey record can be fought; no upgrade step.
 ## Next
 
 - The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow

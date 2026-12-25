@@ -37,7 +37,7 @@ function villages_run_private(){
 /**
  * A refused request shown in the game's frame, so the player is never left at a dead end: the status, the message and one
  * way out, which is the village when none is given (the Shades for the dead).
- * @param array{0: string, 1: string}|null $way
+ * @param array{0: string, 1: string}|list<array{0: string, 1: string}>|null $way one way, or several (the first is the page kept)
  */
 function villages_refuse(int $status, string $message, ?array $way = null): never {
 	resurrection_refuse_page($status, $message, "Travel", $message, $way);

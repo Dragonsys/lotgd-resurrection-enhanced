@@ -397,6 +397,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT150-20261224.md](MAINT150-20261224.md): maintenance task 150, road monsters of their own for the
   Villages module: thirty that come with it, a Road monsters section in the Village Editor, a picture for each; no core
   upgrade step (issue #174, 2026-12-24).
+- [MAINT154-20261225.md](MAINT154-20261225.md): maintenance task 154, Travel answers only for its own ambush: another
+  fight that waits (the master's, the forest's) goes back to its own page, the village no longer hides that page, and
+  every Travel refusal has a way back; no core upgrade step (issue #245, 2026-12-25).
 ### Kept from the original project
 
 These stay because the tests read the route inventory and the two rescans, and because the serialized-state audit

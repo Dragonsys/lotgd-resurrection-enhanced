@@ -65,24 +65,53 @@ function villages_can_pay(): bool {
 	return villages_travel_counts()['left'] > 0 || (int)$session['user']['turns'] > 0;
 }
 
+/**
+ * A refusal on the Travel pages, never a dead end (maintenance task 154, issue #245). With no way given, a fight that waits
+ * names the way back: its own page, and the village beside it. With none waiting the game's own way applies, the village (the
+ * Shades for the dead).
+ * @param array{0: string, 1: string}|list<array{0: string, 1: string}>|null $way
+ */
+function villages_travel_refuse(int $status, string $message, ?array $way = null): never {
+	villages_refuse($status, $message, $way ?? villages_waiting_way());
+}
+
+/**
+ * A fight of the game's own, or one nothing here knows, is waiting (maintenance task 154, issue #245). A GET of any Travel page
+ * goes to the page that fight belongs to, as forest.php shows its own stored fight; a POST is refused with that page as its
+ * way. A fight no page claims has no page to go to, so it is refused in either case with the village as the way. A journey
+ * never begins while a fight waits.
+ * @param array{type: string, page: string, link: string} $fight
+ */
+function villages_other_fight(array $fight, bool $post): never {
+	if ($fight['link'] === '') villages_refuse(409, 'A fight is waiting that this page cannot take up. Nothing was changed.');
+	if ($post) villages_travel_refuse(409, 'A fight is waiting, so no journey can begin. Nothing was changed.');
+	redirect($fight['link']);
+	exit;
+}
+
 function villages_travel_run(string $op): void {
 	global $session;
 	$post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 	if (empty($session['user']['alive'])) {
-		if ($post) villages_refuse(409, 'The dead do not travel. Nothing was changed.');
+		if ($post) villages_travel_refuse(409, 'The dead do not travel. Nothing was changed.');
 		redirect('shades.php');
 	}
 	$trip = villages_trip();
 	// A roadside event belongs to the journey that drew it.
 	if ((string)$session['user']['specialinc'] !== '' || (string)httpget('eventhandler') !== '') villages_event_run($trip);
-	if ((string)$session['user']['badguy'] !== '') {
-		if (!in_array($op, ['travel', 'fight', 'flee', 'specialty'], true)) villages_refuse(409, 'A fight is waiting. Nothing was changed.');
+	// Travel answers only for its own fight, the ambush on the road. Any other fight that waits (the master's, the forest's, the
+	// Dragon's, a player's, the graveyard's, or one no page here knows) is not this page's to fight or to hide: it goes back to
+	// its own page (maintenance task 154, issue #245).
+	$waiting = villages_waiting_fight();
+	if ($waiting !== null && $waiting['type'] !== 'travel') villages_other_fight($waiting, $post);
+	if ($waiting !== null) {
+		if (!in_array($op, ['travel', 'fight', 'flee', 'specialty'], true)) villages_travel_refuse(409, 'A fight is waiting. Nothing was changed.');
 		villages_fight_entry($op === 'travel' ? 'show' : $op);
 	}
-	if ($op === 'fight' || $op === 'flee' || $op === 'specialty') villages_refuse(409, 'No ambush is waiting. Nothing was changed.');
+	if ($op === 'fight' || $op === 'flee' || $op === 'specialty') villages_travel_refuse(409, 'No ambush is waiting. Nothing was changed.');
 	if ($op === 'continue') villages_continue($trip);
 	$city = $_GET['city'] ?? '';
-	if (!is_string($city) || strlen($city) > 100) villages_refuse(400, 'Invalid travel request. Nothing was changed.');
+	if (!is_string($city) || strlen($city) > 100) villages_travel_refuse(400, 'Invalid travel request. Nothing was changed.');
 	if ($city === '') villages_travel_list();
 	if ($post) villages_travel_post($city, ($_GET['su'] ?? '') === '1');
 	villages_travel_confirm($city, ($_GET['su'] ?? '') === '1');
@@ -176,7 +205,7 @@ function villages_travel_confirm(string $city, bool $su): never {
 	global $session;
 	$can = villages_can_pay();
 	$check = villages_travel_check($city, $su, $can);
-	if (!$check['ok']) villages_refuse($check['status'], $check['message']);
+	if (!$check['ok']) villages_travel_refuse($check['status'], $check['message']);
 	page_header("Travel");
 	$counts = villages_travel_counts();
 	output("`c`b`&The Road to %s`0`b`c`n", $city);
@@ -201,15 +230,15 @@ function villages_travel_confirm(string $city, bool $su): never {
 function villages_travel_post(string $city, bool $su): never {
 	global $session;
 	if (array_diff(array_keys($_POST), ['csrf_token', 'action_token']) !== [] || array_diff(array_keys($_GET), ['module', 'op', 'city', 'd', 'su']) !== []) {
-		villages_refuse(400, 'Invalid travel request. Nothing was changed.');
+		villages_travel_refuse(400, 'Invalid travel request. Nothing was changed.');
 	}
 	resurrection_consume_action(villages_travel_scope($city, $su), $city . '|' . ($su ? '1' : '0'));
 	if (villages_trip() !== null) {
-		villages_refuse(409, 'A journey is already under way. Nothing was changed.', ['Continue your journey', VILLAGES_CONTINUE_LINK]);
+		villages_travel_refuse(409, 'A journey is already under way. Nothing was changed.', ['Continue your journey', VILLAGES_CONTINUE_LINK]);
 	}
 	$here = (string)$session['user']['location'];
 	$check = villages_travel_check($city, $su, villages_can_pay());
-	if (!$check['ok']) villages_refuse($check['status'], $check['message']);
+	if (!$check['ok']) villages_travel_refuse($check['status'], $check['message']);
 	page_header("Travel");
 	try {
 		$outcome = resurrection_player_mutation(function () use ($city, $su, $here) {
@@ -240,14 +269,14 @@ function villages_travel_post(string $city, bool $su): never {
 			return villages_start_ambush($city, $danger);
 		});
 	} catch (DomainException $error) {
-		villages_refuse(409, 'The journey could not be made. Nothing was changed.');
+		villages_travel_refuse(409, 'The journey could not be made. Nothing was changed.');
 	} catch (Throwable $error) {
 		\Resurrection\Http\FailureLog::record($error);
-		villages_refuse(500, 'The journey was not completed. Nothing was changed.');
+		villages_travel_refuse(500, 'The journey was not completed. Nothing was changed.');
 	}
 	if ($outcome === 'arrived') redirect('village.php');
 	$trip = villages_trip();
-	if ($trip === null) villages_refuse(409, 'The journey could not be made. Nothing was changed.');
+	if ($trip === null) villages_travel_refuse(409, 'The journey could not be made. Nothing was changed.');
 	if ($outcome === 'event') villages_event_entrance($trip);
 	villages_fight_page(true);
 }
@@ -299,7 +328,7 @@ function villages_event_entrance(array $trip): never {
 
 /** A request while an event is stored: the event goes on under the journey's address. */
 function villages_event_run(?array $trip): never {
-	if ($trip === null) villages_refuse(409, 'No journey is under way. Nothing was changed.');
+	if ($trip === null) villages_travel_refuse(409, 'No journey is under way. Nothing was changed.');
 	villages_on_the_road();
 	handle_event('travel', villages_event_base($trip), "Travel");
 	villages_event_after($trip);
@@ -329,7 +358,7 @@ function villages_continue_form(array $trip): void {
 function villages_continue(?array $trip): never {
 	global $session;
 	$post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
-	if ($trip === null) villages_refuse(409, 'No journey is under way. Nothing was changed.');
+	if ($trip === null) villages_travel_refuse(409, 'No journey is under way. Nothing was changed.');
 	if (!$post) {
 		page_header("Travel");
 		villages_on_the_road();
@@ -339,7 +368,7 @@ function villages_continue(?array $trip): never {
 		exit;
 	}
 	if (array_diff(array_keys($_POST), ['csrf_token', 'action_token']) !== [] || array_diff(array_keys($_GET), ['module', 'op']) !== []) {
-		villages_refuse(400, 'Invalid travel request. Nothing was changed.');
+		villages_travel_refuse(400, 'Invalid travel request. Nothing was changed.');
 	}
 	resurrection_consume_action('villages-continue', (int)$trip['danger'] . ':' . $trip['to']);
 	$arrived = false;
@@ -357,12 +386,12 @@ function villages_continue(?array $trip): never {
 			return true;
 		});
 	} catch (DomainException $error) {
-		villages_refuse(409, 'The journey could not be finished. Nothing was changed.');
+		villages_travel_refuse(409, 'The journey could not be finished. Nothing was changed.');
 	} catch (Throwable $error) {
 		\Resurrection\Http\FailureLog::record($error);
-		villages_refuse(500, 'The journey was not completed. Nothing was changed.');
+		villages_travel_refuse(500, 'The journey was not completed. Nothing was changed.');
 	}
-	if (!$arrived) villages_refuse(409, 'That place is no longer on the roads, so you stay where you are. Nothing was changed.');
+	if (!$arrived) villages_travel_refuse(409, 'That place is no longer on the roads, so you stay where you are. Nothing was changed.');
 	redirect('village.php');
 	exit;
 }
@@ -384,12 +413,17 @@ function villages_fight_round_context(?array $specialty = null): string {
 		: hash('sha256', villages_fight_context() . '|' . resurrection_combat_context($specialty));
 }
 
-/** The stored ambush, checked: the forest's fight schema under this module's own type, for a journey that is stored. @return array<string, mixed> */
+/**
+ * The stored ambush, checked: the forest's fight schema under this module's own type. The journey's record is not needed to
+ * fight it (maintenance task 154, issue #245): an ambush whose journey is gone is fought as any other, and its end leaves
+ * the player where they are. A stored value that does not read is refused with the village as the way, as no page can take it up.
+ * @return array<string, mixed>
+ */
 function villages_fight_state(): array {
 	global $session;
 	try { $state = \Resurrection\Game\ForestCombatState::read($session['user']['badguy'], 'travel'); }
 	catch (Throwable $error) { $state = null; }
-	if ($state === null || villages_trip() === null) {
+	if ($state === null) {
 		villages_refuse(409, 'No ambush is waiting on your road. Nothing was changed.');
 	}
 	return $state;
@@ -455,26 +489,25 @@ function villages_fight_round(string $act): never {
 	if ($act === 'fight') $allowed[] = 'rounds';
 	if ($act === 'specialty') $allowed[] = 'level';
 	if (array_diff(array_keys($_POST), $allowed) !== [] || array_diff(array_keys($_GET), ['module', 'op']) !== []) {
-		villages_refuse(400, 'Invalid travel request. Nothing was changed.');
+		villages_travel_refuse(400, 'Invalid travel request. Nothing was changed.');
 	}
 	$specialty = null;
 	if ($act === 'specialty') {
 		try { $specialty = resurrection_combat_specialty(false, 'travel'); }
-		catch (DomainException $error) { villages_refuse(409, 'Special abilities are not available. Nothing was changed.'); }
+		catch (DomainException $error) { villages_travel_refuse(409, 'Special abilities are not available. Nothing was changed.'); }
 	}
 	try {
 		$rounds = $act === 'fight' ? \Resurrection\Http\Input::choice($_POST, 'rounds', ['', 'five', 'ten', 'full'], '') : '';
 		$level = $act === 'specialty' ? \Resurrection\Http\Input::choice($_POST, 'level', ['1', '2', '3', '5'], '') : '';
 	} catch (InvalidArgumentException $error) {
-		villages_refuse(400, 'Invalid travel request. Nothing was changed.');
+		villages_travel_refuse(400, 'Invalid travel request. Nothing was changed.');
 	}
 	if (($act === 'specialty' && $level === '') || ($rounds !== '' && !getsetting('autofight', 0)) || ($rounds === 'full' && getsetting('autofightfull', 0) != 1)) {
-		villages_refuse(400, 'Invalid travel request. Nothing was changed.');
+		villages_travel_refuse(400, 'Invalid travel request. Nothing was changed.');
 	}
 	$context = $act === 'specialty' ? villages_fight_round_context($specialty) : villages_fight_context();
 	resurrection_consume_action('villages-' . $act, $context);
 	$trip = villages_trip();
-	if ($trip === null) villages_refuse(409, 'No ambush is waiting on your road. Nothing was changed.');
 	page_header("Travel");
 	villages_on_the_road();
 	$end = 'going';
@@ -522,7 +555,7 @@ function villages_fight_round(string $act): never {
 					$session['user']['badguy'] = '';
 					$end = 'won';
 				} elseif ($defeat) {
-					forestdefeat($newenemies, ['travelling to %s', $trip['to']], false);
+					forestdefeat($newenemies, $trip === null ? ['on the road from %s', (string)$session['user']['location']] : ['travelling to %s', $trip['to']], false);
 					$session['user']['badguy'] = '';
 					set_module_pref('trip', '', 'villages');
 					$end = 'lost';
@@ -530,15 +563,22 @@ function villages_fight_round(string $act): never {
 			} finally { restore_buff_fields(); }
 		});
 	} catch (DomainException $error) {
-		villages_refuse(409, 'The fight is not as it was. Nothing was changed.');
+		villages_travel_refuse(409, 'The fight is not as it was. Nothing was changed.');
 	} catch (Throwable $error) {
 		\Resurrection\Http\FailureLog::record($error);
-		villages_refuse(500, 'The fight was not completed. Nothing was changed.');
+		villages_travel_refuse(500, 'The fight was not completed. Nothing was changed.');
 	}
 	if ($end === 'going') {
 		villages_fight_forms();
 	} elseif ($end === 'won') {
-		villages_continue_form($trip);
+		if ($trip !== null) {
+			villages_continue_form($trip);
+		} else {
+			// The journey's record is gone, so there is no road left to finish: the player stays where they are (issue #245).
+			output("`n`7There is no road laid out ahead of you now, so you stay where you are.`0`n");
+			require_once("lib/villagenav.php");
+			villagenav();
+		}
 	} elseif ($end === 'lost') {
 		addnav("S?Return to the Shades", "shades.php");
 	} else {
