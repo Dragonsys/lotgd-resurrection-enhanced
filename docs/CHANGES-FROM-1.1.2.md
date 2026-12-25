@@ -1265,6 +1265,10 @@ when it is won, leaves the player where they stand, with a line saying so. Why: 
 without a way to finish it, and the roads are not the place to decide for the game's other fights. Villages is still
 1.6.0 (no hook, setting or table changed); no upgrade step (`docs/MAINT154-20261225.md`).
 
+### Maintenance task 152: no forced master where training is hidden, and a redirect allows its own target (this modified version)
+
+Old behavior: `village.php` sent a player who was past the experience for the next level, and had not met their master, to the training yard, whether or not the village let them train. With the Villages module on, training is hidden from a visitor and in the main village, so that player was sent to a yard the game then refused: it showed "Your Navs Are Corrupted" and offered a way back that sent them to the yard again, for ever and across logins. A redirect allowed its target only through `addnav()`, which allows nothing a module has blocked. New behavior: the village no longer sends the player to the yard where training is hidden from them, so they stay on the village page with its navs; where they can train (their home village, or any village that does not hide training) the master still hunts them down, and a village that is not their home still takes a journey. A redirect also allows its own target whatever a module has blocked, and a player already stuck gets out by the way back the page offers. Why: a village should not force a player to a place it will not let them use, and a page the game itself sends the player to has to load. No setting, no stored row and no upgrade step (issue #244, `docs/MAINT152-20261225.md`).
+
 ### Maintenance task 150: road monsters of their own for the Villages module (this modified version)
 
 Old behavior: an ambush on a road (the Villages module) drew one of the forest's creatures at the player's level, so a

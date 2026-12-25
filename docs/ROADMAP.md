@@ -428,6 +428,12 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   module (two for each level from 1 to 15, with the forest creatures' numbers and a picture each) before it falls back
   to a creature of the forest and then the player's double; staff change, add and delete them in the Village Editor;
   Villages 1.6.0, no core upgrade step (the module's own install makes the table and stores the monsters).
+- [x] Maintenance task 152: no forced master where training is hidden, and a redirect allows its own target (2026-12-25,
+  `docs/MAINT152-20261225.md`, issue #244): a truant player away from home with the Villages module on was sent to the
+  training yard the village hides from them, refused there and stuck on the corrupted-navs page; the village now keeps
+  them on the village page where training is hidden (the master still hunts them down where they can train), the redirect
+  allows its own target whatever a module blocks, and a player already stuck gets out; no upgrade step.
+
 - [x] Maintenance task 154: Travel no longer refuses a fight that is not its own (2026-12-25,
   `docs/MAINT154-20261225.md`, issue #245): a master's, forest, graveyard, PvP or Dragon fight that waits sends a GET of
   Travel to that fight's page and refuses a journey with a way to it, the village shows the page that owns a waiting
