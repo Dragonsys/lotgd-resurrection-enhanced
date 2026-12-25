@@ -76,7 +76,7 @@ VILLAGES = [
      'than a dangerous one. Nothing happens until you press the button that sets out.'),
     ('What does a journey cost?', 'Each day you can make a few journeys free. When they are used up, every journey costs a forest fight, '
      'and with none of those left you stay put. A mount may add free journeys.'),
-    ('What happens on the road?', 'You may meet a stranger, an event, or a creature. You can fight or run. Running may fail; when it '
+    ('What happens on the road?', 'You may meet a stranger, an event, or one of the monsters that haunt the roads, tougher the further you have come. You can fight or run. Running may fail; when it '
      'works you are back where you started, and you may have used up a journey for trying. Win the fight and you go on.'),
 ]
 # The rest of the Villages module's help, which was a page of its own until maintenance task 123 (issue #185): the same
@@ -548,7 +548,7 @@ class FaqEntriesHttpTests(game_clock.ClockPinned):
         self.assertIn('faq-entries', hooks)
         self.assertNotIn('faq-toc', hooks)
         self.assertEqual([], self.query("SELECT location FROM module_hooks WHERE location='faq-toc' AND modulename IN ('villages','contracts')"))
-        self.assertEqual('1.5.0', self.query("SELECT version FROM modules WHERE modulename='villages'")[0]['version'])
+        self.assertEqual('1.6.0', self.query("SELECT version FROM modules WHERE modulename='villages'")[0]['version'])
 
     def test_the_bundled_modules_listen_to_the_hook_in_the_database(self):
         """The two bundled modules' rows in module_hooks include faq-entries, and a fixture module's does too."""

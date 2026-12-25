@@ -254,8 +254,9 @@ function villages_travel_post(string $city, bool $su): never {
 
 /**
  * Draws the ambush inside the journey's transaction: now and then a roadside event (it is only stored here, and the page
- * shows it once the journey has committed), otherwise a creature of the player's own level, or a double of the player when
- * the game has none.
+ * shows it once the journey has committed), otherwise a road monster of the player's own level (maintenance task 150,
+ * issue #174: the module's own list, one for every road), else a creature of the forest of that level, else a double of the
+ * player when the game has none.
  */
 function villages_start_ambush(string $city, int $danger): string {
 	global $session;
@@ -264,7 +265,9 @@ function villages_start_ambush(string $city, int $danger): string {
 	require_once("lib/forestoutcomes.php");
 	restore_buff_fields();
 	$level = max(1, (int)$session['user']['level']);
-	$rows = db_query('SELECT * FROM ' . db_prefix('creatures') . ' WHERE creaturelevel=? AND forest=1 ORDER BY RAND() LIMIT 1', true, [$level]);
+	$monster = villages_monster_draw($level);
+	$rows = $monster !== null ? [villages_monster_foe($monster)]
+		: db_query('SELECT * FROM ' . db_prefix('creatures') . ' WHERE creaturelevel=? AND forest=1 ORDER BY RAND() LIMIT 1', true, [$level]);
 	if (count($rows) === 0) {
 		$badguy = [
 			'creaturename' => "An evil doppleganger of " . $session['user']['name'], 'creatureweapon' => $session['user']['weapon'],

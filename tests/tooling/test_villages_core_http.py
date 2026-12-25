@@ -1169,6 +1169,226 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.assertEqual([], self.query('SELECT 1 FROM villages_block WHERE villageid=?', [vid]))
         self.assertEqual(self.village, self.account(PLAYER)['location'])
 
+    # The road monsters (maintenance task 150, issue #174).
+
+    MONSTERS = 'runmodule.php?module=villages&op=editor&sub=monsters&admin=true'
+    MONSTER_ADD = 'runmodule.php?module=villages&op=editor&sub=monster-add&admin=true'
+    FOE_PICTURE = re.compile(r'<img class="rz-fighter-portrait" src="([^"]*)" alt="([^"]*)" width="(\d+)" height="(\d+)">')
+
+    def restore_monsters(self, rows):
+        self.query('DELETE FROM villages_monsters')
+        for row in rows:
+            self.query('INSERT INTO villages_monsters (' + ','.join(row) + ') VALUES (' + ','.join('?' * len(row)) + ')', list(row.values()))
+
+    def keep_monsters(self):
+        """The road monsters as they are now, put back when the test ends."""
+        self.addCleanup(self.restore_monsters, self.query('SELECT * FROM villages_monsters ORDER BY monsterid'))
+
+    def only_monster(self, slug, level=1, **columns):
+        """Only this monster is on at its level (the others are switched off), with the columns changed as given."""
+        self.keep_monsters()
+        self.query('UPDATE villages_monsters SET active=0 WHERE creaturelevel=? AND slug<>?', [level, slug])
+        for column, value in columns.items():
+            self.query('UPDATE villages_monsters SET ' + column + '=? WHERE slug=?', [value, slug])
+
+    def ambushed(self, **columns):
+        """A strong player in the village sets out and is ambushed on the road: (browser, the fight's page)."""
+        self.road()
+        values = {'dragonkills': 31, 'level': 1, 'hitpoints': 1000, 'maxhitpoints': 1000, 'turns': 5, 'attack': 30, 'defense': 30}
+        values.update(columns)
+        browser, body = self.travel(PLAYER, **values)
+        page = self.embark(browser, body)
+        self.assertIn('You are ambushed', text(page))
+        return browser, page
+
+    def foe(self, login=PLAYER):
+        """The foe of the player's stored ambush, as the game stored it."""
+        stored = self.account(login, 'badguy')['badguy']
+        code = "$s = unserialize('" + stored.replace('\\', '\\\\').replace("'", "\\'") + "'); echo json_encode($s['enemies'][0]);"
+        return json.loads(self.php_eval(code))
+
+    def test_an_ambush_meets_a_road_monster_of_the_players_level_and_the_fight_card_shows_its_picture(self):
+        """The level has road monsters, so the ambush draws one of them, not a creature of the forest: the card names it and its
+        weapon, the stored foe is the module's (an ID no creature has, and its mark), and the card's portrait is the monster's own
+        picture from the module's folder, versioned, the file's own size, and served."""
+        self.only_monster('ditch-rats')
+        browser, page = self.ambushed()
+        shown = text(page)
+        self.assertIn('Ditch Rat Pack', shown)
+        self.assertIn('Gnawing Teeth', shown)
+        monster = self.query("SELECT * FROM villages_monsters WHERE slug='ditch-rats'")[0]
+        foe = self.foe()
+        self.assertEqual(2000000000 + int(monster['monsterid']), int(foe['creatureid']))
+        self.assertEqual(('villages-road', 'Ditch Rat Pack', 1), (foe['createdby'], foe['creaturename'], int(foe['creaturelevel'])))
+        self.assertEqual((monster['creaturelose'], monster['creaturewin']), (foe['creaturelose'], foe['creaturewin']))
+        self.assertEqual([], self.query('SELECT 1 FROM creatures WHERE creatureid=?', [foe['creatureid']]), 'no creature of the game has this ID')
+        found = self.FOE_PICTURE.findall(page)
+        self.assertEqual(1, len(found), page[:400])
+        src, alt, width, height = found[0]
+        self.assertRegex(src, r'^assets/villages/monsters/ditch-rats\.webp\?v=[0-9a-f]{12}$')
+        self.assertEqual(('Ditch Rat Pack', '600', '657'), (alt, width, height))
+        status, headers, _ = Browser(self.port).request(src)
+        self.assertEqual((200, 'image/webp'), (status, headers.get_content_type()))
+
+    def test_the_road_monsters_own_lines_end_the_fight_it_wins_or_loses(self):
+        """The monster's lines are the ones the fight ends with: the line for beating it when the player wins, and the line for
+        losing to it when the player dies."""
+        self.only_monster('toll-urchin', creaturehealth=1, creatureattack=0)
+        browser, page = self.ambushed()
+        self.assertEqual('Toll Urchin', self.foe()['creaturename'])
+        page = self.drive(browser, page, 'fight')
+        self.assertIn('The urchin flees, shouting that the toll just went up.', text(page))
+        self.assertIn('Continue your journey', text(page))
+        self.query("UPDATE villages_monsters SET creaturehealth=1000000, creatureattack=1000 WHERE slug='toll-urchin'")
+        browser, page = self.ambushed(hitpoints=1, maxhitpoints=100, attack=1, defense=1)
+        self.assertEqual('Toll Urchin', self.foe()['creaturename'])
+        page = self.drive(browser, page, 'fight')
+        self.assertIn('The urchin collects the toll, and your purse along with it.', text(page))
+        self.assertIn('You died', text(page))
+        self.assertEqual('0', self.account(PLAYER, 'alive')['alive'])
+
+    def test_a_level_with_no_road_monster_that_is_on_goes_to_the_forest_and_then_to_the_players_double(self):
+        """The order of the draw: a road monster, then a creature of the forest at that level, then a double of the player."""
+        self.keep_monsters()
+        self.query('UPDATE villages_monsters SET active=0 WHERE creaturelevel=1')
+        forest = [row['creatureid'] for row in self.query('SELECT creatureid FROM creatures WHERE creaturelevel=1 AND forest=1')]
+        names = {row['creaturename'] for row in self.query('SELECT creaturename FROM creatures WHERE creaturelevel=1 AND forest=1')}
+        self.assertGreaterEqual(len(forest), 2)
+        self.addCleanup(lambda: [self.query('UPDATE creatures SET forest=1 WHERE creatureid=?', [i]) for i in forest])
+        browser, page = self.ambushed()
+        foe = self.foe()
+        self.assertIn(foe['creaturename'], names, 'a creature of the forest')
+        self.assertNotEqual('villages-road', foe.get('createdby'))
+        self.assertIn(int(foe['creatureid']), [int(i) for i in forest])
+        self.assertNotIn('Ditch Rat Pack', text(page))
+        # With no creature of the forest at the level either, the double of the player is what is left.
+        self.query('UPDATE creatures SET forest=0 WHERE creaturelevel=1')
+        browser, page = self.ambushed()
+        foe = self.foe()
+        self.assertTrue(foe['creaturename'].startswith('An evil doppleganger of '), foe['creaturename'])
+        self.assertNotIn('creatureid', foe)
+        # A level the roster covers has its monsters again once one is switched on.
+        self.query("UPDATE villages_monsters SET active=1 WHERE slug='toll-urchin'")
+        browser, page = self.ambushed()
+        self.assertEqual('Toll Urchin', self.foe()['creaturename'])
+
+    def test_a_monster_staff_added_has_no_picture_and_shows_the_one_of_its_type(self):
+        """A monster with no picture file of its own shows the fallback of the creature type staff chose for it, never a broken image."""
+        self.keep_monsters()
+        self.query('UPDATE villages_monsters SET active=0 WHERE creaturelevel=1')
+        self.query("INSERT INTO villages_monsters (creaturename,creaturelevel,creatureweapon,creaturelose,creaturewin,creaturegold,creatureexp,creaturehealth,creatureattack,creaturedefense,type,active,deleted)"
+                   " VALUES ('Gate Warden',1,'Oak Staff','','',36,14,10,1,1,'construct',1,0)")
+        browser, page = self.ambushed()
+        self.assertEqual('Gate Warden', self.foe()['creaturename'])
+        found = self.FOE_PICTURE.findall(page)
+        self.assertEqual(1, len(found), page[:400])
+        self.assertRegex(found[0][0], r'^assets/(custom/portraits/creature/fallback/construct\.(webp|png)(\?v=[0-9a-f]{12})?|portraits/creature/fallback/construct\.svg)$')
+        self.assertEqual('Gate Warden', found[0][1])
+        status, _, _ = Browser(self.port).request(found[0][0])
+        self.assertEqual(200, status)
+
+    def test_the_village_editor_lists_adds_changes_and_deletes_road_monsters_and_asks_before_a_delete(self):
+        """Staff who edit users see the monsters by level, add one (empty numbers are the forest's at the level), change it, switch it
+        off and delete it, each by a form with a one-use token. A monster that came with the game is marked deleted, a monster staff
+        added is removed, and the page asks first. A player has no such page, and forged requests change nothing."""
+        self.keep_monsters()
+        self.road()
+        browser = self.player(USERS)
+        status, body = self.get(browser, USERS, self.MONSTERS)
+        self.assertEqual(200, status, text(body)[:600])
+        shown = text(body)
+        for part in ('30 road monsters are stored.', 'Level 1', 'Level 15', 'Ditch Rat Pack', 'Dread Coachman', 'Its own'):
+            self.assertIn(part, shown)
+        status, body = self.get(browser, USERS, self.EDITOR)
+        self.assertIn('sub=monsters', ' '.join(self.hrefs(body)), 'the village list links to the monsters')
+        other, _ = self.visit(PLAYER)
+        status, body = self.get(other, PLAYER, self.MONSTERS)
+        self.assertNotIn('Road monsters, by level', text(body))
+        # Adding: a token, and a form that can be used.
+        status, body = self.get(browser, USERS, self.MONSTER_ADD)
+        self.assertEqual(200, status, text(body)[:600])
+        action, fields = self.editor_form(body, 'sub=monster-save')
+        self.assertIn('action_token', fields)
+        post = {'name': 'Gate Warden', 'weapon': 'Oak Staff', 'level': '4', 'type': 'construct', 'gold': '', 'exp': '', 'health': '', 'attack': '', 'defense': '',
+                'lose': 'It sits down.', 'win': '', 'active': '1'}
+        status, _, refused = browser.request(action, {k: v for k, v in {**fields, **post}.items() if k != 'action_token'})
+        self.assertEqual(409, status, text(refused)[:400])
+        for bad in ({'level': '16'}, {'level': '0'}, {'name': ''}, {'type': 'dinosaur'}, {'gold': '-5'}, {'health': '0'}, {'name': 'a' * 51}):
+            status, body = self.get(browser, USERS, self.MONSTER_ADD)
+            action, fields = self.editor_form(body, 'sub=monster-save')
+            status, _, refused = browser.request(action, {**fields, **post, **bad})
+            self.assertEqual(400, status, (bad, text(refused)[:400]))
+        self.assertEqual([], self.query("SELECT 1 FROM villages_monsters WHERE creaturename IN ('Gate Warden','')"), 'nothing was stored')
+        status, body = self.get(browser, USERS, self.MONSTER_ADD)
+        action, fields = self.editor_form(body, 'sub=monster-save')
+        hops = self.follow(browser, action, {**fields, **post})
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
+        self.assertIn('The road monster is saved.', text(hops[-1][3]))
+        self.assertIn('31 road monsters are stored.', text(hops[-1][3]))
+        row = self.query("SELECT * FROM villages_monsters WHERE creaturename='Gate Warden'")[0]
+        mid = row['monsterid']
+        self.assertEqual((None, '4', 'construct', '1', '0'), (row['slug'], row['creaturelevel'], row['type'], row['active'], row['deleted']))
+        self.assertEqual(('162', '45', '43', '7', '6'), (row['creaturegold'], row['creatureexp'], row['creaturehealth'], row['creatureattack'], row['creaturedefense']),
+                         'empty numbers are the forest\'s at level 4')
+        # The saved form's replay is refused: its token is used.
+        self.assertRefused(browser.request(action, {**fields, **post, 'name': 'Replay'}))
+        self.assertEqual([], self.query("SELECT 1 FROM villages_monsters WHERE creaturename='Replay'"))
+        # Changing it: the form shows what is stored, and an unticked box switches it off.
+        status, body = self.get(browser, USERS, 'runmodule.php?module=villages&op=editor&sub=monster-edit&id=%s&admin=true' % mid)
+        self.assertEqual(200, status, text(body)[:600])
+        action, fields = self.editor_form(body, 'sub=monster-save&id=%s' % mid)
+        self.assertEqual(('Gate Warden', '43'), (fields['name'], fields['health']))
+        change = {k: v for k, v in {**fields, **post, 'name': 'Gate Captain', 'health': '77', 'level': '5'}.items() if k != 'active'}
+        hops = self.follow(browser, action, change)
+        self.assertIn('The road monster is saved.', text(hops[-1][3]))
+        row = self.query('SELECT * FROM villages_monsters WHERE monsterid=?', [mid])[0]
+        self.assertEqual(('Gate Captain', '5', '77', '0'), (row['creaturename'], row['creaturelevel'], row['creaturehealth'], row['active']))
+        # Forged requests: a GET of a change, a number that is no monster's, a field no form has.
+        status, refused = self.get(browser, USERS, action)
+        self.assertEqual(405, status, text(refused)[:300])
+        status, body = self.get(browser, USERS, 'runmodule.php?module=villages&op=editor&sub=monster-edit&id=999999&admin=true')
+        self.assertEqual(404, status, text(body)[:300])
+        status, body = self.get(browser, USERS, 'runmodule.php?module=villages&op=editor&sub=monster-edit&admin=true')
+        self.assertEqual(400, status, text(body)[:300])
+        status, body = self.get(browser, USERS, self.MONSTER_ADD)
+        action, fields = self.editor_form(body, 'sub=monster-save')
+        status, _, refused = browser.request(action, {**fields, **post, 'slug': 'ditch-rats'})
+        self.assertEqual(400, status, text(refused)[:300])
+        self.assertEqual(1, int(self.query("SELECT COUNT(*) AS n FROM villages_monsters WHERE slug='ditch-rats'")[0]['n']))
+        # Deleting one that came with the game asks first; it is marked and stays out of the list and the draw.
+        bundled = self.query("SELECT monsterid FROM villages_monsters WHERE slug='hedge-bandit'")[0]['monsterid']
+        status, body = self.get(browser, USERS, self.MONSTERS)
+        delete, fields = self.editor_form(body, 'sub=monster-delete&id=%s' % bundled)
+        hops = self.follow(browser, delete, fields)
+        asked = text(hops[-1][3])
+        self.assertIn('Delete this road monster?', asked)
+        self.assertIn('Hedge Bandit', asked)
+        self.assertIn('stays out', asked)
+        self.assertEqual('0', self.query('SELECT deleted FROM villages_monsters WHERE monsterid=?', [bundled])[0]['deleted'], 'asked, not deleted')
+        confirm, fields = self.editor_form(hops[-1][3], 'sub=monster-delete&id=%s' % bundled)
+        self.assertIn('confirmed', fields)
+        hops = self.follow(browser, confirm, fields)
+        self.assertIn('The road monster is deleted.', text(hops[-1][3]))
+        marked = self.query('SELECT slug,deleted,active FROM villages_monsters WHERE monsterid=?', [bundled])[0]
+        self.assertEqual(('hedge-bandit', '1', '0'), (marked['slug'], marked['deleted'], marked['active']))
+        self.assertNotIn('Hedge Bandit', text(hops[-1][3]))
+        self.assertRefused(browser.request(confirm, fields))
+        # One staff added is removed for good.
+        status, body = self.get(browser, USERS, self.MONSTERS)
+        delete, fields = self.editor_form(body, 'sub=monster-delete&id=%s' % mid)
+        hops = self.follow(browser, delete, fields)
+        self.assertIn('It is deleted for good.', text(hops[-1][3]))
+        confirm, fields = self.editor_form(hops[-1][3], 'sub=monster-delete&id=%s' % mid)
+        hops = self.follow(browser, confirm, fields)
+        self.assertIn('The road monster is deleted.', text(hops[-1][3]))
+        self.assertEqual([], self.query('SELECT 1 FROM villages_monsters WHERE monsterid=?', [mid]))
+        self.assertIn('29 road monsters are stored.', text(hops[-1][3]))
+        # A delete that is not from its form is refused.
+        other = self.query("SELECT monsterid FROM villages_monsters WHERE slug='mudlark'")[0]['monsterid']
+        status, refused = self.get(browser, USERS, 'runmodule.php?module=villages&op=editor&sub=monster-delete&id=%s&admin=true' % other)
+        self.assertEqual(405, status, text(refused)[:300])
+        self.assertEqual('0', self.query('SELECT deleted FROM villages_monsters WHERE monsterid=?', [other])[0]['deleted'])
+
     # Choosing a home village (maintenance task 147, issue #210).
 
     HOME = 'runmodule.php?module=villages&op=home'

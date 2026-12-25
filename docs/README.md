@@ -394,6 +394,9 @@ Kept as written. Dates are when the work was done.
   a reminder for them, and upgrade step 0024 for the `maintenance_closed` setting (issue #230, 2026-12-23).
 - [MAINT149-20261223.md](MAINT149-20261223.md): maintenance task 149, scene banners for the Message of the Day and
   Petition for Help pages in place of the fallback scene; no upgrade step (issue #241, 2026-12-23).
+- [MAINT150-20261224.md](MAINT150-20261224.md): maintenance task 150, road monsters of their own for the
+  Villages module: thirty that come with it, a Road monsters section in the Village Editor, a picture for each; no core
+  upgrade step (issue #174, 2026-12-24).
 ### Kept from the original project
 
 These stay because the tests read the route inventory and the two rescans, and because the serialized-state audit

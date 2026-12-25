@@ -763,6 +763,15 @@ use it, switch it on on the Modules page.
   satisfied. If Cities was off, the Villages module stays off. Do not run both at once. The upgrade's report lists what
   was carried over and what was skipped, such as a village whose name a race module already uses, or one whose name this
   version does not allow.
+- **Road monsters.** An ambush on a road (maintenance task 150, issue #174, since Villages 1.6.0) meets one of the
+  module's own monsters, not a creature of the forest. Thirty come with the module, two for each level from 1 to 15,
+  each with a picture, and they are as strong as the forest's creatures of their level. A level with none that is on
+  gets a creature of the forest and then a double of the player, as before. In the Village Editor, under Road monsters,
+  staff who edit users change a monster, switch it off, add one of their own (the level, the creature type for its
+  picture, the numbers, two lines of text) or delete one; a delete asks first. A monster you delete that came with the
+  module stays deleted, also after the module is upgraded or installed again, and the module keeps the list when it is
+  uninstalled. A monster you add has no picture of its own and shows the picture of the creature type you choose. The
+  pictures of the module's monsters are in `assets/villages/monsters/`.
 - **Turning it off.** Deactivate it on the Modules page. The roads and the village texts stop, and the next time a
   player opens the village, anyone in another village is moved to the main village. Its tables and what players stored
   are kept, so switching it on again finds them. Uninstalling it moves every player who is in a village of the module to

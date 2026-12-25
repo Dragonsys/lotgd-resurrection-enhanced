@@ -1,8 +1,9 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 /**
- * The module's four tables and its hooks. It is safe to run again: a table that is there is kept, the main village's row
- * is made once, and the hooks are registered under the module's name each time. The rows of the villages other modules
+ * The module's five tables and its hooks. It is safe to run again: a table that is there is kept, the main village's row
+ * is made once, the road monsters that come with the module are stored if they are missing, and the hooks are registered
+ * under the module's name each time. The rows of the villages other modules
  * register are made here by villages_ensure_races() (every installed module, on or off, that answers the module's
  * villages-register hook), and by villages_registered() (functions.php) whenever an active module answers it.
  */
@@ -43,12 +44,55 @@ function villages_table_definitions(): array {
 			toid int(11) unsigned NOT NULL default \'0\',
 			PRIMARY KEY (fromid,toid)
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
+		// The road monsters (maintenance task 150, issue #174). The columns that make the foe are named as the creatures
+		// table names them. `slug` is the key of a monster that comes with the module (NULL for one staff added) and the name of
+		// its picture; `deleted` marks a bundled monster staff deleted, so the install does not bring it back.
+		'CREATE TABLE IF NOT EXISTS ' . db_prefix('villages_monsters') . ' (
+			monsterid int(11) unsigned NOT NULL auto_increment,
+			slug varchar(40) default NULL,
+			creaturename varchar(50) NOT NULL default \'\',
+			creaturelevel int(11) unsigned NOT NULL default \'1\',
+			creatureweapon varchar(50) NOT NULL default \'\',
+			creaturelose varchar(120) NOT NULL default \'\',
+			creaturewin varchar(120) NOT NULL default \'\',
+			creaturegold int(11) unsigned NOT NULL default \'0\',
+			creatureexp int(11) unsigned NOT NULL default \'0\',
+			creaturehealth int(11) unsigned NOT NULL default \'1\',
+			creatureattack int(11) unsigned NOT NULL default \'0\',
+			creaturedefense int(11) unsigned NOT NULL default \'0\',
+			type varchar(10) NOT NULL default \'humanoid\',
+			active tinyint(1) unsigned NOT NULL default \'1\',
+			deleted tinyint(1) unsigned NOT NULL default \'0\',
+			PRIMARY KEY (monsterid),
+			UNIQUE KEY slug (slug),
+			KEY creaturelevel (creaturelevel)
+		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
 	];
 }
 
 /** Makes the tables that are not there. The upgrade step 0020 and the install both call it. */
 function villages_make_tables(): void {
 	foreach (villages_table_definitions() as $sql) { db_query($sql); }
+}
+
+/**
+ * Stores the road monsters that come with the module (maintenance task 150, issue #174), each by its slug and only if
+ * no row has that slug yet. A monster that is there is never touched, so what staff changed stays changed, and one staff
+ * deleted stays a row marked `deleted` (the delete of a bundled monster), so it is not stored again. The stats are those of
+ * the game's forest creatures of the monster's level. It is safe to run again, and the install runs it every time.
+ */
+function villages_seed_monsters(): void {
+	require_once 'modules/villages/functions.php';
+	$roster = require 'modules/villages/roster.php';
+	// Only the missing ones are tried, so a rerun leaves the table's counter alone (an INSERT IGNORE of a row that is there still uses a number).
+	$have = array_column(db_query('SELECT slug FROM ' . db_prefix('villages_monsters') . ' WHERE slug IS NOT NULL'), 'slug');
+	foreach ($roster as [$slug, $level, $name, $weapon, $type, $lose, $win]) {
+		if (in_array($slug, $have, true)) continue;
+		[$gold, $exp, $health, $attack, $defense] = VILLAGES_MONSTER_STATS[$level];
+		db_query('INSERT IGNORE INTO ' . db_prefix('villages_monsters')
+			. ' (slug,creaturename,creaturelevel,creatureweapon,creaturelose,creaturewin,creaturegold,creatureexp,creaturehealth,creatureattack,creaturedefense,type,active,deleted)'
+			. ' VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,0)', true, [$slug, $name, $level, $weapon, $lose, $win, $gold, $exp, $health, $attack, $defense, $type]);
+	}
 }
 
 /**
@@ -141,6 +185,7 @@ function villages_install_private(){
 	villages_make_tables();
 	villages_upgrade_tables();
 	villages_ensure_capital();
+	villages_seed_monsters();
 	// Texts, blocks and where the village's commentary and places show. The place hooks that name the places there are run
 	// last (priority 10000, where the usual hook has 50): the module drops every place it did not make, after the others spoke.
 	module_addhook("villagetext");
@@ -164,6 +209,8 @@ function villages_install_private(){
 	module_addhook("superuser");
 	module_addhook("faq-entries");
 	module_addhook("changesetting");
+	// The pictures of the road monsters (maintenance task 150, issue #174).
+	module_addhook("creatureportrait");
 	// Last, because the question is asked of the other modules' hooks, which sets the module being installed aside while it runs.
 	villages_ensure_races();
 	return true;

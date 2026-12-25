@@ -156,7 +156,9 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   2048 pixels. The card shows it 80 pixels wide, the height from the file's own, with a version stamp on its address
   so a changed file is fetched again. Anything else (a path outside `assets/`, a missing file, another type, a file
   too large, a value that is not text) is ignored and the foe shows the picture of its `type`, so a bad answer never
-  breaks the fight page. Name a `type` as well, because a game without this change ignores `src`.
+  breaks the fight page. Name a `type` as well, because a game without this change ignores `src`. The bundled Villages
+  module does this for its road monsters (maintenance task 150): it knows its foe by `createdby` and a `creatureid`
+  far above any creature's, and sets `src` to `assets/villages/monsters/<slug>.webp` and `type` to the monster's type.
 
   The hook is asked once for each card, and only for a foe with no portrait of its own. A seeded creature or master
   keeps its own and never reaches the module, and a PvP victim and the Green Dragon never ask it. Mark your foe in the
@@ -716,7 +718,10 @@ uses any of them should ask `is_module_active('villages')` first.
   its own check should do the same, or call `resurrection_race_checkcity()`.
 - **What a module may count on.** The module keeps each village in the `villages_list` table (the capital is the one
   row with `capital` 1, named after the game's village setting and renamed with it), its texts in `villages_text`,
-  what it hides in `villages_block` and its roads in `villages_route`. The module's tables are kept when it is uninstalled.
+  what it hides in `villages_block` and its roads in `villages_route`. Its road monsters are in `villages_monsters`: a row
+  with a `slug` came with the module and is only marked deleted (`deleted` 1) when staff delete it, so the install, which
+  stores a monster only when its slug is missing, never brings it back; a row with no slug was added in the Village
+  Editor. The module's tables are kept when it is uninstalled.
   A village of the module is a place only while its row is active and the module is on. The four race villages (Human,
   Dwarf, Elf and Troll) are rows too, keyed by their race module in the `module` column of `villages_list` (NULL for every
   other village). The race module's `villagename` setting is the village's name (the editor shows it and never changes
