@@ -17,6 +17,15 @@ function redirect($location,$reason=false){
 		//deliberately html in translations so admins can personalize this, also in once scheme
 		$session['allowednavs']=array();
 		addnav("",$location);
+		// A module can block the nav the redirect leads to (the Villages module blocks training for a visitor), and
+		// addnav() allows nothing it refuses. The page the game sends the player to is the one the next request has to
+		// reach, so the redirect allows it itself, written the way addnav() writes an allowed nav; without it that
+		// request is refused, and badnav.php's way back leads to the same redirect.
+		$wanted = [$location, str_replace(" ", "%20", $location), str_replace(" ", "+", $location)];
+		if (($pos = strpos($location, "#")) !== false) $wanted[] = substr($location, 0, $pos);
+		foreach ($wanted as $allowed) {
+			$session['allowednavs'][$allowed]=true;
+		}
 		$session['output']=
 			"<a href=\"".HTMLEntities($location, ENT_COMPAT, getsetting("charset", "ISO-8859-1"))."\">".translate_inline("Click here.","badnav")."</a>";
 		$session['output'].=translate_inline("<br><br>If you cannot leave this page, notify the staff via <a href='petition.php'>petition</a> and tell them where this happened and what you did. Thanks.","badnav");

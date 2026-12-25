@@ -170,6 +170,72 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                     for kept in ('forest.php', 'weapons.php', 'armor.php', 'bank.php'):
                         self.assertIn(kept, pages, kept)
 
+    def stays_on_the_village_page(self, body, place, kept=('forest.php', 'weapons.php', 'armor.php', 'bank.php')):
+        """A village page with its normal navs (no yard, no corrupted-navs page, no training nav) for a player in `place`."""
+        shown = text(body)
+        self.assertNotIn("Bluspring's Warrior Training", shown, place)
+        self.assertNotIn('Training unavailable', shown, place)
+        self.assertNotIn('Your navs are corrupted', shown, place)
+        pages = self.pages(body)
+        for page in kept:
+            self.assertIn(page, pages, place + ' ' + page)
+        self.assertNotIn('train.php', pages, place)
+
+    def test_a_truant_is_sent_to_the_master_only_in_a_village_where_they_can_train(self):
+        """Maintenance task 152. `village.php` sends a player past the experience for the next level, who has not met their
+        master, to the training yard. The villages module hides training from a visitor, so the player there stays on the
+        village page, with its navs, on every visit, and nothing is spent: a Troll away from home at Glorfindal, and in
+        the main village (Degolburg in the tests' game), which hides training from everyone. Where the player can train the master still
+        hunts them down: in the home village (no journey spent), and in a village that does not hide training from visitors,
+        where the master-autochallenge hook takes a journey. Before, the redirect to the hidden yard was refused, and the
+        player was sent to the corrupted-navs page and round again."""
+        self.world()
+        self.add_village('Trainville')
+        # The capital (Degolburg here) hides the forest, training and the shops from everyone.
+        for place, kept in (('Glorfindal', ('forest.php', 'weapons.php', 'armor.php', 'bank.php')), (self.village, ('runmodule.php', 'healer.php'))):
+            with self.subTest(place=place):
+                browser, body = self.at('Troll', location=place, experience=5000, seenmaster=0)
+                for visit in range(3):
+                    self.stays_on_the_village_page(body, place, kept)
+                    self.assertEqual((place, '0'), tuple(self.account(core.PLAYER, 'location', 'seenmaster').values()))
+                    self.assertEqual('0', self.pref(core.PLAYER, 'traveltoday') or '0')
+                    status, body = self.get(browser, core.PLAYER, 'village.php')
+                    self.assertEqual(200, status, text(body)[:800])
+        for place, spent in (('Glukmoore', '0'), ('Trainville', '1')):
+            with self.subTest(place=place):
+                browser, body = self.at('Troll', location=place, experience=5000, seenmaster=0)
+                shown = text(body)
+                self.assertIn("Bluspring's Warrior Training", shown)
+                self.assertNotIn('Training unavailable', shown)
+                self.assertNotIn('Your navs are corrupted', shown)
+                action, fields = self.form(body, lambda target: 'op=autochallenge' in target)
+                body = self.follow(browser, action, fields)[-1][3]
+                self.assertIn('You have encountered', text(body))
+                self.assertEqual('1', self.account(core.PLAYER, 'seenmaster')['seenmaster'])
+                self.assertEqual(spent, self.pref(core.PLAYER, 'traveltoday') or '0')
+                self.assertEqual(spent == '1', 'Your master tracked you down far from home' in text(body))
+
+    def test_a_player_stuck_on_the_corrupted_navs_page_gets_out_by_the_way_back_it_offers(self):
+        """The account the truant loop left: no allowed navs and the village page kept, a truant Troll away from home
+        at Glorfindal. The corrupted-navs page offers the village as the way back; following it shows the village page
+        with its navs, not the yard and not the page again, and the same a second time."""
+        self.world()
+        self.prepare(core.PLAYER, race='Troll', location='Glorfindal', experience=5000, seenmaster=0)
+        self.pref(core.PLAYER, 'homecity', 'Glukmoore')
+        browser = self.player(core.PLAYER)
+        for round_ in (1, 2):
+            with self.subTest(round=round_):
+                self.query("UPDATE accounts SET restorepage='village.php', allowednavs='a:0:{}', seenmaster=0 WHERE acctid=?", [self.accounts[core.PLAYER]])
+                status, _, body = browser.request('badnav.php')
+                self.assertEqual(200, status, text(body)[:800])
+                self.assertIn('Your navs are corrupted', text(body))
+                ways = [h for h in self.hrefs(body) if h.split('?')[0] == 'village.php']
+                self.assertEqual(1, len(ways), self.hrefs(body))
+                hops = self.follow(browser, ways[0])
+                self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+                self.assertEqual('village.php', hops[-1][0].split('?')[0])
+                self.stays_on_the_village_page(hops[-1][3], 'Glorfindal')
+
     def test_a_race_player_in_the_capital_has_the_capitals_text_and_the_race_module_sets_their_home_city(self):
         """In the capital the text is the villages module's (and the forest, training and the shops are gone). A Human who has no home city
         yet gets Romar as one from the race module's `villagetext` answer whichever village they are in (`resurrection_race_checkcity()`),
