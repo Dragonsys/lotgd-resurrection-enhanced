@@ -574,6 +574,75 @@ function villages_trip(?int $acctid = null): ?array {
 	return ['danger' => (int)$found[1], 'to' => $found[2]];
 }
 
+/**
+ * The pages the game's own fights belong to, by the type each stores in `accounts.badguy` (maintenance task 154, issue #245):
+ * type => [the page's script, the address that shows the stored fight]. The ambush on the road (`travel`) is this module's own.
+ */
+const VILLAGES_FIGHT_PAGES = [
+	'forest' => ['forest.php', 'forest.php?op=fight'],
+	'train' => ['train.php', 'train.php?op=fight'],
+	'graveyard' => ['graveyard.php', 'graveyard.php?op=fight'],
+	'pvp' => ['pvp.php', 'pvp.php'],
+	'dragon' => ['dragon.php', 'dragon.php'],
+];
+
+/**
+ * Whose fight is stored (maintenance task 154, issue #245). Reads the stored value only through the game's scalar reader and
+ * names the owner by the type the fight carries: 'travel' for this module's ambush, a key of VILLAGES_FIGHT_PAGES for the
+ * game's own fights (the Dragon's two shapes included), 'unknown' for a value no page of the game or of this module claims
+ * (another module's fight, or damaged data). The page and link are empty for 'unknown'. Null when no fight is stored.
+ * @return array{type: string, page: string, link: string}|null
+ */
+function villages_stored_fight(mixed $stored): ?array {
+	if (!is_string($stored) || $stored === '') return null;
+	try { $state = \Resurrection\Security\ScalarState::read($stored); }
+	catch (Throwable $error) { $state = false; }
+	$type = 'unknown';
+	if (is_array($state)) {
+		if (isset($state['creaturename']) || array_key_exists('dragonVictory', $state)) $type = 'dragon';
+		elseif (is_array($state['options'] ?? null) && is_string($state['options']['type'] ?? null)) $type = (string)$state['options']['type'];
+	}
+	if ($type === 'travel') return ['type' => 'travel', 'page' => 'runmodule.php', 'link' => VILLAGES_FIGHT_LINK];
+	if (isset(VILLAGES_FIGHT_PAGES[$type])) return ['type' => $type, 'page' => VILLAGES_FIGHT_PAGES[$type][0], 'link' => VILLAGES_FIGHT_PAGES[$type][1]];
+	return ['type' => 'unknown', 'page' => '', 'link' => ''];
+}
+
+/** The page of this module's own fight on the road: a GET of it shows the stored ambush. */
+const VILLAGES_FIGHT_LINK = 'runmodule.php?module=villages&op=travel';
+
+/** The fight the player has stored, as villages_stored_fight() names it. @return array{type: string, page: string, link: string}|null */
+function villages_waiting_fight(): ?array {
+	global $session;
+	return villages_stored_fight($session['user']['badguy'] ?? '');
+}
+
+/**
+ * The ways back from a fight that waits (maintenance task 154, issue #245): the fight's page, then the village. A fight of
+ * this module's own is offered only while its stored state reads, and a fight no page claims has no page to offer. Null when
+ * no fight waits, the fight has no page to offer, or the player is dead.
+ * @return list<array{0: string, 1: string}>|null
+ */
+function villages_waiting_way(): ?array {
+	global $session;
+	if (empty($session['user']['alive'])) return null;
+	$fight = villages_waiting_fight();
+	if ($fight === null || $fight['link'] === '') return null;
+	if ($fight['type'] === 'travel') {
+		try { \Resurrection\Game\ForestCombatState::read($session['user']['badguy'], 'travel'); }
+		catch (Throwable $error) { return null; }
+	}
+	return [['Return to the fight', $fight['link']], ['V?Return to ' . (string)($session['user']['location'] ?? ''), 'village.php']];
+}
+
+/**
+ * The script of the page a waiting game fight belongs to ('train.php' for the master's fight), or an empty string when none
+ * waits or it is not one of the game's own. A village that hides that page from the player must not hide it from this fight.
+ */
+function villages_fight_owner_page(): string {
+	$fight = villages_waiting_fight();
+	return $fight !== null && $fight['type'] !== 'travel' ? $fight['page'] : '';
+}
+
 /** Why a name cannot be a village's, or an empty string when it can. A registered village's name (its module's) is one no other village can have, whether or not its module is on. */
 function villages_name_error(string $name, int $exceptid = 0): string {
 	$error = villages_name_form_error($name);

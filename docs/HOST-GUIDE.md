@@ -754,6 +754,12 @@ use it, switch it on on the Modules page.
 - **Travel is a button.** A journey is made by the page's own Set out button, one use per page, so following an old
   link or reloading a page never moves a player. Staff who edit users see a "Staff" road to every village that costs
   nothing and is never ambushed.
+- **A fight that waits.** The Travel pages answer only for the ambush on the road. When a player has another fight
+  stored (the master's after a hunt for truants, the forest's, the graveyard's, a player's or the Dragon's), opening
+  Travel takes them to that fight's own page, and no journey can begin until it is over (maintenance task 154, issue
+  #245). A village that hides training or the forest from visitors still shows that one page to a player whose fight
+  belongs to it, for as long as the fight waits. A stored fight no page of the game claims is refused with a link
+  back to the village; staff can repair it in the user editor.
 - **A game that ran Cities.** If the Cities module was installed, the upgrade step carries over its settings
   (`allowance`, `coward`, `travelspecialchance`, `safechance`, `dangerchance`, the newest player of each race village),
   each player's home village and journeys used today, the mounts' extra journeys and the drinks served in the main

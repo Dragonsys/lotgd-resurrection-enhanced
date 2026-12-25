@@ -6,11 +6,18 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * counters it was asked to keep, and never saves the player.
  */
 
-/** Hides what a village hides from this player: its navs (by prefix) and its modules. @param list<array{0: string, 1: string, 2: int}> $blocks */
+/**
+ * Hides what a village hides from this player: its navs (by prefix) and its modules. The one page that owns a fight the
+ * player has stored (the training yard for the master's fight, the forest for a forest fight) is never hidden while that
+ * fight waits (maintenance task 154, issue #245), or the village would hide the only way to finish it.
+ * @param list<array{0: string, 1: string, 2: int}> $blocks
+ */
 function villages_apply_blocks(array $blocks, string $location): void {
 	$visitor = villages_home() !== $location;
+	$owner = villages_fight_owner_page();
 	foreach ($blocks as [$kind, $target, $visitors]) {
 		if ($visitors === 1 && !$visitor) continue;
+		if ($kind === 'nav' && $owner !== '' && $target === $owner) continue;
 		if ($kind === 'nav') blocknav($target, true);
 		elseif ($kind === 'module') blockmodule($target);
 	}

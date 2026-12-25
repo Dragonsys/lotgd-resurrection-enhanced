@@ -1247,6 +1247,24 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 154: Travel no longer refuses a fight that is not its own (this modified version)
+
+Old behavior: the Villages module's Travel pages took any stored fight to be the ambush on the road. A player with another
+fight waiting (the master's training fight after a truant hunt, say, or a forest fight) who opened Travel was refused
+with "No ambush is waiting on your road. Nothing was changed.", even on a plain GET, and the refusal had no link but the
+village. A village that hides training or the forest from visitors also hid the one page that could finish that fight, so
+the fight could not be reached at all (issue #245; the case was a level 4 Troll with 5 of 46 hitpoints, visiting the
+main village after the master's hunt). New behavior: Travel answers only for its own ambush. A GET of any Travel page
+with a forest, training, graveyard, PvP or Dragon fight waiting goes to that fight's own page, as the forest does for its
+own stored fight, and a POST (a road's Set out) is refused with links to that fight and the village; no journey begins
+while a fight waits. A fight no page claims (another module's, or damaged data) is refused with the village as the way.
+The village no longer hides the page that owns the player's waiting fight from them (training for the master's fight,
+the forest for a forest fight); everything else it hides stays hidden. Every refusal on the Travel pages now carries a
+way back, to the waiting fight and the village. An ambush whose journey record is gone is fought like any other and,
+when it is won, leaves the player where they stand, with a line saying so. Why: no stored fight should leave a player
+without a way to finish it, and the roads are not the place to decide for the game's other fights. Villages is still
+1.6.0 (no hook, setting or table changed); no upgrade step (`docs/MAINT154-20261225.md`).
+
 ### Maintenance task 150: road monsters of their own for the Villages module (this modified version)
 
 Old behavior: an ambush on a road (the Villages module) drew one of the forest's creatures at the player's level, so a

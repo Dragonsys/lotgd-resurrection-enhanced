@@ -754,6 +754,130 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.assertIn('forest.php', self.pages(body))
         self.forest_is_open(browser, body)
 
+    # A fight of another page that waits while the player is on the roads (maintenance task 154, issue #245): Travel answers only
+    # for its own ambush, and everything else goes back to the page that owns it.
+
+    def php_value(self, value):
+        """A PHP serialize() of a string, an integer, a list or a dict, as the game stores a fight."""
+        if isinstance(value, str):
+            return 's:%d:"%s";' % (len(value.encode()), value)
+        if isinstance(value, int):
+            return 'i:%d;' % value
+        items = list(value.items()) if isinstance(value, dict) else list(enumerate(value))
+        return 'a:%d:{%s}' % (len(items), ''.join(self.php_value(k) + self.php_value(v) for k, v in items))
+
+    def stored_fight(self, login, kind):
+        """A fight of the given kind, stored as a page of the game keeps one."""
+        foe = {'creaturename': 'A Foe', 'creaturehealth': 10}
+        self.query('UPDATE accounts SET badguy=? WHERE acctid=?', [self.php_value({'enemies': [foe], 'options': {'type': kind}}), self.accounts[login]])
+
+    def open_travel(self, browser, login):
+        """The Travel page, as the one navigation the player's last page allowed: every hop [(path, status, headers, body)]."""
+        path = 'runmodule.php?module=villages&op=travel'
+        self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(path), path), self.accounts[login]])
+        return self.follow(browser, path)
+
+    def test_a_training_fight_that_waits_is_reached_from_travel_and_the_visited_village_shows_the_yard(self):
+        """The master hunts down a truant (a level 4 Troll) who is a visitor in the main village, a village that hides the yard from visitors. The
+        fight stays stored with the player at 5 of 10 hitpoints. The village shows the yard while the fight waits, and the Travel
+        page takes the player to the master's fight instead of refusing a fight it does not own, with its Fight button."""
+        self.set_modules(villages=1, racegnome=1)
+        self.setting('villages', 'newest-' + GNOME, 0)
+        self.prepare(PLAYER, race='Troll', level=4, experience=5000, hitpoints=46, maxhitpoints=46, attack=4, defense=4, turns=5, seenmaster=0)
+        self.pref(PLAYER, 'homecity', GNOME)
+        browser = self.player(PLAYER)
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertEqual(200, status, text(body)[:800])
+        self.assertNotIn('train.php', self.pages(body), 'the main village hides the yard from a visitor')
+        status, body = self.get(browser, PLAYER, 'train.php?op=autochallenge')
+        self.assertEqual(200, status, text(body)[:800])
+        action, fields = self.form(body, lambda target: html.unescape(target) == 'train.php?op=autochallenge')
+        hops = self.follow(browser, html.unescape(action), fields)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        self.assertIn('train', self.account(PLAYER, 'badguy')['badguy'])
+        self.query('UPDATE accounts SET hitpoints=5 WHERE acctid=?', [self.accounts[PLAYER]])
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertEqual(200, status, text(body)[:800])
+        self.assertIn('train.php', self.pages(body), 'the yard is not hidden while its fight waits')
+        self.assertNotIn('forest.php', self.pages(body), 'nothing else the village hides is shown')
+        hops = self.open_travel(browser, PLAYER)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        self.assertEqual('train.php?op=fight', hops[-1][0])
+        self.assertNotIn('Nothing was changed', text(hops[-1][3]))
+        action, fields = self.form(hops[-1][3], lambda target: html.unescape(target) == 'train.php?op=fight')
+        hops = self.follow(browser, html.unescape(action), fields)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        self.assertNotIn('Nothing was changed', text(hops[-1][3]))
+        self.assertEqual(self.village, self.account(PLAYER, 'location')['location'])
+
+    def test_a_forest_fight_that_waits_is_reached_from_travel_and_the_village_shows_the_forest(self):
+        """A forest fight waits while the player, now a visitor in a village that hides the forest, opens Travel: it takes them to
+        the forest's fight, and the village shows the forest's link while the fight waits."""
+        self.set_modules(villages=1, racegnome=1)
+        self.setting('villages', 'newest-' + GNOME, 0)
+        self.prepare(PLAYER, level=1, hitpoints=100, maxhitpoints=100, turns=5)
+        browser = self.player(PLAYER)
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertEqual(200, status, text(body)[:800])
+        hops = self.follow(browser, next(h for h in self.hrefs(body) if h.startswith('forest.php')))
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        hops = self.follow(browser, next(h for h in self.hrefs(hops[-1][3]) if 'op=search' in h and 'type=' not in h))
+        action, fields = self.form(hops[-1][3], lambda target: html.unescape(target).startswith('forest.php?op=search'))
+        hops = self.follow(browser, html.unescape(action), fields)
+        self.assertIn('You have encountered', text(hops[-1][3]))
+        self.pref(PLAYER, 'homecity', GNOME)
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertEqual(200, status, text(body)[:800])
+        self.assertIn('forest.php', self.pages(body))
+        self.assertNotIn('train.php', self.pages(body))
+        hops = self.open_travel(browser, PLAYER)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        self.assertEqual('forest.php?op=fight', hops[-1][0])
+        self.assertIn('forest.php?op=fight', [target for target, _ in self.forms(hops[-1][3])])
+        self.assertNotIn('Nothing was changed', text(hops[-1][3]))
+
+    def test_a_journey_is_refused_while_another_fight_waits_with_a_way_to_that_fight_and_the_village(self):
+        """A road's form pressed while a fight of another page is stored is refused and moves nobody, and the refusal links the
+        fight's page and the village. A fight that no page claims has no page to link, so Travel refuses it with the village."""
+        self.road()
+        browser, body = self.travel(PLAYER, dragonkills=31, level=1, hitpoints=50, maxhitpoints=50)
+        action, fields = self.road_form(body)
+        self.stored_fight(PLAYER, 'forest')
+        before = (self.account(PLAYER, 'location', 'turns', 'badguy'), self.pref(PLAYER, 'traveltoday'), self.pref(PLAYER, 'trip'))
+        self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(action), action), self.accounts[PLAYER]])
+        status, _, refused = browser.request(action, fields)
+        self.assertEqual(409, status, text(refused)[:600])
+        self.assertIn('A fight is waiting, so no journey can begin. Nothing was changed.', text(refused))
+        self.assertTrue(any(h.startswith('forest.php?op=fight') for h in self.hrefs(refused)), self.hrefs(refused))
+        self.assertIn('village.php', self.pages(refused))
+        self.assertEqual(before, (self.account(PLAYER, 'location', 'turns', 'badguy'), self.pref(PLAYER, 'traveltoday'), self.pref(PLAYER, 'trip')))
+        self.stored_fight(PLAYER, 'joust')
+        hops = self.open_travel(browser, PLAYER)
+        self.assertEqual(409, hops[-1][1], text(hops[-1][3])[:600])
+        self.assertIn('A fight is waiting that this page cannot take up. Nothing was changed.', text(hops[-1][3]))
+        self.assertIn('village.php', self.pages(hops[-1][3]))
+
+    def test_an_ambush_whose_journey_is_gone_is_fought_and_ends_where_the_player_stands(self):
+        """The ambush has no journey record: Travel does not refuse it as 'no ambush is waiting', the fight is fought like any
+        other, and its victory leaves the player where they are, with no road left to finish."""
+        self.road()
+        browser, body = self.travel(PLAYER, dragonkills=31, level=1, hitpoints=1000, maxhitpoints=1000, attack=30, defense=30, experience=5, turns=5)
+        body = self.embark(browser, body)
+        self.assertIn('ambushed', text(body))
+        self.query("DELETE FROM module_userprefs WHERE modulename='villages' AND setting='trip' AND userid=?", [self.accounts[PLAYER]])
+        hops = self.open_travel(browser, PLAYER)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
+        self.assertIn('ambushed', text(hops[-1][3]))
+        self.assertNotIn('Nothing was changed', text(hops[-1][3]))
+        body = self.drive(browser, hops[-1][3], 'fight')
+        shown = text(body)
+        self.assertIn('you stay where you are', shown)
+        self.assertNotIn('Continue your journey', shown)
+        self.assertNotIn('Nothing was changed', shown)
+        row = self.account(PLAYER, 'location', 'badguy', 'alive', 'experience')
+        self.assertEqual((self.village, '', '1'), (row['location'], row['badguy'], row['alive']))
+        self.assertGreater(int(row['experience']), 5)
+
     # The fight's other buttons (the fix after the review on the test site): the automatic rounds and the special abilities,
     # as the forest's fight has them.
 
