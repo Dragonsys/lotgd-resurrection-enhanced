@@ -170,6 +170,28 @@ function resurrection_char_cleanup_succession(int $clanid, int $clanrank, ?array
 }
 
 /**
+ * The clan a leaving leader hands on (the part of 1.1.2's cleanup that follows the module hook), inside the caller's
+ * transaction, which has locked every member and the clan: the first remaining member above applicant becomes the leader, or
+ * the clan is deleted when nobody is left. Ironman mode's new character (lib/ironman.php) does the same when its leader starts
+ * over.
+ */
+function resurrection_char_cleanup_clan_hand_on(int $id, int $clanid, int $clanrank): void {
+    $rows = db_query('SELECT name,acctid,clanrank FROM ' . db_prefix('accounts') .
+        ' WHERE clanid=? AND clanrank>? AND acctid<>? ORDER BY clanrank DESC, clanjoindate, acctid LIMIT 1', true,
+        [$clanid, CLAN_APPLICANT, $id]);
+    $successor = $rows ? ['acctid' => (int)$rows[0]['acctid'], 'clanrank' => (int)$rows[0]['clanrank']] : null;
+    $succession = resurrection_char_cleanup_succession($clanid, $clanrank, $successor);
+    if ($succession !== null && $succession[0] === 'promote') {
+        db_query('UPDATE ' . db_prefix('accounts') . ' SET clanrank=? WHERE acctid=?', true, [CLAN_LEADER, $succession[1]]);
+    } elseif ($succession !== null && $succession[0] === 'disband') {
+        db_query('DELETE FROM ' . db_prefix('clans') . ' WHERE clanid=?', true, [$clanid]);
+        // 1.1.2 wrote clanjoindate='0000-00-00 00:00;00', which strict SQL refuses; NULL is the accepted "no clan".
+        db_query('UPDATE ' . db_prefix('accounts') . ' SET clanid=0,clanrank=?,clanjoindate=NULL WHERE clanid=?', true,
+            [CLAN_APPLICANT, $clanid]);
+    }
+}
+
+/**
  * The 1.1.2 cleanup for one character, run inside the caller's deletion transaction so it commits or rolls
  * back with the account row: the delete_character hook (and whatever it writes), the account's saved output,
  * commentary, clan succession, module preferences, mail and news. Returns false when a hook vetoed; the caller
@@ -203,27 +225,15 @@ function char_cleanup(int $id, int $type): bool
     // delete the comments the user posted, necessary to have the systemcomments with acctid 0 working
     db_query('DELETE FROM ' . db_prefix('commentary') . ' WHERE author=?', true, [$id]);
 
-    if ($leader) {
-        $rows = db_query('SELECT name,acctid,clanrank FROM ' . db_prefix('accounts') .
-            ' WHERE clanid=? AND clanrank>? AND acctid<>? ORDER BY clanrank DESC, clanjoindate, acctid LIMIT 1', true,
-            [$clanid, CLAN_APPLICANT, $id]);
-        $successor = $rows ? ['acctid' => (int)$rows[0]['acctid'], 'clanrank' => (int)$rows[0]['clanrank']] : null;
-        $succession = resurrection_char_cleanup_succession($clanid, $clanrank, $successor);
-        if ($succession !== null && $succession[0] === 'promote') {
-            db_query('UPDATE ' . db_prefix('accounts') . ' SET clanrank=? WHERE acctid=?', true, [CLAN_LEADER, $succession[1]]);
-        } elseif ($succession !== null && $succession[0] === 'disband') {
-            db_query('DELETE FROM ' . db_prefix('clans') . ' WHERE clanid=?', true, [$clanid]);
-            // 1.1.2 wrote clanjoindate='0000-00-00 00:00;00', which strict SQL refuses; NULL is the accepted "no clan".
-            db_query('UPDATE ' . db_prefix('accounts') . ' SET clanid=0,clanrank=?,clanjoindate=NULL WHERE clanid=?', true,
-                [CLAN_APPLICANT, $clanid]);
-        }
-    }
+    if ($leader) resurrection_char_cleanup_clan_hand_on($id, $clanid, $clanrank);
 
     // Account mail tokens (Phase 6 task 13a): a deleted account's links stop working with it.
     db_query('DELETE FROM ' . db_prefix('account_tokens') . ' WHERE acctid=?', true, [$id]);
     // The dragon kill chronicle's rows (Maintenance task 97, issue #43): a deleted character's history goes with it. Its
     // run in progress is a module pref, deleted below.
     db_query('DELETE FROM ' . db_prefix('dragon_chronicle') . ' WHERE acctid=?', true, [$id]);
+    // The Ironman runs the account ended (Maintenance task 151, issue #41) go with it too.
+    db_query('DELETE FROM ' . db_prefix('ironman_runs') . ' WHERE acctid=?', true, [$id]);
     // Delete any module user prefs
     db_query('DELETE FROM ' . db_prefix('module_userprefs') . ' WHERE userid=?', true, [$id]);
     // Delete any mail to or from the user

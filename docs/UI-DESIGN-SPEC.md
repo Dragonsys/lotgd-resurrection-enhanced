@@ -603,6 +603,12 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   gold. And it reads "Upgrade: N gold short", quieter, with a dashed `--input-border` outline and `--muted` text
   (`rz-shop-mark-short`, maintenance task 63, issue #25), when all the player's gold (carried, banked and the trade-in)
   is still N short. The badge stays on one line and wraps below the name on a narrow screen. Other items have none.
+- **Ironman mark** (maintenance task 151, issue #41). A character that is an Ironman has a small badge after its name in
+  the warrior list, the Hall of Fame tables and the Dragon kill chronicle (`rz-badge rz-ironman-mark`). It says
+  "Ironman" in words, never in a colour alone: transparent, a 1px `--accent` outline, `--text` and weight 500, on one
+  line, with a hover title that says what it means. The Preferences section and the new-character question are plain
+  frames in `--input-border` with the control radius and the UI font (`rz-ironman-section`, `rz-ironman-choice`), their
+  radio choices are labels with the 44px tap target, and the Hall of Fame's Ironman page uses the ordinary tables.
 - **Get ready** (maintenance task 95, issue #33). The village's gate section links "Get Ready for the Forest"
   (`getready.php`, the village scene). The page is one game page: a line of what the player carries, a form with the
   healer's choice ("Heal to full: N hit points back for N gold") and the bank's ("Deposit the gold you carry", or "Pay

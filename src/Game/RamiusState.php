@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace Resurrection\Game;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
+require_once __DIR__ . '/IronmanLockedException.php';
 
 /** Server-owned same-day resurrection rules; no request values enter settlement. */
 final class RamiusState
@@ -48,9 +49,14 @@ final class RamiusState
         return $result;
     }
 
-    /** @param array<string,mixed> $player */
-    public static function eligible(array $player, string $day, bool $requireFavor = true): void
+    /**
+     * @param array<string,mixed> $player
+     * @param bool $ironmanHeld the character is an Ironman whose death is still holding it (Maintenance task 151): the
+     *                          resurrection is one of the ways back that Ironman mode closes
+     */
+    public static function eligible(array $player, string $day, bool $requireFavor = true, bool $ironmanHeld = false): void
     {
+        if ($ironmanHeld) throw new IronmanLockedException('An Ironman\'s death is holding the character.');
         GraveyardCombatState::player($player);
         if (($player['lastnewday'] ?? null) !== $day || ($player['badguy'] ?? null) !== '' ||
             ($player['specialinc'] ?? null) !== '') throw new \DomainException('Not a clean same-day death.');

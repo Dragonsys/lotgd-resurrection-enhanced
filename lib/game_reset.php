@@ -94,10 +94,14 @@ function resurrection_game_reset_marks(array $values): string {
  * an INSERT that leaves the column out (a column a module added too). A column with no default that cannot be NULL gets
  * the empty value of its type.
  *
+ * $reset names columns the list keeps that the caller wants reset all the same: Ironman mode's new character resets lasthit, so
+ * that its first new day is due at once (Maintenance task 151).
+ *
+ * @param list<string> $reset
  * @return array<string, array{0: string, 1: list<mixed>}>
  */
-function resurrection_game_reset_values(bool $keepclans): array {
-    $keep = RESURRECTION_RESET_KEEP_COLUMNS;
+function resurrection_game_reset_values(bool $keepclans, array $reset = []): array {
+    $keep = array_values(array_diff(RESURRECTION_RESET_KEEP_COLUMNS, $reset));
     if ($keepclans) array_push($keep, ...RESURRECTION_RESET_CLAN_COLUMNS);
     $titles = db_query('SELECT male,female FROM ' . db_prefix('titles') . ' WHERE dk=0 ORDER BY titleid LIMIT 1', true, []);
     $male = (string)($titles[0]['male'] ?? 'Farmboy');
@@ -268,6 +272,7 @@ function resurrection_game_reset_work(string $kind, bool $keepclans, int $by, in
 
     // What the characters did and owned.
     db_query('DELETE FROM ' . db_prefix('dragon_chronicle'), true, []);
+    db_query('DELETE FROM ' . db_prefix('ironman_runs'), true, []);
     foreach (RESURRECTION_RESET_MODULE_TABLES as $table) {
         if (db_table_exists(db_prefix($table))) db_query('DELETE FROM ' . db_identifier(db_prefix($table)), true, []);
     }

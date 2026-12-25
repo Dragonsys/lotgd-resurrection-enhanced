@@ -44,6 +44,9 @@ in the repository's history.
 | While dead | `deathpower` | Favor with (the overlord of death) | Favor with Ramius | Earned in graveyard fights. 100 buys a resurrection, 25 a haunting, and restoring soul points costs some. | Number | Yes |
 | While dead | `gravefights` | Grave fights left | Torments left today | Graveyard fights left today. Each new day sets them again. | Number | Yes |
 | While dead | `soulpoints` | Soulpoints (HP while dead) | Soul points | Hitpoints while dead, for graveyard fights. Each new day sets them to 50 + 5 × level. | Number | Yes |
+| While dead | `ironman` | (new, maintenance task 151) | Ironman | Yes: the character is an Ironman. Players turn it on themselves and cannot turn it off; the only way out is a new character. | Yes/No | Yes |
+| While dead | `ironmandead` | (new, maintenance task 151) | Held among the dead | Yes while an Ironman's death is holding it: the new day and Ramius do not bring it back, and its hitpoints stay 0. Raising the hitpoints of a dead character lifts the hold. | Yes/No | Yes |
+| While dead | `ironmandays` | (new, maintenance task 151) | New days spent dead | The new days the held Ironman has spent dead. It returns when they reach the realm's number of days. | Number | Yes |
 | Gold and gear | `gems` | Gems | Gems |  | Number | Yes |
 | Gold and gear | `gold` | Gold in hand | Gold in hand |  | Number | Yes |
 | Gold and gear | `goldinbank` | Gold in bank | Gold in the bank | Below 0 is a debt to the bank. | Number | Yes |

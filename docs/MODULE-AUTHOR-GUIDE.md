@@ -513,7 +513,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 `forestsearch`, `forestwin`, `game-reset`,
 `gardens`, `graveyard`, `graveyard-desc`, `grottonav`, `gypsy`, `header-graveyard`, `header-popup`,
 `header-{script}`, `healmultiply`, `holiday`, `hprecalc`, `incrementspecialty`, `index`, `inn`, `inn-desc`,
-`innchatter`, `innrooms`, `insertcomment`, `lodge`, `mailfunctions`, `master-autochallenge`, `mausoleum`,
+`innchatter`, `innrooms`, `insertcomment`, `ironman-fallen`, `lodge`, `mailfunctions`, `master-autochallenge`, `mausoleum`,
 `mercenarycamptext`, `moderate`, `modify-armor`, `modify-buff`, `modify-weapon`, `modifyuserview`, `mountfeatures`,
 `mountportrait`, `mundanenav`, `newday`, `newday-intercept`, `newday-runonce`, `news-intercept`, `notifyuserprefchange`,
 `onlinecharlist`, `pdkpointrecalc`, `petitionform`, `petitions-descriptions`, `player-login`,
@@ -899,6 +899,15 @@ hook that fires (above):
   Dag's bounties; use the hook to clear your own tables with plain SQL (no DDL, which would end the transaction, and
   no call that commits), and throw to refuse the reset, which rolls back everything. For a new game the accounts of
   players are deleted without `delete_character`, so a module that kept rows per account clears them here.
+- The `ironman-fallen` hook: when a player lays an Ironman character to rest and starts a new one (Preferences, or the Shades
+  and the graveyard once the character has fallen for good), inside the one transaction that records the run and resets the
+  account, while the old character's row is still there to read. The arguments are `acctid`, `login`, `name` (as stored,
+  with colour codes), `level`, `dragonkills`, `days` (the days the character lived), `how` (`fell` when its death was
+  for good, `left` when the player chose to leave) and `keepprefs`, a list you may append to: `module:setting` names of
+  your per-player preferences that must stay. The core already clears every module's per-player preferences for the
+  account, except those the game reset keeps and these. Clear your own tables for the account with plain SQL (no DDL, which
+  would end the transaction, and no call that commits), and throw to refuse, which rolls back everything. The account
+  itself stays, so `delete_character` does not run.
 - The `specialtynames` hook and the `clanranks` hook: Accounts' edit form, for the names it shows.
 - The `moderate` hook: Moderation's list of places, to add a module's own comment sections.
 - The `petitions-descriptions` hook: under the Petitions list's lines on what each status is for.

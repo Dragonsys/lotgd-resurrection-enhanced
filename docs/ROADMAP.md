@@ -428,6 +428,13 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   module (two for each level from 1 to 15, with the forest creatures' numbers and a picture each) before it falls back
   to a creature of the forest and then the player's double; staff change, add and delete them in the Village Editor;
   Villages 1.6.0, no core upgrade step (the module's own install makes the table and stores the monsters).
+- [x] Maintenance task 151: Ironman mode (2026-12-24, `docs/MAINT151-20261224.md`, issue #41): a realm setting (Off,
+  Players choose, Everyone) and the days a dead Ironman stays dead (0 is for good); the death holds the character
+  against the new day, Ramius and any raising of hitpoints; opt in on sign-up or in Preferences; a new character on the
+  same account is the only way out and records the run; a mark in the warrior list and the Hall of Fame, which has an
+  Ironman section; module hook `ironman-fallen`; upgrade step 0025 adds the columns, the `ironman_runs` table and the
+  two settings.
+
 - [x] Maintenance task 152: no forced master where training is hidden, and a redirect allows its own target (2026-12-25,
   `docs/MAINT152-20261225.md`, issue #244): a truant player away from home with the Villages module on was sent to the
   training yard the village hides from them, refused there and stuck on the corrupted-navs page; the village now keeps

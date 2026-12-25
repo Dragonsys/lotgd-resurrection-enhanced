@@ -148,6 +148,9 @@ $default_settings = array(
 	"game_list_changed"=>0,
 	// Maintenance task 148 (issue #230): the game is open; staff close it from Game, Maintenance mode (lib/maintenance_switch.php).
 	"maintenance_closed"=>0,
+	// Maintenance task 151 (issue #41): Ironman mode is off, and a dead Ironman waits one new day (lib/ironman.php).
+	"ironmanmode"=>0,
+	"ironmanreturndays"=>1,
 	"emailpetitions"=>0,
 	"multimaster"=>1,
 	"pvpimmunity"=>5,

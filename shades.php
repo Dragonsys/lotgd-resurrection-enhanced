@@ -24,6 +24,9 @@ output("`nA sepulchral voice intones, \"`QIt is now %s in the world above.`\$\"`
 // Maintenance task 94 (issue #29): how the player died, until they live again.
 require_once __DIR__ . '/lib/death_summary.php';
 rawoutput(resurrection_death_last_html());
+// Ironman mode (Maintenance task 151, issue #41): how long a dead Ironman waits, or that it fell for good and may start again.
+require_once __DIR__ . '/lib/ironman.php';
+resurrection_ironman_shades();
 modulehook("shades", array());
 commentdisplay("`n`QNearby, some lost souls lament:`n", "shade","Despair",25,"despairs");
 

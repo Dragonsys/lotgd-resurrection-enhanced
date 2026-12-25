@@ -54,8 +54,12 @@ function resurrection_ramius_sources(bool $lock = false): array {
 function resurrection_ramius_validate(bool $favor = true): void {
     global $baseaccount, $session, $companions;
     resurrection_newday_validate();
-    RamiusState::eligible($baseaccount, gmdate('Y-m-d', gametime()), $favor);
-    RamiusState::eligible($session['user'], gmdate('Y-m-d', gametime()), $favor);
+    // Ironman mode (Maintenance task 151, issue #41): a character whose death is holding it among the dead cannot be
+    // resurrected, with favor or without. The question page only shows (it is validated without the favor test) and says so itself.
+    require_once __DIR__.'/ironman.php';
+    $held = $favor && resurrection_ironman_locked($session['user']);
+    RamiusState::eligible($baseaccount, gmdate('Y-m-d', gametime()), $favor, $held);
+    RamiusState::eligible($session['user'], gmdate('Y-m-d', gametime()), $favor, $held);
     \Resurrection\Game\CompanionState::read($baseaccount['companions']);
     \Resurrection\Game\CompanionState::collection($companions);
 }
@@ -126,6 +130,8 @@ function resurrection_ramius(string $stage): never {
         page_footer();
     } catch (InvalidArgumentException $error) {
         resurrection_ramius_refuse(400, 'Invalid resurrection form. Nothing was changed.');
+    } catch (\Resurrection\Game\IronmanLockedException $error) {
+        resurrection_ramius_refuse(409, 'An Ironman who has died cannot be resurrected. The way back is the realm\'s wait for the dead, and nothing was changed.');
     } catch (DomainException $error) {
         resurrection_ramius_refuse(409, 'Ramius resurrection is unavailable. Complete any due New Day or encounter first. Nothing was changed.');
     } catch (Throwable $error) {

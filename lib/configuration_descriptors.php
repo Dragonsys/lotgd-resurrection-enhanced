@@ -177,6 +177,9 @@ function resurrection_core_layout(): array {
 		"specialtybonus"=>"Extra uses of a specialty each day,range,0,5,1",
 		"resurrectionturns"=>"Change to forest fights after a resurrection,amount",
 		"gravefightsperday"=>"Graveyard fights per day,".$bounded('gravefightsperday').'|10',
+		// Maintenance task 151 (issue #41): Ironman mode (lib/ironman.php); the return days apply only while the mode is on.
+		"ironmanmode"=>"Ironman mode,enum,0,Off,1,Players choose,2,Everyone",
+		"ironmanreturndays"=>"New days a dead Ironman stays dead,range,0,30,1",
 		"Random events,subtitle",
 		"forestchance"=>"Chance of a special event in the forest (percent),range,0,100,1",
 		// Maintenance task 88 (issue #36): the chance rises for a player who searches the forest many times with no event
@@ -308,7 +311,7 @@ function resurrection_core_defaults(): array {
 		'instantexp' => '0', 'maxattacks' => '4', 'allowpackofmonsters' => '1', 'multibasemin' => '2', 'multibasemax' => '3',
 		'multislummin' => '0', 'multislummax' => '1', 'multithrillmin' => '1', 'multithrillmax' => '2', 'multisuimin' => '2',
 		'multisuimax' => '4', 'automaster' => '1', 'multimaster' => '1', 'displaymasternews' => '1', 'specialtybonus' => '1',
-		'resurrectionturns' => '-6', 'gravefightsperday' => '10', 'forestchance' => '15', 'foreststreakstart' => '10', 'foreststreakstep' => '3', 'villagechance' => '0', 'gravechance' => '0',
+		'resurrectionturns' => '-6', 'gravefightsperday' => '10', 'ironmanmode' => '0', 'ironmanreturndays' => '1', 'forestchance' => '15', 'foreststreakstart' => '10', 'foreststreakstep' => '3', 'villagechance' => '0', 'gravechance' => '0',
 		'gardenchance' => '0', 'innchance' => '0', 'innfee' => '5%', 'allowspecialswitch' => '1', 'pvp' => '1', 'pvpday' => '3',
 		'pvpimmunity' => '5', 'pvpminexp' => '1500', 'pvpattgain' => '10', 'pvpattlose' => '15', 'pvpdefgain' => '10', 'pvpdeflose' => '5',
 		'pvptimeout' => '600', 'enablecompanions' => '1', 'companionsallowed' => '1', 'companionslevelup' => '1', 'allowfeed' => '0',
