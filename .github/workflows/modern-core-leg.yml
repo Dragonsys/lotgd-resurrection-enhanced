@@ -41,7 +41,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0, node24, verified 2026-11-06
         with:
           php-version: ${{ inputs.php }}
-          extensions: pdo_mysql, mbstring, dom, xml, xmlwriter
+          extensions: pdo_mysql, mbstring, dom, xml, xmlwriter, gd
           coverage: none
           tools: composer:v2
           ini-values: error_reporting=-1, display_errors=1, sendmail_path=/bin/false
@@ -103,7 +103,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0, node24, verified 2026-11-06
         with:
           php-version: ${{ inputs.php }}
-          extensions: pdo_mysql, mbstring, dom, xml, xmlwriter
+          extensions: pdo_mysql, mbstring, dom, xml, xmlwriter, gd
           coverage: none
           tools: composer:v2
           ini-values: error_reporting=-1, display_errors=1, sendmail_path=/bin/false

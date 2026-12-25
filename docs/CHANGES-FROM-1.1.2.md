@@ -1265,6 +1265,25 @@ when it is won, leaves the player where they stand, with a line saying so. Why: 
 without a way to finish it, and the roads are not the place to decide for the game's other fights. Villages is still
 1.6.0 (no hook, setting or table changed); no upgrade step (`docs/MAINT154-20261225.md`).
 
+### Maintenance task 153: pictures staff upload for creatures, masters, mounts, road monsters and villages (this modified version)
+
+Old behavior: every picture the game showed for a creature, a training master, a mount, a road monster or a village was
+a file in the code, so changing one meant changing the files on the server. New behavior: in the Creatures, Masters and
+Mounts editors, and in the Village Editor for road monsters and for a village's banner, staff upload a picture for the
+thing they are editing, replace it and remove it. Each editor asks for its own flag and no flag was added. The game
+accepts a PNG or a WebP, judged by its contents, decodes it and writes a fresh WebP (600 by 657 for a portrait, cut from
+the middle, and 1200 by 400 for a banner), so nothing of the uploaded file but its pixels is kept; the result is stored
+as `assets/uploads/<kind>/<number>.webp` under a name the game makes. Staff tick that they have the right to use the
+image. The uploaded picture is shown before every other picture of the thing (the game's own, the module's, the type's
+fallback), and removing it brings back what was there. A village's banner shows on that village's own page in place of
+the shared scene. Replacing and removing ask on a page from the server first, and deleting the creature, master, mount,
+road monster or village deletes its picture. Where PHP has no GD with PNG and WebP, or `assets/uploads/` cannot be
+written, the editor leaves the form out and says why. Why: the game's own art covers only what shipped with it, and a
+host adding a creature or a village had no way to give it a face. The pictures are the host's: not under the game's art
+license, not shipped, and kept through an upgrade by copying the folder (`docs/HOST-GUIDE.md`, sections 6 and 9). The
+Villages module is 1.7.0 (it listens to the `scene` hook now); no setting, table or upgrade step changed (issue #223,
+`docs/MAINT153-20261225.md`).
+
 ### Maintenance task 152: no forced master where training is hidden, and a redirect allows its own target (this modified version)
 
 Old behavior: `village.php` sent a player who was past the experience for the next level, and had not met their master, to the training yard, whether or not the village let them train. With the Villages module on, training is hidden from a visitor and in the main village, so that player was sent to a yard the game then refused: it showed "Your Navs Are Corrupted" and offered a way back that sent them to the yard again, for ever and across logins. A redirect allowed its target only through `addnav()`, which allows nothing a module has blocked. New behavior: the village no longer sends the player to the yard where training is hidden from them, so they stay on the village page with its navs; where they can train (their home village, or any village that does not hide training) the master still hunts them down, and a village that is not their home still takes a journey. A redirect also allows its own target whatever a module has blocked, and a player already stuck gets out by the way back the page offers. Why: a village should not force a player to a place it will not let them use, and a page the game itself sends the player to has to load. No setting, no stored row and no upgrade step (issue #244, `docs/MAINT152-20261225.md`).

@@ -5,7 +5,8 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // mail ready
 // Villages (maintenance task 118, issue #173): the main village, the villages a host adds beside it, the roads between
 // them, and the journeys players take on those roads (a few free ones each day, then forest fights, with the chance of an
-// ambush on the way, by one of the road monsters of its own, maintenance task 150, issue #174). It replaces the Cities module from 1.1.2's archive and is written from how that module behaved:
+// ambush on the way, by one of the road monsters of its own, maintenance task 150, issue #174; and since maintenance task 153,
+// issue #223, staff upload a picture for a road monster and a banner for a village in the Village Editor). It replaces the Cities module from 1.1.2's archive and is written from how that module behaved:
 // docs/MAINT118-20261219.md. Licensed with the core, CC BY-NC-SA 2.0.
 // Any module can add a village of its own by answering the villages-register hook (maintenance task 141, issue #214; the
 // four race modules do). A place a module adds without registering it is not a place: this module answers the place hooks
@@ -15,7 +16,7 @@ function villages_getmoduleinfo(){
 	$info = array(
 		"name"=>"Villages",
 		"author"=>"Eric Baugh",
-		"version"=>"1.6.0",
+		"version"=>"1.7.0",
 		"category"=>"Village",
 		"download"=>"core_module",
 		"settings"=>array(

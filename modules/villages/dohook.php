@@ -242,6 +242,20 @@ function villages_dohook_private($hookname, $args){
 			if ($picture !== null) $args['src'] = $picture;
 		}
 		break;
+	case "scene":
+		// Maintenance task 153 (issue #223): the banner staff uploaded for a village, on that village's page in place of the shared
+		// scene. The game checks the file as it does any module's banner (Art::moduleScene()); a village with none keeps its scene.
+		if ($loggedin && basename((string)($args['script'] ?? '')) === 'village.php') {
+			$row = villages_row_by_name((string)($session['user']['location'] ?? ''));
+			if ($row !== null && (!villages_is_registered_row($row) || villages_registered_on($row))) {
+				$banner = villages_village_banner((int)$row['villageid']);
+				if ($banner !== null) {
+					$args['file'] = $banner;
+					$args['alt'] = (string)$row['name'];
+				}
+			}
+		}
+		break;
 	case "changesetting":
 		if (($args['module'] ?? '') === 'core' && ($args['setting'] ?? '') === 'villagename') {
 			$old = (string)($args['old'] ?? '');

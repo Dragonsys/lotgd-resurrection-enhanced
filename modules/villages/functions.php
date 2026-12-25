@@ -724,6 +724,9 @@ const VILLAGES_MONSTER_ID_BASE = 2000000000;
 const VILLAGES_MONSTER_MARK = 'villages-road';
 /** Where the monsters' pictures are: assets/villages/monsters/<slug>.webp. */
 const VILLAGES_MONSTER_PICTURES = 'assets/villages/monsters/';
+/** The kinds of picture staff upload (maintenance task 153, issue #223): assets/uploads/<kind>/<number>.webp, by the monster's or the village's number. */
+const VILLAGES_UPLOAD_MONSTER = 'villages-monster';
+const VILLAGES_UPLOAD_VILLAGE = 'villages-village';
 
 /** Whether the module's table of road monsters is there (an upgrade makes it with the module's new version). */
 function villages_monsters_ready(): bool {
@@ -778,12 +781,23 @@ function villages_monster_of_foe(array $foe): ?array {
 }
 
 /**
- * The path of a monster's picture, for the game's `creatureportrait` hook: its slug's file in the module's folder, or null for
- * a monster staff added, which has no slug. The game itself checks that the file is there and is a picture, and shows the
- * creature type's fallback when it is not.
+ * The path of a monster's picture, for the game's `creatureportrait` hook: the picture staff uploaded for it
+ * (assets/uploads/villages-monster/<monsterid>.webp, maintenance task 153) when there is one, else its slug's file in the module's
+ * folder, or null for a monster staff added, which has no slug. The game itself checks that the file is there and is a picture, and
+ * shows the creature type's fallback when it is not.
  * @param array<string, mixed> $row
  */
 function villages_monster_picture(array $row): ?string {
+	$uploaded = \Resurrection\Ui\UploadedImage::find(VILLAGES_UPLOAD_MONSTER, $row['monsterid'] ?? null);
+	if ($uploaded !== null) return $uploaded['path'];
 	$slug = (string)($row['slug'] ?? '');
 	return preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug) === 1 ? VILLAGES_MONSTER_PICTURES . $slug . '.webp' : null;
+}
+
+/**
+ * The path of the banner staff uploaded for a village (assets/uploads/villages-village/<villageid>.webp, maintenance task 153,
+ * issue #223), or null when it has none. The village page's `scene` hook gives it to the game, which checks it again.
+ */
+function villages_village_banner(int $villageid): ?string {
+	return \Resurrection\Ui\UploadedImage::find(VILLAGES_UPLOAD_VILLAGE, $villageid)['path'] ?? null;
 }

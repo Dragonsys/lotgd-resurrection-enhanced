@@ -35,7 +35,7 @@ SERVER_MADE = ['.htaccess', '.well-known/']
 # PHP's own directives the guide names (they are PHP's, not the game's).
 PHP_INI = {'display_errors', 'log_errors', 'memory_limit', 'expose_php', 'zend.exception_ignore_args', 'session.save_path',
            'session.gc_probability', 'session.gc_divisor', 'session.gc_maxlifetime',
-           'output_buffering', 'max_execution_time', 'sendmail_path', 'error_log', 'php.ini'}
+           'output_buffering', 'max_execution_time', 'sendmail_path', 'error_log', 'php.ini', 'upload_max_filesize', 'post_max_size'}
 
 
 def guide():

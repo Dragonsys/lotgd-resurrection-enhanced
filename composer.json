@@ -15,6 +15,7 @@
     },
     "suggest": {
         "ext-curl": "The Game List's requests to the shared list (PHP's http streams are used without it)",
+        "ext-gd": "Staff uploads of pictures for creatures, masters, mounts, road monsters and villages (PNG and WebP read, WebP written)",
         "ext-openssl": "HTTPS for the update check, the compatible list's download and SMTP with TLS",
         "ext-sodium": "The compatible list's download, to check its signature (Game Settings, off by default)"
     },

@@ -12,12 +12,27 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  */
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/../../lib/player_mutation.php';
+require_once __DIR__ . '/../../lib/image_upload.php';
 
 const VILLAGES_EDITOR_LINK = 'runmodule.php?module=villages&op=editor&admin=true';
 /** The editor's pages for the road monsters (maintenance task 150, issue #174), which modules/villages/monsters.php answers. */
 const VILLAGES_MONSTERS_LINK = 'runmodule.php?module=villages&op=editor&sub=monsters&admin=true';
 const VILLAGES_MONSTER_ADD_LINK = 'runmodule.php?module=villages&op=editor&sub=monster-add&admin=true';
-const VILLAGES_MONSTER_SUBS = ['monsters', 'monster-add', 'monster-edit', 'monster-save', 'monster-delete'];
+const VILLAGES_MONSTER_SUBS = ['monsters', 'monster-add', 'monster-edit', 'monster-save', 'monster-delete', 'monster-picture', 'monster-picture-remove'];
+
+/**
+ * The slot of a village's banner (maintenance task 153, issue #223; lib/image_upload.php): where its forms post and how it is named.
+ * @param array<string, mixed> $row the village's row
+ * @return array<string, mixed>
+ */
+function villages_village_picture_slot(array $row): array {
+	$id = (int)$row['villageid'];
+	$link = 'runmodule.php?module=villages&op=editor&id=' . $id . '&admin=true&sub=';
+	return resurrection_image_slot(VILLAGES_UPLOAD_VILLAGE, $id, \Resurrection\Ui\UploadedImage::BANNER,
+		['upload' => $link . 'picture', 'remove' => $link . 'picture-remove', 'back' => $link . 'edit'],
+		'Village Editor', 'the village editor', sprintf(translate_inline('%s (ID %s)'), (string)$row['name'], $id), (string)$row['name'],
+		translate_inline('Players see the shared village scene on its page.'));
+}
 
 /** A refused editor request in the game's frame, with the list as its way out (its GET only shows it). */
 function villages_editor_refuse(int $status, string $message): never {
@@ -36,8 +51,8 @@ function villages_editor_run(): void {
 		villages_monsters_run($sub, $id, $idtext !== false && $idtext !== null && $idtext !== '');
 		return;
 	}
-	if (!is_string($sub) || !in_array($sub, ['', 'add', 'edit', 'save', 'delete', 'activate', 'deactivate'], true)
-		|| (($idtext !== false && $idtext !== '' && $id === 0) || (in_array($sub, ['edit', 'delete', 'activate', 'deactivate'], true) && $id === 0))) {
+	if (!is_string($sub) || !in_array($sub, ['', 'add', 'edit', 'save', 'delete', 'activate', 'deactivate', 'picture', 'picture-remove'], true)
+		|| (($idtext !== false && $idtext !== '' && $id === 0) || (in_array($sub, ['edit', 'delete', 'activate', 'deactivate', 'picture', 'picture-remove'], true) && $id === 0))) {
 		villages_editor_refuse(400, 'Invalid village editor request. Nothing was changed.');
 	}
 	$rows = villages_editor_rows();
@@ -73,6 +88,10 @@ function villages_editor_run(): void {
 	} elseif ($sub === 'delete') {
 		villages_editor_delete($id, $rows[$id]);
 		$sub = '';
+	} elseif ($sub === 'picture' || $sub === 'picture-remove') {
+		// Maintenance task 153: the village's own banner, uploaded here. Both are POSTs; removing and replacing ask first.
+		resurrection_image_say(resurrection_image_run(villages_village_picture_slot($rows[$id]), $sub === 'picture' ? 'upload' : 'remove'));
+		$sub = 'edit';
 	} elseif ($sub === 'save') {
 		$saved = villages_editor_save($id);
 		$id = $saved;
@@ -221,6 +240,9 @@ function villages_editor_form(int $id, array $rows): void {
 	}
 	$out .= '<p><button type="submit" class="' . resurrection_button_class(true) . '">' . $h(translate_inline('Save the village')) . '</button></p></form>';
 	rawoutput($out);
+	// Maintenance task 153 (issue #223): its own banner, shown on its page in place of the shared scene.
+	if ($id > 0) rawoutput(resurrection_image_panel(villages_village_picture_slot($rows[$id])));
+	else rawoutput('<p class="rz-form-note">' . $h(translate_inline('Save the village first; its banner is added on its page afterwards.')) . '</p>');
 }
 
 /** Saves the form; returns the village's ID. */
@@ -359,6 +381,7 @@ function villages_editor_delete(int $id, array $row): void {
 		db_query('DELETE FROM ' . db_prefix('villages_list') . ' WHERE villageid=?', true, [$id]);
 		modulehook('villages-deleted', ['villageid' => $id, 'name' => $name, 'moved' => $moved]);
 	});
+	resurrection_image_forget(VILLAGES_UPLOAD_VILLAGE, $id);
 	villages_editor_log('deleted village', $name);
 	output("`^The village is deleted; `&%s`^ players were moved to the main village.`0`n`n", $moved);
 }

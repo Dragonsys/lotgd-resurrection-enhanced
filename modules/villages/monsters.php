@@ -12,6 +12,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  */
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/../../lib/player_mutation.php';
+require_once __DIR__ . '/../../lib/image_upload.php';
 require_once __DIR__ . '/../../src/Ui/Art.php';
 
 /** The numbers a monster has, with the column, the smallest and the largest a form may give (the position in the level's stats). */
@@ -117,7 +118,7 @@ function villages_monster_log(string $what, string $name): void {
 function villages_monsters_run(string $sub, int $id, bool $idgiven): void {
 	check_su_access(SU_EDIT_USERS);
 	$post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
-	if (($idgiven && $id === 0) || (in_array($sub, ['monster-edit', 'monster-delete'], true) && $id === 0) || (in_array($sub, ['monsters', 'monster-add'], true) && $id !== 0)) {
+	if (($idgiven && $id === 0) || (in_array($sub, ['monster-edit', 'monster-delete', 'monster-picture', 'monster-picture-remove'], true) && $id === 0) || (in_array($sub, ['monsters', 'monster-add'], true) && $id !== 0)) {
 		villages_editor_refuse(400, 'Invalid village editor request. Nothing was changed.');
 	}
 	$rows = villages_monster_rows();
@@ -140,10 +141,28 @@ function villages_monsters_run(string $sub, int $id, bool $idgiven): void {
 		villages_monster_delete_page($id, $rows[$id]);
 	} elseif ($sub === 'monster-save') {
 		villages_monster_save_page($id);
+	} elseif ($sub === 'monster-picture' || $sub === 'monster-picture-remove') {
+		// Maintenance task 153 (issue #223): the monster's own picture, uploaded here. Both are POSTs; removing and replacing ask first.
+		resurrection_image_say(resurrection_image_run(villages_monster_picture_slot($rows[$id]), $sub === 'monster-picture' ? 'upload' : 'remove'));
+		$sub = 'monster-edit';
 	}
 	if ($sub === 'monster-add' || $sub === 'monster-edit') villages_monster_form($id > 0 ? $rows[$id] : null);
 	else villages_monster_list(villages_monster_rows());
 	page_footer();
+}
+
+/**
+ * The slot of a road monster's picture (maintenance task 153, issue #223; lib/image_upload.php): where its forms post and how it is named.
+ * @param array<string, mixed> $row the monster's row
+ * @return array<string, mixed>
+ */
+function villages_monster_picture_slot(array $row): array {
+	$id = (int)$row['monsterid'];
+	$link = 'runmodule.php?module=villages&op=editor&id=' . $id . '&admin=true&sub=';
+	return resurrection_image_slot(VILLAGES_UPLOAD_MONSTER, $id, \Resurrection\Ui\UploadedImage::PORTRAIT,
+		['upload' => $link . 'monster-picture', 'remove' => $link . 'monster-picture-remove', 'back' => $link . 'monster-edit'],
+		'Village Editor', 'the village editor', sprintf(translate_inline('%s (level %s, ID %s)'), (string)$row['creaturename'], (int)$row['creaturelevel'], $id),
+		trim((string)$row['creaturename']), translate_inline('Players see the picture that came with it, or the one for its creature type.'));
 }
 
 /** @param array<int, array<string, mixed>> $rows */
@@ -167,7 +186,8 @@ function villages_monster_list(array $rows): void {
 		rawoutput('</td>' . resurrection_admin_cell(translate_inline('Type')));
 		output_notl('%s', translate_inline((string)$row['type']));
 		rawoutput('</td>' . resurrection_admin_cell(translate_inline('Picture')));
-		output_notl('%s', translate_inline($picture !== null && \Resurrection\Ui\Art::moduleFile($picture) !== null ? 'Its own' : 'By type'));
+		$uploaded = \Resurrection\Ui\UploadedImage::find(VILLAGES_UPLOAD_MONSTER, $id) !== null;
+		output_notl('%s', translate_inline($uploaded ? 'Uploaded' : ($picture !== null && \Resurrection\Ui\Art::moduleFile($picture) !== null ? 'Its own' : 'By type')));
 		rawoutput('</td>' . resurrection_admin_cell(translate_inline('State')));
 		output_notl('%s', translate_inline($active ? 'On' : 'Off'));
 		rawoutput('</td>' . resurrection_admin_actions(translate_inline('Actions'))
@@ -177,7 +197,7 @@ function villages_monster_list(array $rows): void {
 			. resurrection_admin_actions_close() . '</tr>');
 	}
 	rawoutput(resurrection_admin_table_close());
-	output("`n`7An ambush on a road meets one of the monsters that are on for the player's level, drawn by chance, the same for every road. A level with none that is on gets a creature of the forest of that level, and when there is none of those, a double of the player. A monster that came with the game stays deleted once you delete it, and a monster you add keeps no picture of its own, so it shows the picture of its creature type.`0`n");
+	output("`n`7An ambush on a road meets one of the monsters that are on for the player's level, drawn by chance, the same for every road. A level with none that is on gets a creature of the forest of that level, and when there is none of those, a double of the player. A monster that came with the game stays deleted once you delete it, and a monster you add has no picture of its own until you upload one on its page, and shows the picture of its creature type until then.`0`n");
 }
 
 /**
@@ -215,6 +235,9 @@ function villages_monster_form(?array $row): void {
 	$out .= '<p><label><input type="checkbox" name="active" value="1"' . ((int)$row['active'] === 1 ? ' checked' : '') . '> ' . $h(translate_inline('On: an ambush can meet it')) . '</label></p>';
 	$out .= '<p><button type="submit" class="' . resurrection_button_class(true) . '">' . $h(translate_inline('Save the road monster')) . '</button></p></form>';
 	rawoutput($out);
+	// Maintenance task 153 (issue #223): its own picture, shown in the fight in place of its creature type's.
+	if ($id > 0) rawoutput(resurrection_image_panel(villages_monster_picture_slot($row)));
+	else rawoutput('<p class="rz-form-note">' . $h(translate_inline('Save the road monster first; its picture is added on its page afterwards.')) . '</p>');
 	rawoutput(resurrection_admin_table_open(translate_inline('What the forest\'s creatures have, by level'), array_map('translate_inline', ['Level', 'Gold', 'Experience', 'Health', 'Attack', 'Defense'])));
 	$i = 0;
 	foreach (VILLAGES_MONSTER_STATS as $level => $stats) {
@@ -273,6 +296,7 @@ function villages_monster_delete_page(int $id, array $row): void {
 		villages_editor_refuse(500, 'The road monster was not deleted. Nothing was changed.');
 	}
 	if (!$gone) villages_editor_refuse(409, 'That road monster is gone. Nothing was changed.');
+	resurrection_image_forget(VILLAGES_UPLOAD_MONSTER, $id);
 	villages_monster_log('deleted', (string)$row['creaturename']);
 	output("`^The road monster is deleted.`0`n`n");
 }
