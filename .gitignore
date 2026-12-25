@@ -26,6 +26,9 @@ sess_*
 *.dump
 __pycache__/
 *.pyc
+# Pictures staff upload in the grotto (maintenance task 153): never tracked. The folder's .htaccess is.
+/assets/uploads/*
+!/assets/uploads/.htaccess
 # Local editor/OS state
 .DS_Store
 .vscode/

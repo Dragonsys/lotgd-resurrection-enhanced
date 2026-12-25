@@ -404,7 +404,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT152-20261225.md](MAINT152-20261225.md): maintenance task 152, no forced master where training is hidden, and a
   redirect allows its own target: the cause of the corrupted-navs loop a truant visitor fell into, the changes in
   `village.php` and `redirect()` and their tests; no upgrade step (issue #244, 2026-12-25).
-
+- [MAINT153-20261225.md](MAINT153-20261225.md): maintenance task 153, pictures staff upload for creatures, masters,
+  mounts, road monsters and villages, in a folder of their own; Villages 1.7.0, no upgrade step (issue #223,
+  2026-12-25).
 - [MAINT154-20261225.md](MAINT154-20261225.md): maintenance task 154, Travel answers only for its own ambush: another
   fight that waits (the master's, the forest's) goes back to its own page, the village no longer hides that page, and
   every Travel refusal has a way back; no core upgrade step (issue #245, 2026-12-25).

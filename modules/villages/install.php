@@ -211,6 +211,8 @@ function villages_install_private(){
 	module_addhook("changesetting");
 	// The pictures of the road monsters (maintenance task 150, issue #174).
 	module_addhook("creatureportrait");
+	// A village's own banner, uploaded in the Village Editor, on its page (maintenance task 153, issue #223).
+	module_addhook("scene");
 	// Last, because the question is asked of the other modules' hooks, which sets the module being installed aside while it runs.
 	villages_ensure_races();
 	return true;

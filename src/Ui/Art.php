@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace Resurrection\Ui;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/AssetUrl.php';
+require_once __DIR__ . '/UploadedImage.php';
 
 /**
  * The game's art in assets/ (CC BY-SA 4.0, assets/LICENSE): which scene banner a page shows and which portrait a race
@@ -17,6 +18,12 @@ require_once __DIR__ . '/AssetUrl.php';
  * #106; AssetUrl::versioned(), computed once per request), so a file replaced under the same name is fetched again by
  * a browser or a CDN that kept the old one, and an unchanged file keeps its URL and its cached copy. The SVGs keep
  * plain URLs.
+ *
+ * The pictures staff upload in the grotto (maintenance task 153, issue #223; UploadedImage, assets/uploads/<kind>/<id>.webp) are shown
+ * first, wherever the thing's picture shows: a forest creature's, a training master's and a mount's here, a road monster's through
+ * the villages module's `creatureportrait` answer, and a village's own banner through its `scene` hook (moduleScene()). Their
+ * URLs carry a version too. After them the order is the one it was: the owner's own file, a module's, the type's or category's
+ * fallback, the unknown one.
  */
 final class Art
 {
@@ -217,7 +224,7 @@ final class Art
     public const float MODULE_SCENE_MIN_RATIO = 2.5;
     public const float MODULE_SCENE_MAX_RATIO = 3.5;
     /** The game's own folders in assets/: no module's, whatever a module is called. */
-    public const array GAME_FOLDERS = ['brand', 'custom', 'fonts', 'icons', 'portraits', 'scenes', 'ui'];
+    public const array GAME_FOLDERS = ['brand', 'custom', 'fonts', 'icons', 'portraits', 'scenes', 'ui', 'uploads'];
     /** A female portrait's file name is the race's with this suffix (<race>-female); the dead female's is shade-female. */
     public const string FEMALE_SUFFIX = '-female';
     public const string SHADE = 'shade';
@@ -488,7 +495,8 @@ final class Art
      * A scene banner a module named with the `file` key of the `scene` hook (maintenance task 111, issue #162), or null
      * when it is not one: moduleFile()'s checks, with the file in the folder of the module that named it
      * (assets/<module>/.../<name>.webp or .png, no link anywhere on its path, and not one of the game's own folders,
-     * GAME_FOLDERS) and the size of a banner (MODULE_SCENE_*: width, height and shape). Never a broken URL; the page
+     * GAME_FOLDERS; or a banner staff uploaded for the module, assets/uploads/<module>-<kind>/<id>.webp, maintenance task 153)
+     * and the size of a banner (MODULE_SCENE_*: width, height and shape). Never a broken URL; the page
      * then shows the scene it would have shown.
      *
      * @return array{src: string, width: int, height: int}|null
@@ -511,15 +519,19 @@ final class Art
         $name = '[A-Za-z0-9_-]+';
         $pattern = $module === null
             ? '#\Aassets/' . $name . '(?:/' . $name . ')*\.(webp|png)\z#'
-            : '#\Aassets/' . preg_quote($module, '#') . '(?:/' . $name . ')+\.(webp|png)\z#';
+            : '#\Aassets/(?:' . preg_quote($module, '#') . '(?:/' . $name . ')+|uploads/' . preg_quote($module, '#') . '-[a-z0-9]+(?:-[a-z0-9]+)*/[1-9][0-9]{0,9})\.(webp|png)\z#';
         if (!is_string($path) || preg_match($pattern, $path, $match) !== 1) { return null; }
         $relative = substr($path, strlen('assets/'));
-        $file = self::ASSETS . '/' . $relative;
-        if (!is_file($file) || !is_readable($file) || is_link($file)) { return null; }
+        // What staff uploaded is kept in the uploads folder (UploadedImage), which is assets/uploads unless a test names another.
+        $uploaded = str_starts_with($path, UploadedImage::FOLDER . '/');
+        $file = $uploaded ? UploadedImage::locate($path) : self::ASSETS . '/' . $relative;
+        $base = $uploaded ? UploadedImage::root() : self::ASSETS;
+        if ($uploaded) { $relative = substr($path, strlen(UploadedImage::FOLDER . '/')); }
+        if ($file === null || !is_file($file) || !is_readable($file) || is_link($file)) { return null; }
         // A folder on the way may be a link too. A banner's whole path is real (a link out of its own folder is refused);
         // any other file's real path must still lie inside assets/, so a linked folder cannot lead out of the game's folder.
         $real = realpath($file);
-        $root = realpath(self::ASSETS);
+        $root = realpath($base);
         if ($real === false || $root === false) { return null; }
         if ($module !== null ? $real !== $root . '/' . $relative : !str_starts_with($real, $root . '/')) { return null; }
         $size = filesize($file);
@@ -537,7 +549,7 @@ final class Art
             || $width / $height < self::MODULE_SCENE_MIN_RATIO || $width / $height > self::MODULE_SCENE_MAX_RATIO) {
             return null;
         }
-        return ['src' => AssetUrl::versioned($path), 'width' => $width, 'height' => $height];
+        return ['src' => $uploaded ? (UploadedImage::findPath($path)['src'] ?? $path) : AssetUrl::versioned($path), 'width' => $width, 'height' => $height];
     }
 
     /**
@@ -554,7 +566,7 @@ final class Art
      */
     public static function creature(mixed $id, string $alt, ?callable $type = null, ?callable $src = null): ?array
     {
-        return self::portraitFile(self::own('portraits/creature', $id) ?? self::foeFile($src) ?? self::fallback($type), $alt);
+        return self::portraitFile(self::uploaded('creature', $id) ?? self::own('portraits/creature', $id) ?? self::foeFile($src) ?? self::fallback($type), $alt);
     }
 
     /**
@@ -567,7 +579,7 @@ final class Art
      */
     public static function master(mixed $id, string $alt, ?callable $type = null, ?callable $src = null): ?array
     {
-        return self::portraitFile(self::own('portraits/master', $id) ?? self::foeFile($src) ?? self::fallback($type), $alt);
+        return self::portraitFile(self::uploaded('master', $id) ?? self::own('portraits/master', $id) ?? self::foeFile($src) ?? self::fallback($type), $alt);
     }
 
     /**
@@ -583,6 +595,7 @@ final class Art
      * A mount's portrait (maintenance task 140, issue #216), its alt text the mount's name, or null when the alt text is
      * empty or no file is there. The first that exists:
      *
+     * 0. the picture staff uploaded for it (maintenance task 153: assets/uploads/mount/<mountid>.webp);
      * 1. the mount's own, by mountid (assets/portraits/mount/<mountid>.svg; the three bundled mounts, Pony, Gelding and
      *    Stallion, have one), or the owner's file for it (assets/custom/portraits/mount/<mountid>.webp or .png);
      * 2. the module's, when $moduleFile gives one (a function of the mount that answers the path a module named in the
@@ -600,7 +613,7 @@ final class Art
      */
     public static function mount(array $mount, string $alt, ?callable $moduleFile = null): ?array
     {
-        $src = self::own('portraits/mount', $mount['mountid'] ?? null);
+        $src = self::uploaded('mount', $mount['mountid'] ?? null) ?? self::own('portraits/mount', $mount['mountid'] ?? null);
         if ($src === null && $moduleFile !== null) { $src = self::moduleFile($moduleFile($mount)); }
         if ($src === null) {
             $slug = self::categorySlug($mount['mountcategory'] ?? null);
@@ -679,6 +692,12 @@ final class Art
         return is_string($type) && in_array($type, self::CREATURE_TYPES, true) ? $type : self::UNKNOWN;
     }
 
+    /** The URL of the picture staff uploaded for a thing (UploadedImage, maintenance task 153), with its version, or null. */
+    private static function uploaded(string $kind, mixed $id): ?string
+    {
+        return UploadedImage::find($kind, $id)['src'] ?? null;
+    }
+
     /** assets/<folder>/<id>.svg for an id that is a whole number above 0 (as an int or its digits), or null. */
     private static function own(string $folder, mixed $id): ?string
     {
@@ -724,7 +743,9 @@ final class Art
     private static function size(string $src, array $default): array
     {
         if (str_ends_with($src, '.svg')) { return $default; }
-        $info = @getimagesize(self::ASSETS . '/' . substr(explode('?', $src, 2)[0], strlen('assets/')));
+        $path = explode('?', $src, 2)[0];
+        $file = str_starts_with($path, UploadedImage::FOLDER . '/') ? UploadedImage::locate($path) : self::ASSETS . '/' . substr($path, strlen('assets/'));
+        $info = $file === null ? false : @getimagesize($file);
         return is_array($info) && $info[0] > 0 && $info[1] > 0 ? [$info[0], $info[1]] : $default;
     }
 

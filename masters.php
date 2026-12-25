@@ -13,15 +13,38 @@ check_su_access(SU_EDIT_CREATURES);
 tlschema("masters");
 
 try {
-	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'edit', 'save', 'del'], '');
-	// id 0 is a new master, as in 1.1.2; deleting needs one.
-	$id = in_array($op, ['edit', 'save', 'del'], true) ? resurrection_content_id($_GET, 'id', $op != 'del') : 0;
+	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'edit', 'save', 'del', 'picture', 'picturedel'], '');
+	// id 0 is a new master, as in 1.1.2; deleting and the picture's changes need one.
+	$id = in_array($op, ['edit', 'save', 'del', 'picture', 'picturedel'], true) ? resurrection_content_id($_GET, 'id', !in_array($op, ['del', 'picture', 'picturedel'], true)) : 0;
 } catch (InvalidArgumentException $error) { resurrection_content_failure($error, 'the masters editor'); }
 
 // Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
 page_header("Masters");
 require_once("lib/superusernav.php");
 superusernav();
+require_once("lib/image_upload.php");
+
+/**
+ * The slot of a master's picture (maintenance task 153, issue #223; lib/image_upload.php), by the masters table's creatureid.
+ * @param array<string, mixed> $row the master's row
+ * @return array<string, mixed>
+ */
+function master_picture_slot(array $row): array {
+	$mid = (int)$row['creatureid'];
+	$name = full_sanitize(stripslashes((string)$row['creaturename']));
+	return resurrection_image_slot('master', $mid, \Resurrection\Ui\UploadedImage::PORTRAIT,
+		['upload' => "masters.php?op=picture&id=$mid", 'remove' => "masters.php?op=picturedel&id=$mid", 'back' => "masters.php?op=edit&id=$mid"],
+		"Masters", "the masters editor", sprintf_translate("%s (level %s, ID %s)", $name, $row['creaturelevel'], $mid), trim($name),
+		translate_inline("Players see the picture the game has for it, or the one for its kind of creature."));
+}
+
+if ($op == "picture" || $op == "picturedel") {
+	// Maintenance task 153: a picture of the master's own, uploaded here. Both are POSTs; removing and replacing ask first.
+	$pictured = resurrection_content_row("masters", "creatureid", $id);
+	if ($pictured === null) resurrection_content_failure(new OutOfBoundsException('Master not found.'), 'the masters editor');
+	resurrection_image_say(resurrection_image_run(master_picture_slot($pictured), $op == "picture" ? 'upload' : 'remove'));
+	$op = "edit";
+}
 
 if ($op == "del") {
 	// Maintenance task 20: Delete asks on a page from the server first.
@@ -34,6 +57,8 @@ if ($op == "del") {
 			translate_inline("If it is the only master at its level, players of that level find no master to challenge until another is added.")],
 			translate_inline("Delete the master"), "masters.php", $intent);
 	});
+	// Its picture goes with it (maintenance task 153).
+	resurrection_image_forget('master', $id);
 	output("`^Master deleted.`0");
 	$op = "";
 } elseif ($op == "save") {
@@ -92,6 +117,11 @@ if ($op == "del") {
 	$submit = translate_inline("Submit");
 	rawoutput("<input type='submit' class='button' value='$submit'>");
 	rawoutput("</form>");
+	if ($id > 0) {
+		rawoutput(resurrection_image_panel(master_picture_slot($row + ['creatureid' => $id])));
+	} else {
+		rawoutput("<p class='rz-form-note'>" . resurrection_admin_text(translate_inline("Save the master first; its picture is added on its page afterwards.")) . "</p>");
+	}
 	output_notl("`n`n");
 	// Maintenance task 16: each code named by what lib/substitute.php gives (1.1.2 called %s "Subjective" and %o
 	// "Objective", the wrong way round). The codes themselves are unchanged: the stored speeches depend on them.

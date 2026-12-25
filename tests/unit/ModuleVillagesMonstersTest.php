@@ -157,8 +157,9 @@ final class ModuleVillagesMonstersTest extends TestCase
         self::assertSame(['monsterid', 'slug', 'creaturename', 'creaturelevel', 'creatureweapon', 'creaturelose', 'creaturewin', 'creaturegold', 'creatureexp',
             'creaturehealth', 'creatureattack', 'creaturedefense', 'type', 'active', 'deleted'], array_column(db_query('SHOW COLUMNS FROM villages_monsters'), 'Field'));
         self::assertContains('creatureportrait', array_column(db_query("SELECT location FROM module_hooks WHERE modulename='villages'"), 'location'));
-        self::assertSame('1.6.0', villages_getmoduleinfo()['version']);
-        self::assertSame('1.6.0', resurrection_bundled_module_versions()['villages']);
+        self::assertContains('scene', array_column(db_query("SELECT location FROM module_hooks WHERE modulename='villages'"), 'location'), 'and, since task 153, the hook for a village\'s own banner');
+        self::assertSame('1.7.0', villages_getmoduleinfo()['version']);
+        self::assertSame('1.7.0', resurrection_bundled_module_versions()['villages']);
     }
 
     public function testInstallingAgainStoresNothingTwiceAndKeepsWhatStaffChangedAndDeleted(): void
@@ -179,7 +180,7 @@ final class ModuleVillagesMonstersTest extends TestCase
         // The module's upgrade runs the install again, as a game does when the module's version rises.
         db_query("UPDATE modules SET version='1.5.0' WHERE modulename='villages'");
         self::assertTrue(resurrection_upgrade_module('villages'));
-        self::assertSame('1.6.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
+        self::assertSame('1.7.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
         self::assertSame(31, (int)db_query('SELECT COUNT(*) AS n FROM villages_monsters')[0]['n']);
         self::assertSame('Edited Rats', $this->monster('ditch-rats')['creaturename']);
         self::assertSame('1', (string)$this->monster('toll-urchin')['deleted']);

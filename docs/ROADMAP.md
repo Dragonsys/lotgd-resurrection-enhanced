@@ -440,7 +440,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   training yard the village hides from them, refused there and stuck on the corrupted-navs page; the village now keeps
   them on the village page where training is hidden (the master still hunts them down where they can train), the redirect
   allows its own target whatever a module blocks, and a player already stuck gets out; no upgrade step.
-
+- [x] Maintenance task 153: pictures staff upload (2026-12-25, `docs/MAINT153-20261225.md`, issue #223): from the grotto,
+  staff who edit creatures, masters, mounts, or users (the Village Editor's road monsters and village banners) upload,
+  replace and remove a picture for each; the game re-encodes it as a fresh WebP in `assets/uploads/`, shows it before
+  every other picture of the thing, and asks before a replacement or a removal; Villages 1.7.0, no upgrade step.
 - [x] Maintenance task 154: Travel no longer refuses a fight that is not its own (2026-12-25,
   `docs/MAINT154-20261225.md`, issue #245): a master's, forest, graveyard, PvP or Dragon fight that waits sends a GET of
   Travel to that fight's page and refuses a journey with a way to it, the village shows the page that owns a waiting

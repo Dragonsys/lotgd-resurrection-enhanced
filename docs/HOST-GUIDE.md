@@ -34,11 +34,13 @@ you complete on your own server
 
 - **PHP 8.4, 8.5 or 8.6.** Nothing older or newer: `composer.json` allows only these three.
 - **These PHP extensions:** `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and `session` (the list in
-  `composer.json`). Most hosts have them all on, and `setup.php` checks them for you. Three more are optional
+  `composer.json`). Most hosts have them all on, and `setup.php` checks them for you. Four more are optional
   (`composer.json`, "suggest"): `openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's
-  download), `sodium`, which checks the downloaded list's signature (section 9), and `curl`, which the game list uses to
-  tell the list about your game (without it PHP's own http streams do the same). All three ship with PHP and are on at
-  most hosts.
+  download), `sodium`, which checks the downloaded list's signature (section 9), `curl`, which the game list uses to
+  tell the list about your game (without it PHP's own http streams do the same), and `gd`, which lets staff upload
+  pictures for creatures, mounts and other things in the grotto (section 6, "Pictures staff upload"). `gd` has to be
+  built with PNG and WebP support, which most current PHP builds are; without it the game plays as before and the
+  upload forms say why they are missing. All four ship with PHP and are on at most hosts.
 - **A database: MariaDB 10.11 or 11.4, or MySQL 8.4.** All three are tested on every change: PHP 8.5 with MySQL 8.4,
   PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship, and PHP 8.6 with MariaDB 11.4
   (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
@@ -157,7 +159,8 @@ site; then that sub-folder is the game's folder.
 ### Served on purpose
 
 - `*.php`: the pages in the game's folder (each one starts by marking itself as a page)
-- `assets/`: the style sheets, scripts, fonts and art
+- `assets/`: the style sheets, scripts, fonts and art, and the pictures staff upload, which the game writes to
+  `assets/uploads/` as `<kind>/<number>.webp` (section 6, "Pictures staff upload"). That folder serves only those files.
 - `images/`: the few 1.1.2 images still used
 - `templates/`: the page template (harmless to serve)
 - `favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`: the game's icons (the green L)
@@ -202,7 +205,9 @@ the one you need, change the lines marked CHANGE, and check it.
   directives: delete it again and ask the host (the file's comments say which directives it needs).
 
 Each of the three has one extra rule for the Game List, described next; a game that never turns the list on is fine
-without it, because the listing then has nothing to answer.
+without it, because the listing then has nothing to answer. The three also keep `assets/uploads/` to its `.webp`
+pictures (`hosting/nginx.conf` and `hosting/apache.conf` in their own blocks, the `.htaccess` sample through the folder's
+own `.htaccess`, which the package ships), so a file put there by any other way is never served or run.
 
 A panel host without either can still run the game: the internal code refuses direct requests itself, the
 configuration file and the token file show an empty page, and the files in "Do not upload" are not there. Keep the
@@ -511,6 +516,30 @@ changes. The modules' settings are under **Module settings** in This page, close
   **Longest player mail in bytes** (`mailsizelimit`, 1,024 by default, 1 to 65,535), and a network address or a player
   may file at most 5 petitions a day. Anything beyond these, such as a CAPTCHA or limits at the web server, is yours:
   the host checklist's "Abuse control: your part" ([section 14](#14-the-host-checklist)).
+- **Pictures staff upload** (`assets/uploads/`, since maintenance task 153, issue #223). Staff can upload a picture for a
+  forest creature (Creatures), a training master (Masters), a mount (Mounts), a road monster and a village's banner (the
+  Village Editor), each with the flag that opens that editor and no other. It needs three things from the server:
+  - **GD with PNG and WebP support** in PHP (section 1). Where it is missing the editor leaves the form out and says so.
+  - **A folder the web server can write**: `assets/uploads/` and the folders the game makes in it (`creature`, `master`,
+    `mount`, `villages-monster` and `villages-village`). Give the PHP user write permission on `assets/uploads/` only, not
+    on `assets/` itself. Where the folder is read-only the editor leaves the form out and says so.
+  - **Upload limits that fit**: `upload_max_filesize` and `post_max_size` of at least 3M (the game accepts a file up to 2 MB,
+    and PHP's usual default of 2M for `upload_max_filesize` is just short). A file over the server's limit is told so on the
+    page, and nothing is changed.
+
+  What the game does with a file: it accepts only PNG and WebP, judged by the contents and never by the name, refuses
+  one that is too small or too large (a portrait must be 64 to 2048 pixels each way, a banner 600 to 4096 wide and 200 to
+  2048 high), decodes it, cuts the middle to the picture's shape (600 by 657 for a portrait, 1200 by 400 for a banner) and
+  writes a fresh WebP of at most 400 KB under a name it makes itself, `assets/uploads/<kind>/<number>.webp`. Nothing of
+  the uploaded file is kept, so metadata and anything appended to the file are gone. Staff tick a box saying they have
+  the right to use the image. A picture is replaced or removed only after a question on a page from the server, and a new
+  picture that was never confirmed is thrown away the next time that editor's page is opened.
+
+  Three things are the host's to do. **Serve only the pictures:** the sample rules do (section 3), and for another server,
+  serve only `.webp` files there, as images, and never run code from the folder. **Keep the folder when you upgrade**
+  (section 9, step 2) and in your backups (section 10): the pictures are not in the database or in the package. **Know
+  the license:** an uploaded picture is not part of the game's own art and is not under its CC BY-SA 4.0 license
+  (`assets/LICENSE`); the game shows no credit for it, so you hold the rights to what your staff upload.
 - **Check for new releases once a day** (`update_check`, under Server and mail): on by default. Once a day, daily
   maintenance asks the project's GitHub releases whether a newer release is out, and Staff home and Settings tell you
   (section 9, "The update check"). Set it to No and the game makes no connection for it, unless an administrator
@@ -685,7 +714,9 @@ New versions can change the database. Upgrades go one release at a time. Read th
 1. **Back up** the database and the configuration file (section 10). An upgrade that stops partway cannot be rolled
    back: the backup is the way back.
 2. **Upload the new version into a new folder** beside the old one. If the configuration file is `dbconnect.php` in
-   the game's folder, copy it into the new folder. Copy any `.htaccess` too. Then swap the folders' names in the
+   the game's folder, copy it into the new folder. Copy any `.htaccess` too, and the pictures staff uploaded: the folder
+   `assets/uploads/` with everything in it (section 6, "Pictures staff upload"; the package ships only its
+   `.htaccess`, so an upgrade that leaves it behind loses every uploaded picture). Then swap the folders' names in the
    file manager (the old folder becomes, for example, public_html_old). If the new version changes the database, the
    game now shows "Down for Maintenance" and no one can play until the upgrade is done. Players see only that the game
    is down for maintenance, and the page links administrators to the upgrade page, `setup.php`.
@@ -790,8 +821,13 @@ use it, switch it on on the Modules page.
   staff who edit users change a monster, switch it off, add one of their own (the level, the creature type for its
   picture, the numbers, two lines of text) or delete one; a delete asks first. A monster you delete that came with the
   module stays deleted, also after the module is upgraded or installed again, and the module keeps the list when it is
-  uninstalled. A monster you add has no picture of its own and shows the picture of the creature type you choose. The
+  uninstalled. A monster you add shows the picture of the creature type you choose until you upload one for it. The
   pictures of the module's monsters are in `assets/villages/monsters/`.
+- **Pictures for monsters and villages.** (Maintenance task 153, issue #223, Villages 1.7.0.) In the Village Editor, staff
+  who edit users upload a picture for a road monster, which shows in its fight in place of the one that came with the
+  module, and a wide banner for a village, which shows on that village's own page in place of the shared scene. The
+  rules are those of every picture staff upload (section 6, "Pictures staff upload"). Removing the picture brings back
+  the one that was there before. Deleting the monster or the village deletes its picture.
 - **Turning it off.** Deactivate it on the Modules page. The roads and the village texts stop, and the next time a
   player opens the village, anyone in another village is moved to the main village. Its tables and what players stored
   are kept, so switching it on again finds them. Uninstalling it moves every player who is in a village of the module to
@@ -956,8 +992,10 @@ then `mysql --default-character-set=utf8mb4 -h HOST -u USER -p DATABASE < resurr
 To restore with phpMyAdmin: select the database, select every table and Drop them, then Import the saved file.
 
 **Either way**, keep a copy of the configuration file (`dbconnect.php` or the `LOGD_DBCONNECT` file): without it the
-game cannot reach its database. Restore a backup with the version of the game it was taken with: a database from a
-newer version shows "Game Unavailable" in an older one.
+game cannot reach its database. If staff have uploaded pictures, copy the folder `assets/uploads/` as well: the pictures
+are files, not database rows, and the database backup does not hold them (section 6, "Pictures staff upload"). Restore a
+backup with the version of the game it was taken with: a database from a newer version shows "Game Unavailable" in an
+older one.
 
 ## 11. Mail
 
@@ -1303,8 +1341,8 @@ move the game or change the server.
   own), and section 8's steps 1 and 2 pass. The configuration file sits outside the docroot where your host allows it
   (`LOGD_DBCONNECT`, section 4). Only the files section 2's "Upload these" names are on the server.
 - [ ] **Isolation and least privilege.** The game runs as its own user, or its own PHP-FPM pool, that no other site
-  shares. It can write only where it must: its session folder, its PHP error log, and while you install, the folder
-  that gets the configuration file (section 5). Other sites on the server cannot read its files, sessions or logs. The database user can reach only the game's database, with
+  shares. It can write only where it must: its session folder, its PHP error log, `assets/uploads/` for the pictures staff
+  upload (section 6), and while you install, the folder that gets the configuration file (section 5). Other sites on the server cannot read its files, sessions or logs. The database user can reach only the game's database, with
   these privileges:
 
   | What runs | Privileges on the game's database |
@@ -1419,9 +1457,9 @@ choose how to go on. The staff menu keeps the same hotkey for each entry on ever
 | Players | Contributor points (`donators.php`) | Contributor points | A debug log line for each grant, with its reason |
 | Players | Bios (`bios.php`) | Moderation and bios and nasty words; delete any comment | Nothing |
 | Players | Message of the day (`motd.php`) | Message of the day | The item itself, with its author and date |
-| World | Creatures, Masters, Taunts | Creatures and masters and taunts | Nothing |
+| World | Creatures, Masters, Taunts | Creatures and masters and taunts | A debug log line for each picture uploaded, replaced or removed (creatures and masters); nothing else |
 | World | Weapons, Armor | Weapons and armor | Nothing |
-| World | Mounts, Companions | Mounts and companions | Nothing; a module's settings for a mount or companion: a game log line |
+| World | Mounts, Companions | Mounts and companions | A debug log line for each mount picture uploaded, replaced or removed; a module's settings for a mount or companion: a game log line |
 | World | Titles (`titleedit.php`) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | Nothing |
 | World | Nasty words (`badword.php`) | Moderation and bios and nasty words; delete any comment | Nothing |
 | World | Module editors (the bounty, drink and village editors) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | A debug log line for each change in the Village Editor; nothing for the others |

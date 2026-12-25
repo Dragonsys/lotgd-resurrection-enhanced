@@ -732,6 +732,51 @@ uses any of them should ask `is_module_active('villages')` first.
   module clears it itself, and the journey itself is stored in the `trip` preference and ends at the Continue form.
 
 
+### A picture staff can upload
+
+(Maintenance task 153, issue #223.) The game's editors for creatures, masters and mounts, and the Villages module's Village
+Editor (its road monsters and its villages' banners), let staff upload a picture for what they edit. A module with an editor
+of its own can offer the same, and does not write the upload itself: `lib/image_upload.php` is the one code path, so every
+picture is checked and stored the same way.
+
+- **What the game does with a file.** `\Resurrection\Ui\UploadedImage` checks that the file is a PNG or a WebP by its contents,
+  reads its size from its header before decoding it, decodes it with GD and writes a fresh WebP, so no byte of the upload
+  reaches the disk. A portrait (`UploadedImage::PORTRAIT`) is cut from the middle to 600 by 657, a banner
+  (`UploadedImage::BANNER`) to 1200 by 400, and the stored file is at most 400 KB. The name is `assets/uploads/<kind>/<id>.webp`,
+  made from your own kind and the thing's number, never from the file's name. `UploadedImage::available()` says whether
+  this server's PHP has GD with PNG and WebP, and `UploadedImage::writable()` whether the folder can be written; the panel
+  leaves the form out and says why when either is no.
+- **The editor's side.** Build a slot with `resurrection_image_slot()`, show `resurrection_image_panel()` on the thing's edit
+  page, send the two forms' addresses to a page of yours that calls `resurrection_image_run()` (with `'upload'` or
+  `'remove'`) after the editor's own `check_su_access()`, and say what it returns with `resurrection_image_say()`. The
+  panel adds the one-use tokens, the box the staff member ticks for the right to use the image, and the question that
+  replacing or removing asks first (`resurrection_staff_question()`). Call `resurrection_image_forget()` when the thing
+  itself is deleted, so its file goes with it. The permission is your editor's own: the helper adds none.
+- **Showing it.** Name your kind after your module and a dash, such as `mymodule-lantern`, and ask for the file with
+  `UploadedImage::find('mymodule-lantern', $id)`, which gives the path and its versioned address or null. The game accepts
+  the file as your module's picture only under that name: a `creatureportrait` answer's `src` and a scene's `file` may be
+  `assets/uploads/mymodule-lantern/<id>.webp`, and nothing under `assets/uploads/` that does not start with your module's
+  name is yours. A picture staff uploaded is not under the game's art license (`assets/LICENSE`) and the page shows no credit
+  for it; the host keeps `assets/uploads/` when the game is upgraded.
+
+```php
+<?php
+function mymodule_lantern_picture_slot(array $lantern){
+	require_once("lib/image_upload.php");
+	$link = "runmodule.php?module=mymodule&op=editor&admin=true&id=" . (int)$lantern['id'] . "&sub=";
+	return resurrection_image_slot("mymodule-lantern", (int)$lantern['id'], \Resurrection\Ui\UploadedImage::PORTRAIT,
+		['upload' => $link . "picture", 'remove' => $link . "picture-remove", 'back' => $link . "edit"],
+		"Lantern Editor", "the lantern editor", (string)$lantern['name'], (string)$lantern['name']);
+}
+
+function mymodule_lantern_picture(array $lantern, string $sub){
+	check_su_access(SU_EDIT_USERS);
+	$slot = mymodule_lantern_picture_slot($lantern);
+	resurrection_image_say(resurrection_image_run($slot, $sub === "picture" ? "upload" : "remove"));
+	rawoutput(resurrection_image_panel($slot));
+}
+```
+
 ### A staff page of your own: the staff shell
 
 Since maintenance task 13 every page only staff can open renders in the staff shell (`lib/staff_shell.php`; the design
