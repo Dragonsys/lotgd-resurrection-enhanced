@@ -622,3 +622,99 @@ function villages_texts(int $villageid): array {
 	}
 	return $out;
 }
+
+/**
+ * The road monsters (maintenance task 150, issue #174). An ambush on a road draws a monster of the player's level from
+ * the module's `villages_monsters` table, one list for every road, and only falls back to the forest's creatures of that
+ * level, and then to a double of the player, when the level has none. The monsters that come with the module are listed in
+ * modules/villages/roster.php, and staff add, change, switch off and delete them in the Village Editor.
+ *
+ * The levels a road monster may have: the player levels of the game, 1 to 15.
+ */
+const VILLAGES_MONSTER_MAX_LEVEL = 15;
+
+/**
+ * The gold, experience, health, attack and defense of the game's own forest creatures at each level (the seeded creatures of
+ * lib/installer/installer_sqlstatements.php all share them within a level), the stats a bundled road monster has and the
+ * ones the editor offers when staff leave a number empty. Level => [gold, experience, health, attack, defense].
+ */
+const VILLAGES_MONSTER_STATS = [
+	1 => [36, 14, 10, 1, 1], 2 => [97, 24, 21, 3, 3], 3 => [148, 34, 32, 5, 4], 4 => [162, 45, 43, 7, 6], 5 => [198, 55, 53, 9, 7],
+	6 => [234, 66, 64, 11, 8], 7 => [268, 77, 74, 13, 10], 8 => [302, 89, 84, 15, 11], 9 => [336, 101, 94, 17, 13],
+	10 => [369, 114, 105, 19, 14], 11 => [402, 127, 115, 21, 15], 12 => [435, 141, 125, 23, 17], 13 => [467, 156, 135, 25, 18],
+	14 => [499, 172, 145, 27, 20], 15 => [531, 189, 155, 29, 21],
+];
+
+/**
+ * A road monster's foe carries an ID no creature of the game has (this base plus the monster's own number) and this mark in
+ * its `createdby`, which is how the `creatureportrait` hook knows the foe is one of the module's, as the Twin Rats'
+ * foe is known (maintenance task 138, issue #212). The game's portrait for a foe is looked up by that ID first, so the
+ * base keeps it out of the way of every seeded creature.
+ */
+const VILLAGES_MONSTER_ID_BASE = 2000000000;
+const VILLAGES_MONSTER_MARK = 'villages-road';
+/** Where the monsters' pictures are: assets/villages/monsters/<slug>.webp. */
+const VILLAGES_MONSTER_PICTURES = 'assets/villages/monsters/';
+
+/** Whether the module's table of road monsters is there (an upgrade makes it with the module's new version). */
+function villages_monsters_ready(): bool {
+	return db_table_exists(db_prefix('villages_monsters'));
+}
+
+/**
+ * A random road monster that is on, for this level, or null when the level has none (or the table is not made yet): the
+ * ambush then falls back to the forest. A monster staff deleted is not drawn, nor one that is switched off.
+ * @return array<string, mixed>|null
+ */
+function villages_monster_draw(int $level): ?array {
+	if (!villages_monsters_ready()) return null;
+	$rows = db_query('SELECT * FROM ' . db_prefix('villages_monsters') . ' WHERE creaturelevel=? AND active=1 AND deleted=0 ORDER BY RAND() LIMIT 1', true, [$level]);
+	return $rows === [] ? null : $rows[0];
+}
+
+/**
+ * The foe a road monster makes: the keys of a creatures row (the game's fight state takes no others), under the monster's own
+ * ID and the module's mark. A line the monster has none of is left out, as a creature with none has it, and the game says
+ * its own words. The ambush buffs the foe for the player's dragon kills afterwards, as it does a forest creature.
+ * @param array<string, mixed> $row a villages_monsters row
+ * @return array<string, mixed>
+ */
+function villages_monster_foe(array $row): array {
+	$foe = [
+		'creatureid' => VILLAGES_MONSTER_ID_BASE + (int)$row['monsterid'],
+		'creaturename' => (string)$row['creaturename'], 'creaturelevel' => (int)$row['creaturelevel'], 'creatureweapon' => (string)$row['creatureweapon'],
+		'creaturegold' => (int)$row['creaturegold'], 'creatureexp' => (int)$row['creatureexp'], 'creaturehealth' => (int)$row['creaturehealth'],
+		'creatureattack' => (int)$row['creatureattack'], 'creaturedefense' => (int)$row['creaturedefense'],
+		'createdby' => VILLAGES_MONSTER_MARK, 'forest' => 0, 'graveyard' => 0,
+	];
+	foreach (['creaturelose', 'creaturewin'] as $line) {
+		if ((string)$row[$line] !== '') $foe[$line] = (string)$row[$line];
+	}
+	return $foe;
+}
+
+/**
+ * The monster a stored foe was made from, or null for a foe that is not one of the module's or whose monster staff removed.
+ * @param array<array-key, mixed> $foe
+ * @return array<string, mixed>|null
+ */
+function villages_monster_of_foe(array $foe): ?array {
+	if (($foe['createdby'] ?? null) !== VILLAGES_MONSTER_MARK || !villages_monsters_ready()) return null;
+	$id = $foe['creatureid'] ?? null;
+	if (!is_int($id) && !(is_string($id) && preg_match('/\A[0-9]{1,10}\z/', $id) === 1)) return null;
+	$monsterid = (int)$id - VILLAGES_MONSTER_ID_BASE;
+	if ($monsterid < 1) return null;
+	$rows = db_query('SELECT * FROM ' . db_prefix('villages_monsters') . ' WHERE monsterid=?', true, [$monsterid]);
+	return $rows === [] ? null : $rows[0];
+}
+
+/**
+ * The path of a monster's picture, for the game's `creatureportrait` hook: its slug's file in the module's folder, or null for
+ * a monster staff added, which has no slug. The game itself checks that the file is there and is a picture, and shows the
+ * creature type's fallback when it is not.
+ * @param array<string, mixed> $row
+ */
+function villages_monster_picture(array $row): ?string {
+	$slug = (string)($row['slug'] ?? '');
+	return preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug) === 1 ? VILLAGES_MONSTER_PICTURES . $slug . '.webp' : null;
+}

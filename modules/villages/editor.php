@@ -2,7 +2,7 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 /**
  * The Village Editor (staff with the "edit users" flag): the list of villages, and adding, editing, switching on and off
- * and deleting one. Every change is a POST with the page's token and a one-use token of its own; deleting asks first, on a
+ * and deleting one, and, since maintenance task 150 (issue #174), the road monsters (modules/villages/monsters.php). Every change is a POST with the page's token and a one-use token of its own; deleting asks first, on a
  * page from the server. A village's name, texts, blocked navs and modules and its roads are kept in four tables.
  *
  * The villages that other modules register, the four bundled race villages among them, are listed and edited here too while
@@ -14,6 +14,10 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/../../lib/player_mutation.php';
 
 const VILLAGES_EDITOR_LINK = 'runmodule.php?module=villages&op=editor&admin=true';
+/** The editor's pages for the road monsters (maintenance task 150, issue #174), which modules/villages/monsters.php answers. */
+const VILLAGES_MONSTERS_LINK = 'runmodule.php?module=villages&op=editor&sub=monsters&admin=true';
+const VILLAGES_MONSTER_ADD_LINK = 'runmodule.php?module=villages&op=editor&sub=monster-add&admin=true';
+const VILLAGES_MONSTER_SUBS = ['monsters', 'monster-add', 'monster-edit', 'monster-save', 'monster-delete'];
 
 /** A refused editor request in the game's frame, with the list as its way out (its GET only shows it). */
 function villages_editor_refuse(int $status, string $message): never {
@@ -27,6 +31,11 @@ function villages_editor_run(): void {
 	if ($sub === false || $sub === null) $sub = '';
 	$idtext = httpget('id');
 	$id = (is_string($idtext) && preg_match('/\A[0-9]{1,10}\z/', $idtext) === 1) ? (int)$idtext : 0;
+	if (is_string($sub) && in_array($sub, VILLAGES_MONSTER_SUBS, true)) {
+		require_once __DIR__ . '/monsters.php';
+		villages_monsters_run($sub, $id, $idtext !== false && $idtext !== null && $idtext !== '');
+		return;
+	}
 	if (!is_string($sub) || !in_array($sub, ['', 'add', 'edit', 'save', 'delete', 'activate', 'deactivate'], true)
 		|| (($idtext !== false && $idtext !== '' && $id === 0) || (in_array($sub, ['edit', 'delete', 'activate', 'deactivate'], true) && $id === 0))) {
 		villages_editor_refuse(400, 'Invalid village editor request. Nothing was changed.');
@@ -50,6 +59,9 @@ function villages_editor_run(): void {
 	addnav("Village Editor");
 	addnav("Add a village", "runmodule.php?module=villages&op=editor&sub=add&admin=true");
 	addnav("V?Village list", VILLAGES_EDITOR_LINK);
+	addnav("Road monsters");
+	addnav("M?Road monster list", VILLAGES_MONSTERS_LINK);
+	addnav("Add a road monster", VILLAGES_MONSTER_ADD_LINK);
 	if ($sub === 'activate' || $sub === 'deactivate') {
 		if ((int)$rows[$id]['capital'] === 1) villages_editor_refuse(409, 'The main village cannot be switched off. Nothing was changed.');
 		villages_editor_log(($sub === 'activate' ? 'switched on' : 'switched off') . ' village', $rows[$id]['name']);

@@ -1247,6 +1247,20 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 150: road monsters of their own for the Villages module (this modified version)
+
+Old behavior: an ambush on a road (the Villages module) drew one of the forest's creatures at the player's level, so a
+journey met the same creatures as the forest did, with the forest's picture and lines. New behavior: the module has
+thirty road monsters of its own, two for each level from 1 to 15, each with its own name, weapon, a line for winning and
+one for losing, and a picture; they have the gold, experience, health, attack and defense of the forest creatures of
+their level, and the ambush's scaling by dragon kills applies as before. A level with no road monster that is on gets a
+creature of the forest at that level and then the player's double, as before. Staff who edit users change, add, switch
+off and delete the monsters in the Village Editor (Road monsters); a delete asks on a page from the server, and a monster
+that came with the game stays deleted when the module upgrades. A monster staff add, or one whose picture is not there
+yet, shows the picture of its creature type. Why: the roads are the module's own places, and a meeting on them should
+feel like the road. The module is 1.6.0; its install makes the `villages_monsters` table and stores the monsters when the
+module's version rises, and the game's own tables are untouched (issue #174, `docs/MAINT150-20261224.md`).
+
 ### Maintenance task 149: scene banners for the Message of the Day and Petition pages (this modified version)
 
 The Message of the Day and Petition for Help pages (the F.A.Q. included) showed the plain fallback scene, with the

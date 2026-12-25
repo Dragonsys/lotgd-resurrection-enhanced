@@ -224,6 +224,17 @@ function villages_dohook_private($hookname, $args){
 		$args['page'] = true;
 		$args['pagetitle'] = villages_faq_page_title();
 		break;
+	case "creatureportrait":
+		// Maintenance task 150 (issue #174): the picture of a road monster's foe, by the monster's slug, and its creature
+		// type for the fallback. Only a foe the module made is answered, and only the game's own checks decide whether the
+		// picture is shown (Art::moduleFile()): a monster with no picture file, or none of its own, shows its type's.
+		$monster = is_array($args['creature'] ?? null) ? villages_monster_of_foe($args['creature']) : null;
+		if ($monster !== null) {
+			$args['type'] = (string)$monster['type'];
+			$picture = villages_monster_picture($monster);
+			if ($picture !== null) $args['src'] = $picture;
+		}
+		break;
 	case "changesetting":
 		if (($args['module'] ?? '') === 'core' && ($args['setting'] ?? '') === 'villagename') {
 			$old = (string)($args['old'] ?? '');
