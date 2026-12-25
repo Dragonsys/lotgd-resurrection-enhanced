@@ -402,6 +402,10 @@ if ($resurrection_database_state !== 'current'){
 	page_footer();
 }
 
+// Ironman mode (Maintenance task 151, issue #41): a dead Ironman whose death is holding it stays at 0 hitpoints whatever
+// raised them, so the recompute below, which every page and module relies on, cannot bring it back (lib/ironman.php).
+require_once __DIR__ . '/lib/ironman.php';
+resurrection_ironman_hold();
 if ($session['user']['hitpoints']>0){
 	$session['user']['alive']=true;
 }else{

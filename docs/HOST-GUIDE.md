@@ -425,9 +425,9 @@ Users, the Moderation flag its Moderate Comments). Settings is under Game. Its s
 top of the page; each setting shows what it does, its default and its key, and the find box narrows the page to the
 settings whose name, help or key match. Above the groups, the setup checklist says, line by line, whether the
 game address, the sender address, daily maintenance, the Content Security Policy, the source code address, account
-mail and the update check look right, each with its reason and a link to the setting or page. Nine settings are
-marked "Asks first": the five that delete data, the game day's length and clock, the main village's name and the
-Content Security Policy. A save that changes one of them saves nothing until you confirm it on the page that follows,
+mail and the update check look right, each with its reason and a link to the setting or page. Ten settings are
+marked "Asks first": the five that delete data, the game day's length and clock, the main village's name, the
+Content Security Policy and Ironman mode. A save that changes one of them saves nothing until you confirm it on the page that follows,
 which shows each change from the old value to the new one and what it will do. A save stores only the settings you
 changed: one you did not touch keeps its stored value, even one another staff member changed while you had the page
 open. A stored value the page could not save, such as a choice that is not one of the options, is shown as it is and
@@ -519,6 +519,20 @@ changes. The modules' settings are under **Module settings** in This page, close
   with "Turn on account mail first" and a link to the Account mail page, until account mail is on (section 11). Then
   you may turn it on: a new player must confirm their address by mail before they can sign in. If account mail goes off
   later, the game reads it as off again whatever is stored.
+- **Ironman mode** (`ironmanmode`, under Gameplay, New days and the dead): Off by default. **Players choose** lets each
+  player make their character an Ironman on the sign-up page or in Preferences, and **Everyone** makes every character
+  one, those already playing included, which is why that change asks first. An Ironman who dies is held among the dead
+  for **New days a dead Ironman stays dead** (`ironmanreturndays`, 0 to 30, 1 by default): the new day does not raise
+  the character, Ramius's resurrection is closed and the graveyard does not offer it, and a character raised any other
+  way is put back to 0 hitpoints, until that many new days have begun. 1 means the next new day, 3 means two days of
+  waiting and the return on the third, and 0 is hard mode: the character stays dead for good. A held character still
+  gets each new day's other work and is told how many days are left, and the days spent dead are not counted in its
+  age. No Ironman can switch it off. Its way out is a new character on the same account (Preferences, or the Shades once
+  it has fallen for good), which lays the old character to rest, records the run in the Hall of Fame's Ironman section
+  and keeps the login, password, email address and preferences. Setting the mode back to Off keeps the flags and the
+  marks and stops the hold: a held character then returns at its next new day. To lift one hold by hand, raise the
+  character's hitpoints in Accounts. The mark shows in the warrior list and the Hall of Fame, and a module can hear
+  `ironman-fallen` (`docs/MODULE-AUTHOR-GUIDE.md`).
 
 ## 7. Daily maintenance
 
@@ -630,7 +644,7 @@ transaction:
 
 - **Deleted:** the account and what exists only about the player: its saved page, comments, mail sent and received,
   news lines, module preferences, account mail links, debug log lines, poll votes, its petitions with the staff's
-  discussion of them, its dragon kill chronicle, and its account mail log rows older than a day. The rows from the
+  discussion of them, its dragon kill chronicle, the Ironman runs it recorded, and its account mail log rows older than a day. The rows from the
   last day lose the account but still count toward the sign-up and account mail limits, and daily maintenance
   deletes them at 30 days.
 - **Kept without the player:** what other players and staff rely on. A deleted comment kept for the moderation history
@@ -1362,6 +1376,7 @@ applies to you (section 6).
 | Poll votes | `pollresults` | until the poll or the character is deleted | deleting the character; deleting the poll |
 | The modules' data about a player (a module's own preferences), and two records the game keeps in the same table: the summary of the last death and the counts of the Dragon kill run in progress | `module_userprefs` | as the account | deleting the character; daily maintenance deletes a preference an installed module no longer declares; uninstalling a module deletes its preferences |
 | Dragon kill chronicle: for each Dragon kill, the character, the kill's number, its real date and game day, and the run's game days, forest fights, deaths, biggest hit and gold; shown on the bio and in the Hall of Fame | `dragon_chronicle` | as the account | deleting the character; character expiration |
+| Ironman runs: for each Ironman character that was laid to rest, its name, level, Dragon kills, days lived, the time and whether it fell or its player chose to leave; shown in the Hall of Fame's Ironman section | `ironman_runs` | as the account | deleting the character; a staff game reset |
 | Past seasons: for each season a staff game reset ended, its dates, the kind of reset, how many characters it had, the name, Dragon kills and level of the top ten by Dragon kills and by level, and the name of the largest clan; shown in the Hall of Fame under Past seasons | `seasons` | kept: no cleanup deletes it | nothing: the names are stored as text, so deleting a character leaves its name in a past season's record |
 | The browser ID cookie (`lgi`), set for every visitor, signed in or not | the visitor's browser, and `accounts` and `bans` | 365 days in the browser | the visitor |
 | The session cookie and the form cookie (`rzform`, 2 hours, for a visitor's forms before signing in); `setup.php`'s own session (`rzsetup`) while you install | the visitor's browser; a session file on your server for a signed-in player (section 1) | the session: until sign-out or time-out, and the file until the session folder's cleanup | sign-out; the session folder's cleanup |

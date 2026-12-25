@@ -103,6 +103,13 @@ The rules that govern changes are kept outside the repository; what changed from
     (`configuration.php?op=maintenance`). `common.php` calls it after the reset gate and `login.php` refuses the accounts
     that may not sign in. The setting is `maintenance_closed` (upgrade step 0024), and the optional message is the
     `game_texts` row `maintenance_text`.
+  - `lib/ironman.php` and `src/Game/IronmanState.php`: Ironman mode (maintenance task 151). `IronmanState` holds the
+    rules as plain decisions (who is an Ironman, when a death holds, how the days count, who may opt in or start over);
+    `lib/ironman.php` applies them in the game: the hold `common.php` runs before it works out `alive`
+    (`resurrection_ironman_hold()`), the new day's counter, the mark, the Preferences section and its questions, and the
+    transaction that lays a character to rest and begins a new one on the same account. `RamiusState::eligible()` throws
+    `IronmanLockedException` for a held Ironman. The settings are `ironmanmode` and `ironmanreturndays`, the data is three
+    `accounts` columns and the `ironman_runs` table (upgrade step 0025).
   - `lib/game_reset.php`, `lib/game_reset_lock.php` and `lib/game_reset_page.php`: the staff game reset
     (`gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons` table),
     runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook.
@@ -179,7 +186,7 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0024-maintenance-switch.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0025-ironman-mode.php`; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the

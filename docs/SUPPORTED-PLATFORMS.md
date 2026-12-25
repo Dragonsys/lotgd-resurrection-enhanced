@@ -43,8 +43,8 @@ other server or version is a warning, not a failure, and setup may continue.
 What the game expects of the database:
 
 - An empty database, created with the `utf8mb4` character set, and a user allowed only on that database (never root).
-  A fresh install creates 50 tables, InnoDB, `utf8mb4_unicode_ci`: 43 core tables and the 7 that the bundled Dag,
-  Drinks and Villages modules make (49 until maintenance task 150 added the Villages module's `villages_monsters`, 45
+  A fresh install creates 51 tables, InnoDB, `utf8mb4_unicode_ci`: 44 core tables and the 7 that the bundled Dag,
+  Drinks and Villages modules make (50 until maintenance task 151 added the Ironman runs table, 49 until maintenance task 150 added the Villages module's `villages_monsters`, 45
   until maintenance task 118 added the Villages module's four, 44 until
   maintenance task 117 added `seasons`, 43 until maintenance task 97 added `dragon_chronicle`, 42 until maintenance
   task 67 added `game_texts`, 41 until maintenance task 57 added `compatible_list`).

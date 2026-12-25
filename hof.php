@@ -11,6 +11,7 @@ require_once __DIR__ . '/src/autoload.php';
 require_once("common.php");
 require_once("lib/http.php");
 require_once("lib/villagenav.php");
+require_once("lib/ironman.php");
 
 tlschema("hof");
 
@@ -27,7 +28,7 @@ $playersperpage = 50;
 // Request values are checked here and the page's rows are read with a bound LIMIT; 1.1.2 put the op and subop into
 // navigation links unchecked and gave a database error for a negative page.
 try {
-	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'kills', 'money', 'gems', 'charm', 'tough', 'resurrects', 'days', 'chronicle', 'seasons'], '');
+	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'kills', 'money', 'gems', 'charm', 'tough', 'resurrects', 'days', 'chronicle', 'seasons', 'ironman'], '');
 	$subop = \Resurrection\Http\Input::choice($_GET, 'subop', ['', 'most', 'least'], '');
 	$page = \Resurrection\Http\Input::integer($_GET, 'page', 0, 0);
 } catch (InvalidArgumentException $error) {
@@ -43,6 +44,9 @@ if ($op == "kills") {
 	$extra = " AND dragonkills > 0";
 } elseif ($op == "days") {
 	$extra = " AND dragonkills > 0 AND bestdragonage > 0";
+} elseif ($op == "ironman") {
+	// Maintenance task 151 (issue #41): the Ironman characters of the realm.
+	$extra = " AND ironman = 1";
 } elseif ($op == "chronicle") {
 	// Maintenance task 97 (issue #43): the list holds one row for each Dragon kill, not for each player.
 	$sql = "SELECT count(" . db_prefix("dragon_chronicle") . ".id) AS c FROM " . db_prefix("dragon_chronicle") . " INNER JOIN " . db_prefix("accounts")
@@ -70,6 +74,8 @@ addnav("Toughness", "hof.php?op=tough&subop=$subop&page=1");
 addnav("Resurrections", "hof.php?op=resurrects&subop=$subop&page=1");
 addnav("Dragon Kill Speed", "hof.php?op=days&subop=$subop&page=1");
 addnav("Dragon Kill Chronicle", "hof.php?op=chronicle&subop=$subop&page=1");
+// Maintenance task 151 (issue #41): the Ironman characters and the runs that ended.
+addnav("Ironman", "hof.php?op=ironman&subop=$subop&page=1");
 // Maintenance task 117 (issue #99): the record of each season that ended (a staff game reset), newest first.
 addnav("Past seasons", "hof.php?op=seasons");
 if ($op == "seasons") {
@@ -140,7 +146,7 @@ function display_table($title, $sql, $none=false, $foot=false,
 				rawoutput("<tr class='".($i%2?"trlight":"trdark")."'>");
 			}
 			// The name as text, its codes rendered and its HTML escaped (Phase 6 task 28; 1.1.2 printed it as HTML).
-			output_notl("<td>%s</td><td>`&%s`0</td>",($i+$from), resurrection_appoencode_closed((string)$row['name']), true);
+			output_notl("<td>%s</td><td>`&%s`0%s</td>",($i+$from), resurrection_appoencode_closed((string)$row['name']), resurrection_ironman_mark_for($row), true);
 			if ($data_header !== false) {
 				for ($j = 0; $j < count($data_header); $j++) {
 					$id = "data" . ($j+1);
@@ -183,7 +189,7 @@ $sexsel = "IF(sex,'`%Female`0','`!Male`0')";
 $racesel = "IF(race!='0' and race!='',race,'".RACE_UNKNOWN."')";
 
 if ($op=="money"){
-	$sql = "SELECT name,(CAST(gold as signed)+goldinbank+round((((rand()*10)-5)/100)*(CAST(gold as signed)+goldinbank))) AS data1 FROM " . db_prefix("accounts") . " WHERE $standardwhere ORDER BY data1 $order, level $order, experience $order, acctid $order LIMIT $limit";
+	$sql = "SELECT name,ironman,(CAST(gold as signed)+goldinbank+round((((rand()*10)-5)/100)*(CAST(gold as signed)+goldinbank))) AS data1 FROM " . db_prefix("accounts") . " WHERE $standardwhere ORDER BY data1 $order, level $order, experience $order, acctid $order LIMIT $limit";
 	$me = "SELECT count(acctid) AS count FROM ".db_prefix("accounts")." WHERE $standardwhere AND (goldinbank+CAST(gold as signed)+round((((rand()*10)-5)/100)*(goldinbank+CAST(gold as signed)))) $meop ".($session['user']['goldinbank'] + $session['user']['gold']);
 	$adverb = "richest";
 	if ($subop == "least") $adverb = "poorest";
@@ -193,14 +199,14 @@ if ($op=="money"){
 	$tags = array("gold");
 	$table = array($title, $sql, false, $foot, $headers, $tags);
 } elseif ($op == "gems") {
-	$sql = "SELECT name FROM ". db_prefix("accounts") . " WHERE $standardwhere ORDER BY gems $order, level $order, experience $order, acctid $order LIMIT $limit";
+	$sql = "SELECT name,ironman FROM ". db_prefix("accounts") . " WHERE $standardwhere ORDER BY gems $order, level $order, experience $order, acctid $order LIMIT $limit";
 	$me = "SELECT count(acctid) AS count FROM ".db_prefix("accounts")." WHERE $standardwhere AND gems $meop {$session['user']['gems']}";
 	if ($subop == "least") $adverb = "least";
 	else $adverb = "most";
 	$title = "The warriors with the $adverb gems in the land";
 	$table = array($title, $sql);
 } elseif ($op=="charm"){
-	$sql = "SELECT name,$sexsel AS data1, $racesel AS data2 FROM " . db_prefix("accounts") . " WHERE $standardwhere ORDER BY charm $order, level $order, experience $order, acctid $order LIMIT $limit";
+	$sql = "SELECT name,ironman,$sexsel AS data1, $racesel AS data2 FROM " . db_prefix("accounts") . " WHERE $standardwhere ORDER BY charm $order, level $order, experience $order, acctid $order LIMIT $limit";
 	$me = "SELECT count(acctid) AS count FROM ".db_prefix("accounts")." WHERE $standardwhere AND charm $meop {$session['user']['charm']}";
 	$adverb = "most beautiful";
 	if ($subop == "least") $adverb = "ugliest";
@@ -209,7 +215,7 @@ if ($op=="money"){
 	$translate = array("data1"=>1, "data2"=>1);
 	$table = array($title, $sql, false, false, $headers, false, $translate);
 } elseif ($op=="tough"){
-	$sql = "SELECT name,level AS data2 , $racesel as data1 FROM " . db_prefix("accounts") . " WHERE $standardwhere ORDER BY maxhitpoints $order, level $order, experience $order, acctid $order LIMIT $limit";
+	$sql = "SELECT name,ironman,level AS data2 , $racesel as data1 FROM " . db_prefix("accounts") . " WHERE $standardwhere ORDER BY maxhitpoints $order, level $order, experience $order, acctid $order LIMIT $limit";
 	$me = "SELECT count(acctid) AS count FROM ".db_prefix("accounts")." WHERE $standardwhere AND maxhitpoints $meop {$session['user']['maxhitpoints']}";
 	$adverb = "toughest";
 	if ($subop == "least") $adverb = "wimpiest";
@@ -218,7 +224,7 @@ if ($op=="money"){
 	$translate = array("data1"=>1);
 	$table = array($title, $sql, false, false, $headers, false, $translate);
 } elseif ($op=="resurrects"){
-	$sql = "SELECT name,level AS data1 FROM " . db_prefix("accounts") . " WHERE $standardwhere ORDER BY resurrections $order, level $order, experience $order, acctid $order LIMIT $limit";
+	$sql = "SELECT name,ironman,level AS data1 FROM " . db_prefix("accounts") . " WHERE $standardwhere ORDER BY resurrections $order, level $order, experience $order, acctid $order LIMIT $limit";
 	$me = "SELECT count(acctid) AS count FROM ".db_prefix("accounts")." WHERE $standardwhere AND resurrections $meop {$session['user']['resurrections']}";
 	$adverb = "most suicidal";
 	if ($subop == "least") $adverb = "least suicidal";
@@ -230,7 +236,7 @@ if ($op=="money"){
 	// does not take the parameter for a number from the other branch.
 	$unk = translate_inline("Unknown");
 	$limitparams = array_merge(array($unk), $limitparams);
-	$sql = "SELECT name, IF(bestdragonage,bestdragonage,CAST(? AS CHAR)) AS data1 FROM " . db_prefix("accounts") . " WHERE $standardwhere $extra ORDER BY bestdragonage $order, level $order, experience $order, acctid $order LIMIT $limit";
+	$sql = "SELECT name, ironman, IF(bestdragonage,bestdragonage,CAST(? AS CHAR)) AS data1 FROM " . db_prefix("accounts") . " WHERE $standardwhere $extra ORDER BY bestdragonage $order, level $order, experience $order, acctid $order LIMIT $limit";
 	$me = "SELECT count(acctid) AS count FROM ".db_prefix("accounts")." WHERE $standardwhere $extra AND bestdragonage $meop {$session['user']['bestdragonage']}";
 	$adverb = "fastest";
 	if ($subop == "least") $adverb = "slowest";
@@ -238,6 +244,19 @@ if ($op=="money"){
 	$headers = array("Best Days");
 	$none = "There are no heroes in the land.";
 	$table = array($title, $sql, $none, false, $headers, false);
+} elseif ($op=="ironman") {
+	// Maintenance task 151 (issue #41): the Ironman characters of the realm, by Dragon kills and then level (the fewest first
+	// for Worst), with whether each is alive; the runs that ended are listed under them (lib/ironman.php).
+	$alivetext = translate_inline("Alive");
+	$deadtext = translate_inline("Dead");
+	$limitparams = array_merge(array($alivetext, $deadtext), $limitparams);
+	$sql = "SELECT name,ironman,IF(alive,CAST(? AS CHAR),CAST(? AS CHAR)) AS data1,level AS data2,dragonkills AS data3,age AS data4 FROM " . db_prefix("accounts") . " WHERE $standardwhere $extra ORDER BY dragonkills $order, level $order, experience $order, acctid $order LIMIT $limit";
+	$adverb = $subop == "least" ? "fewest" : "most";
+	$title = "The Ironman warriors with the $adverb dragon kills in the land";
+	$headers = array("Status", "Level", "Kills", "Days");
+	$foot = "Days are the days the character has lived. An Ironman who falls for good, or whose player starts over, moves to the fallen runs below.";
+	$none = "There are no Ironman warriors in the land.";
+	$table = array($title, $sql, $none, $foot, $headers, false);
 } elseif ($op=="chronicle") {
 	// Maintenance task 97 (issue #43): the Dragon kills one by one, the fewest game days first (the most for Worst), then
 	// the fewest forest fights, then the earliest. A partial record (counting began after its run's first game day) says
@@ -247,7 +266,7 @@ if ($op=="money"){
 	$partial = translate_inline("Partial");
 	$full = translate_inline("Full");
 	$limitparams = array_merge(array($partial, $full), $limitparams);
-	$sql = "SELECT $acc.name AS name, $chron.days AS data1, $chron.fights AS data2, $chron.deaths AS data3, $chron.hit AS data4, $chron.gold AS data5, IF($chron.partial, CAST(? AS CHAR), CAST(? AS CHAR)) AS data6 FROM $chron INNER JOIN $acc ON $acc.acctid = $chron.acctid WHERE $standardwhere ORDER BY $chron.days $order, $chron.fights $order, $chron.killed $order, $chron.id $order LIMIT $limit";
+	$sql = "SELECT $acc.name AS name, $acc.ironman AS ironman, $chron.days AS data1, $chron.fights AS data2, $chron.deaths AS data3, $chron.hit AS data4, $chron.gold AS data5, IF($chron.partial, CAST(? AS CHAR), CAST(? AS CHAR)) AS data6 FROM $chron INNER JOIN $acc ON $acc.acctid = $chron.acctid WHERE $standardwhere ORDER BY $chron.days $order, $chron.fights $order, $chron.killed $order, $chron.id $order LIMIT $limit";
 	$title = $subop == "least" ? "The slowest dragon kills in the land" : "The fastest dragon kills in the land";
 	$headers = array("Days", "Fights", "Deaths", "Best Hit", "Gold", "Record");
 	$foot = "Each row is one dragon kill. Days counts the game days of the run, Fights its forest fights, Deaths how often the hero died in it, Best Hit the most damage of a single blow, and Gold the gold taken from foes. A Partial record began counting after its run's first game day, so its Fights, Deaths, Best Hit and Gold cover only part of the run.";
@@ -256,7 +275,7 @@ if ($op=="money"){
 } else {
 	$unk = translate_inline("Unknown");
 	$limitparams = array_merge(array($unk, $unk), $limitparams);
-	$sql = "SELECT name,dragonkills AS data1,level AS data2,'&nbsp;' AS data3, IF(dragonage,dragonage,CAST(? AS CHAR)) AS data4, '&nbsp;' AS data5, IF(bestdragonage,bestdragonage,CAST(? AS CHAR)) AS data6 FROM " . db_prefix("accounts") . " WHERE $standardwhere $extra ORDER BY dragonkills $order,level $order,experience $order, acctid $order LIMIT $limit";
+	$sql = "SELECT name,ironman,dragonkills AS data1,level AS data2,'&nbsp;' AS data3, IF(dragonage,dragonage,CAST(? AS CHAR)) AS data4, '&nbsp;' AS data5, IF(bestdragonage,bestdragonage,CAST(? AS CHAR)) AS data6 FROM " . db_prefix("accounts") . " WHERE $standardwhere $extra ORDER BY dragonkills $order,level $order,experience $order, acctid $order LIMIT $limit";
 	if ($session['user']['dragonkills']>0) $me = "SELECT count(acctid) AS count FROM ".db_prefix("accounts")." WHERE $standardwhere $extra AND dragonkills $meop {$session['user']['dragonkills']}";
 	$adverb = "most";
 	if ($subop == "least") $adverb = "least";
@@ -268,6 +287,7 @@ if ($op=="money"){
 
 if (isset($table) && is_array($table)){
 	call_user_func_array("display_table",$table);
+	if ($op == "ironman") resurrection_ironman_runs_table($order);
 	if (isset($me) && $me>"" && $totalplayers){
 		$meresult = db_query($me);
 		$row = db_fetch_assoc($meresult);

@@ -3,19 +3,29 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // Normal-day historical effects. Included only inside the locked daily mutation.
 	$resurrection = '';
 
-	if ($session['user']['alive']!=true){
+	// Ironman mode (Maintenance task 151, issue #41): 1.1.2 brought every dead character back at the new day. A dead Ironman
+	// whose death is holding it stays dead until the realm's number of new days have been spent: the day is counted, the
+	// player is told how long is left, and the rest of the day's work (the graveyard fights, the interest) is done as for
+	// anyone. When the days are done the hold ends here and the character is resurrected as before.
+	require_once __DIR__ . '/ironman.php';
+	$ironmanStays = resurrection_ironman_new_day();
+
+	if ($session['user']['alive']!=true && !$ironmanStays){
 		$session['user']['resurrections']++;
 		output("`@You are resurrected!  This is resurrection number %s.`0`n",$session['user']['resurrections']);
 		$session['user']['alive']=true;
 		invalidatedatacache("list.php-warsonline");
 	}
-	$session['user']['age']++;
+	// The days an Ironman spends dead are not days it lived: its age, which the Hall of Fame records, stays.
+	if (!$ironmanStays) $session['user']['age']++;
 	// A master fight kept across the rollover is this day's challenge (Phase 6 task 26, R12): seenmaster stays set while
 	// it is stored, so the fight shows and plays to its end, and no second challenge follows it today.
 	if (!resurrection_newday_master_fight_kept()) $session['user']['seenmaster']=0;
-	output("You open your eyes to discover that a new day has been bestowed upon you. It is day number `^%s.`0",$session['user']['age']);
-	output("You feel refreshed enough to take on the world!`n");
-	output("`2Turns for today set to `^%s`2.`n",$turnsperday);
+	if (!$ironmanStays) {
+		output("You open your eyes to discover that a new day has been bestowed upon you. It is day number `^%s.`0",$session['user']['age']);
+		output("You feel refreshed enough to take on the world!`n");
+		output("`2Turns for today set to `^%s`2.`n",$turnsperday);
+	}
 
 	$turnstoday = "Base: $turnsperday";
 	$args = modulehook("pre-newday",
@@ -63,7 +73,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 	}
 	tlschema();
 
-	output("`2Hitpoints have been restored to `^%s`2.`n",$session['user']['maxhitpoints']);
+	if (!$ironmanStays) output("`2Hitpoints have been restored to `^%s`2.`n",$session['user']['maxhitpoints']);
 
 	reset($session['user']['dragonpoints']);
 	$dkff=0;
@@ -87,19 +97,21 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 	$spirits = $r1+$r2;
 	$resurrectionturns=$spirits;
 
-	$sp = array((-6)=>"Resurrected", (-2)=>"Very Low", (-1)=>"Low",
-			(0)=>"Normal", 1=>"High", 2=>"Very High");
-	$sp = translate_inline($sp);
-	output("`n`2You are in `^%s`2 spirits today!`n",$sp[$spirits]);
-	if (abs($spirits)>0){
-		if($resurrectionturns>0){
-			$gain=translate_inline("gain");
-		}else{
-			$gain=translate_inline("lose");
+	if (!$ironmanStays) {
+		$sp = array((-6)=>"Resurrected", (-2)=>"Very Low", (-1)=>"Low",
+				(0)=>"Normal", 1=>"High", 2=>"Very High");
+		$sp = translate_inline($sp);
+		output("`n`2You are in `^%s`2 spirits today!`n",$sp[$spirits]);
+		if (abs($spirits)>0){
+			if($resurrectionturns>0){
+				$gain=translate_inline("gain");
+			}else{
+				$gain=translate_inline("lose");
+			}
+			$sff = abs($resurrectionturns);
+			output("`2As a result, you `^%s %s forest %s`2 for today!`n",
+					$gain, $sff, translate_inline($sff==1?"fight":"fights"));
 		}
-		$sff = abs($resurrectionturns);
-		output("`2As a result, you `^%s %s forest %s`2 for today!`n",
-				$gain, $sff, translate_inline($sff==1?"fight":"fights"));
 	}
 
 	$session['user']['laston'] = date("Y-m-d H:i:s");
@@ -112,7 +124,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 	}
 	$turnstoday .= ", Spirits: $resurrectionturns, DK: $dkff";
 	$session['user']['turns']=$turnsperday+$resurrectionturns+$dkff;
-	$session['user']['hitpoints'] = $session['user']['maxhitpoints'];
+	if (!$ironmanStays) $session['user']['hitpoints'] = $session['user']['maxhitpoints'];
 	$session['user']['spirits'] = $spirits;
 	if ($resurrection != "true")
 		$session['user']['playerfights'] = $dailypvpfights;
@@ -154,7 +166,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 		if ($mff != 0) {
 			output("`n`&Because of %s`&, you %s%s %s`& forest %s for today!`n`0", $lcname, $color, $state, $mff, translate_inline($mff==1?'fight':'fights'));
 		}
-	}else{
+	}elseif (!$ironmanStays){
 		output("`n`&You strap your `%%s`& to your back and head out for some adventure.`0",$session['user']['weapon']);
 	}
 	if ($session['user']['hauntedby']>""){
@@ -173,4 +185,6 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 	$args = modulehook("newday",
 			array("resurrection"=>$resurrection, "turnstoday"=>$turnstoday));
 	$turnstoday = $args['turnstoday'];
+	// What a module's new day hook did to the hitpoints does not bring a held Ironman back.
+	if ($ironmanStays) $session['user']['hitpoints'] = 0;
 	debuglog("New Day Turns: $turnstoday");

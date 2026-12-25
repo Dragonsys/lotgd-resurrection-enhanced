@@ -27,7 +27,7 @@ require_once __DIR__ . '/configuration_descriptors.php';
 
 /** The settings a save asks about first: each change is shown as old to new, with what it will do. */
 const RESURRECTION_CONFIRM_SETTINGS = ['csp_mode', 'villagename', 'daysperday', 'gameoffsetseconds', 'oldmail', 'expirecontent',
-    'expiretrashacct', 'expirenewacct', 'expireoldacct'];
+    'expiretrashacct', 'expirenewacct', 'expireoldacct', 'ironmanmode'];
 
 /** A day of maintenance counts as recent for the checklist while its last run is younger than this. */
 const RESURRECTION_GAME_SETTINGS_MAINTENANCE_RECENT = 86400;
@@ -177,6 +177,8 @@ function resurrection_game_settings_help(): array {
         'specialtybonus' => 'Added at each new day by the bundled specialty modules. From 0 to 5 (the default is 1).',
         'resurrectionturns' => 'Changes the forest fights a player gets when the lord of the dead resurrects them: a number such as -6 adds or takes away that many, and a number followed by %, such as -50%, changes them by that share. Default: -6.',
         'gravefightsperday' => 'The torments a dead player can use in the graveyard, given at each new day; a resurrection does not refill them.',
+        'ironmanmode' => 'Off: no one is held to Ironman rules. Players choose: each player can make their character an Ironman when they sign up or later in Preferences, and can never switch it off; the only way out is to start a new character. Everyone: every character is an Ironman, the ones that exist now included. An Ironman who dies stays dead until the number of days below has passed: neither the new day nor a resurrection by the lord of the dead brings it back sooner. Put back to Off, a character keeps its Ironman flag and its mark in the lists, but a death no longer holds it: it comes back at the new day as everyone does. Default: Off.',
+        'ironmanreturndays' => 'From 0 to 30 (the default is 1). How many new days a dead Ironman stays dead, counted as the player begins each one: 1 means until the next new day, 3 means three must begin first. 0 is hard mode: the character is dead for good, and the player can only start a new character. It applies only while Ironman mode is on.',
         'forestchance' => 'From 0 to 100 (the default is 15). The chance that a forest search draws a special event. It rises for a player on a long run of searches with no event (the next two settings). 0 turns forest events off, unless a search has points added to it below.',
         'foreststreakstart' => 'From 0 to 100 (the default is 10). Each player\'s forest searches since their last event are counted. Once the count passes this number, the chance of an event starts to rise; an event sets the count back to 0.',
         'foreststreakstep' => 'From 0 to 100 (the default is 3). The points the chance rises by for each search past the number above, up to 100. 0 keeps the chance fixed. A chance of 0 is never raised.',
@@ -887,6 +889,21 @@ function resurrection_game_settings_effects(array $schema, array $before, array 
                 $lines[] = 'The next new day will begin at ' . gmdate('Y-m-d H:i', $will['next']) . ' UTC, in ' . resurrection_game_settings_duration($will['next'] - $now)
                     . ' (now ' . gmdate('Y-m-d H:i', $was['next']) . ' UTC, in ' . resurrection_game_settings_duration($was['next'] - $now) . ').';
                 break;
+            case 'ironmanmode':
+                // Maintenance task 151 (issue #41): Everyone makes every existing character an Ironman for good, so the page counts them.
+                $ironmen = resurrection_game_settings_count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE ironman=1');
+                $others = resurrection_game_settings_count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE ironman=0');
+                $wait = (int)\Resurrection\Game\IronmanState::returnDays($value($after, 'ironmanreturndays'));
+                $stays = $wait === 0 ? 'for good: no way back, and the player must start a new character' : ($wait === 1 ? 'until the next new day' : 'until ' . $wait . ' new days have begun');
+                $lines[] = match (\Resurrection\Game\IronmanState::mode($new)) {
+                    \Resurrection\Game\IronmanState::EVERYONE => 'Every character becomes an Ironman as soon as this is saved: ' . $plural($others, 'character that is not one yet', 'characters that are not one yet')
+                        . ' (' . $plural($ironmen, 'is one already', 'are already') . '). An Ironman cannot switch it off; the only way out is to start a new character. A dead Ironman stays dead ' . $stays . '.',
+                    \Resurrection\Game\IronmanState::CHOICE => 'Players can make their character an Ironman when they sign up or in Preferences, and cannot switch it off. A dead Ironman stays dead ' . $stays . '. '
+                        . $plural($ironmen, 'character is', 'characters are') . ' Ironman now.',
+                    default => 'Nobody is held to Ironman rules: a dead Ironman comes back at the next new day like anyone else. The ' . $plural($ironmen, 'Ironman character', 'Ironman characters')
+                        . ' keep their flag and mark, and are held again if the mode is turned back on.',
+                };
+                break;
             case 'oldmail':
                 // Maintenance task 12: from 1 to 3650 days; a stored value outside the range is used as its nearest end, as
                 // daily maintenance reads it (getsetting()).
@@ -1033,6 +1050,11 @@ function resurrection_game_settings_save(array $schema, array $changes): void {
             if ($line !== null) throw new DomainException($line, RESURRECTION_GAME_SETTINGS_REFUSED);
             resurrection_settings_rules('core', $schema, array_replace($current, $changes), array_keys($changes));
             resurrection_settings_write('core', $stored, $changes);
+            // Maintenance task 151 (issue #41): in Everyone mode every character is an Ironman, the ones that exist now too, and a
+            // character keeps the flag if the mode is changed back.
+            if (array_key_exists('ironmanmode', $changes) && \Resurrection\Game\IronmanState::mode($changes['ironmanmode']) === \Resurrection\Game\IronmanState::EVERYONE) {
+                db_query('UPDATE ' . db_prefix('accounts') . ' SET ironman=1 WHERE ironman=0');
+            }
         });
     } catch (Throwable $error) {
         $GLOBALS['settings'] = null;

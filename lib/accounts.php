@@ -16,7 +16,7 @@ function resurrection_validate_account(string $login, string $email): void {
  * confirm its address before it can sign in (Phase 6 task 13c, S11 section 4.1): emailvalidation holds the marker
  * 'rz-pending' (lib/account_verify.php), never a token.
  */
-function resurrection_insert_account(string $login, #[\SensitiveParameter] string $hash, string $email, int $privileges = 0, int $sex = 0, bool $pending = false): int {
+function resurrection_insert_account(string $login, #[\SensitiveParameter] string $hash, string $email, int $privileges = 0, int $sex = 0, bool $pending = false, bool $ironman = false): int {
     resurrection_validate_account($login, $email);
     if (password_get_info($hash)['algo'] === null) { throw new InvalidArgumentException('A modern password hash is required.'); }
     $result = db_query('SELECT male,female FROM ' . db_prefix('titles') . ' WHERE dk=0 ORDER BY titleid LIMIT 1');
@@ -33,6 +33,8 @@ function resurrection_insert_account(string $login, #[\SensitiveParameter] strin
         'companions' => serialize([]), 'allowednavs' => serialize(['village.php' => true]),
     ];
     if ($pending) $values['emailvalidation'] = 'rz-pending';
+    // Ironman mode (Maintenance task 151, issue #41): the sign-up form's choice, or every character in an Everyone realm.
+    if ($ironman) $values['ironman'] = 1;
     db_query('INSERT INTO ' . db_prefix('accounts') . ' (' . implode(',', array_map('db_identifier', array_keys($values))) .
         ') VALUES (' . implode(',', array_fill(0, count($values), '?')) . ')', true, array_values($values));
     $id = db_insert_id();
@@ -40,12 +42,12 @@ function resurrection_insert_account(string $login, #[\SensitiveParameter] strin
     return $id;
 }
 
-function resurrection_create_account(string $login, #[\SensitiveParameter] string $password, string $email = '', int $sex = 0, bool $pending = false): int {
+function resurrection_create_account(string $login, #[\SensitiveParameter] string $password, string $email = '', int $sex = 0, bool $pending = false, bool $ironman = false): int {
     $hash = \Resurrection\Security\Passwords::hash($password);
     $db = $GLOBALS['dbinfo']['connection'];
     $db->beginTransaction();
     try {
-        $id = resurrection_insert_account($login, $hash, $email, 0, $sex, $pending);
+        $id = resurrection_insert_account($login, $hash, $email, 0, $sex, $pending, $ironman);
         $db->commit();
         return $id;
     } catch (Throwable $error) {

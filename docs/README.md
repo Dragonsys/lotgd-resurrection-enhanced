@@ -397,6 +397,10 @@ Kept as written. Dates are when the work was done.
 - [MAINT150-20261224.md](MAINT150-20261224.md): maintenance task 150, road monsters of their own for the
   Villages module: thirty that come with it, a Road monsters section in the Village Editor, a picture for each; no core
   upgrade step (issue #174, 2026-12-24).
+- [MAINT151-20261224.md](MAINT151-20261224.md): maintenance task 151, Ironman mode: the two settings, the death that
+  holds a character against the new day, Ramius and raised hitpoints, opting in, a new character on the same account as
+  the only way out, the mark and the Hall of Fame section, and upgrade step 0025 (issue #41, 2026-12-24).
+
 - [MAINT152-20261225.md](MAINT152-20261225.md): maintenance task 152, no forced master where training is hidden, and a
   redirect allows its own target: the cause of the corrupted-navs loop a truant visitor fell into, the changes in
   `village.php` and `redirect()` and their tests; no upgrade step (issue #244, 2026-12-25).

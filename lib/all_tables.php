@@ -1590,6 +1590,49 @@ return array(
 			'name'=>'season', 'type'=>'key', 'columns'=>'season'
 			),
 		),
+	// Maintenance task 151 (issue #41; lib/ironman.php): one row for each Ironman run that ended, either because the character
+	// fell and could not return or because the player left Ironman by starting a new character. acctid is the account, name the
+	// character's name with its colour codes, level and dragonkills what it had, days the days it lived (its age), fell when the
+	// run ended (UNIX time), and how "fell" (it died and could not return) or "left" (the player started over). Upgrade step
+	// 0025 makes the same table on a database from before it.
+	'ironman_runs'=>array(
+		'id'=>array(
+			'name'=>'id', 'type'=>'int(11) unsigned', 'extra'=>'auto_increment'
+			),
+		'acctid'=>array(
+			'name'=>'acctid', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'name'=>array(
+			'name'=>'name', 'type'=>'varchar(60)', 'default'=>''
+			),
+		'level'=>array(
+			'name'=>'level', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'dragonkills'=>array(
+			'name'=>'dragonkills', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'days'=>array(
+			'name'=>'days', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'fell'=>array(
+			'name'=>'fell', 'type'=>'int(11) unsigned', 'default'=>'0'
+			),
+		'how'=>array(
+			'name'=>'how', 'type'=>'varchar(10)', 'default'=>''
+			),
+		'key-PRIMARY'=>array(
+			'name'=>'PRIMARY',
+			'type'=>'primary key',
+			'unique'=>'1',
+			'columns'=>'id'
+			),
+		'key-account'=>array(
+			'name'=>'account', 'type'=>'key', 'columns'=>'acctid'
+			),
+		'key-ranked'=>array(
+			'name'=>'ranked', 'type'=>'key', 'columns'=>'dragonkills,level,days'
+			),
+		),
 	'titles'=>array(
 		'titleid'=>array(
 			'name'=>'titleid', 'type'=>'int(11) unsigned',

@@ -991,6 +991,18 @@ a.hotmotd { color: var(--accent); }
 .rz-content .rz-shop-mark { margin-left: 8px; vertical-align: middle; white-space: nowrap; }
 .rz-content .rz-shop-mark-bank { background: transparent; border: 1px solid var(--input-border); color: var(--text); line-height: 20px; }
 .rz-content .rz-shop-mark-short { background: transparent; border: 1px dashed var(--input-border); color: var(--muted); font-weight: var(--weight-ui-medium); line-height: 20px; }
+/*
+  Ironman mark (maintenance task 151, issue #41): after the name of an Ironman in the warrior list and the Hall of Fame, a
+  small outlined badge whose own text says Ironman, so the meaning is the word and not the colour. The Preferences section
+  and the new character's question put their form and the choice of the two radio buttons on the same card pattern as the
+  other Preferences forms.
+*/
+.rz-content .rz-ironman-mark { margin-left: 8px; vertical-align: middle; white-space: nowrap; background: transparent; border: 1px solid var(--accent); color: var(--text); font-weight: var(--weight-ui-medium); line-height: 20px; cursor: help; }
+.rz-content .rz-ironman-section { margin: 24px 0; padding: 12px 16px; border: 1px solid var(--input-border); border-radius: var(--radius-control); font-family: var(--font-ui); overflow-wrap: anywhere; }
+.rz-content .rz-ironman-section h3 { margin: 0 0 8px; }
+.rz-content .rz-ironman-form { margin: 8px 0 0; }
+.rz-content .rz-ironman-choice { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--input-border); border-radius: var(--radius-control); }
+.rz-content .rz-ironman-choice label { display: inline-block; margin-right: 16px; }
 /* The village's and forest's warning in the last hour before the new day while forest fights are left (maintenance task 64). */
 .rz-content .rz-fights-warning { margin: 0 0 16px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--radius-control); font-family: var(--font-ui); overflow-wrap: anywhere; }
 /* Catch-up links (maintenance task 66, #30): the oldest new message and the oldest new post, one line each. */

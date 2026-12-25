@@ -37,11 +37,11 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 
 | Status | Entries |
 |---|---|
-| CLOSED | 120 |
+| CLOSED | 122 |
 | DISABLED | 3 |
-| READ-ONLY | 82 |
+| READ-ONLY | 84 |
 | OPEN | 0 |
-| Total | 205 |
+| Total | 209 |
 
 ## Top-level pages
 
@@ -126,6 +126,7 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `hof.php` | player | no | READ-ONLY | This task: `op`, `subop` and `page` checked; the page LIMIT bound; `test_list_hall_of_fame_and_news_bound_requests_http`. |
 | `hof.php?op=seasons` | player | no | READ-ONLY | Maintenance task 117 (`MAINT117-20261218.md`): Past seasons, the record of each season a staff reset ended, newest first; no request value reaches SQL (a fixed `LIMIT`, bound) and every name is escaped; `test_game_reset_http`. |
 | `hof.php?op=kills\|money\|gems\|charm\|tough\|resurrects\|days\|chronicle&subop=most\|least` | player | no | READ-ONLY | Same; the order and comparison come from the fixed `subop`. |
+| `hof.php?op=ironman&subop=most\|least` | player | no | READ-ONLY | Maintenance task 151 (`MAINT151-20261224.md`): the Ironman characters of the realm and the runs that ended; the order comes from the fixed `subop`, the page size is fixed, every name is escaped; `test_ironman_http`. |
 | `home.php` | anonymous | no | READ-ONLY | The online count is cached from server values. Until Phase 5 task 15 a skin choice (POST + CSRF) set the visitor's own `template` cookie; the chooser is removed and a posted `template` field is ignored (`PHASE5-TASK15-REMOVE-SKINS-20261105.md`). Since maintenance task 148, while the game is closed for maintenance it keeps its layout, shows the maintenance text in place of the welcome, leaves out the way to create a character and answers 503 with Retry-After; `test_maintenance_http.py::test_a_visitor_sees_the_closed_home_page_and_the_plain_page_everywhere_else`. |
 | `home.php?op=privacy` | anonymous | no | READ-ONLY | Maintenance task 67 (`MAINT67-20261211.md`): the Privacy Policy in place of the welcome, the sign-in card beside it; `test_privacy_policy_http`. |
 | `home.php?op=timeout` | anonymous | no | READ-ONLY | The timeout notice. |
@@ -168,6 +169,9 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `prefs.php?op=verifyemail` | player | `account_mail_log`; a verify token and one mail | CLOSED | Task 13c (`PHASE6-TASK13C-20261113.md`). POST, CSRF and an action token bound to the account and address; only while account mail is on, within the limits; `test_account_verification_http.py::test_preferences_verify_and_the_prompt`. |
 | `prefs.php?op=changeemail` | player | the address (account mail off) or an email change token, its companion and mails (on) | CLOSED | Task 13c, F2. POST, CSRF and an action token bound to the account and its login generation; the current password, the anchored validator and blockdupeemail. Off: in one transaction, the address changes and is unverified. On: nothing changes until the link to the new address is confirmed; a notice to the old verified address; `test_account_verification_http.py::test_email_change_needs_password_and_confirmation`, `MailEmailChangeTest`. |
 | `prefs.php?op=dismissverify` | player | the player's `verifyprompt` preference | CLOSED | Task 13c. POST with CSRF (GET gets 403); hides the verify prompt until the address changes; `test_account_verification_http.py::test_preferences_verify_and_the_prompt`, `MailVerificationTest::testDismissHidesThePromptForThatAddressOnly`. |
+| `prefs.php?op=ironman` | player | the character's `ironman` flag | CLOSED | Maintenance task 151 (`MAINT151-20261224.md`): turns Ironman on, only where the realm lets players choose. POST with CSRF and an action token bound to the character; the first press changes nothing and shows the question on a page from the server; the flag is written inside the player mutation; `test_ironman_http`. |
+| `prefs.php?op=newcharacter` | player | the account's character (all its game columns), `ironman_runs`, the clan, `module_userprefs`, `dragon_chronicle`, `accounts_output`, the news | CLOSED | Maintenance task 151: lays the character to rest and starts a new one on the account, for an Ironman only. POST with CSRF and an action token bound to the character; the first press changes nothing and shows the question (with the choice of Ironman where players choose); the answer runs in one transaction under the account row's lock and ends with a redirect; `IronmanModeTest`, `test_ironman_http`. |
+| `prefs.php?op=started` | player | no | READ-ONLY | Maintenance task 151: the page the redirect after a new character lands on; it only says what happened. |
 | `prefs.php?op=suicide` | player | account deletion | CLOSED | `DELETION-EXPIRATION-AUTHORITY-20261017.md`; `test_self_deletion_authority_http`. Maintenance task 21 (`MAINT21-20261204.md`): the first press (the same POST, its CSRF and intent checked and spent) changes nothing and shows the question on a page from the server (`resurrection_staff_question()`), saying what is deleted and kept, which issues a fresh intent; only its answer (`confirmed=1`, any other value 400) deletes; the button asks nothing in the browser; `test_player_questions_http.py::test_deleting_your_own_character_asks_on_a_page_from_the_server`. |
 | `privacy.php` | anyone | no | READ-ONLY | Maintenance task 67 (`MAINT67-20261211.md`): the Privacy Policy, outside forced navigation (no restore page, the allowed navigation unchanged); a game page with Return to the game (`badnav.php`) for a signed-in player, the allowed navigation and kept page of the page they came from unchanged; a visitor is sent to `home.php?op=privacy`; `test_privacy_policy_http`. |
 | `pvp.php` | player | no | READ-ONLY | The target list (`PVP-COMBAT-AUTHORITY-20260927.md`). |

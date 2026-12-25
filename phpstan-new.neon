@@ -49,6 +49,7 @@ parameters:
         - lib/module_manager.php
         - lib/module_compatibility.php
         - lib/charcleanup.php
+        - lib/ironman.php
         - lib/char_expiration.php
         - lib/maintenance.php
         - lib/db_optimize.php

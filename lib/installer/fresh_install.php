@@ -151,6 +151,12 @@ function resurrection_fresh_schema(): array {
     // The forest event streak (Maintenance task 88, issue #36; lib/forest_event_streak.php): each account's searches since
     // its last forest event, the same column upgrades/0015-forest-event-streak.php adds, which a fresh install records as applied.
     $tables['accounts']['forestdry'] = ['name' => 'forestdry', 'type' => 'int unsigned', 'default' => '0'];
+    // Ironman mode (Maintenance task 151, issue #41; lib/ironman.php): whether the character is an Ironman, whether its death is
+    // still holding it among the dead, and how many new days it has spent dead, the same columns upgrades/0025-ironman-mode.php
+    // adds, which a fresh install records as applied. The runs that ended are the ironman_runs table (lib/all_tables.php).
+    $tables['accounts']['ironman'] = ['name' => 'ironman', 'type' => 'tinyint unsigned', 'default' => '0'];
+    $tables['accounts']['ironmandead'] = ['name' => 'ironmandead', 'type' => 'tinyint unsigned', 'default' => '0'];
+    $tables['accounts']['ironmandays'] = ['name' => 'ironmandays', 'type' => 'int unsigned', 'default' => '0'];
     // The mail limit (Maintenance task 4, J3; lib/abuse_limits.php) counts one sender's recent mail by this index, the
     // same one upgrades/0005-abuse-limits.php adds, which a fresh install records as applied.
     $tables['mail']['key-originator'] = ['name' => 'originator', 'type' => 'key', 'columns' => 'originator,sent'];

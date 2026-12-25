@@ -331,12 +331,12 @@ are not listed.
 | `common.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
 | `common.php` | `getsetting('charset','ISO-8859-1')` | 1 | not SQL | The `Content-Type` header text (`charset=`), not a query. |
 | `gamelog.php` | `$where` | 2 | server | Maintenance task 17: empty or the fixed `WHERE` of `resurrection_game_log_where()` (`lib/gamelog_view.php`), placeholders only; the category, the dates and the find are bound, and the page's offset and size are bound in the `LIMIT`. |
-| `hof.php` | `$acc` | 3 | server | `db_prefix('accounts')`, a fixed table name (Maintenance task 97: the chronicle list joins the accounts table). |
+| `hof.php` | `$acc` | 4 | server | `db_prefix('accounts')`, a fixed table name (Maintenance task 97: the chronicle list joins the accounts table; task 151 selects the Ironman column through it). |
 | `hof.php` | `$chron` | 12 | server | `db_prefix('dragon_chronicle')`, a fixed table name (Maintenance task 97: the chronicle list's columns and join). |
-| `hof.php` | `$extra` | 5 | server | Empty or one of two fixed `dragonkills`/`bestdragonage` predicates chosen by the checked `op`. |
-| `hof.php` | `$limit` | 8 | server | The fixed `?,?`; the offset and page size are bound. |
+| `hof.php` | `$extra` | 6 | server | Empty or one of three fixed predicates (`dragonkills`, `bestdragonage`, `ironman = 1`) chosen by the checked `op`. |
+| `hof.php` | `$limit` | 9 | server | The fixed `?,?`; the offset and page size are bound. |
 | `hof.php` | `$meop` | 7 | server | `<=` or `>=`, chosen by the checked `op` and `subop`. |
-| `hof.php` | `$order` | 32 | server | `ASC` or `DESC`, chosen by the checked `op` and `subop`. |
+| `hof.php` | `$order` | 36 | server | `ASC` or `DESC`, chosen by the checked `op` and `subop`. |
 | `hof.php` | `$racesel` | 2 | server | Fixed `IF(race ...)` expression with the constant `RACE_UNKNOWN`. |
 | `hof.php` | `$session['user']['bestdragonage']` | 1 | server | Integer column of the signed-in account row. |
 | `hof.php` | `$session['user']['charm']` | 1 | server | Integer column of the signed-in account row. |
@@ -347,7 +347,7 @@ are not listed.
 | `hof.php` | `$session['user']['resurrections']` | 1 | server | Integer column of the signed-in account row. |
 | `hof.php` | `$sexsel` | 1 | server | Fixed `IF(sex, ...)` expression. |
 | `hof.php` | `$sql` | 1 | server | The fixed count query above it (only `$standardwhere`). |
-| `hof.php` | `$standardwhere` | 17 | server | Fixed predicate built from the constant `SU_HIDE_FROM_LEADERBOARD`. |
+| `hof.php` | `$standardwhere` | 18 | server | Fixed predicate built from the constant `SU_HIDE_FROM_LEADERBOARD`. |
 | `hof.php` | `$superusermask` | 1 | server | The constant `SU_HIDE_FROM_LEADERBOARD`. |
 | `home.php` | `$newplayer` | 1 | server | `(int)` of the `newestplayer` setting. |
 | `lib/account_mail.php` | `$log` | 2 | server | `db_identifier(db_prefix('account_mail_log'))`: the Account mail status's last test mail and 24-hour counts; the time is bound. |
@@ -607,7 +607,24 @@ are not listed.
 | `upgrades/0023-game-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the five `settings` rows, every value bound). |
 | `upgrades/0024-maintenance-switch.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 148: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the one `settings` row, every value bound). |
 | `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
+| `lib/ironman.php` | `$order` | 4 | server | Maintenance task 151: `ASC` or `DESC`, made from the checked `op` and `subop` that `hof.php` passes (anything else is `DESC`); the list of ended Ironman runs. |
+| `lib/ironman.php` | `implode(' AND ', ['1=1', ...$notkept])` | 1 | server | Maintenance task 151: the rule that keeps the module preferences the game reset keeps (the same text `lib/game_reset.php` builds), made of fixed `NOT (modulename=? AND setting=?)` pieces; every name is bound. |
+| `lib/ironman.php` | `implode(',', $assign)` | 1 | server | Maintenance task 151: the new character's `SET` list, `column=expression` pieces from `resurrection_game_reset_values()`, column names through `db_identifier()` and every value bound, as the game reset builds it. |
+| `upgrades/0025-ironman-mode.php` | `$accounts` | 2 | server | Maintenance task 151: `db_identifier(db_prefix('accounts'))`, a fixed table name (the step's `SHOW COLUMNS` and `ALTER TABLE`). |
+| `upgrades/0025-ironman-mode.php` | `$type` | 1 | server | Maintenance task 151: one of the three fixed column types in the step's own list. |
+| `upgrades/0025-ironman-mode.php` | `db_identifier($column)` | 1 | server | Maintenance task 151: a column name from the step's own list of three. |
+| `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('ironman_runs'))` | 1 | server | Maintenance task 151: `db_identifier()` of a fixed table name, written out in the step's own `CREATE TABLE`. |
+| `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 151: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the two `settings` rows, every value bound). |
 <!-- /sql-sweep-table -->
+
+## Reviewed list change, 2026-12-24 (Maintenance task 151)
+
+Maintenance task 151 (Ironman mode, issue #41) adds `lib/ironman.php` and upgrade step `upgrades/0025-ironman-mode.php`,
+and `SqlSweepTest` failed in the local PHPUnit run for the values they put in SQL text. In the library they are the `ASC` or
+`DESC` of the Hall of Fame's list of ended runs, and the two pieces the new character's statements share with the game reset
+(the rule that keeps some module preferences, and the `SET` list of columns). In the step they are fixed table names and
+column types, and a column name from the step's own list of three. Every request value, and every value in the rows, is
+bound. The test and its matching are unchanged.
 
 ## Acceptance, 2026-10-23
 
