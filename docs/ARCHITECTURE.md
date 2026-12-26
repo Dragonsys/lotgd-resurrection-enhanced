@@ -99,10 +99,10 @@ The rules that govern changes are kept outside the repository; what changed from
     gives up after ten seconds. The settings are `game_list_enabled` and its neighbours (upgrade step 0023).
   - `lib/maintenance_switch.php`: the maintenance switch (maintenance task 148). It decides which requests the closed
     game turns away (`resurrection_maintenance_blocks()`), draws the Down for Maintenance page with its 503 and fixed
-    retry link (and the text the closed home page shows in place of its welcome, `home.php`), adds the reminder staff see on every page, and draws and handles the staff page on Game, Maintenance mode
-    (`configuration.php?op=maintenance`). `common.php` calls it after the reset gate and `login.php` refuses the accounts
-    that may not sign in. The setting is `maintenance_closed` (upgrade step 0024), and the optional message is the
-    `game_texts` row `maintenance_text`.
+    retry link (and the text the closed home page shows in place of its welcome, `home.php`), adds the reminder staff see
+    on every page, and draws and handles the staff page on Game, Maintenance mode (`configuration.php?op=maintenance`).
+    `common.php` calls it after the reset gate and `login.php` refuses the accounts that may not sign in. The setting is
+    `maintenance_closed` (upgrade step 0024), and the optional message is the `game_texts` row `maintenance_text`.
   - `lib/ironman.php` and `src/Game/IronmanState.php`: Ironman mode (maintenance task 151). `IronmanState` holds the
     rules as plain decisions (who is an Ironman, when a death holds, how the days count, who may opt in or start over);
     `lib/ironman.php` applies them in the game: the hold `common.php` runs before it works out `alive`
@@ -116,6 +116,22 @@ The rules that govern changes are kept outside the repository; what changed from
     switch is on, so `NewDayState::interest()` hands the balance back unchanged; the price reaches `RamiusState::eligible()`
     as its `$favorCost`, and the same two values are part of the page context that the one-use forms are bound to. Upgrade
     step 0027 adds both rows.
+  - `lib/pvplist.php`: the list of players to attack, in the fields and at the inn (maintenance task 155).
+    `resurrection_pvp_list_select()` leaves out the players attacked a moment ago and the players with almost no gold
+    unless the request's plain links ask for them, and never puts anyone's gold on the page (the query only marks a light
+    purse, against the setting `pvpminpurse`). A module may add a column of whole numbers, with an optional filter and a
+    sort, through the `pvplistcolumns` hook. Upgrade step 0026 adds the setting.
+  - `lib/race_helper.php` and `lib/race_onboarding.php`: the shared race helper (maintenance task 142). A race module
+    describes its race as data and hands the race hooks to the helper, which does the race page, the choice, the new day's
+    buff or extra fights, the village's registration and the uninstall. The game offers, sets and keeps a race only when
+    its module has a spec that passes `resurrection_race_spec_error()`; a module that answers `racenames` and `chooserace`
+    with no spec is not a race module (`resurrection_race_spec()`, `resurrection_race_dohook()`).
+  - `lib/image_upload.php` and `src/Ui/UploadedImage.php`: the pictures staff upload in the Creatures, Masters and Mounts
+    editors and in the Village Editor of the Villages module (maintenance task 153). `Resurrection\Ui\UploadedImage` judges
+    a PNG or WebP by its contents, decodes it and writes a fresh WebP into a folder of `assets/uploads/`;
+    `resurrection_image_panel()` draws the form on the thing's edit page and `resurrection_image_run()` handles the upload
+    and the removal, which ask first on a page from the server. `Resurrection\Ui\Art` shows an uploaded picture before any
+    other picture of the same thing.
   - `lib/game_reset.php`, `lib/game_reset_lock.php` and `lib/game_reset_page.php`: the staff game reset
     (`gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons` table),
     runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook.
@@ -142,8 +158,8 @@ The rules that govern changes are kept outside the repository; what changed from
   - `src/Mail/`: the mail transports.
   - `src/Security/`: the tokens above, passwords (`Resurrection\Security\Passwords`, over `password_hash()`), and
     `Resurrection\Security\ScalarState`, the one place stored PHP-serialized data is decoded, with no objects allowed.
-  - `src/Ui/`: the art's lookups (`Resurrection\Ui\Art`), asset addresses with a version (`Resurrection\Ui\AssetUrl`)
-    and the safe frame (`Resurrection\Ui\SafeFrame`).
+  - `src/Ui/`: the art's lookups (`Resurrection\Ui\Art`), asset addresses with a version (`Resurrection\Ui\AssetUrl`),
+    the pictures staff upload (`Resurrection\Ui\UploadedImage`) and the safe frame (`Resurrection\Ui\SafeFrame`).
   - `src/Update/`, `src/Upgrade/`: the HTTPS client of the update check and of the compatible list's download, their
     sources, and the upgrade steps' catalogue.
   - `src/Compatibility/`: 1.1.2 behaviors that stored text and modules rely on, such as PHP 5's `sprintf()` results
@@ -159,10 +175,13 @@ in both the footer and the popup footer. A template that is missing or fails a c
 `assets/ui/tokens.css` (colours, type, spacing), `assets/ui/resurrection.css` (layout and components),
 `assets/ui/fonts.css`, `assets/ui/safeframe.css`, and the scripts `assets/ui/keys.js` (navigation keys),
 `assets/ui/showform.js` (form tabs and the settings search), `assets/ui/tabs.js` (the phone's tab bar) and
-`assets/ui/behaviors.js`. The pages run no inline script or style, so they pass the Content Security Policy. The art is
-SVG in `assets/scenes/`, `assets/portraits/` and `assets/icons/`, and the custom art generated by Dragonsys in
-`assets/custom/` is shown in its place wherever a file exists (`Resurrection\Ui\Art`,
-[assets/README.md](../assets/README.md)). The design contract is [UI-DESIGN-SPEC.md](UI-DESIGN-SPEC.md).
+`assets/ui/behaviors.js`. The pages run no inline script or style, so they pass the Content Security Policy. The header
+shows the banner, one image in two sizes in `assets/brand/` (`assets/brand/banner.webp` and
+`assets/brand/banner-2x.webp`), in the template and in the safe frame. The art is SVG in `assets/scenes/`,
+`assets/portraits/` and `assets/icons/`, and the custom art generated by Dragonsys in `assets/custom/` is shown in its
+place wherever a file exists (`Resurrection\Ui\Art`, [assets/README.md](../assets/README.md)). The pictures staff upload
+go in `assets/uploads/`, which the game writes and an upgrade must leave alone. The design contract is
+[UI-DESIGN-SPEC.md](UI-DESIGN-SPEC.md).
 
 ## Modules and hooks
 
@@ -173,6 +192,11 @@ name, `module_addhook()` and `module_addeventhook()` register hooks and events a
 and each player's preferences. A module's own pages run through `runmodule.php`. Staff install, activate, deactivate
 and uninstall modules on the Modules page (`modules.php`, `lib/module_manager.php`). The rules for module authors are
 in [MODULE-AUTHOR-GUIDE.md](MODULE-AUTHOR-GUIDE.md); which modules ship is in [MODULE-POLICY.md](MODULE-POLICY.md).
+The Villages module (`modules/villages/`) owns the places other than the capital: any module registers a village with
+the `villages-register` hook (`villages_register()` in `modules/villages/functions.php`), the four race modules do, and
+the module answers the hooks that make it a place. It also keeps the roads and their monsters, and lets a player choose a
+home village ("Make this my home", `modules/villages/home.php`). The stables ask the `stables-offer` hook about each
+mount and the player looking at it.
 A module that is not bundled installs only from the compatible list (`lib/compatible-modules.json`, read by
 `lib/module_compatibility.php`), and only when every PHP file of a listed version is in the game folder with its listed
 SHA-256 (`resurrection_module_admitted()`).
@@ -192,7 +216,7 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0027-realm-rule-switches.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0027-realm-rule-switches.php`, with no 0021; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the
@@ -264,6 +288,9 @@ Each control's current state is a row in [SECURITY-STATUS.md](SECURITY-STATUS.md
   `tests/browser/event_triggers.py`.
 - **`tests/support/`**: PHP helpers the tests run, such as `tests/support/database_snapshot.php`, which the release
   upgrade check uses to compare databases.
+- **`tests/fixtures/`**: what the tests read: the test-only upgrade steps (`tests/fixtures/upgrade-steps/`) and the
+  account editor's field table (`tests/fixtures/account-editor-fields.md`). `tests/characterization/` holds the static
+  inventory of 1.1.2's bundled modules.
 
 ## CI, the release and the scripts
 

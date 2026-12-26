@@ -13,11 +13,13 @@ mid-2000s, and made it run on today's PHP and databases, for other people to hos
 art. Its last release, `1.1.0` (2026-12-05), is where this version starts. Every change from 1.1.2 is recorded in
 `docs/CHANGES-FROM-1.1.2.md`.
 
-Where it stands (2026-12-21): **`1.8.0` is the latest release.** It is the fifth release of Resurrection Enhanced, a
+Where it stands (2026-12-26): **`1.8.0` is the latest release.** It is the fifth release of Resurrection Enhanced, a
 MINOR release tagged `v1.8.0` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.8.0),
 and it follows `1.7.0` (2026-12-16), `1.6.1` (2026-12-14), `1.6.0` (2026-12-12) and `1.5.0` (2026-12-08). `dev` is
-`1.9.0-dev` (maintenance task 136) and works toward the next release. Each change is a pull request into it, tested on
-my test game before it is merged, and `main` gets only releases (`docs/VERSIONING.md`).
+`1.9.0`, the version of the sixth release, which I am preparing now (maintenance task 157, issue #252). It is a MINOR
+release of the changes of maintenance tasks 137 to 156, all done, with five upgrade steps (0023 to 0027), and it is not
+tagged until I say `dev` is ready. Each change is a pull request into `dev`, tested on my test game before it is merged,
+and `main` gets only releases (`docs/VERSIONING.md`).
 
 The public hosting status, which this version keeps from Resurrection's `1.1.0`, is this: **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the public. **No independent security review** has been done. The
 project's gates are in `docs/SECURITY-STATUS.md`, and the host checklist in `docs/HOST-GUIDE.md`, section 14.
@@ -434,7 +436,6 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   same account is the only way out and records the run; a mark in the warrior list and the Hall of Fame, which has an
   Ironman section; module hook `ironman-fallen`; upgrade step 0025 adds the columns, the `ironman_runs` table and the
   two settings.
-
 - [x] Maintenance task 152: no forced master where training is hidden, and a redirect allows its own target (2026-12-25,
   `docs/MAINT152-20261225.md`, issue #244): a truant player away from home with the Villages module on was sent to the
   training yard the village hides from them, refused there and stuck on the corrupted-navs page; the village now keeps
@@ -457,13 +458,19 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   and in Ramius's resurrection, and the players are told), and a new `resurrectionfavor` setting (10 to 1000, default 100)
   is the favor a resurrection costs everywhere the game says or checks it; both default to the old behavior; upgrade step
   0027.
+- [x] Maintenance task 157: the `1.9.0` release (2026-12-26, `docs/MAINT157-20261226.md`, issue #252), a MINOR release
+  of the changes of tasks 137 to 156 with five upgrade steps (0023 to 0027): its version commit, the documents read in
+  full against it, the compatible module list from lotgd-modules (287 modules), then `dev` into `main`, tagged `v1.9.0`
+  by the release cut workflow.
+
 ## Next
 
 - The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow
   tags and publishes it on GitHub with its package, and `dev` is made again from `main`
-  (`docs/RELEASE-CHECKLIST.md`). Later releases follow the same way.
-- New tasks are added here as I name them. Issues for the next release wait in the milestone for `1.9.0`, and those
-  for later ones in the milestone for `2.0.0`.
+  (`docs/RELEASE-CHECKLIST.md`). The first change on the new `dev` sets the next `-dev` version, which follows from
+  what the open issues need, and there is no `1.9.1`. Later releases follow the same way.
+- New tasks are added here as I name them. Issues for later releases wait in their milestones: issue #21 is planned for
+  `2.0.0`, and rotating creature traits are issue #177.
 
 ## Supported targets
 

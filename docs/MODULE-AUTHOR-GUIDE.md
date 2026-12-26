@@ -68,7 +68,9 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
     name of its file in `modules/`, exactly), with any folders below it. Names use letters, digits, `_` and `-`, and
     the only dot is the extension's, in lower case. A path with `..`, a URL, a query or another folder is refused. The
     folder is `assets/`, not `modules/`, because the server rules refuse `modules/`. The game's own folders in
-    `assets/` (`Art::GAME_FOLDERS`) are never a module's, whatever it is called;
+    `assets/` (`Art::GAME_FOLDERS`) are never a module's, whatever it is called. The one other path is a banner staff
+    uploaded for your module's own editor, `assets/uploads/<yourmodule>-<kind>/<number>.webp` (see "A picture staff can
+    upload", below);
   - the file is yours: the game calls the hook module by module, and `file` must be in the folder of the module that
     last changed it. Another module's file, even one that is valid, is refused;
   - it is a regular file the game can read, and neither it nor a folder on its path is a link;
@@ -158,10 +160,12 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   too large, a value that is not text) is ignored and the foe shows the picture of its `type`, so a bad answer never
   breaks the fight page. Name a `type` as well, because a game without this change ignores `src`. The bundled Villages
   module does this for its road monsters (maintenance task 150): it knows its foe by `createdby` and a `creatureid`
-  far above any creature's, and sets `src` to `assets/villages/monsters/<slug>.webp` and `type` to the monster's type.
+  far above any creature's, and sets `src` to `assets/villages/monsters/<slug>.webp` (or to the picture staff uploaded
+  for the monster, since maintenance task 153) and `type` to the monster's type.
 
   The hook is asked once for each card, and only for a foe with no portrait of its own. A seeded creature or master
-  keeps its own and never reaches the module, and a PvP victim and the Green Dragon never ask it. Mark your foe in the
+  keeps its own, and so does a creature or master that staff gave a picture in its editor (maintenance task 153).
+  Neither reaches the module, and a PvP victim and the Green Dragon never ask it. Mark your foe in the
   stored fight (the Twin Rats set `createdby`) and answer only for that mark, and give the foe a `creatureid` that no
   creature of the game has, so the card has no portrait of a stock creature in the way.
 - **The `bountyclaimed` hook.** (Maintenance task 113, issue #40.) Dag Durnick's bounties are collected at his table
@@ -291,13 +295,14 @@ until staff choose another.
 - **The `mountportrait` hook.** (Maintenance task 140, issue #216.) The stables' Examine page shows a portrait of the
   mount above its name, in the style of a foe's card portrait. It sits beside `stables-offer` (above) but is
   independent of it: `stables-offer` decides whether this player is offered the mount, and the portrait is shown only
-  for a mount that is offered. The game picks the first file that exists. That is the mount's own, by `mountid` (the
-  three bundled mounts, Pony, Gelding and Stallion, have one, and the owner's WebP or PNG in
+  for a mount that is offered. The game picks the first file that exists. That is the picture staff uploaded for the mount in the Mount Editor
+  (maintenance task 153, "A picture staff can upload", below), then the mount's own, by `mountid` (the
+  three bundled mounts, Pony, Gelding and Stallion, have one, and a host's own WebP or PNG in
   `assets/custom/portraits/mount/<mountid>.webp` replaces it), then the file your module names, then the picture of the
   mount's category (`mountcategory` lowercased, with anything but letters and digits between words turned into one
   hyphen; the bundled one is `horses`), and last the neutral mount's.
 
-  The hook is asked only for a mount that has no file of its own, once for each mount in a request. It gets
+  The hook is asked only for a mount that has no file of its own and no uploaded picture, once for each mount in a request. It gets
   `['mount' => ..., 'portrait' => '']`, where `mount` is the mount's row from the mounts table (`mountid`, `mountname`,
   `mountcategory` and the rest). When the mount is yours, set `portrait` to the path of a file of your own in
   `assets/<module>/`, under the same rules as the `raceportrait` hook's (below): it ends in .webp or .png, the folder
@@ -376,7 +381,8 @@ required: the game offers, sets and keeps only the races registered through it. 
     `default`, `setrace`, `newday` and `tag`), `gold` (a factor for the gold the race finds in the forest), `relocate`
     (a list of the places that name the village, `companions` for a camp and `mounts` for stables: they follow the
     village when it is renamed and are open to all when the module is uninstalled), `settings` (more settings) and
-    `hooks` (more hooks the module answers itself).
+    `hooks` (more hooks the module answers itself). A spec cannot have both a `buff` and `turns`, and `register`,
+    `villagetext` and `relocate` need a `village`; `resurrection_race_spec_error()` refuses the spec otherwise.
 - **Hand the hooks to the helper.** The module's `_getmoduleinfo()`, `_install()`, `_uninstall()` and `_dohook()` are
   one line each: `resurrection_race_moduleinfo()`, `resurrection_race_install()`, `resurrection_race_uninstall()` and
   `resurrection_race_dohook()`. The helper registers exactly the hooks the description needs, answers them (`racenames`,
@@ -598,6 +604,13 @@ The death helper also counts the death in the player's dragon kill chronicle (ma
 beat may call `resurrection_chronicle_gold($gold)` (an integer, after it adds the gold) to count it in the run's gold
 gained; gold from an event or a shop is not counted.
 
+A module that brings the dead back by raising their hitpoints meets one exception, Ironman mode (maintenance task 151,
+issue #41; Game Settings, New days and the dead). A dead Ironman whose death still holds it is put back to 0 hitpoints
+at the start of the next request (`resurrection_ironman_hold()`), so a revival your module gives it does not last. The
+hold ends when the new days the host chose have passed (never, when the host chose 0) or when staff raise the
+character's hitpoints in Accounts. A module that keeps rows for each player hears the `ironman-fallen` hook when the
+player starts a new character ("The hooks staff pages call", below).
+
 ### A module that owns things: signing out, sections, mail and deletion
 
 A module that lets a player leave something behind (Dwellings: a player sleeps in a dwelling and owns it) can rely on
@@ -634,7 +647,8 @@ for each player, a town's own text; and the original Cities module before it) ca
   the names of the inn, the stables, the mercenary camp and the two shops, `section` for the village's commentary), each
   with its translation schema in `$args['schemas']`. The same hook is the place to hide features with `blocknav()`
   (`forest.php`, `train.php`, `weapons.php`, `armor.php`, `inn.php`, `stables.php`, `rock.php`, `hof.php`,
-  `mercenarycamp.php`, `clan.php`), and a blocked nav is not drawn on the village. The get-ready page (`getready.php`)
+  `mercenarycamp.php`, `clan.php`), and a blocked nav is not drawn on the village. A block never stops the game's own
+  redirect: `redirect()` allows its own target whatever a module has blocked (maintenance task 152, issue #244). The get-ready page (`getready.php`)
   runs the same hooks, so what you block there is not offered by it either, and hiding the forest takes its link from
   the village too. The `village` hook adds the village's links (a Travel link, say) after those.
 - **The `travel` event type.** `module_events("travel", $chance, $baseLink)` draws a travel event by the same rules as
@@ -732,7 +746,10 @@ uses any of them should ask `is_module_active('villages')` first.
   for a village of the module (an object preference of the type `village`, keyed by the village's number). A race
   module that sets a player's home sets the `homecity` preference of `villages` to the village's name, as the bundled
   races do, but only when the player picks the race (`setrace`) or has no home stored. Since maintenance task 147 (issue
-  #210) a player may choose another home in the village, so never set a stored home back on a new day or a page view.
+  #210) a player may choose another home in the village, so never set a stored home back on a new day or a page view. A village a module registers can be chosen as a home only
+  by a player of the race that module describes with `<module>_race()`, so a village of a module that is not a race
+  module is nobody's to choose, and a village staff added only once they tick "Players may settle here" for it (the
+  `settle` column of `villages_list`).
   A race village stays for its own race: the race helper's `resurrection_race_home_is_open()` says the race's village may
   be set when no home is stored or the stored one is another race's village, so a character who becomes another race after
   a dragon kill moves to the new race's village, and a home in the main village or a host village is kept. A module with

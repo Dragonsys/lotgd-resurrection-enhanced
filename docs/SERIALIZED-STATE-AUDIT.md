@@ -865,3 +865,18 @@ stored fight to clear a module's fight that was left. Both kinds are constrained
 the read goes through `ScalarState`. This count's method is the one written here. The method of the older counts above
 is not recorded, so they do not reproduce it exactly, and the file and line numbers of the inventory table are those of
 the day each row was written and have moved since. **No site is OPEN.**
+
+Recount at `1.9.0` (release docs review, 2026-12-26, tree `fa16a9d`). The same count as at `1.8.0`: PHP `token_get_all`
+on tracked shipped PHP, skipping tests, scripts, docs, lab and comments, and counting a call to `serialize()` or
+`unserialize()` (not a method or a declaration), a call to `ScalarState::read()` and any `eval`. Run on the `v1.8.0` tree
+it gives the 92 sites in 47 files recorded above, so the method is the same, and on this tree it finds 94 sites in 49
+files: 43 `serialize()` calls, 50 `ScalarState::read()` calls and the one `unserialize()` (inside `ScalarState`), and no
+`eval`. Two sites are new, in two new files. One is a `serialize()` call in `lib/ironman.php` (maintenance task 151),
+which writes the allowed navs of an account that starts over as a new character (the village and the start page), as
+`lib/game_reset.php` does for a reset account; it builds a fixed array of two strings and never an object. The other is
+a `ScalarState::read()` in `modules/villages/functions.php` (maintenance task 154), `villages_stored_fight()`, which
+reads the player's stored fight only to say whose it is (the Travel module's ambush, a fight of the game's own, or
+another module's) so that Travel can hand the player to the right page; the value is only read, never written back, and
+a value the reader refuses is "unknown". Both kinds are constrained as before: a writer never builds an object, and the
+read goes through `ScalarState`, whose limits are unchanged. The staff-uploaded pictures (maintenance task 153) store
+no PHP serialization. **No site is OPEN.**
