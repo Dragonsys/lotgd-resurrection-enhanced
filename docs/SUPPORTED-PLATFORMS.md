@@ -16,13 +16,16 @@ Resurrection supports PHP 8.4, 8.5 and 8.6"); after the warning, setup may conti
 | 8.5 | MySQL 8.4 | Through 2027-12-31 | Through 2029-12-31 |
 | 8.4 | MariaDB 10.11 (CI); MariaDB 11.4 (local play, not CI) | Through 2026-12-31 | Through 2028-12-31 |
 
-The dates are from PHP's [supported versions](https://www.php.net/supported-versions.php) page (checked 2026-12-21).
+The dates are from PHP's [supported versions](https://www.php.net/supported-versions.php) page (checked 2026-12-26, against endoflife.date).
 PHP 8.6 is supported since maintenance task 56 (issue #57).
 
 The game needs the extensions `composer.json` lists: `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and
-`session`. A PHP built without sessions cannot run it. Two more are optional: `openssl`, for HTTPS (SMTP with TLS,
-the update check and the compatible module list's download), and `sodium`, which checks that list's signature
-(`composer.json`, "suggest"). It loads no Composer package when it runs, so a hosted copy has no `vendor/` folder,
+`session`. A PHP built without sessions cannot run it. Four more are optional (`composer.json`, "suggest"):
+`openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's download); `sodium`, which
+checks that list's signature; `curl`, which the Game List uses to tell the list about the game (PHP's own http streams
+do the same without it); and `gd`, built with PNG and WebP support, which lets staff upload pictures for creatures,
+masters, mounts, road monsters and villages (without it the game plays as before and the upload forms say why they
+are missing). It loads no Composer package when it runs, so a hosted copy has no `vendor/` folder,
 and it does not depend on PHP's output buffering.
 
 Development also needs Composer 2, the `dom`, `xml`, `xmlwriter` and `tokenizer` extensions, Python 3 and Git. The
@@ -33,7 +36,7 @@ development tools are locked in `composer.lock`: PHPUnit 12.5.35 and PHPStan 2.2
 MariaDB 10.11 or 11.4, or MySQL 8.4. All three are long-term support series: MariaDB 11.4 is maintained through May
 2029 and MariaDB 10.11 through February 2028 under the
 [MariaDB maintenance policy](https://mariadb.org/about/#maintenance-policy) (both dates checked on endoflife.date,
-2026-12-21), and MySQL 8.4 is an LTS series under the [MySQL release model](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html).
+2026-12-26), and MySQL 8.4 is an LTS series under the [MySQL release model](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html).
 MariaDB 10.11 is the version Debian 12 and Ubuntu 24.04 ship; Resurrection added it to its tested pairs on
 2026-12-01.
 

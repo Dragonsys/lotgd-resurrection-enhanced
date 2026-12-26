@@ -302,7 +302,7 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   linking to https://phoenix233.com and "Jim Lunsford" to https://jimlunsford.com (plain links, `target="_blank"
   rel="noopener"`, nothing requested until clicked). Its own line (`<p class="rz-attribution">`) in the template's
   `footer` and `popupfoot`, after the 1.1.2 credit line and outside its element, so it never reads as authorship of the
-  1.1.2 code; the same `--muted` color and `--size-small` size as that line. `CLAUDE.md`: no task removes, hides,
+  1.1.2 code; the same `--muted` color and `--size-small` size as that line. No task removes, hides,
   shrinks or weakens it (the project's own rule for its tasks; for anyone else, `NOTICE` quotes section 4(d) of the
   license, which covers credit). Since maintenance task 30 it is the credit to Resurrection, "based on Resurrection by
   Phoenix 2:33 LLC and Jim Lunsford", with "Resurrection" linking to its repository and the two names as before. It
@@ -608,7 +608,19 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   "Ironman" in words, never in a colour alone: transparent, a 1px `--accent` outline, `--text` and weight 500, on one
   line, with a hover title that says what it means. The Preferences section and the new-character question are plain
   frames in `--input-border` with the control radius and the UI font (`rz-ironman-section`, `rz-ironman-choice`), their
-  radio choices are labels with the 44px tap target, and the Hall of Fame's Ironman page uses the ordinary tables.
+  radio choices are labels with the 44px tap target, and the Hall of Fame's Ironman page uses the ordinary tables. On the
+  sign-up page, where players choose, Ironman is one check box in its own label ("Play as an Ironman") with a help line
+  beside it (`rz-form-help`); where every character is one, the page says so in a plain help line instead.
+- **PvP target list** (maintenance task 155, issue #38). The list of players to attack, in the fields and upstairs at the
+  inn, is the table it always was, with the same Bio and Attack links, and now reaches two levels either way. The players
+  attacked a moment ago and the players carrying almost no gold are left out unless the player asks. A line under the
+  table says how many are hidden ("2 more are hidden."), and a navigation section, "Who is listed", offers one plain
+  link for each choice, with the count in its words ("Show those attacked too recently (2)", "Hide those with almost no
+  gold"); where a module adds a column, its own links follow ("Bounties only", "Biggest bounty first" for Dag Durnick's).
+  A link for a kind of player is offered only while someone in the place is of that kind or the kind is already shown,
+  and each is the same page with a short query that nothing stores. A module's column is one more column of whole
+  numbers, with the module's own heading, empty for a player with none. The page never prints another player's gold, and
+  every choice is in words, so no color is needed.
 - **Get ready** (maintenance task 95, issue #33). The village's gate section links "Get Ready for the Forest"
   (`getready.php`, the village scene). The page is one game page: a line of what the player carries, a form with the
   healer's choice ("Heal to full: N hit points back for N gold") and the bank's ("Deposit the gold you carry", or "Pay
@@ -896,7 +908,9 @@ tables"). Every address, op, field name, token and flag check is as before; the 
 - **The account editor** (`user.php?op=edit`, maintenance task 21; the field table, with 1.1.2's labels, is in
   `MAINT21-20261204.md`). Ten tabs in plain words: Account, Character, Stats, While dead, Gold and gear, Daily and
   personal, Clan, Staff flags, Records and stored values, Companions and fight (1.1.2's eleven, its one-field Specialty
-  tab on Stats beside Race). Each label is plain words, and a field that is not obvious has one `--muted` line of help
+  tab on Stats beside Race). The While dead tab also holds the three Ironman rows (maintenance task 151): Ironman and
+  Held among the dead, each a Yes and a No, and New days spent dead, so that staff can see an Ironman and lift its hold.
+  Each label is plain words, and a field that is not obvious has one `--muted` line of help
   under its label (`.rz-form-help`, outside the `label`, so the control is named by the label alone). A yes/no field is
   a Yes and a No to choose from (`span.rz-yesno`, `role="radiogroup"`, each choice `--touch-target` tall), posting 1 or
   0 as the select did. The stored values (allowed links, dragon points, buffs, preferences, contributor purchases,
@@ -964,6 +978,9 @@ table (below, "Admin tables"). Every address, op, field name, token and flag che
   select (the mount's "Player is invulnerable:"), or a checkbox in its own label (the companion's, as before).
 - **A mount's owners.** The Owners cell is a list (`ul.rz-affects`, as Bans' Affects): the first five owners by login,
   each a link to the account for staff who may open Accounts, then "and N more" in `--muted`; "No owner" when none.
+- **Pictures** (maintenance task 153, issue #223). The edit pages of a creature, a master and a mount end in the picture
+  panel, and so do the Village Editor's pages for a village (its banner) and for a road monster. The panel is described
+  under Art, "Pictures staff upload".
 - **Nasty words** (`badword.php`). A `--muted` note names the setting as Settings does ("These words are filtered only
   while Filter bad words is Yes in Settings (Chat and player mail).") with a link to its row for staff who may open
   Settings (44px tall on a phone); Test a word; Find a word in the lists, a plain search form; then Good words and
@@ -1071,10 +1088,13 @@ module's admin page (`MODULE-AUTHOR-GUIDE.md`, section 3), builds to.
   deleted and kept), Grant New Day, Fix Broken Navs and Allow sign-in without confirmation, Lift ban, Dag's Close and
   Clean up, Block on a bio and on a clan's description, web maintenance's new address and Turn off; and, from earlier
   tasks, Modules' Deactivate and Uninstall (from a row or the list's bulk buttons), Rebuild Sites, the title reset, and
-  Game Settings' dangerous settings (its confirmation page, each change old to new). The player's own (maintenance task
+  Game Settings' dangerous settings (its confirmation page, each change old to new), and, since maintenance task 153,
+  replacing or removing an uploaded picture. The player's own (maintenance task
   21): deleting one's character in Preferences (while `selfdelete` is on; the question says what is deleted and kept,
   as `HOST-GUIDE.md`, section 7 has it), and a clan leader's Remove From Clan (naming the member); since maintenance
-  task 22, a founder's Step down (the new rank, and whether another founder can make them founder again). A question
+  task 22, a founder's Step down (the new rank, and whether another founder can make them founder again); since
+  maintenance task 147 a player's Make this my home (what it costs); and since task 151 turning Ironman on in
+  Preferences and laying a character to rest for a new one. A question
   names every thing it acts on: the bulk question lists each module chosen (`ul.rz-module-mass-names` for Deactivate;
   one `section.rz-module-mass-item` a module, its name an `h3`, for Uninstall, each with its own losses). An action
   that can be set back asks nothing: a petition's Close (Set status opens it again), Moderation's Delete checked comments
@@ -1340,6 +1360,9 @@ The rules:
   portraits' checks (`Art::moduleFile()`: a safe path inside `assets/`, a real file, its type by its contents, at most
   400 KB, 64 to 2048 pixels each way); the card shows it, at the same 80px width and with a versioned address, in
   place of the type's fallback. Anything that fails a check is ignored and the type decides.
+- **A picture staff uploaded comes first** (maintenance task 153, "Pictures staff upload" below). A creature, a master or
+  a Villages road monster that has one shows it, at the same 80px width, in place of the game's own portrait, a
+  module's picture and the type's fallback.
 - **Never a broken URL.** Every lookup returns a file that exists, or nothing; an empty alt text means no image. A
   missing fallback falls back to unknown.
 - **Alt text** is the foe's name as the card shows it, plain text, escaped.
@@ -1370,6 +1393,8 @@ that exists:
 3. the category's fallback, `portraits/mount/fallback/<category>.svg` (or `custom/`), the mount's `mountcategory`
    lowercased with each run of anything but letters and digits one hyphen, trimmed of hyphens (Horses is `horses`);
 4. the unknown mount's, `portraits/mount/fallback/unknown.svg`, for any category with no file (Camels, Pferde, none).
+
+Since maintenance task 153 a picture staff upload for the mount comes before all four ("Pictures staff upload" below).
 
 Never a broken URL: a missing file, or an empty name for the alt text, gives no image and the page shows what it showed
 before.
@@ -1493,6 +1518,37 @@ when its file exists, then the page's usual scene. `Art::moduleScene()` checks t
 (`lib/pageparts.php`) asks the hook module by module so the file is checked against the folder of the module that
 named it. The popup frame, a module's editor page, and superuser and operator pages still show none. At phone width
 there is no new CSS: the banner is the existing slot, 100% wide with its height from the file's own shape.
+
+### Pictures staff upload (maintenance task 153)
+
+Issue #223: staff give a picture to a creature, a training master, a mount, a Villages road monster or a village. These
+pictures are the host's own. They are not under the game's art license (`assets/LICENSE`), they are never shipped with
+the game, they stay through an upgrade, and the game shows no credit for them. Each is stored as
+`assets/uploads/<kind>/<number>.webp`, the number being the thing's ID and the kind `creature`, `master`, `mount`,
+`villages-monster` or `villages-village`; the folder's own `.htaccess` serves those WebP files and nothing else.
+
+**The panel.** The edit page's last section is headed "Picture" (a village's "Banner"; `h3.rz-form-group`). With a
+picture in use it shows it, 150 by 164 pixels for a portrait and 300 by 100 for a banner, with the line "This is the
+picture staff uploaded. Players see it wherever the game shows this one."; with none it says "No picture has been
+uploaded." and what players see instead. Under it is one form: a file field with its own label ("Picture to upload", or
+"New picture to replace it"), a note (`p.rz-form-note`) with the file's limits, a required check box in its label, "I
+have the right to use this image in this game.", and the one primary button, "Upload the picture" or "Upload and
+replace". A second note says the picture is not under the game's license. A picture in use also has "Remove the
+picture", a form of its own. A first upload asks nothing. Replacing and removing ask first on a page from the server;
+the question for a replacement shows the picture in use beside the new one. Where PHP has no GD with PNG and WebP, or
+the game cannot write to `assets/uploads/`, the panel has no form and one `p.rz-form-note` says why.
+
+**The file.** A PNG or a WebP, judged by its contents, at most 2 MB. The game decodes it and writes a fresh WebP, so
+nothing of the uploaded file but its pixels is kept, and the result is at most 400 KB. A portrait may be 64 to 2048
+pixels each way; its middle is cut to the 600 by 657 proportions and scaled to that size. A banner may be 600 to 4096
+pixels wide and 200 to 2048 high; its middle is cut to 3 by 1 and scaled to 1200 by 400, like the other scenes.
+
+**Where it shows.** Before every other picture of the thing: the game's own, the owner's custom file, a module's, and the
+type's or category's fallback. A creature's or a master's is on the fighter card ("Foe portraits"), a mount's on the
+stables' Examine page ("Mount art"), and a road monster's on its card, through the Villages module's `creatureportrait`
+answer. A village's banner is on that village's own page in place of the shared scene, through the module's `scene`
+hook, and the banner slot's rules above hold. The address carries the version stamp the custom art's addresses have.
+Removing the picture, or deleting the thing, brings back what was shown before.
 
 ### Art palette (Phase 5 task 5)
 

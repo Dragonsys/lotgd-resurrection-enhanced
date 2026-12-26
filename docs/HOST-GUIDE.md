@@ -22,7 +22,7 @@ host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own 
 public. **No independent security review** has been done.
 
 **Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
-whose last release was `1.1.0` (2026-12-05). Its own latest release is `1.8.0` (2026-12-21). Two lists say what
+whose last release was `1.1.0` (2026-12-05). Its own latest release is `1.9.0` (2026-12-26). Two lists say what
 stands between a server and a public game: the project's gates, which its code and documents must meet, each marked
 met with its evidence (`docs/SECURITY-STATUS.md`, "Public hosting: the project's gates"), and the host checklist, which
 you complete on your own server
@@ -241,6 +241,10 @@ To check it, leave the listing off and run `curl -i https://<game>/.well-known/g
 answer 404 itself, not your host's error page and not 403. Once an administrator turns the listing on, it answers 200
 with the JSON. Then check that the acme-challenge folder under .well-known still answers as it did.
 
+The page takes a description of the game, 1 to 500 characters, which is what the list shows. It also offers two
+separate choices, whether to show the number of players and whether to show the number of active players, and holds
+the list's address (https://games.dragonsys.org unless you change it).
+
 Turning the listing on and saving it, and every later save while it is on, makes the server send one POST to the list's
 `/register` address. It carries one form field, the game's own address from the Game address setting (Settings, Server
 and mail). Turning the listing off sends one to `/unregister`. Both go out over HTTPS from the server (curl when PHP has
@@ -423,7 +427,7 @@ Sign in as the administrator and open Settings (`configuration.php`). Every staf
 column at the left on a computer, and on a phone the Menu at the top of the page. It lists Staff home (`superuser.php`,
 1.1.2's Grotto); then Players (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day),
 World (the content editors, Nasty words and the modules' editors), Game (Settings, Modules, Web maintenance, Account
-mail, Privacy policy, Untranslated texts, Reset game) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
+mail, Privacy policy, Game list, Maintenance mode, Untranslated texts, Reset game) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
 whose flags allow it; and last Back to the game. An account's flags are on its Staff flags tab in Accounts, each
 named by what it opens (since 1.1.0: the Settings flag is 1.1.2's Edit Game Configurations, the Accounts flag its Edit
 Users, the Moderation flag its Moderate Comments). Settings is under Game. Its settings are in ten groups, listed at the
@@ -573,6 +577,13 @@ changes. The modules' settings are under **Module settings** in This page, close
   button and the check all use the same number, a value outside the range is used as the nearest end of it, and a player
   who already has the favor for the old price and not for a new, higher one is simply not offered it (the favor stays
   theirs). Ironman's rules are unchanged: a held Ironman is not offered the resurrection at any price.
+- **Gold on hand below which the target list hides a player** (`pvpminpurse`, under Gameplay, Player fights;
+  maintenance task 155, issue #38). The list of players to attack, in the fields and at the inn, leaves out, unless a player asks to see them, the players attacked too
+  recently (`pvptimeout`, 600 seconds by default) and the players carrying less gold than this setting, which is 25
+  by default and runs from 0 to 100000 (0 hides nobody). A line above the list says how many are left out and links
+  to show or hide each kind. The list never prints another player's gold, and a player's choices are plain links
+  that the game does not store. A module can add a column to the list with the `pvplistcolumns` hook
+  (`docs/MODULE-AUTHOR-GUIDE.md`); the bundled Dag Durnick module uses it to show open bounties.
 
 ## 7. Daily maintenance
 
@@ -1199,6 +1210,8 @@ and statistics behind the panel login, as for the setup token.
   | `Resurrection: the update check stopped at <file>:<line>.` | Something other than a failed check stopped the update check, such as the database refusing to store its result. Daily maintenance itself had finished and is recorded. Report it with the file and line |
   | `Resurrection: the compatible list's download failed at the <stage> stage: <reason>.` | Daily maintenance's download of the compatible module list failed (section 9, "The compatible module list's download"); the game keeps the list it had, and the next download is a day later. The stage is `config`, `connect`, `TLS`, `response`, `signature` or `list` |
   | `Resurrection: the compatible list's download stopped at <file>:<line>.` | Something other than a failed download stopped the compatible list's download. Daily maintenance itself had finished and is recorded. Report it with the file and line |
+  | `Game list: the request to the list failed unexpectedly.` | The request that tells the Game List about your game stopped on an error nobody expected; the save itself is kept, and the Game list page shows the result (section 3) |
+  | `Game list: the result of the request could not be stored.` | The request to the list was made, but the database refused to keep its result for the Game list page |
   | `Character expiration failed for one account; it was left unchanged.` | Maintenance could not delete one expired character; it tries again next time |
   | `Runtime error in <file>:<line>` (inside a PHP "Uncaught" line) | A fault in the game or a module: report it with the file and line |
 
@@ -1406,7 +1419,7 @@ applies to you (section 6).
 
 | What | Where it is stored | How long it is kept | What removes it |
 |---|---|---|---|
-| Sign-in name, character name, password (bcrypt hash only), email address and whether it is verified, sign-up date, last time on, the bio, the character's sex (a game choice), who referred the player, contributor points, preferences | `accounts` | until the character is deleted or expires: after 45 days without signing in, 10 for a character still at level 1, 1 for an account never signed in to (Settings, Sign-ups and accounts: `expireoldacct`, `expirenewacct`, `expiretrashacct`); an account with the flag "The account never expires" stays | deleting the character; character expiration |
+| Sign-in name, character name, password (bcrypt hash only), email address and whether it is verified, sign-up date, last time on, the bio, the character's sex (a game choice), who referred the player, contributor points, preferences, and for an Ironman whether its death is holding it and how many days it has spent dead | `accounts` | until the character is deleted or expires: after 45 days without signing in, 10 for a character still at level 1, 1 for an account never signed in to (Settings, Sign-ups and accounts: `expireoldacct`, `expirenewacct`, `expiretrashacct`); an account with the flag "The account never expires" stays | deleting the character; character expiration |
 | The last network address the account came from (`lastip`, each request) and its browser ID (`uniqueid`, the `lgi` cookie's value) | `accounts` | as the account | as the account |
 | The last page the player saw, as the game drew it | `accounts_output` | as the account | as the account |
 | Comments, with author and time | `commentary` | 180 days (`expirecontent`) | daily maintenance; deleting the character deletes its comments |

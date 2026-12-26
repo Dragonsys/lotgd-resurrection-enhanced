@@ -17,7 +17,7 @@ pending.
 
 | The village square | A forest encounter |
 |---|---|
-| ![The village square of Degolburg at desktop width: the navigation down the left with the Contract Board link, a generated night scene of the lamplit timber houses with the village description and the villagers' talk in the middle, and the character panel with the elf's portrait, hitpoints, experience, turns, gold and gear on the right](docs/images/village.png) | ![A forest encounter in a misty pine forest: the player's card and the foe's card with the foe's portrait and their health bars, the Fight and Run buttons and the special abilities under them](docs/images/forest-fight.png) |
+| ![The village square of Degolburg at desktop width: the game's banner, a green dragon around a sword and a gold ring, across the top, the navigation down the left with the Contract Board link, a generated night scene of the lamplit timber houses with the village description and the villagers' talk in the middle, and the character panel with the elf's portrait, hitpoints, experience, turns, gold and gear on the right](docs/images/village.png) | ![A forest encounter in a misty pine forest: the player's card and the foe's card with the foe's portrait and their health bars, the Fight and Run buttons and the special abilities under them](docs/images/forest-fight.png) |
 | **A round of battle** | **The Green Dragon** |
 | ![The battle screen after a round of Lightning Aura: the foe's health bar much lower, the round's hits in the log, and the buff, Lightning Aura with its damage shield, in the side panel](docs/images/battle-screen.png) | ![The fight with the Green Dragon: the dragon's eye glows from its bone-strewn cave in the scene, its portrait is on the foe's card, and the log shows a round](docs/images/green-dragon.png) |
 
@@ -56,12 +56,26 @@ It has everything Resurrection `1.1.0` has (described below), plus the following
   chance in Game Settings, set to 1.1.2's values until a host changes them.
 - **Villages.** A bundled module, switched off after an install, that does the Cities module's job. Staff add
   villages beside the main village, each with its own texts and what it hides, and connect them with safe or dangerous
-  roads. Each player has a home village, and a journey costs one of the day's free journeys or a forest fight and may
-  end in an ambush. The Village Editor also holds the four race villages. Staff turn the module on in the module
-  manager, and a game that ran Cities has its settings carried over.
+  roads. Each player has a home village and can choose another, and a journey costs one of the day's free journeys or a
+  forest fight and may end in an ambush from one of the roads' own thirty monsters. The Village Editor also holds the
+  four race villages, and any module can add a village. Staff turn the module on in the module manager, and a game that
+  ran Cities has its settings carried over.
+- **Ironman mode.** A realm can offer it or require it. An Ironman who dies stays dead, with no new day, no
+  resurrection and no healing to bring them back, until the days a host sets have passed. The only way out is a new
+  character on the same account, and the Hall of Fame keeps a section of the fallen runs.
+- **A better PvP target list.** It reaches two levels either way, leaves out players just attacked and players carrying
+  almost no gold unless you ask for them, and a module can add a column to it. Dag Durnick adds each player's open
+  bounties.
+- **Rules a realm can set.** A host can turn the bank's interest off for the whole realm and choose how much favor
+  Ramius takes for a resurrection.
+- **Staff can close the game for maintenance** with one button, list the game on the shared Dragonsys game list, and
+  upload pictures for creatures, training masters, mounts, road monsters and villages. The header shows the game's own
+  banner, and the Message of the Day and Petition for Help pages have scenes of their own.
 - **For module authors.** A module can add its own questions, and a page of its own, to the F.A.Q., show a banner of
   its own, and bring a race portrait for a race beyond the four bundled ones. It can also hear about a forest win, a
-  forest event, a bank deposit, a collected bounty and a game reset.
+  forest event, a bank deposit, a collected bounty and a game reset. It can add a village, decide what the stables offer
+  and charge each player, show its own picture for its own foe or mount, add a column to the PvP list, and hear when an
+  Ironman falls.
 - **Its own version numbers,** from `1.5.0`, following Semantic Versioning 2.0.0 ([versioning](docs/VERSIONING.md)).
 
 Each change has its record in `docs/` (maintenance tasks 25 on, listed in the [documents index](docs/README.md)), and
@@ -103,14 +117,16 @@ the forest and the training yard after the game day rolls over, and every page t
 ([the ledger's gameplay section](docs/CHANGES-FROM-1.1.2.md#gameplay-and-display)). Some changes since `1.5.0` also
 help play without changing the core rules: the forest's event chance rises after a dry streak, there is a "Get Ready for
 the Forest" page, automatic fights can stop at a health floor, a death has a summary, and the dragon's cave offers its
-own two buttons. The bundled Daily Contracts and Villages modules, and bounties collected at Dag's, add to the play.
+own two buttons. The bundled Daily Contracts and Villages modules, and bounties collected at Dag's, add to the play, and
+a realm can play Ironman.
 
 **Staff tools.** Staff get one shell with side navigation, a Staff home dashboard, Game Settings grouped by task with
 a search, an account editor in plain words, and the players', world and records pages as tables. Every action that
 cannot be undone, a staff member's or a player's, asks first on a page from the server. Sign-ups, comments and player
 mail have limits, and mail can go through an SMTP server with a sender name. Staff are told when a newer release
 exists, and buttons check for one, or for a new module list, at once. A top administrator can start a new season or a
-new game from Staff home, Game, Reset game, and the season that ended is recorded.
+new game from Staff home, Game, Reset game, and the season that ended is recorded. Staff can close the game for
+maintenance, list it on the shared game list and upload pictures for what they edit.
 
 **Hosting and upgrades.** The game installs fresh into an empty database, from a shell or, on a host with only a
 panel, from the browser (`setup.php`). It upgrades with numbered steps. Daily maintenance runs from a scheduler or from
@@ -154,8 +170,8 @@ server the Internet can reach.
 - **Released:** `1.8.0`, the latest release, on 2026-12-21, the fifth release of Resurrection Enhanced and a MINOR
   release after `1.7.0` (2026-12-16). It is tagged `v1.8.0` on `main`. The
   [release notes for 1.8.0](docs/RELEASE-NOTES-1.8.0.md) cover what is in it and how to upgrade.
-- **Version:** `dev` is `1.9.0-dev`, the work toward the next release, and `main` gets only releases. A server should
-  run a release, not `dev`.
+- **Version:** `dev` is `1.9.0`, the release being prepared, and `main` gets only releases. A server should run a
+  release, not `dev`.
 - **Public hosting:** this version keeps the status Resurrection reached at `1.1.0`:
 
   **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md).

@@ -27,6 +27,8 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
+- [RELEASE-NOTES-1.9.0.md](RELEASE-NOTES-1.9.0.md): the notes for `1.9.0`, the next release (version set 2026-12-26):
+  what it adds to `1.8.0`, what changes for module authors, how to upgrade (five upgrade steps).
 - [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md): the notes for `1.8.0`, the latest release (2026-12-21): what it
   adds to `1.7.0`, what changes for module authors, how to upgrade (five upgrade steps).
 - [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0` (2026-12-16): what it adds to `1.6.1`, what
@@ -74,8 +76,8 @@ Living documents.
 ### Images
 
 Screenshots of the game for the README, taken from a local install of this tree, and the social preview image for
-the repository's page. The screenshots show the game's text and interface (`LICENSE.txt`) and the custom art by
-Dragonsys (CC BY-SA 4.0, `assets/custom/LICENSE`). The social preview uses Resurrection's SVG art (CC BY-SA 4.0,
+the repository's page. The screenshots show the game's text and interface (`LICENSE.txt`) and the custom art and
+the header banner by Dragonsys (CC BY-SA 4.0, `assets/custom/LICENSE`, `assets/LICENSE`). The social preview uses Resurrection's SVG art (CC BY-SA 4.0,
 `assets/LICENSE`).
 
 - [images/village.png](images/village.png): the village square, at desktop width.
@@ -416,13 +418,16 @@ Kept as written. Dates are when the work was done.
 - [MAINT156-20261226.md](MAINT156-20261226.md): maintenance task 156, two realm rule switches: `nointerest` turns the
   bank's interest off for the whole realm, and `resurrectionfavor` (10 to 1000, default 100) sets the favor a resurrection
   costs everywhere the game says or checks it; upgrade step 0027 (issue #42, 2026-12-26).
+- [MAINT157-20261226.md](MAINT157-20261226.md): maintenance task 157, the `1.9.0` release: its version commit, the
+  documents read in full (issue #252), the compatible module list, the screenshots and the package (2026-12-26).
+
 ### Kept from the original project
 
 These stay because the tests read the route inventory and the two rescans, and because the serialized-state audit
 gets a note whenever the code it counts changes.
 
 - [SERIALIZED-STATE-AUDIT.md](SERIALIZED-STATE-AUDIT.md): the serialized-state audit of 2026-09-14, with a note added
-  when a later change touched that code, and a recount at `1.8.0`; its inventory table keeps the line numbers of the day
+  when a later change touched that code, and recounts at `1.8.0` and `1.9.0`; its inventory table keeps the line numbers of the day
   each row was written.
 - [RESCAN-TASK2-20261022.md](RESCAN-TASK2-20261022.md): the final rescan, task 2: admin tools and small leftovers
   (2026-10-22).
