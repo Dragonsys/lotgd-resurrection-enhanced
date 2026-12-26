@@ -11,7 +11,7 @@ function dag_getmoduleinfo(){
 	$info = array(
 		"name"=>"Dag Durnick Bounties",
 		"author"=>"Darrel Morrone<br>Updates by Andrew Senger, JT Traub, and Eric Stevens",
-		"version"=>"1.4",
+		"version"=>"1.5",
 		"category"=>"Inn",
 		"download"=>"core_module",
 		"settings"=>array(

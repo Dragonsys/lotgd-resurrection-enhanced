@@ -160,6 +160,8 @@ $default_settings = array(
 	"pvpattlose"=>10,
 	"pvpdefgain"=>10,
 	"pvptimeout"=>600,
+	// Maintenance task 155 (issue #38): the target list leaves out a player carrying less gold than this unless asked to show them.
+	"pvpminpurse"=>25,
 	"allowoddadminrenames"=>0,
 	"enabletranslation"=>true,
 	"collecttexts"=>false,

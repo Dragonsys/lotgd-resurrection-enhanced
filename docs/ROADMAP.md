@@ -448,6 +448,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `docs/MAINT154-20261225.md`, issue #245): a master's, forest, graveyard, PvP or Dragon fight that waits sends a GET of
   Travel to that fight's page and refuses a journey with a way to it, the village shows the page that owns a waiting
   fight, every Travel refusal has a way back, and an ambush with no journey record can be fought; no upgrade step.
+- [x] Maintenance task 155: a better PvP target list (2026-12-25, `docs/MAINT155-20261225.md`, issue #38): the list
+  reaches two levels either way, hides players attacked too recently and players with almost no gold (a new `pvpminpurse`
+  setting, default 25) unless asked, says how many it hid, never shows another player's gold, and lets a module add a
+  column through the `pvplistcolumns` hook; Dag 1.5 shows open bounties with a filter and a sort; upgrade step 0026.
 ## Next
 
 - The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow

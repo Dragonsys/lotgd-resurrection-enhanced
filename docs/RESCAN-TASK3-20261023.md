@@ -613,6 +613,8 @@ are not listed.
 | `upgrades/0025-ironman-mode.php` | `$accounts` | 2 | server | Maintenance task 151: `db_identifier(db_prefix('accounts'))`, a fixed table name (the step's `SHOW COLUMNS` and `ALTER TABLE`). |
 | `upgrades/0025-ironman-mode.php` | `$type` | 1 | server | Maintenance task 151: one of the three fixed column types in the step's own list. |
 | `upgrades/0025-ironman-mode.php` | `db_identifier($column)` | 1 | server | Maintenance task 151: a column name from the step's own list of three. |
+| `upgrades/0026-pvp-target-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 155: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the `pvpminpurse` row; the name and value are bound). |
+| `modules/dag/misc_functions.php` | `implode(',', array_fill(0, count($ids), '?'))` | 1 | server | Maintenance task 155: one `?` placeholder per account ID the PvP list asks Dag about (`dag_pvplistcolumns()`); the IDs, kept as integers above zero, are bound. |
 | `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('ironman_runs'))` | 1 | server | Maintenance task 151: `db_identifier()` of a fixed table name, written out in the step's own `CREATE TABLE`. |
 | `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 151: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the two `settings` rows, every value bound). |
 <!-- /sql-sweep-table -->

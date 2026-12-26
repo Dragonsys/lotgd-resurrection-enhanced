@@ -310,6 +310,27 @@ until staff choose another.
   the plain mount icon (the category lowercased, each run of anything but letters and digits one hyphen). A mount pack
   that adds a category can ship its icon in its zip at one of those paths, as a square image that reads at 16 pixels. A
   portrait you generated is said to be generated.
+- **The `pvplistcolumns` hook.** (Maintenance task 155, issue #38.) The PvP target list, in the fields and in the inn's
+  list of who is upstairs, asks once for a value to show beside each player at the place, such as the bounty on them.
+  The hook gets `['targets' => [...], 'columns' => []]`: `targets` is the account IDs (whole numbers) of the players the
+  list could show at this place, and `columns` holds what modules asked earlier added. Add a column under a key of your
+  own (lower case letters, digits and `_`, starting with a letter, at most 20 characters) and return the arguments. A
+  column is `['title' => ..., 'values' => [...], 'only' => ..., 'sort' => ...]`:
+  - `title` is the header, already translated (`translate_inline()` in your hook is in your module's schema), at most 40
+    characters.
+  - `values` maps an account ID from `targets` to a whole number above 0, shown in the cell. A player with no value has
+    no entry. An ID that was not in `targets`, and any value that is not a whole number above 0, is dropped.
+  - `only` and `sort` are the optional texts of two links the list adds: one that narrows the list to the players with
+    a value, and one that puts the largest value first. Leave one out for a column that should not offer it. A text is
+    translated already and at most 40 characters.
+
+  The list shows a column only when a player it lists has a value in it, and the two links come with it, so a module
+  that has nothing to say for these players should add nothing, as the `dag` module does when nobody listed has an open
+  bounty. The list keeps at most three columns, and the narrowing and the order apply to the players at the place, not
+  to the count of people sleeping elsewhere. Do not put a value in a column that players should not see: the column is
+  shown to everyone who can open the list, and the game's own list never shows another player's gold. The bundled `dag`
+  module answers with the sum of each player's open bounties, `dag_pvplistcolumns()` in `modules/dag/misc_functions.php`,
+  and `pvpmodifytargets`, which receives the same rows before this hook, stays as it was.
 - **A sign-up signs the player in.** Since maintenance task 89 a sign-up that need not confirm its address
   (`requirevalidemail` off) signs the new player in by the code `login.php` runs, so the hooks `check-login` and
   `player-login` also fire in the request that makes the account (`create.php`), after the hook `process-create`, and
@@ -518,7 +539,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 `mountportrait`, `mundanenav`, `newday`, `newday-intercept`, `newday-runonce`, `news-intercept`, `notifyuserprefchange`,
 `onlinecharlist`, `pdkpointrecalc`, `petitionform`, `petitions-descriptions`, `player-login`,
 `player-logout`, `pointsdesc`, `potion`, `pre-newday`, `pre-travel`, `process-create`, `process-createclan`, `pvpadjust`,
-`pvpcount`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`,
+`pvpcount`, `pvplistcolumns`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`,
 `raceportrait`, `ramiusfavors`,
 `rock`, `runevent_{module}`, `scene`, `set-specialty`, `setrace`, `shades`, `showformextensions`, `showsettings`,
 `soberup`, `soldmount`, `specialtycolor`, `specialtynames`, `stable-mount`, `stablelocs`, `stables-desc`,

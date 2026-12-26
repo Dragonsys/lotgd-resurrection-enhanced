@@ -197,6 +197,7 @@ function resurrection_game_settings_help(): array {
         'pvpdefgain' => 'From 0.25 to 20 (the default is 10).',
         'pvpdeflose' => 'From 0.25 to 20 (the default is 5).',
         'pvptimeout' => 'Nobody else can attack a player for this long after an attack on them begins.',
+        'pvpminpurse' => 'The target list leaves out anyone carrying less gold than this, with a link to show them. Nobody is ever shown another player\'s gold.',
         'enablecompanions' => 'No: no companions join or fight. Default: Yes.',
         'companionsallowed' => 'Default: 1.',
         'companionslevelup' => 'Default: Yes.',

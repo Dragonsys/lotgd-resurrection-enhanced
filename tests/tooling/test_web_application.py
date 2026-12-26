@@ -6365,6 +6365,12 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
                 url,form,body=offer(3);self.assertIn('What can I do for you, kid?',body);return url,form
             paid_url,paid_form=unlock();self.assertEqual('6',state()['gems']);self.assertEqual(int(logged)+2,int(logs()))
             status,body=request(upstairs);self.assertEqual(200,status)
+            # Maintenance task 155 (issue #38): the list of who is upstairs takes the PvP list's own optional values, Refresh keeps
+            # them, and a value of any other shape is refused without costing the answer.
+            status,body=request(upstairs);self.assertIn('Refresh the list',body);self.assertIn(f'href="{upstairs}&c=',html.unescape(body))
+            status,body=request(upstairs+'&purse=1&recent=1');self.assertEqual(200,status);self.assertIn(f'href="{upstairs}&recent=1&purse=1&c=',html.unescape(body))
+            for bad in ['&recent=2','&purse=yes','&only=Bounty','&sort[]=1']: self.assertEqual(400,request(upstairs+bad)[0],bad)
+            self.assertEqual(200,request(upstairs)[0])
             q("UPDATE settings SET value='0' WHERE setting='pvp'");self.assertEqual(403,request(upstairs)[0]);q("UPDATE settings SET value='1' WHERE setting='pvp'")
             q("UPDATE settings SET value='0' WHERE setting='allowspecialswitch'");self.assertEqual(403,request(switch)[0]);q("UPDATE settings SET value='1' WHERE setting='allowspecialswitch'")
             # Only installed, active bundled specialties; stale and replayed switches change nothing.
