@@ -14,6 +14,7 @@ final class BoundedSettingsTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         require_once __DIR__ . '/../../lib/settings.php';
+        require_once __DIR__ . '/../../lib/favor_meter.php';
         require_once __DIR__ . '/../../src/Http/SettingDescriptor.php';
     }
 
@@ -38,11 +39,13 @@ final class BoundedSettingsTest extends TestCase
         // offered; maintenance task 12 player mail's size and inbox limits and its age (below). LOGINTIMEOUT's and
         // account_mail_hourly's ranges are unchanged.
         // Maintenance task 155 (issue #38) adds pvpminpurse (0 to 100000 gold), the purse below which the PvP target list leaves a player out.
+        // Maintenance task 156 (issue #42) adds resurrectionfavor (10 to 1000), the favor Ramius takes for a resurrection.
         self::assertSame(['LOGINTIMEOUT' => [300, 86400], 'account_mail_hourly' => [10, 1000],
             'signin_fail_pair' => [3, 100], 'signin_fail_address' => [5, 1000], 'signin_fail_account' => [20, 1000],
             'signup_hourly' => [1, 100], 'comment_post_limit' => [1, 100], 'comment_post_window' => [10, 3600],
             'mail_send_limit' => [1, 100], 'mail_send_window' => [60, 86400],
             'gravefightsperday' => [1, 100], 'pvptimeout' => [60, 86400], 'pvpminpurse' => [0, 100000],
+            'resurrectionfavor' => [10, 1000],
             'mailsizelimit' => [1, 65535], 'inboxlimit' => [1, 10000], 'oldmail' => [1, 3650]], resurrection_bounded_settings());
         self::assertSame('abc', resurrection_bounded_setting('maxonline', 'abc'));
     }
@@ -134,6 +137,66 @@ final class BoundedSettingsTest extends TestCase
         self::assertStringContainsString('getsetting("gravefightsperday",10)', (string)file_get_contents($root . 'lib/newday_daily_outcomes.php'));
         self::assertStringContainsString('getsetting("gravefightsperday",10)', (string)file_get_contents($root . 'lib/ramius_outcomes.php'));
         self::assertStringContainsString('getsetting("pvptimeout",600)', (string)file_get_contents($root . 'lib/pvplist.php'));
+    }
+
+    /**
+     * Maintenance task 156 (issue #42): resurrectionfavor, the favor Ramius takes for a resurrection, is declared once with
+     * the game's bounds and the old price (100) as its default, and read inside 10 to 1000 whatever the row holds. The
+     * helper the whole game asks for the price holds the same, and falls back to 100 when nothing is stored.
+     */
+    public function testTheResurrectionFavorPriceIsOfferedAndReadInsideItsBounds(): void
+    {
+        global $settings;
+        $source = (string)file_get_contents(__DIR__ . '/../../lib/configuration_descriptors.php');
+        self::assertStringContainsString('"resurrectionfavor"=>"Favor a resurrection costs,".$bounded(\'resurrectionfavor\').\'|100\',', $source);
+        self::assertSame(1, substr_count($source, '"resurrectionfavor"=>'));
+        self::assertStringContainsString("'resurrectionfavor' => '100'", $source, 'the form shows 100 when no row is stored');
+        $schema = SettingDescriptor::declare(['resurrectionfavor' => 'Favor a resurrection costs,int,10,1000|100']);
+        self::assertSame([10, 1000, true, '100'], [$schema['resurrectionfavor']['min'], $schema['resurrectionfavor']['max'], $schema['resurrectionfavor']['bounded'], $schema['resurrectionfavor']['default']]);
+        foreach (['0', '9', '1001', '-100'] as $value) {
+            try {
+                SettingDescriptor::patch($schema, ['resurrectionfavor' => $value]);
+                self::fail('Accepted ' . $value);
+            } catch (\InvalidArgumentException $error) {
+                self::assertSame(SettingDescriptor::OUT_OF_BOUNDS, $error->getCode(), $value);
+            }
+        }
+        foreach (['10', '100', '1000'] as $value) self::assertSame(['resurrectionfavor' => $value], SettingDescriptor::patch($schema, ['resurrectionfavor' => $value]));
+        $saved = $settings ?? null;
+        try {
+            foreach (['0' => 10, '9' => 10, '10' => 10, '100' => 100, '250' => 250, '1000' => 1000, '1001' => 1000, '999999' => 1000, '' => 10, 'x' => 10] as $stored => $read) {
+                $settings = ['resurrectionfavor' => (string)$stored];
+                self::assertSame($read, getsetting('resurrectionfavor', 100), 'stored ' . var_export((string)$stored, true));
+                self::assertSame($read, resurrection_resurrection_cost(), 'the price the game asks for, stored ' . var_export((string)$stored, true));
+            }
+            $settings = ['resurrectionfavor' => '100'];
+            self::assertSame(RESURRECTION_RESURRECTION_COST_DEFAULT, resurrection_resurrection_cost());
+            self::assertSame(100, RESURRECTION_RESURRECTION_COST_DEFAULT);
+        } finally {
+            $settings = $saved;
+        }
+    }
+
+    /**
+     * Maintenance task 156 (issue #42): nointerest is a yes/no switch, off by default, declared once.
+     */
+    public function testTheNoInterestSwitchIsOfferedAndOffByDefault(): void
+    {
+        global $settings;
+        $source = (string)file_get_contents(__DIR__ . '/../../lib/configuration_descriptors.php');
+        self::assertSame(1, substr_count($source, '"nointerest"=>'));
+        self::assertStringContainsString('"nointerest"=>"The bank pays no interest and charges none on debt,bool",', $source);
+        self::assertStringContainsString("'nointerest' => '0'", $source, 'the form shows No when no row is stored');
+        self::assertArrayNotHasKey('nointerest', resurrection_bounded_settings());
+        $saved = $settings ?? null;
+        try {
+            foreach (['0' => false, '' => false, '1' => true, '2' => true] as $stored => $expected) {
+                $settings = ['nointerest' => (string)$stored];
+                self::assertSame($expected, resurrection_no_interest(), 'stored ' . var_export((string)$stored, true));
+            }
+        } finally {
+            $settings = $saved;
+        }
     }
 
     /**

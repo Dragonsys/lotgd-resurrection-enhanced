@@ -24,7 +24,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 	$turnstoday = $args['turnstoday'];
 
 	$interestrate = e_rand($mininterest*100,$maxinterest*100)/(float)100;
-	if ($session['user']['turns']>getsetting("fightsforinterest",4) && $session['user']['goldinbank']>=0) {
+	if (resurrection_no_interest()) {
+		$interestrate=1;
+		output("`2The bank pays no interest in this realm, and charges none on debt.`n");
+	} elseif ($session['user']['turns']>getsetting("fightsforinterest",4) && $session['user']['goldinbank']>=0) {
 		$interestrate=1;
 		output("`2Today's interest rate: `^0% (Bankers in this village only give interest to those who work for it)`2.`n");
 	} elseif (getsetting("maxgoldforinterest", 100000) && $session['user']['goldinbank']>=getsetting("maxgoldforinterest", 100000)) {
@@ -88,7 +91,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 	$spirits = $r1+$r2;
 	$spirits = -6;
     $resurrectionturns = \Resurrection\Game\RamiusState::adjustment(getsetting('resurrectionturns', -6), $turnsperday + $dkff);
-    $session['user']['deathpower'] = \Resurrection\Game\NewDayState::integer($session['user']['deathpower']) - 100;
+    $session['user']['deathpower'] = \Resurrection\Game\NewDayState::integer($session['user']['deathpower']) - $favorcost;
     $session['user']['restorepage'] = 'village.php?c=1';
     addnews("`&%s`& has been resurrected by %s`&.", $session['user']['name'], getsetting('deathoverlord', '`$Ramius'));
 

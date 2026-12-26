@@ -175,6 +175,8 @@ $default_settings = array(
 	"officermoderate"=>0,
 	"motditems"=>5,
 	"turns"=>10,
+	// Maintenance task 156 (issue #42): the bank pays and charges interest unless an administrator turns it off.
+	"nointerest"=>0,
 	"maxinterest"=>10,
 	"mininterest"=>1,
 	"pvpday"=>3,
@@ -182,6 +184,8 @@ $default_settings = array(
 	"maxgoldforinterest"=>100000,
 	"resurrectionturns"=>-6,
 	"gravefightsperday"=>10,
+	// Maintenance task 156 (issue #42): Ramius takes this much favor for a resurrection.
+	"resurrectionfavor"=>100,
 	"newdaySemaphore"=>"0000-00-00 00:00:00",
 	"selfdelete"=>0,
 	"allowfeed"=>0,

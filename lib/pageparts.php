@@ -1766,10 +1766,10 @@ function resurrection_icon_html($label){
 
 /**
  * Issue #98: the dead player's favor bar, in place of the experience bar in the character panel and the phone header.
- * Favor (deathpower) out of the resurrection's cost, as the graveyard's favor meter shows it (lib/favor_meter.php),
+ * Favor (deathpower) out of the resurrection's price (resurrection_resurrection_cost(), 100 unless the realm changed it), as the graveyard's favor meter shows it (lib/favor_meter.php),
  * full past it; the label names the overlord of death ("Favor with Ramius" by default).
  *
- * @param string|null $changed a module's value for the Favor row, shown in place of "favor / 100" as for the other bars
+ * @param string|null $changed a module's value for the Favor row, shown in place of "favor / price" as for the other bars
  * @return array{kind: string, icon: string, label: string, current: string, max?: string, percent: string, note: string}
  */
 function resurrection_favor_bar($changed = null){
@@ -1781,8 +1781,8 @@ function resurrection_favor_bar($changed = null){
 	$overlord = sanitize((string)getsetting('deathoverlord', '`$Ramius'));
 	$bar = array("kind"=>"favor", "icon"=>resurrection_icon_html("Favor"),
 		"label"=>sprintf(translate_inline("Favor with %s"), $overlord),
-		"current"=>(string)round($favor, 1), "max"=>(string)RESURRECTION_RESURRECTION_COST,
-		"percent"=>resurrection_charpanel_percent($favor, RESURRECTION_RESURRECTION_COST), "note"=>check_temp_stat("deathpower",1));
+		"current"=>(string)round($favor, 1), "max"=>(string)resurrection_resurrection_cost(),
+		"percent"=>resurrection_charpanel_percent($favor, resurrection_resurrection_cost()), "note"=>check_temp_stat("deathpower",1));
 	if ($changed !== null) { $bar['current'] = $changed; unset($bar['max']); }
 	return $bar;
 }
@@ -1861,7 +1861,7 @@ function resurrection_phonehead_html(){
 	if (!$alive) {
 		// Issue #98: favor with the overlord of death in place of XP, as the character panel shows it.
 		$favor = resurrection_favor_bar();
-		$bars[] = array("favor", "Favor", $favor['label'], $u['deathpower'], RESURRECTION_RESURRECTION_COST);
+		$bars[] = array("favor", "Favor", $favor['label'], $u['deathpower'], resurrection_resurrection_cost());
 	} elseif ((int)$u['level'] >= 15) $bars[] = array("experience", "Experience", translate_inline("XP"), $u['experience'], null);
 	else $bars[] = array("experience", "Experience", translate_inline("XP"), $u['experience'], exp_for_next_level((int)$u['level'], (int)$u['dragonkills']));
 	$barstr = "";

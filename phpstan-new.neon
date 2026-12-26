@@ -129,6 +129,7 @@ parameters:
         - lib/constants.php
         - lib/datacache.php
         - lib/settings.php
+        - lib/favor_meter.php
         - lib/modules.php
         - lib/output.php
         - lib/all_tables.php

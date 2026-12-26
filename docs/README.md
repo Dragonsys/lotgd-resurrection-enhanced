@@ -413,6 +413,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT155-20261225.md](MAINT155-20261225.md): maintenance task 155, a better PvP target list: two levels either way,
   players attacked too recently or with almost no gold hidden unless asked (new `pvpminpurse` setting), no gold shown,
   and a `pvplistcolumns` hook that Dag 1.5 uses for open bounties; upgrade step 0026 (issue #38, 2026-12-25).
+- [MAINT156-20261226.md](MAINT156-20261226.md): maintenance task 156, two realm rule switches: `nointerest` turns the
+  bank's interest off for the whole realm, and `resurrectionfavor` (10 to 1000, default 100) sets the favor a resurrection
+  costs everywhere the game says or checks it; upgrade step 0027 (issue #42, 2026-12-26).
 ### Kept from the original project
 
 These stay because the tests read the route inventory and the two rescans, and because the serialized-state audit

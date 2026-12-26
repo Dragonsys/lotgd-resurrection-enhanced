@@ -13,6 +13,14 @@ final class NewDayStateTest extends TestCase
             self::assertSame($expected,NewDayState::interest($balance,$rate));
         }
     }
+    /** Maintenance task 156 (issue #42): with no interest the day's rate is 1, and savings and debt both come out as they went in. */
+    public function testARateOfOneLeavesSavingsAndDebtAsTheyWere(): void
+    {
+        foreach ([1000,1,0,-1,-1000,2147483647,-2147483648] as $balance) {
+            self::assertSame($balance,NewDayState::interest($balance,1.0));
+            self::assertSame($balance,NewDayState::interest((string)$balance,1.0));
+        }
+    }
     public function testRejectInvalidArithmetic(): void
     {
         foreach ([[2147483647,1.1],[-2147483648,1.1],[1,INF],[1,NAN],[1,-1.0],['1.5',1.1],['bad',1.1]] as [$balance,$rate]) {

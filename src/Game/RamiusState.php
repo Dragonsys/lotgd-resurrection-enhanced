@@ -7,6 +7,9 @@ require_once __DIR__ . '/IronmanLockedException.php';
 /** Server-owned same-day resurrection rules; no request values enter settlement. */
 final class RamiusState
 {
+    /** The favor a resurrection costs unless the realm changed it (the resurrectionfavor setting, Maintenance task 156). */
+    public const DEFAULT_FAVOR = 100;
+
     /** Historical amount setting accepts signed whole fights or signed whole percent.
      * @return array{value:int,percent:bool}
      */
@@ -53,14 +56,15 @@ final class RamiusState
      * @param array<string,mixed> $player
      * @param bool $ironmanHeld the character is an Ironman whose death is still holding it (Maintenance task 151): the
      *                          resurrection is one of the ways back that Ironman mode closes
+     * @param int $favorCost the favor the resurrection costs in this realm (Maintenance task 156, issue #42): the resurrectionfavor setting
      */
-    public static function eligible(array $player, string $day, bool $requireFavor = true, bool $ironmanHeld = false): void
+    public static function eligible(array $player, string $day, bool $requireFavor = true, bool $ironmanHeld = false, int $favorCost = self::DEFAULT_FAVOR): void
     {
         if ($ironmanHeld) throw new IronmanLockedException('An Ironman\'s death is holding the character.');
         GraveyardCombatState::player($player);
         if (($player['lastnewday'] ?? null) !== $day || ($player['badguy'] ?? null) !== '' ||
             ($player['specialinc'] ?? null) !== '') throw new \DomainException('Not a clean same-day death.');
-        if ($requireFavor && NewDayState::integer($player['deathpower']) < 100) throw new \DomainException('Insufficient favor.');
+        if ($requireFavor && NewDayState::integer($player['deathpower']) < $favorCost) throw new \DomainException('Insufficient favor.');
         NewDayState::integer($player['maxhitpoints'] ?? null, 1, 2147483647);
         NewDayState::integer($player['age'] ?? null, 0, 4294967294);
         NewDayState::integer($player['resurrections'] ?? null, 0, 4294967294);

@@ -263,7 +263,7 @@ function resurrection_user_editor_layout(int $editor, string $mounts, string $sp
         'location' => $l('Location', 'The name of the place the character is in.'),
 
         $l('While dead') . ',title',
-        'deathpower' => $l('Favor with', 'Earned in graveyard fights. 100 buys a resurrection, 25 a haunting, and restoring soul points costs some.', $overlord) . ',int',
+        'deathpower' => $l('Favor with', 'Earned in graveyard fights. A resurrection costs the favor price set in Game Settings (100 unless it was changed), a haunting 25, and restoring soul points costs some.', $overlord) . ',int',
         'gravefights' => $l('Torments left today', 'Graveyard fights left today. Each new day sets them again.') . ',int',
         'soulpoints' => $l('Soul points', 'Hitpoints while dead, for graveyard fights. Each new day sets them to 50 + 5 × level.') . ',int',
 

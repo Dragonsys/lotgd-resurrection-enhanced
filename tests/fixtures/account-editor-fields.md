@@ -41,7 +41,7 @@ in the repository's history.
 | Stats | `spirits` | Spirits (display only) | Spirits | Shown on the stats panel only. Each new day draws it again and adds it to that day's turns; a resurrection sets Resurrected. | Choice | Yes |
 | Stats | `resurrections` | Resurrections | Resurrections | How many times the character has been resurrected. | Number | Yes |
 | Stats | `location` | Where is the user currently | Location | The name of the place the character is in. | Text | Yes |
-| While dead | `deathpower` | Favor with (the overlord of death) | Favor with Ramius | Earned in graveyard fights. 100 buys a resurrection, 25 a haunting, and restoring soul points costs some. | Number | Yes |
+| While dead | `deathpower` | Favor with (the overlord of death) | Favor with Ramius | Earned in graveyard fights. A resurrection costs the favor price set in Game Settings (100 unless it was changed), a haunting 25, and restoring soul points costs some. | Number | Yes |
 | While dead | `gravefights` | Grave fights left | Torments left today | Graveyard fights left today. Each new day sets them again. | Number | Yes |
 | While dead | `soulpoints` | Soulpoints (HP while dead) | Soul points | Hitpoints while dead, for graveyard fights. Each new day sets them to 50 + 5 × level. | Number | Yes |
 | While dead | `ironman` | (new, maintenance task 151) | Ironman | Yes: the character is an Ironman. Players turn it on themselves and cannot turn it off; the only way out is a new character. | Yes/No | Yes |

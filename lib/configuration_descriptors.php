@@ -177,6 +177,8 @@ function resurrection_core_layout(): array {
 		"specialtybonus"=>"Extra uses of a specialty each day,range,0,5,1",
 		"resurrectionturns"=>"Change to forest fights after a resurrection,amount",
 		"gravefightsperday"=>"Graveyard fights per day,".$bounded('gravefightsperday').'|10',
+		// Maintenance task 156 (issue #42): what Ramius charges for a resurrection (resurrection_resurrection_cost()).
+		"resurrectionfavor"=>"Favor a resurrection costs,".$bounded('resurrectionfavor').'|100',
 		// Maintenance task 151 (issue #41): Ironman mode (lib/ironman.php); the return days apply only while the mode is on.
 		"ironmanmode"=>"Ironman mode,enum,0,Off,1,Players choose,2,Everyone",
 		"ironmanreturndays"=>"New days a dead Ironman stays dead,range,0,30,1",
@@ -219,6 +221,8 @@ function resurrection_core_layout(): array {
 		"maxrestartgold"=>"Most gold kept after a dragon kill,int",
 		"maxrestartgems"=>"Most gems kept after a dragon kill,int",
 		"Bank,subtitle",
+		// Maintenance task 156 (issue #42): with this on the bank pays and charges nothing at a new day (resurrection_no_interest()).
+		"nointerest"=>"The bank pays no interest and charges none on debt,bool",
 		"fightsforinterest"=>"Interest only with at most this many forest fights left,range,0,10,1",
 		"maxinterest"=>"Highest interest rate (percent),range,5,10,1",
 		"mininterest"=>"Lowest interest rate (percent),range,0,5,1",
@@ -312,13 +316,13 @@ function resurrection_core_defaults(): array {
 		'instantexp' => '0', 'maxattacks' => '4', 'allowpackofmonsters' => '1', 'multibasemin' => '2', 'multibasemax' => '3',
 		'multislummin' => '0', 'multislummax' => '1', 'multithrillmin' => '1', 'multithrillmax' => '2', 'multisuimin' => '2',
 		'multisuimax' => '4', 'automaster' => '1', 'multimaster' => '1', 'displaymasternews' => '1', 'specialtybonus' => '1',
-		'resurrectionturns' => '-6', 'gravefightsperday' => '10', 'ironmanmode' => '0', 'ironmanreturndays' => '1', 'forestchance' => '15', 'foreststreakstart' => '10', 'foreststreakstep' => '3', 'villagechance' => '0', 'gravechance' => '0',
+		'resurrectionturns' => '-6', 'gravefightsperday' => '10', 'resurrectionfavor' => '100', 'ironmanmode' => '0', 'ironmanreturndays' => '1', 'forestchance' => '15', 'foreststreakstart' => '10', 'foreststreakstep' => '3', 'villagechance' => '0', 'gravechance' => '0',
 		'gardenchance' => '0', 'innchance' => '0', 'innfee' => '5%', 'allowspecialswitch' => '1', 'pvp' => '1', 'pvpday' => '3',
 		'pvpimmunity' => '5', 'pvpminexp' => '1500', 'pvpattgain' => '10', 'pvpattlose' => '15', 'pvpdefgain' => '10', 'pvpdeflose' => '5',
 		'pvptimeout' => '600', 'pvpminpurse' => '25', 'enablecompanions' => '1', 'companionsallowed' => '1', 'companionslevelup' => '1', 'allowfeed' => '0',
 		'allowclans' => '1',
 		// Economy
-		'newplayerstartgold' => '50', 'maxrestartgold' => '300', 'maxrestartgems' => '10', 'fightsforinterest' => '4', 'maxinterest' => '10',
+		'newplayerstartgold' => '50', 'maxrestartgold' => '300', 'maxrestartgems' => '10', 'nointerest' => '0', 'fightsforinterest' => '4', 'maxinterest' => '10',
 		'mininterest' => '1', 'maxgoldforinterest' => '100000', 'borrowperlevel' => '20', 'allowgoldtransfer' => '1', 'transferperlevel' => '25',
 		'mintransferlev' => '3', 'transferreceive' => '3', 'maxtransferout' => '25', 'goldtostartclan' => '10000', 'gemstostartclan' => '15',
 		'refereraward' => '25', 'referminlevel' => '4',
