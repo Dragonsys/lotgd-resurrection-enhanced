@@ -90,7 +90,7 @@ if ($act==""){
 	}
 }else if ($act=="listupstairs"){
 	if (!resurrection_inn_bribed() || !getsetting("pvp",1)) resurrection_inn_refuse(403, 'The bartender has nothing to tell you.', RESURRECTION_INN_BARTENDER_WAY);
-	addnav("Refresh the list","inn.php?op=bartender&act=listupstairs");
+	addnav("Refresh the list",resurrection_pvp_list_url((string)($_SERVER['REQUEST_URI'] ?? ''), resurrection_pvp_list_view($_GET)));
 	output("%s`0 lays out a set of keys on the counter top, and tells you which key opens whose room.  The choice is yours, you may sneak in and attack any one of them.",$barkeep);
 	pvplist($iname,"pvp.php", "?act=attack&inn=1");
 }else if($act=="colors"){

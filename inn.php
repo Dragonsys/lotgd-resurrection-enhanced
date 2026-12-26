@@ -25,6 +25,8 @@ $op = httpget('op');
 require_once("lib/inn_economy.php");
 try {
 	$act = $op == "bartender" ? \Resurrection\Http\Input::choice($_GET, 'act', ['', 'bribe', 'listupstairs', 'colors', 'specialty'], '') : '';
+	// Maintenance task 155 (issue #38): the list of who is upstairs takes four optional values to narrow or order it.
+	if ($act === 'listupstairs') resurrection_pvp_list_view($_GET);
 } catch (InvalidArgumentException $error) { resurrection_inn_refuse(400, 'Invalid inn request.'); }
 // A bribe answers only the services offered on that answer; leaving them forfeits it.
 if (!in_array($act, ['listupstairs', 'specialty'], true)) unset($_SESSION['inn_bribe']);

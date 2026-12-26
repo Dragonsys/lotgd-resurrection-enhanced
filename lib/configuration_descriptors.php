@@ -203,6 +203,7 @@ function resurrection_core_layout(): array {
 		"pvpdefgain"=>"Defender's gain on a win (percent of the attacker's experience),floatrange,.25,20,.25",
 		"pvpdeflose"=>"Defender's loss on a defeat (percent of their experience),floatrange,.25,20,.25",
 		"pvptimeout"=>"Seconds a player is safe after being attacked,".$bounded('pvptimeout').'|600',
+		"pvpminpurse"=>"Gold on hand below which the target list hides a player,".$bounded('pvpminpurse').'|25',
 		"Companions,subtitle",
 		"enablecompanions"=>"Allow companions,bool",
 		"companionsallowed"=>"Companions per player,int",
@@ -314,7 +315,7 @@ function resurrection_core_defaults(): array {
 		'resurrectionturns' => '-6', 'gravefightsperday' => '10', 'ironmanmode' => '0', 'ironmanreturndays' => '1', 'forestchance' => '15', 'foreststreakstart' => '10', 'foreststreakstep' => '3', 'villagechance' => '0', 'gravechance' => '0',
 		'gardenchance' => '0', 'innchance' => '0', 'innfee' => '5%', 'allowspecialswitch' => '1', 'pvp' => '1', 'pvpday' => '3',
 		'pvpimmunity' => '5', 'pvpminexp' => '1500', 'pvpattgain' => '10', 'pvpattlose' => '15', 'pvpdefgain' => '10', 'pvpdeflose' => '5',
-		'pvptimeout' => '600', 'enablecompanions' => '1', 'companionsallowed' => '1', 'companionslevelup' => '1', 'allowfeed' => '0',
+		'pvptimeout' => '600', 'pvpminpurse' => '25', 'enablecompanions' => '1', 'companionsallowed' => '1', 'companionslevelup' => '1', 'allowfeed' => '0',
 		'allowclans' => '1',
 		// Economy
 		'newplayerstartgold' => '50', 'maxrestartgold' => '300', 'maxrestartgems' => '10', 'fightsforinterest' => '4', 'maxinterest' => '10',

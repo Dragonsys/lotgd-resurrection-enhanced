@@ -75,6 +75,12 @@ final class UpgradeTest extends TestCase
     /** Ironman mode's two settings as a fresh install stores them (lib/installer/installer_default_settings.php). */
     private const array IRONMAN_SETTINGS = ['ironmanmode' => '0', 'ironmanreturndays' => '1'];
 
+    /** Step 0026's line in a list of pending steps (Maintenance task 155). */
+    private const string PURSE = '- step 0026-pvp-target-list: Add the PvP target list setting pvpminpurse: the gold below which the list leaves a player out unless asked to show them, 25 by default';
+
+    /** The target list's setting as a fresh install stores it (lib/installer/installer_default_settings.php). */
+    private const array PURSE_SETTINGS = ['pvpminpurse' => '25'];
+
     /** The maintenance switch as a fresh install stores it (lib/installer/installer_default_settings.php). */
     private const array MAINTENANCE_SWITCH = ['maintenance_closed' => '0'];
 
@@ -179,7 +185,7 @@ final class UpgradeTest extends TestCase
 
     public function testCatalogOrdersStepsByNumberAndChecksTheirFiles(): void
     {
-        self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '0005-abuse-limits', '0006-plain-login-banner', '0007-update-check', '0008-game-settings-cleanup', '0009-instantexp-stored-as-shown', '0010-mail-from-name', '0011-own-source-url', '0012-newspaper', '0013-compatible-list', '0014-game-texts', '0015-forest-event-streak', '0016-dragon-chronicle', '0017-forest-search-odds', '0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode'], StepCatalog::ids(dirname(__DIR__, 2) . '/upgrades'), 'The real steps, in number order (Phase 6 task 13a added the first, task 18\'s fix the second, task 20 the third, Maintenance task 2 the fourth, Maintenance task 4 the fifth, Maintenance task 5 the sixth, Maintenance task 7 the seventh, Maintenance task 11 the eighth, Maintenance task 12 the ninth, Maintenance task 19 the tenth, Maintenance task 35 the eleventh, Maintenance task 44 the twelfth, Maintenance task 57 the thirteenth, Maintenance task 67 the fourteenth, Maintenance task 88 the fifteenth, Maintenance task 97 the sixteenth, Maintenance task 112 the seventeenth).');
+        self::assertSame(['0001-account-mail', '0002-signin-limits', '0003-utf8-seed-text', '0004-anonymous-form-secret', '0005-abuse-limits', '0006-plain-login-banner', '0007-update-check', '0008-game-settings-cleanup', '0009-instantexp-stored-as-shown', '0010-mail-from-name', '0011-own-source-url', '0012-newspaper', '0013-compatible-list', '0014-game-texts', '0015-forest-event-streak', '0016-dragon-chronicle', '0017-forest-search-odds', '0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list'], StepCatalog::ids(dirname(__DIR__, 2) . '/upgrades'), 'The real steps, in number order (Phase 6 task 13a added the first, task 18\'s fix the second, task 20 the third, Maintenance task 2 the fourth, Maintenance task 4 the fifth, Maintenance task 5 the sixth, Maintenance task 7 the seventh, Maintenance task 11 the eighth, Maintenance task 12 the ninth, Maintenance task 19 the tenth, Maintenance task 35 the eleventh, Maintenance task 44 the twelfth, Maintenance task 57 the thirteenth, Maintenance task 67 the fourteenth, Maintenance task 88 the fifteenth, Maintenance task 97 the sixteenth, Maintenance task 112 the seventeenth).');
         self::assertSame(['0001-first', '0002-second', '0010-tenth'], StepCatalog::ids(self::directory('order')));
         $directory = sys_get_temp_dir() . '/resurrection-steps-' . bin2hex(random_bytes(6));
         mkdir($directory, 0700);
@@ -248,7 +254,7 @@ final class UpgradeTest extends TestCase
         $before = resurrection_database_snapshot();
         $refusal = 'Upgrade refused. Take a fresh backup of the database first, then run again with --backup-confirmed. Some upgrade changes cannot be rolled back: MySQL and MariaDB commit a table change the moment it runs, so if an upgrade stops partway, the backup is the way back. To see what would change without changing anything, use --dry-run. The host guide says how to take and restore a backup ("Backups and restore": ' . self::guide() . '#10-backups-and-restore). Nothing was changed.' . "\n";
         self::assertSame([1, '', $refusal], $this->command());
-        $current = "The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.\n";
+        $current = "The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.\n";
         self::assertSame([0, $current, ''], $this->command('--dry-run'));
         self::assertSame([0, $current, ''], $this->command('--backup-confirmed'));
         self::assertSame([1, '', "Upgrade refused. Give --dry-run or --backup-confirmed, not both. Nothing was changed.\n"], $this->command('--dry-run', '--backup-confirmed'));
@@ -558,7 +564,7 @@ final class UpgradeTest extends TestCase
     {
         self::assertSame([], db_query('SELECT name FROM game_texts'), 'Fixture invalid: the game_texts table is not empty.');
         db_query('DROP TABLE game_texts');
-        self::forget(['0014-game-texts', '0015-forest-event-streak', '0016-dragon-chronicle', '0017-forest-search-odds', '0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode']);
+        self::forget(['0014-game-texts', '0015-forest-event-streak', '0016-dragon-chronicle', '0017-forest-search-odds', '0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
         // Steps 0015 (Maintenance task 88) and 0016 (Maintenance task 97) follow 0014 in the ledger, so a ledger without 0014
         // holds neither. Only their ledger rows go here, since 0015's column and settings and 0016's empty table change no
         // other test's snapshot comparison; their own tests (testStep0015AddsTheForestEventStreak, undoForestStreak(), and
@@ -651,19 +657,19 @@ final class UpgradeTest extends TestCase
             self::assertSame('behind', resurrection_database_state());
             self::assertSame(['Pending:', '- step 0001-account-mail: Add account mail: the account_tokens and account_mail_log tables and the accounts.emailverified column',
                 '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account', '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)',
-                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', '- step 0007-update-check: Add the update check setting (update_check), on by default', self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'],
+                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', '- step 0007-update-check: Add the update check setting (update_check), on by default', self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'],
                 $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
             self::assertSame(['Pending:', '- step 0001-account-mail: Add account mail: the account_tokens and account_mail_log tables and the accounts.emailverified column',
                 '- step 0002-signin-limits: Add the sign-in limit settings with their defaults: signin_fail_pair, signin_fail_address and signin_fail_account', '- step 0003-utf8-seed-text: Write the UTF-8 text 1.1.2 meant into three seed values: master 5 (Unélith), serverlanguages (Français, Español) and the nasty word list (kyrpä*)',
-                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', '- step 0007-update-check: Add the update check setting (update_check), on by default', self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
-                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', 'Upgrade complete: applied 24 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- step 0004-anonymous-form-secret: Add the anonymous form secret: 32 random bytes that sign the form tokens of visitors who are not signed in', '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender', '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default', '- step 0007-update-check: Add the update check setting (update_check), on by default', self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
+                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list', 'Upgrade complete: applied 25 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: the database is current and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0001-account-mail')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
         } finally {
@@ -748,16 +754,16 @@ final class UpgradeTest extends TestCase
             $abuse = '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender';
             $check = '- step 0007-update-check: Add the update check setting (update_check), on by default';
             $banner = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
-            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
-                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', 'Upgrade complete: applied 23 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $seed, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
+                '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list', 'Upgrade complete: applied 24 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0002-signin-limits')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator already set the pair limit to 8 and the address limit to its lowest, 5, and one row is
@@ -847,10 +853,10 @@ final class UpgradeTest extends TestCase
             $abuse = '- step 0005-abuse-limits: Add the limits on sign-ups, comments and player mail: five settings with their defaults (signup_hourly, comment_post_limit, comment_post_window, mail_send_limit, mail_send_window) and an index on mail by sender';
             $check = '- step 0007-update-check: Add the update check setting (update_check), on by default';
             $banner = '- step 0006-plain-login-banner: Replace 1.1.2\'s default login banner ("*BETA* This is a BETA of this website ...") with the plain welcome a fresh install stores, only where the stored banner is still exactly that default';
-            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0003-utf8-seed-text', '- applied and recorded step 0004-anonymous-form-secret',
-                '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', 'Upgrade complete: applied 22 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $secret, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0003-utf8-seed-text', '- applied and recorded step 0004-anonymous-form-secret',
+                '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list', 'Upgrade complete: applied 23 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
@@ -859,7 +865,7 @@ final class UpgradeTest extends TestCase
             self::assertSame('Unélith', $seed[0][3]());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0003-utf8-seed-text')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator renamed master 5 (to a name that still carries the replacement character) and edited the
@@ -949,16 +955,16 @@ final class UpgradeTest extends TestCase
             $old = resurrection_database_snapshot();
             self::assertSame([], $read());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits',
-                '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', 'Upgrade complete: applied 21 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $abuse, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits',
+                '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list', 'Upgrade complete: applied 22 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepFormSecret();
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, keeps the well-formed secret.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0004-anonymous-form-secret')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             self::assertSame([self::$formSecret], $read());
@@ -1048,17 +1054,17 @@ final class UpgradeTest extends TestCase
             self::assertSame([], self::abuseLimits());
             self::assertSame([], self::mailIndex());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner',
-                '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', 'Upgrade complete: applied 20 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', $pending, $banner, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner',
+                '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list', 'Upgrade complete: applied 21 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             self::assertSame(self::ABUSE_LIMITS, self::abuseLimits());
             self::assertSame(['originator', 'sent'], self::mailIndex());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0005-abuse-limits')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An administrator already set the comment limit to 3 and the mail window to its longest, a day, and two rows
@@ -1166,18 +1172,18 @@ final class UpgradeTest extends TestCase
             $old = resurrection_database_snapshot();
             self::assertSame([self::OLD_BANNER], self::loginBanner());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', $pending, $check, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 19 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 20 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::keepUpdateCheck();
             self::assertSame($fresh, self::withoutLedgerTimes());
             self::assertSame([self::NEW_BANNER], self::loginBanner());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0006-plain-login-banner')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An operator's own banner is kept, whatever it is: their own words, 1.1.2's default with a color code, a
@@ -1277,12 +1283,12 @@ final class UpgradeTest extends TestCase
             $old = resurrection_database_snapshot();
             self::assertSame([], $read());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', $pending, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', $pending, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', $pending, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', $pending, self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0007-update-check', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 18 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 19 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             // The one row a fresh install has, on, and nothing else: no other settings row, and no other table but the
             // ledger's new row.
             // And what step 0008 changes (Maintenance task 11): English only in place of the old list, and the eight rows
@@ -1309,7 +1315,7 @@ final class UpgradeTest extends TestCase
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             (StepCatalog::load($real, '0007-update-check')['apply'])();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // A row that exists is kept, whatever it holds: off (an administrator's choice, and the suite's), on, or a
@@ -1403,19 +1409,19 @@ final class UpgradeTest extends TestCase
             foreach (self::UNREAD as $setting => $value) self::assertSame($value, $stored[$setting] ?? null, $setting);
             self::assertSame(self::OLD_LANGUAGES, $stored['serverlanguages']);
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', self::CLEANUP, self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 17 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 18 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame($fresh, self::withoutLedgerTimes());
             $stored = $settingsOf(resurrection_database_snapshot());
             foreach (array_keys(self::UNREAD) as $setting) self::assertArrayNotHasKey($setting, $stored);
             self::assertSame([self::LANGUAGES, 'UTF-8', 'en'], [$stored['serverlanguages'], $stored['charset'], $stored['defaultlanguage']]);
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step = StepCatalog::load($real, '0008-game-settings-cleanup')['apply'];
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
@@ -1514,12 +1520,12 @@ final class UpgradeTest extends TestCase
             $old = resurrection_database_snapshot();
             self::assertSame([''], $read());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', self::INSTANTEXP, self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 16 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 17 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             // The one row changed, from empty to 0, and nothing else but the ledger's new row (and step 0010's sender name,
             // Maintenance task 19, which a database from before 0009 lacks too, and step 0011's source code address,
             // Maintenance task 35).
@@ -1538,7 +1544,7 @@ final class UpgradeTest extends TestCase
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // Each stored value alone, on the upgraded database: only the empty one becomes 0; null is no row.
@@ -1611,12 +1617,12 @@ final class UpgradeTest extends TestCase
             $old = resurrection_database_snapshot();
             self::assertSame([], $read());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', self::FROMNAME, self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 15 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 16 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             // The one row a fresh install has, and nothing else but the ledger's new row (and step 0011's source code
             // address).
             $after = resurrection_database_snapshot();
@@ -1634,7 +1640,7 @@ final class UpgradeTest extends TestCase
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // A row that exists is kept, whatever it holds: blank (the bare address), an administrator's own name, a
@@ -1694,12 +1700,12 @@ final class UpgradeTest extends TestCase
             $old = resurrection_database_snapshot();
             self::assertSame([self::OLD_SOURCE], $read());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', self::OWNSOURCE, self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper', '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 14 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 15 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame([self::SOURCE], $read());
             // The one row changed, and nothing else but the ledger's new row.
             $after = resurrection_database_snapshot();
@@ -1715,7 +1721,7 @@ final class UpgradeTest extends TestCase
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // An address a host set is kept: their own, the old default with a trailing slash or in another case, blank,
@@ -1779,10 +1785,10 @@ final class UpgradeTest extends TestCase
             self::assertSame([], $read());
             self::assertNotContains('newstime', $columns());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0012-newspaper',
-                '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', 'Upgrade complete: applied 13 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', self::NEWSPAPER, self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0012-newspaper',
+                '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list', 'Upgrade complete: applied 14 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame([self::PAPER], $read());
             self::assertSame(['newstime'], $index());
             // The news lines keep their data, each with newstime 0; no other table changes but the ledger's new rows,
@@ -1802,7 +1808,7 @@ final class UpgradeTest extends TestCase
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // A name a host set is kept, blank too.
@@ -1871,7 +1877,7 @@ final class UpgradeTest extends TestCase
                 self::assertSame(['- applied and recorded step 0001-account-mail', '- applied and recorded step 0002-signin-limits', '- applied and recorded step 0003-utf8-seed-text',
                     '- applied and recorded step 0004-anonymous-form-secret', '- applied and recorded step 0005-abuse-limits', '- applied and recorded step 0006-plain-login-banner', '- applied and recorded step 0007-update-check',
                     '- applied and recorded step 0008-game-settings-cleanup', '- applied and recorded step 0009-instantexp-stored-as-shown', '- applied and recorded step 0010-mail-from-name', '- applied and recorded step 0011-own-source-url', '- applied and recorded step 0012-newspaper',
-                    '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode'], array_slice($lines, 26, 24), $state);
+                    '- applied and recorded step 0013-compatible-list', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list'], array_slice($lines, 27, 25), $state);
                 self::keepFormSecret();
                 self::keepUpdateCheck();
                 self::assertSame($fresh, self::withoutLedgerTimes(), $state);
@@ -2176,15 +2182,15 @@ final class UpgradeTest extends TestCase
             $old = resurrection_database_snapshot();
             self::assertArrayNotHasKey('compatible_list', $old['tables']);
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0013-compatible-list',
-                '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', 'Upgrade complete: applied 12 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', self::MODLIST, self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0013-compatible-list',
+                '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries', '- applied and recorded step 0020-villages-module', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list', 'Upgrade complete: applied 13 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame($fresh, self::withoutLedgerTimes());
             self::assertSame([['setting' => 'modlist_update', 'value' => '0']], db_query("SELECT setting,value FROM settings WHERE setting IN ('modlist_update','modlist_update_last')"));
             // Run again: current, and nothing changes. The step itself, run again, changes nothing, nor takes a kept row.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // A kept row and a setting a host stored stay.
@@ -2242,16 +2248,16 @@ final class UpgradeTest extends TestCase
             $old = resurrection_database_snapshot();
             self::assertArrayNotHasKey('game_texts', $old['tables']);
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', self::TEXTS, self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0014-game-texts', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 11 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 12 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing, nor takes a stored row.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             db_query("INSERT INTO game_texts (name,value) VALUES ('privacy','An edited policy.')");
@@ -2293,7 +2299,7 @@ final class UpgradeTest extends TestCase
         self::undoIronman();
         db_query('ALTER TABLE accounts DROP COLUMN forestdry');
         db_query("DELETE FROM settings WHERE setting IN ('foreststreakstart','foreststreakstep')");
-        self::forget(['0015-forest-event-streak', '0016-dragon-chronicle', '0017-forest-search-odds', '0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode']);
+        self::forget(['0015-forest-event-streak', '0016-dragon-chronicle', '0017-forest-search-odds', '0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
         $GLOBALS['settings'] = null;
     }
 
@@ -2343,12 +2349,12 @@ final class UpgradeTest extends TestCase
             self::assertNotContains('forestdry', $columns());
             self::assertSame([], $rows());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', self::FORESTSTREAK, self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0015-forest-event-streak', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 10 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 11 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertContains('forestdry', $columns());
             self::assertSame(['foreststreakstart' => '10', 'foreststreakstep' => '3'], $rows());
             self::assertSame($fresh, self::withoutLedgerTimes());
@@ -2356,7 +2362,7 @@ final class UpgradeTest extends TestCase
             self::assertSame([], db_query('SELECT acctid FROM accounts WHERE forestdry<>0'));
             // Run again: current, and nothing changes. The step itself, run again, changes nothing.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // Values an administrator stored (the rise turned off, and its start later) stay, with the count they were
@@ -2412,7 +2418,7 @@ final class UpgradeTest extends TestCase
     {
         self::assertSame([], db_query('SELECT id FROM dragon_chronicle'), 'Fixture invalid: the dragon_chronicle table is not empty.');
         db_query('DROP TABLE dragon_chronicle');
-        self::forget(['0016-dragon-chronicle', '0017-forest-search-odds', '0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode']);
+        self::forget(['0016-dragon-chronicle', '0017-forest-search-odds', '0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
     }
 
     /** The fresh install's dragon_chronicle table, if a test removed it and a failure left it out (each test's finally). */
@@ -2437,18 +2443,18 @@ final class UpgradeTest extends TestCase
             $old = resurrection_database_snapshot();
             self::assertArrayNotHasKey('dragon_chronicle', $old['tables']);
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', self::CHRONICLE, self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0016-dragon-chronicle', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 9 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 10 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame($fresh, self::withoutLedgerTimes());
             $upgraded = resurrection_database_snapshot();
             self::assertArrayHasKey('dragon_chronicle', $upgraded['tables']);
             self::assertSame([], db_query('SELECT id FROM dragon_chronicle'));
             // Run again: current, and nothing changes. The step itself, run again, changes nothing, nor takes a stored row.
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             db_query('INSERT INTO dragon_chronicle (acctid,dk,killed,gameday,days,fights,deaths,hit,gold,partial) VALUES (1,1,1000,5,20,80,2,150,4000,0)');
@@ -2501,7 +2507,7 @@ final class UpgradeTest extends TestCase
             array_column(db_query("SELECT setting,value FROM settings WHERE setting IN ($names) ORDER BY setting"), 'value', 'setting'),
             'Fixture invalid: a forest search odds setting is not its default.');
         db_query("DELETE FROM settings WHERE setting IN ($names)");
-        self::forget(['0017-forest-search-odds', '0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode']);
+        self::forget(['0017-forest-search-odds', '0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
         $GLOBALS['settings'] = null;
     }
 
@@ -2531,17 +2537,17 @@ final class UpgradeTest extends TestCase
             $old = resurrection_database_snapshot();
             self::assertSame([], $rows());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', self::FORESTODDS, self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0017-forest-search-odds', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 8 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 9 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame(self::FOREST_ODDS, $rows());
             self::assertSame($fresh, self::withoutLedgerTimes());
             // Run again: current, and nothing changes. The step itself, run again, changes nothing.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // Values an administrator stored stay.
@@ -2629,15 +2635,15 @@ final class UpgradeTest extends TestCase
         try {
             // A game from before: no row of the module in any table, and the step not in the ledger.
             self::restoreContractsModuleRows(array_fill_keys(RESURRECTION_INSTALL_MODULE_TABLES, []));
-            self::forget(['0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode']);
+            self::forget(['0018-daily-contracts-module', '0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
             self::assertSame([], db_query('SELECT modulename FROM modules WHERE modulename=?', true, ['contracts']));
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame([], db_query('SELECT modulename FROM modules WHERE modulename=?', true, ['contracts']));
-            self::assertSame(['Pending:', self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', self::CONTRACTS, self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0018-daily-contracts-module', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 7 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 8 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             // Installed and active, with the rows a fresh install makes (its settings at their defaults, its hooks).
             $made = $shape();
             self::assertSame([['modulename' => 'contracts', 'version' => '1.2', 'active' => '1', 'category' => 'Village', 'filename' => 'contracts.php']], $made[2]);
@@ -2650,7 +2656,7 @@ final class UpgradeTest extends TestCase
                 'the same hooks as a fresh install');
             // Run again: current, and nothing changes. The step itself, run again, changes nothing.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // A row a host already has is kept as it is: deactivated, with a setting changed.
@@ -2688,21 +2694,21 @@ final class UpgradeTest extends TestCase
         try {
             self::assertSame([], db_query('SELECT seasonid FROM seasons'), 'Fixture invalid: the seasons table is not empty.');
             db_query('DROP TABLE seasons');
-            self::forget(['0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode']);
+            self::forget(['0019-season-summaries', '0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
             $old = resurrection_database_snapshot();
             self::assertArrayNotHasKey('seasons', $old['tables']);
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0019-season-summaries',
+            self::assertSame(['Pending:', self::SEASONS, self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0019-season-summaries',
                 '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 6 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 7 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame($fresh, self::withoutLedgerTimes());
             $upgraded = resurrection_database_snapshot();
             self::assertArrayHasKey('seasons', $upgraded['tables']);
             self::assertSame([], db_query('SELECT seasonid FROM seasons'));
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             db_query("INSERT INTO seasons (season,started,ended,kind,keepclans,players,summary) VALUES (1,'2026-01-01 00:00:00','2026-06-01 00:00:00','season',1,3,'{}')");
@@ -2762,14 +2768,14 @@ final class UpgradeTest extends TestCase
         try {
             // A game from before, with no Cities module: no row of the module, the step not in the ledger.
             self::restoreVillagesModuleRows(array_fill_keys(RESURRECTION_INSTALL_MODULE_TABLES, []));
-            self::forget(['0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode']);
+            self::forget(['0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
             self::assertSame([], db_query('SELECT modulename FROM modules WHERE modulename=?', true, ['villages']));
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame([], db_query('SELECT modulename FROM modules WHERE modulename=?', true, ['villages']));
-            self::assertSame(['Pending:', self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0020-villages-module',
-                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 5 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', self::VILLAGES, self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0020-villages-module',
+                '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 6 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             $made = $shape();
             self::assertSame([['modulename' => 'villages', 'version' => '1.7.0', 'active' => '0', 'category' => 'Village', 'filename' => 'villages.php']], $made[2], 'installed, switched off');
             self::assertSame(array_column($saved['module_settings'], 'value', 'setting'), array_column($made[0], 'value', 'setting'), 'the same settings as a fresh install');
@@ -2782,7 +2788,7 @@ final class UpgradeTest extends TestCase
                 'the same hooks as a fresh install');
             // Run again: current, and nothing changes. The step itself, run again, changes nothing.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // A row a host already has is kept as it is: switched on, with a setting changed.
@@ -2794,13 +2800,13 @@ final class UpgradeTest extends TestCase
 
             // A game that ran the Cities module: its settings carry over, Cities goes off and the villages module on.
             self::restoreVillagesModuleRows(array_fill_keys(RESURRECTION_INSTALL_MODULE_TABLES, []));
-            self::forget(['0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode']);
+            self::forget(['0020-villages-module', '0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
             db_query("INSERT INTO modules (modulename,formalname,moduleauthor,active,filename,installdate,installedby,category,infokeys,version,download,description,filemoddate) VALUES ('cities','Cities','Test',1,'cities.php',?,'Test','Village','|name|','1.0','core_module','',?)", true, [date('Y-m-d H:i:s'), date('Y-m-d H:i:s')]);
             foreach (['allowance' => '5', 'safechance' => '80', 'dangerchance' => '60', 'coward' => '0', 'newest-Romar' => '12', 'paidcost' => '1', 'travelspecialchance' => 'lots'] as $setting => $value) {
                 db_query('INSERT INTO module_settings (modulename,setting,value) VALUES (?,?,?)', true, ['cities', $setting, $value]);
             }
             $report = $this->upgrade($real, true);
-            self::assertSame('- applied and recorded step 0020-villages-module', $report[7] ?? null, implode("\n", $report));
+            self::assertSame('- applied and recorded step 0020-villages-module', $report[8] ?? null, implode("\n", $report));
             $carried = array_column(db_query('SELECT setting,value FROM module_settings WHERE modulename=?', true, ['villages']), 'value', 'setting');
             self::assertSame('5', $carried['allowance']);
             self::assertSame('0', $carried['coward']);
@@ -2846,13 +2852,13 @@ final class UpgradeTest extends TestCase
             db_query('DELETE FROM villages_block WHERE villageid IN (SELECT villageid FROM villages_list WHERE module IS NOT NULL)');
             db_query('DELETE FROM villages_list WHERE module IS NOT NULL');
             db_query('ALTER TABLE villages_list DROP INDEX module, DROP COLUMN module');
-            self::forget(['0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode']);
+            self::forget(['0022-race-villages', '0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
             self::assertSame('behind', resurrection_database_state());
             $old = resurrection_database_snapshot();
-            self::assertSame(['Pending:', self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 4 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', self::RACEVILLAGES, self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0022-race-villages', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 5 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame($freshColumns, db_query('SHOW COLUMNS FROM villages_list'), 'the same columns as a fresh install');
             self::assertSame($freshIndexes, array_column(db_query('SHOW INDEX FROM villages_list'), 'Key_name'), 'the same indexes');
             $made = self::villagesModuleRows();
@@ -2862,7 +2868,7 @@ final class UpgradeTest extends TestCase
             self::assertSame($blocks($saved['villages_list'], $saved['villages_block']), $blocks($made['villages_list'], $made['villages_block']), 'and what each hides');
             // Run again: current, and nothing changes. The step itself, run again, changes nothing either.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // A race village's row that staff edited is kept as it is.
@@ -2920,14 +2926,14 @@ final class UpgradeTest extends TestCase
         $texts = db_query("SELECT name,value FROM game_texts WHERE name='game_list_text'");
         try {
             db_query("DELETE FROM settings WHERE setting IN ($names)");
-            self::forget(['0023-game-list', '0024-maintenance-switch', '0025-ironman-mode']);
+            self::forget(['0023-game-list', '0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
             $old = resurrection_database_snapshot();
             self::assertSame([], $rows());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::GAMELIST, self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 3 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', self::GAMELIST, self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0023-game-list', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 4 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             $made = $rows();
             ksort($made);
             $expected = self::GAME_LIST;
@@ -2936,7 +2942,7 @@ final class UpgradeTest extends TestCase
             self::assertSame($fresh, self::withoutLedgerTimes(), 'the same rows as a fresh install');
             // Run again: current, and nothing changes. The step itself, run again, changes nothing.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // Choices an administrator stored stay.
@@ -2988,19 +2994,19 @@ final class UpgradeTest extends TestCase
         $texts = db_query("SELECT name,value FROM game_texts WHERE name='maintenance_text'");
         try {
             db_query("DELETE FROM settings WHERE setting='maintenance_closed'");
-            self::forget(['0024-maintenance-switch', '0025-ironman-mode']);
+            self::forget(['0024-maintenance-switch', '0025-ironman-mode', '0026-pvp-target-list']);
             $old = resurrection_database_snapshot();
             self::assertSame([], $rows());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::MAINTENANCE, self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::MAINTENANCE, self::IRONMAN, 'Applying:', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 2 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', self::MAINTENANCE, self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0024-maintenance-switch', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 3 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame(self::MAINTENANCE_SWITCH, $rows(), 'the game stays open');
             self::assertSame($fresh, self::withoutLedgerTimes(), 'the same rows as a fresh install');
             // Run again: current, and nothing changes. The step itself, run again, changes nothing.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // A game staff closed stays closed.
@@ -3050,20 +3056,20 @@ final class UpgradeTest extends TestCase
         };
         try {
             $undo();
-            self::forget(['0025-ironman-mode']);
+            self::forget(['0025-ironman-mode', '0026-pvp-target-list']);
             $old = resurrection_database_snapshot();
             self::assertSame([], $settings());
             self::assertSame('behind', resurrection_database_state());
-            self::assertSame(['Pending:', self::IRONMAN, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame(['Pending:', self::IRONMAN, self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
             self::assertSame($old, resurrection_database_snapshot());
-            self::assertSame(['Pending:', self::IRONMAN, 'Applying:', '- applied and recorded step 0025-ironman-mode',
-                'Upgrade complete: applied 1 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(['Pending:', self::IRONMAN, self::PURSE, 'Applying:', '- applied and recorded step 0025-ironman-mode', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 2 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
             self::assertSame(self::IRONMAN_SETTINGS, $settings(), 'the mode is off');
             self::assertSame(['ironman', 'ironmandead', 'ironmandays'], $columns());
             self::assertSame($fresh, self::withoutLedgerTimes(), 'the same columns, table and rows as a fresh install');
             // Run again: current, and nothing changes. The step itself, run again, changes nothing.
             $upgraded = resurrection_database_snapshot();
-            self::assertSame(['The database is current: 24 of 24 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
             $step();
             self::assertSame($upgraded, resurrection_database_snapshot());
             // A mode and a number an administrator stored stay.
@@ -3096,6 +3102,61 @@ final class UpgradeTest extends TestCase
         foreach (['resurrection_', 'RESURRECTION_', 'require', 'include', 'getsetting', 'savesetting', 'DELETE', 'REPLACE', 'UPDATE', 'DROP'] as $shared) self::assertStringNotContainsString($shared, $source);
         $installer = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/installer/installer_default_settings.php');
         foreach (self::IRONMAN_SETTINGS as $setting => $value) {
+            self::assertStringContainsString("'$setting' => '$value'", $source, $setting);
+            self::assertSame(1, preg_match('/"' . $setting . '"=>"?' . preg_quote($value, '/') . '"?,/', $installer), $setting);
+        }
+    }
+
+    public function testStep0026AddsThePvpTargetListSettingAndKeepsWhatStaffStored(): void
+    {
+        // Maintenance task 155 (issue #38): the PvP target list's one setting, the gold below which it leaves a player out. A
+        // database from before has none: step 0026 adds it at 25, so the upgraded database holds what a fresh install does. A
+        // rerun changes nothing, a value staff stored stays (0 for nobody left out), and a run stopped partway finishes.
+        $this->connect();
+        $real = dirname(__DIR__, 2) . '/upgrades';
+        $times = db_query('SELECT step,applied FROM upgrade_steps ORDER BY step');
+        $original = resurrection_database_snapshot();
+        $fresh = self::withoutLedgerTimes();
+        $step = StepCatalog::load($real, '0026-pvp-target-list')['apply'];
+        $rows = static fn (): array => array_column(db_query("SELECT setting,value FROM settings WHERE setting='pvpminpurse'"), 'value', 'setting');
+        try {
+            db_query("DELETE FROM settings WHERE setting='pvpminpurse'");
+            self::forget(['0026-pvp-target-list']);
+            $old = resurrection_database_snapshot();
+            self::assertSame([], $rows());
+            self::assertSame('behind', resurrection_database_state());
+            self::assertSame(['Pending:', self::PURSE, 'Dry run: nothing was changed.'], $this->upgrade($real, false));
+            self::assertSame($old, resurrection_database_snapshot());
+            self::assertSame(['Pending:', self::PURSE, 'Applying:', '- applied and recorded step 0026-pvp-target-list',
+                'Upgrade complete: applied 1 upgrade step(s) and 0 module upgrade(s). The database is current.'], $this->upgrade($real, true));
+            self::assertSame(self::PURSE_SETTINGS, $rows(), 'the list leaves out the lightest purses by default');
+            self::assertSame($fresh, self::withoutLedgerTimes(), 'the same row as a fresh install');
+            // Run again: current, and nothing changes. The step itself, run again, changes nothing.
+            $upgraded = resurrection_database_snapshot();
+            self::assertSame(['The database is current: 25 of 25 upgrade steps applied, and every installed bundled module is at its version. Nothing was changed.'], $this->upgrade($real, true));
+            $step();
+            self::assertSame($upgraded, resurrection_database_snapshot());
+            // A value staff stored stays, 0 included.
+            db_query("UPDATE settings SET value='0' WHERE setting='pvpminpurse'");
+            $kept = resurrection_database_snapshot();
+            $step();
+            self::assertSame($kept, resurrection_database_snapshot());
+        } finally {
+            foreach ($times as $row) {
+                db_query('DELETE FROM upgrade_steps WHERE step=?', true, [$row['step']]);
+                db_query('INSERT INTO upgrade_steps (step,applied) VALUES (?,?)', true, [$row['step'], $row['applied']]);
+            }
+            db_query("DELETE FROM settings WHERE setting='pvpminpurse'");
+            foreach (self::PURSE_SETTINGS as $setting => $value) db_query('INSERT INTO settings (setting,value) VALUES (?,?)', true, [$setting, $value]);
+            $GLOBALS['settings'] = null;
+        }
+        self::assertSame($original, resurrection_database_snapshot());
+        // The step writes its definition out, reads none from shared code, and changes no existing row; the fresh install
+        // stores the same default (lib/installer/installer_default_settings.php).
+        $source = (string)file_get_contents($real . '/0026-pvp-target-list.php');
+        foreach (['resurrection_', 'RESURRECTION_', 'require', 'include', 'getsetting', 'savesetting', 'DELETE', 'REPLACE', 'UPDATE', 'DROP', 'ALTER'] as $shared) self::assertStringNotContainsString($shared, $source);
+        $installer = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/installer/installer_default_settings.php');
+        foreach (self::PURSE_SETTINGS as $setting => $value) {
             self::assertStringContainsString("'$setting' => '$value'", $source, $setting);
             self::assertSame(1, preg_match('/"' . $setting . '"=>"?' . preg_quote($value, '/') . '"?,/', $installer), $setting);
         }

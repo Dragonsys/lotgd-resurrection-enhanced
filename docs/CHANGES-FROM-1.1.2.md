@@ -1247,6 +1247,21 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 155: a better PvP target list (this modified version)
+
+Old behavior: the list of players to attack, in the fields and upstairs at the inn, reached one level below to two above
+(the attack allows two below), showed everyone including players just attacked and players with no gold, and had no way
+to see a bounty. New behavior: the list reaches two levels either way and leaves out, unless the player asks for them,
+the players attacked too recently and the players carrying almost no gold, with a line giving the count and links to show
+or hide each kind. It never prints another player's gold. The line for "almost no gold" is a new Game Settings entry in the
+PvP section, `pvpminpurse` (default 25, range 0 to 100000, 0 hides nobody), added by upgrade step `0026-pvp-target-list`
+without touching a value staff already set. A new module hook, `pvplistcolumns`, lets a module add a column of whole
+numbers to the list with an optional "only" filter and a sort; Dag Durnick (now 1.5) uses it to show each player's open
+bounties, a "Bounties only" link and "Biggest bounty first", and the core never reads Dag's table. A player's choices are
+plain links and are not stored; bad values get a 400. Why: a list that offers fights nobody can take, or hides the ones
+the rules allow, wastes the player's time, and the people who set bounties want to see the heads they are after (issue #38,
+`docs/MAINT155-20261225.md`).
+
 ### Maintenance task 154: Travel no longer refuses a fight that is not its own (this modified version)
 
 Old behavior: the Villages module's Travel pages took any stored fight to be the ambush on the road. A player with another

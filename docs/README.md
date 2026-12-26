@@ -410,6 +410,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT154-20261225.md](MAINT154-20261225.md): maintenance task 154, Travel answers only for its own ambush: another
   fight that waits (the master's, the forest's) goes back to its own page, the village no longer hides that page, and
   every Travel refusal has a way back; no core upgrade step (issue #245, 2026-12-25).
+- [MAINT155-20261225.md](MAINT155-20261225.md): maintenance task 155, a better PvP target list: two levels either way,
+  players attacked too recently or with almost no gold hidden unless asked (new `pvpminpurse` setting), no gold shown,
+  and a `pvplistcolumns` hook that Dag 1.5 uses for open bounties; upgrade step 0026 (issue #38, 2026-12-25).
 ### Kept from the original project
 
 These stay because the tests read the route inventory and the two rescans, and because the serialized-state audit
