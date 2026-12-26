@@ -5,7 +5,7 @@ tag's, in UTC. Each of this version's entries links its release notes, which say
 and the known issues; every change from 1.1.2 is in [docs/CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md), and how
 versions work is in [docs/VERSIONING.md](VERSIONING.md).
 
-## 1.9.0 (not yet cut)
+## 1.9.0 (2026-12-26)
 
 The sixth release of Resurrection Enhanced, a MINOR release after `1.8.0`. Players get Ironman mode, a list of players
 to attack that hides the fights nobody can take and shows bounties, a home village they choose, roads with monsters of
@@ -13,9 +13,9 @@ their own, pictures for mounts, the game's banner in the header and scenes for t
 Help pages. Hosts can close the game for maintenance, list it on the shared Dragonsys game list, upload pictures for
 what they edit, and set two realm rules: no bank interest, and the favor a resurrection costs. Module authors get hooks
 for the stables, villages, the PvP list, mount pictures and fallen Ironmen, and a shared race helper. The compatible
-module list was taken again (287 modules). Five upgrade steps run from `1.8.0` (0023 to 0027). To be tagged `v1.9.0` on
-`main`'s merge of `dev` by the release cut workflow. Notes: [RELEASE-NOTES-1.9.0.md](RELEASE-NOTES-1.9.0.md). Its public
-hosting status:
+module list was taken again (287 modules). Five upgrade steps run from `1.8.0` (0023 to 0027). Tagged `v1.9.0` on `main`'s
+merge of `dev` (`da50431`, pull request #254) by the release cut workflow. Notes:
+[RELEASE-NOTES-1.9.0.md](RELEASE-NOTES-1.9.0.md). Its public hosting status:
 
 **Public hosting: approved by the maintainer as of 1.1.0.** Every project gate is met (docs/SECURITY-STATUS.md). Each
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
