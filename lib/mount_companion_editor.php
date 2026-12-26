@@ -426,6 +426,8 @@ function resurrection_mount_delete(int $id): void {
                 $lines, translate_inline("Delete the mount"), "mounts.php", $intent);
         });
     massinvalidate("objpref-mounts-$id");
+    // Its picture goes with it (maintenance task 153).
+    \Resurrection\Ui\UploadedImage::remove('mount', $id);
 }
 
 /**

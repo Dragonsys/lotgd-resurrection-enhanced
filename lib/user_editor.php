@@ -263,9 +263,14 @@ function resurrection_user_editor_layout(int $editor, string $mounts, string $sp
         'location' => $l('Location', 'The name of the place the character is in.'),
 
         $l('While dead') . ',title',
-        'deathpower' => $l('Favor with', 'Earned in graveyard fights. 100 buys a resurrection, 25 a haunting, and restoring soul points costs some.', $overlord) . ',int',
+        'deathpower' => $l('Favor with', 'Earned in graveyard fights. A resurrection costs the favor price set in Game Settings (100 unless it was changed), a haunting 25, and restoring soul points costs some.', $overlord) . ',int',
         'gravefights' => $l('Torments left today', 'Graveyard fights left today. Each new day sets them again.') . ',int',
         'soulpoints' => $l('Soul points', 'Hitpoints while dead, for graveyard fights. Each new day sets them to 50 + 5 × level.') . ',int',
+
+        // Maintenance task 151 (issue #41; lib/ironman.php): what staff need to see and lift an Ironman's hold, with the other fields of the dead.
+        'ironman' => $l('Ironman', 'Yes: the character is an Ironman. Players turn it on themselves and cannot turn it off; the only way out is a new character.') . ',bool,radio',
+        'ironmandead' => $l('Held among the dead', 'Yes while an Ironman\'s death is holding it: the new day and Ramius do not bring it back, and its hitpoints stay 0. Raising the hitpoints of a dead character lifts the hold.') . ',bool,radio',
+        'ironmandays' => $l('New days spent dead', 'The new days the held Ironman has spent dead. It returns when they reach the realm\'s number of days.') . ',int',
 
         $l('Gold and gear') . ',title',
         'gems' => $l('Gems') . ',int',
@@ -386,11 +391,11 @@ function resurrection_user_editor_fields(int $id, array $snapshot): string {
 }
 
 /**
- * How a save that failed ends. A stale form (a DomainException: a field the editor changed holds another value than
- * the form showed, the account is gone, or the editor's own account changed under the lock) is refused with status 409,
- * as before, but in the game's frame, saying what changed and with the way back to the account, so the editor is not
- * left on a bare line of text (maintenance task 92, issue #106). Anything else ends as resurrection_admin_failure()
- * ends it: 400, 404 or 500.
+ * How a save that failed ends. A stale form is a DomainException: a field the editor changed holds another value than
+ * the form showed, the account is gone, or the editor's own account changed under the lock. It is refused with status
+ * 409, as before, but in the game's frame, saying what changed and offering the way back to the account, so the editor
+ * is not left on a bare line of text (maintenance task 92, issue #106). Anything else ends the way
+ * resurrection_admin_failure() ends it, with a 400, 404 or 500.
  * @param array<array-key, mixed> $userinfo
  */
 function resurrection_user_editor_failure(Throwable $error, int $userid, array $userinfo): never {
@@ -454,6 +459,8 @@ function resurrection_user_editor_save(int $userid, array $userinfo): void {
                 $current = $oldvalues[$key] === null ? null : (string)$oldvalues[$key];
                 if ($current !== ($snapshot[$key] ?? null)) throw new DomainException('Field changed underneath: ' . $key);
             };
+            // Whether this save changes a field from what the form showed (the Ironman fields are edited in their own right).
+            $edited = static fn (string $key): bool => array_key_exists($key, $values) && (string)$values[$key] !== (string)($shown[$key] ?? '');
             foreach ($values as $key => $val) {
                 if ($key == "newpassword") {
                     if ($val > "") {
@@ -533,6 +540,24 @@ function resurrection_user_editor_save(int $userid, array $userinfo): void {
                     debuglog($session['user']['name'] . "`0 changed $key to $val", $userid);
                     if ($session['user']['acctid'] == $userid) {
                         $session['user'][$key] = $val;
+                    }
+                    // Ironman mode (Maintenance task 151, issue #41): raising the hitpoints of a dead character brings it back, so its
+                    // alive goes with them (the next request would work it out from the hitpoints, but an Ironman's rule reads the stored
+                    // alive), and raising those of an Ironman whose death is holding it is the staff's way of lifting the hold, which would
+                    // put them back to 0 (lib/ironman.php) if it stayed.
+                    if ($key === 'hitpoints' && (int)$val > 0 && array_key_exists('alive', $oldvalues) && (int)$oldvalues['alive'] === 0) {
+                        $sql .= 'alive=1,';
+                        if ($session['user']['acctid'] == $userid) $session['user']['alive'] = 1;
+                    }
+                    if ($key === 'hitpoints' && (int)$val > 0 && (int)($oldvalues['ironmandead'] ?? 0) === 1
+                            && !$edited('ironmandead') && !$edited('ironmandays')) {
+                        $sql .= 'ironmandead=0,ironmandays=0,';
+                        output("The Ironman hold on this character is lifted.`n");
+                        debuglog($session['user']['name'] . "`0 lifted the Ironman hold by raising the hitpoints", $userid);
+                        if ($session['user']['acctid'] == $userid) {
+                            $session['user']['ironmandead'] = 0;
+                            $session['user']['ironmandays'] = 0;
+                        }
                     }
                 }
             }

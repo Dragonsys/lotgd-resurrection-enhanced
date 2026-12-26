@@ -8,6 +8,11 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 //
 // Sichae and Dannic both get credit for some bug fixes!
 
+// Maintenance task 142 (issue #221): the race a module registers. The hooks below are the module's own.
+function racegnome_race(){
+	return array("name"=>"Gnome");
+}
+
 function racegnome_getmoduleinfo(){
 	$info = array(
 		"name"=>"Race - Gnome (city)",
@@ -42,7 +47,7 @@ function racegnome_install(){
 	module_addhook("raceminedeath");
 	module_addhook("setrace");
 	module_addhook("travel");
-	module_addhook("validlocation");
+	module_addhook("villages-register");
 	module_addhook("villagetext");
 	module_addhook("racenames");
 	module_addhook("raceportrait");
@@ -221,9 +226,11 @@ function racegnome_dohook($hookname,$args){
 		tlschema();
 		break;
 
-	case "validlocation":
-		if (is_module_active("villages"))
-			$args[$city] = "village-$race";
+	case "villages-register":
+		// Maintenance task 141 (issue #214): the Villages module asks, while it is on, which villages a module makes; the
+		// answer is what made the village a place before, when this module's validlocation answer did.
+		require_once("modules/villages/functions.php");
+		$args = villages_register($args, "racegnome", array("name"=>$city, "section"=>"village-$race"));
 		break;
 
 	case "villagetext":

@@ -81,6 +81,15 @@ try {
     }
     // The success path (bans, stored state, session rotation, the sign-in hooks) is lib/accounts.php's, shared with
     // create.php, which signs a new account in with it (maintenance task 89, issue #105).
+    // Maintenance task 148 (issue #230): while the game is closed, only the staff who may get through sign in. The password was
+    // checked above, and nothing is signed in or recorded. Everyone else goes back to the home page, which says why.
+    require_once 'lib/maintenance_switch.php';
+    if (resurrection_maintenance_closed() && !resurrection_maintenance_staff((int)$account['superuser'])) {
+        resurrection_session_keep();
+        $session['message'] = '`4' . RESURRECTION_MAINTENANCE_STAFF_ONLY . '`0';
+        header('Location: index.php', true, 303);
+        exit();
+    }
     resurrection_sign_in_establish($account);
     header('Location: village.php', true, 303);
     exit();

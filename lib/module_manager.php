@@ -157,8 +157,8 @@ function resurrection_module_mass_allowed(string $op, array $modules, array $sho
  */
 function resurrection_module_run(string $op, string $module): bool {
     output("`2Performing `^%s`2 on `%%s`0`n", translate_inline($op), $module);
-    // Maintenance task 26: a compatible module installs only as the listed version its files matched, the one it
-    // declares (its files were checked before it was loaded, resurrection_module_allowed()).
+    // Maintenance task 26: a compatible module installs only as the listed version its files matched, and it must
+    // declare that version. Its files were checked before it was loaded (resurrection_module_allowed()).
     if (($op === 'install' || $op === 'reinstall') && !resurrection_module_bundled($module)
         && (string)(get_module_info($module)['version'] ?? '') !== resurrection_module_compatible($module)) {
         output("`\$Module not installed: the version it declares is not the one on the compatible module list.`n");
@@ -258,7 +258,7 @@ function resurrection_module_uninstall_losses(string $module): array {
     } elseif ($step === 'villages') {
         $n = resurrection_module_table_count('villages_list');
         $away = $n === null ? 0 : $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module IS NULL)');
-        $own[] = 'Its own uninstall step moves every player who is in one of its villages (' . $plural($away, 'account', 'accounts') . ' now) to the main village. It keeps the villages themselves, their texts, blocked links and roads' . ($n === null ? '' : ' (' . number_format(max(0, $n - 1)) . ' besides the main village now)') . ', so installing the module again finds them.';
+        $own[] = 'Its own uninstall step moves every player who is in one of its villages (' . $plural($away, 'account', 'accounts') . ' now) to the main village. It keeps the villages themselves, their texts, blocked links and roads' . ($n === null ? '' : ' (' . number_format(max(0, $n - 1)) . ' besides the main village now)') . ', and its road monsters, so installing the module again finds them.';
     } elseif (str_starts_with($step, 'race:')) {
         $race = substr($step, 5);
         $n = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE race=?', [$race]);

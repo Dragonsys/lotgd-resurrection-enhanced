@@ -8,6 +8,7 @@ parameters:
         - lib/dragon_points.php
         - lib/player_mutation.php
         - lib/race_onboarding.php
+        - lib/race_helper.php
         - lib/remembered_choices.php
         - lib/specialty_onboarding.php
         - lib/specialty_combat.php
@@ -48,6 +49,7 @@ parameters:
         - lib/module_manager.php
         - lib/module_compatibility.php
         - lib/charcleanup.php
+        - lib/ironman.php
         - lib/char_expiration.php
         - lib/maintenance.php
         - lib/db_optimize.php
@@ -84,6 +86,8 @@ parameters:
         - lib/game_reset.php
         - lib/game_reset_lock.php
         - lib/game_reset_page.php
+        - lib/game_list.php
+        - lib/maintenance_switch.php
         - scripts/install.php
         - scripts/upgrade.php
     bootstrapFiles:
@@ -125,6 +129,7 @@ parameters:
         - lib/constants.php
         - lib/datacache.php
         - lib/settings.php
+        - lib/favor_meter.php
         - lib/modules.php
         - lib/output.php
         - lib/all_tables.php

@@ -37,8 +37,11 @@ if (getsetting("automaster",1) && $session['user']['seenmaster']!=1){
 	$level = $session['user']['level']+1;
 	$dks = $session['user']['dragonkills'];
 	$expreqd = exp_for_next_level($level, $dks);
+	// A village that hides training from this player (the villages module does for a visitor) has no yard to send them
+	// to: the village's texts above have already set what it blocks, and the player stays on the village page.
 	if ($session['user']['experience']>$expreqd &&
-			$session['user']['level']<15){
+			$session['user']['level']<15 &&
+			!is_blocked("train.php") && !is_blocked("train.php?op=autochallenge")){
 		redirect("train.php?op=autochallenge");
 	}
 }

@@ -3,41 +3,29 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 require_once __DIR__ . '/player_mutation.php';
 require_once __DIR__ . '/newday_daily.php';
 require_once __DIR__ . '/remembered_choices.php';
+require_once __DIR__ . '/race_helper.php';
 
 /** The race modules the game ships, by module: the four whose races the game has always known. */
 const RESURRECTION_BUNDLED_RACES = ['racehuman'=>'Human', 'raceelf'=>'Elf', 'racedwarf'=>'Dwarf', 'racetroll'=>'Troll'];
 
 /**
- * Whether a name can be a race: what the accounts' `race` column holds (25 characters), plain text, and not one of the
- * names that already mean "no race yet". Maintenance task 105 (issue #74).
- */
-function resurrection_race_name_valid(mixed $name): bool {
-    return is_string($name) && $name !== '' && $name === trim($name) && mb_strlen($name, 'UTF-8') <= 25 &&
-        $name !== '0' && $name !== RACE_UNKNOWN && preg_match('//u', $name) === 1 && preg_match('/[\x00-\x1f\x7f]/', $name) !== 1;
-}
-
-/**
- * The races a race module that is not bundled answers to the `racenames` hook, in the order it gives them: valid names
- * only, and never one of the bundled races' names (a module cannot take Human or Elf over).
+ * The race a module that is not bundled registers through its `<module>_race()` spec (lib/race_helper.php; maintenance task
+ * 142, issue #221, which replaced the `racenames` hook's answer): its one valid name, and never the name of a bundled race,
+ * so a module cannot take Human or Elf over. A module with no valid spec has no race, whatever its hooks answer.
  * @return list<string>
  */
 function resurrection_race_names(string $module): array {
-    $answer = modulehook('racenames', [], false, $module);
-    $names = [];
-    foreach (is_array($answer) ? array_keys($answer) : [] as $name) {
-        $name = is_int($name) ? (string)$name : $name;
-        if (resurrection_race_name_valid($name) && !in_array($name, RESURRECTION_BUNDLED_RACES, true) && !in_array($name, $names, true)) {
-            $names[] = $name;
-        }
-    }
-    return $names;
+    $spec = resurrection_race_spec($module);
+    if ($spec === null || in_array($spec['name'], RESURRECTION_BUNDLED_RACES, true)) return [];
+    return [$spec['name']];
 }
 
 /**
- * The races a player can be, race => the module that offers it, resolved only through active installed modules: the
- * bundled races (Human, Elf, Dwarf, Troll) first, then the races of every other active module that has a `chooserace`
- * hook and names its race(s) to the `racenames` hook (maintenance task 105, issue #74; before it only the four bundled
- * modules counted). The first module to name a race keeps it.
+ * The races a player can be, race => the module that offers it, found only through active installed modules. The bundled
+ * races (Human, Elf, Dwarf, Troll) come first, then the races of every other active module that has a `chooserace` hook and
+ * registers its race with a `<module>_race()` spec. (Maintenance task 105, issue #74, did this with the `racenames` hook;
+ * since task 142, issue #221, the spec is required, so a module with no valid spec is not offered, and a bundled module is
+ * offered only with the spec of its own race.) The first module to name a race keeps it.
  * @return array<string, string>
  */
 function resurrection_race_choices(bool $lock = false): array {
@@ -47,7 +35,8 @@ function resurrection_race_choices(bool $lock = false): array {
     $choices = [];
     foreach ($rows as $row) {
         if ((int)$row['active'] === 1 && injectmodule($row['modulename'])) {
-            $choices[$bundled[$row['modulename']]] = $row['modulename'];
+            $spec = resurrection_race_spec($row['modulename']);
+            if ($spec !== null && $spec['name'] === $bundled[$row['modulename']]) $choices[$bundled[$row['modulename']]] = $row['modulename'];
         }
     }
     $others = db_query('SELECT modulename FROM ' . db_prefix('modules') . ' WHERE active=1 AND modulename NOT IN (?,?,?,?) ORDER BY modulename' .
@@ -64,9 +53,9 @@ function resurrection_race_choices(bool $lock = false): array {
 }
 
 /**
- * Whether the player has no race the game can use: none chosen yet ('', the column's default '0', RACE_UNKNOWN), or the
- * race of a module that is off or gone (a module that is not bundled; maintenance task 105, issue #74). Either way the
- * player is asked to choose, by the race page of the new day, and nothing else of the new day is refused meanwhile.
+ * Whether the player has no race the game can use: none chosen yet ('', the column's default '0' or RACE_UNKNOWN), or the
+ * race of a module that is off or gone (only for a module that is not bundled; maintenance task 105, issue #74). Either way
+ * the new day's race page asks the player to choose, and nothing else about the new day is refused in the meantime.
  * The bundled races keep working as before when their module is off.
  */
 function resurrection_race_missing(): bool {
@@ -82,9 +71,9 @@ function resurrection_race_known(string $race): bool {
 }
 
 /**
- * Whether the module's `chooserace` hook offers the race to this player now: it runs the hook with its output thrown
- * away and sees whether it asks resurrection_race_form() for the race. A race the hook holds back (a module's minimum of
- * Dragon Kills, a price) is listed by `racenames` and not offered, and a forged choice of it is refused.
+ * Whether the module's `chooserace` hook offers the race to this player now. It runs the hook, throws its output away and
+ * sees whether the hook asks resurrection_race_form() for the race. A race the hook holds back (a minimum number of Dragon
+ * Kills, a price) is registered by its spec but not offered, and a forged choice of it is refused.
  */
 function resurrection_race_offered(string $module, string $race): bool {
     global $output;
@@ -111,8 +100,8 @@ function resurrection_race_location(): void {
 const RESURRECTION_RACE_FALLBACK = 'Human';
 
 /**
- * The one Continue of a new day question that has nothing to choose (Phase 6 task 28): a POST form with this question's
- * action token that sets 1.1.2's fallback, so the page is never a dead end and a GET changes nothing.
+ * The single Continue button for a new-day question that has nothing to choose from (Phase 6 task 28): a POST form with this
+ * question's action token that sets 1.1.2's fallback, so the page is never a dead end and a GET changes nothing.
  */
 function resurrection_onboarding_fallback_form(string $question, string $field, string $value, string $context): void {
     global $resline;
@@ -168,7 +157,7 @@ function resurrection_race_eligible(): void {
     }
 }
 
-/** Shared HTTP choice boundary; the four race hooks keep their own story/runtime. */
+/** The shared HTTP boundary for choosing a race; the race modules' hooks keep their own story and runtime. */
 function resurrection_race_onboarding(): void {
     global $session, $resline;
     try {

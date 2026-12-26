@@ -74,6 +74,9 @@ POSTED_AT_CC15216 = {
     'seenmaster', 'hashorse', 'fedmount', 'boughtroomtoday', 'marriedto', 'clanid', 'clanrank', 'clanjoindate', 'superuser',
     'beta'}
 YES_NO = ('locked', 'banoverride', 'pk', 'seendragon', 'seenmaster', 'fedmount', 'boughtroomtoday')
+# Maintenance task 151 (issue #41): the fields added after cc15216 for Ironman mode, so staff can see and lift a hold.
+IRONMAN = {'ironman', 'ironmandead', 'ironmandays'}
+IRONMAN_YES_NO = ('ironman', 'ironmandead')
 STORED = ('allowednavs', 'dragonpoints', 'bufflist', 'prefs', 'donationconfig', 'companions', 'badguy')
 
 
@@ -325,14 +328,36 @@ class AccountEditorHttpTests(game_clock.ClockPinned):
         acctid = self.target(locked=0, pk=1, seendragon=1)
         browser, page = self.edit_page(acctid)
         names, fields = self.save_fields(page, acctid)
-        self.assertEqual(POSTED_AT_CC15216 - {'beta'}, names)
+        self.assertEqual((POSTED_AT_CC15216 - {'beta'}) | IRONMAN, names)
         posted = dict(fields)
-        for name in YES_NO:
+        for name in YES_NO + IRONMAN_YES_NO:
             choices = re.findall(r"<input type='radio' name='" + name + r"' value='([01])'( checked)?>", page)
             self.assertEqual(['1', '0'], [value for value, _ in choices], name)
             self.assertNotIn(f"<select name='{name}'", page)
             self.assertEqual(str(self.row(acctid)[name]), posted[name], name)
         self.assertEqual(('1', '0', '1'), (posted['pk'], posted['locked'], posted['seendragon']))
+
+    def test_the_editor_shows_the_ironman_fields_and_raising_the_hitpoints_of_a_held_character_lifts_the_hold(self):
+        """Maintenance task 151 (issue #41): a dead Ironman's three fields are on the page, and bringing it back with hitpoints
+        brings its alive and the hold with it, so the next request does not put it back at 0."""
+        acctid = self.target(ironman=1, ironmandead=1, ironmandays=2, alive=0, hitpoints=0)
+        browser, page = self.edit_page(acctid)
+        names, fields = self.save_fields(page, acctid)
+        self.assertTrue(IRONMAN <= names)
+        self.assertEqual(('1', '1', '2'), tuple(dict(fields)[name] for name in ('ironman', 'ironmandead', 'ironmandays')))
+        path, status, page = self.save(browser, page, acctid, {'hitpoints': '30'})
+        self.assertEqual(200, status)
+        self.assertIn('The Ironman hold on this character is lifted.', text(page))
+        row = self.row(acctid)
+        self.assertEqual(('30', '1', '0', '0', '1'), (row['hitpoints'], row['alive'], row['ironmandead'], row['ironmandays'], row['ironman']))
+
+    def test_the_ironman_fields_save_as_the_editor_changes_them(self):
+        acctid = self.target(ironman=1, ironmandead=1, ironmandays=2, alive=0, hitpoints=0)
+        browser, page = self.edit_page(acctid)
+        path, status, page = self.save(browser, page, acctid, {'ironmandays': '5'})
+        self.assertEqual(200, status)
+        row = self.row(acctid)
+        self.assertEqual(('1', '1', '5', '0', '0'), (row['ironman'], row['ironmandead'], row['ironmandays'], row['alive'], row['hitpoints']))
 
     # TESTS 2: saving ------------------------------------------------------------------------------------------------
 
@@ -521,7 +546,7 @@ class AccountEditorHttpTests(game_clock.ClockPinned):
         acctid = self.target(allowednavs=self.serialized("['" + 'x' * 300 + ".php'=>true]"))
         browser, page = self.edit_page(acctid)
         self.assertGreaterEqual(page.count("class='rz-stored-value'"), 18)
-        self.assertEqual(len(YES_NO), page.count("<span class='rz-yesno' role='radiogroup'"))
+        self.assertEqual(len(YES_NO) + len(IRONMAN_YES_NO), page.count("<span class='rz-yesno' role='radiogroup'"))
         self.assertGreaterEqual(page.count("<span class='rz-form-help'>"), 40)
 
 

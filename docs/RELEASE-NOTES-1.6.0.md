@@ -1,16 +1,19 @@
 # Release notes: Legend of the Green Dragon - Resurrection Enhanced 1.6.0
 
-2026-12-12, its version commit (maintenance task 70). The tag is `v1.6.0`, on `main`'s merge of `dev`. The second
-release of Resurrection Enhanced, this repository's modified version of Resurrection (`README.md`), after `1.5.0`. It
-is a MINOR release by Semantic Versioning 2.0.0 (`docs/VERSIONING.md`): new features and changed behavior that upgrade
-cleanly from `1.5.0` with the upgrade command. Read with the [1.5.0 notes](RELEASE-NOTES-1.5.0.md) and Resurrection's
-1.1.0 notes (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/v1.1.0/docs/RELEASE-NOTES-1.1.0.md):
-everything there still holds unless this page says otherwise. Its public hosting status is under "Status", below.
+2026-12-12, its version commit (maintenance task 70). The tag is `v1.6.0`, on `main`'s merge of `dev`. This is the
+second release of Resurrection Enhanced, this repository's modified version of Resurrection (`README.md`), and it
+follows `1.5.0`. It is a MINOR release by Semantic Versioning 2.0.0 (`docs/VERSIONING.md`), because it brings new
+features and changed behavior that upgrade cleanly from `1.5.0` with the upgrade command.
+
+Read it together with the [1.5.0 notes](RELEASE-NOTES-1.5.0.md) and Resurrection's 1.1.0 notes
+(https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/blob/v1.1.0/docs/RELEASE-NOTES-1.1.0.md).
+Everything there still holds unless this page says otherwise. The public hosting status is under "Status", below.
 
 ## What changed since 1.5.0
 
-Grouped by what a player, an administrator or a host notices. Every change from 1.1.2, with the old behavior, the new
-behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md); each task's own record holds its evidence.
+The changes are grouped by what a player, an administrator or a host notices. [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md)
+lists every change from 1.1.2 with the old behavior, the new behavior and the reason, and each task's own record holds
+its evidence.
 
 ### A new look
 
@@ -18,12 +21,12 @@ behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md); each tas
   masters, the five race portraits, the 10 creature fallbacks, the 20 scene banners, all 288 seeded creatures and the
   Green Dragon (`assets/custom/`, CC BY-SA 4.0). The SVGs stay as the fallback.
   More: [task 49](MAINT49-20261209.md), [task 50](MAINT50-20261209.md), [task 51](MAINT51-20261212.md).
-- **The scene banners show the whole picture.** The banner is as tall as its picture needs, up to 320px; on a wide
-  game page the whole picture shows centered, with a blurred copy of it filling the sides. The home page keeps its
-  full-width banner. More: [task 62](MAINT62-20261211.md), [task 68](MAINT68-20261212.md).
-- **A new home page.** The welcome beside a sign-in card, a row of cards about the realm, and the page's links as a
-  row; the pages take the window's full width and the header reads "Resurrection Enhanced". The address bar no longer
-  shows the links' `c=` counter. More: [task 40](MAINT40-20261208.md), [task 41](MAINT41-20261208.md),
+- **The scene banners show the whole picture.** The banner is as tall as its picture needs, up to 320px. On a wide
+  game page the whole picture shows centered, with a blurred copy of it filling the sides, while the home page keeps
+  its full-width banner. More: [task 62](MAINT62-20261211.md), [task 68](MAINT68-20261212.md).
+- **A new home page.** The welcome sits beside a sign-in card, with a row of cards about the realm and the page's links
+  as a row. The pages take the window's full width, the header reads "Resurrection Enhanced", and the address bar no
+  longer shows the links' `c=` counter. More: [task 40](MAINT40-20261208.md), [task 41](MAINT41-20261208.md),
   [task 42](MAINT42-20261208.md).
 
 ### For players
@@ -35,21 +38,22 @@ behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md); each tas
   keys press them. More: [task 45](MAINT45-20261209.md).
 - **The shops mark the upgrades within reach** and say how much gold an upgrade is short.
   More: [task 60](MAINT60-20261210.md), [task 63](MAINT63-20261211.md).
-- **Warnings and shortcuts:** the village and the forest warn in the last hour before a new day while forest fights
-  are left; the graveyard shows a favor meter; the village and the inbox link straight to new mail and new posts; the
-  Dark Horse Tavern lets you leave in one click. More: [task 64](MAINT64-20261211.md), [task 65](MAINT65-20261211.md),
-  [task 66](MAINT66-20261211.md), [task 59](MAINT59-20261210.md).
-- **Fixes:** the training's menu shows each link once after a fight with your master; a player with no kept page gets
-  the corrupted-navs page, not an error; an event a staff trigger starts no longer leaves the place's links refused.
+- **Warnings and shortcuts.** The village and the forest warn in the last hour before a new day while forest fights
+  are left. The graveyard shows a favor meter, the village and the inbox link straight to new mail and new posts, and
+  the Dark Horse Tavern lets you leave in one click. More: [task 64](MAINT64-20261211.md),
+  [task 65](MAINT65-20261211.md), [task 66](MAINT66-20261211.md), [task 59](MAINT59-20261210.md).
+- **Fixes.** The training's menu shows each link once after a fight with your master. A player with no kept page gets
+  the corrupted-navs page, not an error. An event a staff trigger starts no longer leaves the place's links refused.
   More: [task 48](MAINT48-20261209.md), [task 54](MAINT54-20261210.md), [task 55](MAINT55-20261210.md).
 
 ### For administrators and hosts
 
 - **A Privacy Policy page of the game's own** (`privacy.php`), linked from every page's footer and the home page,
   editable under Game Settings, with placeholders for the game's own values. More: [task 67](MAINT67-20261211.md).
-- **Compatible modules from Dragonsys/lotgd-modules:** the list ships as data copied in at this release
-  (`lib/compatible-modules.json`, 313 modules at Dragonsys/lotgd-modules `6552ad9`), and the game can update it from GitHub, signed, when an administrator turns that on
-  (off by default). More: [task 53](MAINT53-20261209.md), [task 57](MAINT57-20261210.md).
+- **Compatible modules from Dragonsys/lotgd-modules.** The list ships as data copied in at this release
+  (`lib/compatible-modules.json`, 313 modules at Dragonsys/lotgd-modules `6552ad9`). The game can update it from
+  GitHub, signed, when an administrator turns that on (off by default). More: [task 53](MAINT53-20261209.md),
+  [task 57](MAINT57-20261210.md).
 - **The update check asks this version's own releases** on GitHub, and the source code address defaults to this
   version's repository. More: [task 34](MAINT34-20261208.md), [task 35](MAINT35-20261208.md).
 - **"Down for Maintenance" while an upgrade is pending,** with a link for administrators to the upgrade page.
@@ -57,16 +61,16 @@ behavior and why, is in [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md); each tas
 - **PHP 8.6 is supported and tested;** setup checks the database server's version. More: [task 56](MAINT56-20261210.md),
   [task 58](MAINT58-20261210.md).
 - **The daily maintenance goes on past a module's out-of-date record.** More: [task 61](MAINT61-20261210.md).
-- **1.1.2's `README.txt` is no longer uploaded;** it is beside `upload/` in the package. More:
+- **1.1.2's `README.txt` is no longer uploaded.** It sits beside `upload/` in the package. More:
   [task 38](MAINT38-20261208.md).
 
 ### The project
 
-- Work happens on GitHub only (Dragonsys/lotgd-resurrection-enhanced; the Gitea repository is a mirror), each change
-  a pull request into `dev`, checked by GitHub Actions and a SonarQube Cloud scan. Releases are cut by the release cut
-  workflow (`docs/RELEASE-CHECKLIST.md`). Every irreversible spend is behind a one-time token, kept so by a test.
-  More: [task 46](MAINT46-20261209.md), [task 47](MAINT47-20261209.md), [task 52](MAINT52-20261209.md),
-  [task 69](MAINT69-20261212.md).
+Work happens on GitHub only (Dragonsys/lotgd-resurrection-enhanced, with the Gitea repository as a mirror). Each change
+is a pull request into `dev`, checked by GitHub Actions and a SonarQube Cloud scan, and releases are cut by the release
+cut workflow (`docs/RELEASE-CHECKLIST.md`). Every irreversible spend is behind a one-time token, and a test keeps it
+that way. More: [task 46](MAINT46-20261209.md), [task 47](MAINT47-20261209.md), [task 52](MAINT52-20261209.md),
+[task 69](MAINT69-20261212.md).
 
 ## Upgrading
 
@@ -75,10 +79,10 @@ version.
 
 - **From `1.5.0`:** four upgrade steps run, `0011-own-source-url`, `0012-newspaper`, `0013-compatible-list` and
   `0014-game-texts`. Copy the whole `upload/` folder over the game, keeping your `dbconnect.php`, then run the upgrade
-  (the host guide's section 9). Until it runs, players see "Down for Maintenance" and administrators a link to the
+  (the host guide's section 9). Until it runs, players see "Down for Maintenance" and administrators see a link to the
   upgrade page. If the old files still show, restart PHP so it stops serving cached copies.
-- **From an earlier version:** upgrade to `1.5.0` first (its notes' "Upgrading" section); upgrades go one release at a
-  time.
+- **From an earlier version:** upgrade to `1.5.0` first (its notes' "Upgrading" section), since upgrades go one
+  release at a time.
 - **A fresh install** makes the same rows itself; nothing needs to run.
 - **Point the source address at your own source** if you change the game (Settings, Server and mail).
 
@@ -89,10 +93,10 @@ update check asking Resurrection's releases, is fixed (task 34).
 
 ## Licenses and credits
 
-The core stays CC BY-NC-SA 2.0 with `LICENSE.txt`; the original authors' copyright line and license block are on
+The core stays CC BY-NC-SA 2.0 with `LICENSE.txt`, and the original authors' copyright line and license block are on
 every page. Resurrection's credit is given under section 4(d) as "based on Resurrection by Phoenix 2:33 LLC and Jim
-Lunsford" (`NOTICE`). The art is CC BY-SA 4.0: the SVGs by Phoenix 2:33 LLC (`assets/LICENSE`), and the custom art in
-`assets/custom/` by Dragonsys ("Art by Dragonsys, CC BY-SA 4.0", `assets/custom/LICENSE`).
+Lunsford" (`NOTICE`). The art is CC BY-SA 4.0. The SVGs are by Phoenix 2:33 LLC (`assets/LICENSE`), and the custom art
+in `assets/custom/` is by Dragonsys ("Art by Dragonsys, CC BY-SA 4.0", `assets/custom/LICENSE`).
 
 ## Status
 

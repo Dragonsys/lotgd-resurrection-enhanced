@@ -1,16 +1,23 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 /**
- * The module's hooks. Every one returns the arguments it was given (a hook that returns nothing stops the page), and a
+ * The module's hooks. Each one returns the arguments it was given, because a hook that returns nothing stops the page. A
  * hook that runs inside another page's transaction (the new day, the master's hunt) writes only preferences and the
- * counters it is asked to and never saves the player.
+ * counters it was asked to keep, and never saves the player.
  */
 
-/** Hides what a village hides from this player: its navs (by prefix) and its modules. @param list<array{0: string, 1: string, 2: int}> $blocks */
+/**
+ * Hides what a village hides from this player: its navs (by prefix) and its modules. The one page that owns a fight the
+ * player has stored (the training yard for the master's fight, the forest for a forest fight) is never hidden while that
+ * fight waits (maintenance task 154, issue #245), or the village would hide the only way to finish it.
+ * @param list<array{0: string, 1: string, 2: int}> $blocks
+ */
 function villages_apply_blocks(array $blocks, string $location): void {
 	$visitor = villages_home() !== $location;
+	$owner = villages_fight_owner_page();
 	foreach ($blocks as [$kind, $target, $visitors]) {
 		if ($visitors === 1 && !$visitor) continue;
+		if ($kind === 'nav' && $owner !== '' && $target === $owner) continue;
 		if ($kind === 'nav') blocknav($target, true);
 		elseif ($kind === 'module') blockmodule($target);
 	}
@@ -22,6 +29,22 @@ function villages_hotkey(string $name): string {
 	return preg_match('/\A[A-Za-z0-9]\z/', $first) === 1 ? $first : '';
 }
 
+/**
+ * Trims a late validlocation, validforestloc, stablelocs or camplocs answer to the places there are: every key that is not
+ * the main village or a village that is on is dropped. The "all" key (everywhere, for a mount's or a companion's place) may
+ * stay.
+ * @param array<mixed> $args
+ * @param array<string, string> $places the places, name => section
+ * @return array<mixed>
+ */
+function villages_keep_places(array $args, array $places, bool $keepall): array {
+	foreach (array_keys($args) as $key) {
+		if (isset($places[(string)$key]) || ($keepall && (string)$key === 'all')) continue;
+		unset($args[$key]);
+	}
+	return $args;
+}
+
 function villages_dohook_private($hookname, $args){
 	global $session;
 	require_once("modules/villages/functions.php");
@@ -31,15 +54,23 @@ function villages_dohook_private($hookname, $args){
 	case "villagetext":
 		$location = (string)($session['user']['location'] ?? '');
 		$row = villages_row_by_name($location);
-		if ($row === null && $location !== villages_capital_name() && villages_race_module_for($location) !== '') {
-			// A race module installed since the rows were made: its village gets its row now.
-			require_once("modules/villages/install.php");
-			villages_ensure_races();
-			$row = villages_row_by_name($location);
-		}
-		if ($row !== null) {
+		// A registered village whose module is off is hidden: its row says nothing about the page.
+		if ($row !== null && (!villages_is_registered_row($row) || villages_registered_on($row))) {
 			$id = (int)$row['villageid'];
 			if ((int)$row['capital'] === 0) {
+				if (villages_is_registered_row($row)) {
+					// What the module registered is the default: its texts under its own schema, and the section it named.
+					$module = (string)$row['module'];
+					$registered = villages_registered()[$module];
+					foreach ($registered['texts'] as $topic => $value) {
+						$args[$topic] = $value;
+						$args['schemas'][$topic] = "module-" . $module;
+					}
+					$args['section'] = $registered['section'];
+				} else {
+					$args['section'] = 'village-v' . $id;
+				}
+				// Whatever staff set in the editor wins over it.
 				$texts = villages_texts($id);
 				$schema = "module-villages";
 				foreach (array_keys(VILLAGES_TEXT_TOPICS) as $topic) {
@@ -50,13 +81,8 @@ function villages_dohook_private($hookname, $args){
 					else $args[$topic] = $body;
 					$args['schemas'][$topic] = $schema;
 				}
-				// A race village keeps its race module's own commentary section.
-				if (!villages_is_race($row)) $args['section'] = 'village-v' . $id;
 			}
 			villages_apply_blocks(villages_blocks($id), $location);
-		} elseif ($location !== villages_capital_name()) {
-			// A place another module makes and no row holds: the rules a new village gets (less the place a race module keeps open).
-			villages_apply_blocks(villages_default_blocks(villages_race_module_for($location)), $location);
 		}
 		break;
 	case "village":
@@ -69,6 +95,11 @@ function villages_dohook_private($hookname, $args){
 		addnav($args['gatenav'] ?? 'City Gates');
 		tlschema();
 		addnav("T?Travel", "runmodule.php?module=villages&op=travel");
+		// Maintenance task 147 (issue #210): a village the player may choose, and does not call home, offers to be their home.
+		$standing = villages_row_by_name((string)($session['user']['location'] ?? ''));
+		if ($standing !== null && villages_row_is_place($standing) && villages_may_settle($standing, (string)($session['user']['race'] ?? ''), villages_home())) {
+			addnav("Make this my home", VILLAGES_HOME_LINK);
+		}
 		if (is_blocked("forest.php")) {
 			// A village that hides the forest still lets a visitor heal.
 			tlschema($args['schemas']['marketnav'] ?? 'village');
@@ -79,33 +110,34 @@ function villages_dohook_private($hookname, $args){
 		break;
 	case "validlocation":
 	case "validforestloc":
-		// A race village is made a place by its race module, not here.
-		foreach (villages_rows() as $id => $row) {
-			if ((int)$row['capital'] === 0 && (int)$row['active'] === 1 && !villages_is_race($row)) $args[(string)$row['name']] = 'village-v' . $id;
+		// This module makes the places. It adds its villages and, because it runs last (a late hook priority), drops every
+		// name that is not the main village or a village that is on (maintenance task 141, issue #214).
+		$places = villages_own_places();
+		foreach ($places as $name => $section) {
+			if ((string)$name !== villages_capital_name()) $args[$name] = $section;
 		}
+		$args = villages_keep_places($args, $places, false);
 		break;
 	case "moderate":
 		tlschema("commentary");
-		foreach (villages_rows() as $id => $row) {
-			if ((int)$row['capital'] === 0 && (int)$row['active'] === 1 && !villages_is_race($row)) $args['village-v' . $id] = sprintf_translate("Village of %s", (string)$row['name']);
+		foreach (villages_rows() as $row) {
+			if ((int)$row['capital'] === 0 && villages_row_is_place($row)) $args[villages_row_section($row)] = sprintf_translate("Village of %s", (string)$row['name']);
 		}
 		tlschema();
 		break;
 	case "stablelocs":
 	case "camplocs":
-		foreach (villages_rows() as $id => $row) {
-			if ((int)$row['capital'] === 0 && (int)$row['active'] === 1 && !villages_is_race($row)) $args[(string)$row['name']] = sprintf_translate("The Village of %s", (string)$row['name']);
+		foreach (villages_rows() as $row) {
+			if ((int)$row['capital'] === 0 && villages_row_is_place($row)) $args[(string)$row['name']] = sprintf_translate("The Village of %s", (string)$row['name']);
 		}
+		// This runs last. A place the game does not have is no place to keep a mount or a companion, but "everywhere" stays.
+		$args = villages_keep_places($args, villages_own_places(), true);
 		break;
 	case "blockcommentarea":
-		if (preg_match('/\Avillage-v([0-9]+)\z/', (string)($args['section'] ?? ''), $found) === 1) {
-			$row = villages_rows()[(int)$found[1]] ?? null;
-			if ($row !== null && (int)$row['chat'] === 0) $args['block'] = 'yes';
-		} else {
-			// A race village's square is its race module's section (village-Human).
-			foreach (villages_rows() as $row) {
-				if (villages_is_race($row) && (int)$row['chat'] === 0 && villages_race_section((string)$row['module']) === (string)($args['section'] ?? '')) $args['block'] = 'yes';
-			}
+		$section = (string)($args['section'] ?? '');
+		if (!str_starts_with($section, 'village-')) break;
+		foreach (villages_rows() as $row) {
+			if ((int)$row['capital'] === 0 && (int)$row['chat'] === 0 && villages_row_is_place($row) && villages_row_section($row) === $section) $args['block'] = 'yes';
 		}
 		break;
 	case "drinks-check":
@@ -131,8 +163,7 @@ function villages_dohook_private($hookname, $args){
 		$staff = (int)$session['user']['superuser'] & SU_EDIT_USERS;
 		foreach (villages_rows() as $row) {
 			$name = (string)$row['name'];
-			// A race module adds its own road to its village.
-			if ($name === $here || (int)$row['active'] !== 1 || villages_is_race($row)) continue;
+			if ($name === $here || !villages_row_is_place($row)) continue;
 			$link = "runmodule.php?module=villages&op=travel&city=" . urlencode($name);
 			$key = villages_hotkey($name);
 			$label = $key === '' ? array("Go to %s", $name) : array("%s?Go to %s", $key, $name);
@@ -200,6 +231,31 @@ function villages_dohook_private($hookname, $args){
 		$args['page'] = true;
 		$args['pagetitle'] = villages_faq_page_title();
 		break;
+	case "creatureportrait":
+		// Maintenance task 150 (issue #174): the picture of a road monster's foe, by the monster's slug, and its creature
+		// type for the fallback. Only a foe the module made is answered, and only the game's own checks decide whether the
+		// picture is shown (Art::moduleFile()): a monster with no picture file, or none of its own, shows its type's.
+		$monster = is_array($args['creature'] ?? null) ? villages_monster_of_foe($args['creature']) : null;
+		if ($monster !== null) {
+			$args['type'] = (string)$monster['type'];
+			$picture = villages_monster_picture($monster);
+			if ($picture !== null) $args['src'] = $picture;
+		}
+		break;
+	case "scene":
+		// Maintenance task 153 (issue #223): the banner staff uploaded for a village, on that village's page in place of the shared
+		// scene. The game checks the file as it does any module's banner (Art::moduleScene()); a village with none keeps its scene.
+		if ($loggedin && basename((string)($args['script'] ?? '')) === 'village.php') {
+			$row = villages_row_by_name((string)($session['user']['location'] ?? ''));
+			if ($row !== null && (!villages_is_registered_row($row) || villages_registered_on($row))) {
+				$banner = villages_village_banner((int)$row['villageid']);
+				if ($banner !== null) {
+					$args['file'] = $banner;
+					$args['alt'] = (string)$row['name'];
+				}
+			}
+		}
+		break;
 	case "changesetting":
 		if (($args['module'] ?? '') === 'core' && ($args['setting'] ?? '') === 'villagename') {
 			$old = (string)($args['old'] ?? '');
@@ -207,10 +263,9 @@ function villages_dohook_private($hookname, $args){
 			if ($old === '' || $new === '' || $old === $new) break;
 			require_once("modules/villages/editor.php");
 			villages_rename_capital($old, $new);
-		} elseif (isset(VILLAGES_RACES[(string)($args['module'] ?? '')]) && ($args['setting'] ?? '') === 'villagename') {
-			// A race module's village was renamed: its row follows (the race module itself moves the players, mounts and homes).
-			require_once("modules/villages/install.php");
-			villages_ensure_races();
+		} elseif (($args['setting'] ?? '') === 'villagename' && db_query('SELECT 1 FROM ' . db_prefix('villages_list') . ' WHERE module=?', true, [(string)($args['module'] ?? '')]) !== []) {
+			// A registered village's module renamed it: ask again, and its row follows (the module itself moves the players, mounts and homes).
+			villages_registered(true);
 		}
 		break;
 	}

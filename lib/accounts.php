@@ -16,7 +16,7 @@ function resurrection_validate_account(string $login, string $email): void {
  * confirm its address before it can sign in (Phase 6 task 13c, S11 section 4.1): emailvalidation holds the marker
  * 'rz-pending' (lib/account_verify.php), never a token.
  */
-function resurrection_insert_account(string $login, #[\SensitiveParameter] string $hash, string $email, int $privileges = 0, int $sex = 0, bool $pending = false): int {
+function resurrection_insert_account(string $login, #[\SensitiveParameter] string $hash, string $email, int $privileges = 0, int $sex = 0, bool $pending = false, bool $ironman = false): int {
     resurrection_validate_account($login, $email);
     if (password_get_info($hash)['algo'] === null) { throw new InvalidArgumentException('A modern password hash is required.'); }
     $result = db_query('SELECT male,female FROM ' . db_prefix('titles') . ' WHERE dk=0 ORDER BY titleid LIMIT 1');
@@ -33,6 +33,8 @@ function resurrection_insert_account(string $login, #[\SensitiveParameter] strin
         'companions' => serialize([]), 'allowednavs' => serialize(['village.php' => true]),
     ];
     if ($pending) $values['emailvalidation'] = 'rz-pending';
+    // Ironman mode (Maintenance task 151, issue #41): the sign-up form's choice, or every character in an Everyone realm.
+    if ($ironman) $values['ironman'] = 1;
     db_query('INSERT INTO ' . db_prefix('accounts') . ' (' . implode(',', array_map('db_identifier', array_keys($values))) .
         ') VALUES (' . implode(',', array_fill(0, count($values), '?')) . ')', true, array_values($values));
     $id = db_insert_id();
@@ -40,12 +42,12 @@ function resurrection_insert_account(string $login, #[\SensitiveParameter] strin
     return $id;
 }
 
-function resurrection_create_account(string $login, #[\SensitiveParameter] string $password, string $email = '', int $sex = 0, bool $pending = false): int {
+function resurrection_create_account(string $login, #[\SensitiveParameter] string $password, string $email = '', int $sex = 0, bool $pending = false, bool $ironman = false): int {
     $hash = \Resurrection\Security\Passwords::hash($password);
     $db = $GLOBALS['dbinfo']['connection'];
     $db->beginTransaction();
     try {
-        $id = resurrection_insert_account($login, $hash, $email, 0, $sex, $pending);
+        $id = resurrection_insert_account($login, $hash, $email, 0, $sex, $pending, $ironman);
         $db->commit();
         return $id;
     } catch (Throwable $error) {
@@ -125,13 +127,13 @@ function resurrection_change_password(int $id, #[\SensitiveParameter] string $cu
 }
 
 /**
- * The success path of a sign-in, for an account resurrection_sign_in_check() returned: login.php runs it after the
- * password and the sign-in limits, and create.php (maintenance task 89, issue #105) after it has made an account and
- * the same check has passed. It refuses a banned name, address or player ID (checkban() ends the request), reads the
- * account's stored state (a refusal answers 409 and ends the request), begins the login (a new auth version, which
- * revokes every earlier session), gives the session a new ID and CSRF token and no earlier action token, loads the
- * account into the session, and runs the check-login and player-login hooks. It returns once the player is signed
- * in; the caller redirects.
+ * The success path of a sign-in, for an account that resurrection_sign_in_check() returned. login.php runs it after the
+ * password and the sign-in limits, and create.php (maintenance task 89, issue #105) runs it once it has made an account
+ * and the same check has passed. First it refuses a banned name, address or player ID (checkban() ends the request) and
+ * reads the account's stored state (a refusal answers 409 and ends the request). Then it begins the login with a new
+ * auth version, which revokes every earlier session, gives the session a new ID and CSRF token and no earlier action
+ * token, loads the account into the session, and runs the check-login and player-login hooks. It returns once the
+ * player is signed in, and the caller redirects.
  * @param array<string, mixed> $account the row sign_in_check returned
  */
 function resurrection_sign_in_establish(array $account): void {
@@ -181,11 +183,11 @@ function resurrection_sign_in_establish(array $account): void {
 }
 
 /**
- * Signs a player in straight after create.php made their account (maintenance task 89, issue #105), through the
- * sign-in's own steps and in its order: the sign-in limits (over one, no password is checked, the attempt is logged as
- * login.php logs it, and the player signs in by hand later), resurrection_sign_in_check() (the password, a locked
- * account, a sign-up that still has to confirm its address) and resurrection_sign_in_establish(). Not for a
- * sign-up that must confirm its address: create.php does not call it then.
+ * Signs a player in straight after create.php made their account (maintenance task 89, issue #105), using the
+ * sign-in's own steps in their usual order. The sign-in limits come first: over one, no password is checked, the attempt
+ * is logged as login.php logs it, and the player signs in by hand later. Then come resurrection_sign_in_check() (the
+ * password, a locked account, a sign-up that still has to confirm its address) and resurrection_sign_in_establish().
+ * A sign-up that must confirm its address never gets here, because create.php does not call this function for it.
  * @return int|null null when the player is signed in (the caller redirects); the whole minutes until the sign-in limit
  *                  lets the address sign in; 0 when the check did not accept the account
  */

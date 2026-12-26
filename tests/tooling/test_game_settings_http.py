@@ -56,15 +56,16 @@ GROUPS = [('server', 'Server and mail'), ('security', 'Sign-in and security'), (
           ('chat', 'Chat and player mail'), ('names', 'Home page and names'), ('day', 'Game day'), ('play', 'Gameplay'),
           ('economy', 'Economy'), ('housekeeping', 'Housekeeping (deletes data)'),
           ('languages', 'Languages and translation (advanced)')]
-# Nine since Maintenance task 12, which took permacollect off the form (test_retired_translation_settings_are_off_the_form).
+# Nine since Maintenance task 12, which took permacollect off the form (test_retired_translation_settings_are_off_the_form);
+# ten with Ironman mode (Maintenance task 151), whose Everyone value makes every character an Ironman for good.
 DANGEROUS = ['csp_mode', 'villagename', 'daysperday', 'gameoffsetseconds', 'oldmail', 'expirecontent', 'expiretrashacct',
-             'expirenewacct', 'expireoldacct']
+             'expirenewacct', 'expireoldacct', 'ironmanmode']
 # The stored value each dangerous setting starts from in test_each_dangerous_setting_asks_first (the install's), the
 # value a change sends, another value a changed confirmation sends in its place, and words its confirmation must say.
 # villagename, daysperday and gameoffsetseconds are left as the shard has them (moving them by hand would move the
 # stored locations and the shard's game day); their changes are checked against them.
 START = {'csp_mode': 'enforce', 'oldmail': '14', 'expirecontent': '180', 'expiretrashacct': '1', 'expirenewacct': '10',
-         'expireoldacct': '45'}
+         'expireoldacct': '45', 'ironmanmode': '0'}
 CHANGES = {
     'csp_mode': ('report-only', 'off', 'Every page will send the policy as Content-Security-Policy-Report-Only'),
     'villagename': ('Mossgrove', 'Fernhollow', ' moves to the new name: '),
@@ -75,7 +76,9 @@ CHANGES = {
     'expiretrashacct': ('2', '3', 'Account expiry will delete accounts made more than 2 days ago that have never signed in: '),
     'expirenewacct': ('5', '1', 'Account expiry will delete level 1 accounts with no dragon kills that have not signed in for 5 days: '),
     'expireoldacct': ('15', '1', 'Account expiry will delete accounts that have not signed in for 15 days: '),
+    'ironmanmode': ('2', '1', 'Every character becomes an Ironman as soon as this is saved: '),
 }
+IRONMAN_CHOICES = {'0': 'Off', '1': 'Players choose', '2': 'Everyone'}
 CSP_CHOICES = {'enforce': 'Enforce (the default)', 'report-only': 'Report only', 'off': 'Off'}
 # A setting's row: its label, its badges, its help, its key, its control.
 ROW = re.compile(r'<div class="rz-set( rz-set-locked)?(?: rz-set-marked)?" id="rz-row-([A-Za-z0-9_]+)"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-\2">([^<]+)</label>'
@@ -435,6 +438,8 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
         """A value as the confirmation shows it: a choice's words."""
         if key == 'csp_mode':
             return CSP_CHOICES[value]
+        if key == 'ironmanmode':
+            return IRONMAN_CHOICES[value]
         return value
 
     # Tests ----------------------------------------------------------------------------------------------------------
@@ -469,7 +474,7 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
                     self.assertIn('<span class="rz-set-state">Locked</span>', control)
                 else:
                     self.assertEqual(1, len(re.findall(r'\sname="' + key + '"', body)))
-                self.assertEqual(key in DANGEROUS, 'Asks first' in match.group(4), 'only the nine ask first')
+                self.assertEqual(key in DANGEROUS, 'Asks first' in match.group(4), 'only the ten ask first')
         # Retired from the form: their rows stay, because code still reads them.
         for key in ('beta', 'betaperplayer', 'charset'):
             for needle in (f'name="{key}"', f'id="rz-row-{key}"', f'<code>{key}</code>'):
@@ -535,6 +540,8 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
         one with a changed value; neither changes anything."""
         self.settings(START)
         start = self.snapshot()
+        # Everyone makes every account an Ironman (Maintenance task 151): the accounts go back to ordinary after the test.
+        self.addCleanup(self.batch, [('UPDATE accounts SET ironman=0', [])])
         # Two player messages and two comments between the current age limits (14 and 180 days) and the new ones (13 and
         # 179), and two news lines well past both and well inside both, so that the counts the confirmation pages show
         # differ between the limits; removed after the test.
@@ -588,6 +595,8 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
                 self.assertIn('<p class="rz-settings-notice" role="status">Settings saved.</p>', hops[-1][3])
                 saved = self.stored()
                 self.assertEqual(new, saved[key])
+                if key == 'ironmanmode':
+                    self.assertEqual(0, int(self.batch([('SELECT COUNT(*) AS n FROM accounts WHERE ironman=0', [])])[0][0]['n']), 'Everyone makes every account an Ironman')
                 # Every other setting row exactly as it was: a save stores only what changed (Maintenance task 12; until
                 # then the whole form was saved, as 1.1.2 saved it, and this compared the values the game reads).
                 self.assertEqual({k: v for k, v in before.items() if k != key}, {k: v for k, v in saved.items() if k != key})
@@ -820,6 +829,51 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
                     self.assertEqual(value, self.stored()[key])
                     self.assertIn(LOG.format(key=key, old=old, new=value), self.logged(marker))
                     body = hops[-1][3]
+
+    def test_the_ironman_settings_are_offered_with_their_choices_and_bounds(self):
+        """Maintenance task 151 (issue #41): Ironman mode and the days a dead Ironman stays dead, in Gameplay under the new
+        days and the dead. The mode is a choice of Off, Players choose and Everyone, off by default, and asks first; the days are a
+        number from 0 to 30, 1 by default, with 0 said to be for good. A value outside the range is refused with one line and
+        nothing saved; Players choose asks first like every change of the mode, and leaves the accounts as they are."""
+        self.settings({'ironmanmode': None, 'ironmanreturndays': None})
+        self.addCleanup(self.batch, [('UPDATE accounts SET ironman=0', [])])
+        browser, body = self.open_settings()
+        rows = self.rows(body)
+        anchor, mode = rows['ironmanmode']
+        self.assertEqual('Ironman mode', html.unescape(mode.group(3)))
+        self.assertIn('Asks first', mode.group(4))
+        for option in ('Off', 'Players choose', 'Everyone'):
+            self.assertIn('>' + option + '</option>', mode.group(6))
+        self.assertIn('keeps its Ironman flag and its mark', html.unescape(mode.group(5)))
+        self.assertEqual('0', self.values(body)['ironmanmode'], 'off with no row stored')
+        anchor, days = rows['ironmanreturndays']
+        self.assertEqual('New days a dead Ironman stays dead', html.unescape(days.group(3)))
+        self.assertEqual('1', self.values(body)['ironmanreturndays'], 'the default is one day, until the next new day')
+        self.assertTrue(html.unescape(days.group(5)).startswith('From 0 to 30 '), days.group(5))
+        self.assertIn('0 is hard mode', html.unescape(days.group(5)))
+        # Players choose asks first, says what it means, and changes no account.
+        before = self.stored()
+        hops = self.press(browser, body, SAVE, {'ironmanmode': '1'})
+        asked = hops[-1][3]
+        self.assertEqual(before, self.stored())
+        self.assertIn('Players can make their character an Ironman when they sign up or in Preferences, and cannot switch it off.', text(asked))
+        hops = self.press(browser, asked, CONFIRM, button=('decision', 'confirm'))
+        self.assertIn('Settings saved.', text(hops[-1][3]))
+        self.assertEqual(('1', 0), (self.stored()['ironmanmode'], int(self.batch([('SELECT COUNT(*) AS n FROM accounts WHERE ironman=1', [])])[0][0]['n'])))
+        body = self.to_settings(browser, hops[-1][3])
+        # The days: the ends save, a value outside is refused with nothing stored.
+        for value in ('-1', '31'):
+            before, marker = self.stored(), self.log_marker()
+            hops = self.press(browser, body, SAVE, {'ironmanreturndays': value})
+            self.assertEqual(400, hops[-1][1], value)
+            self.assertIn('Invalid or stale settings.', text(hops[-1][3]))
+            self.assertEqual((before, []), (self.stored(), self.logged(marker)))
+            browser, body = self.open_settings()
+        for value in ('0', '30', '3'):
+            hops = self.press(browser, body, SAVE, {'ironmanreturndays': value})
+            self.assertEqual(200, hops[-1][1], value)
+            self.assertEqual(value, self.stored()['ironmanreturndays'])
+            body = hops[-1][3]
 
     def test_forest_search_odds_are_offered_with_their_ranges_and_defaults(self):
         """Maintenance task 112 (issue #35): each forest search has a gold and experience bonus, a gem chance and an event

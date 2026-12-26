@@ -63,10 +63,10 @@ LICENSE_LINES = [
     "4.0 license, credited \"Art by Phoenix 2:33 LLC, CC BY-SA 4.0\"; this version recolored the portraits' backdrops and "
     "four icons. The game's icon, the green L, is under the same license, credited \"Icon by Dragonsys, CC BY-SA 4.0\".",
     "The fonts are under the SIL Open Font License 1.1.",
-    "LICENSE.txt says that a server which lets people \"outside of a normal circle of family and its social acquaintances\" "
+    "LICENSE.txt says that a server that lets people \"outside of a normal circle of family and its social acquaintances\" "
     "play the game must make any and all changes made to the game available on request, arrange a special license with the "
-    "authors, or remove the code. The version line at the foot of every page, Resurrection Enhanced and its version, opens the address this server gives "
-    "for its source (Source code address, in Settings, under Server and mail).",
+    "authors, or remove the code. The version line at the foot of every page, Resurrection Enhanced and its version, links to the address this server gives "
+    "for its source. An administrator sets it under Source code address, in Settings, under Server and mail.",
 ]
 LICENSE_HEADINGS = ['The licenses today', "The 1.1.2 authors' explanation"]
 LICENSE_FILES = ['LICENSE.txt', 'NOTICE', 'assets/LICENSE']

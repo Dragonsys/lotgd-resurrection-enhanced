@@ -19,7 +19,7 @@ require_once 'lib/player_mutation.php';
 // Every refusal here answers in the game's frame with the way back to the preferences (Phase 6 task 27, no dead ends).
 require_once 'lib/prefs_email.php';
 require_once 'lib/remembered_choices.php';
-if ($_POST || httpget('op') === 'suicide') { resurrection_require_post(); }
+if ($_POST || in_array(httpget('op'), ['suicide', 'ironman', 'newcharacter'], true)) { resurrection_require_post(); }
 foreach ($_POST as $key => $value) {
     if (!is_string($value)) resurrection_prefs_refuse(400, 'Invalid preference.');
 }
@@ -79,6 +79,15 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 	resurrection_end_session();
     header('Location: index.php', true, 303);
     exit();
+} elseif ($op === 'newcharacter') {
+	// Ironman mode (Maintenance task 151, issue #41): lay the character to rest and start a new one on the account. It asks on a
+	// page from the server, and ends with a redirect (lib/ironman.php).
+	require_once 'lib/ironman.php';
+	resurrection_ironman_new_character_op();
+} elseif ($op === 'started') {
+	// The page that redirect lands on: it reads the new character, which the request that made it could not.
+	require_once 'lib/ironman.php';
+	resurrection_ironman_started_page();
 } else {
 
 	checkday();
@@ -95,6 +104,13 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 	// The address (Phase 6 task 13c, S11 section 4.2): its own forms and ops, never the preferences form.
 	require_once 'lib/prefs_email.php';
 	$emailnotice = '';
+	// Ironman mode (Maintenance task 151): turning it on has its own button and its own question; its POST is never preferences.
+	$ironmannotice = '';
+	if ($op === 'ironman') {
+		require_once 'lib/ironman.php';
+		$ironmannotice = resurrection_ironman_optin();
+		$post = [];
+	}
 	if (in_array($op, ['verifyemail', 'changeemail', 'dismissverify'], true)) {
 		$emailnotice = resurrection_prefs_email_op($op);
 		$post = [];
@@ -310,6 +326,9 @@ if ($op=="suicide" && getsetting("selfdelete",0)!=0) {
 
 	rawoutput("</form><br />");
 	addnav("","prefs.php?op=save");
+	// Ironman mode: what the character is, and the one choice the realm offers it.
+	require_once 'lib/ironman.php';
+	resurrection_ironman_prefs_section($ironmannotice);
 
 	// Stop clueless lusers from deleting their character just because a
 	// monster killed them.

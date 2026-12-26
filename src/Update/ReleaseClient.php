@@ -10,9 +10,9 @@ require_once __DIR__ . '/UpdateCheckFailure.php';
 /**
  * The update check's HTTPS client (maintenance task 7): one GET for the latest release, and nothing more. Besides the
  * SMTP client (src/Mail/SmtpClient.php), it is the game's only outgoing connection, and it runs only from daily
- * maintenance, never during a page: for the update check (lib/update_check.php), and since maintenance task 57 for the
- * compatible list's download, when a host turns it on (fetch(); lib/compatible_list_update.php), two GETs with the
- * same TLS, limits and checks of the answer's framing, each with its own size limit and content type.
+ * maintenance, never during a page. It serves the update check (lib/update_check.php) and, since maintenance task 57,
+ * the compatible list's download when a host turns it on (fetch(); lib/compatible_list_update.php). Both are a GET with
+ * the same TLS setup and the same checks of the answer's framing, but each has its own size limit and content type.
  *
  * The request: GET /repos/OWNER/REPO/releases/latest over HTTP/1.1 with Host, a User-Agent naming Resurrection and its
  * version (GitHub's API requires one), Accept, Accept-Encoding: identity and Connection: close. Nothing else about the

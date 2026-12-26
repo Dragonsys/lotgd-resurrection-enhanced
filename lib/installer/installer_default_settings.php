@@ -37,8 +37,9 @@ $default_settings = array(
 	"forestchance"=>15,
 	"foreststreakstart"=>10,
 	"foreststreakstep"=>3,
-	// Maintenance task 112 (issue #35): each forest search's gold and experience bonus (percent), gem chance (1 in N, 0 =
-	// forestgemchance) and event chance change (points), as upgrades/0017-forest-search-odds.php stores them.
+	// Maintenance task 112 (issue #35): for each kind of forest search, the gold and experience bonus (percent), the gem
+	// chance (1 in N, with 0 meaning forestgemchance) and the change to the event chance (points), as
+	// upgrades/0017-forest-search-odds.php stores them.
 	"forestslumbonus"=>0,
 	"forestslumgem"=>0,
 	"forestslumevent"=>0,
@@ -137,8 +138,19 @@ $default_settings = array(
 	"mail_send_window"=>600,
 	// Maintenance task 7: the daily update check is on (lib/update_check.php; Jim's decision of 2026-12-01).
 	"update_check"=>1,
-	// Maintenance task 57 (issue #20): the compatible list's download is off (lib/compatible_list_update.php).
+	// Maintenance task 57 (issue #20): downloading the compatible list starts off (lib/compatible_list_update.php).
 	"modlist_update"=>0,
+	// Maintenance task 137 (issue #163): the Game List is off until an administrator turns it on (lib/game_list.php).
+	"game_list_enabled"=>0,
+	"game_list_players"=>1,
+	"game_list_active"=>1,
+	"game_list_address"=>"https://games.dragonsys.org",
+	"game_list_changed"=>0,
+	// Maintenance task 148 (issue #230): the game is open; staff close it from Game, Maintenance mode (lib/maintenance_switch.php).
+	"maintenance_closed"=>0,
+	// Maintenance task 151 (issue #41): Ironman mode is off, and a dead Ironman waits one new day (lib/ironman.php).
+	"ironmanmode"=>0,
+	"ironmanreturndays"=>1,
 	"emailpetitions"=>0,
 	"multimaster"=>1,
 	"pvpimmunity"=>5,
@@ -148,6 +160,8 @@ $default_settings = array(
 	"pvpattlose"=>10,
 	"pvpdefgain"=>10,
 	"pvptimeout"=>600,
+	// Maintenance task 155 (issue #38): the target list leaves out a player carrying less gold than this unless asked to show them.
+	"pvpminpurse"=>25,
 	"allowoddadminrenames"=>0,
 	"enabletranslation"=>true,
 	"collecttexts"=>false,
@@ -161,6 +175,8 @@ $default_settings = array(
 	"officermoderate"=>0,
 	"motditems"=>5,
 	"turns"=>10,
+	// Maintenance task 156 (issue #42): the bank pays and charges interest unless an administrator turns it off.
+	"nointerest"=>0,
 	"maxinterest"=>10,
 	"mininterest"=>1,
 	"pvpday"=>3,
@@ -168,6 +184,8 @@ $default_settings = array(
 	"maxgoldforinterest"=>100000,
 	"resurrectionturns"=>-6,
 	"gravefightsperday"=>10,
+	// Maintenance task 156 (issue #42): Ramius takes this much favor for a resurrection.
+	"resurrectionfavor"=>100,
 	"newdaySemaphore"=>"0000-00-00 00:00:00",
 	"selfdelete"=>0,
 	"allowfeed"=>0,

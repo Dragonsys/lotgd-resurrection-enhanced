@@ -23,9 +23,10 @@ repository's security policy (https://github.com/jimlunsford/legend-of-the-green
 
 ## Scope
 
-In scope: the code on `dev`, on `main` and in the latest release (today `1.8.0`). That is the game's pages, its
+In scope: the code on `dev`, on `main` and in the latest release (today `1.9.0`). That is the game's pages, its
 libraries, the 26 bundled modules and the compatible module check; the install and upgrade commands and `setup.php`;
-web maintenance (`webcron.php`); account mail; and the release package. Fixes come in the next release.
+web maintenance (`webcron.php`); account mail; the pictures staff upload; the Game List's listing
+(`game_listing.php`) and the requests the game sends to the list; and the release package. Fixes come in the next release.
 
 Out of scope:
 

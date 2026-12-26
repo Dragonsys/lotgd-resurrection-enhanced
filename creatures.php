@@ -34,15 +34,30 @@ tlschema("creatures");
 
 $creaturestats = array();
 
+/**
+ * The slot of a creature's picture (maintenance task 153, issue #223; lib/image_upload.php): where its forms post, how it is named in the
+ * questions, and what players see while it has none of its own.
+ * @param array<string, mixed> $row the creature's row
+ * @return array<string, mixed>
+ */
+function creature_picture_slot(array $row): array {
+	$cid = (int)$row['creatureid'];
+	$name = full_sanitize((string)$row['creaturename']);
+	return resurrection_image_slot('creature', $cid, \Resurrection\Ui\UploadedImage::PORTRAIT,
+		['upload' => "creatures.php?op=picture&creatureid=$cid", 'remove' => "creatures.php?op=picturedel&creatureid=$cid", 'back' => "creatures.php?op=edit&creatureid=$cid"],
+		"Creatures", "the creature editor", sprintf_translate("%s (level %s, ID %s)", $name, $row['creaturelevel'], $cid), trim($name),
+		translate_inline("Players see the picture the game has for it, or the one for its kind of creature."));
+}
+
 require_once 'lib/creatures.php';
 for ($i=1;$i<18;$i++){
 	$creaturestats[$i] = creature_stats($i);
 }
 
 try {
-	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'search', 'add', 'edit', 'save', 'del'], '');
+	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'search', 'add', 'edit', 'save', 'del', 'picture', 'picturedel'], '');
 	// 1.1.2's "Creature properties" link on an add form has an empty creatureid: it shows the add form again.
-	$id = in_array($op, ['edit', 'del'], true) ? resurrection_content_id($_GET, 'creatureid', $op == 'edit') : 0;
+	$id = in_array($op, ['edit', 'del', 'picture', 'picturedel'], true) ? resurrection_content_id($_GET, 'creatureid', $op == 'edit') : 0;
 	$level = resurrection_content_level();
 	if (!$level) $level = 1;
 	$q = $op == 'search' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' ? resurrection_content_text('q', RESURRECTION_TAUNT_BYTES, true) : '';
@@ -53,6 +68,7 @@ page_header("Creatures");
 
 require_once("lib/superusernav.php");
 superusernav();
+require_once("lib/image_upload.php");
 
 if ($op == "save"){
 	[$id, $affected] = resurrection_creature_save($creaturestats);
@@ -74,8 +90,16 @@ if ($op == "save"){
 			translate_inline("To have it in the game again, add it anew.")],
 			translate_inline("Delete the creature"), "creatures.php?level=" . (int)$row['creaturelevel'], $intent);
 	});
+	// Its picture goes with it (maintenance task 153).
+	resurrection_image_forget('creature', $id);
 	output("Creature deleted`n`n");
 	$op="";
+}elseif ($op=="picture" || $op=="picturedel"){
+	// Maintenance task 153: a picture of the creature's own, uploaded here. Both are POSTs; removing and replacing ask first.
+	$pictured = resurrection_content_row("creatures", "creatureid", $id);
+	if ($pictured === null) resurrection_content_failure(new OutOfBoundsException('Creature not found.'), 'the creature editor');
+	resurrection_image_say(resurrection_image_run(creature_picture_slot($pictured), $op == "picture" ? 'upload' : 'remove'));
+	$op = "edit";
 }
 if ($op=="" || $op=="search"){
 	if ($q > "") {
@@ -193,6 +217,11 @@ if ($op=="" || $op=="search"){
 	rawoutput(resurrection_content_form("creatures.php?op=save", "creature-edit-$id", $context));
 	showform($form, $row);
 	rawoutput("</form>");
+	if ($id > 0) {
+		rawoutput(resurrection_image_panel(creature_picture_slot($row)));
+	} else {
+		rawoutput("<p class='rz-form-note'>" . resurrection_admin_text(translate_inline("Save the creature first; its picture is added on its page afterwards.")) . "</p>");
+	}
 	addnav("Navigation");
 	addnav("Return to the creature editor","creatures.php?level=$level");
 }

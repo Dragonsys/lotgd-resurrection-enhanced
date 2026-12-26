@@ -549,4 +549,34 @@ function dag_pvpwin($args){
 	}
 	return $args;
 }
+
+/**
+ * The bounty column of the PvP target list (Maintenance task 155, issue #38). The game asks every module that holds a
+ * value for the players it lists (the pvplistcolumns hook, with the account IDs in `targets`); Dag answers with the open
+ * bounty on each, the sum of what has been placed and not yet won, as the bounty board counts it. The column, a link to
+ * list only the players with a bounty and a link to put the largest first appear only when someone listed has one.
+ */
+function dag_pvplistcolumns($args){
+	$ids = [];
+	foreach ((array)($args['targets'] ?? []) as $id) {
+		if (is_int($id) && $id > 0) $ids[] = $id;
+	}
+	if ($ids === []) return $args;
+	require_once 'modules/dag/security.php';
+	$rows = db_query('SELECT target, SUM(amount) AS total FROM ' . db_prefix('bounty') . ' WHERE status=? AND setdate<=? AND target IN (' . implode(',', array_fill(0, count($ids), '?')) . ') GROUP BY target', true,
+		array_merge([DAG_BOUNTY_OPEN, date('Y-m-d H:i:s')], $ids));
+	$values = [];
+	foreach ((array)$rows as $row) {
+		if ((int)$row['total'] > 0) $values[(int)$row['target']] = (int)$row['total'];
+	}
+	if ($values === []) return $args;
+	if (!is_array($args['columns'] ?? null)) $args['columns'] = [];
+	$args['columns']['bounty'] = [
+		'title' => translate_inline("Bounty"),
+		'values' => $values,
+		'only' => translate_inline("Bounties only"),
+		'sort' => translate_inline("Biggest bounty first"),
+	];
+	return $args;
+}
 ?>

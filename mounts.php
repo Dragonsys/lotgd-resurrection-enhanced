@@ -63,7 +63,7 @@ check_su_access(SU_EDIT_MOUNTS);
 tlschema("mounts");
 
 try {
-	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'add', 'edit', 'save', 'del', 'give', 'activate', 'deactivate'], '');
+	$op = \Resurrection\Http\Input::choice($_GET, 'op', ['', 'add', 'edit', 'save', 'del', 'give', 'activate', 'deactivate', 'picture', 'picturedel'], '');
 	// The list and the add form need no mount; a save without one adds (1.1.2's add form posts id=).
 	$id = resurrection_content_id($_GET, 'id', in_array($op, ['', 'add', 'save'], true));
 } catch (InvalidArgumentException $error) { resurrection_content_failure($error, 'the mount editor'); }
@@ -73,6 +73,21 @@ page_header("Mounts");
 
 require_once("lib/superusernav.php");
 superusernav();
+require_once("lib/image_upload.php");
+
+/**
+ * The slot of a mount's picture (maintenance task 153, issue #223; lib/image_upload.php), by mountid.
+ * @param array<string, mixed> $row the mount's row
+ * @return array<string, mixed>
+ */
+function mount_picture_slot(array $row): array {
+	$mid = (int)$row['mountid'];
+	$name = trim(full_sanitize((string)$row['mountname']));
+	return resurrection_image_slot('mount', $mid, \Resurrection\Ui\UploadedImage::PORTRAIT,
+		['upload' => "mounts.php?op=picture&id=$mid", 'remove' => "mounts.php?op=picturedel&id=$mid", 'back' => "mounts.php?op=edit&id=$mid"],
+		"Mounts", "the mount editor", sprintf_translate("%s (%s)", $name, full_sanitize((string)$row['mountcategory'])), $name,
+		translate_inline("Players see the picture the game has for it, or the one for its category."));
+}
 
 addnav("Mount Editor");
 addnav("Add a mount","mounts.php?op=add");
@@ -95,6 +110,13 @@ if ($op=="deactivate"){
 	resurrection_mount_give($id);
 	$op="";
 	httpset("op", "");
+} elseif ($op=="picture" || $op=="picturedel") {
+	// Maintenance task 153: a picture of the mount's own, uploaded here. Both are POSTs; removing and replacing ask first.
+	$pictured = resurrection_content_row("mounts", "mountid", $id);
+	if ($pictured === null) resurrection_content_failure(new OutOfBoundsException('Mount not found.'), 'the mount editor');
+	resurrection_image_say(resurrection_image_run(mount_picture_slot($pictured), $op == "picture" ? 'upload' : 'remove'));
+	$op = "edit";
+	httpset("op", "edit");
 }elseif ($op=="save"){
 	$editing = $id > 0;
 	[$id, $affected] = resurrection_mount_save($id);
@@ -225,6 +247,7 @@ if ($op==""){
 	output("Add a mount:`n");
 	addnav("Mount Editor Home","mounts.php");
 	mountform(array(), resurrection_content_context('add', []));
+	rawoutput("<p class='rz-form-note'>" . resurrection_admin_text(translate_inline("Save the mount first; its picture is added on its page afterwards.")) . "</p>");
 }elseif ($op=="edit"){
 	addnav("Mount Editor Home","mounts.php");
 	$sql = "SELECT * FROM " . db_prefix("mounts") . " WHERE mountid=?";
@@ -245,6 +268,7 @@ if ($op==""){
 		catch (DomainException $error) { $buff = array(); }
 		$row['mountbuff']=$buff;
 		mountform($row, $context);
+		rawoutput(resurrection_image_panel(mount_picture_slot($row)));
 	}
 }
 

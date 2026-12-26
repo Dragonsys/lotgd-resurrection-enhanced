@@ -11,6 +11,7 @@ function dag_install_private(){
 	module_addhook("dragonkill");
 	module_addhook("showsettings");
 	module_addhook("delete_character");
+	module_addhook("pvplistcolumns");
 	debug("Creating Bounty Table");
 	$sql = "SHOW TABLES";
 	$result = db_query($sql);

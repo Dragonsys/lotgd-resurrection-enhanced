@@ -54,9 +54,9 @@ function resurrection_darkhorse_record(): ?array {
 
 /**
  * A refusal about the player's wager (maintenance task 110, issue #95: the Dark Horse Tavern's wagers were a dead end
- * once the record could not be read): the same status, and the way out the wager needs, with the Main Room beside it.
- * An unreadable record is refused with the same message and the words that the old man cannot read it, and offers to
- * clear it (the tavern's op=record); an active wager offers the old man, where it is resumed or abandoned. Any other
+ * once the record could not be read). It keeps the status and adds the way out the wager needs, with the Main Room
+ * beside it. An unreadable record gets the same message plus a line saying the old man cannot read it, and an offer to
+ * clear it (the tavern's op=record). An active wager offers the old man, where it is resumed or abandoned. Any other
  * refusal is resurrection_darkhorse_refuse()'s.
  */
 function resurrection_darkhorse_refuse_wager(int $status, string $message): never {
@@ -167,11 +167,11 @@ function resurrection_darkhorse_leave(string $url): bool {
 
 /**
  * Clearing a record of a game that cannot be read (maintenance task 110, issue #95). The record is the player's only
- * link to a wager, and a record that cannot be read (damaged, another account's, or from an earlier version of the game)
- * is refused everywhere (fail closed), so the old man, the games and the exit all refused it and the player was left in
- * the tavern with no way out. A GET only offers the form; its POST, with its action token, clears the record, and only
- * while it still cannot be read (a record that can be read is a game, resolved with the old man). Nothing is paid back or
- * taken: what was staked on it cannot be told. Returns whether the record was cleared.
+ * link to a wager. A record that cannot be read (damaged, another account's, or from an earlier version of the game) is
+ * refused everywhere (fail closed), so the old man, the games and the exit all turned it away and the player was stuck
+ * in the tavern with no way out. A GET only offers the form. Its POST, with its action token, clears the record, and
+ * only while it still cannot be read (a record that can be read is a game, resolved with the old man). Nothing is paid
+ * back or taken, because what was staked on it cannot be told. Returns whether the record was cleared.
  */
 function resurrection_darkhorse_clear_record(string $url): bool {
     global $session;

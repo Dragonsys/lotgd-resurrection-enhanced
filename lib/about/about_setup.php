@@ -27,6 +27,8 @@ $setup = array(
 	"soap"=>"Clean user posts (filters bad language and splits words over 45 chars long),viewonly",
 	"newplayerstartgold"=>"Amount of gold to start a new character with,viewonly",
 	"New Days,title",
+	"nointerest"=>"The bank pays no interest and charges none on debt (1 = yes),viewonly",
+	"resurrectionfavor"=>"Favor needed to resurrect a dead player,viewonly",
 	"fightsforinterest"=>"Player must have fewer than how many forest fights to earn interest?,viewonly",
 	"maxinterest"=>"Max Interest Rate (%),viewonly",
 	"mininterest"=>"Min Interest Rate (%),viewonly",

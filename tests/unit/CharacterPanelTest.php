@@ -37,7 +37,7 @@ final class CharacterPanelTest extends TestCase
         'ghost' => ['name' => 'Ghost', 'hitpoints' => -3, 'maxhitpoints' => 12, 'cannotdie' => true],
         'fallen' => ['name' => 'Fallen Squire', 'hitpoints' => 0, 'maxhitpoints' => 15],
     ];
-    private const array MOUNT = ['mountname' => '`&Pony'];
+    private const array MOUNT = ['mountid' => 2, 'mountname' => '`&Pony', 'mountcategory' => 'Horses'];
     /** RACE_UNKNOWN (lib/constants.php): the race the game stores for a player who has none. */
     private const string BLOB = 'Horrible Gelatinous Blob';
     private const array SPECIALTIES = ['DA' => 'Dark Arts', 'MP' => 'Mystical Powers', 'TS' => 'Thieving Skills'];
@@ -311,6 +311,75 @@ final class CharacterPanelTest extends TestCase
         self::assertStringContainsString("<span class='colLtMagenta'>12</span>", $html);
     }
 
+    /**
+     * The Mount row's icon (maintenance task 140, issue #216): the same size and style as every other row's, through the
+     * labelicon part, one for each mount category that has one (Horses), the plain mount icon for any other.
+     */
+    public function testTheMountRowShowsItsCategorysIcon(): void
+    {
+        $icon = static fn (string $name): string => '<span class="rz-equiprow-label"><img class="rz-labelicon" src="assets/icons/' . $name
+            . '.svg" alt="" aria-hidden="true" width="16" height="16">Mount</span>';
+        $html = $this->render(self::players()['alive'])['html'];
+        self::assertStringContainsString($icon('mount-horses'), $html);
+        self::assertStringNotContainsString('assets/icons/mount.svg', $html);
+        // No picture in the panel: the portrait is for the stables' Examine page.
+        self::assertStringNotContainsString('assets/portraits/', $html);
+        self::assertSame(['Weapon' => 'Short Sword', 'Armor' => 'Leather Tunic', 'Mount' => 'Pony'], $this->equipment($html));
+        foreach (['Camels', 'Fixture', '', null] as $category) {
+            $player = self::players()['alive'];
+            $player['mount'] = ['mountid' => 99, 'mountname' => 'Dune', 'mountcategory' => $category];
+            $page = $this->render($player);
+            self::assertStringContainsString($icon('mount'), $page['html'], var_export($category, true));
+            self::assertStringNotContainsString('mount-horses', $page['html']);
+            // No module is asked: the icon comes from the category alone.
+            self::assertSame(['charstats', 'specialtynames'], $page['hooks']);
+        }
+    }
+
+    /**
+     * The mount's portrait on the stables' Examine page (maintenance task 140, issue #216), through the mountportrait
+     * part: the mount's own file, then the category's, then the neutral one; the mount's name as the alt text, escaped.
+     */
+    public function testTheExamineImageIsTheMountsPortrait(): void
+    {
+        $image = function (array $mount, bool $dropPart = false): array {
+            $player = self::players()['alive'];
+            $player['mount'] = $mount;
+            $player['droppart'] = $dropPart ? 'mountportrait' : '';
+            $page = $this->render($player);
+            return [$page['mountimage'], $page['imagehooks']];
+        };
+        // The owner's own art replaces the drawn SVGs, as for the creatures: 600x657 for a mount's own, 1199x1312 for a fallback.
+        $part = static fn (string $file, string $alt, int $width, int $height): string => '<img class="rz-mountportrait" src="'
+            . CustomArt::url("assets/custom/portraits/mount/$file.webp") . '" alt="' . $alt . '" width="' . $width . '" height="' . $height . '">';
+        // A bundled mount: its own file, named with its color codes dropped; no module asked.
+        self::assertSame([$part('2', 'Pony', 600, 657) . "\n", []], $image(self::MOUNT));
+        // Any other mount: the category's, then the neutral one, and the modules are asked once.
+        $horse = ['mountid' => 99, 'mountname' => 'Dapple', 'mountcategory' => 'Horses'];
+        self::assertSame([$part('fallback/horses', 'Dapple', 1199, 1312) . "\n", ['mountportrait']], $image($horse));
+        $camel = ['mountid' => 99, 'mountname' => "`^Dune O'Reilly <b>", 'mountcategory' => 'Camels'];
+        self::assertSame([$part('fallback/unknown', 'Dune O&#039;Reilly &lt;b&gt;', 1199, 1312) . "\n", ['mountportrait']], $image($camel));
+        // No name, no image; a template without the part (a host's own) gives nothing and no warning.
+        self::assertSame(['', []], $image(['mountid' => 2, 'mountname' => ' ', 'mountcategory' => 'Horses']));
+        self::assertSame(['', []], $image([]));
+        self::assertSame(['', []], $image(self::MOUNT, true));
+    }
+
+    public function testNoMountNoMountRowAndNoMountIcon(): void
+    {
+        foreach (['dead', 'unchosen', 'bare'] as $name) {
+            $page = $this->render(self::players()[$name]);
+            self::assertStringNotContainsString('mount', $page['html'], $name);
+            self::assertArrayNotHasKey('Mount', $this->equipment($page['html']), $name);
+        }
+        // A player whose mount row is gone: the panel shows no row.
+        $gone = self::players()['alive'];
+        $gone['mount'] = [];
+        $page = $this->render($gone);
+        self::assertStringNotContainsString('assets/icons/mount', $page['html']);
+        self::assertArrayNotHasKey('Mount', $this->equipment($page['html']));
+    }
+
     public function testTheAlivePanelHasAnIconBeforeEachStandardLabel(): void
     {
         // Phase 5 task 13: the bars, the six tiles, the equipment rows and the Buffs and Companions headings; the
@@ -319,7 +388,7 @@ final class CharacterPanelTest extends TestCase
             ['statbar', 'Hitpoints', 'hitpoints'], ['statbar', 'Experience', 'experience'],
             ['equiprow', 'Turns', 'turns'], ['equiprow', 'Spirits', 'spirits'], ['equiprow', 'Attack', 'attack'],
             ['equiprow', 'Defense', 'defense'], ['equiprow', 'Gold', 'gold'], ['equiprow', 'Gems', 'gems'],
-            ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'], ['equiprow', 'Mount', 'mount'],
+            ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'], ['equiprow', 'Mount', 'mount-horses'],
             ['stathead', 'Buffs', 'buffs'], ['statlabel', 'Buff attack', null], ['statlabel', 'Buff defense', null],
             ['stathead', 'Companions', 'companions'],
             ['statlabel', 'Fido', null], ['statlabel', 'Stone Golem', null], ['statlabel', 'Ghost', null],
@@ -360,7 +429,7 @@ final class CharacterPanelTest extends TestCase
             ['statbar', 'Hitpoints', 'hitpoints'], ['statbar', 'Experience', 'experience'],
             ['equiprow', 'Turns', 'turns'], ['equiprow', 'Spirits', 'spirits'], ['equiprow', 'Attack', 'attack'],
             ['equiprow', 'Defense', 'defense'], ['equiprow', 'Gold', 'gold'], ['equiprow', 'Gems', 'gems'],
-            ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'], ['equiprow', 'Mount', 'mount'],
+            ['equiprow', 'Weapon', 'weapon'], ['equiprow', 'Armor', 'armor'], ['equiprow', 'Mount', 'mount-horses'],
             // The module's equipment row and every row and section of its own: no icon, save the row named Gold.
             ['equiprow', 'Ring', null],
             ['stathead', 'Buffs', 'buffs'], ['statlabel', 'Buff attack', null], ['statlabel', 'Buff defense', null],
@@ -502,7 +571,7 @@ final class CharacterPanelTest extends TestCase
             $first = $label->firstChild;
             if ($first instanceof \Dom\Element && $first->localName === 'img') {
                 self::assertSame('rz-labelicon', $first->getAttribute('class'));
-                self::assertSame(1, preg_match('#\Aassets/icons/([a-z]+)\.svg\z#', (string)$first->getAttribute('src'), $m));
+                self::assertSame(1, preg_match('#\Aassets/icons/([a-z]+(?:-[a-z]+)*)\.svg\z#', (string)$first->getAttribute('src'), $m));
                 self::assertFileExists(self::ROOT . '/' . $first->getAttribute('src'));
                 self::assertSame(['', 'true', '16', '16'], [$first->getAttribute('alt'), $first->getAttribute('aria-hidden'),
                     $first->getAttribute('width'), $first->getAttribute('height')]);

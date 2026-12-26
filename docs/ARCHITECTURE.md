@@ -72,9 +72,9 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/game_settings.php`, `lib/account_mail.php`, `lib/update_check.php`, `lib/compatible_list_update.php`,
     `lib/abuse_limits.php`, `lib/signin_throttle.php`: described below.
   - `lib/check_now.php`: the two buttons of Game Settings' Updates section, Check for an update now and Download the
-    list now (maintenance task 124): the button or the reason a check cannot run, and a press
-    (`resurrection_check_now_handle()`), which takes the two tokens and a lock of its own, refuses a run while
-    maintenance runs or within a minute of the last, runs the daily check's own function and writes one game log line.
+    list now (maintenance task 124). It shows the button, or the reason a check cannot run. A press
+    (`resurrection_check_now_handle()`) takes the two tokens and a lock of its own, refuses to run while maintenance is
+    running or within a minute of the last run, calls the daily check's own function and writes one game log line.
   - `lib/death_summary.php`: the one summary of a death (who or what killed the player, where, what it took, the buffs
     that end), recorded by every death path in one preference of the player and shown on the death page, in the
     Shades and, once after the new day, on the village page for a player killed while away.
@@ -89,14 +89,57 @@ The rules that govern changes are kept outside the repository; what changed from
     visitor, read from the page the player left (`resurrection_way_back_navs()`).
   - `lib/privacy_policy.php`: the Privacy Policy page's text (`privacy.php`), its default and placeholders, the editor
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
+  - `lib/game_list.php` and `game_listing.php`: the Game List (maintenance task 137). The library builds the listing
+    the shared directory of games reads (format 1), checks it against the protocol's limits, draws and handles the
+    staff page on Game, Game list (`configuration.php?op=gamelist`), and tells the list about the game after a save
+    (`resurrection_game_list_notify()`). `game_listing.php` is the pre-session entry point that answers the
+    game-listing.json address under .well-known, the one address the sample server rules send to the game.
+    `src/GameList/` holds the small `ListTransport` interface, so the tests can fake the network, and
+    `HttpListTransport`, the real one (curl, or PHP's http streams), which allows https only, follows no redirect and
+    gives up after ten seconds. The settings are `game_list_enabled` and its neighbours (upgrade step 0023).
+  - `lib/maintenance_switch.php`: the maintenance switch (maintenance task 148). It decides which requests the closed
+    game turns away (`resurrection_maintenance_blocks()`), draws the Down for Maintenance page with its 503 and fixed
+    retry link (and the text the closed home page shows in place of its welcome, `home.php`), adds the reminder staff see
+    on every page, and draws and handles the staff page on Game, Maintenance mode (`configuration.php?op=maintenance`).
+    `common.php` calls it after the reset gate and `login.php` refuses the accounts that may not sign in. The setting is
+    `maintenance_closed` (upgrade step 0024), and the optional message is the `game_texts` row `maintenance_text`.
+  - `lib/ironman.php` and `src/Game/IronmanState.php`: Ironman mode (maintenance task 151). `IronmanState` holds the
+    rules as plain decisions (who is an Ironman, when a death holds, how the days count, who may opt in or start over);
+    `lib/ironman.php` applies them in the game: the hold `common.php` runs before it works out `alive`
+    (`resurrection_ironman_hold()`), the new day's counter, the mark, the Preferences section and its questions, and the
+    transaction that lays a character to rest and begins a new one on the same account. `RamiusState::eligible()` throws
+    `IronmanLockedException` for a held Ironman. The settings are `ironmanmode` and `ironmanreturndays`, the data is three
+    `accounts` columns and the `ironman_runs` table (upgrade step 0025).
+  - The realm rules (maintenance task 156): `nointerest` and `resurrectionfavor`. `resurrection_no_interest()` (`lib/settings.php`) and
+    `resurrection_resurrection_cost()` (`lib/favor_meter.php`) are where the game asks. The new day
+    (`lib/newday_daily_outcomes.php`) and Ramius's resurrection (`lib/ramius_outcomes.php`) take a rate of 1 while the
+    switch is on, so `NewDayState::interest()` hands the balance back unchanged; the price reaches `RamiusState::eligible()`
+    as its `$favorCost`, and the same two values are part of the page context that the one-use forms are bound to. Upgrade
+    step 0027 adds both rows.
+  - `lib/pvplist.php`: the list of players to attack, in the fields and at the inn (maintenance task 155).
+    `resurrection_pvp_list_select()` leaves out the players attacked a moment ago and the players with almost no gold
+    unless the request's plain links ask for them, and never puts anyone's gold on the page (the query only marks a light
+    purse, against the setting `pvpminpurse`). A module may add a column of whole numbers, with an optional filter and a
+    sort, through the `pvplistcolumns` hook. Upgrade step 0026 adds the setting.
+  - `lib/race_helper.php` and `lib/race_onboarding.php`: the shared race helper (maintenance task 142). A race module
+    describes its race as data and hands the race hooks to the helper, which does the race page, the choice, the new day's
+    buff or extra fights, the village's registration and the uninstall. The game offers, sets and keeps a race only when
+    its module has a spec that passes `resurrection_race_spec_error()`; a module that answers `racenames` and `chooserace`
+    with no spec is not a race module (`resurrection_race_spec()`, `resurrection_race_dohook()`).
+  - `lib/image_upload.php` and `src/Ui/UploadedImage.php`: the pictures staff upload in the Creatures, Masters and Mounts
+    editors and in the Village Editor of the Villages module (maintenance task 153). `Resurrection\Ui\UploadedImage` judges
+    a PNG or WebP by its contents, decodes it and writes a fresh WebP into a folder of `assets/uploads/`;
+    `resurrection_image_panel()` draws the form on the thing's edit page and `resurrection_image_run()` handles the upload
+    and the removal, which ask first on a page from the server. `Resurrection\Ui\Art` shows an uploaded picture before any
+    other picture of the same thing.
   - `lib/game_reset.php`, `lib/game_reset_lock.php` and `lib/game_reset_page.php`: the staff game reset
     (`gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons` table),
-    runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook;
-    the lock file holds the settings row that closes the game while it runs (`common.php` shows Down for Maintenance
-    to everyone but a top administrator); the page file draws the Reset game page, checks the request (action token,
+    runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook.
+    The lock file holds the settings row that closes the game while it runs (`common.php` shows Down for Maintenance
+    to everyone but a top administrator). The page file draws the Reset game page, checks the request (action token,
     password, RESET, a throttle on wrong passwords) and draws Past seasons (`hof.php?op=seasons`).
-  - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`): it calls the healer's
-    potion (`lib/service_authority.php`), the bank's deposit (`lib/bank_authority.php`) and the shops' reach
+  - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`). It calls the
+    healer's potion (`lib/service_authority.php`), the bank's deposit (`lib/bank_authority.php`) and the shops' reach
     (`lib/equipment_authority.php`).
   - `lib/village_texts.php`: the village's texts and the navs its `villagetext` hooks block
     (`resurrection_village_texts()`), run by `village.php` and by `getready.php`, so a village that hides the forest or
@@ -115,8 +158,8 @@ The rules that govern changes are kept outside the repository; what changed from
   - `src/Mail/`: the mail transports.
   - `src/Security/`: the tokens above, passwords (`Resurrection\Security\Passwords`, over `password_hash()`), and
     `Resurrection\Security\ScalarState`, the one place stored PHP-serialized data is decoded, with no objects allowed.
-  - `src/Ui/`: the art's lookups (`Resurrection\Ui\Art`), asset addresses with a version (`Resurrection\Ui\AssetUrl`)
-    and the safe frame (`Resurrection\Ui\SafeFrame`).
+  - `src/Ui/`: the art's lookups (`Resurrection\Ui\Art`), asset addresses with a version (`Resurrection\Ui\AssetUrl`),
+    the pictures staff upload (`Resurrection\Ui\UploadedImage`) and the safe frame (`Resurrection\Ui\SafeFrame`).
   - `src/Update/`, `src/Upgrade/`: the HTTPS client of the update check and of the compatible list's download, their
     sources, and the upgrade steps' catalogue.
   - `src/Compatibility/`: 1.1.2 behaviors that stored text and modules rely on, such as PHP 5's `sprintf()` results
@@ -132,10 +175,13 @@ in both the footer and the popup footer. A template that is missing or fails a c
 `assets/ui/tokens.css` (colours, type, spacing), `assets/ui/resurrection.css` (layout and components),
 `assets/ui/fonts.css`, `assets/ui/safeframe.css`, and the scripts `assets/ui/keys.js` (navigation keys),
 `assets/ui/showform.js` (form tabs and the settings search), `assets/ui/tabs.js` (the phone's tab bar) and
-`assets/ui/behaviors.js`. The pages run no inline script or style, so they pass the Content Security Policy. The art is
-SVG in `assets/scenes/`, `assets/portraits/` and `assets/icons/`, and the custom art generated by Dragonsys in
-`assets/custom/` is shown in its place wherever a file exists (`Resurrection\Ui\Art`,
-[assets/README.md](../assets/README.md)). The design contract is [UI-DESIGN-SPEC.md](UI-DESIGN-SPEC.md).
+`assets/ui/behaviors.js`. The pages run no inline script or style, so they pass the Content Security Policy. The header
+shows the banner, one image in two sizes in `assets/brand/` (`assets/brand/banner.webp` and
+`assets/brand/banner-2x.webp`), in the template and in the safe frame. The art is SVG in `assets/scenes/`,
+`assets/portraits/` and `assets/icons/`, and the custom art generated by Dragonsys in `assets/custom/` is shown in its
+place wherever a file exists (`Resurrection\Ui\Art`, [assets/README.md](../assets/README.md)). The pictures staff upload
+go in `assets/uploads/`, which the game writes and an upgrade must leave alone. The design contract is
+[UI-DESIGN-SPEC.md](UI-DESIGN-SPEC.md).
 
 ## Modules and hooks
 
@@ -146,9 +192,14 @@ name, `module_addhook()` and `module_addeventhook()` register hooks and events a
 and each player's preferences. A module's own pages run through `runmodule.php`. Staff install, activate, deactivate
 and uninstall modules on the Modules page (`modules.php`, `lib/module_manager.php`). The rules for module authors are
 in [MODULE-AUTHOR-GUIDE.md](MODULE-AUTHOR-GUIDE.md); which modules ship is in [MODULE-POLICY.md](MODULE-POLICY.md).
+The Villages module (`modules/villages/`) owns the places other than the capital: any module registers a village with
+the `villages-register` hook (`villages_register()` in `modules/villages/functions.php`), the four race modules do, and
+the module answers the hooks that make it a place. It also keeps the roads and their monsters, and lets a player choose a
+home village ("Make this my home", `modules/villages/home.php`). The stables ask the `stables-offer` hook about each
+mount and the player looking at it.
 A module that is not bundled installs only from the compatible list (`lib/compatible-modules.json`, read by
-`lib/module_compatibility.php`): when every PHP file of a listed version is in the game folder with its listed SHA-256
-(`resurrection_module_admitted()`).
+`lib/module_compatibility.php`), and only when every PHP file of a listed version is in the game folder with its listed
+SHA-256 (`resurrection_module_admitted()`).
 
 ## Settings and Game Settings
 
@@ -165,7 +216,7 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0022-race-villages.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0027-realm-rule-switches.php`, with no 0021; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the
@@ -178,10 +229,9 @@ Installs are fresh only. One service does the install, `resurrection_install_run
 and one the upgrade, `resurrection_upgrade_run()`; the front ends only read their input and print the result. From a
 shell: `scripts/install.php` and `scripts/upgrade.php`. Without one: `setup.php` (`lib/setup/`), which answers only
 while the game is not installed or its database is behind. An install asks for the token file `resurrection-setup.php`
-that the host makes (`lib/setup/token.php`); an upgrade asks for a top administrator's login and password instead and
-no file (maintenance task 114; the failure limit counts under `resurrection_setup_signin_key()`, `lib/setup/guard.php`).
-1.1.2's `installer.php` answers 403. How a host installs:
-[HOST-GUIDE.md](HOST-GUIDE.md).
+that the host makes (`lib/setup/token.php`). An upgrade asks for a top administrator's login and password instead, and
+needs no file (maintenance task 114; failed attempts are counted under `resurrection_setup_signin_key()` in
+`lib/setup/guard.php`). 1.1.2's `installer.php` answers 403. How a host installs: [HOST-GUIDE.md](HOST-GUIDE.md).
 
 ## Mail
 
@@ -198,12 +248,12 @@ token is stored only as its SHA-256 hash, used once and expires.
 Once a game day, `resurrection_maintenance_run()` (`lib/maintenance.php`) runs the day's work under a database lock:
 `lib/newday/newday_runonce.php` (expired characters, old comments, news and logs, used tokens, expired bans), then the
 update check (`resurrection_update_check_maintenance()`, `lib/update_check.php`), which asks GitHub for the latest
-release at most once a day and tells staff when a newer one exists, and the compatible list's download
+release at most once a day and tells staff when a newer one exists. After that comes the compatible list's download
 (`resurrection_compatible_list_update_maintenance()`, `lib/compatible_list_update.php`; off by default), which fetches
 Dragonsys/lotgd-modules's signed list of tested modules and keeps the versions it adds. A top administrator can run
-either of these two at once with a button on Game Settings (`lib/check_now.php`), never while maintenance runs. A
-scheduler starts it with `cron.php`; a host without one calls `webcron.php` with its secret (`lib/webcron.php`). A
-player's own new day is `newday.php`.
+either of these two at once with a button on Game Settings (`lib/check_now.php`), but never while maintenance runs. A
+scheduler starts the maintenance with `cron.php`, and a host without one calls `webcron.php` with its secret
+(`lib/webcron.php`). A player's own new day is `newday.php`.
 
 ## Security
 
@@ -238,6 +288,9 @@ Each control's current state is a row in [SECURITY-STATUS.md](SECURITY-STATUS.md
   `tests/browser/event_triggers.py`.
 - **`tests/support/`**: PHP helpers the tests run, such as `tests/support/database_snapshot.php`, which the release
   upgrade check uses to compare databases.
+- **`tests/fixtures/`**: what the tests read: the test-only upgrade steps (`tests/fixtures/upgrade-steps/`) and the
+  account editor's field table (`tests/fixtures/account-editor-fields.md`). `tests/characterization/` holds the static
+  inventory of 1.1.2's bundled modules.
 
 ## CI, the release and the scripts
 

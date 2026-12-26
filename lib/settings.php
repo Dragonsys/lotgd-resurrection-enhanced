@@ -96,7 +96,11 @@ function resurrection_requirevalidemail_allowed(): bool {
  * each new day (below 1 the dead could never torment a soul for Ramius's favor; above 100 the graveyard has no limit
  * worth the name; the default is 10), and pvptimeout, the seconds after an attack during which nobody else can attack
  * that player (below a minute a second attacker can reach a player whose fight is still under way; above a day one
- * attack shields a player through several game days; the default is 600). Player mail and its cleanup (Maintenance task
+ * attack shields a player through several game days; the default is 600), and pvpminpurse (Maintenance task 155, issue
+ * #38), the gold on hand below which the target list leaves a player out unless the viewer asks for them (0 leaves nobody
+ * out; 100000 leaves out everyone who carries less than that; the default is 25), and resurrectionfavor (Maintenance
+ * task 156, issue #42), the favor Ramius takes for a resurrection (below 10 a dead player would be back almost at once;
+ * above 1000 the dead would need a thousand graveyard fights' worth; the default is 100). Player mail and its cleanup (Maintenance task
  * 12): mailsizelimit, the longest message in bytes, and inboxlimit, the messages an inbox holds before it stops taking
  * mail from other players, held to the values player mail always worked with (lib/player_mail.php refused to send or
  * read mail with any other; 65535 bytes is what the mail table's body holds); and oldmail, the days daily maintenance
@@ -111,8 +115,17 @@ function resurrection_bounded_settings(): array {
 		'signin_fail_pair' => [3, 100], 'signin_fail_address' => [5, 1000], 'signin_fail_account' => [20, 1000],
 		'signup_hourly' => [1, 100], 'comment_post_limit' => [1, 100], 'comment_post_window' => [10, 3600],
 		'mail_send_limit' => [1, 100], 'mail_send_window' => [60, 86400],
-		'gravefightsperday' => [1, 100], 'pvptimeout' => [60, 86400],
+		'gravefightsperday' => [1, 100], 'pvptimeout' => [60, 86400], 'pvpminpurse' => [0, 100000],
+		'resurrectionfavor' => [10, 1000],
 		'mailsizelimit' => [1, 65535], 'inboxlimit' => [1, 10000], 'oldmail' => [1, 3650]];
+}
+
+/**
+ * Whether the bank pays and charges no interest in this realm (Maintenance task 156, issue #42; the setting nointerest).
+ * While it is on, a new day and Ramius's resurrection leave both savings and debt as they are.
+ */
+function resurrection_no_interest(): bool {
+	return (int)getsetting('nointerest', 0) !== 0;
 }
 
 /** A bounded setting's value held inside its range (an integer); any other setting's value unchanged. */

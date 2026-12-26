@@ -3,16 +3,20 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // translator ready
 // addnews ready
 // mail ready
-// Villages (maintenance task 118, issue #173): the main village and the villages a host adds beside it, the roads
-// between them, and the journey a player takes on those roads (free journeys each day, then forest fights; an ambush
-// on the way). It replaces the Cities module of 1.1.2's archive, which was written again from the way it behaved:
+// Villages (maintenance task 118, issue #173): the main village, the villages a host adds beside it, the roads between
+// them, and the journeys players take on those roads (a few free ones each day, then forest fights, with the chance of an
+// ambush on the way, by one of the road monsters of its own, maintenance task 150, issue #174; and since maintenance task 153,
+// issue #223, staff upload a picture for a road monster and a banner for a village in the Village Editor). It replaces the Cities module from 1.1.2's archive and is written from how that module behaved:
 // docs/MAINT118-20261219.md. Licensed with the core, CC BY-NC-SA 2.0.
+// Any module can add a village of its own by answering the villages-register hook (maintenance task 141, issue #214; the
+// four race modules do). A place a module adds without registering it is not a place: this module answers the place hooks
+// for every village there is, and it answers them last. The helpers are in modules/villages/functions.php.
 
 function villages_getmoduleinfo(){
 	$info = array(
 		"name"=>"Villages",
 		"author"=>"Eric Baugh",
-		"version"=>"1.3.0",
+		"version"=>"1.7.0",
 		"category"=>"Village",
 		"download"=>"core_module",
 		"settings"=>array(
@@ -24,11 +28,15 @@ function villages_getmoduleinfo(){
 			"mastertruancy"=>"A master who hunts down a truant student away from home costs that student a journey,bool|1",
 			"Ambush odds,title",
 			"safechance"=>"Chance in percent of an ambush on a safe road,range,0,100,1|50",
-			"dangerchance"=>"Chance in percent of an ambush on a dangerous road (never lower than the safe road's),range,0,100,1|66"
+			"dangerchance"=>"Chance in percent of an ambush on a dangerous road (never lower than the safe road's),range,0,100,1|66",
+			"Settling,title",
+			"settlegold"=>"Gold a change of home costs once the free change is used,int|1000",
+			"settlegems"=>"Gems a change of home costs once the free change is used,int|1"
 		),
 		"prefs"=>array(
 			"Villages User Preferences,title",
 			"homecity"=>"Home village (empty means the main village),viewonly|",
+			"freemovekills"=>"Dragon kills when the free change of home was last used (-1 means never),viewonly|-1",
 			"traveltoday"=>"Free journeys used today,viewonly|0",
 			"trip"=>"Journey in progress (kept by the module),viewonly|"
 		),
@@ -50,9 +58,9 @@ function villages_install(){
 }
 
 /**
- * Uninstalling moves every player who is in one of the module's villages to the main village, and keeps the module's
- * tables, so installing it again finds the villages as they were. The game's own settings and the players' own
- * preferences for the module go as every uninstall removes them.
+ * Uninstalling moves every player in one of the module's villages to the main village and keeps the module's tables, so
+ * installing it again finds the villages as they were. The module's settings and the players' preferences for it are
+ * removed, as with any uninstall.
  */
 function villages_uninstall(){
 	global $session;

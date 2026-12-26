@@ -268,9 +268,9 @@ if (!DB_CONNECTED || !db_select_db ($DB_NAME)){
 // steps (lib/upgrade.php); the version shown is src/Version.php.
 require_once 'lib/upgrade.php';
 $resurrection_database_state = defined("IS_INSTALLER") ? 'current' : resurrection_database_state();
-// An install in parts that is running or stopped (maintenance task 74, issue #101) may not have made the tables the
-// page below reads yet (the modules' hooks), and getsetting() would save defaults into it: its page reads nothing from
-// the database, as the pages for a database that cannot be reached do.
+// An install in parts, running or stopped partway (maintenance task 74, issue #101), may not have made the tables the
+// page below reads yet (the modules' hooks), and getsetting() would save defaults into them. So that page reads nothing
+// from the database, just as the pages for a database that cannot be reached don't.
 if ($resurrection_database_state === 'partial') {
 	if (!defined("DB_NODB")) define("DB_NODB", true);
 	unset($dbinfo['connection']);
@@ -329,7 +329,15 @@ if (!isset($nokeeprestore[$SCRIPT_NAME]) || !$nokeeprestore[$SCRIPT_NAME]) {
 // maintenance lock the reset holds instead.
 if ($resurrection_database_state === 'current' && PHP_SAPI !== 'cli' && !defined('RESURRECTION_WEBCRON') && !defined('IS_INSTALLER')) {
 	require_once("lib/game_reset_lock.php");
-	if (resurrection_game_reset_closed() && !((int)($session['user']['superuser'] ?? 0) & SU_MEGAUSER)) $resurrection_database_state = 'resetting';
+	if (resurrection_game_reset_closed() && !((int)($session['user']['superuser'] ?? 0) & SU_MEGAUSER)) {
+		$resurrection_database_state = 'resetting';
+	} else {
+		// Maintenance task 148 (issue #230): staff closed the game for maintenance (lib/maintenance_switch.php). Everyone but the
+		// staff who manage modules and the top administrators gets the same page; login.php stays reachable so those staff can
+		// sign in, and it turns every other account away itself. Web maintenance (above) and a command are not pages and run on.
+		require_once("lib/maintenance_switch.php");
+		if (resurrection_maintenance_blocks(resurrection_maintenance_closed(), basename((string)$SCRIPT_NAME), (string)($_SERVER['REQUEST_METHOD'] ?? ''), !empty($session['loggedin']), (int)($session['user']['superuser'] ?? 0))) $resurrection_database_state = 'closed';
+	}
 }
 if ($resurrection_database_state !== 'current'){
 	// A command (cron.php) and web maintenance (webcron.php) stop instead of printing a page, so maintenance never runs
@@ -340,8 +348,12 @@ if ($resurrection_database_state !== 'current'){
 		page_header("Down for Maintenance");
 		output("`#The game is down for maintenance while the staff start a new season. Please check back in a moment: this page reloads by itself and takes you back to the game when it is done.`n`n");
 		rawoutput("<meta http-equiv='refresh' content='15; url=" . htmlspecialchars((string)$session['user']['restorepage'], ENT_QUOTES) . "'>");
+	} elseif ($resurrection_database_state === 'closed') {
+		// Maintenance task 148 (issue #230): the game is closed for maintenance. The page is the one the upgrade shows, with a
+		// 503 and a retry link to a fixed address (lib/maintenance_switch.php).
+		resurrection_maintenance_page();
 	} elseif ($resurrection_database_state === 'behind') {
-		// Maintenance task 36 (the owner's request of 2026-12-08): while an upgrade is pending the whole game is closed.
+		// Maintenance task 36 (my request of 2026-12-08): while an upgrade is pending the whole game is closed.
 		// Players see that it is down for maintenance; administrators get the upgrade page, setup.php, which asks
 		// for a top administrator's login and password (maintenance task 114, issue #166: no token file), or the
 		// command. Until task 36 the page was 1.1.2's "Upgrade Needed", with the operator's instructions for everyone.
@@ -365,7 +377,7 @@ if ($resurrection_database_state !== 'current'){
 		} elseif ($resurrection_database_state === 'partial') {
 			// Maintenance task 74 (issue #101): an install that runs in parts, or stopped partway, is continued, not redone.
 			resurrection_operator_frame();
-			output("`#The game is unavailable: its install is not finished yet. It runs in parts, and it is running or stopped partway.`n`n");
+			output("`#The game is unavailable because its install is not finished yet. The install runs in parts, and it is either still running or stopped partway.`n`n");
 			output("If you are the operator: open `^setup.php`# to continue the install from its last finished part, or run `^php scripts/install.php --continue`# (%s).", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "If an install fails"', '53-if-an-install-fails'), true);
 		} elseif ($resurrection_database_state === 'unsupported-1.1.2') {
 			output("`#The game is unavailable: this database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported. Resurrection does not upgrade or migrate a 1.1.2 database.`n`n");
@@ -384,12 +396,16 @@ if ($resurrection_database_state !== 'current'){
 	if (!is_array($session['bufflist'] ?? null)) $session['bufflist'] = array();
 	$companions = array();
 	// Maintenance task 116 (issue #169): the same for the player's mount, which 1.1.2 did not show here either. Only
-	// while an upgrade is pending: the other states may not have a mounts table to read.
+	// while an upgrade is pending or the game is closed: the other states may not have a mounts table to read.
 	$playermount = array();
-	if ($resurrection_database_state === 'behind' && !empty($session['user']['hashorse'])) $playermount = getmount($session['user']['hashorse']);
+	if (in_array($resurrection_database_state, ['behind', 'closed'], true) && !empty($session['user']['hashorse'])) $playermount = getmount($session['user']['hashorse']);
 	page_footer();
 }
 
+// Ironman mode (Maintenance task 151, issue #41): a dead Ironman whose death is holding it stays at 0 hitpoints whatever
+// raised them, so the recompute below, which every page and module relies on, cannot bring it back (lib/ironman.php).
+require_once __DIR__ . '/lib/ironman.php';
+resurrection_ironman_hold();
 if ($session['user']['hitpoints']>0){
 	$session['user']['alive']=true;
 }else{

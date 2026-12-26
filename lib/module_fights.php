@@ -11,10 +11,10 @@ const RESURRECTION_MODULE_FIGHT_TYPES = ['travel'];
  * A fight a module began and left behind (maintenance task 106, issue #72).
  *
  * A module may fight with the game's battle engine (`battle.php`) and store the fight in `accounts.badguy`, with a type
- * in the fight's options (the villages module's travel ambush stores `travel`). 1.1.2 never read that value outside the module, so a
- * module that did not clear it after the victory, the defeat or the escape left no trace. Resurrection reads `badguy`
- * before the forest, training, the graveyard, the Dragon, PvP and Ramius: any stored fight no route continues is a
- * refusal, so the player was locked out of the forest after a travel fight.
+ * in the fight's options (the villages module's travel ambush stores `travel`). 1.1.2 never read that value outside the
+ * module, so a module that did not clear it after the victory, the defeat or the escape left nothing to notice.
+ * Resurrection reads `badguy` before the forest, training, the graveyard, the Dragon, PvP and Ramius, and refuses any
+ * stored fight that no route continues, so a player was locked out of the forest after a travel fight.
  *
  * The module's own pages are `runmodule.php`, which is where its fight continues. A request for any other page of the
  * game, with the player signed in and the page not one of the pop-up windows, means that the module's fight is over:

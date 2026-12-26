@@ -13,14 +13,15 @@ Words in `code font` are functions, hooks, classes, constants, settings or files
 **The 26 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
 `resurrection_bundled_modules()` (`resurrection_module_bundled()`), or it is on the compatible module list
 (`resurrection_compatible_modules()`) and every one of its PHP files is exactly as listed for a tested version
-(`resurrection_module_compatible()`, maintenance task 26 of this modified version); any other installed module may only
-be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9), or added to
-the compatible list. The game bundles these 26 modules (`docs/MODULE-POLICY.md`). A module converted and tested in
-Dragonsys/lotgd-modules is added to that repository's compatible list (`compatible-modules.json`) when it is marked
-tested, and the game copies the list into `lib/compatible-modules.json` at each release (maintenance task 53); a
-changed file, even at the same version number, is refused until a list naming the changed code is copied in, or, on a
-server whose host turned on the `modlist_update` setting (off by default; maintenance task 57), until a signed list
-that adds it is downloaded (`lib/compatible_list_update.php`).
+(`resurrection_module_compatible()`, maintenance task 26 of this modified version). Any other installed module may only
+be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9)
+or added to the compatible list. The game bundles these 26 modules (`docs/MODULE-POLICY.md`).
+
+A module converted and tested in Dragonsys/lotgd-modules is added to that repository's compatible list
+(`compatible-modules.json`) when it is marked tested, and the game copies the list into `lib/compatible-modules.json`
+at each release (maintenance task 53). A changed file, even at the same version number, is refused until a list naming
+the changed code is copied in. A server whose host turned on the `modlist_update` setting (off by default; maintenance
+task 57) accepts a signed list that adds it instead, once it has been downloaded (`lib/compatible_list_update.php`).
 
 Module code is trusted PHP. It runs with the game's full rights over the database and the server, so these rules are
 what keeps a module from undoing the game's protections. They are not a sandbox.
@@ -63,11 +64,13 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
 - **Your own banner: `file`.** (Maintenance task 111, issue #162.) A module with a place of its own can show a banner
   picture of its own instead of a scene the game has. In the same hook set `file` to the path of the picture, such as
   `assets/mymodule/scene.webp`, and `alt` to its alt text. The game shows it only if all of this holds:
-  - the path is `assets/<yourmodule>/<name>.webp` or `<name>.png`, where `<yourmodule>` is your module's own name (the name
-    of its file in `modules/`, exactly), with any folders below it. Names use letters, digits, `_` and `-`; the only
-    dot is the extension's, in lower case. A path with `..`, a URL, a query or another folder is refused. The folder
-    is `assets/`, not `modules/`, because the server rules refuse `modules/`. The game's own folders in `assets/`
-    (`Art::GAME_FOLDERS`) are never a module's, whatever it is called;
+  - the path is `assets/<yourmodule>/<name>.webp` or `<name>.png`, where `<yourmodule>` is your module's own name (the
+    name of its file in `modules/`, exactly), with any folders below it. Names use letters, digits, `_` and `-`, and
+    the only dot is the extension's, in lower case. A path with `..`, a URL, a query or another folder is refused. The
+    folder is `assets/`, not `modules/`, because the server rules refuse `modules/`. The game's own folders in
+    `assets/` (`Art::GAME_FOLDERS`) are never a module's, whatever it is called. The one other path is a banner staff
+    uploaded for your module's own editor, `assets/uploads/<yourmodule>-<kind>/<number>.webp` (see "A picture staff can
+    upload", below);
   - the file is yours: the game calls the hook module by module, and `file` must be in the folder of the module that
     last changed it. Another module's file, even one that is valid, is refused;
   - it is a regular file the game can read, and neither it nor a folder on its path is a link;
@@ -75,25 +78,26 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
     renamed .webp is refused);
   - it is 600 to 2400 pixels wide and 200 to 800 high (`Art::MODULE_SCENE_MIN_WIDTH` and the constants beside it), and
     its width divided by its height is from 2.5 to 3.5 (`Art::MODULE_SCENE_MIN_RATIO`, `Art::MODULE_SCENE_MAX_RATIO`).
-    The game's scenes are 1200 by 400 (3 to 1): half to double that size, in a shape the banner's slot shows whole on
-    a phone and on a wide card.
+    The game's scenes are 1200 by 400 (3 to 1). Half to double that size works, in a shape the banner's slot shows
+    whole on a phone and on a wide card.
 
   The banner is shown at the file's own size, with a version stamp on its URL (`?v=`, the first 12 hex characters of
   the SHA-256 of the file, as the custom art's addresses have), so a file you replace is fetched again. Its alt text is
-  your `alt`
-  (escaped on the page, color codes removed), or the page's own title when you give none. Anything that fails a check
-  is as if you had not named a file: the page shows the scene it would show without it, never a broken image, and
-  nothing else about the page changes. The order for one page is: a valid `file`; then the `scene` you name (`''` for
-  none); then the page's more particular scene (task 110) when its file is there; then the page's usual scene. A valid
-  `file` wins over a `scene` named beside it, and over a more particular scene of the page, so your page's own banner
-  shows on your own page. The hook is asked on every player page: answer only where the page is yours, by `script`
-  and `$_GET['module']`, as the example does. A module's editor page, a pop-up and the superuser and operator pages
-  have no scene, whatever the hook says. `assets/LICENSE` does not cover your folder: give it its own license file,
-  and say a picture you generated is generated. Give `alt` already translated, as any text a player reads.
+  your `alt` (escaped on the page, color codes removed), or the page's own title when you give none. Anything that fails
+  a check is treated as if you had not named a file. The page shows the scene it would show without it, never a broken
+  image, and nothing else about the page changes.
+
+  For one page the game picks, in order, a valid `file`, then the `scene` you name (`''` for none), then the page's more
+  particular scene (task 110) when its file is there, and last the page's usual scene. A valid `file` wins over a
+  `scene` named beside it, and over a more particular scene of the page, so your page's own banner shows on your own
+  page. The hook is asked on every player page, so answer only where the page is yours, by `script` and
+  `$_GET['module']`, as the example does. A module's editor page, a pop-up and the superuser and operator pages have no
+  scene, whatever the hook says. `assets/LICENSE` does not cover your folder, so give it its own license file, and say
+  that a picture you generated is generated. Give `alt` already translated, as any text a player reads.
 - **The `faq-entries` hook.** (Maintenance task 121, issue #176.) Your module's rules, written where players read
   them: the F.A.Q.'s contents link a page of the questions the active modules add. The hook gets
-  `['entries' => []]`; append your entries to `entries` and return the arguments. An entry is plain data, never code:
-  `title` (the question, required), `text` (the answer, required), `section` (optional) and `order` (optional).
+  `['entries' => []]`. Append your entries to `entries` and return the arguments. An entry is plain data, never code,
+  with `title` (the question, required), `text` (the answer, required), `section` (optional) and `order` (optional).
   - `section` is one of the game's groups: `Game play`, `Places` or `Money and items` (any case, `game-play` is
     `Game play`). A missing or unknown name, or anything that is not text, puts the entry in `Modules`. A module cannot
     make a group.
@@ -102,11 +106,11 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
     after those of a module the game asked first (the hook's priority, then the module's name).
   - Write `title` and `text` in English. The game translates both in your module's schema, `module-mymodule`, the one
     your own `output()` calls use, so a translator can give your questions in another language without your doing
-    anything; do not translate them yourself. A `title` is plain text on one line, at most 120 characters, its color
-    codes removed. A `text` is at most 2000 characters and may use color codes, `` `n ``, `` `b `` and `` `i ``; the
+    anything. Do not translate them yourself. A `title` is plain text on one line, at most 120 characters, its color
+    codes removed. A `text` is at most 2000 characters and may use color codes, `` `n ``, `` `b `` and `` `i ``. The
     codes that lay out the page (`` `c ``, `` `H ``, `` `< ``, `` `> ``, `` `w `` and `` `h ``) are removed, and a color
     or style you leave open is closed at the end of the entry.
-  - The text is shown as text: HTML and PHP in it are escaped and run nothing. Put no link or markup in an entry. A
+  - The text is shown as text, so HTML and PHP in it are escaped and run nothing. Put no link or markup in an entry. A
     module with many questions asks for a page of its own (next but one point).
   - What is not well formed is dropped without an error: an entry that is not an array, or has no `title` or no `text`
     that is a non-empty UTF-8 string. The game reads at most 25 entries from your module and shows at most 100 on the
@@ -116,13 +120,14 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
     Modules". Optionally set `$args['pagetitle']` to its title: plain text on one line, at most 120 characters, written
     in English and translated by the game in your module's schema like the entries. Without one the page is "Frequently
     Asked Questions from" and your module's name. The page is `petition.php?op=faqmodules&module=<yourmodule>`, in the
-    shared page's look, opened by a visitor and a player alike with their navigation; the F.A.Q.'s contents page links it
-    by its title under the link to the shared page. Its questions are not on the shared page, and it is read for 50
-    entries, not 25; the shared page keeps its 100 whatever the own pages hold. Every page of questions, the shared page
-    too, has a table of contents at the top: your groups' names and a link to each question. The address takes only a
-    name of letters, digits and `_`; an unknown, inactive or page-less module name shows "no such page". The switch
-    `faqmodules` hides your page and its link too. A module with no usable entry has no page. Do not use `runmodule.php`
-    for these questions: the F.A.Q. keeps the game's navigation, which a module page's link would not pass.
+    shared page's look, and a visitor and a player alike open it with their navigation. The F.A.Q.'s contents page links
+    it by its title under the link to the shared page. Its questions are not on the shared page, and it is read for 50
+    entries, not 25, while the shared page keeps its 100 whatever the own pages hold. Every page of questions, the shared
+    page too, has a table of contents at the top with your groups' names and a link to each question. The address takes
+    only a name of letters, digits and `_`, and an unknown, inactive or page-less module name shows "no such page". The
+    switch `faqmodules` hides your page and its link too. A module with no usable entry has no page. Do not use
+    `runmodule.php` for these questions, because the F.A.Q. keeps the game's navigation, which a module page's link
+    would not pass.
   - Each module is asked on its own with an empty list, so you cannot see or change another module's entries. The hook
     is asked for a visitor who is not signed in too, so an entry is the same for every reader; do not read the
     player. Only an active module is asked, and the Game Settings switch `faqmodules` ("Show the questions modules
@@ -143,32 +148,54 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   module adds) gets the portrait of its type. The hook gets `['creature' => ..., 'fight' => ..., 'type' => 'unknown']`;
   set `type` to one of `Art::CREATURE_TYPES`: humanoid, beast, undead, spirit, monster, demon, construct, plant,
   dragon or unknown. Anything else is unknown.
+
+  A module that has a picture for its own foe (maintenance task 138, issue #212, since 1.9.0) can also set `src`: the
+  path of a file of its own in `assets/<module>/` (not `modules/`, which the server rules refuse, and not the game's
+  `images/` folder, which is left to the 1.1.2 files), such as `assets/<module>/<name>.webp`. The rules are the race
+  portrait's (`raceportrait`, below): it ends in .webp or .png, its folder and file names hold only letters, digits,
+  `_` and `-`, and the game uses it only if it is a regular file in `assets/` (a folder that is a link out of
+  `assets/` is refused), its contents are the image its extension says, it is at most 400 KB and each side is 64 to
+  2048 pixels. The card shows it 80 pixels wide, the height from the file's own, with a version stamp on its address
+  so a changed file is fetched again. Anything else (a path outside `assets/`, a missing file, another type, a file
+  too large, a value that is not text) is ignored and the foe shows the picture of its `type`, so a bad answer never
+  breaks the fight page. Name a `type` as well, because a game without this change ignores `src`. The bundled Villages
+  module does this for its road monsters (maintenance task 150): it knows its foe by `createdby` and a `creatureid`
+  far above any creature's, and sets `src` to `assets/villages/monsters/<slug>.webp` (or to the picture staff uploaded
+  for the monster, since maintenance task 153) and `type` to the monster's type.
+
+  The hook is asked once for each card, and only for a foe with no portrait of its own. A seeded creature or master
+  keeps its own, and so does a creature or master that staff gave a picture in its editor (maintenance task 153).
+  Neither reaches the module, and a PvP victim and the Green Dragon never ask it. Mark your foe in the
+  stored fight (the Twin Rats set `createdby`) and answer only for that mark, and give the foe a `creatureid` that no
+  creature of the game has, so the card has no portrait of a stock creature in the way.
 - **The `bountyclaimed` hook.** (Maintenance task 113, issue #40.) Dag Durnick's bounties are collected at his table
-  and no longer paid when a player wins a PvP fight: a win marks the loser's open bounties as won, and the winner
+  and no longer paid when a player wins a PvP fight. A win marks the loser's open bounties as won, and the winner
   collects them from Dag. The hook fires once for each collection, after the collection has committed and the gold is
   in the player's purse, so a module can count it (the daily contracts' "collect a bounty" goal does). It gets
-  `['acctid' => ..., 'gold' => ..., 'bounties' => ...]` and nothing it returns is used. `acctid` is the collecting
+  `['acctid' => ..., 'gold' => ..., 'bounties' => ...]`, and nothing it returns is used. `acctid` is the collecting
   player's account ID, `gold` the total paid (a whole number above 0), and `bounties` the list of what was paid, each
-  `['id' => ..., 'target' => ..., 'amount' => ...]`: the bounty's ID, the account ID of the player it was on and its
+  `['id' => ..., 'target' => ..., 'amount' => ...]` with the bounty's ID, the account ID of the player it was on and its
   gold. It never fires for a collection that paid nothing (a refused form, a repeated one, or nothing waiting), and a
   module that fails inside it does not undo the payment. The bundled `dag` module fires it from
-  `dag_collect_bounties()`, which a module should not call itself: the player's form, with its one-use action token, is
-  the only way to collect. The bundled `contracts` module listens to it for its "collect a bounty" contract and counts
-  each bounty in `bounties`.
+  `dag_collect_bounties()`, which a module should not call itself, because the player's form, with its one-use action
+  token, is the only way to collect. The bundled `contracts` module listens to it for its "collect a bounty" contract
+  and counts each bounty in `bounties`.
 - **The `forestwin`, `forestevent` and `bankdeposit` hooks.** (Maintenance task 115, issue #39.) Three events a
   module can count, each fired once for the player whose request it is, with nothing the hook returns used.
   `forestwin` fires at the end of a forest fight that the player won (`forestvictory()` in `lib/forestoutcomes.php`),
-  with `['acctid' => ..., 'search' => ..., 'foes' => ...]`: `search` is the kind of search that began the fight,
+  with `['acctid' => ..., 'search' => ..., 'foes' => ...]`. `search` is the kind of search that began the fight,
   `normal`, `slum`, `thrill` or `suicide`, read from the fight's stored options and never from the request, and `foes`
-  the number of creatures beaten. `forestevent` fires when a forest search draws a special event, before the event's
-  page is shown, with `['acctid' => ..., 'event' => ...]`, the event's `specialinc` value such as `module:fairy`; it
-  does not fire again when the player returns to an event that is already waiting. `bankdeposit` fires when gold is
-  deposited at the bank (`resurrection_bank_deposit()` in `lib/bank_authority.php`), with `['acctid' => ..., 'amount'
-  => ..., 'balance' => ...]`: the gold deposited and the balance after it; a refused deposit does not fire it.
+  is the number of creatures beaten. `forestevent` fires when a forest search draws a special event, before the
+  event's page is shown, with `['acctid' => ..., 'event' => ...]`, where `event` is the event's `specialinc` value such
+  as `module:fairy`. It does not fire again when the player returns to an event that is already waiting. `bankdeposit`
+  fires when gold is deposited at the bank (`resurrection_bank_deposit()` in `lib/bank_authority.php`), with
+  `['acctid' => ..., 'amount' => ..., 'balance' => ...]`, the gold deposited and the balance after it. A refused
+  deposit does not fire it.
+
   `forestwin` and `bankdeposit` fire inside the player's locked transaction, so a handler must not start another
-  `resurrection_player_mutation()`; what it writes with `db_query()` is kept or rolled back with the win or the
+  `resurrection_player_mutation()`. What it writes with `db_query()` is kept or rolled back with the win or the
   deposit, and a handler that throws makes the win or the deposit fail, so catch what your handler can throw.
-  `forestevent` fires outside it and a failure there is logged and ignored. The bundled `contracts` module counts all
+  `forestevent` fires outside it, and a failure there is logged and ignored. The bundled `contracts` module counts all
   three, and `pvpwin` and `bountyclaimed` too.
 
 ```php
@@ -184,7 +211,13 @@ function mymodule_dohook($hookname, $args){
 		// Or name a scene the game has, such as the forest: $args['scene'] = 'forest';
 		break;
 	case "creatureportrait":
-		if (($args['creature']['creaturename'] ?? '') === 'Lantern Wisp') $args['type'] = 'spirit';
+		if (($args['creature']['creaturename'] ?? '') === 'Lantern Wisp') {
+			$args['type'] = 'spirit';
+			$args['src'] = 'assets/haunted/wisp.webp'; // Optional: a picture of the module's own, for the card.
+		}
+		break;
+	case "mountportrait":
+		if (($args['mount']['mountname'] ?? '') === 'Dune Camel') $args['portrait'] = 'assets/mymodule/camel.webp';
 		break;
 	case "faq-entries":
 		// Plain data for the F.A.Q.'s page of module questions; the game checks, sorts and shows it as text.
@@ -202,11 +235,107 @@ function mymodule_dohook($hookname, $args){
 The `header-graveyard` hook fires as it did in 1.1.2 (where `page_header()` called it as the graveyard's
 `header-{script}`); the graveyard's code now names it itself. The hooks `camplocs` and `stablelocs` still fire, through
 `resurrection_object_locations()`: they give the places the companion and mount editors offer under Availability, each a
-place where the camps or stables offer it, keyed by the stored value. Since maintenance task 16 the bundled race modules
-answer them only while the Villages module (`villages`) is active, as they answer `validlocation`, because only that
-module makes their villages places; a module that adds a place should do the same. A mount or companion stored with a place no hook gives
-shows in the editors as available nowhere, with the place named, and a save keeps it until staff choose another.
+place where the camps or stables offer it, keyed by the stored value. Since maintenance task 141 (issue #214) the Villages
+module (`villages`) answers them, for every village that is a place and that a module registered or staff added, and drops
+every other village a module tries to add (the module runs its answer last). A module that adds a village registers it
+(see "A module that makes more villages" in section 2) and does not answer these hooks for it. A mount or companion
+stored with a place no hook gives shows in the editors as available nowhere, with the place named, and a save keeps it
+until staff choose another.
 
+- **The `stables-offer` hook.** (Maintenance task 139, issue #217.) A module can treat players differently at Merick's
+  stables: leave a mount out for one player, refuse one player's purchase with words of its own, or charge one player
+  another price. The hook gets, for one mount and the player who is looking, `['mountid' => ..., 'mount' => ...,
+  'acctid' => ..., 'hide' => false, 'refuse' => '', 'gold' => ..., 'gems' => ...]`: the mount's ID and its whole
+  row from the `mounts` table, the player's account ID (the player is `$session['user']`) and the answers, set to
+  the usual: the mount's own price and no objection. Change what you want and return the arguments.
+  - `hide` set to `true` leaves the mount out for this player everywhere: it is not in the stables' list, it cannot
+    be examined or bought, and a purchase form posted by hand for it is refused as for a mount that does not exist.
+  - `refuse` set to a text, or to `true` for Merick's own words, keeps the mount in the list and lets the player look
+    at it, but refuses the purchase: nothing is charged and nothing changes, and the stables page shows the text.
+    The text is plain: it is cut at 300 characters, line breaks and control characters become spaces, the colour
+    codes work, and anything that looks like HTML is shown as written, never run. Say it the way the module's
+    other texts are said, through the module's own translation.
+  - `gold` and `gems` set to the price this player pays instead. A price is a whole number from 0 to 2147483647,
+    given as an integer, a float with no fraction (what PHP's rounding returns) or a string of digits. An answer that
+    is not one refuses the purchase rather than charging a price nobody chose.
+  - The hook is asked only about a mount the stables offer anyway (active, stabled in the player's village or
+    everywhere, within the player's Dragon kills), so it can take a mount away, refuse it or change its price, and
+    never add a mount the stables do not offer. `hide` wins over `refuse`. Several modules answer one after another,
+    each getting the answer before it.
+  - It runs wherever the stables decide: for every mount in the list, on examining a mount, on the purchase screen and
+    again, inside the player's locked purchase, when the purchase is confirmed. The confirmed purchase asks once, and
+    that one answer decides whether the mount is offered, whether it is refused, whether the player can afford it, what
+    is charged and what is kept as the price paid. The price shown and the price charged therefore cannot drift apart,
+    and a form posted straight to `stables.php` gets no further than a module allows. The hook may be asked several
+    times in one page view, so it only answers: it prints nothing, saves nothing and changes no player. Ask for what
+    you need in the player's `$session['user']` and your own preferences.
+  - A trade-in or a sale gives back two-thirds of what the player paid, not of the price on the mount. The stables
+    keep the price paid for the mount the player owns (one preference row, `resurrection_stables`/`paid`, which names
+    the mount and counts only while the player still has it), so a mount bought cheaply cannot be sold back at the
+    mount's own price. A player who bought before the price was kept, or got the mount some other way, gets
+    two-thirds of the mount's own price, as before.
+
+  ```php
+  function mymodule_dohook($hookname, $args) {
+      global $session;
+      if ($hookname !== 'stables-offer') return $args;
+      $id = (int)$args['mountid'];
+      if ($id === (int)get_module_setting('beastid') && $session['user']['name'] !== 'Gharn') {
+          $args['hide'] = true;                       // only Gharn may buy the Bloodbound Beast
+      } elseif ($id === (int)get_module_setting('horseid') && get_module_pref('shunned', 'mymodule') > 0) {
+          $args['refuse'] = translate_inline('The Truehorse snorts and turns away from you.');
+      } elseif ($id === (int)get_module_setting('wagonid') && $session['user']['race'] === 'Dwarf') {
+          $args['gold'] = (int)round($args['gold'] * 0.8);   // a fifth off for the dwarves
+      }
+      return $args;
+  }
+  ```
+  `tests/fixtures/stables-offer/stablesoffer.php` is a small module that does all three, from its settings.
+
+- **The `mountportrait` hook.** (Maintenance task 140, issue #216.) The stables' Examine page shows a portrait of the
+  mount above its name, in the style of a foe's card portrait. It sits beside `stables-offer` (above) but is
+  independent of it: `stables-offer` decides whether this player is offered the mount, and the portrait is shown only
+  for a mount that is offered. The game picks the first file that exists. That is the picture staff uploaded for the mount in the Mount Editor
+  (maintenance task 153, "A picture staff can upload", below), then the mount's own, by `mountid` (the
+  three bundled mounts, Pony, Gelding and Stallion, have one, and a host's own WebP or PNG in
+  `assets/custom/portraits/mount/<mountid>.webp` replaces it), then the file your module names, then the picture of the
+  mount's category (`mountcategory` lowercased, with anything but letters and digits between words turned into one
+  hyphen; the bundled one is `horses`), and last the neutral mount's.
+
+  The hook is asked only for a mount that has no file of its own and no uploaded picture, once for each mount in a request. It gets
+  `['mount' => ..., 'portrait' => '']`, where `mount` is the mount's row from the mounts table (`mountid`, `mountname`,
+  `mountcategory` and the rest). When the mount is yours, set `portrait` to the path of a file of your own in
+  `assets/<module>/`, under the same rules as the `raceportrait` hook's (below): it ends in .webp or .png, the folder
+  and file names hold only letters, digits, `_` and `-`, and it is a regular file of at most 400 KB with each side 64 to
+  2048 pixels and the type its extension says. The page shows it 80 pixels wide, with the mount's name as its alt text.
+  Anything else is ignored and the category's picture shows, so a bad answer never breaks a page.
+
+  The character panel's Mount row does not use the portrait. Its icon comes from the category alone:
+  `assets/custom/icons/mount-<category>.webp`, or the same name as a PNG, else `assets/icons/mount-<category>.svg`, else
+  the plain mount icon (the category lowercased, each run of anything but letters and digits one hyphen). A mount pack
+  that adds a category can ship its icon in its zip at one of those paths, as a square image that reads at 16 pixels. A
+  portrait you generated is said to be generated.
+- **The `pvplistcolumns` hook.** (Maintenance task 155, issue #38.) The PvP target list, in the fields and in the inn's
+  list of who is upstairs, asks once for a value to show beside each player at the place, such as the bounty on them.
+  The hook gets `['targets' => [...], 'columns' => []]`: `targets` is the account IDs (whole numbers) of the players the
+  list could show at this place, and `columns` holds what modules asked earlier added. Add a column under a key of your
+  own (lower case letters, digits and `_`, starting with a letter, at most 20 characters) and return the arguments. A
+  column is `['title' => ..., 'values' => [...], 'only' => ..., 'sort' => ...]`:
+  - `title` is the header, already translated (`translate_inline()` in your hook is in your module's schema), at most 40
+    characters.
+  - `values` maps an account ID from `targets` to a whole number above 0, shown in the cell. A player with no value has
+    no entry. An ID that was not in `targets`, and any value that is not a whole number above 0, is dropped.
+  - `only` and `sort` are the optional texts of two links the list adds: one that narrows the list to the players with
+    a value, and one that puts the largest value first. Leave one out for a column that should not offer it. A text is
+    translated already and at most 40 characters.
+
+  The list shows a column only when a player it lists has a value in it, and the two links come with it, so a module
+  that has nothing to say for these players should add nothing, as the `dag` module does when nobody listed has an open
+  bounty. The list keeps at most three columns, and the narrowing and the order apply to the players at the place, not
+  to the count of people sleeping elsewhere. Do not put a value in a column that players should not see: the column is
+  shown to everyone who can open the list, and the game's own list never shows another player's gold. The bundled `dag`
+  module answers with the sum of each player's open bounties, `dag_pvplistcolumns()` in `modules/dag/misc_functions.php`,
+  and `pvpmodifytargets`, which receives the same rows before this hook, stays as it was.
 - **A sign-up signs the player in.** Since maintenance task 89 a sign-up that need not confirm its address
   (`requirevalidemail` off) signs the new player in by the code `login.php` runs, so the hooks `check-login` and
   `player-login` also fire in the request that makes the account (`create.php`), after the hook `process-create`, and
@@ -217,72 +346,139 @@ shows in the editors as available nowhere, with the place named, and a save keep
 ### A race module
 
 A race module adds a race to the choice on a new character's race page and after a Dragon Kill (maintenance task
-105, issue #74). The four bundled races are the model (`modules/racehuman.php`). It must do these things:
+105, issue #74). Since maintenance task 142 (issue #221) the race is registered through the shared race helper,
+`lib/race_helper.php`: the module describes its race as data, and the helper answers the race hooks for it. The four
+bundled races are the model (`modules/racetroll.php` is the smallest, `modules/racedwarf.php` shows a race with extras
+of its own, and `tests/fixtures/race-modules/racepixie.php` is a race that is nothing but its data). The helper is
+required: the game offers, sets and keeps only the races registered through it. A module has to do these things:
 
+- **Register the race: `<module>_race()`.** The module defines the function `<module>_race()`, which
+  returns a list. Its one required key is `name`, the race's name; every other key switches on what it describes. The
+  game finds a module's race by calling that function, not by asking a hook: a module with no such function, or whose
+  list is not valid (`resurrection_race_spec_error()` says why), is not a race module. Its race is not on the race page,
+  a form forged for it is refused, the race is not one the game knows, and a player who holds it is shown the race page
+  again at the next new day, as for a race whose module is off. A name is accepted when it is text of 1 to 25
+  characters with no control character, is not "0" or "Horrible Gelatinous Blob" (the "no race yet" names) and is not
+  the name of a bundled race; when two modules name the same race, the first by module name keeps it. The name is the
+  key stored in the player's `race` and the text to translate (below). Before task 142 the game asked every module for
+  its `racenames` answer; the helper still gives that answer to a module that asks for it, but the game no longer asks.
+- **Describe it.** The keys the helper reads, all optional but `name`:
+  - `info`: what `_getmoduleinfo()` answers besides the settings (`name`, `version`, and any key of your own, such as
+    `prefs`); `author`, `category` and `download` default to the bundled races' values.
+  - `title`: the heading of the module's settings.
+  - `village`: the race's own village, a `label` (the setting's text) and a `default` name. It adds the `villagename`
+    setting, registers the village with the Villages module (below) and keeps the race's players at home.
+  - `register`: the `villages_register()` description of that village besides its name and its commentary section
+    (`village-<Race>`): `texts`, `open`, `travel` and `chat`. A text argument that is exactly
+    `RESURRECTION_RACE_CITY` is the village's name.
+  - `villagetext`: what the race adds to the village page: a `calendar` text, the two `newest` texts (`self` and
+    `other`, about the newest player), and `extras`, a map of keys of the hook's arguments to their texts (the Dwarf's
+    Bestiarium, the Elf's weapon shop, the Human's stable name).
+  - `choose` (the text on the race page, with the village's name as its one argument), `chosen` (the texts printed,
+    one by one, when the race is chosen), `minedeath` (the mine's `label`, its default `chance` and an optional `save`
+    text), `buff` (a `name` and a `stat`, `defense` or `attack`: the buff of every new day and the same gain in player
+    fights and in the stats other modules ask for), `turns` (a bonus of 1 to 3 extra forest fights a day: `label`,
+    `default`, `setrace`, `newday` and `tag`), `gold` (a factor for the gold the race finds in the forest), `relocate`
+    (a list of the places that name the village, `companions` for a camp and `mounts` for stables: they follow the
+    village when it is renamed and are open to all when the module is uninstalled), `settings` (more settings) and
+    `hooks` (more hooks the module answers itself). A spec cannot have both a `buff` and `turns`, and `register`,
+    `villagetext` and `relocate` need a `village`; `resurrection_race_spec_error()` refuses the spec otherwise.
+- **Hand the hooks to the helper.** The module's `_getmoduleinfo()`, `_install()`, `_uninstall()` and `_dohook()` are
+  one line each: `resurrection_race_moduleinfo()`, `resurrection_race_install()`, `resurrection_race_uninstall()` and
+  `resurrection_race_dohook()`. The helper registers exactly the hooks the description needs, answers them (`racenames`,
+  `chooserace`, `setrace`, `newday`, `raceminedeath`, `pvpadjust`, `adjuststats`, `creatureencounter`, `changesetting`,
+  `villagetext` and `villages-register`, each only where the description asks for it), moves the players and the
+  places when the village is renamed or the module goes, and has the village's row made at install. A module with
+  hooks of its own lists them under `hooks`, answers them in its own `_dohook()` and passes every other hook on, as
+  `modules/racedwarf.php` does for its ale and its Bestiarium. The texts stay in the module, so they stay in the
+  module's own translation schema, `module-<module>`.
+- **Or answer the race hooks yourself.** A race that does not fit the helper (one held back by a minimum of Dragon
+  Kills or a cost, one that lives in another race's village) may answer the race hooks in its own `_dohook()`. It still
+  registers its race with `<module>_race()`, which can be nothing but the name, and it uses the pieces below.
 - **Offer the race: `chooserace`.** Print the race's description and its form with
   `resurrection_race_form('Gnome')`, once, and print nothing when the player may not take the race yet (a minimum of
   Dragon Kills, a cost). Never print a link or a form of your own for it: the form carries the action token the game
   checks. The game asks the hook once for each race to see the form and again when the player presses it, so a race
-  you hold back cannot be forced by a forged form.
-- **Name the race: `racenames`.** The game finds a module's races by asking its `racenames` hook, which gets `[]` and
-  returns `['Gnome' => 'Gnome']`. A module with no answer is not a race module. A name is accepted when it is text of
-  1 to 25 characters with no control character, is not "0" or "Horrible Gelatinous Blob" (the "no race yet" names)
-  and is not the name of a bundled race; when two modules name the same race, the first by module name keeps it. The
-  name is the key stored in the player's `race` and the text to translate (below).
+  you hold back cannot be forced by a forged form. The helper's own answer prints the `choose` text and the form.
 - **Set the race: `setrace`.** Set `$session['user']['race']` to the name, add your own settings (a bonus, a
-  village), and set `$session['user']['location']` to a place that exists (below).
+  village), and set `$session['user']['location']` to a place that exists (below). The helper's answer prints the
+  `chosen` texts, and for a race with a village sets the newest player, the home village and the location.
 - **Show the portrait: `raceportrait`.** A race with no portrait shows the unknown one. A module may name its own:
   the hook gets `['race' => 'Gnome', 'portrait' => '']` and sets `portrait` to the path of a file of its own in
-  `assets/<module>/` (not `modules/`: the server rules refuse that folder), ending in .webp or .png, with
+  `assets/<module>/` (not `modules/`, because the server rules refuse that folder), ending in .webp or .png, with
   letters, digits, `_` and `-` in the folder and file names. The game uses the file only if it is a regular file the
   game can read, its type matches its extension, it is at most 400 KB and each side is 64 to 2048 pixels (the
-  bundled races' portraits are 200 by 240); the panel shows it 64 pixels wide and the phone header 44, the height
+  bundled races' portraits are 200 by 240). The panel shows it 64 pixels wide and the phone header 44, with the height
   from the file's own. Anything else (another type, a path outside `assets/`, a missing or too large file, a path
   with `..`) is ignored and the unknown portrait shows, so a bad answer never breaks a page. A female character's own
-  portrait or the shade's, where the game has one for the race, is unchanged; a player sees the module's file, with a
+  portrait or the shade's, where the game has one for the race, is unchanged. A player sees the module's file, with a
   version stamp, in the character panel, the phone header and a PvP foe card. Give your assets folder its own
-  license file, and a portrait you generated is said to be generated.
+  license file, and say that a portrait you generated is generated.
 - **Name the race for players.** Every page that shows a race (the character panel, the bio, the warrior list, the
   Hall of Fame) prints the stored name through `translate_inline()` in the `race` schema, so a
   translation row with that schema and the name as its text translates it, and with none the name shows as it is.
   Never store a language key or a markup in the name.
 - **A place for the race to live.** Without the Villages module the game has one village. If your race has a village of
-  its own, answer `validlocation`, `moderate`, `stablelocs` and `travel` only while `is_module_active('villages')`, as
-  the bundled races do; with it off those answers are not given, the village is not a place, and a player
-  found there is put back in the capital by `village.php`. After `setrace` the game itself checks the location: a
-  player left in a place no `validlocation` answer names is moved to the capital, so a race that sets its village
-  without checking still works, in the one village (`resurrection_race_location()`). The race's own
-  village navigation belongs behind the same test. The Villages module's own hooks and helpers are in section 2, "A module
-  that makes more villages".
+  its own, say so with `village` (and `register`) and the helper registers it with the Villages module; a race that
+  answers the hooks itself answers the `villages-register` hook with `villages_register()`, as the helper does. The
+  Villages module asks that hook only while it is active, so with it off your village is not a place, and a player
+  found there is put back in the capital by `village.php`. Do not answer
+  `validlocation`, `validforestloc`, `moderate`, `stablelocs`, `camplocs` or `travel` for the village yourself. With the
+  Villages module on, a place it did not register is no place (since maintenance task 141, issue #214), and its own
+  answers cover every registered village. After `setrace` the game itself checks the location, and a player left in a
+  place no `validlocation` answer names is moved to the capital, so a race that sets its village without checking
+  still works, in the one village (`resurrection_race_location()`). The race's own village navigation belongs behind an
+  `is_module_active('villages')` test. The registration, and the Villages module's own hooks and helpers, are in
+  section 2, "A module that makes more villages".
 - **When the module goes.** A module turned off, or uninstalled without resetting its players, does not leave them
-  stuck: a player whose race is a module race that no active module names is shown the race page again at the next
-  new day (the bundled races stay valid in that case, as in 1.1.2) and chooses a race that exists. Your `_uninstall()`
-  may still set `race` to `'0'` for its players, as a bundled race module does.
+  stuck: a player whose race is a module race that no active module registers is shown the race page again at the next
+  new day (the bundled races stay valid in that case, as in 1.1.2) and chooses a race that exists. The helper's
+  `resurrection_race_uninstall()` sets the race of the module's players to the "no race yet" placeholder and gives the
+  village's players back to the capital; a race that answers the hooks itself may do the same in its own `_uninstall()`.
 
 ```php
 <?php
+function mygnome_race(){
+	require_once("lib/race_helper.php");
+	return array(
+		"name"=>"Gnome",
+		"info"=>array("name"=>"Race - Gnome", "version"=>"1.0", "author"=>"A. Author"),
+		"title"=>"Gnome Race Settings",
+		"village"=>array("label"=>"Name for the gnome village", "default"=>"Gemhollow"),
+		"minedeath"=>array("label"=>"Chance for Gnomes to die in the mine", "chance"=>20),
+		"choose"=>"In the burrows of %s the `^Gnome`0 folk count their gems.`n`n",
+		"chosen"=>array("`^You are a Gnome.`0`n"),
+		"buff"=>array("name"=>"`^Gnomish Cunning`0", "stat"=>"defense"),
+		"register"=>array("texts"=>array("title"=>array("The Burrows of %s", RESURRECTION_RACE_CITY))),
+		"hooks"=>array("raceportrait"),
+	);
+}
+
+function mygnome_getmoduleinfo(){
+	require_once("lib/race_helper.php");
+	return resurrection_race_moduleinfo("mygnome");
+}
+
+function mygnome_install(){
+	require_once("lib/race_helper.php");
+	return resurrection_race_install("mygnome");
+}
+
+function mygnome_uninstall(){
+	require_once("lib/race_helper.php");
+	return resurrection_race_uninstall("mygnome");
+}
+
 function mygnome_dohook($hookname, $args){
-	global $session;
-	switch ($hookname) {
-	case "racenames":
-		$args['Gnome'] = 'Gnome';
-		break;
-	case "chooserace":
-		if ($session['user']['dragonkills'] >= 1) {
-			output("`^Gnome`0: small, quick and good with gems.`n");
-			resurrection_race_form('Gnome');
-		}
-		break;
-	case "setrace":
-		if ($session['user']['race'] === 'Gnome') {
-			output("`^You are a Gnome.`0`n");
-		}
-		break;
-	case "raceportrait":
+	require_once("lib/race_helper.php");
+	if ($hookname == "raceportrait") {
 		if ($args['race'] === 'Gnome') $args['portrait'] = 'assets/mygnome/portrait.png';
-		break;
+		return $args;
 	}
-	return $args;
+	return resurrection_race_dohook("mygnome", $hookname, $args);
+}
+
+function mygnome_run(){
 }
 ```
 
@@ -299,10 +495,11 @@ function mygnome_dohook($hookname, $args){
 - **A player's own preferences save from Preferences by the same types.** A preference whose name starts `user_`, or
   `check_` while the `checkuserpref` hook allows it, shows on the player's Preferences page under the module's
   `title` rows, as in 1.1.2. When the player saves, every posted one is checked against the type the page showed before
-  anything is written, and the whole save is refused if one does not fit; a changed value then tells
-  `notifyuserprefchange` and is stored with `set_module_pref()`. Since maintenance task 25 (`lib/prefs_module.php`);
-  before it the page refused every one, so a module that declared them could not have them saved. Any other
-  preference is not shown there; give it a page of the module's own (section 5's forms) if players must change it.
+  anything is written, and the whole save is refused if one does not fit. A changed value then tells
+  `notifyuserprefchange` and is stored with `set_module_pref()`. This works since maintenance task 25
+  (`lib/prefs_module.php`). Before it the page refused every one, so a module that declared them could not have them
+  saved. Any other preference is not shown there, so give it a page of the module's own (section 5's forms) if players
+  must change it.
 - **No session for a visitor without its cookie.** 1.1.2 started a session for every request. Since maintenance task
   2 a request without the session cookie keeps nothing between pages unless something calls
   `resurrection_session_keep()` (section 5).
@@ -343,19 +540,19 @@ A hook not in this list never fires, and a module that registers it is never cal
 `forestsearch`, `forestwin`, `game-reset`,
 `gardens`, `graveyard`, `graveyard-desc`, `grottonav`, `gypsy`, `header-graveyard`, `header-popup`,
 `header-{script}`, `healmultiply`, `holiday`, `hprecalc`, `incrementspecialty`, `index`, `inn`, `inn-desc`,
-`innchatter`, `innrooms`, `insertcomment`, `lodge`, `mailfunctions`, `master-autochallenge`, `mausoleum`,
+`innchatter`, `innrooms`, `insertcomment`, `ironman-fallen`, `lodge`, `mailfunctions`, `master-autochallenge`, `mausoleum`,
 `mercenarycamptext`, `moderate`, `modify-armor`, `modify-buff`, `modify-weapon`, `modifyuserview`, `mountfeatures`,
-`mundanenav`, `newday`, `newday-intercept`, `newday-runonce`, `news-intercept`, `notifyuserprefchange`,
+`mountportrait`, `mundanenav`, `newday`, `newday-intercept`, `newday-runonce`, `news-intercept`, `notifyuserprefchange`,
 `onlinecharlist`, `pdkpointrecalc`, `petitionform`, `petitions-descriptions`, `player-login`,
 `player-logout`, `pointsdesc`, `potion`, `pre-newday`, `pre-travel`, `process-create`, `process-createclan`, `pvpadjust`,
-`pvpcount`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`, `racenames`,
+`pvpcount`, `pvplistcolumns`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`,
 `raceportrait`, `ramiusfavors`,
 `rock`, `runevent_{module}`, `scene`, `set-specialty`, `setrace`, `shades`, `showformextensions`, `showsettings`,
 `soberup`, `soldmount`, `specialtycolor`, `specialtynames`, `stable-mount`, `stablelocs`, `stables-desc`,
-`stables-nav`, `stabletext`, `superuser`, `template-{fieldname}`, `titleedit`, `training-defeat`,
+`stables-nav`, `stables-offer`, `stabletext`, `superuser`, `template-{fieldname}`, `titleedit`, `training-defeat`,
 `training-victory`, `travel`, `validateprefs`, `validforestloc`, `validlocation`, `viewcommentary`, `village`, `village-desc`,
 `village-desc-{location}`, `village-{location}`, `villagenav`, `villages-blocked`, `villages-count-travels`, `villages-deleted`,
-`villages-usetravel`, `villagetext`, `villagetext-{location}`,
+`villages-register`, `villages-usetravel`, `villagetext`, `villagetext-{location}`,
 `weaponstext`, `}collapse`, `}collapse-nav`
 
 ## 3. Presentation
@@ -407,6 +604,13 @@ The death helper also counts the death in the player's dragon kill chronicle (ma
 beat may call `resurrection_chronicle_gold($gold)` (an integer, after it adds the gold) to count it in the run's gold
 gained; gold from an event or a shop is not counted.
 
+A module that brings the dead back by raising their hitpoints meets one exception, Ironman mode (maintenance task 151,
+issue #41; Game Settings, New days and the dead). A dead Ironman whose death still holds it is put back to 0 hitpoints
+at the start of the next request (`resurrection_ironman_hold()`), so a revival your module gives it does not last. The
+hold ends when the new days the host chose have passed (never, when the host chose 0) or when staff raise the
+character's hitpoints in Accounts. A module that keeps rows for each player hears the `ironman-fallen` hook when the
+player starts a new character ("The hooks staff pages call", below).
+
 ### A module that owns things: signing out, sections, mail and deletion
 
 A module that lets a player leave something behind (Dwellings: a player sleeps in a dwelling and owns it) can rely on
@@ -436,26 +640,27 @@ A module that turns the one village into several (the bundled Villages module, `
 for each player, a town's own text; and the original Cities module before it) can rely on this (maintenance tasks 106 and
 118, issues #72 and #173, `tests/tooling/test_villages_core_http.py`):
 
-- **A village other than the default one.** A location is a place when a `validlocation` answer names it; `village.php`
-  puts a player whose location is none in the capital. Then `villagetext` and `villagetext-<location>` change the texts
+- **A village other than the default one.** A location is a place when a `validlocation` answer names it (with the
+  Villages module on, only its own answer counts: see "Registering a village" below), and `village.php` puts a player
+  whose location is none in the capital. Then `villagetext` and `villagetext-<location>` change the texts
   (`text`, `title`, `clock`, the nav headings `gatenav`, `fightnav`, `marketnav`, `tavernnav`, `infonav`, `othernav`,
   the names of the inn, the stables, the mercenary camp and the two shops, `section` for the village's commentary), each
   with its translation schema in `$args['schemas']`. The same hook is the place to hide features with `blocknav()`
   (`forest.php`, `train.php`, `weapons.php`, `armor.php`, `inn.php`, `stables.php`, `rock.php`, `hof.php`,
-  `mercenarycamp.php`, `clan.php`): a blocked nav is not drawn on the village. The get-ready page (`getready.php`) runs
-  the same hooks, so what you block there is not offered by it either; hide the forest and its link from the village
-  goes too. The `village` hook adds the village's links (a Travel link, say) after those.
+  `mercenarycamp.php`, `clan.php`), and a blocked nav is not drawn on the village. A block never stops the game's own
+  redirect: `redirect()` allows its own target whatever a module has blocked (maintenance task 152, issue #244). The get-ready page (`getready.php`)
+  runs the same hooks, so what you block there is not offered by it either, and hiding the forest takes its link from
+  the village too. The `village` hook adds the village's links (a Travel link, say) after those.
 - **The `travel` event type.** `module_events("travel", $chance, $baseLink)` draws a travel event by the same rules as
   the forest's: the chance is a percentage, and a module's event gives its own with
-  `module_addeventhook('travel', 'return 20;')`. The bundled
-  secured events that also happen on the road (`findgem`, `findgold` and `glowingstream`; the function
-  `resurrection_secured_event()` lists every secured event) ask the player to continue with an action token before
-  they run, and only under a base link the game knows: the forest's and,
-  for the `travel` type, the Villages module's own,
-  `runmodule.php?module=villages&city=<urlencoded city>&d=<empty, 0 or 1>&continue=1&`.
-  Any other (another module's travel page, say) is refused with "Event unavailable."; the list is
-  `resurrection_event_base_link_valid()`, and a page is added there with a test. A staff member with the Developer
-  flag sees a form for every travel event from `module_display_events()` where a page calls it (the Villages module's does not); a post of one from anybody
+  `module_addeventhook('travel', 'return 20;')`. The bundled secured events that also happen on the road (`findgem`,
+  `findgold` and `glowingstream`; the function `resurrection_secured_event()` lists every secured event) ask the player
+  to continue with an action token before they run, and only under a base link the game knows. That is the forest's
+  and, for the `travel` type, the Villages module's own,
+  `runmodule.php?module=villages&city=<urlencoded city>&d=<empty, 0 or 1>&continue=1&`. Any other (another module's
+  travel page, say) is refused with "Event unavailable." The list is `resurrection_event_base_link_valid()`, and a page
+  is added there with a test. A staff member with the Developer flag sees a form for every travel event from
+  `module_display_events()` where a page calls it (the Villages module's does not), and a post of one from anybody
   else is refused. An event of your own that is not secured needs no more than 1.1.2 asked.
 - **The new day.** The `newday` hook has `$args['resurrection']`, `''` for a new day and `'true'` for Ramius's early
   resurrection, which is not one: reset the day's counters (`traveltoday`) only when it is not `'true'`.
@@ -465,10 +670,11 @@ for each player, a town's own text; and the original Cities module before it) ca
   forest's (the death summary, the news, the gold and experience loss; the player lands in the Shades), and a
   successful run is yours to end. The game clears a stored fight of the type `travel` (the list is
   `RESURRECTION_MODULE_FIGHT_TYPES` in `lib/module_fights.php`; a type of your own is added there with a test) when the
-  player next opens a page of the game that is not `runmodule.php`, so the forest is not locked after the fight; still set `badguy` to `''` when your fight ends, because `runmodule.php` pages of other
-  modules do not clear it. The `fightnav()` links of a page that is not the forest's are plain links to your page: the
-  player is limited to the links the page drew (forced navigation), but they carry no action token. If your fight
-  spends something, put it behind a POST form with an action token as the forest's do (`lib/forest_combat.php`).
+  player next opens a page of the game that is not `runmodule.php`, so the forest is not locked after the fight. Still
+  set `badguy` to `''` when your fight ends, because `runmodule.php` pages of other modules do not clear it. The
+  `fightnav()` links of a page that is not the forest's are plain links to your page. The player is limited to the
+  links the page drew (forced navigation), but they carry no action token. If your fight spends something, put it
+  behind a POST form with an action token as the forest's do (`lib/forest_combat.php`).
 - **Not given.** `validatesettings` does not fire, so a rule between two of your settings (a danger chance not below a
   safe chance) must be checked where you read them, or be listed in `resurrection_settings_pairs()` as the Villages
   module's two chances are. The bundled modules were certified with a Cities module active (issue #71,
@@ -484,35 +690,131 @@ The bundled Villages module (`modules/villages.php`, `modules/villages/`) gives 
 (maintenance task 118; its author, hooks and helpers are written for this game, not taken from Cities). A module that
 uses any of them should ask `is_module_active('villages')` first.
 
-- **Hooks it fires.** `pre-travel` and `travel` run on the Travel page: add a road with
-  `addnav("Go to Somewhere", "runmodule.php?module=villages&op=travel&city=Somewhere")`, with `&d=1` for a dangerous road and `&su=1`
-  only for staff. The page is the only judge: it removes a road nav that leads nowhere the player may go, shows each
-  road that stays as a form, and a journey is a POST with a one-use token, so a link in a nav or in a page of yours cannot move a
-  player, and the danger in the address is ignored (the road's own setting and the capital rule decide). `villages-blocked`
-  (arguments `from`, `to`, `blocked`) lets a module close a road: set `blocked` to true. `villages-count-travels`
-  (`available`, `used`) lets a module add free journeys (the Villages module adds its allowance and a mount's
-  extra), and `villages-usetravel` (`traveltext`, `foresttext`, `nonetext`, `type`, `success`, `text`) pays for
-  an action that costs a journey or a forest fight; call it through `villages_use_travel()`, not by hand. `villages-deleted`
-  (`villageid`, `name`, `moved`) tells a module that a village of the module was deleted and its players moved to the
-  capital, so it can remove its own rows for that village.
+- **Hooks it fires.** `pre-travel` and `travel` run on the Travel page. Add a road with
+  `addnav("Go to Somewhere", "runmodule.php?module=villages&op=travel&city=Somewhere")`, with `&d=1` for a dangerous
+  road and `&su=1` only for staff. The page is the only judge: it removes a road nav that leads nowhere the player may
+  go and shows each road that stays as a form, and a journey is a POST with a one-use token, so a link in a nav or in a
+  page of yours cannot move a player. The danger in the address is ignored, because the road's own setting and the
+  capital rule decide. `villages-blocked` (arguments `from`, `to`, `blocked`) lets a module close a road: set `blocked`
+  to true. `villages-count-travels` (`available`, `used`) lets a module add free journeys (the Villages module adds its
+  allowance and a mount's extra). `villages-usetravel` (`traveltext`, `foresttext`, `nonetext`, `type`, `success`,
+  `text`) pays for an action that costs a journey or a forest fight, and you call it through `villages_use_travel()`,
+  not by hand. `villages-deleted` (`villageid`, `name`, `moved`) tells a module that a village of the module was
+  deleted and its players moved to the capital, so it can remove its own rows for that village.
+- **Registering a village: the `villages-register` hook.** (Maintenance task 141, issue #214.) A module that makes a
+  village of its own tells the Villages module so, and does not make the village a place itself. The Villages module
+  asks the hook once in a request, with `[]`, the first time it needs the list of villages. A module answers with
+  `villages_register($args, 'mymodule', $spec)` (`require_once 'modules/villages/functions.php';` first), which returns
+  the arguments with the module's registration added. `$spec` is an array with these keys:
+  - `name` (required): the village's name, text of 1 to 25 characters with no colour code, no control character, no `<`,
+    `>` or `%`, no space at either end, and neither the main village's name nor the inn's. It is read each time the
+    Villages module asks, so changing the setting that holds it renames the village's row (the module's `changesetting`
+    hook asks again when a module's `villagename` setting changes).
+  - `section` (optional): the village's commentary section, `village-` and 1 to 40 letters, digits or `_`; not `village`
+    and not `village-v<digits>`, which are the main village's and the ones the Villages module makes for staff's
+    villages. Left out, the village's section is `village-v<its number>`.
+  - `texts` (optional): the village's own texts as the editor stores them, keyed by topic (the topics the Village
+    Editor offers: `title`, `text`, `clock`, `gatenav` and the rest of `VILLAGES_TEXT_TOPICS`), each a string or a list
+    that is a `sprintf`-style format with its arguments, as `output()` takes it. They are the village's defaults, under the
+    schema `module-<yourmodule>`; a text staff set in the editor wins. A topic that is not an editor topic (the newest player,
+    a calendar line) stays in your `villagetext` answer.
+  - `open` (optional): places the village's default blocks leave open (`['stables.php']` for a village that has its own
+    stables), instead of the blocks every new village gets. They are copied into the village's blocks once, when its row is
+    made, and the Village Editor tells staff you keep them open.
+  - `travel` (optional, 1 by default): the road to the village when its row is made, 0 none (staff only), 1 the usual road,
+    2 a dangerous road. `chat` (optional, 1 by default): 1 when the village's square takes new words, 0 when not.
+  A spec that does not pass is dropped, with a line in the debug output and nothing else, and it never stops the page.
+  When two modules register the same name (in any capitals) or the same section, the first by module name keeps it and
+  the later module's village is left out.
+
+  The Villages module keeps a row for a registered village in `villages_list`, keyed by the module. The row is made when
+  the module is installed (or when the Villages module is, if it comes later) and the module's install ends with
+  `require_once 'modules/villages/install.php'; villages_ensure_races();` once the Villages module is installed. That
+  call asks every installed module that holds a `villages-register` hook, on or off, as the bundled races do, and it
+  runs again whenever the module is on and answers. So a village keeps its settings and its roads while its module is
+  off, and it is simply not a place and not in the editor then. `travel`, `chat` and the blocks come from the spec only
+  when the row is made, and after that staff's choices in the Village Editor are the village's. A village staff made
+  with the same name before the module registered it becomes the module's and keeps what staff set. A registered
+  village cannot be switched off or deleted in the editor, so switch its module off instead. Register only a village
+  of your own: the Villages module's `validlocation`, `validforestloc`, `stablelocs` and `camplocs` answers (it answers
+  last, so they are final) name every registered village that is a place and drop any other village a module added,
+  apart from the capital and the rows staff made and switched on.
 - **Helpers.** `villages_id()` is the number of the village the module stores under a name (the capital's too, and each
-  race module's village since maintenance task 122; 0 for a place the module does not store, such as a third-party module's),
-  `villages_name()` is the name of a number,
-  `villages_home()` is the home village of a player (the capital where none is stored or the stored one is no place any
-  more) and `villages_pref()` reads another module's setting for a village of the module (an object preference of the
-  type `village`, keyed by the village's number). A race module that sets a player's home sets the `homecity`
-  preference of `villages` to the village's name, as the bundled races do.
+  race module's village since maintenance task 122; 0 for a place the module does not store, such as a third-party
+  module's), `villages_name()` is the name of a number, `villages_home()` is the home village of a player (the capital
+  where none is stored or the stored one is no place any more), and `villages_pref()` reads another module's setting
+  for a village of the module (an object preference of the type `village`, keyed by the village's number). A race
+  module that sets a player's home sets the `homecity` preference of `villages` to the village's name, as the bundled
+  races do, but only when the player picks the race (`setrace`) or has no home stored. Since maintenance task 147 (issue
+  #210) a player may choose another home in the village, so never set a stored home back on a new day or a page view. A village a module registers can be chosen as a home only
+  by a player of the race that module describes with `<module>_race()`, so a village of a module that is not a race
+  module is nobody's to choose, and a village staff added only once they tick "Players may settle here" for it (the
+  `settle` column of `villages_list`).
+  A race village stays for its own race: the race helper's `resurrection_race_home_is_open()` says the race's village may
+  be set when no home is stored or the stored one is another race's village, so a character who becomes another race after
+  a dragon kill moves to the new race's village, and a home in the main village or a host village is kept. A module with
+  its own check should do the same, or call `resurrection_race_checkcity()`.
 - **What a module may count on.** The module keeps each village in the `villages_list` table (the capital is the one
   row with `capital` 1, named after the game's village setting and renamed with it), its texts in `villages_text`,
-  what it hides in `villages_block` and its roads in `villages_route`. The module's tables are kept when it is uninstalled.
+  what it hides in `villages_block` and its roads in `villages_route`. Its road monsters are in `villages_monsters`: a row
+  with a `slug` came with the module and is only marked deleted (`deleted` 1) when staff delete it, so the install, which
+  stores a monster only when its slug is missing, never brings it back; a row with no slug was added in the Village
+  Editor. The module's tables are kept when it is uninstalled.
   A village of the module is a place only while its row is active and the module is on. The four race villages (Human,
   Dwarf, Elf and Troll) are rows too, keyed by their race module in the `module` column of `villages_list` (NULL for every
-  other village): the race module's `villagename` setting is the village's name (the editor shows it and never changes it),
-  the race module stays the one that makes the place (`validlocation`) and draws its road, and the village is in the
-  Village Editor only while its race module is on. A race module that keeps one of its own places open in its village
-  must not `unblocknav()` it: the module's default blocks for that village leave it out, and staff may block it. The travel fight is stored
-  as the type `travel` and the module clears it itself; the journey itself is stored in the `trip` preference and ends
-  at the Continue form.
+  other village). The race module's `villagename` setting is the village's name (the editor shows it and never changes
+  it), the race module registers the village (`villages-register`, above) and the Villages module makes the place and
+  draws its road, and the village is in the Village Editor only while its race module is on. A module that keeps one of
+  its own places open in its village must not `unblocknav()` it. Name it in the registration's `open` instead, so the
+  village's default blocks leave it out, and staff may block it. The travel fight is stored as the type `travel` and the
+  module clears it itself, and the journey itself is stored in the `trip` preference and ends at the Continue form.
+
+
+### A picture staff can upload
+
+(Maintenance task 153, issue #223.) The game's editors for creatures, masters and mounts, and the Villages module's Village
+Editor (its road monsters and its villages' banners), let staff upload a picture for what they edit. A module with an editor
+of its own can offer the same, and does not write the upload itself: `lib/image_upload.php` is the one code path, so every
+picture is checked and stored the same way.
+
+- **What the game does with a file.** `\Resurrection\Ui\UploadedImage` checks that the file is a PNG or a WebP by its contents,
+  reads its size from its header before decoding it, decodes it with GD and writes a fresh WebP, so no byte of the upload
+  reaches the disk. A portrait (`UploadedImage::PORTRAIT`) is cut from the middle to 600 by 657, a banner
+  (`UploadedImage::BANNER`) to 1200 by 400, and the stored file is at most 400 KB. The name is `assets/uploads/<kind>/<id>.webp`,
+  made from your own kind and the thing's number, never from the file's name. `UploadedImage::available()` says whether
+  this server's PHP has GD with PNG and WebP, and `UploadedImage::writable()` whether the folder can be written; the panel
+  leaves the form out and says why when either is no.
+- **The editor's side.** Build a slot with `resurrection_image_slot()`, show `resurrection_image_panel()` on the thing's edit
+  page, send the two forms' addresses to a page of yours that calls `resurrection_image_run()` (with `'upload'` or
+  `'remove'`) after the editor's own `check_su_access()`, and say what it returns with `resurrection_image_say()`. The
+  panel adds the one-use tokens, the box the staff member ticks for the right to use the image, and the question that
+  replacing or removing asks first (`resurrection_staff_question()`). Call `resurrection_image_forget()` when the thing
+  itself is deleted, so its file goes with it. The permission is your editor's own: the helper adds none.
+- **Showing it.** Name your kind after your module and a dash, such as `mymodule-lantern`, and ask for the file with
+  `UploadedImage::find('mymodule-lantern', $id)`, which gives the path and its versioned address or null. The game accepts
+  the file as your module's picture only under that name: a `creatureportrait` answer's `src` and a scene's `file` may be
+  `assets/uploads/mymodule-lantern/<id>.webp`, and nothing under `assets/uploads/` that does not start with your module's
+  name is yours. A picture staff uploaded is not under the game's art license (`assets/LICENSE`) and the page shows no credit
+  for it; the host keeps `assets/uploads/` when the game is upgraded.
+
+```php
+<?php
+function mymodule_lantern_picture_slot(array $lantern){
+	require_once("lib/image_upload.php");
+	$link = "runmodule.php?module=mymodule&op=editor&admin=true&id=" . (int)$lantern['id'] . "&sub=";
+	return resurrection_image_slot("mymodule-lantern", (int)$lantern['id'], \Resurrection\Ui\UploadedImage::PORTRAIT,
+		['upload' => $link . "picture", 'remove' => $link . "picture-remove", 'back' => $link . "edit"],
+		"Lantern Editor", "the lantern editor", (string)$lantern['name'], (string)$lantern['name']);
+}
+
+function mymodule_lantern_picture(array $lantern, string $sub){
+	check_su_access(SU_EDIT_USERS);
+	$slot = mymodule_lantern_picture_slot($lantern);
+	resurrection_image_say(resurrection_image_run($slot, $sub === "picture" ? "upload" : "remove"));
+	rawoutput(resurrection_image_panel($slot));
+}
+```
+
 ### A staff page of your own: the staff shell
 
 Since maintenance task 13 every page only staff can open renders in the staff shell (`lib/staff_shell.php`; the design
@@ -552,9 +854,8 @@ links are that navigation, on every staff page. A module's admin page gets the s
   (`lib/staff_gamenav.php`). It stays off staff pages (any page that called `superusernav()` or `check_su_access()`),
   popups, operator pages, a fight (the battle screen, or a fight stored for the player) and an event in progress
   (`specialinc` set), and a refusal page and the new day's pages. If your page is a choice the player must make and
-  none of these covers it, call
-  `resurrection_staff_gamenav_opt_out('forced')` before `page_footer()`: the section is then not added. A link of
-  yours that is already in a "Superuser" section of the page is not added twice.
+  none of these covers it, call `resurrection_staff_gamenav_opt_out('forced')` before `page_footer()` and the section
+  is not added. A link of yours that is already in a "Superuser" section of the page is not added twice.
 
 ```php
 <?php
@@ -681,6 +982,15 @@ hook that fires (above):
   Dag's bounties; use the hook to clear your own tables with plain SQL (no DDL, which would end the transaction, and
   no call that commits), and throw to refuse the reset, which rolls back everything. For a new game the accounts of
   players are deleted without `delete_character`, so a module that kept rows per account clears them here.
+- The `ironman-fallen` hook: when a player lays an Ironman character to rest and starts a new one (Preferences, or the Shades
+  and the graveyard once the character has fallen for good), inside the one transaction that records the run and resets the
+  account, while the old character's row is still there to read. The arguments are `acctid`, `login`, `name` (as stored,
+  with colour codes), `level`, `dragonkills`, `days` (the days the character lived), `how` (`fell` when its death was
+  for good, `left` when the player chose to leave) and `keepprefs`, a list you may append to: `module:setting` names of
+  your per-player preferences that must stay. The core already clears every module's per-player preferences for the
+  account, except those the game reset keeps and these. Clear your own tables for the account with plain SQL (no DDL, which
+  would end the transaction, and no call that commits), and throw to refuse, which rolls back everything. The account
+  itself stays, so `delete_character` does not run.
 - The `specialtynames` hook and the `clanranks` hook: Accounts' edit form, for the names it shows.
 - The `moderate` hook: Moderation's list of places, to add a module's own comment sections.
 - The `petitions-descriptions` hook: under the Petitions list's lines on what each status is for.
@@ -823,7 +1133,7 @@ would need a reason of its own. Their ways out show the order at work:
   to the tavern's Main Room instead, as do the tavern's own refusals (`resurrection_darkhorse_refuse()`), or the
   forest once the player has left it. A refusal about the wager itself (`resurrection_darkhorse_refuse_wager()`)
   also offers what puts it right, before the Main Room: the old man for an active wager, and for a record that
-  cannot be read the tavern's `op=record`, which clears it (task 110, issue #95); the tavern's exit clears such a
+  cannot be read the tavern's `op=record`, which clears it (task 110, issue #95). The tavern's exit clears such a
   record itself and refuses only an active one. `resurrection_refuse_page()` takes a list of ways for that.
 - Cedrik's potions and Seth's song: their own page (the potions, the bard). The lovers: the inn, because their page's
   GET checks the same state and would refuse again. A drink: the bartender, or the bar a race module's `drinks-text`
@@ -970,9 +1280,9 @@ and stores the new version. So:
   Cities module and `cityprefs` are not bundled either, but may go on the compatible module list like any other module
   (`docs/MODULE-POLICY.md`, "Cities, cityprefs and the Villages module"). The Villages module is the one bundled module
   that does the Cities module's job; I wrote it for this game.
-- **Certification.** It is certified as the 24 were: install, activate,
-  deactivate, reactivate, reinstall, its settings and preferences, its hooks, events and gameplay, and all modules
-  active together, with tests in `tests/unit/ModuleCertificationTest.php`.
+- **Certification.** It is certified as the 24 were: install, activate, deactivate, reactivate, reinstall, its settings
+  and preferences, its hooks, events and gameplay, and all modules active together, with tests in
+  `tests/unit/ModuleCertificationTest.php`.
 - **Registration.** It is added to `resurrection_bundled_modules()` and `resurrection_bundled_module_versions()`, and
   the rules in this guide hold: the entry guard, no inline script or style, POST and CSRF for every change, no secret
   in a kept page and no unreviewed SQL. The tests named in each section must pass.

@@ -19,6 +19,11 @@ ASSETS = ROOT / 'assets'
 SPEC = ROOT / 'docs' / 'UI-DESIGN-SPEC.md'
 SIZE_LIMIT = 16 * 1024
 ICON_FILES = ('favicon.ico', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png')
+# Maintenance task 144 (issue #232): the header banner, 1x and 2x: name -> (SHA-256, (width, height)).
+BANNER = {
+    'banner.webp': ('28b573fb34f13caf177f074d85116c1ea37fea21fa4e1c6818b32cc0f5d42569', (287, 88)),
+    'banner-2x.webp': ('3a5974908025269752e3a179fae029dde8fdd8f97a3113163b45ca4664764030', (574, 176)),
+}
 
 # Batch 1, as the command chat supplied it (Jim, 2026-10-30), then batches 2 and 3 (batch 4 in PORTRAIT_KIT, below). A change to the art is a new file from the
 # command chat, added here with its checksum.
@@ -68,6 +73,15 @@ CHECKSUMS = {
     'icons/torments.svg': '5c987dd7745f9d34077adb2baaa01bc3f2d36daa72f859f8df27a7084b7e1653',
     'icons/turns.svg': '261ba7b4b15f476a47bb7f28b1f89900ae42328b456b40daa9cf7e4e0c83fc13',
     'icons/weapon.svg': 'c5535706a49bf59fd0be6f29f4d634c9d91ee918fb791adca490676f034eeadc',
+    # Mount portraits, generated for issue #216, maintenance task 140: front-facing heads in the creature portraits' arch
+    # frame, 200x240, art palette: the three bundled mounts by mountid (1 Pony, 2 Gelding, 3 Stallion), the horses category's
+    # fallback and the unknown mount's; and the Mount row's icon for the Horses category (24x24, like icons/mount.svg).
+    'portraits/mount/1.svg': '3af5b447cfbab13078b3a98ff0a5ae06ecced099e5564ce623a01604a9633111',
+    'portraits/mount/2.svg': 'c31fb157b6d525db3ee0f4b4f295923120cd37efdef813d0f2542cc9df1b5fef',
+    'portraits/mount/3.svg': 'ddb93d50d70e5777b85c8265f2ea595cda15246fb9cefaff5b792f262060c332',
+    'portraits/mount/fallback/horses.svg': 'aeea5e1c23b895fb0c6cd01e24a16fc9cc0145638fde9b707b7fa6f41f2bfd44',
+    'portraits/mount/fallback/unknown.svg': 'da86b16ad2dcbb6a128605a9a4b2d287a987347689a443f8ddf34161911717e4',
+    'icons/mount-horses.svg': '87a8e3d79e929b1309c817b8a8f99154a10e2a4d6e9bbe43f9dfa7eab9ea1e95',
 }
 # Batch 4, the foe portraits (Jim, approved 2026-11-05; Phase 5 task 14, docs/PHASE5-TASK14-PORTRAITS-20261105.md): 313
 # SVGs drawn from the parts kit, too many to list here. Their checksums are assets/portraits/SHA256SUMS, itself pinned
@@ -151,12 +165,13 @@ class ArtTests(unittest.TestCase):
         self.assertEqual([], sorted(set(sums) & set(CHECKSUMS)))
         self.assertEqual(sorted({**CHECKSUMS, **sums, **PORTRAIT_KIT}), on_disk,
                          'Every file under assets/scenes, assets/portraits and assets/icons is listed')
-        self.assertEqual(18, sum(1 for name in CHECKSUMS if name.startswith('icons/')))
+        # The 18 standard icons, and the Horses category's icon for the Mount row (maintenance task 140).
+        self.assertEqual(19, sum(1 for name in CHECKSUMS if name.startswith('icons/')))
         for name, expected in {**CHECKSUMS, **sums}.items():
             self.assertEqual(expected, hashlib.sha256((ASSETS / name).read_bytes()).hexdigest(), name)
         # The README's table is the same list, with the kit and its checksums beside it.
         readme = (ASSETS / 'README.md').read_text()
-        self.assertEqual(CHECKSUMS, dict(re.findall(r'^\| `([a-z/]+\.svg)` \| `([0-9a-f]{64})` \|', readme, re.M)))
+        self.assertEqual(CHECKSUMS, dict(re.findall(r'^\| `([a-z0-9/-]+\.svg)` \| `([0-9a-f]{64})` \|', readme, re.M)))
         self.assertEqual(PORTRAIT_KIT, dict(re.findall(r'^\| `(portraits/(?:SHA256SUMS|creature/kit\.json))` \| `([0-9a-f]{64})` \|', readme, re.M)))
 
     def test_every_icon_the_code_names_exists(self):
@@ -168,7 +183,9 @@ class ArtTests(unittest.TestCase):
         names = re.findall(r"'([a-z]+)'", block.group(1))
         self.assertEqual(18, len(names))
         self.assertEqual(len(names), len(set(names)))
-        files = sorted(p.stem for p in (ASSETS / 'icons').glob('*.svg'))
+        # A mount category's icon (icons/mount-<category>.svg, Art::mountIcon(), maintenance task 140) is no stat's.
+        files = sorted(p.stem for p in (ASSETS / 'icons').glob('*.svg') if not p.stem.startswith('mount-'))
+        self.assertEqual(['mount-horses'], sorted(p.stem for p in (ASSETS / 'icons').glob('mount-*.svg')))
         self.assertEqual(sorted(names), files)
         pageparts = (ROOT / 'lib' / 'pageparts.php').read_text()
         literal = re.findall(r'resurrection_icon_html\("([^"$]+)"\)', pageparts)
@@ -237,6 +254,21 @@ class ArtTests(unittest.TestCase):
         self.assertEqual([], svg_problems('t.svg', '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(#g)"/></svg>'))
         self.assertEqual([('fill', 'red'), ('stroke', '#ABCDEF'), ('stop-color', 'blue'), ('fill', 'rgb(1,2,3)')],
                          colors('<rect fill="red" stroke="#ABCDEF" stop-color="blue" style="fill: rgb(1,2,3)"/>'))
+
+    def test_the_header_banner_is_pinned(self):
+        # Maintenance task 144 (issue #232): the banner the header shows, in two sizes, under assets/brand/ with the
+        # icon's source. WebP, with an alpha channel (the background is transparent), and listed in assets/README.md.
+        readme = (ASSETS / 'README.md').read_text()
+        for name, (digest, size) in BANNER.items():
+            data = (ASSETS / 'brand' / name).read_bytes()
+            self.assertEqual(digest, hashlib.sha256(data).hexdigest(), name)
+            self.assertEqual(b'RIFF', data[:4], name)
+            self.assertEqual(b'WEBPVP8X', data[8:16], name)
+            self.assertTrue(data[20] & 0x10, name + ' has no alpha channel')
+            self.assertEqual(size, (int.from_bytes(data[24:27], 'little') + 1, int.from_bytes(data[27:30], 'little') + 1), name)
+            self.assertIn(f'`brand/{name}`', readme, name)
+            self.assertIn(digest, readme, name)
+        self.assertEqual(['banner-2x.webp', 'banner.webp', 'enhanced-l.svg'], sorted(p.name for p in (ASSETS / 'brand').iterdir()))
 
     def test_the_license_names_exactly_its_folders_and_icon_files(self):
         license_text = (ASSETS / 'LICENSE').read_text(encoding='utf-8')

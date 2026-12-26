@@ -1,5 +1,9 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
+// Maintenance task 142 (issue #221): the race a module registers; this one's name is its setting's.
+function raceorc_race(){
+	return array("name"=>get_module_setting("racename","raceorc"));
+}
 function raceorc_getmoduleinfo(){
 	$info = array(
 		"name"=>"Race - Orc",

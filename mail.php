@@ -4,9 +4,9 @@ require_once __DIR__ . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-// Maintenance task 99 (issue #97): Ye Olde Mail is a page of the game, not a pop-up window: outside forced navigation,
-// keeping no kept page and leaving the navigation of the page the player came from as it was, as privacy.php does, and
-// ending with its way back (lib/inline_pages.php).
+// Maintenance task 99 (issue #97): Ye Olde Mail is a page of the game, not a pop-up window. Like privacy.php, it runs
+// outside forced navigation, keeps no kept page, leaves the navigation of the page the player came from as it was, and
+// ends with its way back (lib/inline_pages.php).
 define("OVERRIDE_FORCED_NAV",true);
 define("RESURRECTION_NO_KEPT_PAGE",true);
 define("RESURRECTION_KEEP_GAME_NAVS",true);

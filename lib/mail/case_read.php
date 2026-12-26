@@ -30,7 +30,7 @@ if (db_num_rows($result)>0){
 		$nearrow = db_fetch_assoc($nearresult);
 		$near[$key] = $nearrow ? (int)$nearrow['messageid'] : 0;
 	}
-	// Maintenance task 66 (#30): the oldest other new message, for Next New Message.
+	// Maintenance task 66 (#30): the oldest other new message, which Next New Message opens.
 	require_once __DIR__ . '/../catch_up.php';
 	resurrection_mail_read($row, $problem, $near['pid'], $near['nid'], resurrection_mail_oldest_unread((int)$session['user']['acctid'], (int)$id));
 }else{

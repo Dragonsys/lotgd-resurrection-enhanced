@@ -8,6 +8,10 @@ function dag_dohook_private($hookname,$args){
 	case "pvpwin":
 		$args = dag_pvpwin($args);
 		break;
+	case "pvplistcolumns":
+		// The open bounty on each player the PvP target list shows (issue #38).
+		$args = dag_pvplistcolumns($args);
+		break;
 	case "dragonkill":
 		// handle bounties -- they go away on defeat of green dragon. Only the open ones: a bounty already won stays
 		// collectable by its winner (issue #40).

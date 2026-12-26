@@ -8,6 +8,7 @@ define("ALLOW_ANONYMOUS",true);
 require_once("common.php");
 require_once("lib/http.php");
 require_once("lib/villagenav.php");
+require_once("lib/ironman.php");
 
 tlschema("list");
 
@@ -87,11 +88,11 @@ for ($i=0;$i<$totalplayers;$i+=$playersperpage){
 // under PHP 5 and a 500 now. With it, a dead player online shows Unconscious or No, as on the full list.
 if ($page=="" && $op==""){
 	$title = translate_inline("Warriors Currently Online");
-	$sql = "SELECT acctid,name,login,alive,hitpoints,location,race,sex,level,laston,loggedin,lastip,uniqueid FROM " . db_prefix("accounts") . " WHERE locked=0 AND loggedin=1 AND laston>'".date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"))."' ORDER BY level DESC, dragonkills DESC, login ASC";
+	$sql = "SELECT acctid,name,login,alive,hitpoints,location,race,sex,level,laston,loggedin,lastip,uniqueid,ironman FROM " . db_prefix("accounts") . " WHERE locked=0 AND loggedin=1 AND laston>'".date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"))."' ORDER BY level DESC, dragonkills DESC, login ASC";
 	$result = db_query_cached($sql,"list.php-warsonline");
 }elseif($op=='clan'){
 	$title = translate_inline("Clan Members Online");
-	$sql = "SELECT acctid,name,login,alive,hitpoints,location,race,sex,level,laston,loggedin,lastip,uniqueid FROM " . db_prefix("accounts") . " WHERE locked=0 AND loggedin=1 AND laston>'".date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"))."' AND clanid=? ORDER BY level DESC, dragonkills DESC, login ASC";
+	$sql = "SELECT acctid,name,login,alive,hitpoints,location,race,sex,level,laston,loggedin,lastip,uniqueid,ironman FROM " . db_prefix("accounts") . " WHERE locked=0 AND loggedin=1 AND laston>'".date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"))."' AND clanid=? ORDER BY level DESC, dragonkills DESC, login ASC";
 	$result = db_query($sql, true, array((int)$session['user']['clanid']));
 }else{
 	if ($totalplayers > $playersperpage && $op != "search") {
@@ -100,7 +101,7 @@ if ($page=="" && $op==""){
 		$title = sprintf_translate("Warriors of the realm");
 	}
 	rawoutput(tlbutton_clear());
-	$sql = "SELECT acctid,name,login,alive,hitpoints,location,race,sex,level,laston,loggedin,lastip,uniqueid FROM " . db_prefix("accounts") . " WHERE locked=0 $search ORDER BY level DESC, dragonkills DESC, login ASC $limit";
+	$sql = "SELECT acctid,name,login,alive,hitpoints,location,race,sex,level,laston,loggedin,lastip,uniqueid,ironman FROM " . db_prefix("accounts") . " WHERE locked=0 $search ORDER BY level DESC, dragonkills DESC, login ASC $limit";
 	$result = db_query($sql, true, $searchparams);
 }
 if ($session['user']['loggedin']){
@@ -161,6 +162,8 @@ for($i=0;$i<$max;$i++){
 	output_notl("`&%s`0", $row['name']);
 	if ($session['user']['loggedin'])
 		rawoutput("</a>");
+	// Ironman mode (Maintenance task 151, issue #41): the labelled mark after the name.
+	rawoutput(resurrection_ironman_mark_for($row));
 	rawoutput("</td><td>");
 	$loggedin=(date("U") - strtotime($row['laston']) < getsetting("LOGINTIMEOUT",900) && $row['loggedin']);
 	output_notl("`&%s`0", $row['location']);

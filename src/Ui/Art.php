@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace Resurrection\Ui;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/AssetUrl.php';
+require_once __DIR__ . '/UploadedImage.php';
 
 /**
  * The game's art in assets/ (CC BY-SA 4.0, assets/LICENSE): which scene banner a page shows and which portrait a race
@@ -17,6 +18,12 @@ require_once __DIR__ . '/AssetUrl.php';
  * #106; AssetUrl::versioned(), computed once per request), so a file replaced under the same name is fetched again by
  * a browser or a CDN that kept the old one, and an unchanged file keeps its URL and its cached copy. The SVGs keep
  * plain URLs.
+ *
+ * The pictures staff upload in the grotto (maintenance task 153, issue #223; UploadedImage, assets/uploads/<kind>/<id>.webp) are shown
+ * first, wherever the thing's picture shows: a forest creature's, a training master's and a mount's here, a road monster's through
+ * the villages module's `creatureportrait` answer, and a village's own banner through its `scene` hook (moduleScene()). Their
+ * URLs carry a version too. After them the order is the one it was: the owner's own file, a module's, the type's or category's
+ * fallback, the unknown one.
  */
 final class Art
 {
@@ -26,8 +33,8 @@ final class Art
     public const string PLAYER = 'player';
     /**
      * A page in the small popup frame (popup_header(), which no page of the game uses since maintenance task 99; only a
-     * module's own page may): no scene. Mail, the MoTD and petitions are player pages with the fallback scene, and the
-     * translator is a staff page.
+     * module's own page may): no scene. Mail, the MoTD and petitions are player pages with scenes of their own
+     * (PAGE_SCENES), and the translator is a staff page.
      */
     public const string POPUP = 'popup';
     /** A superuser or editor page, one that called check_su_access(): no scene. */
@@ -73,7 +80,11 @@ final class Art
      *
      * PAGE_SCENES: a whole page's own scene, by script.
      */
-    public const array PAGE_SCENES = ['news.php' => 'news', 'hof.php' => 'hof', 'mail.php' => 'mail', 'list.php' => 'warriors'];
+    public const array PAGE_SCENES = [
+        'news.php' => 'news', 'hof.php' => 'hof', 'mail.php' => 'mail', 'list.php' => 'warriors',
+        // Maintenance task 149 (issue #241): the Message of the Day and Petition for Help, with the F.A.Q., for a visitor not signed in as well.
+        'motd.php' => 'motd', 'petition.php' => 'petition',
+    ];
 
     /**
      * OP_SCENES: the scene of some of a page's ops, by script, then by the request's `op`; every other op of the page
@@ -173,6 +184,7 @@ final class Art
         'mausoleum' => 'The Mausoleum', 'veteransclub' => "The Veteran's Club", 'innroom' => 'A Room at the Inn',
         'bartender' => 'The Bartender', 'ritual' => 'The Ritual of Resurrection', 'seance' => 'The Seance',
         'clanhall' => 'The Clan Hall', 'news' => 'The Daily News', 'hof' => 'The Hall of Fame', 'mail' => 'Ye Olde Poste Office',
+        'motd' => 'The Message of the Day', 'petition' => 'The Petition Desk',
         'warriors' => 'Warriors of the Realm', 'darkhorse' => 'The Dark Horse Tavern', 'crazyaudrey' => "Crazy Audrey's Garden",
         'cedrikspotions' => "Cedrik's Potions", 'dag' => "Dag's Bounty Board", 'outhouse' => 'The Outhouse',
         'contracts' => 'The Contract Board',
@@ -190,8 +202,8 @@ final class Art
     public const string UNKNOWN = 'unknown';
     /**
      * A race module's own portrait (maintenance task 105, issue #74; the `raceportrait` hook): a WebP or PNG file in the
-     * game's assets/ folder (a module's files go in assets/<module>/, because the web server refuses modules/), as large
-     * as MODULE_PORTRAIT_BYTES and between MODULE_PORTRAIT_MIN and MODULE_PORTRAIT_MAX pixels each way, as the owner's
+     * game's assets/ folder (a module's files go in assets/<module>/, because the web server refuses modules/), no larger
+     * than MODULE_PORTRAIT_BYTES and between MODULE_PORTRAIT_MIN and MODULE_PORTRAIT_MAX pixels each way, as the owner's
      * own portraits are (CUSTOM_TYPES, at most 400 KB). Anything else is ignored and the race keeps the unknown portrait.
      */
     public const array MODULE_PORTRAIT_TYPES = ['webp' => IMAGETYPE_WEBP, 'png' => IMAGETYPE_PNG];
@@ -212,7 +224,7 @@ final class Art
     public const float MODULE_SCENE_MIN_RATIO = 2.5;
     public const float MODULE_SCENE_MAX_RATIO = 3.5;
     /** The game's own folders in assets/: no module's, whatever a module is called. */
-    public const array GAME_FOLDERS = ['brand', 'custom', 'fonts', 'icons', 'portraits', 'scenes', 'ui'];
+    public const array GAME_FOLDERS = ['brand', 'custom', 'fonts', 'icons', 'portraits', 'scenes', 'ui', 'uploads'];
     /** A female portrait's file name is the race's with this suffix (<race>-female); the dead female's is shade-female. */
     public const string FEMALE_SUFFIX = '-female';
     public const string SHADE = 'shade';
@@ -227,6 +239,11 @@ final class Art
      */
     public const array CREATURE_TYPES = ['humanoid', 'beast', 'undead', 'spirit', 'monster', 'demon', 'construct', 'plant', 'dragon', self::UNKNOWN];
     public const string GREEN_DRAGON = 'green-dragon';
+    /**
+     * The mounts' portraits (maintenance task 140, issue #216): assets/portraits/mount/<mountid>.svg for each bundled mount
+     * (1 Pony, 2 Gelding, 3 Stallion), and the fallbacks of the folder below: one a mount category (horses), unknown the last.
+     */
+    public const string MOUNT_FALLBACK = 'portraits/mount/fallback';
     /** The fights' types (battle.php's $options['type']) whose foes are not creatures from the creatures table. */
     public const string FIGHT_TRAINING = 'train';
     public const string FIGHT_PVP = 'pvp';
@@ -332,13 +349,14 @@ final class Art
     }
 
     /**
-     * The more particular scene of a player page (maintenance task 110), whether or not its file exists, or null: the
-     * scene an encounter chose ($variant, when it is one of EVENT_SCENES: on any page); the place a race village's
-     * module retitled ($variant, when RACE_PLACE_SCENES names it for this page); on runmodule.php the module's own
-     * (MODULE_SCENES, or the scene its pages chose by state, MODULE_VARIANTS); otherwise the state the page chose ($variant, when it belongs to this page's place:
-     * STATE_SCENES), the script's op (OP_SCENES, by the request's `op`), or the whole page's (PAGE_SCENES). scene()
-     * shows it only when its file exists, otherwise the module's own scene when its file does (a module's page that an
-     * event or a state gave a scene of its own), otherwise place()'s.
+     * The more particular scene of a player page (maintenance task 110), whether or not its file exists, or null. The
+     * first that applies wins: the scene an encounter chose ($variant, when it is one of EVENT_SCENES; on any page), the
+     * place a race village's module retitled ($variant, when RACE_PLACE_SCENES names it for this page), and on
+     * runmodule.php the module's own scene (MODULE_SCENES, or the one its pages chose by state, MODULE_VARIANTS).
+     * Otherwise it is the state the page chose ($variant, when it belongs to this page's place: STATE_SCENES), the
+     * script's op (OP_SCENES, by the request's `op`), or the whole page's (PAGE_SCENES). scene() shows it only when its
+     * file exists. If not, it uses the module's own scene when that file exists (for a module page that an event or a
+     * state gave a scene of its own), and place()'s after that.
      *
      * @param array<array-key, mixed> $request
      */
@@ -477,7 +495,8 @@ final class Art
      * A scene banner a module named with the `file` key of the `scene` hook (maintenance task 111, issue #162), or null
      * when it is not one: moduleFile()'s checks, with the file in the folder of the module that named it
      * (assets/<module>/.../<name>.webp or .png, no link anywhere on its path, and not one of the game's own folders,
-     * GAME_FOLDERS) and the size of a banner (MODULE_SCENE_*: width, height and shape). Never a broken URL; the page
+     * GAME_FOLDERS; or a banner staff uploaded for the module, assets/uploads/<module>-<kind>/<id>.webp, maintenance task 153)
+     * and the size of a banner (MODULE_SCENE_*: width, height and shape). Never a broken URL; the page
      * then shows the scene it would have shown.
      *
      * @return array{src: string, width: int, height: int}|null
@@ -500,13 +519,21 @@ final class Art
         $name = '[A-Za-z0-9_-]+';
         $pattern = $module === null
             ? '#\Aassets/' . $name . '(?:/' . $name . ')*\.(webp|png)\z#'
-            : '#\Aassets/' . preg_quote($module, '#') . '(?:/' . $name . ')+\.(webp|png)\z#';
+            : '#\Aassets/(?:' . preg_quote($module, '#') . '(?:/' . $name . ')+|uploads/' . preg_quote($module, '#') . '-[a-z0-9]+(?:-[a-z0-9]+)*/[1-9][0-9]{0,9})\.(webp|png)\z#';
         if (!is_string($path) || preg_match($pattern, $path, $match) !== 1) { return null; }
         $relative = substr($path, strlen('assets/'));
-        $file = self::ASSETS . '/' . $relative;
-        if (!is_file($file) || !is_readable($file) || is_link($file)) { return null; }
-        // A banner's whole path is real: a folder on the way that is a link (out of its own folder) is refused too.
-        if ($module !== null && realpath($file) !== realpath(self::ASSETS) . '/' . $relative) { return null; }
+        // What staff uploaded is kept in the uploads folder (UploadedImage), which is assets/uploads unless a test names another.
+        $uploaded = str_starts_with($path, UploadedImage::FOLDER . '/');
+        $file = $uploaded ? UploadedImage::locate($path) : self::ASSETS . '/' . $relative;
+        $base = $uploaded ? UploadedImage::root() : self::ASSETS;
+        if ($uploaded) { $relative = substr($path, strlen(UploadedImage::FOLDER . '/')); }
+        if ($file === null || !is_file($file) || !is_readable($file) || is_link($file)) { return null; }
+        // A folder on the way may be a link too. A banner's whole path is real (a link out of its own folder is refused);
+        // any other file's real path must still lie inside assets/, so a linked folder cannot lead out of the game's folder.
+        $real = realpath($file);
+        $root = realpath($base);
+        if ($real === false || $root === false) { return null; }
+        if ($module !== null ? $real !== $root . '/' . $relative : !str_starts_with($real, $root . '/')) { return null; }
         $size = filesize($file);
         if ($size === false || $size < 1 || $size > self::MODULE_PORTRAIT_BYTES) { return null; }
         // A module's file may be anything: a read problem is a refusal, whether PHP warns or the game's handler throws.
@@ -522,34 +549,37 @@ final class Art
             || $width / $height < self::MODULE_SCENE_MIN_RATIO || $width / $height > self::MODULE_SCENE_MAX_RATIO) {
             return null;
         }
-        return ['src' => AssetUrl::versioned($path), 'width' => $width, 'height' => $height];
+        return ['src' => $uploaded ? (UploadedImage::findPath($path)['src'] ?? $path) : AssetUrl::versioned($path), 'width' => $width, 'height' => $height];
     }
 
     /**
      * A creature's portrait: its own, by creatureid, for a seeded creature (a file the kit drew); for any other creature
-     * (one added in the editor, a module's, a fight's doppelganger) the fallback of the type $type names, or the
-     * unknown fallback. $type is asked only for a creature with no portrait of its own, and may name any of
-     * CREATURE_TYPES; anything else is unknown. A renamed seeded creature keeps its id's portrait. Null only when the
-     * alt text is empty or the files are missing.
+     * (one added in the editor, a module's, a fight's doppelganger) the picture a module ships for it ($src, issue #212:
+     * the path moduleFile() accepts), else the fallback of the type $type names, or the unknown fallback. $src and
+     * $type are asked only for a creature with no portrait of its own; $type may name any of CREATURE_TYPES, anything
+     * else is unknown. A renamed seeded creature keeps its id's portrait. Null only when the alt text is empty or the
+     * files are missing.
      *
      * @param (callable(): mixed)|null $type
+     * @param (callable(): mixed)|null $src
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
-    public static function creature(mixed $id, string $alt, ?callable $type = null): ?array
+    public static function creature(mixed $id, string $alt, ?callable $type = null, ?callable $src = null): ?array
     {
-        return self::portraitFile(self::own('portraits/creature', $id) ?? self::fallback($type), $alt);
+        return self::portraitFile(self::uploaded('creature', $id) ?? self::own('portraits/creature', $id) ?? self::foeFile($src) ?? self::fallback($type), $alt);
     }
 
     /**
      * A training master's portrait, by masterid (the masters table's creatureid), for a seeded master; any other master
-     * gets a fallback as any other creature does (creature()).
+     * gets a module's picture or a fallback as any other creature does (creature()).
      *
      * @param (callable(): mixed)|null $type
+     * @param (callable(): mixed)|null $src
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
-    public static function master(mixed $id, string $alt, ?callable $type = null): ?array
+    public static function master(mixed $id, string $alt, ?callable $type = null, ?callable $src = null): ?array
     {
-        return self::portraitFile(self::own('portraits/master', $id) ?? self::fallback($type), $alt);
+        return self::portraitFile(self::uploaded('master', $id) ?? self::own('portraits/master', $id) ?? self::foeFile($src) ?? self::fallback($type), $alt);
     }
 
     /**
@@ -562,12 +592,68 @@ final class Art
     }
 
     /**
+     * A mount's portrait (maintenance task 140, issue #216), its alt text the mount's name, or null when the alt text is
+     * empty or no file is there. The first that exists:
+     *
+     * 0. the picture staff uploaded for it (maintenance task 153: assets/uploads/mount/<mountid>.webp);
+     * 1. the mount's own, by mountid (assets/portraits/mount/<mountid>.svg; the three bundled mounts, Pony, Gelding and
+     *    Stallion, have one), or the owner's file for it (assets/custom/portraits/mount/<mountid>.webp or .png);
+     * 2. the module's, when $moduleFile gives one (a function of the mount that answers the path a module named in the
+     *    `mountportrait` hook, validated by moduleFile() as a race module's portrait is);
+     * 3. the fallback of the mount's category (MOUNT_FALLBACK/<category>.svg, the `mountcategory` as categorySlug() makes
+     *    it: Horses is horses), where there is one;
+     * 4. the unknown mount's.
+     *
+     * A mount an administrator added in the editor, with no file of its own, so gets its category's picture or the
+     * unknown one, and never a broken URL. $moduleFile is asked only for a mount with no portrait of its own.
+     *
+     * @param array<array-key, mixed> $mount the mount's row (mountid, mountcategory)
+     * @param (callable(array<array-key, mixed>): mixed)|null $moduleFile
+     * @return array{src: string, alt: string, width: int, height: int}|null
+     */
+    public static function mount(array $mount, string $alt, ?callable $moduleFile = null): ?array
+    {
+        $src = self::uploaded('mount', $mount['mountid'] ?? null) ?? self::own('portraits/mount', $mount['mountid'] ?? null);
+        if ($src === null && $moduleFile !== null) { $src = self::moduleFile($moduleFile($mount)); }
+        if ($src === null) {
+            $slug = self::categorySlug($mount['mountcategory'] ?? null);
+            if ($slug !== '') { $src = self::file(self::MOUNT_FALLBACK, $slug); }
+        }
+        return self::portraitFile($src ?? self::file(self::MOUNT_FALLBACK, self::UNKNOWN), $alt);
+    }
+
+    /**
+     * The icon of a mount category, for the Mount row of the character panel (maintenance task 140, issue #216): one
+     * icon for each category that has one (assets/icons/mount-<category>.svg, the category as mount() names it; the
+     * bundled Horses has mount-horses), drawn at ICON_SIZE like every other row's, decorative like them. A category with
+     * none, no category and anything that is not a string get the plain mount icon (assets/icons/mount.svg). A host's
+     * own file (assets/custom/icons/...) replaces either, as for every other icon. Null only when both files are missing.
+     *
+     * @return array{src: string, width: int, height: int}|null
+     */
+    public static function mountIcon(mixed $category): ?array
+    {
+        $slug = self::categorySlug($category);
+        $src = $slug === '' ? null : self::file('icons', 'mount-' . $slug);
+        $src ??= self::file('icons', 'mount');
+        return $src === null ? null : ['src' => $src, 'width' => self::ICON_SIZE, 'height' => self::ICON_SIZE];
+    }
+
+    /** A mount category as a file name: lowercased, each run of anything but letters and digits one hyphen, trimmed of hyphens; '' when nothing is left or it is not text. */
+    private static function categorySlug(mixed $category): string
+    {
+        return is_string($category) ? trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower($category)), '-') : '';
+    }
+
+    /**
      * The portrait of a foe on the battle screen's card, by the fight's type ($options['type']): a PvP victim the
      * player's race portrait (portrait(), by the victim's race, the female one when the foe's `sex` is female), the
      * Green Dragon its own, a training master the master's (by its creatureid), every other foe the creature's (by its
      * creatureid). $hook is the `creatureportrait` module hook: for a foe with no portrait of its own it gets
-     * ['creature' => the foe, 'fight' => the fight's type, 'type' => 'unknown'] and may set `type` to one of
-     * CREATURE_TYPES.
+     * ['creature' => the foe, 'fight' => the fight's type, 'type' => 'unknown'], once, and may set `type` to one of
+     * CREATURE_TYPES, and `src` (issue #212) to a picture its own module ships for the foe: a WebP or PNG under
+     * assets/ that moduleFile() accepts, shown instead of the type's fallback. A `src` that is not such a file is
+     * ignored and the type decides, as before.
      *
      * A PvP victim's race may be a race module's: $moduleFile is portrait()'s.
      *
@@ -582,12 +668,22 @@ final class Art
             return self::portrait(is_scalar($enemy['race'] ?? null) ? (string)$enemy['race'] : '', $alt, self::isFemale($enemy['sex'] ?? null), false, $moduleFile);
         }
         if ($fight === self::FIGHT_DRAGON) { return self::dragon($alt); }
-        $type = $hook === null ? null : static function () use ($hook, $enemy, $fight): mixed {
-            $args = $hook(['creature' => $enemy, 'fight' => $fight, 'type' => self::UNKNOWN]);
-            return is_array($args) ? ($args['type'] ?? null) : null;
-        };
+        // The hook is asked at most once, and only if the foe has no portrait of its own: its answer serves `src` and `type`.
+        $type = $src = null;
+        if ($hook !== null) {
+            $answer = null;
+            $ask = static function () use ($hook, $enemy, $fight, &$answer): array {
+                if ($answer === null) {
+                    $args = $hook(['creature' => $enemy, 'fight' => $fight, 'type' => self::UNKNOWN]);
+                    $answer = is_array($args) ? $args : [];
+                }
+                return $answer;
+            };
+            $type = static fn (): mixed => $ask()['type'] ?? null;
+            $src = static fn (): mixed => $ask()['src'] ?? null;
+        }
         $id = $enemy['creatureid'] ?? null;
-        return $fight === self::FIGHT_TRAINING ? self::master($id, $alt, $type) : self::creature($id, $alt, $type);
+        return $fight === self::FIGHT_TRAINING ? self::master($id, $alt, $type, $src) : self::creature($id, $alt, $type, $src);
     }
 
     /** The creature type a name gives: one of CREATURE_TYPES, or unknown for anything else. */
@@ -596,12 +692,30 @@ final class Art
         return is_string($type) && in_array($type, self::CREATURE_TYPES, true) ? $type : self::UNKNOWN;
     }
 
+    /** The URL of the picture staff uploaded for a thing (UploadedImage, maintenance task 153), with its version, or null. */
+    private static function uploaded(string $kind, mixed $id): ?string
+    {
+        return UploadedImage::find($kind, $id)['src'] ?? null;
+    }
+
     /** assets/<folder>/<id>.svg for an id that is a whole number above 0 (as an int or its digits), or null. */
     private static function own(string $folder, mixed $id): ?string
     {
         if (is_int($id)) { $id = (string)$id; }
         if (!is_string($id) || preg_match('/\A[1-9][0-9]{0,9}\z/', $id) !== 1) { return null; }
         return self::file($folder, $id);
+    }
+
+    /**
+     * The picture a module ships for its own foe: the URL moduleFile() gives for the path $src answers (versioned, a
+     * file in assets/ that is a WebP or PNG by its contents and of a portrait's size), or null for no $src or any other
+     * answer, which leaves the foe its type's fallback.
+     *
+     * @param (callable(): mixed)|null $src
+     */
+    private static function foeFile(?callable $src): ?string
+    {
+        return $src === null ? null : self::moduleFile($src());
     }
 
     /** @param (callable(): mixed)|null $type */
@@ -629,7 +743,9 @@ final class Art
     private static function size(string $src, array $default): array
     {
         if (str_ends_with($src, '.svg')) { return $default; }
-        $info = @getimagesize(self::ASSETS . '/' . substr(explode('?', $src, 2)[0], strlen('assets/')));
+        $path = explode('?', $src, 2)[0];
+        $file = str_starts_with($path, UploadedImage::FOLDER . '/') ? UploadedImage::locate($path) : self::ASSETS . '/' . substr($path, strlen('assets/'));
+        $info = $file === null ? false : @getimagesize($file);
         return is_array($info) && $info[0] > 0 && $info[1] > 0 ? [$info[0], $info[1]] : $default;
     }
 

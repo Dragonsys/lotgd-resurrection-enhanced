@@ -485,8 +485,8 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         return browser
 
     def test_a_race_with_a_village_of_its_own_lands_in_it_with_the_module_and_in_the_main_village_without(self):
-        """racetestvillage's setrace moves its player to Testville. With the villages module active that village is a place (its
-        validlocation answer) and its home village is recorded; without it the player is in the main village
+        """racetestvillage's setrace moves its player to Testville. With the villages module active that village is a place (the
+        module registers it with the villages-register hook, task 141) and its home village is recorded; without it the player is in the main village
         (`resurrection_race_location()`), and is not stranded in a village that is no place. racegnome does the same for its
         village."""
         for race, city in (('Testling', TESTVILLE), ('Gnome', GNOME)):
@@ -753,6 +753,130 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.assertEqual(paid, (self.pref(PLAYER, 'traveltoday'), self.account(PLAYER, 'turns')['turns']))
         self.assertIn('forest.php', self.pages(body))
         self.forest_is_open(browser, body)
+
+    # A fight of another page that waits while the player is on the roads (maintenance task 154, issue #245): Travel answers only
+    # for its own ambush, and everything else goes back to the page that owns it.
+
+    def php_value(self, value):
+        """A PHP serialize() of a string, an integer, a list or a dict, as the game stores a fight."""
+        if isinstance(value, str):
+            return 's:%d:"%s";' % (len(value.encode()), value)
+        if isinstance(value, int):
+            return 'i:%d;' % value
+        items = list(value.items()) if isinstance(value, dict) else list(enumerate(value))
+        return 'a:%d:{%s}' % (len(items), ''.join(self.php_value(k) + self.php_value(v) for k, v in items))
+
+    def stored_fight(self, login, kind):
+        """A fight of the given kind, stored as a page of the game keeps one."""
+        foe = {'creaturename': 'A Foe', 'creaturehealth': 10}
+        self.query('UPDATE accounts SET badguy=? WHERE acctid=?', [self.php_value({'enemies': [foe], 'options': {'type': kind}}), self.accounts[login]])
+
+    def open_travel(self, browser, login):
+        """The Travel page, as the one navigation the player's last page allowed: every hop [(path, status, headers, body)]."""
+        path = 'runmodule.php?module=villages&op=travel'
+        self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(path), path), self.accounts[login]])
+        return self.follow(browser, path)
+
+    def test_a_training_fight_that_waits_is_reached_from_travel_and_the_visited_village_shows_the_yard(self):
+        """The master hunts down a truant (a level 4 Troll) who is a visitor in the main village, a village that hides the yard from visitors. The
+        fight stays stored with the player at 5 of 10 hitpoints. The village shows the yard while the fight waits, and the Travel
+        page takes the player to the master's fight instead of refusing a fight it does not own, with its Fight button."""
+        self.set_modules(villages=1, racegnome=1)
+        self.setting('villages', 'newest-' + GNOME, 0)
+        self.prepare(PLAYER, race='Troll', level=4, experience=5000, hitpoints=46, maxhitpoints=46, attack=4, defense=4, turns=5, seenmaster=0)
+        self.pref(PLAYER, 'homecity', GNOME)
+        browser = self.player(PLAYER)
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertEqual(200, status, text(body)[:800])
+        self.assertNotIn('train.php', self.pages(body), 'the main village hides the yard from a visitor')
+        status, body = self.get(browser, PLAYER, 'train.php?op=autochallenge')
+        self.assertEqual(200, status, text(body)[:800])
+        action, fields = self.form(body, lambda target: html.unescape(target) == 'train.php?op=autochallenge')
+        hops = self.follow(browser, html.unescape(action), fields)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        self.assertIn('train', self.account(PLAYER, 'badguy')['badguy'])
+        self.query('UPDATE accounts SET hitpoints=5 WHERE acctid=?', [self.accounts[PLAYER]])
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertEqual(200, status, text(body)[:800])
+        self.assertIn('train.php', self.pages(body), 'the yard is not hidden while its fight waits')
+        self.assertNotIn('forest.php', self.pages(body), 'nothing else the village hides is shown')
+        hops = self.open_travel(browser, PLAYER)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        self.assertEqual('train.php?op=fight', hops[-1][0])
+        self.assertNotIn('Nothing was changed', text(hops[-1][3]))
+        action, fields = self.form(hops[-1][3], lambda target: html.unescape(target) == 'train.php?op=fight')
+        hops = self.follow(browser, html.unescape(action), fields)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        self.assertNotIn('Nothing was changed', text(hops[-1][3]))
+        self.assertEqual(self.village, self.account(PLAYER, 'location')['location'])
+
+    def test_a_forest_fight_that_waits_is_reached_from_travel_and_the_village_shows_the_forest(self):
+        """A forest fight waits while the player, now a visitor in a village that hides the forest, opens Travel: it takes them to
+        the forest's fight, and the village shows the forest's link while the fight waits."""
+        self.set_modules(villages=1, racegnome=1)
+        self.setting('villages', 'newest-' + GNOME, 0)
+        self.prepare(PLAYER, level=1, hitpoints=100, maxhitpoints=100, turns=5)
+        browser = self.player(PLAYER)
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertEqual(200, status, text(body)[:800])
+        hops = self.follow(browser, next(h for h in self.hrefs(body) if h.startswith('forest.php')))
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        hops = self.follow(browser, next(h for h in self.hrefs(hops[-1][3]) if 'op=search' in h and 'type=' not in h))
+        action, fields = self.form(hops[-1][3], lambda target: html.unescape(target).startswith('forest.php?op=search'))
+        hops = self.follow(browser, html.unescape(action), fields)
+        self.assertIn('You have encountered', text(hops[-1][3]))
+        self.pref(PLAYER, 'homecity', GNOME)
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertEqual(200, status, text(body)[:800])
+        self.assertIn('forest.php', self.pages(body))
+        self.assertNotIn('train.php', self.pages(body))
+        hops = self.open_travel(browser, PLAYER)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
+        self.assertEqual('forest.php?op=fight', hops[-1][0])
+        self.assertIn('forest.php?op=fight', [target for target, _ in self.forms(hops[-1][3])])
+        self.assertNotIn('Nothing was changed', text(hops[-1][3]))
+
+    def test_a_journey_is_refused_while_another_fight_waits_with_a_way_to_that_fight_and_the_village(self):
+        """A road's form pressed while a fight of another page is stored is refused and moves nobody, and the refusal links the
+        fight's page and the village. A fight that no page claims has no page to link, so Travel refuses it with the village."""
+        self.road()
+        browser, body = self.travel(PLAYER, dragonkills=31, level=1, hitpoints=50, maxhitpoints=50)
+        action, fields = self.road_form(body)
+        self.stored_fight(PLAYER, 'forest')
+        before = (self.account(PLAYER, 'location', 'turns', 'badguy'), self.pref(PLAYER, 'traveltoday'), self.pref(PLAYER, 'trip'))
+        self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(action), action), self.accounts[PLAYER]])
+        status, _, refused = browser.request(action, fields)
+        self.assertEqual(409, status, text(refused)[:600])
+        self.assertIn('A fight is waiting, so no journey can begin. Nothing was changed.', text(refused))
+        self.assertTrue(any(h.startswith('forest.php?op=fight') for h in self.hrefs(refused)), self.hrefs(refused))
+        self.assertIn('village.php', self.pages(refused))
+        self.assertEqual(before, (self.account(PLAYER, 'location', 'turns', 'badguy'), self.pref(PLAYER, 'traveltoday'), self.pref(PLAYER, 'trip')))
+        self.stored_fight(PLAYER, 'joust')
+        hops = self.open_travel(browser, PLAYER)
+        self.assertEqual(409, hops[-1][1], text(hops[-1][3])[:600])
+        self.assertIn('A fight is waiting that this page cannot take up. Nothing was changed.', text(hops[-1][3]))
+        self.assertIn('village.php', self.pages(hops[-1][3]))
+
+    def test_an_ambush_whose_journey_is_gone_is_fought_and_ends_where_the_player_stands(self):
+        """The ambush has no journey record: Travel does not refuse it as 'no ambush is waiting', the fight is fought like any
+        other, and its victory leaves the player where they are, with no road left to finish."""
+        self.road()
+        browser, body = self.travel(PLAYER, dragonkills=31, level=1, hitpoints=1000, maxhitpoints=1000, attack=30, defense=30, experience=5, turns=5)
+        body = self.embark(browser, body)
+        self.assertIn('ambushed', text(body))
+        self.query("DELETE FROM module_userprefs WHERE modulename='villages' AND setting='trip' AND userid=?", [self.accounts[PLAYER]])
+        hops = self.open_travel(browser, PLAYER)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
+        self.assertIn('ambushed', text(hops[-1][3]))
+        self.assertNotIn('Nothing was changed', text(hops[-1][3]))
+        body = self.drive(browser, hops[-1][3], 'fight')
+        shown = text(body)
+        self.assertIn('you stay where you are', shown)
+        self.assertNotIn('Continue your journey', shown)
+        self.assertNotIn('Nothing was changed', shown)
+        row = self.account(PLAYER, 'location', 'badguy', 'alive', 'experience')
+        self.assertEqual((self.village, '', '1'), (row['location'], row['badguy'], row['alive']))
+        self.assertGreater(int(row['experience']), 5)
 
     # The fight's other buttons (the fix after the review on the test site): the automatic rounds and the special abilities,
     # as the forest's fight has them.
@@ -1108,7 +1232,8 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         browser = self.player(USERS)
         status, body = self.get(browser, USERS, self.EDITOR)
         self.assertEqual(200, status, text(body)[:600])
-        self.assertIn('One village is stored.', text(body))
+        # The main village and Elysombra, which racegnome registers (task 141) and the editor lists while that module is on.
+        self.assertIn('2 villages are stored.', text(body))
         status, body = self.get(browser, USERS, self.EDITOR.replace('&admin=true', '&sub=add&admin=true'))
         self.assertEqual(200, status, text(body)[:600])
         action, fields = self.editor_form(body, 'sub=save')
@@ -1144,7 +1269,7 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.assertNotIn('Villages, the main village first', text(body))
         # The list offers Switch on and Delete for the village that is off; switching on is its own form.
         status, body = self.get(browser, USERS, self.EDITOR)
-        self.assertIn('2 villages are stored.', text(body))
+        self.assertIn('3 villages are stored.', text(body))
         on, fields = self.editor_form(body, 'sub=activate&id=%s' % vid)
         self.follow(browser, on, fields)
         self.assertEqual('1', self.query('SELECT active FROM villages_list WHERE villageid=?', [vid])[0]['active'])
@@ -1167,6 +1292,348 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.assertEqual([], self.query('SELECT 1 FROM villages_text WHERE villageid=?', [vid]))
         self.assertEqual([], self.query('SELECT 1 FROM villages_block WHERE villageid=?', [vid]))
         self.assertEqual(self.village, self.account(PLAYER)['location'])
+
+    # The road monsters (maintenance task 150, issue #174).
+
+    MONSTERS = 'runmodule.php?module=villages&op=editor&sub=monsters&admin=true'
+    MONSTER_ADD = 'runmodule.php?module=villages&op=editor&sub=monster-add&admin=true'
+    FOE_PICTURE = re.compile(r'<img class="rz-fighter-portrait" src="([^"]*)" alt="([^"]*)" width="(\d+)" height="(\d+)">')
+
+    def restore_monsters(self, rows):
+        self.query('DELETE FROM villages_monsters')
+        for row in rows:
+            self.query('INSERT INTO villages_monsters (' + ','.join(row) + ') VALUES (' + ','.join('?' * len(row)) + ')', list(row.values()))
+
+    def keep_monsters(self):
+        """The road monsters as they are now, put back when the test ends."""
+        self.addCleanup(self.restore_monsters, self.query('SELECT * FROM villages_monsters ORDER BY monsterid'))
+
+    def only_monster(self, slug, level=1, **columns):
+        """Only this monster is on at its level (the others are switched off), with the columns changed as given."""
+        self.keep_monsters()
+        self.query('UPDATE villages_monsters SET active=0 WHERE creaturelevel=? AND slug<>?', [level, slug])
+        for column, value in columns.items():
+            self.query('UPDATE villages_monsters SET ' + column + '=? WHERE slug=?', [value, slug])
+
+    def ambushed(self, **columns):
+        """A strong player in the village sets out and is ambushed on the road: (browser, the fight's page)."""
+        self.road()
+        values = {'dragonkills': 31, 'level': 1, 'hitpoints': 1000, 'maxhitpoints': 1000, 'turns': 5, 'attack': 30, 'defense': 30}
+        values.update(columns)
+        browser, body = self.travel(PLAYER, **values)
+        page = self.embark(browser, body)
+        self.assertIn('You are ambushed', text(page))
+        return browser, page
+
+    def foe(self, login=PLAYER):
+        """The foe of the player's stored ambush, as the game stored it."""
+        stored = self.account(login, 'badguy')['badguy']
+        code = "$s = unserialize('" + stored.replace('\\', '\\\\').replace("'", "\\'") + "'); echo json_encode($s['enemies'][0]);"
+        return json.loads(self.php_eval(code))
+
+    def test_an_ambush_meets_a_road_monster_of_the_players_level_and_the_fight_card_shows_its_picture(self):
+        """The level has road monsters, so the ambush draws one of them, not a creature of the forest: the card names it and its
+        weapon, the stored foe is the module's (an ID no creature has, and its mark), and the card's portrait is the monster's own
+        picture from the module's folder, versioned, the file's own size, and served."""
+        self.only_monster('ditch-rats')
+        browser, page = self.ambushed()
+        shown = text(page)
+        self.assertIn('Ditch Rat Pack', shown)
+        self.assertIn('Gnawing Teeth', shown)
+        monster = self.query("SELECT * FROM villages_monsters WHERE slug='ditch-rats'")[0]
+        foe = self.foe()
+        self.assertEqual(2000000000 + int(monster['monsterid']), int(foe['creatureid']))
+        self.assertEqual(('villages-road', 'Ditch Rat Pack', 1), (foe['createdby'], foe['creaturename'], int(foe['creaturelevel'])))
+        self.assertEqual((monster['creaturelose'], monster['creaturewin']), (foe['creaturelose'], foe['creaturewin']))
+        self.assertEqual([], self.query('SELECT 1 FROM creatures WHERE creatureid=?', [foe['creatureid']]), 'no creature of the game has this ID')
+        found = self.FOE_PICTURE.findall(page)
+        self.assertEqual(1, len(found), page[:400])
+        src, alt, width, height = found[0]
+        self.assertRegex(src, r'^assets/villages/monsters/ditch-rats\.webp\?v=[0-9a-f]{12}$')
+        self.assertEqual(('Ditch Rat Pack', '600', '657'), (alt, width, height))
+        status, headers, _ = Browser(self.port).request(src)
+        self.assertEqual((200, 'image/webp'), (status, headers.get_content_type()))
+
+    def test_the_road_monsters_own_lines_end_the_fight_it_wins_or_loses(self):
+        """The monster's lines are the ones the fight ends with: the line for beating it when the player wins, and the line for
+        losing to it when the player dies."""
+        self.only_monster('toll-urchin', creaturehealth=1, creatureattack=0)
+        browser, page = self.ambushed()
+        self.assertEqual('Toll Urchin', self.foe()['creaturename'])
+        page = self.drive(browser, page, 'fight')
+        self.assertIn('The urchin flees, shouting that the toll just went up.', text(page))
+        self.assertIn('Continue your journey', text(page))
+        self.query("UPDATE villages_monsters SET creaturehealth=1000000, creatureattack=1000 WHERE slug='toll-urchin'")
+        browser, page = self.ambushed(hitpoints=1, maxhitpoints=100, attack=1, defense=1)
+        self.assertEqual('Toll Urchin', self.foe()['creaturename'])
+        page = self.drive(browser, page, 'fight')
+        self.assertIn('The urchin collects the toll, and your purse along with it.', text(page))
+        self.assertIn('You died', text(page))
+        self.assertEqual('0', self.account(PLAYER, 'alive')['alive'])
+
+    def test_a_level_with_no_road_monster_that_is_on_goes_to_the_forest_and_then_to_the_players_double(self):
+        """The order of the draw: a road monster, then a creature of the forest at that level, then a double of the player."""
+        self.keep_monsters()
+        self.query('UPDATE villages_monsters SET active=0 WHERE creaturelevel=1')
+        forest = [row['creatureid'] for row in self.query('SELECT creatureid FROM creatures WHERE creaturelevel=1 AND forest=1')]
+        names = {row['creaturename'] for row in self.query('SELECT creaturename FROM creatures WHERE creaturelevel=1 AND forest=1')}
+        self.assertGreaterEqual(len(forest), 2)
+        self.addCleanup(lambda: [self.query('UPDATE creatures SET forest=1 WHERE creatureid=?', [i]) for i in forest])
+        browser, page = self.ambushed()
+        foe = self.foe()
+        self.assertIn(foe['creaturename'], names, 'a creature of the forest')
+        self.assertNotEqual('villages-road', foe.get('createdby'))
+        self.assertIn(int(foe['creatureid']), [int(i) for i in forest])
+        self.assertNotIn('Ditch Rat Pack', text(page))
+        # With no creature of the forest at the level either, the double of the player is what is left.
+        self.query('UPDATE creatures SET forest=0 WHERE creaturelevel=1')
+        browser, page = self.ambushed()
+        foe = self.foe()
+        self.assertTrue(foe['creaturename'].startswith('An evil doppleganger of '), foe['creaturename'])
+        self.assertNotIn('creatureid', foe)
+        # A level the roster covers has its monsters again once one is switched on.
+        self.query("UPDATE villages_monsters SET active=1 WHERE slug='toll-urchin'")
+        browser, page = self.ambushed()
+        self.assertEqual('Toll Urchin', self.foe()['creaturename'])
+
+    def test_a_monster_staff_added_has_no_picture_and_shows_the_one_of_its_type(self):
+        """A monster with no picture file of its own shows the fallback of the creature type staff chose for it, never a broken image."""
+        self.keep_monsters()
+        self.query('UPDATE villages_monsters SET active=0 WHERE creaturelevel=1')
+        self.query("INSERT INTO villages_monsters (creaturename,creaturelevel,creatureweapon,creaturelose,creaturewin,creaturegold,creatureexp,creaturehealth,creatureattack,creaturedefense,type,active,deleted)"
+                   " VALUES ('Gate Warden',1,'Oak Staff','','',36,14,10,1,1,'construct',1,0)")
+        browser, page = self.ambushed()
+        self.assertEqual('Gate Warden', self.foe()['creaturename'])
+        found = self.FOE_PICTURE.findall(page)
+        self.assertEqual(1, len(found), page[:400])
+        self.assertRegex(found[0][0], r'^assets/(custom/portraits/creature/fallback/construct\.(webp|png)(\?v=[0-9a-f]{12})?|portraits/creature/fallback/construct\.svg)$')
+        self.assertEqual('Gate Warden', found[0][1])
+        status, _, _ = Browser(self.port).request(found[0][0])
+        self.assertEqual(200, status)
+
+    def test_the_village_editor_lists_adds_changes_and_deletes_road_monsters_and_asks_before_a_delete(self):
+        """Staff who edit users see the monsters by level, add one (empty numbers are the forest's at the level), change it, switch it
+        off and delete it, each by a form with a one-use token. A monster that came with the game is marked deleted, a monster staff
+        added is removed, and the page asks first. A player has no such page, and forged requests change nothing."""
+        self.keep_monsters()
+        self.road()
+        browser = self.player(USERS)
+        status, body = self.get(browser, USERS, self.MONSTERS)
+        self.assertEqual(200, status, text(body)[:600])
+        shown = text(body)
+        for part in ('30 road monsters are stored.', 'Level 1', 'Level 15', 'Ditch Rat Pack', 'Dread Coachman', 'Its own'):
+            self.assertIn(part, shown)
+        status, body = self.get(browser, USERS, self.EDITOR)
+        self.assertIn('sub=monsters', ' '.join(self.hrefs(body)), 'the village list links to the monsters')
+        other, _ = self.visit(PLAYER)
+        status, body = self.get(other, PLAYER, self.MONSTERS)
+        self.assertNotIn('Road monsters, by level', text(body))
+        # Adding: a token, and a form that can be used.
+        status, body = self.get(browser, USERS, self.MONSTER_ADD)
+        self.assertEqual(200, status, text(body)[:600])
+        action, fields = self.editor_form(body, 'sub=monster-save')
+        self.assertIn('action_token', fields)
+        post = {'name': 'Gate Warden', 'weapon': 'Oak Staff', 'level': '4', 'type': 'construct', 'gold': '', 'exp': '', 'health': '', 'attack': '', 'defense': '',
+                'lose': 'It sits down.', 'win': '', 'active': '1'}
+        status, _, refused = browser.request(action, {k: v for k, v in {**fields, **post}.items() if k != 'action_token'})
+        self.assertEqual(409, status, text(refused)[:400])
+        for bad in ({'level': '16'}, {'level': '0'}, {'name': ''}, {'type': 'dinosaur'}, {'gold': '-5'}, {'health': '0'}, {'name': 'a' * 51}):
+            status, body = self.get(browser, USERS, self.MONSTER_ADD)
+            action, fields = self.editor_form(body, 'sub=monster-save')
+            status, _, refused = browser.request(action, {**fields, **post, **bad})
+            self.assertEqual(400, status, (bad, text(refused)[:400]))
+        self.assertEqual([], self.query("SELECT 1 FROM villages_monsters WHERE creaturename IN ('Gate Warden','')"), 'nothing was stored')
+        status, body = self.get(browser, USERS, self.MONSTER_ADD)
+        action, fields = self.editor_form(body, 'sub=monster-save')
+        hops = self.follow(browser, action, {**fields, **post})
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
+        self.assertIn('The road monster is saved.', text(hops[-1][3]))
+        self.assertIn('31 road monsters are stored.', text(hops[-1][3]))
+        row = self.query("SELECT * FROM villages_monsters WHERE creaturename='Gate Warden'")[0]
+        mid = row['monsterid']
+        self.assertEqual((None, '4', 'construct', '1', '0'), (row['slug'], row['creaturelevel'], row['type'], row['active'], row['deleted']))
+        self.assertEqual(('162', '45', '43', '7', '6'), (row['creaturegold'], row['creatureexp'], row['creaturehealth'], row['creatureattack'], row['creaturedefense']),
+                         'empty numbers are the forest\'s at level 4')
+        # The saved form's replay is refused: its token is used.
+        self.assertRefused(browser.request(action, {**fields, **post, 'name': 'Replay'}))
+        self.assertEqual([], self.query("SELECT 1 FROM villages_monsters WHERE creaturename='Replay'"))
+        # Changing it: the form shows what is stored, and an unticked box switches it off.
+        status, body = self.get(browser, USERS, 'runmodule.php?module=villages&op=editor&sub=monster-edit&id=%s&admin=true' % mid)
+        self.assertEqual(200, status, text(body)[:600])
+        action, fields = self.editor_form(body, 'sub=monster-save&id=%s' % mid)
+        self.assertEqual(('Gate Warden', '43'), (fields['name'], fields['health']))
+        change = {k: v for k, v in {**fields, **post, 'name': 'Gate Captain', 'health': '77', 'level': '5'}.items() if k != 'active'}
+        hops = self.follow(browser, action, change)
+        self.assertIn('The road monster is saved.', text(hops[-1][3]))
+        row = self.query('SELECT * FROM villages_monsters WHERE monsterid=?', [mid])[0]
+        self.assertEqual(('Gate Captain', '5', '77', '0'), (row['creaturename'], row['creaturelevel'], row['creaturehealth'], row['active']))
+        # Forged requests: a GET of a change, a number that is no monster's, a field no form has.
+        status, refused = self.get(browser, USERS, action)
+        self.assertEqual(405, status, text(refused)[:300])
+        status, body = self.get(browser, USERS, 'runmodule.php?module=villages&op=editor&sub=monster-edit&id=999999&admin=true')
+        self.assertEqual(404, status, text(body)[:300])
+        status, body = self.get(browser, USERS, 'runmodule.php?module=villages&op=editor&sub=monster-edit&admin=true')
+        self.assertEqual(400, status, text(body)[:300])
+        status, body = self.get(browser, USERS, self.MONSTER_ADD)
+        action, fields = self.editor_form(body, 'sub=monster-save')
+        status, _, refused = browser.request(action, {**fields, **post, 'slug': 'ditch-rats'})
+        self.assertEqual(400, status, text(refused)[:300])
+        self.assertEqual(1, int(self.query("SELECT COUNT(*) AS n FROM villages_monsters WHERE slug='ditch-rats'")[0]['n']))
+        # Deleting one that came with the game asks first; it is marked and stays out of the list and the draw.
+        bundled = self.query("SELECT monsterid FROM villages_monsters WHERE slug='hedge-bandit'")[0]['monsterid']
+        status, body = self.get(browser, USERS, self.MONSTERS)
+        delete, fields = self.editor_form(body, 'sub=monster-delete&id=%s' % bundled)
+        hops = self.follow(browser, delete, fields)
+        asked = text(hops[-1][3])
+        self.assertIn('Delete this road monster?', asked)
+        self.assertIn('Hedge Bandit', asked)
+        self.assertIn('stays out', asked)
+        self.assertEqual('0', self.query('SELECT deleted FROM villages_monsters WHERE monsterid=?', [bundled])[0]['deleted'], 'asked, not deleted')
+        confirm, fields = self.editor_form(hops[-1][3], 'sub=monster-delete&id=%s' % bundled)
+        self.assertIn('confirmed', fields)
+        hops = self.follow(browser, confirm, fields)
+        self.assertIn('The road monster is deleted.', text(hops[-1][3]))
+        marked = self.query('SELECT slug,deleted,active FROM villages_monsters WHERE monsterid=?', [bundled])[0]
+        self.assertEqual(('hedge-bandit', '1', '0'), (marked['slug'], marked['deleted'], marked['active']))
+        self.assertNotIn('Hedge Bandit', text(hops[-1][3]))
+        self.assertRefused(browser.request(confirm, fields))
+        # One staff added is removed for good.
+        status, body = self.get(browser, USERS, self.MONSTERS)
+        delete, fields = self.editor_form(body, 'sub=monster-delete&id=%s' % mid)
+        hops = self.follow(browser, delete, fields)
+        self.assertIn('It is deleted for good.', text(hops[-1][3]))
+        confirm, fields = self.editor_form(hops[-1][3], 'sub=monster-delete&id=%s' % mid)
+        hops = self.follow(browser, confirm, fields)
+        self.assertIn('The road monster is deleted.', text(hops[-1][3]))
+        self.assertEqual([], self.query('SELECT 1 FROM villages_monsters WHERE monsterid=?', [mid]))
+        self.assertIn('29 road monsters are stored.', text(hops[-1][3]))
+        # A delete that is not from its form is refused.
+        other = self.query("SELECT monsterid FROM villages_monsters WHERE slug='mudlark'")[0]['monsterid']
+        status, refused = self.get(browser, USERS, 'runmodule.php?module=villages&op=editor&sub=monster-delete&id=%s&admin=true' % other)
+        self.assertEqual(405, status, text(refused)[:300])
+        self.assertEqual('0', self.query('SELECT deleted FROM villages_monsters WHERE monsterid=?', [other])[0]['deleted'])
+
+    # Choosing a home village (maintenance task 147, issue #210).
+
+    HOME = 'runmodule.php?module=villages&op=home'
+
+    def home_question(self, browser, body):
+        """Presses the village's Make this my home link: (the question page, the address and fields of its form)."""
+        _, status, question = self.press(browser, body, self.HOME)
+        self.assertEqual(200, status, text(question)[:600])
+        forms = [(action, fields) for action, fields in self.forms(question) if 'op=home' in action]
+        return question, forms
+
+    def assertRefused(self, response):
+        """A request the server did not act on: an error status, or the game's bad-navigation redirect."""
+        status, headers, body = response
+        self.assertTrue(status >= 400 or 'badnav.php' in str(headers.get('Location')), (status, headers.get('Location'), text(body)[:400]))
+
+    def home_of(self, login):
+        """The player's stored home village, None while none is stored (a stored empty value means the main village too)."""
+        return self.pref(login, 'homecity') or None
+
+    def test_a_village_that_allows_settling_offers_to_be_a_home_and_asks_before_the_free_change(self):
+        """A player standing in a village that staff opened to settlers is offered "Make this my home". The link leads to a
+        question from the server that says the first change is free; nothing changes until its form is posted, and the form
+        works once: the same form posted again is refused and changes nothing."""
+        self.set_modules(villages=1, racegnome=1)
+        self.setting('villages', 'newest-' + GNOME, 0)
+        self.add_village('Hostvale', settle=1)
+        browser, body = self.visit(PLAYER, location='Hostvale', gold=0)
+        self.assertIn(self.HOME, {shell.normal(href) for href in self.hrefs(body)})
+        question, forms = self.home_question(browser, body)
+        plain = text(question)
+        self.assertIn('Make Hostvale your home?', plain)
+        self.assertIn('It costs nothing', plain)
+        self.assertIn('Any change after this one costs 1,000 gold and 1 gem', plain)
+        self.assertEqual(1, len(forms), [a for a, _ in self.forms(question)])
+        action, fields = forms[0]
+        self.assertEqual('1', fields['confirmed'])
+        self.assertIsNone(self.home_of(PLAYER), 'asked, not changed')
+        hops = self.follow(browser, action, fields)
+        self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
+        self.assertIn('Hostvale is now your home.', text(hops[-1][3]))
+        self.assertEqual(('Hostvale', '0'), (self.home_of(PLAYER), self.pref(PLAYER, 'freemovekills')))
+        # The home is the village now: the link is gone from it, and the page for it is refused.
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertNotIn(self.HOME, {shell.normal(href) for href in self.hrefs(body)})
+        self.assertRefused(browser.request(action, fields))
+        self.assertEqual(('Hostvale', '0', '0'), (self.home_of(PLAYER), self.pref(PLAYER, 'freemovekills'), self.account(PLAYER, 'gold')['gold']))
+
+    def test_a_change_after_the_free_one_costs_gold_and_gems_and_is_checked_again_when_it_is_made(self):
+        """With the free change used at this dragon kill, going home to the main village costs the host's price. A player who
+        cannot pay is told so and given no form; a form asked for while they could pay is refused once they cannot; one
+        who can pay loses exactly the price, and keeps the free change used."""
+        self.set_modules(villages=1, racegnome=1)
+        self.setting('villages', 'newest-' + GNOME, 0)
+        self.add_village('Hostvale', settle=1)
+        # Too poor: the price is named, what they have is named, and there is nothing to press.
+        self.prepare(PLAYER, gold=999, gems=5)
+        self.pref(PLAYER, 'homecity', 'Hostvale')
+        self.pref(PLAYER, 'freemovekills', 0)
+        browser = self.player(PLAYER)
+        status, body = self.get(browser, PLAYER, 'village.php')
+        self.assertEqual(200, status, text(body)[:600])
+        _, status, page = self.press(browser, body, self.HOME)
+        self.assertEqual(200, status)
+        self.assertIn('costs 1,000 gold and 1 gem', text(page))
+        self.assertIn('You have 999 gold and 5 gems and cannot afford it. Nothing was changed.', text(page))
+        self.assertEqual([], [a for a, _ in self.forms(page) if 'op=home' in a])
+        # With enough, the question names the price.
+        self.query('UPDATE accounts SET gold=1500, gems=2 WHERE acctid=?', [self.accounts[PLAYER]])
+        status, body = self.get(browser, PLAYER, 'village.php')
+        question, forms = self.home_question(browser, body)
+        self.assertIn('It costs 1,000 gold and 1 gem.', text(question))
+        action, fields = forms[0]
+        # Poorer by the time the answer arrives: the server counts again and refuses.
+        self.query('UPDATE accounts SET gold=500 WHERE acctid=?', [self.accounts[PLAYER]])
+        self.assertRefused(browser.request(action, fields))
+        self.assertEqual(('Hostvale', '500', '2'), (self.home_of(PLAYER), *self.account(PLAYER, 'gold', 'gems').values()))
+        # Rich again: a new question, a new form, and the exact price is taken.
+        self.query('UPDATE accounts SET gold=1500 WHERE acctid=?', [self.accounts[PLAYER]])
+        status, body = self.get(browser, PLAYER, 'village.php')
+        question, forms = self.home_question(browser, body)
+        hops = self.follow(browser, *forms[0])
+        self.assertIn(self.village + ' is now your home.', text(hops[-1][3]).replace('`', ''))
+        self.assertIn('It cost you 1,000 gold and 1 gem.', text(hops[-1][3]))
+        self.assertEqual((self.village, '0'), (self.home_of(PLAYER), self.pref(PLAYER, 'freemovekills')))
+        self.assertEqual(('500', '1'), tuple(self.account(PLAYER, 'gold', 'gems').values()))
+
+    def test_a_player_is_offered_only_the_villages_they_may_choose(self):
+        """The link is not offered, and its page refuses, in a village that staff did not open to settlers and in a village of
+        another race; a forged request for the page, or its form without its tokens or with an answer the question did not
+        offer, changes nothing."""
+        self.set_modules(villages=1, racegnome=1)
+        self.setting('villages', 'newest-' + GNOME, 0)
+        self.add_village('Closedvale', settle=0)
+        self.add_village('Hostvale', settle=1)
+        for place in ('Closedvale', GNOME):
+            browser, body = self.visit(PLAYER, location=place, gold=5000, gems=5)
+            self.assertNotIn(self.HOME, {shell.normal(href) for href in self.hrefs(body)}, place)
+            status, refused = self.get(browser, PLAYER, self.HOME)
+            self.assertEqual(403, status, (place, text(refused)[:400]))
+            self.assertIn('You cannot make this village your home. Nothing was changed.', text(refused))
+            self.assertIsNone(self.home_of(PLAYER), place)
+        # Forged requests in a village that may be chosen.
+        for forged in ('no one-use token', 'no tokens at all', 'an answer the question did not offer', 'a field it does not take'):
+            # A refusal ends the player's allowed navigation, so each forgery starts from a fresh question.
+            browser, body = self.visit(PLAYER, location='Hostvale', gold=5000, gems=5)
+            question, forms = self.home_question(browser, body)
+            action, fields = forms[0]
+            sent = {'no one-use token': {k: v for k, v in fields.items() if k != 'action_token'},
+                    'no tokens at all': {'confirmed': '1'},
+                    'an answer the question did not offer': {**fields, 'confirmed': '2'},
+                    'a field it does not take': {**fields, 'gold': '0'}}[forged]
+            self.assertRefused(browser.request(action, sent))
+            self.assertIsNone(self.home_of(PLAYER), forged)
+            self.assertEqual('5000', self.account(PLAYER, 'gold')['gold'], forged)
+        browser, body = self.visit(PLAYER, location='Hostvale', gold=5000, gems=5)
+        # The same village as home already: nothing to choose.
+        self.pref(PLAYER, 'homecity', 'Hostvale')
+        status, refused = self.get(browser, PLAYER, self.HOME)
+        self.assertEqual(409, status, text(refused)[:400])
+        self.assertIn('This village is already your home. Nothing was changed.', text(refused))
 
 
 if __name__ == '__main__':

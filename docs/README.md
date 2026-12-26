@@ -5,18 +5,18 @@ Green Dragon - Resurrection. There are two kinds:
 
 - **Living documents** are guides and references that describe the game and the project as they are now. A change to
   what they describe updates them in the same commit.
-- **Records** are evidence of one task, written when the work was done and kept as written; later facts are added to
+- **Records** are evidence of one task, written when the work was done and kept as written. Later facts are added to
   the end.
 
-The project's overview is the [README](../README.md); the plan and its progress are in [ROADMAP.md](ROADMAP.md); every
-release, with its date and notes, is in [CHANGELOG.md](CHANGELOG.md). [SECURITY.md](SECURITY.md) says how to report a
-security problem, [CONTRIBUTING.md](CONTRIBUTING.md) how to write a good bug report or feature request and how to
-send a change, and [PROVENANCE.md](PROVENANCE.md) where the code came from.
+The project's overview is the [README](../README.md). The plan and its progress are in [ROADMAP.md](ROADMAP.md), and
+every release, with its date and notes, is in [CHANGELOG.md](CHANGELOG.md). [SECURITY.md](SECURITY.md) says how to
+report a security problem, [CONTRIBUTING.md](CONTRIBUTING.md) covers how to write a good bug report or feature request
+and how to send a change, and [PROVENANCE.md](PROVENANCE.md) tells where the code came from.
 
-**The original project's records.** Resurrection's own build records (its phases, its maintenance tasks 1 to 24, its
-checkpoints and audits, its release notes up to `1.1.0` and its release checklist) were removed from this repository in
-maintenance task 39: they describe that project's process, not this one. The living documents still name some of them
-(`PHASE6-TASK18-20261114.md`, `MAINT11-20261202.md` and so on) as the evidence for a change. They are in this
+Resurrection's own build records are gone from this repository. They covered its phases, its maintenance tasks 1 to 24,
+its checkpoints and audits, its release notes up to `1.1.0` and its release checklist, and maintenance task 39 removed
+them because they describe that project's process, not this one. The living documents still name some of them
+(`PHASE6-TASK18-20261114.md`, `MAINT11-20261202.md` and so on) as the evidence for a change. You can find them in this
 repository's history, and in Resurrection's repository at the tag `v1.1.0`
 (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection/tree/v1.1.0/docs). Four of them stay here
 (below): the serialized-state audit, the route inventory and the two final rescans.
@@ -27,10 +27,12 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
-- [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md): the notes for `1.8.0`, the next release (version set 2026-12-21):
-  what it adds to `1.7.0`, what changes for module authors, how to upgrade (five upgrade steps).
-- [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0`, the latest release (2026-12-16): what it
-  adds to `1.6.1`, what changes for module authors, how to upgrade (two upgrade steps).
+- [RELEASE-NOTES-1.9.0.md](RELEASE-NOTES-1.9.0.md): the notes for `1.9.0`, the next release (version set 2026-12-26):
+  what it adds to `1.8.0`, what changes for module authors, how to upgrade (five upgrade steps).
+- [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md): the notes for `1.8.0`, the latest release (2026-12-21): what it
+  adds to `1.7.0`, what changes for module authors, how to upgrade (five upgrade steps).
+- [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0` (2026-12-16): what it adds to `1.6.1`, what
+  changes for module authors, how to upgrade (two upgrade steps).
 - [RELEASE-NOTES-1.6.1.md](RELEASE-NOTES-1.6.1.md): the notes for `1.6.1` (2026-12-14), fixes only: what it fixes
   since `1.6.0`, how to upgrade.
 - [RELEASE-NOTES-1.6.0.md](RELEASE-NOTES-1.6.0.md): the notes for `1.6.0` (2026-12-12): what it adds to `1.5.0`, how
@@ -74,9 +76,9 @@ Living documents.
 ### Images
 
 Screenshots of the game for the README, taken from a local install of this tree, and the social preview image for
-the repository's page. The screenshots show the game's text and interface (`LICENSE.txt`) and the custom art by
-Dragonsys (CC BY-SA 4.0, `assets/custom/LICENSE`); the social preview is made from Resurrection's SVG art (CC BY-SA
-4.0, `assets/LICENSE`).
+the repository's page. The screenshots show the game's text and interface (`LICENSE.txt`) and the custom art and
+the header banner by Dragonsys (CC BY-SA 4.0, `assets/custom/LICENSE`, `assets/LICENSE`). The social preview uses Resurrection's SVG art (CC BY-SA 4.0,
+`assets/LICENSE`).
 
 - [images/village.png](images/village.png): the village square, at desktop width.
 - [images/forest-fight.png](images/forest-fight.png): a forest encounter.
@@ -93,14 +95,15 @@ Kept as written. Dates are when the work was done.
 
 - [MAINT25-20261207.md](MAINT25-20261207.md): maintenance task 25, two core fixes found while converting other modules:
   the Dragon Point page with a hooked module that declares a requirement, and a module's `user_` and `check_`
-  preferences saved from Preferences by their declared types; before and after, 1.1.2's behavior, the tests (each new
-  one failing at `6d7b2f0`), the local runs and the items found and not changed (2026-12-07).
+  preferences saved from Preferences by their declared types. The record gives the before and after, 1.1.2's
+  behavior, the tests (each new one failing at `6d7b2f0`), the local runs and the items found and not changed
+  (2026-12-07).
 - [MAINT26-20261207.md](MAINT26-20261207.md): maintenance task 26, compatible modules install: the compatible module
   list made from the tested converted modules of Dragonsys/lotgd-modules, the fingerprint check before a module is
   loaded, the tests (each new one failing at `ef29235`) and the local runs (2026-12-07).
 - [MAINT26B-20261207.md](MAINT26B-20261207.md): maintenance task 26b, the compatible module list regenerated for
-  Dragonsys/lotgd-modules `43d8398`, whose tested modules gained a GitHub zip download link and a version bump; the
-  earlier tested versions stay listed (2026-12-07).
+  Dragonsys/lotgd-modules `43d8398`, whose tested modules gained a GitHub zip download link and a version bump, with the
+  earlier tested versions still listed (2026-12-07).
 - [MAINT27-20261207.md](MAINT27-20261207.md): maintenance task 27, the blue palette: nine tokens, the portraits' arch
   and halos and four icons recolored, the contrast checks, the scenes and the tab icon left as they are (2026-12-07).
 - [MAINT28-20261208.md](MAINT28-20261208.md): maintenance task 28, the footer's version line names Resurrection Enhanced
@@ -124,13 +127,13 @@ Kept as written. Dates are when the work was done.
 - [MAINT36-20261208.md](MAINT36-20261208.md): maintenance task 36, "Down for Maintenance" while an upgrade is pending,
   with a link for administrators to the upgrade page (2026-12-08).
 - [MAINT37-20261208.md](MAINT37-20261208.md): maintenance task 37, the root documents move into `docs/` and the
-  AI tools' rules file leaves the repository (2026-12-08).
+  coding tools' rules file leaves the repository (2026-12-08).
 - [MAINT38-20261208.md](MAINT38-20261208.md): maintenance task 38, 1.1.2's `README.txt` leaves the web root: not
   uploaded, refused by the sample server rules, kept in the repository and beside `upload/` in the package (2026-12-08).
 - [MAINT39-20261208.md](MAINT39-20261208.md): maintenance task 39, the documents brought up to date for this
   repository: the README rewritten with new screenshots, the original project's build records removed (2026-12-08).
 - [MAINT40-20261208.md](MAINT40-20261208.md): maintenance task 40, the home page's new layout: the
-  welcome beside a sign-in card, a row of cards about the realm and the page's links as a row (2026-12-08).
+  welcome beside a sign-in card, a row of cards about the realm and the page's links in a row (2026-12-08).
 - [MAINT41-20261208.md](MAINT41-20261208.md): maintenance task 41, the pages take the window's full width and the
   header reads "Resurrection Enhanced" (2026-12-08).
 - [MAINT42-20261208.md](MAINT42-20261208.md): maintenance task 42, the address bar is shown without the links' `c=`
@@ -140,8 +143,8 @@ Kept as written. Dates are when the work was done.
 - [MAINT44-20261208.md](MAINT44-20261208.md): maintenance task 44, the news page as a newspaper with an edition for each
   game day, the realm's calendar and the paper's name in Game Settings; upgrade step 0012 (2026-12-08).
 - [MAINT45-20261209.md](MAINT45-20261209.md): maintenance task 45, fewer clicks in the forest: the searches as buttons
-  on the forest and victory pages, the menu's links and keys pressing them, and events shown by the search, their
-  choices as buttons (2026-12-09).
+  on the forest and victory pages, with the menu's links and keys pressing them, and events shown by the search with
+  their choices as buttons (2026-12-09).
 - [MAINT46-20261209.md](MAINT46-20261209.md): maintenance task 46, GitHub Actions on pushes to `dev` and a SonarQube Cloud
   scan (2026-12-09).
 - [MAINT47-20261209.md](MAINT47-20261209.md): maintenance task 47, the project on GitHub only; Gitea mirrors it
@@ -273,31 +276,32 @@ Kept as written. Dates are when the work was done.
 - [MAINT109-20261217.md](MAINT109-20261217.md): maintenance task 109, the dragon's cave shows its own two buttons, Enter
   the cave and Run away like a baby, not the forest's searches (issue #158, 2026-12-17).
 - [MAINT110-20261217.md](MAINT110-20261217.md): maintenance task 110, 20 more scenes in code: a page's op, state or
-  module chooses its own scene, shown once its file is in `assets/custom/scenes/`, the earlier scene until then; the
-  follow-up: the Dark Horse Tavern's scene in the forest and its unreadable records (issue #95, 2026-12-17).
+  module chooses its own scene, which shows once its file is in `assets/custom/scenes/` and falls back to the earlier
+  scene until then. The follow-up covers the Dark Horse Tavern's scene in the forest and its unreadable records
+  (issue #95, 2026-12-17).
 - [MAINT111-20261217.md](MAINT111-20261217.md): maintenance task 111, a module's own scene banner: the `scene` hook's
   `file` key, its checks, its order and its tests (issue #162, 2026-12-17).
 - [MAINT112-20261218.md](MAINT112-20261218.md): maintenance task 112, each forest search has its own gold and
-  experience bonus, gem chance and event chance change in Game Settings, kept with the fight; the defaults are 1.1.2's
-  play; upgrade step 0017 (issue #35, 2026-12-18).
+  experience bonus, gem chance and event chance change in Game Settings, kept with the fight, and the defaults are
+  1.1.2's play; upgrade step 0017 (issue #35, 2026-12-18).
 - [MAINT113-20261218.md](MAINT113-20261218.md): maintenance task 113, Dag Durnick's bounties are collected at his
-  table with a one-use form (a PvP win marks them won and pays nothing), a notoriety score, and a bounty board with
-  Most wanted, Most notorious, Inn attackers and Gold hoarders; the `bountyclaimed` hook; Dag 1.4, no core upgrade step
-  (issue #40, 2026-12-18).
+  table with a one-use form, since a PvP win marks them won and pays nothing. It adds a notoriety score and a bounty
+  board with Most wanted, Most notorious, Inn attackers and Gold hoarders, and the `bountyclaimed` hook. Dag 1.4, no
+  core upgrade step (issue #40, 2026-12-18).
 - [MAINT114-20261218.md](MAINT114-20261218.md): maintenance task 114, an upgrade from `setup.php` needs a top
   administrator's sign-in and no token file; what each `setup.php` mode needs, the failure limit, the tests (issue #166,
   2026-12-18).
 - [MAINT115-20261218.md](MAINT115-20261218.md): maintenance task 115, the daily contracts, a new bundled module: a
-  contract board in the village, goals drawn at each new day, counted by the forest, bank, PvP and bounty hooks and
-  collected once each for gold and experience by level, a bonus gem for a whole day; the new hooks `forestwin`,
+  contract board in the village with goals drawn at each new day, counted by the forest, bank, PvP and bounty hooks and
+  collected once each for gold and experience by level, plus a bonus gem for a whole day. It adds the hooks `forestwin`,
   `forestevent` and `bankdeposit`; upgrade step 0018 (issue #39, 2026-12-18).
 - [MAINT116-20261218.md](MAINT116-20261218.md): maintenance task 116, the stats panel no longer stops a page when the
   player's mount is not loaded (the maintenance page, a deleted mount row); the tests; no upgrade step (issue #169,
   2026-12-18).
 - [MAINT117-20261218.md](MAINT117-20261218.md): maintenance task 117, the staff game reset: a new season keeping the
-  players (with or without the clans) or a new game, from Staff home, Game, Reset game; what goes and what stays, the
-  password and RESET confirmation, the one transaction and the closed game, the `game-reset` hook, the season record
-  and Past seasons; the tests; upgrade step 0019 (issue #99, 2026-12-18).
+  players (with or without the clans) or a new game, from Staff home, Game, Reset game. The record covers what goes and
+  what stays, the password and RESET confirmation, the one transaction and the closed game, the `game-reset` hook, the
+  season record and Past seasons, and the tests; upgrade step 0019 (issue #99, 2026-12-18).
 - [MAINT118-20261219.md](MAINT118-20261219.md): maintenance task 118, the Villages module, a new bundled module that
   does the Cities module's job: villages with their own texts, a home village, journeys paid as free journeys or forest
   fights with ambushes, a village editor, the carry-over of Cities' settings, and the module policy rewritten; upgrade
@@ -353,14 +357,77 @@ Kept as written. Dates are when the work was done.
   follows; a check names any class that starts a server without it; test only (issue #209, 2026-12-21).
 - [MAINT135-20261221.md](MAINT135-20261221.md): maintenance task 135, the `1.8.0` release: its version commit, the
   documents read in full (issue #213), the compatible module list, the screenshots and the package (2026-12-21).
+- [MAINT136-20261221.md](MAINT136-20261221.md): maintenance task 136, after the `v1.8.0` tag: the cut recorded, `dev`
+  to `1.9.0-dev` (issue #219, 2026-12-21).
+- [MAINT137-20261221.md](MAINT137-20261221.md): maintenance task 137, the Game List: listing the game on the shared
+  directory of games, the listing file, telling the list, the staff page and the server rules; upgrade step 0023
+  (issue #163, 2026-12-21).
+- [MAINT138-20261221.md](MAINT138-20261221.md): maintenance task 138, a module's own picture for its own foe: the
+  `creatureportrait` hook's `src`, the checks, the tests and the Twin Rats as the first user (issue #212, 2026-12-21).
+- [MAINT139-20261221.md](MAINT139-20261221.md): maintenance task 139, the `stables-offer` hook: a module hides a
+  mount, refuses a purchase or changes the price at the stables, and a trade-in is based on the price paid
+  (issue #217, 2026-12-21).
+- [MAINT140-20261221.md](MAINT140-20261221.md): maintenance task 140, images for mounts: five generated portraits shown
+  on the stables' Examine page, a host's own file, the `mountportrait` module hook, the category's fallback and the
+  unknown mount's, and a category icon in the character panel's Mount row; no upgrade step (issue #216, 2026-12-21).
+- [MAINT141-20261222.md](MAINT141-20261222.md): maintenance task 141, an API for any module to add a village: the
+  `villages-register` hook and `villages_register()`, only registered villages are places, the four race modules use it,
+  Villages 1.4.0; no upgrade step (issue #214, 2026-12-22).
+- [MAINT142-20261222.md](MAINT142-20261222.md): maintenance task 142, a required shared race helper: `lib/race_helper.php`
+  answers the race hooks for a race module described as data, the four bundled races use it, only races registered through
+  it are offered, and the Elf's calendar schema is fixed; Dwarf 1.3, Elf, Human and Troll 1.2; no upgrade step
+  (issue #221, 2026-12-22).
+- [MAINT143-20261222.md](MAINT143-20261222.md): maintenance task 143, plainer wording in what I wrote. The docs, the
+  words players and staff read and the code comments are reworded in two parts, with what was left alone and why. No
+  upgrade step (issue #228, 2026-12-22).
+- [MAINT144-20261223.md](MAINT144-20261223.md): maintenance task 144, the new banner in the game header: a
+  transparent WebP in two sizes replaces the text wordmark in the page, pop-up and safe-frame headers, 88px tall (72px
+  on a phone); no upgrade step (issue #232, 2026-12-23).
+- [MAINT145-20261223.md](MAINT145-20261223.md): maintenance task 145, plainer wording in the Villages, Contracts and
+  race code: comments, seven Village Editor messages and the records for tasks 141 and 142, with the race texts and
+  stored rows unchanged; no upgrade step (part of issue #228, 2026-12-23).
+- [MAINT146-20261223.md](MAINT146-20261223.md): maintenance task 146, the engine's name in the Game List: the listing
+  says "Legend of the Green Dragon", not the project's longer name; no upgrade step (issue #237, 2026-12-23).
+- [MAINT147-20261223.md](MAINT147-20261223.md): maintenance task 147, players choose a home village: a Make this my
+  home link in the village, the first change after each dragon kill free and any other for gold and gems, a "Players may
+  settle here" switch for the villages staff add, Villages 1.5.0; no core upgrade step (issue #210, 2026-12-23).
+- [MAINT148-20261223.md](MAINT148-20261223.md): maintenance task 148, staff can close the game for maintenance: the
+  Down for Maintenance page with a 503, a fixed retry link and an optional message, staff who manage modules still in,
+  a reminder for them, and upgrade step 0024 for the `maintenance_closed` setting (issue #230, 2026-12-23).
+- [MAINT149-20261223.md](MAINT149-20261223.md): maintenance task 149, scene banners for the Message of the Day and
+  Petition for Help pages in place of the fallback scene; no upgrade step (issue #241, 2026-12-23).
+- [MAINT150-20261224.md](MAINT150-20261224.md): maintenance task 150, road monsters of their own for the
+  Villages module: thirty that come with it, a Road monsters section in the Village Editor, a picture for each; no core
+  upgrade step (issue #174, 2026-12-24).
+- [MAINT151-20261224.md](MAINT151-20261224.md): maintenance task 151, Ironman mode: the two settings, the death that
+  holds a character against the new day, Ramius and raised hitpoints, opting in, a new character on the same account as
+  the only way out, the mark and the Hall of Fame section, and upgrade step 0025 (issue #41, 2026-12-24).
+
+- [MAINT152-20261225.md](MAINT152-20261225.md): maintenance task 152, no forced master where training is hidden, and a
+  redirect allows its own target: the cause of the corrupted-navs loop a truant visitor fell into, the changes in
+  `village.php` and `redirect()` and their tests; no upgrade step (issue #244, 2026-12-25).
+- [MAINT153-20261225.md](MAINT153-20261225.md): maintenance task 153, pictures staff upload for creatures, masters,
+  mounts, road monsters and villages, in a folder of their own; Villages 1.7.0, no upgrade step (issue #223,
+  2026-12-25).
+- [MAINT154-20261225.md](MAINT154-20261225.md): maintenance task 154, Travel answers only for its own ambush: another
+  fight that waits (the master's, the forest's) goes back to its own page, the village no longer hides that page, and
+  every Travel refusal has a way back; no core upgrade step (issue #245, 2026-12-25).
+- [MAINT155-20261225.md](MAINT155-20261225.md): maintenance task 155, a better PvP target list: two levels either way,
+  players attacked too recently or with almost no gold hidden unless asked (new `pvpminpurse` setting), no gold shown,
+  and a `pvplistcolumns` hook that Dag 1.5 uses for open bounties; upgrade step 0026 (issue #38, 2026-12-25).
+- [MAINT156-20261226.md](MAINT156-20261226.md): maintenance task 156, two realm rule switches: `nointerest` turns the
+  bank's interest off for the whole realm, and `resurrectionfavor` (10 to 1000, default 100) sets the favor a resurrection
+  costs everywhere the game says or checks it; upgrade step 0027 (issue #42, 2026-12-26).
+- [MAINT157-20261226.md](MAINT157-20261226.md): maintenance task 157, the `1.9.0` release: its version commit, the
+  documents read in full (issue #252), the compatible module list, the screenshots and the package (2026-12-26).
 
 ### Kept from the original project
 
-These stay: the tests read the route inventory and the two rescans, and the serialized-state audit gets a
-note when the code it counts changes.
+These stay because the tests read the route inventory and the two rescans, and because the serialized-state audit
+gets a note whenever the code it counts changes.
 
 - [SERIALIZED-STATE-AUDIT.md](SERIALIZED-STATE-AUDIT.md): the serialized-state audit of 2026-09-14, with a note added
-  when a later change touched that code, and a recount at `1.8.0`; its inventory table keeps the line numbers of the day
+  when a later change touched that code, and recounts at `1.8.0` and `1.9.0`; its inventory table keeps the line numbers of the day
   each row was written.
 - [RESCAN-TASK2-20261022.md](RESCAN-TASK2-20261022.md): the final rescan, task 2: admin tools and small leftovers
   (2026-10-22).

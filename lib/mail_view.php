@@ -101,7 +101,7 @@ function resurrection_mail_inbox($result){
  * @param string $problem the abuse report's text
  * @param int $pid the previous message's id, or 0
  * @param int $nid the next message's id, or 0
- * @param int $newid the oldest other new message's id, or 0: Next New Message (maintenance task 66, #30)
+ * @param int $newid the oldest other new message's id, or 0 for none; it is what Next New Message opens (maintenance task 66, #30)
  * @return void
  */
 function resurrection_mail_read(array $row, $problem, $pid, $nid, $newid = 0){

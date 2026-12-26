@@ -48,7 +48,10 @@ try {
     foreach (['skill','l','newtarget','type'] as $key) {
         if (\Resurrection\Http\Input::string($_GET,$key) !== '') throw new InvalidArgumentException();
     }
-    if (array_diff(array_keys($_GET),['act','op','inn','auto','name','c']) !== []) throw new InvalidArgumentException();
+    // Maintenance task 155 (issue #38): the list takes four optional values to narrow or order it; no other request does.
+    $listing = $act === '' && $op === '';
+    if (array_diff(array_keys($_GET),$listing ? ['act','op','inn','auto','name','c',...RESURRECTION_PVP_LIST_KEYS] : ['act','op','inn','auto','name','c']) !== []) throw new InvalidArgumentException();
+    if ($listing) resurrection_pvp_list_view($_GET);
     $targetId = $act === 'attack' ? \Resurrection\Http\Input::integer($_GET,'name',0,1) : 0;
     if ($act === 'attack' && ($targetId < 1 || $targetId > 2147483647 || $op !== '')) throw new InvalidArgumentException();
 } catch (InvalidArgumentException $error) { resurrection_pvp_refuse(400, 'Invalid PvP action.'); }

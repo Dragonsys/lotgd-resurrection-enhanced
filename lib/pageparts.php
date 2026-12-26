@@ -3,6 +3,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 require_once __DIR__ . '/../src/Compatibility/array_cursor.php';
 require_once __DIR__ . '/../src/Security/KeptPage.php';
 require_once __DIR__ . '/../src/Ui/AssetUrl.php';
+require_once __DIR__ . '/maintenance_switch.php';
 /**
  * Library (supporting) functions for page output
  *		addnews ready
@@ -60,6 +61,8 @@ function page_header(){
 	$header.=tlbutton_pop();
 	// A refused template's notice, at the top of the content, for a superuser only (Phase 5 close-out).
 	$header.=resurrection_template_notice();
+	// The reminder for staff while the game is closed (maintenance task 148, issue #230).
+	$header.=resurrection_maintenance_notice();
 }
 
 /**
@@ -202,11 +205,11 @@ function page_footer($saveuser=true){
 	}
 
 	// The staff shell (Maintenance task 13, lib/staff_shell.php): on a page that called superusernav() for an account
-	// with the Grotto, the side navigation's keys are held first (maintenance task 100, issue #142: an entry has the
-	// same key on every staff page, the folded Return to the Grotto's and Return to the Mundane's among them), so the
-	// page's own links are built with the keys that are left, and go under "This page" (their "Navigation" heading not
-	// shown); the side navigation's entries follow, through the same nav code, with the keys held, so the page allows
-	// each of them.
+	// with the Grotto, the side navigation's keys are held first (maintenance task 100, issue #142), so an entry has the
+	// same key on every staff page, the folded Return to the Grotto's and Return to the Mundane's among them. The
+	// page's own links are then built with the keys that are left and go under "This page" (their "Navigation" heading
+	// not shown). The side navigation's entries follow through the same nav code, with the keys held, so the page
+	// allows each of them.
 	$operator = resurrection_operator_frame_active();
 	$shell = !$operator && function_exists('resurrection_staff_shell_active') && resurrection_staff_shell_active();
 	if ($shell) {
@@ -379,8 +382,8 @@ function page_footer($saveuser=true){
 	//output version
 	// 1.1.2 showed "Version: $logd_version" here. Resurrection shows its own version and credits that base
 	// (src/Version.php; $logd_version stays the base, as the about page shows it). Since maintenance task 28 the
-	// template held "Version: {source} {version}", the name the source link and {version} the rest. Since task 29 it
-	// holds "Version: {source}{version}": {source} links the name and the version, so {version} is empty. 1.1.2's
+	// template read "Version: {source} {version}", the source link giving the name and {version} the rest. Since task 29 it
+	// reads "Version: {source}{version}": {source} links both the name and the version, so {version} is empty. 1.1.2's
 	// template check still requires the tag (lib/template.php), so a template keeps it.
 	$footer=str_replace("{version}", "", $footer);
 	// The footer's Credits link, only where about.php is a nav the page allows, and the time to the next new day
@@ -388,7 +391,9 @@ function page_footer($saveuser=true){
 	$footer=str_replace("{credits}", creditslink(), $footer);
 	// The Privacy Policy (maintenance task 67), on every page: privacy.php is outside forced navigation.
 	require_once __DIR__ . '/privacy_policy.php';
-	$footer=str_replace("{privacy}", resurrection_privacy_link(), $footer);
+	// The Game List (maintenance task 137): a "Find other games" link after it, only while the game is listed.
+	require_once __DIR__ . '/game_list.php';
+	$footer=str_replace("{privacy}", resurrection_privacy_link() . resurrection_game_list_footer_link(), $footer);
 	// A page whose bytes must not depend on when or how fast it was made (account.php, Phase 6 task 13b: every
 	// forgot-password response is the same page) shows no time to the next new day, and of the page-gen line only the
 	// query count, which is the same for the same work.
@@ -491,6 +496,7 @@ function popup_header($title="Legend of the Green Dragon"){
 	// The icons (Phase 6 task 17) and the page behaviors (Phase 6 task 3): a popup's confirmations, previews and warnings too.
 	$header = str_replace("{headscript}", resurrection_icon_links() . resurrection_behaviors_script(), $header);
 	$header .= resurrection_template_notice();
+	$header .= resurrection_maintenance_notice();
 }
 
 /**
@@ -523,7 +529,8 @@ function popup_footer(){
 	$footer = str_replace("{".($z)."}",$$z, $footer);
 	// The Privacy Policy (maintenance task 67), in the popup pages' footer too.
 	require_once __DIR__ . '/privacy_policy.php';
-	$footer = str_replace("{privacy}", resurrection_privacy_link(), $footer);
+	require_once __DIR__ . '/game_list.php';
+	$footer = str_replace("{privacy}", resurrection_privacy_link() . resurrection_game_list_footer_link(), $footer);
 
 	//clean up spare {fields}s from header and footer (in case they're not used)
 	$footer = preg_replace("/{[^} \t\n\r]*}/i","",$footer);
@@ -1063,9 +1070,9 @@ function resurrection_fights_left_warning($details=false): string {
 /**
  * What kind of page this is, for its art (src/Ui/Art.php): an operator page (the game is not installed, has no
  * database, or cannot run on it), a superuser or editor page (one that called check_su_access()), or a player page.
- * A page in the small popup frame (popup_header() and popup_footer(), whose template parts have no scene) is used by
- * no page of the game since maintenance task 99, only by a module's own page; mail, the MoTD and petitions are player
- * pages, and the translator is a staff page.
+ * Since maintenance task 99 no page of the game uses the small popup frame (popup_header() and popup_footer(), whose
+ * template parts have no scene); only a module's own page does. Mail, the MoTD and petitions are player pages, and the
+ * translator is a staff page.
  */
 function resurrection_page_kind(){
 	global $thispage_superuser_level, $resurrection_database_state;
@@ -1120,8 +1127,8 @@ function resurrection_race_place_scene($script, $module){
 /**
  * The `scene` hook for Art::scene() (maintenance task 111, issue #162): the hook's answer, with `module` set to the
  * name of the module that last changed `file`, or '' when none did. The hook goes module by module (the same chain
- * as one modulehook() call), so a module's banner is checked against that module's own folder, assets/<module>/:
- * the game, not the module, says who named it, whatever `module` the hook's answers carried.
+ * as one modulehook() call), so a module's banner is checked against that module's own folder, assets/<module>/. The
+ * game, not the module, says who named it, whatever `module` the hook's answers carried.
  */
 function resurrection_scene_hook($args){
 	$owner = '';
@@ -1189,6 +1196,79 @@ function resurrection_race_portrait_path($race, $reset = false){
 		$kept[$race] = is_array($args) ? ($args['portrait'] ?? null) : null;
 	}
 	return $kept[$race];
+}
+
+/**
+ * The path of the portrait a module named for a mount, for Art::mount()'s last argument (maintenance task 140, issue
+ * #216): the answer of the `mountportrait` hook, [`mount` => the mount's row, `portrait` => ''], whose `portrait` a
+ * module sets to a WebP or PNG file under assets/ (such as assets/<module>/portrait.webp) when `mount` is its own.
+ * Art::moduleFile() validates the path; no answer, or an invalid one, leaves the category's picture or the unknown one.
+ * Kept for the request, by mountid.
+ */
+function resurrection_mount_portrait_path($mount, $reset = false){
+	static $kept = array();
+	if ($reset) { $kept = array(); return null; }
+	if (!is_array($mount)) return null;
+	$id = (string)($mount['mountid'] ?? '');
+	if (!array_key_exists($id, $kept)) {
+		$args = modulehook("mountportrait", array("mount"=>$mount, "portrait"=>""));
+		$kept[$id] = is_array($args) ? ($args['portrait'] ?? null) : null;
+	}
+	return $kept[$id];
+}
+
+/**
+ * A mount's portrait (maintenance task 140, issue #216): Art::mount() for the mount's row, its alt text the mount's
+ * name as the stables show it; null when the mount has no name or no file is there.
+ *
+ * @param array<array-key, mixed> $mount the mount's row, as getmount() answers it
+ * @return array{src: string, alt: string, width: int, height: int}|null
+ */
+function resurrection_mount_portrait($mount){
+	require_once __DIR__ . '/sanitize.php';
+	require_once __DIR__ . '/../src/Ui/Art.php';
+	if (!is_array($mount) || !isset($mount['mountname']) || !is_scalar($mount['mountname'])) return null;
+	return \Resurrection\Ui\Art::mount($mount, trim(full_sanitize((string)$mount['mountname'])), 'resurrection_mount_portrait_path');
+}
+
+/**
+ * The icon in the Mount row of the character panel (maintenance task 140, issue #216): the icon of the mount's category
+ * (Art::mountIcon(): mount-horses for Horses, the plain mount icon for any other category), the same size and style as
+ * every other row's, through the template's labelicon part. Decorative, as they are: the mount's name beside it carries
+ * the meaning. Nothing when neither file is there.
+ *
+ * @param array<array-key, mixed> $mount the player's mount, as getmount() answers it
+ */
+function resurrection_mount_icon_html($mount){
+	require_once __DIR__ . '/../src/Ui/Art.php';
+	$icon = \Resurrection\Ui\Art::mountIcon(is_array($mount) ? ($mount['mountcategory'] ?? null) : null);
+	if ($icon === null) return "";
+	// Inline before the label: without the line break that ends the part.
+	return rtrim(templatereplace("labelicon", array(
+		"src"=>htmlspecialchars($icon['src'], ENT_QUOTES, "UTF-8"),
+		"width"=>(string)$icon['width'],
+		"height"=>(string)$icon['height'],
+	)), "\r\n");
+}
+
+/**
+ * The mount's portrait on the stables' Examine page (maintenance task 140, issue #216), through the template's
+ * mountportrait part, its alt text the mount's name, or nothing when the mount has no portrait or the template (a
+ * host's own) has no such part, so the page shows what it showed before.
+ *
+ * @param array<array-key, mixed> $mount the mount's row
+ */
+function resurrection_mount_image_html($mount){
+	global $template;
+	if (!isset($template['mountportrait'])) return "";
+	$portrait = resurrection_mount_portrait($mount);
+	if ($portrait === null) return "";
+	return templatereplace("mountportrait", array(
+		"src"=>htmlspecialchars($portrait['src'], ENT_QUOTES, "UTF-8"),
+		"alt"=>htmlspecialchars($portrait['alt'], ENT_QUOTES|ENT_SUBSTITUTE, "UTF-8"),
+		"width"=>(string)$portrait['width'],
+		"height"=>(string)$portrait['height'],
+	));
 }
 
 /**
@@ -1315,14 +1395,14 @@ function resurrection_charpanel_changed($standard, $section, $label){
  * A field that is not a number (an expression a buff has not had worked out) is left out, and so is a buff that does
  * nothing by itself (a modifier of exactly 1, a regeneration of 0).
  *
- * Totalled: atkmod, defmod, dmgmod, badguyatkmod, badguydefmod, badguydmgmod (each the product of the buffs'
+ * Totalled are atkmod, defmod, dmgmod, badguyatkmod, badguydefmod and badguydmgmod (each the product of the buffs'
  * modifiers), lifetap and damageshield (the sums), regen (the sum of the whole numbers, as combat takes them),
  * minioncount with the damage a minion does to the enemy (the sum, as a range for each round), and invulnerable.
- * Not totalled, and why: tempstat-attack, tempstat-defense and tempstat-maxhitpoints (already in the stat itself, with
- * its own note beside the number); compatkmod, compdefmod and the aura (a companion's share; combat ignores
- * compatkmod/compdefmod); minions that hurt the player or whose damage is below 0 (not a bonus, and the damage is
- * not what the buff says); the must-hit flags, the allow-in flags, expireafterfight and survivenewday (rules, not
- * amounts).
+ * Not totalled are tempstat-attack, tempstat-defense and tempstat-maxhitpoints, which are already in the stat itself
+ * with their own note beside the number; compatkmod, compdefmod and the aura, which are a companion's share (combat
+ * ignores compatkmod and compdefmod); minions that hurt the player or whose damage is below 0, which are not a bonus
+ * and whose damage is not what the buff says; and the must-hit flags, the allow-in flags, expireafterfight and
+ * survivenewday, which are rules rather than amounts.
  *
  * Each entry: 'key' (the field's name, or "minioncount" or "invulnerable"), 'value' (a float for a modifier, life tap
  * or damage shield, an int for regeneration, array(count, low, high) for minions, true for invulnerable), 'buffs'
@@ -1459,9 +1539,9 @@ function resurrection_buff_totals_html($bufflist){
 /**
  * The character panel for the new template (Phase 5 task 7): a header card with the race portrait, the name and
  * "Level N Race &middot; Specialty"; the hitpoints and experience bars (soulpoints and favor when dead, issue #98); the
- * stat rows (turns or torments, spirits, attack or psyche, defense or spirit, gold while alive, gems; tiles until
- * issue #94); the equipment rows; then buffs,
- * companions and every row a module added, as label/value rows in their sections. Bars and stat rows get numbers from
+ * stat rows (turns or torments, spirits, attack or psyche, defense or spirit, gold while alive, gems; tiles until issue
+ * #94); the equipment rows; then buffs, companions and every row a module added, as label/value rows in their
+ * sections. Bars and stat rows get numbers from
  * the account; the bonus, penalty and temporary-stat notes keep charstats()'s color codes.
  *
  * @param array<string, array<string, mixed>> $standard the rows as charstats() set them, before the charstats hook
@@ -1593,7 +1673,10 @@ function resurrection_charpanel($standard, $buffs, $spirits, $modded){
 	foreach ($equipment as $item) {
 		list($row, $label, $value) = $item;
 		if (($v = $changed("Equipment Info", $row)) !== null) $value = $v;
-		$rows .= templatereplace("equiprow", array("icon"=>resurrection_icon_html($label), "label"=>translate_inline($label), "value"=>$value."`0"));
+		// Maintenance task 140 (issue #216): the Mount row's icon is its category's (mount-horses for Horses).
+		$icon = $row === "Creature" ? resurrection_mount_icon_html($playermount) : "";
+		if ($icon === "") $icon = resurrection_icon_html($label);
+		$rows .= templatereplace("equiprow", array("icon"=>$icon, "label"=>translate_inline($label), "value"=>$value."`0"));
 	}
 	foreach (resurrection_charpanel_extras($standard, "Equipment Info") as $label=>$value) {
 		// The label translated as getcharstats() translates it; the value in the row's own color, as the weapon's is.
@@ -1683,10 +1766,10 @@ function resurrection_icon_html($label){
 
 /**
  * Issue #98: the dead player's favor bar, in place of the experience bar in the character panel and the phone header.
- * Favor (deathpower) out of the resurrection's cost, as the graveyard's favor meter shows it (lib/favor_meter.php),
+ * Favor (deathpower) out of the resurrection's price (resurrection_resurrection_cost(), 100 unless the realm changed it), as the graveyard's favor meter shows it (lib/favor_meter.php),
  * full past it; the label names the overlord of death ("Favor with Ramius" by default).
  *
- * @param string|null $changed a module's value for the Favor row, shown in place of "favor / 100" as for the other bars
+ * @param string|null $changed a module's value for the Favor row, shown in place of "favor / price" as for the other bars
  * @return array{kind: string, icon: string, label: string, current: string, max?: string, percent: string, note: string}
  */
 function resurrection_favor_bar($changed = null){
@@ -1698,8 +1781,8 @@ function resurrection_favor_bar($changed = null){
 	$overlord = sanitize((string)getsetting('deathoverlord', '`$Ramius'));
 	$bar = array("kind"=>"favor", "icon"=>resurrection_icon_html("Favor"),
 		"label"=>sprintf(translate_inline("Favor with %s"), $overlord),
-		"current"=>(string)round($favor, 1), "max"=>(string)RESURRECTION_RESURRECTION_COST,
-		"percent"=>resurrection_charpanel_percent($favor, RESURRECTION_RESURRECTION_COST), "note"=>check_temp_stat("deathpower",1));
+		"current"=>(string)round($favor, 1), "max"=>(string)resurrection_resurrection_cost(),
+		"percent"=>resurrection_charpanel_percent($favor, resurrection_resurrection_cost()), "note"=>check_temp_stat("deathpower",1));
 	if ($changed !== null) { $bar['current'] = $changed; unset($bar['max']); }
 	return $bar;
 }
@@ -1778,7 +1861,7 @@ function resurrection_phonehead_html(){
 	if (!$alive) {
 		// Issue #98: favor with the overlord of death in place of XP, as the character panel shows it.
 		$favor = resurrection_favor_bar();
-		$bars[] = array("favor", "Favor", $favor['label'], $u['deathpower'], RESURRECTION_RESURRECTION_COST);
+		$bars[] = array("favor", "Favor", $favor['label'], $u['deathpower'], resurrection_resurrection_cost());
 	} elseif ((int)$u['level'] >= 15) $bars[] = array("experience", "Experience", translate_inline("XP"), $u['experience'], null);
 	else $bars[] = array("experience", "Experience", translate_inline("XP"), $u['experience'], exp_for_next_level((int)$u['level'], (int)$u['dragonkills']));
 	$barstr = "";

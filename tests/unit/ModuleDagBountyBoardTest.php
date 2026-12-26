@@ -356,6 +356,47 @@ final class ModuleDagBountyBoardTest extends TestCase
         self::assertStringNotContainsString('Nobody has made a name for themselves yet.', $GLOBALS['output']);
     }
 
+    /** Maintenance task 155 (issue #38): the PvP target list asks for a value per player; Dag answers with the open bounties. */
+    public function testTheListColumnAnswersWithTheOpenBountiesOnTheAccountsAskedAbout(): void
+    {
+        $a = $this->account('DagColA');
+        $b = $this->account('DagColB');
+        $c = $this->account('DagColC');
+        $d = $this->account('DagColD');
+        $this->bounty(100, $a, 0);
+        $this->bounty(250, $a, 0);
+        $this->bounty(900, $b, 0, null, 2, $this->me);
+        $this->bounty(300, $c, 0, date('Y-m-d H:i:s', strtotime('+1 day')));
+        $this->bounty(40, $d, 0);
+        $given = modulehook('pvplistcolumns', ['targets' => [$a, $b, $c], 'columns' => []]);
+        self::assertSame([$a => 350], $given['columns']['bounty']['values'], 'the open ones, added; not the one won, not the one not yet in force, not an account that was not asked about');
+        self::assertSame(['title', 'values', 'only', 'sort'], array_keys($given['columns']['bounty']));
+        foreach (['title', 'only', 'sort'] as $text) self::assertNotSame('', $given['columns']['bounty'][$text]);
+        self::assertSame([$a, $b, $c], $given['targets'], 'the account IDs are handed back as they came');
+        // Another module's column stays where it is.
+        $other = ['title' => 'Other', 'values' => [$a => 1]];
+        $given = modulehook('pvplistcolumns', ['targets' => [$a], 'columns' => ['other' => $other]]);
+        self::assertSame(['other', 'bounty'], array_keys($given['columns']));
+        self::assertSame($other, $given['columns']['other']);
+        // Nobody asked about has a bounty: nothing is added, and the arguments come back as they were.
+        self::assertSame(['targets' => [$b, $c], 'columns' => []], modulehook('pvplistcolumns', ['targets' => [$b, $c], 'columns' => []]));
+        self::assertSame(['targets' => [], 'columns' => []], modulehook('pvplistcolumns', ['targets' => [], 'columns' => []]));
+        // Dag off: no answer at all.
+        db_query('UPDATE modules SET active=0 WHERE modulename=?', true, ['dag']);
+        $GLOBALS['modulehook_queries'] = [];
+        self::assertSame(['targets' => [$a], 'columns' => []], modulehook('pvplistcolumns', ['targets' => [$a], 'columns' => []]));
+    }
+
+    /** A game that had Dag before the list had columns gets the hook when the module is upgraded. */
+    public function testTheModuleUpgradeRegistersTheListColumnHook(): void
+    {
+        require_once 'lib/modules.php';
+        db_query('DELETE FROM module_hooks WHERE modulename=? AND location=?', true, ['dag', 'pvplistcolumns']);
+        self::assertSame('0', (string)db_query('SELECT COUNT(*) AS n FROM module_hooks WHERE modulename=? AND location=?', true, ['dag', 'pvplistcolumns'])[0]['n']);
+        self::assertTrue(resurrection_upgrade_module('dag'));
+        self::assertSame('1', (string)db_query('SELECT COUNT(*) AS n FROM module_hooks WHERE modulename=? AND location=?', true, ['dag', 'pvplistcolumns'])[0]['n']);
+    }
+
     /** An upgrade of Dag from 1.3 stores the four new settings' defaults and leaves a stored value as it is. */
     public function testTheModuleUpgradeStoresTheNewSettingDefaultsAndKeepsAStoredValue(): void
     {
@@ -373,6 +414,6 @@ final class ModuleDagBountyBoardTest extends TestCase
             self::assertCount(1, $row, $name);
             self::assertSame($name === 'boardsize' ? '25' : $default, (string)$row[0]['value'], $name);
         }
-        self::assertSame('1.4', db_query('SELECT version FROM modules WHERE modulename=?', true, ['dag'])[0]['version']);
+        self::assertSame('1.5', db_query('SELECT version FROM modules WHERE modulename=?', true, ['dag'])[0]['version']);
     }
 }

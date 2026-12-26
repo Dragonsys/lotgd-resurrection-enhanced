@@ -75,6 +75,9 @@ try {
                 if (db_num_rows($duplicate)) { throw new ResurrectionSignupRefused('That email address cannot be used for a new account. Use another.'); }
             }
             $sex = (int)Input::choice($_POST, 'sex', ['0', '1'], '0');
+            // Ironman mode (Maintenance task 151, issue #41): where players choose, the box says; where everyone is one, they all are.
+            require_once 'lib/ironman.php';
+            $ironman = \Resurrection\Game\IronmanState::newCharacterIronman(resurrection_ironman_mode(), ($_POST['ironman'] ?? '') === '1');
             $args = ['name' => $name, 'email' => $email, 'sex' => $sex];
             $checked = modulehook('check-create', $args);
             if ($checked['blockaccount'] ?? false) { throw new ResurrectionSignupRefused('This sign-up was declined.'); }
@@ -88,7 +91,7 @@ try {
                 throw new ResurrectionSignupLimited($wait);
             }
             // The name was free above; a sign-up for the same name at the same moment is the one way the insert fails here.
-            try { $id = resurrection_create_account($name, $password, $email, $sex, $verify); }
+            try { $id = resurrection_create_account($name, $password, $email, $sex, $verify, $ironman); }
             catch (RuntimeException $error) { throw new ResurrectionSignupRefused('Someone already has that character name. Choose another.'); }
             // Held for the sign-in below without leaving the password in a variable the modules' hooks can read.
             $signin = static fn(): ?int => resurrection_sign_in_new_account($name, $password);
@@ -130,6 +133,15 @@ try {
             rawoutput(($askemail ? '<tr><td><label for="create-email">Email:</label></td><td><input type="email" name="email" id="create-email" maxlength="128" required></td></tr>' : '') . '</table>');
             if ($verify) rawoutput('<p>A link to confirm your address is mailed to it. You can sign in once it is confirmed.</p>');
             rawoutput('<label><input type="radio" name="sex" value="1">Female</label> <label><input type="radio" name="sex" value="0" checked>Male</label>');
+            // Ironman mode (Maintenance task 151, issue #41): a box where players choose, and a plain line where everyone is one.
+            require_once 'lib/ironman.php';
+            $ironmanmode = resurrection_ironman_mode();
+            $ironmanhelp = htmlspecialchars(sprintf_translate('An Ironman who dies stays dead %s. Ironman cannot be turned off later; the only way out is to start a new character.', resurrection_ironman_days_text(resurrection_ironman_return_days())), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            if ($ironmanmode === \Resurrection\Game\IronmanState::CHOICE) {
+                rawoutput('<p><label><input type="checkbox" name="ironman" value="1">' . htmlspecialchars(translate_inline('Play as an Ironman'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</label><span class="rz-form-help">' . $ironmanhelp . '</span></p>');
+            } elseif ($ironmanmode === \Resurrection\Game\IronmanState::EVERYONE) {
+                rawoutput('<p class="rz-form-help">' . htmlspecialchars(translate_inline('Every character in this realm is an Ironman.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ' ' . $ironmanhelp . '</p>');
+            }
             modulehook('create-form');
             rawoutput('<input type="submit" class="' . resurrection_button_class(true) . '" value="Create your character"></form>');
         }

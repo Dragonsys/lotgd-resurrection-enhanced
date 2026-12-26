@@ -26,10 +26,11 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * the Grotto's order, as private_addnav() picks keys, after its Return to the Mundane), and the entries the Grotto did
  * not have take one after them: Staff home takes G, the key of the Return to the Grotto link it replaces, where the
  * Grotto did not give G to Modules, and H otherwise. An entry's key is the same on every staff page (maintenance task
- * 100, issue #142: until then the page's own links took their keys first, and an entry whose key one of them had showed
- * none on that page, so the menu's letters changed from page to page). The shell's keys are held before the page's own
- * links are built (resurrection_staff_shell_hold_keys()), so a page's link that asks for, or would pick, one of them
- * takes the next free key instead, and released for the entries themselves. So no two links on a page share a key.
+ * 100, issue #142). Until then the page's own links took their keys first, and an entry whose key one of them had
+ * showed none on that page, so the menu's letters changed from page to page. Now the shell's keys are held before the
+ * page's own links are built (resurrection_staff_shell_hold_keys()), so a page's link that asks for, or would pick, one
+ * of them takes the next free key instead, and the held keys are released again for the entries themselves. So no two
+ * links on a page share a key.
  */
 
 /** The Grotto's links at b2780d0, in its order, by the shell entry each became: [entry, text as the Grotto added it]. */
@@ -73,6 +74,8 @@ const RESURRECTION_STAFF_ENTRIES = [
     'webcron' => ['Game', 'Web maintenance', 'configuration.php?op=webcron', SU_EDIT_CONFIG],
     'accountmail' => ['Game', 'Account mail', 'configuration.php?op=accountmail', SU_EDIT_CONFIG],
     'privacy' => ['Game', 'Privacy policy', 'configuration.php?op=privacy', SU_EDIT_CONFIG],
+    'gamelist' => ['Game', 'Game list', 'configuration.php?op=gamelist', SU_EDIT_CONFIG],
+    'maintenance' => ['Game', 'Maintenance mode', 'configuration.php?op=maintenance', SU_EDIT_CONFIG],
     'untranslated' => ['Game', 'Untranslated texts', 'untranslated.php', SU_IS_TRANSLATOR],
     'reset' => ['Game', 'Reset game', 'gamereset.php', SU_MEGAUSER],
     'gamelog' => ['Records', 'Game log', 'gamelog.php', SU_EDIT_CONFIG],
@@ -86,7 +89,7 @@ const RESURRECTION_STAFF_ENTRIES = [
  * The entries the Grotto did not have, with the keys each would like, in order: they take their keys after the
  * Grotto's links and the module links. Staff home would like G (the folded Return to the Grotto's key), then H.
  */
-const RESURRECTION_STAFF_NEW_KEYS = ['home' => 'GH', 'bans' => '', 'motd' => '', 'webcron' => '', 'accountmail' => '', 'privacy' => '', 'audit' => '', 'reset' => ''];
+const RESURRECTION_STAFF_NEW_KEYS = ['home' => 'GH', 'bans' => '', 'motd' => '', 'webcron' => '', 'accountmail' => '', 'privacy' => '', 'gamelist' => '', 'maintenance' => '', 'audit' => '', 'reset' => ''];
 
 /** The template parts the shell uses: a template that lacks one gets the safe frame's (src/Ui/SafeFrame.php). */
 const RESURRECTION_STAFF_PARTS = ['staffmark', 'staffnavstart', 'staffnavend', 'staffnavhead', 'staffnavsub', 'staffback', 'pagenav'];
@@ -386,6 +389,8 @@ function resurrection_staff_shell_current(string $script, array $get): string {
         if (str_starts_with($op, 'webcron')) return 'webcron';
         if (str_starts_with($op, 'accountmail')) return 'accountmail';
         if (str_starts_with($op, 'privacy')) return 'privacy';
+        if (str_starts_with($op, 'gamelist')) return 'gamelist';
+        if (str_starts_with($op, 'maintenance')) return 'maintenance';
         return 'settings';
     }
     if ($script === 'runmodule.php' && is_string($get['module'] ?? null)) {

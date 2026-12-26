@@ -107,13 +107,15 @@ function resurrection_admin_post(string $label, string $url, string $fields): st
  *
  * $title is the page's title for the refusal; $popup draws the question on a page outside forced navigation that keeps the
  * navigation of the page the player came from (the Message of the day, a page of the game since maintenance task 99; it was
- * a pop-up window), with its way back. The parameter keeps its old name.
+ * a pop-up window), with its way back. The parameter keeps its old name. $choice is HTML for a choice the answer carries,
+ * made by the caller from its own fixed text (Ironman mode's new character asks whether it is an Ironman, maintenance task
+ * 151), placed in the form above its buttons.
  * @param list<string> $lines
  * @param array{0: string, 1: string}|null $intent
  * @param array<string, string> $hidden
  */
 function resurrection_staff_question(string $url, string $title, string $question, string $thing, array $lines, string $button, string $back,
-    ?array $intent = null, array $hidden = [], bool $popup = false): void {
+    ?array $intent = null, array $hidden = [], bool $popup = false, string $choice = ''): void {
     if (array_key_exists('confirmed', $_POST)) {
         if ($_POST['confirmed'] === '1') return;
         $way = [translate_inline('Go back'), $back];
@@ -130,7 +132,7 @@ function resurrection_staff_question(string $url, string $title, string $questio
         . resurrection_admin_text($question) . "</h2><p class='rz-module-confirm-name'><strong>" . resurrection_admin_text($thing) . "</strong></p>";
     foreach ($lines as $line) $out .= "<p>" . resurrection_admin_text($line) . "</p>";
     $out .= "<form action=\"" . resurrection_admin_text($url) . "\" method='POST' class='rz-module-confirm-form'>" . $fields
-        . "<input type='hidden' name='confirmed' value='1'><button type='submit' class='button'>" . resurrection_admin_text($button) . "</button> "
+        . $choice . "<input type='hidden' name='confirmed' value='1'><button type='submit' class='button'>" . resurrection_admin_text($button) . "</button> "
         . "<a class='button' href=\"" . resurrection_admin_text($back) . "\">" . resurrection_admin_text(translate_inline('Cancel')) . "</a></form></section>";
     rawoutput($out);
     if ($popup) {

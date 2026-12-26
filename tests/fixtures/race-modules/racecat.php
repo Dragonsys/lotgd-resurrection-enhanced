@@ -9,6 +9,12 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 /* Shannon Brown => SaucyWench -at- gmail -dot- com */
 /* concept by JC Petersen */
 
+// Maintenance task 142 (issue #221): the race a module registers. The hooks below are the module's own; it does not use the
+// helper's, which this race does not fit (it lives in the Human village and holds itself back with a minimum of Dragon Kills).
+function racecat_race(){
+	return array("name"=>"Felyne");
+}
+
 function racecat_getmoduleinfo(){
 	$info = array(
 		"name"=>"Race - Felyne",

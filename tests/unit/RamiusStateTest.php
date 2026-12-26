@@ -46,4 +46,28 @@ final class RamiusStateTest extends TestCase
         RamiusState::eligible(array_replace($base,['deathpower'=>0]),'2026-10-04',false);
         self::assertTrue(true);
     }
+    /** Maintenance task 156 (issue #42): the favor a resurrection takes is the realm's price, 100 when none is given. */
+    public function testTheFavorPriceIsTheRealmsAndTheDefaultIsAHundred(): void
+    {
+        $base=['alive'=>'0','hitpoints'=>'0','level'=>'6','soulpoints'=>'0','gravefights'=>'0','deathpower'=>'100',
+            'lastnewday'=>'2026-10-04','badguy'=>'','specialinc'=>'','maxhitpoints'=>'100','age'=>'1','resurrections'=>'2'];
+        self::assertSame(100,RamiusState::DEFAULT_FAVOR);
+        // Raised: one short is refused, the exact price and more are accepted.
+        foreach ([[249,250,false],[250,250,true],[251,250,true],[100,250,false],[1000,1000,true],[999,1000,false]] as [$favor,$price,$accepted]) {
+            try { RamiusState::eligible(array_replace($base,['deathpower'=>(string)$favor]),'2026-10-04',true,false,$price);$taken=true; }
+            catch (\DomainException) { $taken=false; }
+            self::assertSame($accepted,$taken,$favor.' against '.$price);
+        }
+        // Lowered: what the default refuses is enough.
+        RamiusState::eligible(array_replace($base,['deathpower'=>'10']),'2026-10-04',true,false,10);
+        try { RamiusState::eligible(array_replace($base,['deathpower'=>'9']),'2026-10-04',true,false,10);self::fail('Accepted favor below a price of 10'); }
+        catch (\DomainException) { self::assertTrue(true); }
+        // Not given: a hundred, as before the setting.
+        try { RamiusState::eligible(array_replace($base,['deathpower'=>'99']),'2026-10-04');self::fail('Accepted 99 against the default'); }
+        catch (\DomainException) { self::assertTrue(true); }
+        // The question page asks without the favor test, whatever the price; an Ironman's hold still wins over the price.
+        RamiusState::eligible(array_replace($base,['deathpower'=>'0']),'2026-10-04',false,false,1000);
+        try { RamiusState::eligible(array_replace($base,['deathpower'=>'5000']),'2026-10-04',true,true,10);self::fail('Resurrected a held Ironman'); }
+        catch (\Resurrection\Game\IronmanLockedException) { self::assertTrue(true); }
+    }
 }

@@ -27,7 +27,7 @@ require_once __DIR__ . '/configuration_descriptors.php';
 
 /** The settings a save asks about first: each change is shown as old to new, with what it will do. */
 const RESURRECTION_CONFIRM_SETTINGS = ['csp_mode', 'villagename', 'daysperday', 'gameoffsetseconds', 'oldmail', 'expirecontent',
-    'expiretrashacct', 'expirenewacct', 'expireoldacct'];
+    'expiretrashacct', 'expirenewacct', 'expireoldacct', 'ironmanmode'];
 
 /** A day of maintenance counts as recent for the checklist while its last run is younger than this. */
 const RESURRECTION_GAME_SETTINGS_MAINTENANCE_RECENT = 86400;
@@ -141,17 +141,17 @@ function resurrection_game_settings_help(): array {
         'suicide' => 'Yes: players with enough dragon kills (next setting) may seek the strongest foes in the forest. Default: No.',
         'suicidedk' => 'Default: 10.',
         'forestgemchance' => 'For players below level 15. Modules may change the chance. From 10 to 100 (the default is 25).',
-        'forestslumbonus' => 'From -50 to 200 (the default is 0). The percent more gold and experience each foe gives after slumming: 0 pays what the foe is worth, 10 a tenth more, -10 a tenth less. Applies to every foe of a group; foe levels and strength do not change.',
-        'forestslumgem' => 'From 0 to 1000 (the default is 0). After a win by slumming, one win in this many finds a gem, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
+        'forestslumbonus' => 'From -50 to 200 (the default is 0). How many percent more gold and experience each foe gives after slumming: 0 pays what the foe is worth, 10 pays a tenth more and -10 a tenth less. Every foe in a group gets it, and foe levels and strength stay the same.',
+        'forestslumgem' => 'From 0 to 1000 (the default is 0). Slumming finds a gem on one win in this many, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
         'forestslumevent' => 'From -100 to 100 (the default is 0). Points added to the chance of a forest event for slumming, after the rise for a long run of searches with no event; the result is kept between 0 and 100. A negative number makes events rarer.',
-        'forestnormalbonus' => 'From -50 to 200 (the default is 0). The percent more gold and experience each foe gives after the ordinary search, Look for Something to Kill: 0 pays what the foe is worth, 10 a tenth more, -10 a tenth less. Applies to every foe of a group; foe levels and strength do not change.',
-        'forestnormalgem' => 'From 0 to 1000 (the default is 0). After a win by the ordinary search, Look for Something to Kill, one win in this many finds a gem, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
+        'forestnormalbonus' => 'From -50 to 200 (the default is 0). How many percent more gold and experience each foe gives after the ordinary search, Look for Something to Kill: 0 pays what the foe is worth, 10 pays a tenth more and -10 a tenth less. Every foe in a group gets it, and foe levels and strength stay the same.',
+        'forestnormalgem' => 'From 0 to 1000 (the default is 0). The ordinary search, Look for Something to Kill, finds a gem on one win in this many, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
         'forestnormalevent' => 'From -100 to 100 (the default is 0). Points added to the chance of a forest event for the ordinary search, Look for Something to Kill, after the rise for a long run of searches with no event; the result is kept between 0 and 100. A negative number makes events rarer.',
-        'forestthrillbonus' => 'From -50 to 200 (the default is 10). The percent more gold and experience each foe gives after thrillseeking: 0 pays what the foe is worth, 10 a tenth more, -10 a tenth less. Applies to every foe of a group; foe levels and strength do not change.',
-        'forestthrillgem' => 'From 0 to 1000 (the default is 0). After a win by thrillseeking, one win in this many finds a gem, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
+        'forestthrillbonus' => 'From -50 to 200 (the default is 10). How many percent more gold and experience each foe gives after thrillseeking: 0 pays what the foe is worth, 10 pays a tenth more and -10 a tenth less. Every foe in a group gets it, and foe levels and strength stay the same.',
+        'forestthrillgem' => 'From 0 to 1000 (the default is 0). Thrillseeking finds a gem on one win in this many, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
         'forestthrillevent' => 'From -100 to 100 (the default is 0). Points added to the chance of a forest event for thrillseeking, after the rise for a long run of searches with no event; the result is kept between 0 and 100. A negative number makes events rarer.',
-        'forestsuicidebonus' => 'From -50 to 200 (the default is 25). The percent more gold and experience each foe gives after searching suicidally: 0 pays what the foe is worth, 10 a tenth more, -10 a tenth less. Applies to every foe of a group; foe levels and strength do not change.',
-        'forestsuicidegem' => 'From 0 to 1000 (the default is 0). After a win by searching suicidally, one win in this many finds a gem, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
+        'forestsuicidebonus' => 'From -50 to 200 (the default is 25). How many percent more gold and experience each foe gives after searching suicidally: 0 pays what the foe is worth, 10 pays a tenth more and -10 a tenth less. Every foe in a group gets it, and foe levels and strength stay the same.',
+        'forestsuicidegem' => 'From 0 to 1000 (the default is 0). Searching suicidally finds a gem on one win in this many, for players below level 15. 0 uses the gem chance above. Modules may change the chance.',
         'forestsuicideevent' => 'From -100 to 100 (the default is 0). Points added to the chance of a forest event for searching suicidally, after the rise for a long run of searches with no event; the result is kept between 0 and 100. A negative number makes events rarer.',
         'disablebonuses' => 'Yes: a creature made stronger for a player with dragon kills gives more gold and experience to match. Despite the setting\'s key, Yes turns the bonus on. Default: Yes.',
         'forestexploss' => 'The share of their experience a player loses when a forest creature kills them. From 10 to 100 (the default is 10).',
@@ -177,6 +177,9 @@ function resurrection_game_settings_help(): array {
         'specialtybonus' => 'Added at each new day by the bundled specialty modules. From 0 to 5 (the default is 1).',
         'resurrectionturns' => 'Changes the forest fights a player gets when the lord of the dead resurrects them: a number such as -6 adds or takes away that many, and a number followed by %, such as -50%, changes them by that share. Default: -6.',
         'gravefightsperday' => 'The torments a dead player can use in the graveyard, given at each new day; a resurrection does not refill them.',
+        'resurrectionfavor' => 'What the overlord of death (Ramius, unless renamed) takes in favor to resurrect a dead player; a player needs that much before the offer appears. Players see the price on the graveyard page, on the favor bar and on the resurrection button. From 10 to 1000 (the default is 100).',
+        'ironmanmode' => 'Off: no one is held to Ironman rules. Players choose: each player can make their character an Ironman when they sign up or later in Preferences, and can never switch it off; the only way out is to start a new character. Everyone: every character is an Ironman, the ones that exist now included. An Ironman who dies stays dead until the number of days below has passed: neither the new day nor a resurrection by the lord of the dead brings it back sooner. Put back to Off, a character keeps its Ironman flag and its mark in the lists, but a death no longer holds it: it comes back at the new day as everyone does. Default: Off.',
+        'ironmanreturndays' => 'From 0 to 30 (the default is 1). How many new days a dead Ironman stays dead, counted as the player begins each one: 1 means until the next new day, 3 means three must begin first. 0 is hard mode: the character is dead for good, and the player can only start a new character. It applies only while Ironman mode is on.',
         'forestchance' => 'From 0 to 100 (the default is 15). The chance that a forest search draws a special event. It rises for a player on a long run of searches with no event (the next two settings). 0 turns forest events off, unless a search has points added to it below.',
         'foreststreakstart' => 'From 0 to 100 (the default is 10). Each player\'s forest searches since their last event are counted. Once the count passes this number, the chance of an event starts to rise; an event sets the count back to 0.',
         'foreststreakstep' => 'From 0 to 100 (the default is 3). The points the chance rises by for each search past the number above, up to 100. 0 keeps the chance fixed. A chance of 0 is never raised.',
@@ -195,6 +198,7 @@ function resurrection_game_settings_help(): array {
         'pvpdefgain' => 'From 0.25 to 20 (the default is 10).',
         'pvpdeflose' => 'From 0.25 to 20 (the default is 5).',
         'pvptimeout' => 'Nobody else can attack a player for this long after an attack on them begins.',
+        'pvpminpurse' => 'The target list leaves out anyone carrying less gold than this, with a link to show them. Nobody is ever shown another player\'s gold.',
         'enablecompanions' => 'No: no companions join or fight. Default: Yes.',
         'companionsallowed' => 'Default: 1.',
         'companionslevelup' => 'Default: Yes.',
@@ -204,6 +208,7 @@ function resurrection_game_settings_help(): array {
         'newplayerstartgold' => 'It also counts toward the gold a player starts again with after a dragon kill. Default: 50.',
         'maxrestartgold' => 'After a dragon kill a player starts again with the starting gold, and as much again for each dragon kill, up to this much; past it they get gems instead (next setting). Default: 300.',
         'maxrestartgems' => 'Default: 10.',
+        'nointerest' => 'Yes: the bank neither pays interest on savings nor charges it on debt, at a new day or when a dead player is resurrected, and the new day says so. The settings below then have no effect. Default: No.',
         'fightsforinterest' => 'The bank pays interest at a new day only to a player with this many forest fights left or fewer. From 0 to 10 (the default is 4).',
         'maxinterest' => 'Each new day\'s rate is between the lowest and the highest. From 5 to 10 (the default is 10).',
         'mininterest' => 'From 0 to 5 (the default is 1). A save with the lowest above the highest is refused.',
@@ -887,6 +892,21 @@ function resurrection_game_settings_effects(array $schema, array $before, array 
                 $lines[] = 'The next new day will begin at ' . gmdate('Y-m-d H:i', $will['next']) . ' UTC, in ' . resurrection_game_settings_duration($will['next'] - $now)
                     . ' (now ' . gmdate('Y-m-d H:i', $was['next']) . ' UTC, in ' . resurrection_game_settings_duration($was['next'] - $now) . ').';
                 break;
+            case 'ironmanmode':
+                // Maintenance task 151 (issue #41): Everyone makes every existing character an Ironman for good, so the page counts them.
+                $ironmen = resurrection_game_settings_count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE ironman=1');
+                $others = resurrection_game_settings_count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE ironman=0');
+                $wait = (int)\Resurrection\Game\IronmanState::returnDays($value($after, 'ironmanreturndays'));
+                $stays = $wait === 0 ? 'for good: no way back, and the player must start a new character' : ($wait === 1 ? 'until the next new day' : 'until ' . $wait . ' new days have begun');
+                $lines[] = match (\Resurrection\Game\IronmanState::mode($new)) {
+                    \Resurrection\Game\IronmanState::EVERYONE => 'Every character becomes an Ironman as soon as this is saved: ' . $plural($others, 'character that is not one yet', 'characters that are not one yet')
+                        . ' (' . $plural($ironmen, 'is one already', 'are already') . '). An Ironman cannot switch it off; the only way out is to start a new character. A dead Ironman stays dead ' . $stays . '.',
+                    \Resurrection\Game\IronmanState::CHOICE => 'Players can make their character an Ironman when they sign up or in Preferences, and cannot switch it off. A dead Ironman stays dead ' . $stays . '. '
+                        . $plural($ironmen, 'character is', 'characters are') . ' Ironman now.',
+                    default => 'Nobody is held to Ironman rules: a dead Ironman comes back at the next new day like anyone else. The ' . $plural($ironmen, 'Ironman character', 'Ironman characters')
+                        . ' keep their flag and mark, and are held again if the mode is turned back on.',
+                };
+                break;
             case 'oldmail':
                 // Maintenance task 12: from 1 to 3650 days; a stored value outside the range is used as its nearest end, as
                 // daily maintenance reads it (getsetting()).
@@ -1033,6 +1053,11 @@ function resurrection_game_settings_save(array $schema, array $changes): void {
             if ($line !== null) throw new DomainException($line, RESURRECTION_GAME_SETTINGS_REFUSED);
             resurrection_settings_rules('core', $schema, array_replace($current, $changes), array_keys($changes));
             resurrection_settings_write('core', $stored, $changes);
+            // Maintenance task 151 (issue #41): in Everyone mode every character is an Ironman, the ones that exist now too, and a
+            // character keeps the flag if the mode is changed back.
+            if (array_key_exists('ironmanmode', $changes) && \Resurrection\Game\IronmanState::mode($changes['ironmanmode']) === \Resurrection\Game\IronmanState::EVERYONE) {
+                db_query('UPDATE ' . db_prefix('accounts') . ' SET ironman=1 WHERE ironman=0');
+            }
         });
     } catch (Throwable $error) {
         $GLOBALS['settings'] = null;

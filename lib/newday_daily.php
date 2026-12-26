@@ -41,7 +41,7 @@ function resurrection_newday_sources(bool $lock = false): array {
     $modules = db_query('SELECT modulename,active FROM '.db_prefix('modules').' ORDER BY modulename'.$suffix);
     $rows = db_query('SELECT setting,value FROM '.db_prefix('settings').' ORDER BY setting'.$suffix);
     $settings = array_column($rows, 'value', 'setting');
-    $defaults = ['turns'=>10,'mininterest'=>1,'maxinterest'=>10,'fightsforinterest'=>4,'maxgoldforinterest'=>100000,
+    $defaults = ['turns'=>10,'nointerest'=>0,'mininterest'=>1,'maxinterest'=>10,'fightsforinterest'=>4,'maxgoldforinterest'=>100000,
         'pvpday'=>3,'gravefightsperday'=>10,'specialtybonus'=>1,'gameoffsetseconds'=>0,'daysperday'=>4,
         'villagename'=>LOCATION_FIELDS,'bard'=>'`^Seth','barmaid'=>'`%Violet',
         'game_epoch'=>gmdate('Y-m-d 00:00:00 O', strtotime('-30 days'))];
@@ -53,6 +53,8 @@ function resurrection_newday_sources(bool $lock = false): array {
     NewDayState::integer($material['daysperday'], 1, 86400);
     if (!is_string($material['game_epoch']) || strtotime($material['game_epoch']) === false) throw new DomainException('Invalid game epoch.');
     NewDayState::rate($material['mininterest']); NewDayState::rate($material['maxinterest']);
+    // Maintenance task 156 (issue #42): a switch, held as 0 or 1 the way resurrection_no_interest() reads it, so a change shows in the context.
+    $material['nointerest'] = (int)$material['nointerest'] !== 0 ? 1 : 0;
     // Missing defaults remain request-local on GET and stable across the locked read.
     $settings += $defaults;
     $hooks = db_query('SELECT h.modulename,h.location,h.`function`,h.whenactive,h.priority FROM '.db_prefix('module_hooks').' h '.

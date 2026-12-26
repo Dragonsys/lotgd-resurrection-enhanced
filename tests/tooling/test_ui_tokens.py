@@ -220,8 +220,8 @@ class UiTokenTests(unittest.TestCase):
             '--key-badge-size': '24px', '--bar-height': '8px', '--bar-height-fight': '10px',
             '--size-ui': '16px', '--width-container': 'none', '--space-side': '32px', '--space-side-phone': '16px',
             '--space-gutter': '24px', '--space-header-y': '14px', '--space-card-y': '32px', '--space-card-x': '36px',
-            '--space-card-phone': '20px', '--space-panel': '20px', '--size-wordmark': '22px',
-            '--tracking-wordmark': '0.06em', '--size-wordmark-sub': '13px', '--tracking-wordmark-sub': '0.2em',
+            '--space-card-phone': '20px', '--space-panel': '20px',
+            '--height-banner': '88px', '--height-banner-phone': '72px',
             '--tracking-nav-heading': '0.16em', '--size-label': '13px',
         }
         spec = {name: value for name, (value, _) in spec_tokens(self.spec).items()}
@@ -295,7 +295,7 @@ class UiTokenTests(unittest.TestCase):
     def test_the_image_sizes(self):
         # The race portrait 64px wide in the character panel and 44px in the phone header (Jim, 2026-10-30, task 5).
         # The scene banner was 240px tall (150px on a phone) with the picture cropped to fill it, until maintenance task
-        # 62 (issue #67): its height is now the picture's own, up to 320px (the owner's choice), so the whole picture
+        # 62 (issue #67): its height is now the picture's own, up to 320px (my choice), so the whole picture
         # shows wherever that fits, and a wider banner trims it evenly top and bottom. Since maintenance task 68 (issue
         # #80) a game page's banner shows the whole picture centered (contain) over a blurred copy of it; only the home
         # page keeps the trim (cover) and hides the copy.
@@ -346,6 +346,22 @@ class UiTokenTests(unittest.TestCase):
         # narrow tile's icon above its label is gone with the tiles.
         self.assertNotIn('rz-stattile', css)
         self.assertNotIn('@container (min-width: 110px)', css)
+
+    def test_the_mount_portrait_on_the_stables_examine_page(self):
+        # Maintenance task 140 (issue #216): a mount's portrait is the foe portrait's size (--portrait-width-foe), through
+        # the template's mountportrait part; the character panel's Mount row has an icon of the label size like any other
+        # row, so no portrait token or rule is left there.
+        css = without_comments((ROOT / 'assets' / 'ui' / 'resurrection.css').read_text())
+        portrait = re.search(r'\.rz-mountportrait \{([^}]*)\}', css).group(1)
+        for declaration in ('width: var(--portrait-width-foe);', 'height: auto;', 'display: block;'):
+            self.assertIn(declaration, portrait)
+        self.assertNotIn('equipportrait', css)
+        self.assertNotIn('--equip-portrait-width', self.properties)
+        part = '<!--!mountportrait--><img class="rz-mountportrait" src="{src}" alt="{alt}" width="{width}" height="{height}">\n'
+        for path in ('templates/resurrection.htm', 'src/Ui/SafeFrame.php'):
+            text = (ROOT / path).read_text()
+            self.assertIn(part, text, path)
+            self.assertNotIn('equipportrait', text, path)
 
 
 def saturation(color):

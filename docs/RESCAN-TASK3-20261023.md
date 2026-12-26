@@ -331,12 +331,12 @@ are not listed.
 | `common.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
 | `common.php` | `getsetting('charset','ISO-8859-1')` | 1 | not SQL | The `Content-Type` header text (`charset=`), not a query. |
 | `gamelog.php` | `$where` | 2 | server | Maintenance task 17: empty or the fixed `WHERE` of `resurrection_game_log_where()` (`lib/gamelog_view.php`), placeholders only; the category, the dates and the find are bound, and the page's offset and size are bound in the `LIMIT`. |
-| `hof.php` | `$acc` | 3 | server | `db_prefix('accounts')`, a fixed table name (Maintenance task 97: the chronicle list joins the accounts table). |
+| `hof.php` | `$acc` | 4 | server | `db_prefix('accounts')`, a fixed table name (Maintenance task 97: the chronicle list joins the accounts table; task 151 selects the Ironman column through it). |
 | `hof.php` | `$chron` | 12 | server | `db_prefix('dragon_chronicle')`, a fixed table name (Maintenance task 97: the chronicle list's columns and join). |
-| `hof.php` | `$extra` | 5 | server | Empty or one of two fixed `dragonkills`/`bestdragonage` predicates chosen by the checked `op`. |
-| `hof.php` | `$limit` | 8 | server | The fixed `?,?`; the offset and page size are bound. |
+| `hof.php` | `$extra` | 6 | server | Empty or one of three fixed predicates (`dragonkills`, `bestdragonage`, `ironman = 1`) chosen by the checked `op`. |
+| `hof.php` | `$limit` | 9 | server | The fixed `?,?`; the offset and page size are bound. |
 | `hof.php` | `$meop` | 7 | server | `<=` or `>=`, chosen by the checked `op` and `subop`. |
-| `hof.php` | `$order` | 32 | server | `ASC` or `DESC`, chosen by the checked `op` and `subop`. |
+| `hof.php` | `$order` | 36 | server | `ASC` or `DESC`, chosen by the checked `op` and `subop`. |
 | `hof.php` | `$racesel` | 2 | server | Fixed `IF(race ...)` expression with the constant `RACE_UNKNOWN`. |
 | `hof.php` | `$session['user']['bestdragonage']` | 1 | server | Integer column of the signed-in account row. |
 | `hof.php` | `$session['user']['charm']` | 1 | server | Integer column of the signed-in account row. |
@@ -347,7 +347,7 @@ are not listed.
 | `hof.php` | `$session['user']['resurrections']` | 1 | server | Integer column of the signed-in account row. |
 | `hof.php` | `$sexsel` | 1 | server | Fixed `IF(sex, ...)` expression. |
 | `hof.php` | `$sql` | 1 | server | The fixed count query above it (only `$standardwhere`). |
-| `hof.php` | `$standardwhere` | 17 | server | Fixed predicate built from the constant `SU_HIDE_FROM_LEADERBOARD`. |
+| `hof.php` | `$standardwhere` | 18 | server | Fixed predicate built from the constant `SU_HIDE_FROM_LEADERBOARD`. |
 | `hof.php` | `$superusermask` | 1 | server | The constant `SU_HIDE_FROM_LEADERBOARD`. |
 | `home.php` | `$newplayer` | 1 | server | `(int)` of the `newestplayer` setting. |
 | `lib/account_mail.php` | `$log` | 2 | server | `db_identifier(db_prefix('account_mail_log'))`: the Account mail status's last test mail and 24-hour counts; the time is bound. |
@@ -372,6 +372,11 @@ are not listed.
 | `lib/account_verify.php` | `implode(',', array_fill(0, count($purposes), '?'))` | 1 | server | One `?` placeholder per purpose of a fixed list given in the code; the purposes themselves are bound. |
 | `lib/compatible_list_update.php` | `db_identifier(db_prefix('compatible_list'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the compatible list's download reads its one kept row and replaces it, the row's name and value bound). |
 | `lib/char_expiration.php` | `$verified` | 1 | server | A fixed condition literal in the function, added while account mail is on (task 13c, F3): only verified addresses get the expiration warning. |
+| `lib/game_list.php` | `$table` | 2 | server | Maintenance task 137: `db_identifier()` of the fixed `game_texts` table name, set once in the save; the DELETE and the INSERT of the description's row bind its name and text. |
+| `lib/game_list.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the two player counts: the number of accounts, and those seen in the last seven days; the time is bound). |
+| `lib/game_list.php` | `db_identifier(db_prefix('game_texts'))` | 2 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the listing's description, read by its bound name). |
+| `lib/game_list.php` | `db_identifier(db_prefix('settings'))` | 1 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the Game List's settings and the few the listing reads, read without the settings cache; the names are bound). |
+| `lib/game_list.php` | `implode(',', array_fill(0, count($names), '?'))` | 1 | server | Maintenance task 137: placeholders, one per name of the fixed list of settings the listing reads; the names are bound. |
 | `lib/game_reset.php` | `$in` | 20 | server | Maintenance task 117: one `?` for each staff account ID (`resurrection_game_reset_marks()`), placeholders only; the staff IDs are bound. |
 | `lib/game_reset.php` | `$rule` | 2 | server | Maintenance task 117: fixed `NOT (modulename=? AND setting=?)` terms joined by `AND`, one for each module preference a reset keeps (the constant list and the names modules give the `game-reset` hook, each checked as `module:setting` of letters, digits and underscores); the names are bound. |
 | `lib/game_reset.php` | `$where` | 1 | server | Maintenance task 117: empty, or ` WHERE acctid IN (` placeholders `)` for the staff accounts of a new game; the IDs are bound. |
@@ -599,8 +604,30 @@ are not listed.
 | `upgrades/0019-season-summaries.php` | `db_identifier(db_prefix('seasons'))` | 1 | server | Maintenance task 117: `db_identifier()` of a fixed table name, written out in the step's own `CREATE TABLE`. |
 | `upgrades/0020-villages-module.php` | `db_identifier(db_prefix('modules'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the villages module's row and switches the module on after its install when the Cities module was on; the module name is bound). |
 | `upgrades/0020-villages-module.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of a table name from the fixed list of the install tables (the clean-up when the install fails; the module name is bound). |
+| `upgrades/0023-game-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the five `settings` rows, every value bound). |
+| `upgrades/0024-maintenance-switch.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 148: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the one `settings` row, every value bound). |
 | `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
+| `lib/ironman.php` | `$order` | 4 | server | Maintenance task 151: `ASC` or `DESC`, made from the checked `op` and `subop` that `hof.php` passes (anything else is `DESC`); the list of ended Ironman runs. |
+| `lib/ironman.php` | `implode(' AND ', ['1=1', ...$notkept])` | 1 | server | Maintenance task 151: the rule that keeps the module preferences the game reset keeps (the same text `lib/game_reset.php` builds), made of fixed `NOT (modulename=? AND setting=?)` pieces; every name is bound. |
+| `lib/ironman.php` | `implode(',', $assign)` | 1 | server | Maintenance task 151: the new character's `SET` list, `column=expression` pieces from `resurrection_game_reset_values()`, column names through `db_identifier()` and every value bound, as the game reset builds it. |
+| `upgrades/0025-ironman-mode.php` | `$accounts` | 2 | server | Maintenance task 151: `db_identifier(db_prefix('accounts'))`, a fixed table name (the step's `SHOW COLUMNS` and `ALTER TABLE`). |
+| `upgrades/0025-ironman-mode.php` | `$type` | 1 | server | Maintenance task 151: one of the three fixed column types in the step's own list. |
+| `upgrades/0025-ironman-mode.php` | `db_identifier($column)` | 1 | server | Maintenance task 151: a column name from the step's own list of three. |
+| `upgrades/0026-pvp-target-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 155: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the `pvpminpurse` row; the name and value are bound). |
+| `upgrades/0027-realm-rule-switches.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 156: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the `nointerest` and `resurrectionfavor` rows; the names and values are bound). |
+| `modules/dag/misc_functions.php` | `implode(',', array_fill(0, count($ids), '?'))` | 1 | server | Maintenance task 155: one `?` placeholder per account ID the PvP list asks Dag about (`dag_pvplistcolumns()`); the IDs, kept as integers above zero, are bound. |
+| `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('ironman_runs'))` | 1 | server | Maintenance task 151: `db_identifier()` of a fixed table name, written out in the step's own `CREATE TABLE`. |
+| `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 151: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the two `settings` rows, every value bound). |
 <!-- /sql-sweep-table -->
+
+## Reviewed list change, 2026-12-24 (Maintenance task 151)
+
+Maintenance task 151 (Ironman mode, issue #41) adds `lib/ironman.php` and upgrade step `upgrades/0025-ironman-mode.php`,
+and `SqlSweepTest` failed in the local PHPUnit run for the values they put in SQL text. In the library they are the `ASC` or
+`DESC` of the Hall of Fame's list of ended runs, and the two pieces the new character's statements share with the game reset
+(the rule that keeps some module preferences, and the `SET` list of columns). In the step they are fixed table names and
+column types, and a column name from the step's own list of three. Every request value, and every value in the rows, is
+bound. The test and its matching are unchanged.
 
 ## Acceptance, 2026-10-23
 
@@ -890,9 +917,9 @@ request value reaches the SQL text. The test and its matching are unchanged.
 Maintenance task 35 (the source code address) adds upgrade step `upgrades/0011-own-source-url.php`, and `SqlSweepTest`
 failed in the local PHPUnit run before the commit ("Interpolated into SQL and not reviewed":
 `upgrades/0011-own-source-url.php` `$settings`). It is `db_identifier(db_prefix('settings'))`, the fixed table name
-through the configured prefix, at the step's three sites, as in step 0006: a SELECT that looks for the `sourceurl` row,
+through the configured prefix, at the step's three sites, as in step 0006. They are a SELECT that looks for the `sourceurl` row,
 an INSERT that adds it when it is missing, and an UPDATE that replaces Resurrection's old address only where it is
-stored byte for byte; both addresses are bound. No request value reaches the SQL text. The test and its matching are
+stored byte for byte. Both addresses are bound. No request value reaches the SQL text. The test and its matching are
 unchanged.
 
 ## Reviewed list change, 2026-12-08 (Maintenance task 44)
@@ -900,7 +927,7 @@ unchanged.
 Maintenance task 44 (the newspaper) adds upgrade step `upgrades/0012-newspaper.php`, and `SqlSweepTest` failed in the
 local PHPUnit run before the commit ("Interpolated into SQL and not reviewed": `upgrades/0012-newspaper.php` `$news`
 and `db_identifier(db_prefix('settings'))`). `$news` is `db_identifier(db_prefix('news'))`, the fixed table name through
-the configured prefix, at the step's four sites: SHOW COLUMNS and SHOW INDEX, and the two ALTER TABLEs that add the
+the configured prefix, at the step's four sites. They are SHOW COLUMNS and SHOW INDEX, and the two ALTER TABLEs that add the
 `newstime` column and index when missing (the definitions are written out in the step). The settings table's name is
 the same, at a SELECT that looks for the `newspapername` row and an INSERT that adds it, both with the setting name and
 value bound. No request value reaches the SQL text. The test and its matching are unchanged.
@@ -909,8 +936,8 @@ value bound. No request value reaches the SQL text. The test and its matching ar
 
 Maintenance task 57 (the compatible module list's download, issue #20) adds `lib/compatible_list_update.php` and upgrade
 step `upgrades/0013-compatible-list.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit
-("Interpolated into SQL and not reviewed"). Each site is `db_identifier(db_prefix(...))` of a fixed table name: the
-download's SELECT of its kept row and its REPLACE of that row in `compatible_list`; the step's CREATE TABLE (the
+("Interpolated into SQL and not reviewed"). Each site is `db_identifier(db_prefix(...))` of a fixed table name. They are the
+download's SELECT of its kept row and its REPLACE of that row in `compatible_list`, and the step's CREATE TABLE (the
 definition written out) and its SELECT and INSERT of the `modlist_update` settings row. Every value is bound. No request
 value reaches the SQL text. The test and its matching are unchanged.
 
@@ -925,13 +952,13 @@ policy's own queries in `lib/privacy_policy.php` bind the row's name and text. T
 ## Reviewed list change, 2026-12-13 (Maintenance task 74)
 
 Maintenance task 74 (the install in parts, issue #101) made two new sites, and `SqlSweepTest` failed in the full run
-before the commit ("Interpolated into SQL and not reviewed"). `lib/installer/bundled_modules.php` `db_prefix($table)`:
-a bundled module's install, safe to run again, first deletes its rows from each module table; the table names are the
-fixed list `RESURRECTION_INSTALL_MODULE_TABLES` and the module's name is bound. `lib/installer/fresh_install.php`
-`db_identifier(db_prefix('creatures'))`: before the seed's last statement (`ALTER TABLE creatures DROP oldcreatureexp`)
-runs again, the install reads the table's columns. A third site of `db_identifier(db_prefix('settings'))` in the
-same file counts the settings table's rows: an install stopped before writing its marker left it empty, and the
-database still counts as empty. No request value reaches the SQL text. The test and its matching are
+before the commit ("Interpolated into SQL and not reviewed"). The first is `lib/installer/bundled_modules.php`
+`db_prefix($table)`. A bundled module's install, which is safe to run again, first deletes its rows from each module
+table. The table names are the fixed list `RESURRECTION_INSTALL_MODULE_TABLES` and the module's name is bound. The
+second is `lib/installer/fresh_install.php` `db_identifier(db_prefix('creatures'))`. Before the seed's last statement
+(`ALTER TABLE creatures DROP oldcreatureexp`) runs again, the install reads the table's columns. A third site of
+`db_identifier(db_prefix('settings'))` in the same file counts the settings table's rows, because an install stopped
+before writing its marker left it empty, and the database still counts as empty. No request value reaches the SQL text. The test and its matching are
 unchanged.
 
 ## Reviewed list change, 2026-12-14 (Maintenance task 88)
@@ -939,15 +966,15 @@ unchanged.
 Maintenance task 88 (forest events with fewer long dry streaks, issue #36) adds upgrade step
 `upgrades/0015-forest-event-streak.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit
 ("Interpolated into SQL and not reviewed": `upgrades/0015-forest-event-streak.php` `db_identifier(db_prefix('accounts'))`
-and `db_identifier(db_prefix('settings'))`). Both are the fixed table names: the step's SHOW COLUMNS and ALTER TABLE of
-`accounts` (the column's definition written out) and its SELECT and INSERT of the two `settings` rows, every value bound.
+and `db_identifier(db_prefix('settings'))`). Both are fixed table names. The sites are the step's SHOW COLUMNS and ALTER TABLE of
+`accounts` (the column's definition written out) and its SELECT and INSERT of the two `settings` rows, with every value bound.
 No request value reaches the SQL text. The count's own storage, in `lib/forest_encounter.php`, goes through `saveuser()`'s
 bound update. The test and its matching are unchanged.
 
 ## Reviewed list change, 2026-12-15 (Maintenance task 97)
 
 Maintenance task 97 (the dragon kill chronicle, issue #43) adds upgrade step `upgrades/0016-dragon-chronicle.php`, whose
-`CREATE TABLE` names the table through `db_identifier(db_prefix('dragon_chronicle'))`: the fixed table name, with the
+`CREATE TABLE` names the table through `db_identifier(db_prefix('dragon_chronicle'))`. It is the fixed table name, with the
 definition written out and no value interpolated. The chronicle's own queries in `lib/dragon_chronicle.php`,
 `bio.php`, `hof.php` and `lib/charcleanup.php` bind every value. The test and its matching are unchanged.
 
@@ -955,6 +982,23 @@ definition written out and no value interpolated. The chronicle's own queries in
 
 Maintenance task 112 (each forest search has its own odds, issue #35) adds upgrade step
 `upgrades/0017-forest-search-odds.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit
-("Interpolated into SQL and not reviewed": `db_identifier(db_prefix('settings'))`). It is the fixed table name: the
-step's SELECT and INSERT of the twelve `settings` rows, every value bound. No request value reaches the SQL text. The
+("Interpolated into SQL and not reviewed": `db_identifier(db_prefix('settings'))`). It is the fixed table name, at the
+step's SELECT and INSERT of the twelve `settings` rows, with every value bound. No request value reaches the SQL text. The
 test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-21 (Maintenance task 137)
+
+Maintenance task 137 (the Game List, issue #163) adds `lib/game_list.php` and upgrade step
+`upgrades/0023-game-list.php`, and `SqlSweepTest` failed in the local PHPUnit run before the commit ("Interpolated
+into SQL and not reviewed"). Every new site is `db_identifier()` of a fixed table name (`settings`, `game_texts`,
+`accounts`), or the placeholders for the fixed list of settings the listing reads. No value is interpolated, and no
+request value reaches the SQL text. The description, the setting names, the list's address and the time are all bound.
+The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-23 (Maintenance task 148)
+
+Maintenance task 148 (the maintenance switch, issue #230) adds `lib/maintenance_switch.php` and upgrade step
+`upgrades/0024-maintenance-switch.php`, and `SqlSweepTest` failed in the local PHPUnit run for the step's two queries.
+Both use `db_identifier()` of the fixed table name `settings`, with the setting's name and value bound. The library's
+queries on the `game_texts` table put only `db_prefix()` of a fixed name in the text and bind the row's name and the
+message, as `lib/privacy_policy.php` does. No request value reaches the SQL text. The test and its matching are unchanged.

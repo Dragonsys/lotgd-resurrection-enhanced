@@ -1,0 +1,41 @@
+# Pictures staff upload in the grotto (maintenance task 153). The game writes only .webp files here, and this folder serves
+# those and nothing else: no listing, no scripts, no other file. The web server must be able to write to this folder and the
+# folders the game makes in it. Keep the folder and what is in it when you upgrade the game: the pictures are the host's own
+# and are not under the game's art license. Every directive sits in a module guard, so a server without
+# the module simply skips it. There is no php_flag or php_value here, which would break PHP-FPM with a 500 error.
+
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
+<IfModule mod_cgi.c>
+    Options -ExecCGI
+</IfModule>
+
+<IfModule mod_mime.c>
+    RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phps .pl .py .cgi .shtml
+    RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phps .pl .py .cgi .shtml
+    AddType image/webp .webp
+</IfModule>
+
+# Refuse every file, then allow the game's own names: <number>.webp, and <number>.pending-<number>.webp for a picture
+# waiting for its answer.
+<IfModule mod_authz_core.c>
+    Require all denied
+    <FilesMatch "^[0-9]+(\.pending-[0-9]+)?\.webp$">
+        Require all granted
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <IfModule mod_authz_host.c>
+        Order allow,deny
+        Deny from all
+        <FilesMatch "^[0-9]+(\.pending-[0-9]+)?\.webp$">
+            Order allow,deny
+            Allow from all
+        </FilesMatch>
+    </IfModule>
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

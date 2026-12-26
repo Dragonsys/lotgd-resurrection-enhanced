@@ -101,9 +101,9 @@ function resurrection_webcron_status(): array {
  *   one gets it), and today's maintenance is not written yet, or the day cannot be worked out here. The caller loads
  *   the game and runs the maintenance, which checks the day again under its lock, then answers OK.
  *
- * Once the secret matches, a database error while claiming the attempt (in a flood, the database may end one of the
- * claims with a deadlock or a lock wait timeout) is 'wait': another request has the attempt, and a correct secret
- * always gets OK (maintenance task 73, issue #91; before, that request answered the 404).
+ * Once the secret matches, a database error while claiming the attempt is 'wait'. In a flood the database may end one
+ * of the claims with a deadlock or a lock wait timeout, but another request then has the attempt, and a correct secret
+ * always gets OK (maintenance task 73, issue #91; before that, such a request got the 404).
  *
  * The caller has connected to the database.
  */

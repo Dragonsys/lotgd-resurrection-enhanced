@@ -28,7 +28,8 @@ function villages_import_cities(): array {
 	$result['wasactive'] = (int)$old[0]['active'] === 1;
 	villages_make_tables();
 	$capitalid = villages_ensure_capital();
-	// The race villages are stored: the helper's rows for them land on those rows, not on new ones.
+	// The registered villages (the race villages) are stored: the helper's rows for them land on those rows, not on new ones.
+	require_once 'modules/villages/install.php';
 	villages_ensure_races();
 
 	// Settings. The ambush chances are clamped as the settings page would, and the dangerous road's never lower than the safe one's.

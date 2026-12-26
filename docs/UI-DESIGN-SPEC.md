@@ -82,8 +82,8 @@ The game makes no third-party font or CDN request.
 | Alegreya Sans | 400, 500, 700 | Navigation, stats, forms, buttons, tables, the footer |
 
 The files: `assets/fonts/<family>/`, woff2 only, latin and latin-ext subsets, each family's `OFL.txt` beside them;
-`assets/ui/fonts.css` holds the `@font-face` rules (relative URLs, each with `?v=` and a hash of its file since Phase 6
-task 18; `font-display: swap`). Sources, versions and checksums: `THIRD-PARTY-LICENSES.md`.
+`assets/ui/fonts.css` holds the `@font-face` rules (relative URLs and `font-display: swap`). Since Phase 6 task 18 each
+URL carries `?v=` and a hash of its file. Sources, versions and checksums: `THIRD-PARTY-LICENSES.md`.
 
 Fallback stacks (set here) and weights, as tokens:
 
@@ -118,10 +118,6 @@ Scale (set here). Text never goes below 13px:
 | `--size-label` | `13px` | Uppercase labels, Cinzel 500 (task 1 said 12px, which broke the 13px floor; task 2 set 13px) |
 | `--tracking-label` | `0.12em` | Their letter spacing |
 | `--tracking-nav-heading` | `0.16em` | Nav group headings: Cinzel 700, `--size-label`, uppercase, `--muted` (mockup) |
-| `--size-wordmark` | `22px` | Header wordmark "Legend of the Green Dragon", Cinzel 700, `--text` (mockup) |
-| `--tracking-wordmark` | `0.06em` | Its letter spacing (mockup) |
-| `--size-wordmark-sub` | `13px` | "RESURRECTION ENHANCED" under it (the text "Resurrection Enhanced"), Cinzel 500, uppercase, `--accent` (mockup) |
-| `--tracking-wordmark-sub` | `0.2em` | Its letter spacing (mockup) |
 | `--size-panel-name` | `20px` | The character's name in the character panel, Cinzel 700, `--text` (mockup, task 7) |
 | `--size-panel-sub` | `14px` | The line under it, "Level 7 Elf · Mystical Powers", `--muted` (mockup, task 7) |
 | `--size-tile-value` | `18px` | A staff health tile's state and a queue's count, Alegreya Sans 700 (a stat tile's value from task 7 until issue #94) |
@@ -194,9 +190,12 @@ centered block, `` `> `` and `` `< `` floated blocks, `` `w `` the player's weap
 
 ## Layout (approved)
 
-**Header** (`--header`, 1px `--border` bottom, padding `--space-header-y` by `--space-side`): the wordmark at the left
-("Legend of the Green Dragon" over "RESURRECTION ENHANCED"); at the right the mail, MoTD and petition controls (see
-Components, "Header controls"). Staff pages have their own frame, the staff shell: see Components, "Staff screens".
+**Header** (`--header`, 1px `--border` bottom, padding `--space-header-y` by `--space-side`): the banner at the left
+(maintenance task 144, issue #232): the image of a green dragon around a sword and a gold ring, with "Legend
+of the Green Dragon" and "Resurrection Enhanced" in gold beside it, on a transparent background so it sits on the header
+fill (`assets/brand/banner.webp` and `banner-2x.webp`, `--height-banner` tall, its alt text the game's name and subtitle,
+and with its width and height set so the page does not shift as it loads); at the right the mail, MoTD and petition
+controls (see Components, "Header controls"). Staff pages have their own frame, the staff shell: see Components, "Staff screens".
 
 **Frame** (mockup, task 3): the page is `--ground` with `--text` in Alegreya Sans `--size-ui`. The columns sit in a
 container at most `--width-container` wide, centered, with `--space-side` padding (`--space-side-phone` on a phone)
@@ -228,12 +227,13 @@ graveyard. Between `--breakpoint-phone` and `--breakpoint-stack` (a tablet) the 
 header, nav rows and no tab bar. The page never scrolls sideways at 320px or wider; wide tables scroll inside their
 own box.
 
-**Footer** (`--header`, 1px `--border` top, `--muted` text at `--size-small`): at the left the original credit line
+**Footer** (`--header`, 1px `--border` top, `--muted` text at `--size-small`). At the left are the original credit line
 (the copyright line and license block the template's `{copyright}` tag carries, unaltered), the Credits link
-(`{credits}`, see Components) and Privacy Policy (`{privacy}`); at the right the version line, "Version:
-{source}{version}, based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford" (the name and the version,
-`Resurrection\Version::display()`, link the `sourceurl` setting; the credit to Resurrection, see Components,
-"Attribution line"), then the time to the next new day (`{newday}`, task 4) and the page generation time.
+(`{credits}`, see Components) and Privacy Policy (`{privacy}`, which also carries the Find other games link while the
+game is listed). At the right is the version line, "Version: {source}{version}, based on Resurrection by Phoenix 2:33
+LLC and Jim Lunsford", then the time to the next new day (`{newday}`, task 4) and the page generation time. In the
+version line the name and the version (`Resurrection\Version::display()`) link the `sourceurl` setting, and the credit
+to Resurrection is described in Components, "Attribution line".
 
 Sizes, as tokens (column widths approved; the rest set here). CSS custom properties cannot be used inside a media
 query, so the stylesheet writes the two breakpoints as literals equal to these tokens:
@@ -270,10 +270,12 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
 | `--key-badge-size` | `24px` | Key badge, a square (mockup; was 22px) |
 | `--icon-size` | `24px` | Icon grid |
 | `--icon-size-label` | `16px` | An icon beside a label in the character panel and the phone header (task 13) |
-| `--scene-max-height` | `320px` | The scene banner's greatest height (maintenance task 62, the owner's choice) |
+| `--scene-max-height` | `320px` | The scene banner's greatest height (maintenance task 62, my choice) |
 | `--portrait-width` | `64px` | Race portrait in the character panel (Jim, task 5) |
 | `--portrait-width-phone` | `44px` | Race portrait in the phone header (Jim, task 5) |
 | `--portrait-width-foe` | `80px` | A foe's portrait on its fighter card, every width (mockup, task 14) |
+| `--height-banner` | `88px` | The banner in the header, desktop (maintenance task 144, issue #232); at this height the small line of lettering stays readable |
+| `--height-banner-phone` | `72px` | The banner below `--breakpoint-phone`; 235px wide at most, so it fits a 320px screen with its side padding (maintenance task 144) |
 | `--icon-stroke` | `1.8` | Icon stroke width |
 | `--focus-ring-width` | `2px` | Focus ring |
 | `--focus-ring-offset` | `2px` | Its offset |
@@ -288,10 +290,9 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   Mail: 2 new, 1 old"). An unread MoTD item gives the MoTD control a dot badge and the `aria-label` "MoTD (unread)";
   the MoTD is never opened automatically. Highlighted controls (`hotmotd`) take an `--accent` outline and label. The
   badge is `--accent` with `--ground` text, `--size-small` bold, fully rounded. The link opens the page in the game's
-  own window, with no `target` or window size (maintenance task 99; 1.1.2 opened a 550x300 popup window or a new
-  tab). Below
-  `--breakpoint-phone` the labels are visually hidden (they stay as the accessible names) and the three controls are
-  44px squares on one row, each badge on its corner.
+  own window, with no `target` or window size (maintenance task 99; 1.1.2 opened a 550x300 popup window or a new tab).
+  Below `--breakpoint-phone` the labels are visually hidden (they stay as the accessible names) and the three controls
+  are 44px squares on one row, each badge on its corner.
 - **Footer Credits link** (task 4). `{credits}`: a link to `about.php` only where following it is allowed: always for a
   visitor who is not signed in, and for a signed-in player only on a page that allows `about.php` as a nav (home,
   news), using that exact nav. Elsewhere (the village, a fight) it is left out, never a bad nav. The 1.1.2 credit line
@@ -301,12 +302,12 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   linking to https://phoenix233.com and "Jim Lunsford" to https://jimlunsford.com (plain links, `target="_blank"
   rel="noopener"`, nothing requested until clicked). Its own line (`<p class="rz-attribution">`) in the template's
   `footer` and `popupfoot`, after the 1.1.2 credit line and outside its element, so it never reads as authorship of the
-  1.1.2 code; the same `--muted` color and `--size-small` size as that line. `CLAUDE.md`: no task removes, hides,
+  1.1.2 code; the same `--muted` color and `--size-small` size as that line. No task removes, hides,
   shrinks or weakens it (the project's own rule for its tasks; for anyone else, `NOTICE` quotes section 4(d) of the
   license, which covers credit). Since maintenance task 30 it is the credit to Resurrection, "based on Resurrection by
-  Phoenix 2:33 LLC and Jim Lunsford" ("Resurrection" linking to its repository, the two names as before): in the
-  `footer` after the version ("Version: {source}{version}, based on ..."), in the `popupfoot` on its own line
-  (`<p class="rz-attribution">Resurrection Enhanced, based on ...</p>`).
+  Phoenix 2:33 LLC and Jim Lunsford", with "Resurrection" linking to its repository and the two names as before. It
+  sits in the `footer` after the version ("Version: {source}{version}, based on ...") and in the `popupfoot` on its own
+  line (`<p class="rz-attribution">Resurrection Enhanced, based on ...</p>`).
 - **Character panel values** (Jim, 2026-10-30, task 4). Values are `--text`, bold, by default, not gold:
   `getcharstats()` wraps each value in `` `^ `` (`colLtYellow`), and the template's CSS, scoped to the character panel
   (`.rz-statvalue`, `.rz-statbuff`), reads that wrapper as `--text`. The bonus (`` `@ ``) and penalty (`` `$ ``) codes
@@ -327,26 +328,26 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
     labels line up. The label shows plain: no in-label highlight and no "(X) " prefix. `private_addnav()` decides
     the key exactly as 1.1.2 did and passes it to the `navitem` part as `{key}`. (Until task 15 a skin whose `navitem`
     part had no `{key}` got 1.1.2's in-label marking.)
-  - **Hotkeys.** The page loads the static `assets/ui/keys.js` with its key map as JSON in the script element's
-    `data-rz-keys` attribute (Phase 6 task 3; `resurrection_nav_script()`): a key goes where its nav goes (the one
+  - **Hotkeys.** The page loads the static `assets/ui/keys.js`, with its key map as JSON in the script element's
+    `data-rz-keys` attribute (Phase 6 task 3; `resurrection_nav_script()`). A key goes where its nav goes (the one
     action, `go`), except while typing in an input or a textarea, or with Alt or Ctrl held. A key whose nav a form on
-    the page stands for (its `data-rz-nav` mark, maintenance task 45) sends that form. No inline script. Every nav
-    works without JavaScript.
+    the page stands for (its `data-rz-nav` mark, maintenance task 45) sends that form. There is no inline script, and
+    every nav works without JavaScript.
   - **No nav, no column.** A page with no nav item, heading or help text, and nothing in `{navad}` (a forest fight,
     whose actions are forms), has no nav column at all; the content takes its space. No empty card.
 - **Phone header** (Phase 5 task 8). Below `--breakpoint-phone`, signed in, the header bar holds the `phonehead` part
-  in place of the wordmark row (the stylesheet hides that row when the part is there): the race portrait
+  in place of the banner row (the stylesheet hides that row when the part is there): the race portrait
   (`phoneportrait` part, `--portrait-width-phone`, 44px), then the character's name (Cinzel 700, `--size-phone-name`
   17px, `--text`, one line, cut with an ellipsis) over the subtitle "Level 7 Elf · 14 turns · 1,247 gold" (`--muted`,
   `--size-small` 13px; the race as the panel names it), then the mail control with its badge (44px, the header's own
   `maillink()`). Under them, the HP and XP bars side by side (`phonebar` part): `--bar-height-compact` (6px) tracks,
   the label left (`--muted`) and the numbers right (`--text`, bold), `--size-small`. The numbers and fills are the
   panel's: hitpoints against the maximum, experience against `exp_for_next_level()`, at the level cap the experience
-  alone over a full bar. Dead, the subtitle reads "Level 7 Elf · 6 torments · 40 favor", the first bar is Soul,
+  alone over a full bar. Dead, the subtitle reads "Level 7 Elf · 6 torments · 40 favor". The first bar is Soul,
   soulpoints against level × 5 + 50, and the second is the panel's favor bar in place of XP (issue #98). Each bar's
   label has the panel's icon for it before it (task 13: hitpoints, soulpoints when dead, experience, favor when dead;
-  16px, decorative). Signed out (and in a module's popup frame) the header keeps the wordmark, on one line, its size
-  shrunk to fit the screen (at most `--size-wordmark`), with the MoTD and Petition controls below it at the right. New
+  16px, decorative). Signed out (and in a module's popup frame) the header keeps the banner, on a row of its own at
+  `--height-banner-phone`, with the MoTD and Petition controls below it at the right. New
   translated texts: "%s turns", "%s gold", "%s torments", "%s favor", "HP", "Soul", "XP".
 - **Nav tiles** (task 8). Below `--breakpoint-phone` the nav groups lose their card and each nav is a tile in a
   two-column grid, 8px apart: at least `--nav-tile-height` (48px) tall, `--panel` fill, 1px `--border`,
@@ -414,8 +415,8 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   `colLtYellow`). `resurrection_presentation()` in `lib/output.php` is the one map from each to its class. (Until task 15 the
   map also held each entry's 1.1.2 markup for a 1.1.2 skin; `CHANGES-FROM-1.1.2.md` lists it.)
 - **Character panel** (Phase 5 task 7). `charstats()` fills the rows as 1.1.2 did; the template's panel parts
-  (`statheader`, `statportrait`, `statbar`, `statbarcap`, `levelready`, `equiprows`, `equiprow`; `stattiles` and
-  `stattile` until issue #94) render them
+  (`statheader`, `statportrait`, `statbar`, `statbarcap`, `levelready`, `equiprows`, `equiprow` and `labelicon`;
+  `stattiles` and `stattile` until issue #94) render them
   through `resurrection_charpanel()`. (Until task 15 a 1.1.2 skin got `getcharstats()`'s rows, unchanged;
   `getcharstats()` stays for modules.) From the top, one
   `--panel` card (`--space-panel` padding, 16px between its parts):
@@ -426,9 +427,9 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
      reads "Not chosen yet", with the unknown portrait. A female character's portrait is her own (maintenance task
      92, issue #106; "Art", Race portrait, below): the same image slot, size and alt text.
   2. **Bars**, below. Under the experience bar, while the player is alive, below level 15 and at the next level's
-     requirement, one line (the `levelready` part, `rz-levelready`: `--text`, `--size-small`, bold): "You are ready to
-     challenge your master at the Warrior Training.", the place a link to `train.php` where the page already offers
-     that nav, plain text elsewhere. The phone header shows the same line under its bars.
+     requirement, there is one line (the `levelready` part, `rz-levelready`: `--text`, `--size-small`, bold): "You are
+     ready to challenge your master at the Warrior Training." It is a link to `train.php` where the page already offers
+     that nav, and plain text elsewhere. The phone header shows the same line under its bars.
   3. **Stat rows**, below: one row a stat, as the equipment rows (issue #94; two columns of tiles until then). Alive:
      Turns, Spirits, Attack, Defense, Gold, Gems.
   4. **Equipment rows**, below: Weapon, Armor, and Mount when the player has one, then any row a module added to
@@ -440,27 +441,28 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   `charstats` hook shows the module's value in its component (the bar keeps its fill); the components otherwise read
   the account. Below `--breakpoint-stack` the panel stacks after the content and the navs; below `--breakpoint-phone`
   its portrait is hidden (the phone header shows it) and its padding is `--space-panel-phone`.
-  - **The dead.** Soulpoints replace hitpoints in the first bar (maximum level × 5 + 50, as 1.1.2). In place of the
-    experience bar, at every level, a favor bar (issue #98): "Favor with" and the `deathoverlord` setting without its
-    color codes ("Favor with Ramius"), the favor against the resurrection's 100 (`RESURRECTION_RESURRECTION_COST`, as
-    the graveyard's favor meter), full past it, in `--accent` (`rz-statbar-favor`), with the favor icon. The stat rows
-    are Torments, Spirits ("DEAD"), Psyche, Spirit and Gems: 1.1.2's meanings in the same components; there is no
-    Favor row, the bar showing it (a Favor tile until issue #98).
-  - **Buff totals** (issue #28, maintenance task 91). In the Buffs card, under the list of buffs, one label/value row
-    for each effect the active buffs add up to, in the card's existing `statrow` part (no template part, class or
-    token of its own): the label left (`--muted`), the total right (`--text`, bold, wrapping and right-aligned as any
-    value), a 1px `--border` line above each row, the first one setting the rows off from the list. A gain is in the
-    bonus color (`` `@ ``) and a loss in the penalty color (`` `$ ``), and the sign is always written ("+20%", "-10%",
-    "-2 hitpoints a round"), so no meaning rides on color alone. The player's own modifiers are percents (Buff attack,
-    Buff defense, Buff damage); the enemy's (Enemy attack, Enemy defense, Enemy damage) are percents too, a drop
-    being the gain; then Life drain and Damage shield (a share of the damage dealt or taken), Regeneration (hitpoints
-    a round), Minions (count and damage a round) and Invulnerable ("Yes"). A total that runs out ends with its rounds in
-    the buff list's own rounds style: "(12 rounds left)", or "(first ends in 5 rounds)" for several buffs. No row at all
-    when no active buff adds up to anything (the card says "None" or lists the buffs alone). The Buffs card is the
-    same below `--breakpoint-stack` and `--breakpoint-phone`: the rows are the existing ones, whose values wrap;
-    the phone header shows no buffs. A row's label keeps its natural width and its words whole (`flex: 0 0 auto`,
-    `overflow-wrap: normal`, at most 60% of the row, then it wraps at spaces); the value takes the rest (issue #146,
-    maintenance task 102).
+  - **The dead.** Soulpoints replace hitpoints in the first bar (maximum level × 5 + 50, as 1.1.2). A favor bar
+    (issue #98) takes the place of the experience bar at every level. It reads "Favor with" and the `deathoverlord`
+    setting without its color codes ("Favor with Ramius"), measures the favor against the resurrection's price
+    (100 unless the realm changed `resurrectionfavor`; `resurrection_resurrection_cost()`, as the graveyard's favor meter) and is full past it, in `--accent`
+    (`rz-statbar-favor`), with the favor icon. The stat rows are Torments, Spirits ("DEAD"), Psyche, Spirit and Gems,
+    which are 1.1.2's meanings in the same components. There is no Favor row, because the bar shows it (it was a Favor
+    tile until issue #98).
+  - **Buff totals** (issue #28, maintenance task 91). In the Buffs card, under the list of buffs, there is one
+    label/value row for each effect the active buffs add up to. The rows use the card's existing `statrow` part, with no
+    template part, class or token of their own. The label is on the left (`--muted`) and the total on the right
+    (`--text`, bold, wrapping and right-aligned as any value), with a 1px `--border` line above each row, the first one
+    setting the rows off from the list. A gain is in the bonus color (`` `@ ``) and a loss in the penalty color
+    (`` `$ ``), and the sign is always written ("+20%", "-10%", "-2 hitpoints a round"), so no meaning rides on color
+    alone. The player's own modifiers are percents (Buff attack, Buff defense, Buff damage). The enemy's (Enemy attack,
+    Enemy defense, Enemy damage) are percents too, a drop being the gain. After them come Life drain and Damage shield (a
+    share of the damage dealt or taken), Regeneration (hitpoints a round), Minions (count and damage a round) and
+    Invulnerable ("Yes"). A total that runs out ends with its rounds in the buff list's own rounds style: "(12 rounds
+    left)", or "(first ends in 5 rounds)" for several buffs. There is no row at all when no active buff adds up to
+    anything (the card says "None" or lists the buffs alone). The Buffs card is the same below `--breakpoint-stack` and
+    `--breakpoint-phone`: the rows are the existing ones, whose values wrap, and the phone header shows no buffs. A row's
+    label keeps its natural width and its words whole (`flex: 0 0 auto`, `overflow-wrap: normal`, at most 60% of the
+    row, then it wraps at spaces), and the value takes the rest (issue #146, maintenance task 102).
   - **Icons** (Phase 5 task 13). A 16px icon (`--icon-size-label`) before each standard label, 6px from it and
     centered on its line (`rz-labelicon`), through the template's `labelicon` part and `resurrection_icon_html()`, on
     the label's line at every width (until issue #94 a stat tile narrower than 110px stood its icon above the label).
@@ -487,7 +489,8 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
     | `experience` | `#D9A84E` | Experience bar; the phone header's XP bar |
     | `weapon` | `#C4936A` | Weapon row |
     | `armor` | `#9AA8BF` | Armor row |
-    | `mount` | `#C08650` | Mount row (with a mount) |
+    | `mount` | `#C08650` | Mount row (with a mount), for a category with no icon of its own |
+    | `mount-horses` | `#C08650` | Mount row, a mount of the Horses category (maintenance task 140; one `mount-<category>` icon for each category) |
     | `buffs` | `#8FB8D9` | Buffs heading |
     | `companions` | `#7FB069` | Companions heading (with companions) |
 - **HP and XP bars.** Fully rounded (`--radius-bar`), `--bar-height` in the character panel and `--bar-height-fight` in
@@ -513,7 +516,10 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
 - **Equipment rows.** An icon, the item name, and its value (attack or defense), one row each: weapon, armor, mount.
   Task 7: the label left (`--muted`), the item's name right (`--text`, bold, its color codes kept), 8px padding, a 1px
   `--track` line between rows. Task 13: the icon before the label (Character panel, Icons). The stat rows are a list
-  of their own, above the equipment's, 16px apart (the card's gap).
+  of their own, above the equipment's, 16px apart (the card's gap). Since maintenance task 140 (issue #216) the Mount
+  row's icon is its category's: `mount-horses` for Horses and the plain `mount` icon for any other category. It has the
+  same size (16px) and style as every other row's and goes through the same `labelicon` part ("Mount art", below). The
+  mount's portrait is on the stables' Examine page, not in the panel.
 - **Fighter cards** (Phase 5 task 10, `lib/battle_view.php`). At the top of every fight that runs `battle.php` (the
   forest, PvP, graveyard torments, training masters, the Green Dragon, module fights), a grid of cards, 16px apart,
   each at least 220px wide (one column on a phone): the player first, then each foe in the fight's order. A card is
@@ -555,10 +561,10 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   your hit points, the limit you set in your preferences. Fight on or run?", and the page offers the fight's actions
   as after any round. A run of three or more ordinary rounds (only plain hits, misses and ripostes; never the last
   round, the blow that ends the fight, or a round with a power move, a buff, a companion, experience or a module's
-  line) is one folded item (maintenance task 93, issue #34): a `details` element, closed, with the same divider and
-  padding as a round, whose summary is a wrapping row at least 44px tall: "N rounds: you dealt X damage and took Y
-  damage." and, muted and dotted-underlined, "Show each round" (hidden once open). Open, it lists the rounds as
-  ordinary round items under a 2px `--border` rule. One round is never folded; Preferences, "Fold runs of ordinary
+  line) is one folded item (maintenance task 93, issue #34). It is a `details` element, closed, with the same divider
+  and padding as a round, and its summary is a wrapping row at least 44px tall: "N rounds: you dealt X damage and took
+  Y damage." and, muted and dotted-underlined, "Show each round" (hidden once open). Open, it lists the rounds as
+  ordinary round items under a 2px `--border` rule. One round is never folded. Preferences, "Fold runs of ordinary
   fight rounds into one summary line", turns it off.
   1.1.2's "~ ~ ~ Fight ~ ~ ~" divider, "Next round:" and "End of Round:" (with its hitpoint list) are left out: the
   page title, the cards and the dividers say them. The list's name for assistive technology is "Battle log".
@@ -586,47 +592,69 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   the whole table row, at least `--touch-target` (44px) tall, and the row darkens to `--ground` on hover. The form,
   its action token and target are unchanged. An item the player cannot afford is plain text, as before. No primary on
   the page. The stables' and mercenary camp's lists, and the healer's potions, are navs or one form each, not buy
-  tables, and are unchanged.
+  tables, and are unchanged. At the stables (maintenance task 139, issue #217) a module's refusal of a purchase is
+  one paragraph of text on the stables page, where the "no such beastie" and "too little gold" lines are. The page's
+  own navigation sits under it, and there is no form. A category's heading in the list appears only above a mount that
+  is listed.
 - **Upgrade marks** (maintenance task 60, issue #24). In the same lists, an item better than the player's own (more
-  damage or defense) has a small badge after its name (`rz-badge rz-shop-mark`): "Upgrade", filled `--accent` with
-  `--ground` text, when the carried gold plus the trade-in buys it now; "Upgrade: N gold from the bank", outlined in
-  `--input-border` with `--text` (`rz-shop-mark-bank`), when it needs that much of the bank's gold; and "Upgrade: N gold
-  short", quieter, a dashed `--input-border` outline with `--muted` text (`rz-shop-mark-short`, maintenance task 63,
-  issue #25), when all the player's gold (carried, banked and the trade-in) is still N short. It stays on one line and
-  wraps below the name on a narrow screen. Other items have none.
+  damage or defense) has a small badge after its name (`rz-badge rz-shop-mark`). It reads "Upgrade", filled `--accent`
+  with `--ground` text, when the carried gold plus the trade-in buys the item now. It reads "Upgrade: N gold from the
+  bank", outlined in `--input-border` with `--text` (`rz-shop-mark-bank`), when the item needs that much of the bank's
+  gold. And it reads "Upgrade: N gold short", quieter, with a dashed `--input-border` outline and `--muted` text
+  (`rz-shop-mark-short`, maintenance task 63, issue #25), when all the player's gold (carried, banked and the trade-in)
+  is still N short. The badge stays on one line and wraps below the name on a narrow screen. Other items have none.
+- **Ironman mark** (maintenance task 151, issue #41). A character that is an Ironman has a small badge after its name in
+  the warrior list, the Hall of Fame tables and the Dragon kill chronicle (`rz-badge rz-ironman-mark`). It says
+  "Ironman" in words, never in a colour alone: transparent, a 1px `--accent` outline, `--text` and weight 500, on one
+  line, with a hover title that says what it means. The Preferences section and the new-character question are plain
+  frames in `--input-border` with the control radius and the UI font (`rz-ironman-section`, `rz-ironman-choice`), their
+  radio choices are labels with the 44px tap target, and the Hall of Fame's Ironman page uses the ordinary tables. On the
+  sign-up page, where players choose, Ironman is one check box in its own label ("Play as an Ironman") with a help line
+  beside it (`rz-form-help`); where every character is one, the page says so in a plain help line instead.
+- **PvP target list** (maintenance task 155, issue #38). The list of players to attack, in the fields and upstairs at the
+  inn, is the table it always was, with the same Bio and Attack links, and now reaches two levels either way. The players
+  attacked a moment ago and the players carrying almost no gold are left out unless the player asks. A line under the
+  table says how many are hidden ("2 more are hidden."), and a navigation section, "Who is listed", offers one plain
+  link for each choice, with the count in its words ("Show those attacked too recently (2)", "Hide those with almost no
+  gold"); where a module adds a column, its own links follow ("Bounties only", "Biggest bounty first" for Dag Durnick's).
+  A link for a kind of player is offered only while someone in the place is of that kind or the kind is already shown,
+  and each is the same page with a short query that nothing stores. A module's column is one more column of whole
+  numbers, with the module's own heading, empty for a player with none. The page never prints another player's gold, and
+  every choice is in words, so no color is needed.
 - **Get ready** (maintenance task 95, issue #33). The village's gate section links "Get Ready for the Forest"
   (`getready.php`, the village scene). The page is one game page: a line of what the player carries, a form with the
   healer's choice ("Heal to full: N hit points back for N gold") and the bank's ("Deposit the gold you carry", or "Pay
   off your debt with the gold you carry", and "Gold to keep in hand:" with a 44px number input), and one primary
-  button "Get ready". Each choice is a checkbox inside its label (the 44px tap target, with no colour inside the
-  label), checked by default when it can be done; a choice that cannot be done (full hit points, too little gold, no
+  button "Get ready". Each choice is a checkbox inside its label (the 44px tap target, with no color inside the
+  label), checked by default when it can be done. A choice that cannot be done (full hit points, too little gold, no
   gold) is a line of text, not a disabled control. Under the form, the shops' table (the shops' own table classes,
   "Weapon" and "Armor" with their damage or defense and cost) lists the shops' better items with the upgrade marks
   above. The page has no buy button: the shops, the healer and the bank are navigation links.
 - **Fights-left warning** (maintenance task 64, issue #27). In the last hour before the new day, while the player still
   has forest fights left, the village and the forest show a note above their description (`rz-fights-warning`,
   `role="status"`): "You still have N forest fights left. The new day begins in 0h 42m, and fights left then are lost."
-  A 1px `--accent` frame, `--radius-control` corners, `--font-ui`, 8px 12px padding. Otherwise nothing is shown.
+  It has a 1px `--accent` frame, `--radius-control` corners, `--font-ui` and 8px 12px padding. Otherwise nothing is
+  shown.
 - **Favor meter** (maintenance task 65, issue #26). While dead, the graveyard, the Mausoleum and Ramius's answer show
-  the favor with the overlord of death ("Favor with Ramius: 30"), a 6px bar toward the resurrection's 100 in `--accent`
-  on `--raised` (as the poll bars), and a list of the favor actions, each on a row with a `--border` rule above it: the
-  action, its cost in `--muted`, and on the right "Enough favor" in `--health` (weight 500), "N more needed" or "Not
-  needed" (restoring a full soul) in `--muted` (`rz-favor`, `rz-favor-bar`, `rz-favor-costs`).
-- **Death summary** (maintenance task 94, issue #29). One frame (`rz-death`, a `role="region"` named by its heading;
-  `--border`, the control radius, the UI font, at most 480px wide) holding a bold heading ("You died", "While you were
-  away, you were killed" or "Your last death") and a list of labelled facts, each on a row with a `--border` rule above
-  it: the label in `--muted` (11em), the value beside it, wrapping under it on a phone. The facts are Killed by (or
-  Cause), Where, When, Gold lost, Gems lost (only if any), Experience lost, Buffs ended ("None" when none) and Buffs
-  that last through the new day (only if any). The label carries every fact, so no color is needed. It shows on the
-  death page after the death text, in the Land of the Shades while the player is dead (a player killed while away is
-  dead when they sign in) and once on the village page after the new day (`rz-death`, `rz-death-title`,
-  `rz-death-facts`, `rz-death-fact`).
-- **Dragon chronicle** (maintenance task 97, issue #43). On a character's bio, under "Dragon Kills": one frame
+  the favor with the overlord of death ("Favor with Ramius: 30"), a 6px bar toward the resurrection's price (100 by default) in `--accent`
+  on `--raised` (as the poll bars), and a list of the favor actions. Each action is a row with a `--border` rule above
+  it: the action, its cost in `--muted`, and on the right "Enough favor" in `--health` (weight 500), "N more needed" or
+  "Not needed" (restoring a full soul) in `--muted` (`rz-favor`, `rz-favor-bar`, `rz-favor-costs`).
+- **Death summary** (maintenance task 94, issue #29). The summary is one frame (`rz-death`, a `role="region"` named by
+  its heading; `--border`, the control radius, the UI font, at most 480px wide) holding a bold heading ("You died",
+  "While you were away, you were killed" or "Your last death") and a list of labelled facts, each on a row with a
+  `--border` rule above it: the label in `--muted` (11em), the value beside it, wrapping under it on a phone. The facts
+  are Killed by (or Cause), Where, When, Gold lost, Gems lost (only if any), Experience lost, Buffs ended ("None" when
+  none) and Buffs that last through the new day (only if any). The label carries every fact, so no color is needed. The
+  summary shows on the death page after the death text, in the Land of the Shades while the player is dead (a player
+  killed while away is dead when they sign in) and once on the village page after the new day (`rz-death`,
+  `rz-death-title`, `rz-death-facts`, `rz-death-fact`).
+- **Dragon chronicle** (maintenance task 97, issue #43). On a character's bio, under "Dragon Kills", there is one frame
   (`rz-chronicle`, a `role="region"` named by its title; `--border`, the control radius, the UI font, at most 480px
   wide) with a bold title ("Dragon chronicle") and, for each kill (newest first, at most 10), a title line ("Dragon
-  kill 3") over a list of labelled facts: Date, Game date, Game days, Forest fights, Deaths, Biggest hit and Gold
-  gained, and for a partial run a Record line that says in words that the counts began after the first game day. Each
-  fact is a row with the label in `--muted` (9em) and the value beside it, wrapping under it on a phone. A last line in
+  kill 3") over a list of labelled facts. The facts are Date, Game date, Game days, Forest fights, Deaths, Biggest hit
+  and Gold gained, and for a partial run a Record line that says in words that the counts began after the first game
+  day. Each fact is a row with the label in `--muted` (9em) and the value beside it, wrapping under it on a phone. A last line in
   `--muted` ("Showing the latest 10 of 14 dragon kills.") appears when there are more. The label carries every fact, so
   no color is needed (`rz-chronicle`, `rz-chronicle-title`, `rz-chronicle-kill`, `rz-chronicle-kill-title`,
   `rz-chronicle-facts`, `rz-chronicle-fact`, `rz-chronicle-more`). The Hall of Fame's "Dragon Kill Chronicle" is the
@@ -646,13 +674,13 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   (`rz-grid rz-fit`). Every cell is text; the Gold hoarders' measure is a band in words ("over 10,000 gold"), never an
   amount. A section with nobody is a one-cell table with a line that says so. The collection page ("Collect your
   bounties") is the same kind of table (Target, Gold) under "Bounties you won", then one form whose button says the
-  total ("Collect 500 gold"); a repeated form is the game's framed refusal. The nav choices "Collect your bounties"
+  total ("Collect 500 gold"). A repeated form is the game's framed refusal. The nav choices "Collect your bounties"
   (only while something waits) and "The bounty board" (while the setting is on) are in Dag's Bounties group.
 - **The contract board** (maintenance task 115, issue #39). The village's Info group has "Contract Board" (with
   "(N to collect)" in its text while contracts wait), and the page (`runmodule.php?module=contracts`) is one table in
   the phone-fitting grid (`rz-grid rz-fit`) with the caption "Today's contracts" and the header cells (`th scope="col"`)
   Contract, Progress and Status. A row says the contract in a sentence, its progress as "2 of 5" and its state in words,
-  Not done yet, Done or Collected; a color repeats the word and never replaces it. A finished contract that is not yet
+  Not done yet, Done or Collected. A color repeats the word and never replaces it. A finished contract that is not yet
   collected has a Collect button under its state, in a form of its own (a POST with a one-use token for that
   contract), whose accessible name is "Collect the reward for: " and the contract. The lines under the table say what
   a contract pays at the player's level, the bonus gem and whether today's is paid, and that what is not collected is
@@ -660,14 +688,15 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
 - **The dragon's cave** (maintenance task 109, issue #158). The Green Dragon's cave screen, after its text ("What do you
   do?"), has one row (`rz-forest-cave`, the searches' row: wrapping, 0.5rem apart) of its two choices: "Enter the cave",
   the primary button (a link to the cave's page), and "Run away like a baby", the secondary one (the inn's flight, a
-  form). The forest's searches are not on this screen, as buttons or menu entries; the menu holds the two choices, The
+  form). The forest's searches are not on this screen, as buttons or menu entries. The menu holds the two choices, The
   Forest and Return to the village. The labels carry the choice, not color.
 - **Catch-up links** (maintenance task 66, issue #30). While something is new, the village shows under the fights
   warning a framed list (`--border`, the control radius, the UI font, no bullets) with up to two lines: "You have N new
   messages." with "Read the oldest new one" (opens that message's mail page), and "N new posts here." with "Jump to
   the oldest new one" (the talk's page holding it, scrolled to the anchor on that post). Each link is 44px tall,
-  weight 500 (`rz-catchup`, `rz-catchup-link`). The inbox starts with the button "Read New Mail (N)" (a secondary button: the inbox keeps no primary action), and a message's pager
-  adds "Next New Message" (`rz-mail-catchup`, `rz-mail-catchup-link`, `rz-mail-next-new`).
+  weight 500 (`rz-catchup`, `rz-catchup-link`). The inbox starts with the button "Read New Mail (N)" (a secondary
+  button: the inbox keeps no primary action), and a message's pager adds "Next New Message" (`rz-mail-catchup`,
+  `rz-mail-catchup-link`, `rz-mail-next-new`).
 - **Privacy Policy** (maintenance task 67, issue #18). The footer's credit line ends with "Privacy Policy" after
   Credits (12px apart; a full tap target on a phone, as Credits), in every page's footer and a module's popup footer
   (`rz-privacy-link`). The policy is the text at a reading width of 46rem in the story font, its headings in the
@@ -675,9 +704,34 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   a game page (`privacy.php`) in the middle column, with "Return to the game". A visitor sees it on the login page
   (`home.php?op=privacy`) in place of the welcome: the headline "Privacy Policy", the text with its headings at
   1.25em, and "Back to the welcome" (`rz-privacy-back`), beside the sign-in card. The editor on Game, Privacy policy
-  lists the placeholders as the web maintenance status is (one column on a phone), then the text in a box the
-  content's full width and at least 24 lines tall, under its label, with "Save the policy" as the page's primary
-  button and "Restore the default text" as a secondary one (`rz-privacy-form`, `rz-privacy-placeholders`).
+  lists the placeholders as the web maintenance status is (one column on a phone). Below them comes the text, in a box
+  the content's full width and at least 24 lines tall, under its label. "Save the policy" is the page's primary button
+  and "Restore the default text" a secondary one (`rz-privacy-form`, `rz-privacy-placeholders`).
+- **Game List** (maintenance task 137, issue #163). While the game is listed, the footer's credit line ends with "Find
+  other games" after Privacy Policy, 12px apart and a full tap target on a phone (`rz-gamelist-link`), in every page's
+  footer and a module's popup footer. It opens the list's page for this engine in a new tab. The staff page on Game,
+  Game list is a status list like web maintenance's (Status, Game address, Listing address, Last request to the list),
+  then one form (`rz-gamelist-form`): "List this game", the description in a box of five rows (at most 500 characters),
+  "Show the number of players" and "Show the number of active players" as two separate check boxes, the list's address
+  and "Save" as the primary button. Each field has its label and a help line tied to it. Below the form, while the
+  listing is on, there is a second small form with "Register again" as a secondary button, then "Join and leave by
+  hand" with its two links and, while listed, the listing as it is published in a box that scrolls inside itself
+  (`rz-gamelist-json`). A refused value shows its reason above the field as an alert, with the field marked invalid,
+  and the result of a request is a status line. The fields take the page's full width on a phone, and the page never
+  scrolls sideways at 320px.
+- **Maintenance mode** (maintenance task 148, issue #230). The staff page on Game, Maintenance mode says in bold whether
+  the game is open or closed, explains in two short paragraphs what closing does and what keeps running, and has one
+  form (`rz-maintenance-form`): a one-line message under its label with its help line tied to it, then the buttons the
+  state needs ("Close the game" as the primary button while the game is open; "Open the game" as the primary button
+  and "Save the message" as a secondary one while it is closed). A refused value is an alert above the form with the
+  field marked invalid. While the game is closed, every page and pop-up a staff member who gets through opens begins
+  with a one-line reminder band (`rz-closed-notice`, a status region, the accent border). The Down for Maintenance page a
+  player sees shows the message under "From the staff:" and a "Try again" link. A visitor on the home page sees its
+  normal layout instead: the headline "Down for Maintenance", the explanation and the message in the intro's place, and,
+  at the top of the sign-in card, one small line in the muted colour (`rz-closed-signin-note`) that says only staff can
+  sign in, which the form names as its description (`aria-describedby`). The card's fields and button are the ordinary
+  working controls, with no disabled state, and "New here?" is replaced by a short sentence with no button. All of it
+  fits 320px without scrolling sideways.
 
 ### One template (Phase 5 task 15)
 
@@ -691,28 +745,28 @@ attribution line are as before: a template without `{copyright}` is still refuse
 
 ### Popups and staff screens (Phase 5 task 11)
 
-Mail, petition (with its F.A.Q.) and the MoTD were popup windows; since maintenance task 99 (issue #97,
+Mail, petition (with its F.A.Q.) and the MoTD were popup windows. Since maintenance task 99 (issue #97,
 `lib/inline_pages.php`) they are pages of the game, in its frame (the columns, the character panel, the phone's tabs),
 with the way back after their content: "Return to the game" and "Return to the Village", "Return to the Forest" or
 "Return to the Shades" (a visitor: "Login Page"), each a navigation link (`docs/MAINT99-20261215.md`). The Translator
 Tool and "View last page hit" (`user.php?op=lastpage`) are staff pages: the tool in the staff frame without the
 shell's side navigation, the other in the shell, each with its way back. Nothing in the game opens a window. The only
-pop-up left is a module's own page that still draws itself with `popup_header()`: it gets the `popuphead` and
+pop-up left is a module's own page that still draws itself with `popup_header()`. That page gets the `popuphead` and
 `popupfoot` parts, with the 1.1.2 credit line (`{copyright}`) and the attribution line, and no scene, nav column,
 character panel, More section or tab bar. Staff pages render in the staff shell since maintenance task 13 (below,
 "Staff screens").
 
 The F.A.Q.'s contents page also links a page of the questions the active modules add (`petition.php?op=faqmodules`,
-maintenance task 121), only while there are any: text in the game's frame like the built-in F.A.Q. pages, with
-"Return to Contents" above and below, one centered bold heading for each of the game's groups (Game play, Places,
-Money and items, Modules) in that order, and under it the group's questions, each numbered from 1 with the question in
-yellow and the answer in green. It has no table and no control, so it fits a 390-pixel screen, and the number and the
-heading say what the color says. Since maintenance task 125 (issue #189) every page of questions starts with a table of
-contents, "Questions on this page", a line for each group's name and a link line for each question ("1. The question")
-that jumps to the question on the same page. A module with many questions has a page of its own in the same look,
-`petition.php?op=faqmodules&module=<name>`, with its title as a heading above the table; the contents page links it by
-its title under the link to the shared page, which shows only while a module is left on it. A name that is no such page
-shows "There is no such page of questions." in the same frame.
+maintenance task 121), but only while there are any. It is text in the game's frame like the built-in F.A.Q. pages,
+with "Return to Contents" above and below and one centered bold heading for each of the game's groups (Game play,
+Places, Money and items, Modules) in that order. Under each heading come the group's questions, each numbered from 1
+with the question in yellow and the answer in green. The page has no table and no control, so it fits a 390-pixel
+screen, and the number and the heading say what the color says. Since maintenance task 125 (issue #189) every page of
+questions starts with a table of contents, "Questions on this page", with a line for each group's name and a link line
+for each question ("1. The question") that jumps to the question on the same page. A module with many questions has a
+page of its own in the same look, `petition.php?op=faqmodules&module=<name>`, with its title as a heading above the
+table. The contents page links it by its title under the link to the shared page, which shows only while a module is
+left on it. A name that is no such page shows "There is no such page of questions." in the same frame.
 
 ### Staff screens (Maintenance task 13)
 
@@ -733,7 +787,7 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   (`SU_INFINITE_DAYS`), each through `addnav()` so it is an allowed nav with a hotkey no other link of the page has
   taken. It is not on staff pages (the shell has its own navigation), a module's popup frame, operator pages, fights,
   or forced choices (an event in progress, the new day's questions, a refusal page with its one way out).
-- **Header.** The game's header: the wordmark, then a **Staff** mark (`staffmark` part, `.rz-staffmark`: `--accent`
+- **Header.** The game's header: the banner, then a **Staff** mark (`staffmark` part, `.rz-staffmark`: `--accent`
   fill, `--ground` text, Cinzel bold at `--size-label`, caps, `--radius-badge`), then the Mail control. No race
   portrait, no MoTD or Petition for Help control, no petition badges (Petitions in the navigation says how many wait,
   in words), no phone header and no tab bar. The body has the class `rz-staff`.
@@ -747,8 +801,8 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   - **World:** Creatures, Masters, Weapons, Armor, Loot (only where `looteditor.php` exists), Mounts, Companions,
     Titles, Taunts, Nasty words, then **Module editors**: one entry for each link a module adds in the `superuser` hook,
     named as the module named it;
-  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Untranslated texts, Reset game (only
-    for a top administrator, `SU_MEGAUSER`; maintenance task 117);
+  - **Game:** Settings, Modules, Web maintenance, Account mail, Privacy policy, Game list, Maintenance mode, Untranslated texts, Reset
+    game (only for a top administrator, `SU_MEGAUSER`; maintenance task 117);
   - **Records:** Game log, Stats, Referring sites, Moderation audit;
   - **Back to the game** (`village.php`), last, set apart by a 1px `--border` line and outlined.
 
@@ -775,13 +829,14 @@ replaced by the safe frame exactly as a player page's are, with the parts below 
   content fills the rest; there is no character column.
 - **Below 900px and on a phone.** The navigation is the Menu at the top, full width, above the page title. It is closed
   on every page and opens with a tap, with no script; open, it shows every entry. Below 600px the header is one row
-  under the wordmark (Resurrection Enhanced, the Staff mark, the Mail control), the open Menu's entries are full-width
+  under the banner (the Staff mark, the Mail control), the open Menu's entries are full-width
   rows `--nav-tile-height` tall, and This page's links are tiles in two columns. Nothing is wider than the screen at
   390px (`tests/browser/staff_shell.py`, a local check with a browser).
 - **Footer.** The game's own footer, made by the same code as a player page's: the 1.1.2 credit line and license block
-  (`{copyright}`), the version line with its source link and the credit to Resurrection ("Version: {source}{version}, based on ...", maintenance tasks 28 to 30), the next new day
-  and the page time. A template that fails a check gives the safe frame on staff pages too (`src/Ui/SafeFrame.php`, which
-  carries the shell's parts), with the same notice to staff and the error log. A template made before the shell (no
+  (`{copyright}`), the version line with its source link and the credit to Resurrection ("Version: {source}{version},
+  based on ...", maintenance tasks 28 to 30), the next new day and the page time. A template that fails a check gives
+  the safe frame on staff pages too (`src/Ui/SafeFrame.php`, which carries the shell's parts), with the same notice to
+  staff and the error log. A template made before the shell (no
   staff parts, no `{bodyclass}`, `{staffmark}` or `{pagenav}`) still passes the checks and gets the safe frame's staff
   parts.
 - **Skip link.** The same "Skip to content" link as every page, to `#rz-content`, before the navigation.
@@ -853,7 +908,9 @@ tables"). Every address, op, field name, token and flag check is as before; the 
 - **The account editor** (`user.php?op=edit`, maintenance task 21; the field table, with 1.1.2's labels, is in
   `MAINT21-20261204.md`). Ten tabs in plain words: Account, Character, Stats, While dead, Gold and gear, Daily and
   personal, Clan, Staff flags, Records and stored values, Companions and fight (1.1.2's eleven, its one-field Specialty
-  tab on Stats beside Race). Each label is plain words, and a field that is not obvious has one `--muted` line of help
+  tab on Stats beside Race). The While dead tab also holds the three Ironman rows (maintenance task 151): Ironman and
+  Held among the dead, each a Yes and a No, and New days spent dead, so that staff can see an Ironman and lift its hold.
+  Each label is plain words, and a field that is not obvious has one `--muted` line of help
   under its label (`.rz-form-help`, outside the `label`, so the control is named by the label alone). A yes/no field is
   a Yes and a No to choose from (`span.rz-yesno`, `role="radiogroup"`, each choice `--touch-target` tall), posting 1 or
   0 as the select did. The stored values (allowed links, dragon points, buffs, preferences, contributor purchases,
@@ -921,6 +978,9 @@ table (below, "Admin tables"). Every address, op, field name, token and flag che
   select (the mount's "Player is invulnerable:"), or a checkbox in its own label (the companion's, as before).
 - **A mount's owners.** The Owners cell is a list (`ul.rz-affects`, as Bans' Affects): the first five owners by login,
   each a link to the account for staff who may open Accounts, then "and N more" in `--muted`; "No owner" when none.
+- **Pictures** (maintenance task 153, issue #223). The edit pages of a creature, a master and a mount end in the picture
+  panel, and so do the Village Editor's pages for a village (its banner) and for a road monster. The panel is described
+  under Art, "Pictures staff upload".
 - **Nasty words** (`badword.php`). A `--muted` note names the setting as Settings does ("These words are filtered only
   while Filter bad words is Yes in Settings (Chat and player mail).") with a link to its row for staff who may open
   Settings (44px tall on a phone); Test a word; Find a word in the lists, a plain search form; then Good words and
@@ -1028,10 +1088,13 @@ module's admin page (`MODULE-AUTHOR-GUIDE.md`, section 3), builds to.
   deleted and kept), Grant New Day, Fix Broken Navs and Allow sign-in without confirmation, Lift ban, Dag's Close and
   Clean up, Block on a bio and on a clan's description, web maintenance's new address and Turn off; and, from earlier
   tasks, Modules' Deactivate and Uninstall (from a row or the list's bulk buttons), Rebuild Sites, the title reset, and
-  Game Settings' dangerous settings (its confirmation page, each change old to new). The player's own (maintenance task
+  Game Settings' dangerous settings (its confirmation page, each change old to new), and, since maintenance task 153,
+  replacing or removing an uploaded picture. The player's own (maintenance task
   21): deleting one's character in Preferences (while `selfdelete` is on; the question says what is deleted and kept,
   as `HOST-GUIDE.md`, section 7 has it), and a clan leader's Remove From Clan (naming the member); since maintenance
-  task 22, a founder's Step down (the new rank, and whether another founder can make them founder again). A question
+  task 22, a founder's Step down (the new rank, and whether another founder can make them founder again); since
+  maintenance task 147 a player's Make this my home (what it costs); and since task 151 turning Ironman on in
+  Preferences and laying a character to rest for a new one. A question
   names every thing it acts on: the bulk question lists each module chosen (`ul.rz-module-mass-names` for Deactivate;
   one `section.rz-module-mass-item` a module, its name an `h3`, for Uninstall, each with its own losses). An action
   that can be set back asks nothing: a petition's Close (Set status opens it again), Moderation's Delete checked comments
@@ -1085,7 +1148,7 @@ keep Write current. They need no script: each tab is a page.
 - The petition page is a labelled form with Submit as its one primary; its FAQ pages are plain readable text.
 - The translator tool (staff with the translator's flag only) has visible labels for its namespace, text and
   translation; Save & Close is its one primary, Save No Close secondary (Save & Close saves and says "The translation
-  is saved.": there is no window to close since maintenance task 99).
+  is saved.", because since maintenance task 99 there is no window to close).
 
 ### Admin tables
 
@@ -1150,10 +1213,10 @@ keep Write current. They need no script: each tab is a page.
 - Game Settings' Updates section has two action buttons (maintenance task 124, `lib/check_now.php`): **Check for an
   update now** under the update check's rows and **Download the list now** under the compatible list's. Each is the
   ordinary `.button` in an inline form (`.rz-check-now`), with a muted line under it that says what it does (the
-  button's `aria-describedby`); the result is a sentence in the page's notice line (`role="status"`), a refusal (a
-  minute not yet passed, daily maintenance running) the alert line above the form with its status (429, with
+  button's `aria-describedby`). The result is a sentence in the page's notice line (`role="status"`). A refusal (a
+  minute not yet passed, daily maintenance running) is the alert line above the form with its status (429, with
   `Retry-After`), and a game that cannot run the check shows a status paragraph with the reason in place of the
-  button. No state is a colour alone.
+  button. No state is a color alone.
 - Every admin and editor control has a label: visible where the page prints label text, for screen readers only where
   it prints none (a row's checkbox, the second box of a pair). The helpers in `lib/output.php`
   (`resurrection_control_id()`, `resurrection_label_open()`, `resurrection_label_close()`, `resurrection_label_for()`)
@@ -1164,9 +1227,10 @@ keep Write current. They need no script: each tab is a page.
 
 ### Petition badges
 
-In the header's staff row (`{petitiondisplay}`), the Grotto and Petitions links (Grotto, the staff home, for every
-account whose flags give the Grotto, since maintenance task 75; until then Accounts, the User Editor, for account
-editors only), then one compact badge a petition status, in the order the petition list groups them: Top level,
+In the header's staff row (`{petitiondisplay}`), the Grotto and Petitions links come first. Grotto is the staff home,
+shown to every account whose flags give the Grotto since maintenance task 75. Until then the link was Accounts, the User
+Editor, for account editors only. After the links comes one compact badge a petition status, in the order the petition
+list groups them: Top level,
 Escalated, Unhandled, In progress, Bug or suggestion, Awaiting points, Informational, Closed (maintenance task 15; until
 then 1.1.2's header order, Informational before Awaiting Points and Bug). Each badge shows its name in words, then the
 count (`.rz-petition-badge-name`, medium weight), for every reader; until task 15 the name was in its `title` and for
@@ -1183,20 +1247,20 @@ says how many wait (above, "Staff screens").
 - **Portraits** in an arched frame tinted by race (players) or creature type (creatures; Phase 5 task 14, "Foe
   portraits" below).
 - **Icons**: line icons on a 24px grid, 1.8 stroke, colored by meaning (health green, damage, magic, gold accent).
-  The character panel's 18 (`assets/icons/`, Phase 5 task 13) are drawn at 16px beside their labels; the list and
-  where each is used are under Character panel, Icons.
+  The character panel's 18 (`assets/icons/`, Phase 5 task 13), and since task 140 one for each mount category, are
+  drawn at 16px beside their labels. The list and where each is used are under Character panel, Icons.
 - **Every image slot has a fallback**: a page with no scene of its own shows the fallback scene, a race with no
   portrait of its own the unknown portrait (a race module may name its own file; "Race portrait" below), a
   female character with no female portrait her race's, a foe with no portrait of its own its type's fallback or the
-  unknown one, a
-  missing icon nothing (the text label stays). A lookup never gives a
-  broken URL: a missing file means no image.
-- The scenes, portraits and icons are Phoenix 2:33 LLC's original SVG art, in `assets/` under CC
-  BY-SA 4.0 (`assets/LICENSE`; Phase 5 task 5). Credit: "Art by Phoenix 2:33 LLC, CC BY-SA 4.0". `assets/LICENSE`
+  unknown one, a mount with no portrait of its own its category's or the neutral mount's, a missing icon nothing (the
+  text label stays). A lookup never gives a broken URL: a missing file means no image.
+- The scenes, portraits and icons are Phoenix 2:33 LLC's original SVG art, in `assets/` under CC BY-SA 4.0
+  (`assets/LICENSE`; Phase 5 task 5). Credit: "Art by Phoenix 2:33 LLC, CC BY-SA 4.0". `assets/LICENSE`
   covers `assets/scenes/`, `assets/portraits/`, `assets/icons/` and `assets/brand/`, and the four icon files in the
   game's top folder (`favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`). The game's icon, the green L
   (`assets/brand/` and those four files, maintenance task 28), is Copyright (c) 2026 Dragonsys under the same license,
-  credited "Icon by Dragonsys, CC BY-SA 4.0".
+  credited "Icon by Dragonsys, CC BY-SA 4.0". The header banner, also in `assets/brand/`, is by Dragonsys,
+  Copyright (c) 2026 Dragonsys, under the same license, credited "Art by Dragonsys, CC BY-SA 4.0" (maintenance task 144).
 - The raster art in `assets/custom/` (Custom art, below) is generated art by Dragonsys, under CC BY-SA 4.0 by its own
   `assets/custom/LICENSE`, credited "Art by Dragonsys, CC BY-SA 4.0". The game shows it in place of the SVG of the
   same folder and name.
@@ -1206,25 +1270,25 @@ says how many wait (above, "Staff screens").
 - **Scene banner.** An `<img>` (the template's `scene` part) at the top of the content card, edge to edge inside its
   rounded top corners, a 1px `--border` line under it. The picture is as wide as the card and as tall as its own shape
   needs (`width: 100%`, `height: auto`), up to `--scene-max-height` (320px), so the whole picture shows wherever that
-  fits: for the 3:1 scenes, a card up to 960px wide, which covers phones and most game pages. On a wider card the
-  banner stays the card's width and 320px tall. On a game page the picture then shows whole, centered
+  fits. For the 3:1 scenes that means a card up to 960px wide, which covers phones and most game pages. On a wider card
+  the banner stays the card's width and 320px tall. On a game page the picture then shows whole, centered
   (`object-fit: contain`), and the sides show a second copy of it, `.rz-scene-fill` (the same file, `alt=""`,
   `aria-hidden="true"`), covering the banner behind it, blurred and darkened (`filter: blur(20px) brightness(0.55)`,
-  scaled by 1.15 so the blur's edge is clipped): never trimmed and never bare bars (maintenance task 68, issue #80).
-  The home page's full-width banner trims its picture evenly top and bottom instead (`object-fit: cover`, centered)
-  and hides the fill (maintenance task 62, issue #67, which gave every banner that trim; until then the banner was
-  `--scene-height`, 240px, tall, and `--scene-height-phone`, 150px, on a phone, and the picture was cropped to fill it
-  at every width). The safe frame's own stylesheet hides the fill, so a page without the stylesheet shows the picture
-  once. The `width` and `height` attributes are the file's own size (1200x400 for the generated scenes, 1200x320 for
-  the SVG ones), so the banner's space is kept while the picture loads.
+  scaled by 1.15 so the blur's edge is clipped). The picture is never trimmed and never left with bare bars
+  (maintenance task 68, issue #80). The home page's full-width banner trims its picture evenly top and bottom instead
+  (`object-fit: cover`, centered) and hides the fill. Maintenance task 62 (issue #67) gave every banner that trim. Until
+  then the banner was `--scene-height`, 240px, tall, and `--scene-height-phone`, 150px, on a phone, and the picture was
+  cropped to fill it at every width. The safe frame's own stylesheet hides the fill, so a page without the stylesheet
+  shows the picture once. The `width` and `height` attributes are the file's own size (1200x400 for the generated
+  scenes, 1200x320 for the SVG ones), so the banner's space is kept while the picture loads.
 - **Which scene.** `src/Ui/Art.php`, by page script: `home.php`, `village.php` and `getready.php` the village,
   `forest.php` the forest (its fights included), each place's own page its place and a bundled module's page the place
   it happens in (task 12, "Location scenes" below), every other player page the fallback. No scene in a module's popup
   frame, on superuser and editor pages (a page that called `check_su_access()`), or on the operator pages (not
   installed, database error, upgrade needed, game unavailable). A module names its own scene for its pages through the
   `scene` hook: it gets `script`, `scene` and `alt`, and may set `scene` to another file in `assets/scenes/` (with
-  `alt`) or to `''` for none; a name with no file is ignored. Since maintenance task 110 (issue #95) a page may choose
-  a more particular scene ("More particular scenes" below); the hook gets the scene that is shown. Since task 111
+  `alt`) or to `''` for none. A name with no file is ignored. Since maintenance task 110 (issue #95) a page may choose
+  a more particular scene ("More particular scenes" below), and the hook gets the scene that is shown. Since task 111
   (issue #162) it may also set `file` to a banner of the module's own ("A module's own banner" below).
 - **Race portrait.** An `<img>` (the template's `portrait` part) at the top of the character panel, in its own
   `--panel` card, `--portrait-width` (64px) wide, beside the player's name (Cinzel 700, `--text`) and race (`--muted`,
@@ -1233,11 +1297,10 @@ says how many wait (above, "Staff screens").
   beside the controls, `--portrait-width-phone` (44px) wide, the image only; since task 8 the signed-in phone header
   shows it through its own `phoneportrait` part, the same size, and the header's slot stays hidden on a phone. `width` and `height` attributes: the file's 200x240. Signed out: none. The portrait is
   the player's race lowercased (`human`, `elf`, `dwarf`, `troll`); any other race, or none, gets `unknown`, unless
-  the race's module names a portrait of its own with the `raceportrait` hook (maintenance task 105, issue #74): a
-  WebP or PNG in `assets/<module>/`, a regular file at most 400 KB whose type matches its extension and whose sides
-  are 64 to 2048 pixels, shown at the same widths, with `width` and `height` attributes the file's own;
-  a file that fails any check is ignored and the portrait is `unknown`.
-  Since maintenance task 92 (issue #106) a female character (the account's `sex` is 1) has her race's female portrait,
+  the race's module names a portrait of its own with the `raceportrait` hook (maintenance task 105, issue #74). That is
+  a WebP or PNG in `assets/<module>/`, a regular file at most 400 KB whose type matches its extension and whose sides
+  are 64 to 2048 pixels, shown at the same widths, with `width` and `height` attributes the file's own. A file that
+  fails any check is ignored and the portrait is `unknown`. Since maintenance task 92 (issue #106) a female character (the account's `sex` is 1) has her race's female portrait,
   `assets/custom/portraits/race/<race>-female.webp` (`human-female`, `elf-female`, `dwarf-female`, `troll-female`),
   and while she is dead the female shade, `shade-female.webp`, whatever her race. A male character, a race with no
   female file (a module's race, one not chosen yet) and a female character whose file is missing keep the race's
@@ -1253,10 +1316,12 @@ says how many wait (above, "Staff screens").
 - **Files.** Plain SVG drawings: no script, no event attribute, no `foreignObject`, no `href` or other external
   reference, every color from the art palette, each under 16 KB. `tests/tooling/test_art.py` checks them.
 - **Custom art** (maintenance task 49): a WebP or PNG in `assets/custom/`, the same folder and name as an SVG, is shown
-  in its place, and its `width` and `height` attributes are the image's own size (the training masters' are 1254x1254,
-  so a master's card portrait is square; the race portraits are 1146x1372, the creature fallbacks 1199x1312, the seeded
-  creatures and the Green Dragon 600x657 (batch 3, maintenance task 51), the scenes 1200x400, shown whole or trimmed to the banner as the SVGs). It is a raster image, not held to the SVG rules above: listed with its
-  SHA-256 in `assets/custom/SHA256SUMS`, at most 400 KB. `tests/tooling/test_custom_art.py` checks them.
+  in its place, and its `width` and `height` attributes are the image's own size. The training masters' are 1254x1254,
+  so a master's card portrait is square. The race portraits are 1146x1372, the creature fallbacks 1199x1312, the seeded
+  creatures and the Green Dragon 600x657 (batch 3, maintenance task 51), and the scenes 1200x400, shown whole or
+  trimmed to the banner as the SVGs. A custom file is a raster image and is not held to the SVG rules above. It is
+  listed with its SHA-256 in `assets/custom/SHA256SUMS` and is at most 400 KB. `tests/tooling/test_custom_art.py`
+  checks them.
 - **Custom art URLs** (maintenance task 92, issue #106): a custom file's `src` carries `?v=` and the first 12 hex
   characters of the SHA-256 of the file's bytes (`AssetUrl::versioned()`, read once per request), so a file replaced
   under the same name (the male elf's portrait was) is fetched again by a browser or CDN that kept the old one, and an
@@ -1290,12 +1355,58 @@ The rules:
   beast, undead, spirit, monster, demon, construct, plant, dragon, or unknown (the hooded traveller). The type comes
   from the `creatureportrait` module hook: it gets `creature` (the foe as the fight stores it), `fight` (the fight's
   type) and `type` (`unknown`), and may set `type` to one of the nine; anything else, or no module, is unknown. The hook
-  is asked only for a foe with no portrait of its own, once per card.
+  is asked only for a foe with no portrait of its own, once per card. It may also set `src` (maintenance task 138,
+  issue #212) to a picture its module ships for the foe, a WebP or PNG in `assets/<module>/` that passes the race
+  portraits' checks (`Art::moduleFile()`: a safe path inside `assets/`, a real file, its type by its contents, at most
+  400 KB, 64 to 2048 pixels each way); the card shows it, at the same 80px width and with a versioned address, in
+  place of the type's fallback. Anything that fails a check is ignored and the type decides.
+- **A picture staff uploaded comes first** (maintenance task 153, "Pictures staff upload" below). A creature, a master or
+  a Villages road monster that has one shows it, at the same 80px width, in place of the game's own portrait, a
+  module's picture and the type's fallback.
 - **Never a broken URL.** Every lookup returns a file that exists, or nothing; an empty alt text means no image. A
   missing fallback falls back to unknown.
 - **Alt text** is the foe's name as the card shows it, plain text, escaped.
 - **Old skins.** Until task 15 only the Resurrection template had the slot, and a 1.1.2 skin's battle pages were byte
   for byte as before; the skins are gone.
+
+### Mount art (maintenance task 140)
+
+Batch 5 (the SVGs) and batch 6 (the WebPs), generated by Dragonsys for issue #216: five portraits, shown as WebPs, and
+an icon. The SVGs use only colors already in the art palette.
+
+**Portraits.** In the creature portraits' style: an arched frame and a front-facing head. As for the creatures, the
+pictures shown are the generated WebPs in `assets/custom/portraits/mount/` (600x657 for a mount's own, 1199x1312 with a
+transparent edge for a fallback). The 200x240 SVGs in `assets/portraits/mount/` stay as the fallbacks they replace:
+`1.svg`, `2.svg` and `3.svg` for the three bundled mounts by `mountid` (the mounts table's: 1 Pony, 2 Gelding, 3
+Stallion), `fallback/horses.svg` and `fallback/unknown.svg`. The stables' Examine page shows one (`rz-mountportrait`,
+`--portrait-width-foe` wide, 80px as a foe's card portrait, above the "Creature:" line), through the template's
+`mountportrait` part and `resurrection_mount_image_html()`. The part is
+`<img class="rz-mountportrait" src="{src}" alt="{alt}" width="{width}" height="{height}">`, the same line in
+`templates/resurrection.htm` and the safe frame, and a template without it shows the page as before. The `src` and
+`alt` are escaped, and the `alt` is the mount's name with color codes dropped. `Art::mount()` picks the first of these
+that exists:
+
+1. the mount's own, by `mountid`: `custom/portraits/mount/<mountid>.webp` (or `.png`; a host's own file under that name
+   replaces it, shown at the file's own size, as the other custom art is), or `portraits/mount/<mountid>.svg` where there is none;
+2. a file a module named with the `mountportrait` hook (`docs/MODULE-AUTHOR-GUIDE.md`), checked as a race module's
+   portrait is (`Art::moduleFile()`); asked only for a mount with no file of its own, once for each mount in a request;
+3. the category's fallback, `portraits/mount/fallback/<category>.svg` (or `custom/`), the mount's `mountcategory`
+   lowercased with each run of anything but letters and digits one hyphen, trimmed of hyphens (Horses is `horses`);
+4. the unknown mount's, `portraits/mount/fallback/unknown.svg`, for any category with no file (Camels, Pferde, none).
+
+Since maintenance task 153 a picture staff upload for the mount comes before all four ("Pictures staff upload" below).
+
+Never a broken URL: a missing file, or an empty name for the alt text, gives no image and the page shows what it showed
+before.
+
+**Icon.** `assets/icons/mount-horses.svg` is generated at 24x24, in `#C08650` and the 1.8 stroke like
+`icons/mount.svg`. It is for the Mount row of the character panel, which has one icon for each mount category
+(`icons/mount-<category>.svg`, the category as above). The row shows it through the `labelicon` part at the same 16px
+size and style as every other row's icon (`Art::mountIcon()`, `resurrection_mount_icon_html()`). A category with no icon
+gets the plain `mount` icon, and the owner's own file in `custom/icons/` replaces either. The panel shows no portrait.
+
+`tests/unit/ArtTest.php`, `tests/unit/CharacterPanelTest.php` and the stables test in
+`tests/tooling/test_web_application.py` check it.
 
 ### Location scenes (Phase 5 task 12)
 
@@ -1332,12 +1443,12 @@ The rules:
   the others are the village's nav labels, translated with the `scenes` schema as "The Forest" is. Color codes are
   left out.
 - **Module pages** (`runmodule.php`) take the scene of the place the module's page happens in, by a static map of the
-  bundled modules (`Art::MODULES`; since task 110 eight of them, since task 115 the contract board, and since task
-  118 the Villages module's pages and the dwarf village's Great Kegs of Ale, have a scene of their own, "More
-  particular scenes" below, when its file is there): Cedrik's potions, Dag Durnick's bounties, the
-  drinks, Violet and Seth (`lovers`) and Seth's song at the inn; Crazy Audrey's visit in the village square; the
-  outhouses in the forest. The module is the one `runmodule.php` ran, recorded before its run function, so a hook
-  that loads another module does not change it. The drink editor (`act=editor`) is an editor page and shows none,
+  bundled modules (`Art::MODULES`). Cedrik's potions, Dag Durnick's bounties, the drinks, Violet and Seth (`lovers`)
+  and Seth's song are at the inn, Crazy Audrey's visit is in the village square, and the outhouses are in the forest.
+  Since task 110 eight of these modules, since task 115 the contract board, and since task 118 the Villages module's
+  pages and the dwarf village's Great Kegs of Ale have a scene of their own when its file is there ("More particular
+  scenes" below). The module is the one `runmodule.php` ran, recorded before its run function, so a hook that loads
+  another module does not change it. The drink editor (`act=editor`) is an editor page and shows none,
   also for a player with the module's own edit preference, who never passes `check_su_access()`. Every other module
   page shows the fallback, named by its title.
 - **Third-party modules** keep the `scene` hook: it is asked with the scene the static maps chose and may name another,
@@ -1349,12 +1460,11 @@ The rules:
 
 ### More particular scenes (maintenance task 110)
 
-Issue #95: 20 more scenes, and seven added since (task 115's `contracts` and task 118's `travel`, `road`,
-`greatkegs`, `bestiarium`, `gadrielsweapons` and `bertoldsbestiary`), all 1200x400 WebP files generated by
+Issue #95: 20 more scenes, and nine added since (task 115's `contracts`, task 118's `travel`, `road`,
+`greatkegs`, `bestiarium`, `gadrielsweapons` and `bertoldsbestiary`, and task 149's `motd` and `petition`), all 1200x400 WebP files generated by
 Dragonsys, in `assets/custom/scenes/<scene>.webp` (or `.png`) with a line in `assets/custom/SHA256SUMS`. They have
-no SVG. The game shows one only while its file exists, and
-otherwise the scene the page showed before it, so the art can arrive one file at a time and no page ever has a broken
-image. The alt text is the place's name, translated with the `scenes` schema, except the four villages' and the
+no SVG. The game shows one only while its file exists, and otherwise the scene the page showed before it, so the art
+can arrive one file at a time and no page ever has a broken image. The alt text is the place's name, translated with the `scenes` schema, except the four villages' and the
 tavern's, which are their modules' own settings (a renamed village is named anew).
 
 | Scene | Where it shows | Without its file |
@@ -1367,6 +1477,7 @@ tavern's, which are their modules' own settings (a renamed village is named anew
 | `seance` | `gypsy.php?op=talk` | `gypsy` |
 | `clanhall` | `clan.php` showing a member's own clan hall | `clan` |
 | `news`, `hof`, `mail`, `warriors` | `news.php`, `hof.php`, `mail.php`, `list.php` | the fallback |
+| `motd`, `petition` | `motd.php`, and `petition.php` with the F.A.Q. pages, for a visitor not signed in too (task 149, issue #241) | the fallback |
 | `darkhorse` | the tavern's every page, found in the forest or on the Villages module's road, and its games' pages | the forest, the fallback |
 | `crazyaudrey` | the `crazyaudrey` module's pages | `village` |
 | `cedrikspotions`, `dag` | those modules' pages | `inn` |
@@ -1379,16 +1490,16 @@ tavern's, which are their modules' own settings (a renamed village is named anew
 | `romar`, `qexelcrag`, `glorfindal`, `glukmoore` | `village.php` in a race village (below) | `village` |
 
 A race village is the village that `racehuman`, `racedwarf`, `raceelf` or `racetroll` names with its `villagename`
-setting (the scene is the module's, so a renamed village keeps it), and only while the Villages module is active; in the capital
-the village scene stays.
+setting (the scene is the module's, so a renamed village keeps it), and only while the Villages module is active. In the
+capital the village scene stays.
 
-The rules: `src/Ui/Art.php` keeps the maps (`PAGE_SCENES`, `OP_SCENES`, `MODULE_SCENES`, `MODULE_VARIANTS`, `STATE_SCENES`,
-`RACE_PLACE_SCENES`); the page says which state it shows (`resurrection_scene_variant()`: `rock.php`,
-`lib/clan/clan_start.php`, the `villages` module's road), and the race village and a race village's own places are worked out
-from the player's location (`resurrection_race_village_scene()`, `resurrection_race_place_scene()`; task 118). A state's scene
-counts only on the page whose place it replaces, and a module's only on its own page. An encounter that runs inside another page names its own scene for all its pages
-(`EVENT_SCENES`: the Dark Horse Tavern), wherever it runs. The popup frame, superuser, editor and operator pages still
-show none.
+The rules: `src/Ui/Art.php` keeps the maps (`PAGE_SCENES`, `OP_SCENES`, `MODULE_SCENES`, `MODULE_VARIANTS`,
+`STATE_SCENES`, `RACE_PLACE_SCENES`). The page says which state it shows (`resurrection_scene_variant()`: `rock.php`,
+`lib/clan/clan_start.php`, the `villages` module's road). The race village and a race village's own places are worked
+out from the player's location (`resurrection_race_village_scene()`, `resurrection_race_place_scene()`; task 118). A
+state's scene counts only on the page whose place it replaces, and a module's only on its own page. An encounter that
+runs inside another page names its own scene for all its pages (`EVENT_SCENES`: the Dark Horse Tavern), wherever it
+runs. The popup frame, superuser, editor and operator pages still show none.
 
 ### A module's own banner (maintenance task 111)
 
@@ -1397,22 +1508,54 @@ portrait (task 105). The `scene` hook sets `file` to `assets/<module>/<name>.web
 same, so the rules above hold: the same `<img>`, at the file's own `width` and `height`, shown whole up to
 `--scene-max-height`, with the fill copy beside it on a wide card. Because the slot is made for 3:1 art, the game
 accepts a banner only from 2.5:1 to 3.5:1, 600 to 2400 pixels wide and 200 to 800 high (half to double the 1200x400
-scenes), at most 400 KB, WebP or PNG, in the folder of the module that named it, never a link. Its URL carries the
-version stamp the custom art's addresses have. The alt text is the hook's `alt` (escaped, color codes removed) or the
-page's own
-title. A banner that fails any check is not shown, and the page shows what it would show without it.
+scenes). It must be at most 400 KB, WebP or PNG, in the folder of the module that named it, and never a link. Its URL
+carries the version stamp the custom art's addresses have. The alt text is the hook's `alt` (escaped, color codes
+removed) or the page's own title. A banner that fails any check is not shown, and the page shows what it would show
+without it.
 
 The order: a valid `file`, then the hook's `scene` (`''` for none), then the page's more particular scene (task 110)
-when its file exists, then the page's usual scene. `Art::moduleScene()` checks the file; `resurrection_scene_hook()`
+when its file exists, then the page's usual scene. `Art::moduleScene()` checks the file, and `resurrection_scene_hook()`
 (`lib/pageparts.php`) asks the hook module by module so the file is checked against the folder of the module that
-named it. The popup frame, a module's editor page, and superuser and operator pages still show none. Phone width:
-no new CSS; the banner is the existing slot, 100% wide with its height from the file's own shape.
+named it. The popup frame, a module's editor page, and superuser and operator pages still show none. At phone width
+there is no new CSS: the banner is the existing slot, 100% wide with its height from the file's own shape.
+
+### Pictures staff upload (maintenance task 153)
+
+Issue #223: staff give a picture to a creature, a training master, a mount, a Villages road monster or a village. These
+pictures are the host's own. They are not under the game's art license (`assets/LICENSE`), they are never shipped with
+the game, they stay through an upgrade, and the game shows no credit for them. Each is stored as
+`assets/uploads/<kind>/<number>.webp`, the number being the thing's ID and the kind `creature`, `master`, `mount`,
+`villages-monster` or `villages-village`; the folder's own `.htaccess` serves those WebP files and nothing else.
+
+**The panel.** The edit page's last section is headed "Picture" (a village's "Banner"; `h3.rz-form-group`). With a
+picture in use it shows it, 150 by 164 pixels for a portrait and 300 by 100 for a banner, with the line "This is the
+picture staff uploaded. Players see it wherever the game shows this one."; with none it says "No picture has been
+uploaded." and what players see instead. Under it is one form: a file field with its own label ("Picture to upload", or
+"New picture to replace it"), a note (`p.rz-form-note`) with the file's limits, a required check box in its label, "I
+have the right to use this image in this game.", and the one primary button, "Upload the picture" or "Upload and
+replace". A second note says the picture is not under the game's license. A picture in use also has "Remove the
+picture", a form of its own. A first upload asks nothing. Replacing and removing ask first on a page from the server;
+the question for a replacement shows the picture in use beside the new one. Where PHP has no GD with PNG and WebP, or
+the game cannot write to `assets/uploads/`, the panel has no form and one `p.rz-form-note` says why.
+
+**The file.** A PNG or a WebP, judged by its contents, at most 2 MB. The game decodes it and writes a fresh WebP, so
+nothing of the uploaded file but its pixels is kept, and the result is at most 400 KB. A portrait may be 64 to 2048
+pixels each way; its middle is cut to the 600 by 657 proportions and scaled to that size. A banner may be 600 to 4096
+pixels wide and 200 to 2048 high; its middle is cut to 3 by 1 and scaled to 1200 by 400, like the other scenes.
+
+**Where it shows.** Before every other picture of the thing: the game's own, the owner's custom file, a module's, and the
+type's or category's fallback. A creature's or a master's is on the fighter card ("Foe portraits"), a mount's on the
+stables' Examine page ("Mount art"), and a road monster's on its card, through the Villages module's `creatureportrait`
+answer. A village's banner is on that village's own page in place of the shared scene, through the module's `scene`
+hook, and the banner slot's rules above hold. The address carries the version stamp the custom art's addresses have.
+Removing the picture, or deleting the thing, brings back what was shown before.
 
 ### Art palette (Phase 5 task 5)
 
 Every color the batch 1 files use. Future art stays within it, or extends it here in the task that adds the art.
-Batch 2 (the location scenes, task 12), batch 3 (the character panel's icons, task 13) and batch 4 (the foe
-portraits, task 14) use only these colors. The icon (`assets/brand/resurrection-eye.svg`, Phase 6 task 17) added two; its successor, the green L
+Batch 2 (the location scenes, task 12), batch 3 (the character panel's icons, task 13), batch 4 (the foe
+portraits, task 14) and batch 5 (the mount portraits, maintenance task 140) use only these colors. The icon
+(`assets/brand/resurrection-eye.svg`, Phase 6 task 17) added two. Its successor, the green L
 (`assets/brand/enhanced-l.svg`, maintenance task 28), replaced them with its own.
 Colors that are also UI tokens are named; transparency comes from `opacity` and `stroke-opacity`, not from new colors.
 

@@ -242,7 +242,7 @@ function darkhorse_runevent($type, $link, $showname=true){
 	$gameret = substr($link, 0, -1);
 	$session['user']['specialinc']="module:darkhorse";
 	// Every page of the tavern, found in the forest or on the road, shows the tavern's scene (maintenance task 110, issue
-	// #95), and its way back is stored for the page's own refusals: the old man's, and the games', read it.
+	// #95). Its way back is stored too, for the refusals on the old man's page and the games' pages, which read it.
 	$outside = resurrection_scene_variant();	// what the page showed outside the tavern: the forest's, or the villages module's road (task 118)
 	if ($outside === 'darkhorse') $outside = '';
 	resurrection_scene_variant('darkhorse');
@@ -354,7 +354,7 @@ function darkhorse_runevent($type, $link, $showname=true){
 		break;
 	case "record":
 		// The record of a game that cannot be read (maintenance task 110, issue #95): the old man cannot resume or abandon
-		// it, so the player clears it here; it is the way out the refusals of the old man, the games and the exit offer.
+		// it, so the player clears it here. The refusals of the old man, the games and the exit offer all point to this page.
 		require_once "lib/darkhorse_entry.php";
 		addnav("Return to the Main Room",$from."op=tavern");
 		if (resurrection_darkhorse_record() !== null) {

@@ -2,6 +2,7 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__.'/dragon_points.php';
 require_once __DIR__.'/newday_daily.php';
+require_once __DIR__.'/favor_meter.php';
 require_once __DIR__.'/../src/Game/GraveyardCombatState.php';
 require_once __DIR__.'/../src/Game/RamiusState.php';
 use Resurrection\Game\NewDayState;
@@ -37,10 +38,12 @@ function resurrection_ramius_query(string $route): void {
 function resurrection_ramius_sources(bool $lock = false): array {
     global $settings;
     $sources = resurrection_newday_sources($lock);
-    $settings += ['resurrectionturns'=>-6, 'deathoverlord'=>'`$Ramius'];
+    $settings += ['resurrectionturns'=>-6, 'deathoverlord'=>'`$Ramius', 'resurrectionfavor'=>RESURRECTION_RESURRECTION_COST_DEFAULT];
     RamiusState::setting($settings['resurrectionturns']);
     if (!is_string($settings['deathoverlord']) || strlen($settings['deathoverlord']) > 4096) throw new DomainException('Invalid death overlord.');
-    $sources['settings'] += ['resurrectionturns'=>$settings['resurrectionturns'], 'deathoverlord'=>$settings['deathoverlord']];
+    $sources['settings'] += ['resurrectionturns'=>$settings['resurrectionturns'], 'deathoverlord'=>$settings['deathoverlord'],
+        // The price a player was shown is part of the page's context: a change between the question and the form is refused as changed state.
+        'resurrectionfavor'=>resurrection_bounded_setting('resurrectionfavor', $settings['resurrectionfavor'])];
     // The historical ritual visited the Graveyard header before New Day. Its
     // shipped Drinks preference write now belongs to this same transaction.
     $headers = db_query('SELECT h.modulename,h.location,h.`function`,h.whenactive,h.priority FROM '.db_prefix('module_hooks').' h '.
@@ -54,8 +57,13 @@ function resurrection_ramius_sources(bool $lock = false): array {
 function resurrection_ramius_validate(bool $favor = true): void {
     global $baseaccount, $session, $companions;
     resurrection_newday_validate();
-    RamiusState::eligible($baseaccount, gmdate('Y-m-d', gametime()), $favor);
-    RamiusState::eligible($session['user'], gmdate('Y-m-d', gametime()), $favor);
+    // Ironman mode (Maintenance task 151, issue #41): a character whose death is holding it among the dead cannot be
+    // resurrected, with favor or without. The question page only shows (it is validated without the favor test) and says so itself.
+    require_once __DIR__.'/ironman.php';
+    $held = $favor && resurrection_ironman_locked($session['user']);
+    $cost = resurrection_resurrection_cost();
+    RamiusState::eligible($baseaccount, gmdate('Y-m-d', gametime()), $favor, $held, $cost);
+    RamiusState::eligible($session['user'], gmdate('Y-m-d', gametime()), $favor, $held, $cost);
     \Resurrection\Game\CompanionState::read($baseaccount['companions']);
     \Resurrection\Game\CompanionState::collection($companions);
 }
@@ -64,7 +72,7 @@ function resurrection_ramius_form(string $context): void {
     $url = 'newday.php?resurrection=true'; addnav('', $url);
     rawoutput('<form method="POST" action="'.$url.'">'.resurrection_action_fields('ramius-resurrection', $context).
         '<input type="hidden" name="resurrection" value="ramius"><button class="button">'.
-        htmlspecialchars(translate_inline('Continue (100 favor)'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</button></form>');
+        htmlspecialchars(sprintf(translate_inline('Continue (%s favor)'), resurrection_resurrection_cost()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</button></form>');
 }
 
 /** All three explicit surfaces share presentation protection and one settlement authority. */
@@ -95,6 +103,7 @@ function resurrection_ramius(string $stage): never {
                 $turnsperday = NewDayState::integer(getsetting('turns', 10));
                 $mininterest = NewDayState::rate(getsetting('mininterest', 1))/100 + 1;
                 $maxinterest = NewDayState::rate(getsetting('maxinterest', 10))/100 + 1;
+                $favorcost = resurrection_resurrection_cost();
                 tlschema('newday');
                 modulehook('header-graveyard');
                 modulehook('newday-intercept', []);
@@ -103,7 +112,7 @@ function resurrection_ramius(string $stage): never {
                 resurrection_newday_validate();
                 \Resurrection\Game\BuffState::collection($session['bufflist'], $session['user']);
                 NewDayState::integer($session['user']['deathpower']);
-                if ($session['user']['deathpower'] !== (int)$before['deathpower'] - 100 ||
+                if ($session['user']['deathpower'] !== (int)$before['deathpower'] - $favorcost ||
                     (int)$session['user']['resurrections'] !== (int)$before['resurrections'] + 1 ||
                     (int)$session['user']['age'] !== (int)$before['age'] + 1 ||
                     $session['user']['alive'] !== true || (int)$session['user']['hitpoints'] !== (int)$session['user']['maxhitpoints'] ||
@@ -126,6 +135,8 @@ function resurrection_ramius(string $stage): never {
         page_footer();
     } catch (InvalidArgumentException $error) {
         resurrection_ramius_refuse(400, 'Invalid resurrection form. Nothing was changed.');
+    } catch (\Resurrection\Game\IronmanLockedException $error) {
+        resurrection_ramius_refuse(409, 'An Ironman who has died cannot be resurrected. The way back is the realm\'s wait for the dead, and nothing was changed.');
     } catch (DomainException $error) {
         resurrection_ramius_refuse(409, 'Ramius resurrection is unavailable. Complete any due New Day or encounter first. Nothing was changed.');
     } catch (Throwable $error) {

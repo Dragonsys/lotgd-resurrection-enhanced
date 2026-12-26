@@ -28,10 +28,11 @@ FEMALE = ['portraits/race/dwarf-female.webp', 'portraits/race/elf-female.webp', 
 # the scene the page showed before where it is not. The art is added separately, so any of them may be missing.
 # Maintenance task 115 (issue #39) adds the contract board's, `contracts`: 21 in all. Maintenance task 118 (issue #173) adds six:
 # `travel` and `road` (the villages module's pages) and `bestiarium`, `greatkegs`, `gadrielsweapons` and `bertoldsbestiary`
-# (places a race module retitles in its own village): 27 in all.
+# (places a race module retitles in its own village): 27 in all. Maintenance task 149 (issue #241) adds `motd` and `petition`
+# (the Message of the Day and Petition for Help pages): 29 in all.
 NEW_SCENES = ['bartender', 'bertoldsbestiary', 'bestiarium', 'cedrikspotions', 'clanhall', 'contracts', 'crazyaudrey', 'dag',
               'darkhorse', 'gadrielsweapons', 'glorfindal', 'glukmoore', 'greatkegs', 'hof', 'innroom', 'mail', 'mausoleum',
-              'news', 'outhouse', 'qexelcrag', 'ritual', 'road', 'romar', 'seance', 'travel', 'veteransclub', 'warriors']
+              'motd', 'news', 'outhouse', 'petition', 'qexelcrag', 'ritual', 'road', 'romar', 'seance', 'travel', 'veteransclub', 'warriors']
 
 
 def sums():
@@ -86,6 +87,17 @@ class CustomArtTests(unittest.TestCase):
                          sorted(n for n in listed if str(Path(n).parent) == 'portraits/creature'))
         for n in svgs:
             self.assertEqual((600, 657), webp_size((CUSTOM / f'portraits/creature/{n}.webp').read_bytes()), n)
+        # Batch 6 (maintenance task 140, issue #216): the mounts. Every mount portrait SVG has its WebP, 600x657 like the
+        # creatures', and every mount fallback SVG its WebP, 1199x1312 like the creature fallbacks'; the SVGs stay as the
+        # fallbacks these replace.
+        for folder, size in (('portraits/mount', (600, 657)), ('portraits/mount/fallback', (1199, 1312))):
+            svgs = sorted(p.stem for p in (ASSETS / folder).glob('*.svg'))
+            self.assertEqual(sorted(f'{folder}/{n}.webp' for n in svgs),
+                             sorted(n for n in listed if str(Path(n).parent) == folder), folder)
+            for n in svgs:
+                self.assertEqual(size, webp_size((CUSTOM / f'{folder}/{n}.webp').read_bytes()), f'{folder}/{n}')
+        self.assertEqual(['1', '2', '3'], sorted(p.stem for p in (ASSETS / 'portraits/mount').glob('*.svg')))
+        self.assertEqual(['horses', 'unknown'], sorted(p.stem for p in (ASSETS / 'portraits/mount/fallback').glob('*.svg')))
         # Batch 2 (maintenance task 50): every race portrait, every creature fallback and every scene; and since
         # maintenance task 92 the female portraits beside the race portraits.
         for folder in ('portraits/race', 'portraits/creature/fallback', 'scenes'):

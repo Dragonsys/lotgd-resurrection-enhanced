@@ -9,7 +9,9 @@ the Hall of Fame, and its village is only a place while a module makes it one (t
 
 The fixtures are converted copies of Dragonsys/lotgd-modules's racecat (a race built the way its racebuilder builds
 them), raceorc (a race-pack race) and racegnome (a race with a village of its own) in tests/fixtures/race-modules/, and
-a synthetic racetestvillage that always moves its player to its village. As test_compatible_modules_http.py, the server
+a synthetic racetestvillage that always moves its player to its village, a synthetic racepixie that is nothing but a spec for
+the shared race helper (maintenance task 142) and a synthetic racelegacy that answers the race hooks with no spec, which the
+game does not take for a race. As test_compatible_modules_http.py, the server
 runs on a symlinked copy of the tree whose modules folder adds the fixtures and whose lib folder has a compatible list
 naming them, with its own configuration file, on the installed test database the shard's install left, with mail going
 to a capture; the fixtures are installed and activated on the module manager, as a host does. The accounts and rows are
@@ -47,9 +49,10 @@ PLAYER = 'RaceModulesPlayer'
 OTHER = 'RaceModulesOther'
 SU_MANAGE_MODULES = 65536
 FIXTURES = ROOT / 'tests' / 'fixtures' / 'race-modules'
-MODULES = ('racecat', 'raceorc', 'racegnome', 'racetestvillage')
-VERSIONS = {'racecat': '1.0', 'raceorc': '1.2', 'racegnome': '1.34', 'racetestvillage': '1.0'}
-RACES = {'Felyne': 'racecat', 'Orc': 'raceorc', 'Gnome': 'racegnome', 'Testling': 'racetestvillage'}
+MODULES = ('racecat', 'raceorc', 'racegnome', 'racetestvillage', 'racepixie', 'racelegacy')
+VERSIONS = {'racecat': '1.0', 'raceorc': '1.2', 'racegnome': '1.34', 'racetestvillage': '1.0', 'racepixie': '1.0', 'racelegacy': '1.0'}
+# racelegacy answers the race hooks and has no race spec (maintenance task 142): it is installed and active, and no race.
+RACES = {'Felyne': 'racecat', 'Orc': 'raceorc', 'Gnome': 'racegnome', 'Testling': 'racetestvillage', 'Pixie': 'racepixie'}
 BUNDLED = {'Human': 'racehuman', 'Elf': 'raceelf', 'Dwarf': 'racedwarf', 'Troll': 'racetroll'}
 UNSET = '0'
 
@@ -151,6 +154,11 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
             for table in ('module_settings', 'module_hooks', 'module_userprefs', 'module_objprefs', 'modules'):
                 cls.query('DELETE FROM ' + table + ' WHERE modulename=?', [module])
         cls.query("DELETE FROM translations WHERE uri='race' AND intext IN (?,?)", ['Gnome', 'Felyne'])
+        # The villages the modules registered (racepixie's is made when it is installed, with the Villages module installed).
+        mine = '(SELECT villageid FROM villages_list WHERE module IN (%s))' % ','.join('?' * len(MODULES))
+        for table, column in (('villages_route', 'fromid'), ('villages_route', 'toid'), ('villages_block', 'villageid'), ('villages_text', 'villageid')):
+            cls.query('DELETE FROM ' + table + ' WHERE ' + column + ' IN ' + mine, list(MODULES))
+        cls.query('DELETE FROM villages_list WHERE module IN (%s)' % ','.join('?' * len(MODULES)), list(MODULES))
 
     @classmethod
     def cleanup(cls):
@@ -223,7 +231,7 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
             self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
             page = hops[-1][3]
         self.assertEqual({m: '1' for m in MODULES},
-                         {r['modulename']: str(r['active']) for r in self.query('SELECT modulename,active FROM modules WHERE modulename IN (?,?,?,?)', list(MODULES))})
+                         {r['modulename']: str(r['active']) for r in self.query('SELECT modulename,active FROM modules WHERE modulename IN (%s)' % ','.join('?' * len(MODULES)), list(MODULES))})
         cls.installed = True
 
     def set_modules(self, **states):
@@ -351,6 +359,38 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
         self.assertEqual(200, self.choose(browser, forms, 'Felyne')[0])
         row = self.account(PLAYER)
         self.assertEqual(('Felyne', self.village, '1'), (row['race'], row['location'], str(row['dragonkills'])))
+
+    def test_a_race_written_without_the_race_helpers_spec_is_not_offered_known_or_kept(self):
+        """racelegacy answers `racenames`, `chooserace` and `setrace` as a race module did before the shared race helper and has
+        no `racelegacy_race()` spec (maintenance task 142, issue #221): its race is not on the race page, a form forged for it is
+        refused, and a player who holds it is asked to choose again at the next new day. racepixie, which is only a spec for the
+        helper, is offered, chosen and kept like the others."""
+        self.prepare(PLAYER)
+        browser = self.player(PLAYER)
+        body, forms = self.race_page(browser, PLAYER)
+        self.assertNotIn('Legacy', forms)
+        self.assertNotIn('Legacy folk', text(body))
+        self.assertIn('Pixie', forms)
+        self.assertIn('the Pixie folk keep a moonlit court', text(body))
+        self.assertEqual(self.offered(), set(forms))
+        target, fields = forms['Orc']
+        before = self.account(PLAYER)
+        status, _, refused = browser.request(html.unescape(target), {**fields, 'setrace': 'Legacy'})
+        self.assertIn(status, (400, 409), text(refused)[:600])
+        self.assertEqual(before, self.account(PLAYER))
+        # A player who holds the race is asked again, as for a race whose module is off, and chooses one the game knows.
+        self.prepare(PLAYER, race='Legacy', specialty='DA')
+        browser = self.player(PLAYER)
+        body, forms = self.race_page(browser, PLAYER)
+        self.assertEqual(self.offered(), set(forms))
+        self.assertEqual(200, self.choose(browser, forms, 'Pixie')[0])
+        self.assertEqual('Pixie', self.account(PLAYER)['race'])
+        status, body = self.get(browser, PLAYER, 'newday.php')
+        self.assertEqual(200, status, text(body)[:800])
+        self.assertIn('Begin New Day', text(body))
+        action, fields = self.form(body, lambda target: html.unescape(target).startswith('newday.php?continue=1'))
+        self.assertEqual(200, browser.request(html.unescape(action), fields)[0])
+        self.assertIn('Pixie Quickness', self.account(PLAYER)['bufflist'])
 
     def test_a_race_whose_module_is_off_or_gone_asks_the_player_to_choose_again(self):
         """A player of a module race (a specialty, a new day due) whose module is turned off, or gone without having

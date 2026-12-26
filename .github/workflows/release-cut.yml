@@ -1,5 +1,5 @@
 name: Release cut
-# Phase 6 task 15 (2026-11-13): cuts a test build or release on the maintainer's go, run by hand from the Actions tab.
+# Phase 6 task 15 (2026-11-13): cuts a test build or release on my go, run by hand from the Actions tab.
 # Since maintenance task 69 (issue #16, 2026-12-12) it cuts Resurrection Enhanced's releases the way 1.5.0 was made by
 # hand: the annotated tag v<version>, tagged by Dragonsys, on the version's merge commit on main with the message of
 # docs/RELEASE-CHECKLIST.md, section 3, byte for byte; the package from scripts/build-release-package.py, built twice;

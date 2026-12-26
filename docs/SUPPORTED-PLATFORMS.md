@@ -16,13 +16,16 @@ Resurrection supports PHP 8.4, 8.5 and 8.6"); after the warning, setup may conti
 | 8.5 | MySQL 8.4 | Through 2027-12-31 | Through 2029-12-31 |
 | 8.4 | MariaDB 10.11 (CI); MariaDB 11.4 (local play, not CI) | Through 2026-12-31 | Through 2028-12-31 |
 
-The dates are from PHP's [supported versions](https://www.php.net/supported-versions.php) page (checked 2026-12-21).
+The dates are from PHP's [supported versions](https://www.php.net/supported-versions.php) page (checked 2026-12-26, against endoflife.date).
 PHP 8.6 is supported since maintenance task 56 (issue #57).
 
 The game needs the extensions `composer.json` lists: `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and
-`session`. A PHP built without sessions cannot run it. Two more are optional: `openssl`, for HTTPS (SMTP with TLS,
-the update check and the compatible module list's download), and `sodium`, which checks that list's signature
-(`composer.json`, "suggest"). It loads no Composer package when it runs, so a hosted copy has no `vendor/` folder,
+`session`. A PHP built without sessions cannot run it. Four more are optional (`composer.json`, "suggest"):
+`openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's download); `sodium`, which
+checks that list's signature; `curl`, which the Game List uses to tell the list about the game (PHP's own http streams
+do the same without it); and `gd`, built with PNG and WebP support, which lets staff upload pictures for creatures,
+masters, mounts, road monsters and villages (without it the game plays as before and the upload forms say why they
+are missing). It loads no Composer package when it runs, so a hosted copy has no `vendor/` folder,
 and it does not depend on PHP's output buffering.
 
 Development also needs Composer 2, the `dom`, `xml`, `xmlwriter` and `tokenizer` extensions, Python 3 and Git. The
@@ -33,7 +36,7 @@ development tools are locked in `composer.lock`: PHPUnit 12.5.35 and PHPStan 2.2
 MariaDB 10.11 or 11.4, or MySQL 8.4. All three are long-term support series: MariaDB 11.4 is maintained through May
 2029 and MariaDB 10.11 through February 2028 under the
 [MariaDB maintenance policy](https://mariadb.org/about/#maintenance-policy) (both dates checked on endoflife.date,
-2026-12-21), and MySQL 8.4 is an LTS series under the [MySQL release model](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html).
+2026-12-26), and MySQL 8.4 is an LTS series under the [MySQL release model](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html).
 MariaDB 10.11 is the version Debian 12 and Ubuntu 24.04 ship; Resurrection added it to its tested pairs on
 2026-12-01.
 
@@ -43,8 +46,9 @@ other server or version is a warning, not a failure, and setup may continue.
 What the game expects of the database:
 
 - An empty database, created with the `utf8mb4` character set, and a user allowed only on that database (never root).
-  A fresh install creates 49 tables, InnoDB, `utf8mb4_unicode_ci`: 43 core tables and the 6 that the bundled Dag,
-  Drinks and Villages modules make (45 until maintenance task 118 added the Villages module's four, 44 until
+  A fresh install creates 51 tables, InnoDB, `utf8mb4_unicode_ci`: 44 core tables and the 7 that the bundled Dag,
+  Drinks and Villages modules make (50 until maintenance task 151 added the Ironman runs table, 49 until maintenance task 150 added the Villages module's `villages_monsters`, 45
+  until maintenance task 118 added the Villages module's four, 44 until
   maintenance task 117 added `seasons`, 43 until maintenance task 97 added `dragon_chronicle`, 42 until maintenance
   task 67 added `game_texts`, 41 until maintenance task 57 added `compatible_list`).
 - Its connection uses PDO with `utf8mb4`, native prepared statements, every value bound, and multi-statement execution
@@ -67,13 +71,14 @@ That suite: Composer's checks (`validate --strict`, `audit`), PHP lint, both PHP
 and the HTTP tests in five shards, which play the game through PHP's built-in web server, with no test skipped.
 
 Together they test every supported PHP version and every supported database. Resurrection's CI tested PHP 8.4 with
-MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11 up to its `1.1.0` release; this version has run
-the same workflows on GitHub since 2026-12-09, with PHP 8.6 added by maintenance task 56 (issue #57). Maintenance task
-72 (issue #88) dropped the leg of PHP 8.4 with MariaDB 11.4: PHP 8.4 is tested with MariaDB 10.11 and MariaDB 11.4
-with PHP 8.6, the two meet only through PDO, and local play runs that pair. It stays supported. Each change also runs
-the full suite locally before it is merged, and is tried on the test game; the change's record names the exact
-versions. The supported pairs are the ones in the table above. Other pairings of the same versions may work; they are
-not supported.
+MariaDB 11.4, PHP 8.5 with MySQL 8.4 and PHP 8.4 with MariaDB 10.11 up to its `1.1.0` release. This version has run the
+same workflows on GitHub since 2026-12-09, with PHP 8.6 added by maintenance task 56 (issue #57).
+
+Maintenance task 72 (issue #88) dropped the leg of PHP 8.4 with MariaDB 11.4. PHP 8.4 is tested with MariaDB 10.11 and
+MariaDB 11.4 with PHP 8.6, the two meet only through PDO, and local play runs that pair, so it stays supported. Each
+change also runs the full suite locally before it is merged and is tried on the test game, and the change's record
+names the exact versions. The supported pairs are the ones in the table above. Other pairings of the same versions may
+work, but they are not supported.
 
 ## Not supported
 

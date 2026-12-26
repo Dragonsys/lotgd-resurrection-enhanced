@@ -255,7 +255,7 @@ function resurrection_setup_token_help(string $directory, bool $upstream = false
         . '<button type="button" class="button" data-rz-copy="rz-setup-file" data-rz-copied="Copied" hidden>Copy the file</button></div>'
         . '<p class="rz-setup-help">The first line makes the file show nothing if anyone requests it. The second line is a new random value; you may use another of the same form. Set the file to 0600 if the file manager allows. It works for 60 minutes from when you save it, once. Create it in the panel\'s file manager: some FTP clients keep your computer\'s file time, which can make it look too old.</p>';
     if ($proxyOnly) {
-        $html .= '<p class="rz-setup-help">For an upgrade the file only carries the third line. You do not type its value anywhere: the upgrade asks for a top administrator\'s login and password instead.</p>';
+        $html .= '<p class="rz-setup-help">For an upgrade the file only carries the third line, and you never type its value. The upgrade asks for a top administrator\'s login and password instead.</p>';
     } else {
         $html .= '<p class="rz-setup-help">If TLS ends at a proxy in front of this site and PHP sees plain HTTP, add a third line, exactly <code>' . RESURRECTION_SETUP_UPSTREAM . '</code>.</p>';
     }
@@ -286,7 +286,7 @@ function resurrection_setup_screen_signin(array $pending, string $login, string 
         . '<p>MySQL and MariaDB commit a table change the moment it runs, so an upgrade that stops partway cannot be rolled back. A backup taken just before it is the way back.</p>'
         . '<p>Without a shell: use your hosting panel\'s backup tool, or phpMyAdmin\'s Export (every table, SQL format), and keep a copy of the configuration file too.</p>'
         . '<h2>Sign in as a top administrator</h2>'
-        . '<p>The login and password are checked once, before anything changes, and are stored nowhere. A wrong one counts as a failed attempt: after 10 in 15 minutes this page refuses every sign-in until the window passes.</p>'
+        . '<p>The login and password are checked once, before anything changes, and are stored nowhere. A wrong one counts as a failed attempt, and after 10 failures in 15 minutes this page refuses every sign-in until the window passes.</p>'
         . resurrection_setup_form('upgrade', 'rz-setup-form', 'busy')
         . resurrection_setup_field('admin_login', 'Administrator login', 'text', $login, 'An account with the top administrator flag (the first administrator has it).')
         . resurrection_setup_field('admin_password', 'Administrator password', 'password')

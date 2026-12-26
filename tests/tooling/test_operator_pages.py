@@ -330,8 +330,9 @@ class OperatorPageTests(unittest.TestCase):
         # setup.php is the 62nd; without a configuration it answers with its install checks. Phase 6 task 13a: account.php
         # is the 63rd; without a configuration it shows the not-installed page. Maintenance task 67: privacy.php is the
         # 64th; without a configuration it shows the not-installed page. Maintenance task 95: getready.php is the 65th, the
-        # same.
-        self.assertEqual(66, len(entries))
+        # same. Maintenance task 137: game_listing.php is the 67th by this count; without a
+        # configuration it answers its plain 404.
+        self.assertEqual(67, len(entries))
         with self.tree() as (port, tree, error_log):
             wrong = []
             for path in internal:
@@ -341,7 +342,7 @@ class OperatorPageTests(unittest.TestCase):
             self.assertEqual([], wrong)
             self.assertEqual('', error_log.read_text())
             self.assertEqual([], [p.name for p in (tree / '.sessions').iterdir()])
-            answers = {'installer.php': 403, 'index.php': 302, 'cron.php': 404, 'runmodule.php': 400, 'webcron.php': 404}
+            answers = {'installer.php': 403, 'index.php': 302, 'cron.php': 404, 'runmodule.php': 400, 'webcron.php': 404, 'game_listing.php': 404}
             wrong = []
             for path in entries:
                 status, _, body = self.get(port, path)
