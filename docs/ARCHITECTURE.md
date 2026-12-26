@@ -110,6 +110,12 @@ The rules that govern changes are kept outside the repository; what changed from
     transaction that lays a character to rest and begins a new one on the same account. `RamiusState::eligible()` throws
     `IronmanLockedException` for a held Ironman. The settings are `ironmanmode` and `ironmanreturndays`, the data is three
     `accounts` columns and the `ironman_runs` table (upgrade step 0025).
+  - The realm rules (maintenance task 156): `nointerest` and `resurrectionfavor`. `resurrection_no_interest()` (`lib/settings.php`) and
+    `resurrection_resurrection_cost()` (`lib/favor_meter.php`) are where the game asks. The new day
+    (`lib/newday_daily_outcomes.php`) and Ramius's resurrection (`lib/ramius_outcomes.php`) take a rate of 1 while the
+    switch is on, so `NewDayState::interest()` hands the balance back unchanged; the price reaches `RamiusState::eligible()`
+    as its `$favorCost`, and the same two values are part of the page context that the one-use forms are bound to. Upgrade
+    step 0027 adds both rows.
   - `lib/game_reset.php`, `lib/game_reset_lock.php` and `lib/game_reset_page.php`: the staff game reset
     (`gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons` table),
     runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook.
@@ -186,7 +192,7 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0025-ironman-mode.php`; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0027-realm-rule-switches.php`; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the

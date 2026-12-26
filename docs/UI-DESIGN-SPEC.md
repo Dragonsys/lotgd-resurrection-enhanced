@@ -443,8 +443,8 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   its portrait is hidden (the phone header shows it) and its padding is `--space-panel-phone`.
   - **The dead.** Soulpoints replace hitpoints in the first bar (maximum level × 5 + 50, as 1.1.2). A favor bar
     (issue #98) takes the place of the experience bar at every level. It reads "Favor with" and the `deathoverlord`
-    setting without its color codes ("Favor with Ramius"), measures the favor against the resurrection's 100
-    (`RESURRECTION_RESURRECTION_COST`, as the graveyard's favor meter) and is full past it, in `--accent`
+    setting without its color codes ("Favor with Ramius"), measures the favor against the resurrection's price
+    (100 unless the realm changed `resurrectionfavor`; `resurrection_resurrection_cost()`, as the graveyard's favor meter) and is full past it, in `--accent`
     (`rz-statbar-favor`), with the favor icon. The stat rows are Torments, Spirits ("DEAD"), Psyche, Spirit and Gems,
     which are 1.1.2's meanings in the same components. There is no Favor row, because the bar shows it (it was a Favor
     tile until issue #98).
@@ -624,7 +624,7 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   It has a 1px `--accent` frame, `--radius-control` corners, `--font-ui` and 8px 12px padding. Otherwise nothing is
   shown.
 - **Favor meter** (maintenance task 65, issue #26). While dead, the graveyard, the Mausoleum and Ramius's answer show
-  the favor with the overlord of death ("Favor with Ramius: 30"), a 6px bar toward the resurrection's 100 in `--accent`
+  the favor with the overlord of death ("Favor with Ramius: 30"), a 6px bar toward the resurrection's price (100 by default) in `--accent`
   on `--raised` (as the poll bars), and a list of the favor actions. Each action is a row with a `--border` rule above
   it: the action, its cost in `--muted`, and on the right "Enough favor" in `--health` (weight 500), "N more needed" or
   "Not needed" (restoring a full soul) in `--muted` (`rz-favor`, `rz-favor-bar`, `rz-favor-costs`).

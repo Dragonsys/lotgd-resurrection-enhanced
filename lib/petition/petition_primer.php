@@ -45,7 +45,11 @@ output("These occur when the clock in the village square reaches midnight.`n`n")
 output("`^`bNew Days`b`n");
 output("`@As stated just above, there are %s game days each real day.", getsetting("daysperday", 2));
 output("These occur when the clock in the village square reaches midnight.");
-output("When you get a new day, you'll be granted new forest fights, interest on gold you have in the bank (if the bankers are pleased with your performance!), and a lot of your other statistics will be refreshed.");
+if (resurrection_no_interest()) {
+	output("When you get a new day, you'll be granted new forest fights, and a lot of your other statistics will be refreshed. The bank in this realm pays no interest, and charges none on debt.");
+} else {
+	output("When you get a new day, you'll be granted new forest fights, interest on gold you have in the bank (if the bankers are pleased with your performance!), and a lot of your other statistics will be refreshed.");
+}
 output("You'll also be resurrected if you were dead, and get another chance to take on the world.");
 output("If you don't log on over the course of an entire game day, you'll miss your opportunity to partake in that game day (this means that new game days are only assigned when you actually log on, being away from the game for a few days won't grant you a whole bunch of new days).");
 output("Forest fights, PvP battles, special power usages and other things that get refreshed on a daily basis do NOT get carried over from one day to the next (you can't build up a whole bunch of them).`n`n");

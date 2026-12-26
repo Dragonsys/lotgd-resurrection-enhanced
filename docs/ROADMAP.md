@@ -452,6 +452,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   reaches two levels either way, hides players attacked too recently and players with almost no gold (a new `pvpminpurse`
   setting, default 25) unless asked, says how many it hid, never shows another player's gold, and lets a module add a
   column through the `pvplistcolumns` hook; Dag 1.5 shows open bounties with a filter and a sort; upgrade step 0026.
+- [x] Maintenance task 156: two realm rule switches (2026-12-26, `docs/MAINT156-20261226.md`, issue #42): a new
+  `nointerest` setting turns the bank's interest off for the whole realm (savings and debt stay as they are at a new day
+  and in Ramius's resurrection, and the players are told), and a new `resurrectionfavor` setting (10 to 1000, default 100)
+  is the favor a resurrection costs everywhere the game says or checks it; both default to the old behavior; upgrade step
+  0027.
 ## Next
 
 - The `1.9.0` release, when I say `dev` is ready: a pull request merges `dev` into `main`, the release cut workflow

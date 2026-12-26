@@ -1247,6 +1247,22 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 156: two realm rule switches (this modified version)
+
+Old behavior: the bank paid interest on savings and charged it on debt at every new day and in Ramius's resurrection,
+whatever the realm wanted, and the favor Ramius takes for a resurrection was 100, written into the graveyard's menu, the
+button, the check, the deduction and the favor bar. New behavior: two Game Settings entries, both defaulting to the old
+behavior. `nointerest` (off by default, in the Bank group) turns interest off for the whole realm: savings and debt stay as
+they are at a new day and in Ramius's resurrection, the new day says "The bank pays no interest in this realm" in place of
+the day's rate, the banker says it at the counter, and the About page and the new-player primer say it too.
+`resurrectionfavor` (10 to 1000, 100 by default, in the New days and the dead group) is the favor a resurrection costs; the
+menu, the button, the check, the deduction, the favor meter and the favor bar all use it, a player short of it is not offered
+the resurrection and is refused going straight to it, and the graveyard's haunting is now offered on its own 25 favor
+instead of on whatever the resurrection needs. A held Ironman is still not offered the resurrection at any price. Upgrade
+step `0027-realm-rule-switches` adds both rows without touching a value staff already set. Why: how generous the bank is and
+how dear a second life is are the first things a realm's administrator wants to tune (issue #42,
+`docs/MAINT156-20261226.md`).
+
 ### Maintenance task 155: a better PvP target list (this modified version)
 
 Old behavior: the list of players to attack, in the fields and upstairs at the inn, reached one level below to two above

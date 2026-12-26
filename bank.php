@@ -40,6 +40,10 @@ if ($op==""){
 	}else{
 		output("`6\"`@Aah, yes, here we are.  You have a `&debt`@ of `^%s gold`@ in our prestigious bank.  Is there anything else I can do for you?`6\"",abs($session['user']['goldinbank']));
 	}
+	// Maintenance task 156 (issue #42): in a realm without bank interest the clerk says so, so nobody counts on it.
+	if (resurrection_no_interest()) {
+		output("`n`n`@Elessa`6 adds that this bank pays no interest on savings, and charges none on debt.");
+	}
 }elseif($op=="transfer"){
 	output("`6`bTransfer Money`b:`n");
 	if ($session['user']['goldinbank']>=0){

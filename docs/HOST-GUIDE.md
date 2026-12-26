@@ -562,6 +562,17 @@ changes. The modules' settings are under **Module settings** in This page, close
   marks and stops the hold: a held character then returns at its next new day. To lift one hold by hand, raise the
   character's hitpoints in Accounts. The mark shows in the warrior list and the Hall of Fame, and a module can hear
   `ironman-fallen` (`docs/MODULE-AUTHOR-GUIDE.md`).
+- **Realm rules for the bank and Ramius** (under Economy, Bank, and Gameplay, New days and the dead).
+  **The bank pays no interest and charges none on debt** (`nointerest`) is No by default. Set it to Yes and a new day,
+  and Ramius's resurrection, leave every player's savings and debt exactly as they are; the new day says "The bank pays no interest in
+  this realm" in place of the day's rate, the banker says it at the counter, and the About page's setup list and the new
+  player's primer say it too. The four interest settings below it simply have no effect while it is on, and nothing is
+  lost: turn it off again and the next new day pays and charges as before. **Favor a resurrection costs**
+  (`resurrectionfavor`, 10 to 1000, 100 by default) is what Ramius takes to bring a dead player back, and the least favor
+  a dead player needs before the offer appears. The graveyard's menu and favor meter, the favor bar, the resurrection
+  button and the check all use the same number, a value outside the range is used as the nearest end of it, and a player
+  who already has the favor for the old price and not for a new, higher one is simply not offered it (the favor stays
+  theirs). Ironman's rules are unchanged: a held Ironman is not offered the resurrection at any price.
 
 ## 7. Daily maintenance
 
