@@ -1204,6 +1204,8 @@ Accounts page shows it to administrators. Two rules keep secrets out of that cop
 - **Form tokens are handled for you.** `KeptPage::keep()` replaces the CSRF token and every action token in the kept
   copy with a marker, and `KeptPage::replay()` fills the markers from the session that shows the page again. Use the
   helpers in section 5 and print no token any other way.
+  The game's own version (`Version::CURRENT`) is handled the same way, so a kept page shows the version that is running
+  when it is shown again.
 - **A secret goes through `resurrection_secret_output()`.** A password, a key, a one-time code or anything else the
   player or an administrator must see once: print that part of the page with
   `resurrection_secret_output($html, $secret)`, naming every secret value in it. The page is sent with

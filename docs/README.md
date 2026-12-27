@@ -425,6 +425,8 @@ Kept as written. Dates are when the work was done.
   to `1.10.0-dev` (issue #255, 2026-12-26).
 - [MAINT159-20261226.md](MAINT159-20261226.md): maintenance task 159, `dev` from `1.10.0-dev` to `2.0.0-dev`, the next
   release being `2.0.0` (issue #257, 2026-12-26).
+- [MAINT160-20261227.md](MAINT160-20261227.md): maintenance task 160, the version on a page kept before an upgrade (issue
+  #259, 2026-12-27).
 
 ### Kept from the original project
 

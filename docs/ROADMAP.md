@@ -466,6 +466,9 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 159: `dev` to `2.0.0-dev`, the next release being `2.0.0` (2026-12-26,
   `docs/MAINT159-20261226.md`, issue #257), a MAJOR release in place of the `1.10.0` task 158 set. The `1.10.0`
   milestone on GitHub was removed, and #255 moved to the `1.9.0` milestone.
+- [x] Maintenance task 160: the version on a page kept before an upgrade (2026-12-27, `docs/MAINT160-20261227.md`,
+  issue #259): the footer and the staff pages showed the old version to a player who signed in after an upgrade,
+  because the replayed last page had it written in. The kept copy now holds a marker, filled with the running version.
 
 ## Next
 
