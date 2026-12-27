@@ -1265,6 +1265,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 160: the version on a page kept before an upgrade (this modified version)
+
+- **Old behavior:** the copy of a player's last page (`accounts_output`), which `badnav.php` shows again after signing
+  in, held the footer's version line and the staff pages' "This server runs ..." line as the code of that day drew
+  them. After an upgrade a player signing in saw the old version there until they opened another page.
+- **New behavior:** the kept copy holds a marker in place of the running version, and the replay (and the user
+  editor's last page) writes the version of the code that shows it, as it already did for the form tokens. A page kept
+  before this change still shows the old version once. No upgrade step.
+- **Why:** issue #259 (2026-12-27), seen on my test site right after `dev` moved to `2.0.0-dev`
+  (`docs/MAINT160-20261227.md`).
+
 ### Maintenance task 159: `dev` to `2.0.0-dev` (this modified version)
 
 - **Old behavior:** `dev` was `1.10.0-dev`, with `1.10.0` named as the next release.

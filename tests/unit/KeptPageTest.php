@@ -5,6 +5,7 @@ use PHPUnit\Framework\TestCase;
 use Resurrection\Security\ActionToken;
 use Resurrection\Security\Csrf;
 use Resurrection\Security\KeptPage;
+use Resurrection\Version;
 
 require_once __DIR__ . '/../../src/Security/KeptPage.php';
 
@@ -93,6 +94,34 @@ final class KeptPageTest extends TestCase
         // A copy kept before this rule has its tokens in it and is shown as it was.
         $legacy = '<input type="hidden" name="csrf_token" value="' . str_repeat('b', 64) . '">';
         self::assertSame($legacy, KeptPage::replay($legacy, $state, true));
+    }
+
+    public function testAnUpgradeShowsTheNewVersionOnAPageKeptBeforeIt(): void
+    {
+        // A player's last page was kept while 1.9.0-dev ran; signing in after the upgrade replays it (badnav.php).
+        $page = '<a href=\'https://example.org/repo\'>Resurrection Enhanced 1.9.0-dev</a><p>This server runs 1.9.0-dev.</p>';
+        $state = [];
+        $kept = KeptPage::keep($page, $state, '1.9.0-dev');
+        self::assertStringNotContainsString('1.9.0-dev', $kept);
+        self::assertSame(2, substr_count($kept, KeptPage::VERSION_MARKER));
+        $replayed = KeptPage::replay($kept, $state, true, '2.0.0-dev');
+        self::assertStringContainsString('Resurrection Enhanced 2.0.0-dev</a>', $replayed);
+        self::assertStringContainsString('This server runs 2.0.0-dev.', $replayed);
+        self::assertStringNotContainsString('1.9.0-dev', $replayed);
+        self::assertStringNotContainsString(KeptPage::VERSION_MARKER, KeptPage::view($kept, '2.0.0-dev'));
+        self::assertStringContainsString('runs 2.0.0-dev.', KeptPage::view($kept, '2.0.0-dev'));
+        // With no version given, the code's own is the one kept and written back.
+        $own = '<p>Resurrection Enhanced ' . Version::CURRENT . '</p>';
+        self::assertSame($own, KeptPage::replay(KeptPage::keep($own, $state), $state, false));
+    }
+
+    public function testOnlyTheWholeVersionIsReplaced(): void
+    {
+        $state = [];
+        // A release's version is not found inside a -dev one or a longer number, an address, or a tag in a link.
+        $page = '<p>latest 2.0.0, building 2.0.0-dev, 12.0.0, 192.0.0.1, 2.0.0.1</p><a href="https://github.com/o/r/releases/tag/v2.0.0">notes</a>';
+        $kept = KeptPage::keep($page, $state, '2.0.0');
+        self::assertSame('<p>latest ' . KeptPage::VERSION_MARKER . ', building 2.0.0-dev, 12.0.0, 192.0.0.1, 2.0.0.1</p><a href="https://github.com/o/r/releases/tag/v2.0.0">notes</a>', $kept);
     }
 
     public function testTheUserEditorViewShowsNoToken(): void
