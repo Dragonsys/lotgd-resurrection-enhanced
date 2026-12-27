@@ -423,6 +423,8 @@ Kept as written. Dates are when the work was done.
   (2026-12-26).
 - [MAINT158-20261226.md](MAINT158-20261226.md): maintenance task 158, after the `v1.9.0` tag: the cut recorded, `dev`
   to `1.10.0-dev` (issue #255, 2026-12-26).
+- [MAINT159-20261226.md](MAINT159-20261226.md): maintenance task 159, `dev` from `1.10.0-dev` to `2.0.0-dev`, the next
+  release being `2.0.0` (issue #257, 2026-12-26).
 
 ### Kept from the original project
 
