@@ -2,7 +2,7 @@
 
 Resurrection Enhanced is a modified version of Resurrection, maintained by Dragonsys. Its first release, `1.5.0`, came
 out on 2026-12-08, `1.6.0` on 2026-12-12, `1.6.1` on 2026-12-14, `1.7.0` on 2026-12-16, `1.8.0` on 2026-12-21, and
-`1.9.0`, the latest, on 2026-12-26; `dev` is `1.10.0-dev`. The plan and where it stands are in
+`1.9.0`, the latest, on 2026-12-26; `dev` is `2.0.0-dev`. The plan and where it stands are in
 [ROADMAP.md](ROADMAP.md).
 
 This guide has two halves. The first is for anyone who wants to tell me about a problem or an idea: how to write an

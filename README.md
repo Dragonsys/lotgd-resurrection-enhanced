@@ -170,7 +170,7 @@ server the Internet can reach.
 - **Released:** `1.9.0`, the latest release, on 2026-12-26, the sixth release of Resurrection Enhanced and a MINOR
   release after `1.8.0` (2026-12-21). It is tagged `v1.9.0` on `main`. The
   [release notes for 1.9.0](docs/RELEASE-NOTES-1.9.0.md) cover what is in it and how to upgrade.
-- **Version:** `dev` is `1.10.0-dev`, the work toward the next release, and `main` gets only releases. A server
+- **Version:** `dev` is `2.0.0-dev`, the work toward the next release, and `main` gets only releases. A server
   should run a release, not `dev`.
 - **Public hosting:** this version keeps the status Resurrection reached at `1.1.0`:
 

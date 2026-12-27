@@ -1265,6 +1265,14 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 159: `dev` to `2.0.0-dev` (this modified version)
+
+- **Old behavior:** `dev` was `1.10.0-dev`, with `1.10.0` named as the next release.
+- **New behavior:** `dev` is `2.0.0-dev`, and the footer and the home page show "Resurrection Enhanced 2.0.0-dev";
+  the next release is `2.0.0`. No upgrade step.
+- **Why:** issue #257 (2026-12-26): I decided the next release is a MAJOR one, so the version said so from the start
+  (`docs/MAINT159-20261226.md`).
+
 ### Maintenance task 158: after the `v1.9.0` tag (this modified version)
 
 - **Old behavior:** `dev` was `1.9.0`, the release's version; the changelog's `1.9.0` entry said "not yet cut", and
