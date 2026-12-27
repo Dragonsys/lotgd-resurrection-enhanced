@@ -27,9 +27,9 @@ in the living documents resolve.
 ## Start here
 
 - [HOST-GUIDE.md](HOST-GUIDE.md): how to run the game on a web server, with a shell or with only a hosting panel.
-- [RELEASE-NOTES-1.9.0.md](RELEASE-NOTES-1.9.0.md): the notes for `1.9.0`, the next release (version set 2026-12-26):
+- [RELEASE-NOTES-1.9.0.md](RELEASE-NOTES-1.9.0.md): the notes for `1.9.0`, the latest release (2026-12-26):
   what it adds to `1.8.0`, what changes for module authors, how to upgrade (five upgrade steps).
-- [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md): the notes for `1.8.0`, the latest release (2026-12-21): what it
+- [RELEASE-NOTES-1.8.0.md](RELEASE-NOTES-1.8.0.md): the notes for `1.8.0` (2026-12-21): what it
   adds to `1.7.0`, what changes for module authors, how to upgrade (five upgrade steps).
 - [RELEASE-NOTES-1.7.0.md](RELEASE-NOTES-1.7.0.md): the notes for `1.7.0` (2026-12-16): what it adds to `1.6.1`, what
   changes for module authors, how to upgrade (two upgrade steps).
@@ -419,7 +419,10 @@ Kept as written. Dates are when the work was done.
   bank's interest off for the whole realm, and `resurrectionfavor` (10 to 1000, default 100) sets the favor a resurrection
   costs everywhere the game says or checks it; upgrade step 0027 (issue #42, 2026-12-26).
 - [MAINT157-20261226.md](MAINT157-20261226.md): maintenance task 157, the `1.9.0` release: its version commit, the
-  documents read in full (issue #252), the compatible module list, the screenshots and the package (2026-12-26).
+  documents read in full (issue #252), the compatible module list, the screenshots, the package and the cut
+  (2026-12-26).
+- [MAINT158-20261226.md](MAINT158-20261226.md): maintenance task 158, after the `v1.9.0` tag: the cut recorded, `dev`
+  to `1.10.0-dev` (issue #255, 2026-12-26).
 
 ### Kept from the original project
 
