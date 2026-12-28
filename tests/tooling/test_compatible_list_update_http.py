@@ -28,8 +28,10 @@ from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa:
 import mail_capture  # noqa: E402
 from release_server import ReleaseTestServer, text_answer  # noqa: E402
 
-PATH = '/Dragonsys/lotgd-modules/master/compatible-modules.json'
-PREFIX = b'Dragonsys/lotgd-modules compatible-modules.json\n'
+PATH = '/Dragonsys/lotgd-modules/master/compatible-modules-2.json'
+PREFIX = b'Dragonsys/lotgd-modules compatible-modules-2.json\n'
+# The format 1 list's signature is made for that list's own file name; the game, from 2.0.0 on, reads the -2 file.
+PREFIX_FORMAT_1 = b'Dragonsys/lotgd-modules compatible-modules.json\n'
 SETTINGS = ('modlist_update', 'modlist_update_last', 'update_check', 'update_check_last',
             'maintenance_day', 'maintenance_last_run')
 LOG_LINE = re.compile(r'\A\[[^\]]+\] (.*)\Z')
@@ -261,6 +263,7 @@ class CompatibleListUpdateHttpTests(unittest.TestCase):
         cases = [
             ('signature', "the list's signature does not verify", wrong, self.sign(good)),
             ('signature', "the list's signature does not verify", wrong, self.sign(wrong, prefix=b'')),
+            ('signature', "the list's signature does not verify", wrong, self.sign(wrong, prefix=PREFIX_FORMAT_1)),
             ('signature', "the list's signature does not verify", wrong, self.sign(wrong, secret=other)),
             ('signature', "the list's signature does not verify", wrong, b'not a signature'),
             ('response', 'the server answered HTTP 404, not 200', wrong, None),
@@ -278,6 +281,46 @@ class CompatibleListUpdateHttpTests(unittest.TestCase):
                 self.assertEqual([f"Resurrection: the compatible list's download failed at the {stage} stage: {reason}."], self.logged())
         self.assertNotIn('rzlistwrong', self.merged())
         self.assertIn('rzlistkept', self.merged())
+
+    def listing_2(self, modules):
+        """The format 2 list lotgd-modules publishes as compatible-modules-2.json: the bundled versions, each with its
+        source ("converted"), and `modules` (name -> entries) added."""
+        data = json.loads(self.listing(modules))
+        data['format'] = 2
+        for entries in data['modules'].values():
+            for each in entries:
+                each.setdefault('from', 'converted')
+        return data
+
+    def test_a_format_2_list_keeps_its_sources_and_zips_and_stores_them_as_format_2(self):
+        zipped = dict(entry('rzlistenh', '1.2.1'), **{'from': 'enhanced', 'zip': {'path': 'enhanced/rzlistenh/rzlistenh.zip', 'sha256': 'c' * 64}})
+        converted = dict(entry('rzlistconv', '2.1.0'), **{'from': 'converted'})
+        body = json.dumps(self.listing_2({'rzlistenh': [zipped], 'rzlistconv': [converted]}), indent=2).encode()
+        with self.server(body, self.sign(body)):
+            self.cron()
+        last = self.last()
+        self.assertEqual(('ok', None, None, 2), (last['result'], last.get('stage'), last.get('reason'), last['added']))
+        self.assertEqual({'rzlistconv': [converted], 'rzlistenh': [zipped]}, self.kept())
+        stored = json.loads(self.query("SELECT value FROM compatible_list WHERE name='extra'")[0]['value'])
+        self.assertEqual(2, stored['format'])
+        merged = self.merged()
+        self.assertEqual([zipped], merged['rzlistenh'])
+        self.assertEqual([converted], merged['rzlistconv'])
+        self.assertEqual([], self.logged())
+        # An entry of the list that breaks a format 2 rule refuses the whole list: no source, or a zip on a converted entry.
+        for why, change in (('no source', lambda e: e.pop('from')),
+                            ('a zip on a converted entry', lambda e: e.update({'zip': zipped['zip']}))):
+            data = self.listing_2({'rzlistconv': [dict(converted)]})
+            change(data['modules']['rzlistconv'][0])
+            bad = json.dumps(data).encode()
+            with self.subTest(why):
+                self.due()
+                with self.server(bad, self.sign(bad)):
+                    self.cron()
+                last = self.last()
+                self.assertEqual(('failed', 'list', 'the list breaks a rule of the compatible list'), (last['result'], last['stage'], last['reason']))
+                self.assertEqual({'rzlistconv': [converted], 'rzlistenh': [zipped]}, self.kept(), 'A failed run keeps what an earlier run kept')
+                self.logged()
 
     def test_an_answer_too_large_or_not_text_is_refused(self):
         big = b' ' * (1048576 + 1)

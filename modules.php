@@ -45,7 +45,7 @@ if ($op !== '') {
         // lost (lib/module_manager.php). Nothing changes until its button is pressed (a POST with its one-use token).
         $hq = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $formal = $state !== null ? (string)(db_query('SELECT formalname FROM ' . db_prefix('modules') . ' WHERE modulename=?', true, [$module])[0]['formalname'] ?? $module)
-            : (string)(get_module_info($module)['name'] ?? $module);
+            : ($op === 'download' ? $module : (string)(get_module_info($module)['name'] ?? $module));
         if ($op === 'uninstall') {
             [$question, $deleted, $own, $stays] = resurrection_module_uninstall_losses($module);
             $body = '<p>Uninstalling deletes, for good:</p><ul class="rz-module-losses">'
@@ -103,6 +103,8 @@ if ($op !== '') {
 foreach ($modules as $module) {
     if (!resurrection_module_run($op, $module)) break;
 }
+// Maintenance task 161: a download leaves the page on the list the module has joined.
+if ($op === 'download') $_GET['show'] = 'uninstalled';
 if ($op !== '') {
     resurrection_module_unlock();
     $op = '';
@@ -120,6 +122,8 @@ $install_status = get_module_install_status();
 $uninstmodules = $install_status['uninstalledmodules'];
 $seencats = $install_status['installedcategories'];
 $ucount = (int)$install_status['uninstcount'];
+// Maintenance task 161: what the compatible list offers as a download, only while the Game Setting is on.
+$offers = resurrection_module_download_current_offers();
 ksort($seencats);
 $h = static fn ($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 // 1.1.2 printed authors as raw HTML for their <br> line breaks; they are now escaped, with <br> kept as a line break.
@@ -140,6 +144,10 @@ foreach ($seencats as $category => $count) {
 }
 $chips[] = [translate_inline('Not installed') . ' (' . resurrection_module_count($ucount) . ')', 'modules.php?show=uninstalled', $view === 'uninstalled'];
 rawoutput(resurrection_admin_filter(translate_inline('Which modules'), translate_inline('Show'), $chips));
+
+// The cell labels of the installed list and, with the same words, of the list of modules to download.
+$labels = ['Select' => translate_inline('Select'), 'Module' => translate_inline('Module'), 'Category' => translate_inline('Category'), 'Status' => translate_inline('Status'),
+	'Author' => translate_inline('Author'), 'Installed' => translate_inline('Installed'), 'Actions' => translate_inline('Actions')];
 
 if ($view !== 'uninstalled') {
 	$sortby = \Resurrection\Http\Input::choice($_GET, 'sortby', ['active', 'formalname', 'moduleauthor', 'installdate', 'category'], $view === 'category' ? 'installdate' : 'category');
@@ -177,8 +185,6 @@ if ($view !== 'uninstalled') {
 	}
 	rawoutput(resurrection_admin_table_open($caption, $columns));
 	if ($rows === []) rawoutput(resurrection_admin_empty(translate_inline('No module is installed.'), count($columns)));
-	$labels = ['Select' => translate_inline('Select'), 'Module' => translate_inline('Module'), 'Category' => translate_inline('Category'), 'Status' => translate_inline('Status'),
-		'Author' => translate_inline('Author'), 'Installed' => translate_inline('Installed'), 'Actions' => translate_inline('Actions')];
 	$group = null;
 	$config = (bool)($session['user']['superuser'] & SU_EDIT_CONFIG);
 	foreach ($rows as $i => $row) {
@@ -234,6 +240,9 @@ if ($view !== 'uninstalled') {
 			$actions .= strstr((string)$row['infokeys'], "|settings|")
 				? resurrection_admin_link(translate_inline('Settings'), "configuration.php?op=modulesettings&module=" . rawurlencode($name))
 				: resurrection_admin_note(translate_inline('No settings'));
+		}
+		if ($offers !== [] && ($update = resurrection_module_download_update($name, $offers)) !== null) {
+			$actions .= $now('update', sprintf(translate_inline('Update to %s'), (string)$update['version']));
 		}
 		rawoutput($actions . resurrection_admin_actions_close() . "</tr>");
 	}
@@ -332,6 +341,36 @@ if ($view !== 'uninstalled') {
 	}
 	rawoutput(resurrection_admin_table_close());
 	rawoutput("<p class='rz-module-mass'><span>" . $h(translate_inline('With the checked modules:')) . "</span> <button type='submit' form='rz-module-mass' name='install' class='button' value='" . $h(translate_inline("Install")) . "'>" . $h(translate_inline("Install")) . "</button></p>");
+		// Maintenance task 161: the enhanced modules the compatible list offers that are not on this server yet.
+		if (resurrection_module_download_enabled()) {
+			$blocker = resurrection_module_download_blocker();
+			$fresh = resurrection_module_download_new($offers, array_map(static fn ($file) => substr((string)$file, 0, -4), array_keys($install_status['installedmodules'])));
+			if ($blocker !== null) {
+				rawoutput(resurrection_admin_summary(sprintf(translate_inline('Modules cannot be downloaded here: %s.'), $blocker)));
+			} elseif ($fresh === []) {
+				rawoutput(resurrection_admin_summary(translate_inline('The compatible module list offers no module to download that is not on this server already.')));
+			} else {
+				rawoutput(resurrection_admin_summary(sprintf(translate_inline('%s can be downloaded from GitHub. A download is checked against the compatible module list and unpacked into the modules folder; nothing runs, and the module then appears in the list above to install.'), resurrection_module_count(count($fresh)))));
+				// The same columns as the installed modules' list, with what the compatible list says about each module; a key
+				// the list does not give is left blank (the name falls back to the module's short name).
+				rawoutput(resurrection_admin_table_open(translate_inline('Modules you can download'), [translate_inline('Module'), translate_inline('Category'),
+					translate_inline('Status'), translate_inline('Author'), translate_inline('Actions')]));
+				$n = 0;
+				foreach ($fresh as $short => $offer) {
+					$short = (string)$short;
+					rawoutput(resurrection_admin_row($n++) . resurrection_admin_cell($labels['Module'])
+						. resurrection_admin_module_cell((string)($offer['name'] ?? $short), (string)$offer['version'], $short, (string)($offer['description'] ?? '')) . "</td>"
+						. resurrection_admin_cell($labels['Category']) . $h($offer['category'] ?? '') . "</td>"
+						. resurrection_admin_cell($labels['Status']) . $h(translate_inline('Not downloaded')) . "</td>"
+						. resurrection_admin_cell($labels['Author']) . "<span class='colLtCyan'>" . $h($offer['author'] ?? '') . "</span></td>"
+						. resurrection_admin_actions($labels['Actions']));
+					rawoutput(resurrection_admin_post(translate_inline('Download'), resurrection_module_confirm_url('download', $short, ''),
+						resurrection_action_fields("module-download-$short", resurrection_module_context('download', $short, [$short => null]))));
+					rawoutput(resurrection_admin_actions_close() . "</tr>");
+				}
+				rawoutput(resurrection_admin_table_close());
+			}
+		}
 }
 
 page_footer();

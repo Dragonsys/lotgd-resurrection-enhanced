@@ -59,8 +59,8 @@ LOG_LINE = re.compile(r'\A\[[^\]]+\] (.*)\Z')
 # Markup in every field of an answer the game does not read; none of it, escaped or not, may reach a page.
 MARK = 'rzmark'
 MARKUP = '<script>alert("' + MARK + '")</script><img src=x onerror=alert(1)><b>' + MARK + '</b>'
-LIST_PATH = '/Dragonsys/lotgd-modules/master/compatible-modules.json'
-LIST_PREFIX = b'Dragonsys/lotgd-modules compatible-modules.json\n'
+LIST_PATH = '/Dragonsys/lotgd-modules/master/compatible-modules-2.json'
+LIST_PREFIX = b'Dragonsys/lotgd-modules compatible-modules-2.json\n'
 SETTINGS = ('update_check', 'update_check_last', 'modlist_update', 'modlist_update_last', 'maintenance_day', 'maintenance_last_run', 'webcron_enabled', 'webcron_secret_hash',
             'webcron_secret_made', 'webcron_last_attempt')
 STAFF = 16  # SU_EDIT_COMMENTS: the Grotto, but not Game Settings

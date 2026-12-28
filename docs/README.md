@@ -427,6 +427,10 @@ Kept as written. Dates are when the work was done.
   release being `2.0.0` (issue #257, 2026-12-26).
 - [MAINT160-20261227.md](MAINT160-20261227.md): maintenance task 160, the version on a page kept before an upgrade (issue
   #259, 2026-12-27).
+- [MAINT161-20261227.md](MAINT161-20261227.md): maintenance task 161, downloading enhanced modules from the Modules page:
+  the game reads the new format 2 compatible list (`compatible-modules-2.json`, signed for that file name), offers a zip for
+  each enhanced module, checks its SHA-256 and unpacks it by strict rules without running anything; the `module_download`
+  setting, off by default; upgrade step 0028 (issue #21, 2026-12-27).
 
 ### Kept from the original project
 

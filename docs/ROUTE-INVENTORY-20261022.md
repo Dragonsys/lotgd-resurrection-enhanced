@@ -37,11 +37,11 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 
 | Status | Entries |
 |---|---|
-| CLOSED | 122 |
+| CLOSED | 123 |
 | DISABLED | 3 |
 | READ-ONLY | 84 |
 | OPEN | 0 |
-| Total | 209 |
+| Total | 210 |
 
 ## Top-level pages
 
@@ -154,6 +154,7 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `modules.php` | admin SU_MANAGE_MODULES | no | READ-ONLY | `MODULE-MANAGER-AUTHORITY-20261017.md`. Maintenance task 17 (`MAINT17-20261203.md`): opens on the installed modules; a category (`cat`) and the modules not installed (`show=uninstalled`) are a filter on the page; `test_records_admin_http.py`. |
 | `modules.php?op=uninstall` | admin SU_MANAGE_MODULES | module lifecycle | CLOSED | `MODULE-MANAGER-AUTHORITY-20261017.md`: as each single-module op (`install`, `activate`, `deactivate`, `reinstall`), GET shows only the question and the POST carries CSRF and a one-use intent bound to the module's state. Maintenance task 17 (`MAINT17-20261203.md`): the question says what uninstalling deletes, with counts, and what the module's own uninstall step does; `test_module_manager_authority_http`, `test_records_admin_http.py`. |
 | `modules.php?op=mass` | admin SU_MANAGE_MODULES | module lifecycle | CLOSED | `MODULE-MANAGER-AUTHORITY-20261017.md`; `test_module_manager_authority_http`. |
+| `modules.php?op=download` | admin SU_MANAGE_MODULES | module download | CLOSED | Maintenance task 161 (`MAINT161-20261227.md`): with the `module_download` setting on, fetches an enhanced module's zip from GitHub and unpacks it, running nothing; the module's update (`op=update`) goes through the same form and handler. GET shows only the question, and the POST carries CSRF and a one-use intent bound to the module; a refusal changes nothing; `ModuleDownloadTest.php`, `test_module_download_http.py`. |
 | `motd.php` | anyone | no | READ-ONLY | `SERIALIZED-SCHEMAS-PART5-20261022.md` (C). Maintenance task 16 (`MAINT16-20261203.md`): titled "Message of the day"; Add a message and Add a poll are named buttons at the same addresses; `test_world_admin_http.py::test_the_message_of_the_day_has_a_plain_title_and_named_buttons`. Maintenance task 99 (`MAINT99-20261215.md`): a page of the game with its way back, no longer a pop-up window; `test_inline_pages_http.py`. |
 | `motd.php?op=vote\|add\|addpoll\|del` | player / admin SU_POST_MOTD | votes, MOTD | CLOSED | `SERIALIZED-SCHEMAS-PART5-20261022.md` (C); `test_motd_route_authority_http`. Maintenance task 20 (`MAINT20-20261204.md`): Del, in the window: the first press (the same POST, its CSRF and intent checked and spent) changes nothing and shows the question on a page from the server (`resurrection_staff_question()`), which issues a fresh intent; only its answer (`confirmed=1`, any other value 400) acts; `test_staff_questions_http.py::test_the_message_of_the_day_and_news_deletes_ask`. |
 | `mounts.php` | admin SU_EDIT_MOUNTS | no | READ-ONLY | `CONTENT-EDITORS-PART3-AUTHORITY-20261017.md`. Maintenance task 16 (`MAINT16-20261203.md`): a staff list naming each mount's first five owners (a link to the account for SU_EDIT_USERS), then how many more; `op=xml` still answers; the active row says to deactivate first; `test_world_admin_http.py::test_the_mount_list_names_its_owners_and_says_deactivate_first`. |
@@ -646,3 +647,12 @@ text) is removed. The module's help is its questions on `petition.php?op=faqmodu
 other ops. The op is refused like any unknown one (400).
 
 Counts: CLOSED 115, DISABLED 3, READ-ONLY 79, OPEN 0, total 197.
+
+## The module download, 2026-12-27
+
+Maintenance task 161 (`MAINT161-20261227.md`). `modules.php?op=download` is added (CLOSED: a POST of staff who manage
+modules, with the CSRF token and a one-use intent, that fetches a module's zip, checks it against the compatible list and
+unpacks it, and never runs it). Updating an installed module is the same handler with the module's state the other way
+round. Both are refused while the `module_download` setting is off.
+
+Counts: CLOSED 123, DISABLED 3, READ-ONLY 84, OPEN 0, total 210.

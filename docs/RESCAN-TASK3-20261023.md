@@ -615,6 +615,7 @@ are not listed.
 | `upgrades/0025-ironman-mode.php` | `db_identifier($column)` | 1 | server | Maintenance task 151: a column name from the step's own list of three. |
 | `upgrades/0026-pvp-target-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 155: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the `pvpminpurse` row; the name and value are bound). |
 | `upgrades/0027-realm-rule-switches.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 156: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the `nointerest` and `resurrectionfavor` rows; the names and values are bound). |
+| `upgrades/0028-module-download.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 161: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the `module_download` row; the name and value are bound). |
 | `modules/dag/misc_functions.php` | `implode(',', array_fill(0, count($ids), '?'))` | 1 | server | Maintenance task 155: one `?` placeholder per account ID the PvP list asks Dag about (`dag_pvplistcolumns()`); the IDs, kept as integers above zero, are bound. |
 | `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('ironman_runs'))` | 1 | server | Maintenance task 151: `db_identifier()` of a fixed table name, written out in the step's own `CREATE TABLE`. |
 | `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 151: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the two `settings` rows, every value bound). |
@@ -1002,3 +1003,10 @@ Maintenance task 148 (the maintenance switch, issue #230) adds `lib/maintenance_
 Both use `db_identifier()` of the fixed table name `settings`, with the setting's name and value bound. The library's
 queries on the `game_texts` table put only `db_prefix()` of a fixed name in the text and bind the row's name and the
 message, as `lib/privacy_policy.php` does. No request value reaches the SQL text. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-27 (Maintenance task 161)
+
+Maintenance task 161 (downloading enhanced modules, issue #21) adds upgrade step `upgrades/0028-module-download.php`, and
+`SqlSweepTest` failed in the local full run for the step's two queries. Both use `db_identifier()` of the fixed table name
+`settings`, with the setting's name and value bound, as steps 0026 and 0027 do. No request value reaches the SQL text.
+The test and its matching are unchanged.

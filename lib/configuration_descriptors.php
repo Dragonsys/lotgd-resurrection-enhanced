@@ -39,6 +39,9 @@ function resurrection_core_layout(): array {
 		// Maintenance task 57 (issue #20): the compatible module list's signed download (lib/compatible_list_update.php),
 		// off by default; its status is shown under the update check's.
 		"modlist_update"=>"Update the compatible module list from GitHub,bool",
+		// Maintenance task 161 (issue #21): the Modules page's Download and Update buttons for enhanced modules
+		// (lib/module_download.php), off by default; with it off the page offers and fetches nothing.
+		"module_download"=>"Download enhanced modules from GitHub on the Modules page,bool",
 		// Phase 6 task 13a (S11): account mail's limits. The switch, the test mail and the status are on the Account mail page.
 		"Password recovery and email verification by mail are turned on on the Account mail page, once a test mail has been confirmed. The two settings below apply while it is on.,note",
 		"account_mail_hourly"=>"Most account mail sent per hour,".$bounded('account_mail_hourly'),
@@ -283,10 +286,10 @@ function resurrection_core_layout(): array {
 function resurrection_core_defaults(): array {
 	return [
 		// Server and mail. No row for serverurl reads as no address (lib/server_url.php); none for update_check as on;
-		// none for modlist_update as off (lib/compatible_list_update.php); none for mailfromname as the game's
+		// none for modlist_update and module_download as off (lib/compatible_list_update.php, lib/module_download.php); none for mailfromname as the game's
 		// name (lib/systemmail.php, resurrection_mail_from_name()).
 		'serverurl' => '', 'gameadminemail' => 'postmaster@localhost.com', 'mailfromname' => 'Legend of the Green Dragon', 'emailpetitions' => '0',
-		'sourceurl' => 'https://github.com/Dragonsys/lotgd-resurrection-enhanced', 'impressum' => '', 'update_check' => '1', 'modlist_update' => '0',
+		'sourceurl' => 'https://github.com/Dragonsys/lotgd-resurrection-enhanced', 'impressum' => '', 'update_check' => '1', 'modlist_update' => '0', 'module_download' => '0',
 		'account_mail_hourly' => '100', 'account_mail_staff' => '1',
 		// Sign-in and security
 		'csp_mode' => 'enforce', 'signin_fail_pair' => '5', 'signin_fail_address' => '20', 'signin_fail_account' => '50',

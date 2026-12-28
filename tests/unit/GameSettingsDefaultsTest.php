@@ -38,6 +38,8 @@ final class GameSettingsDefaultsTest extends TestCase
         'update_check' => ['1', ['lib/update_check.php' => "return resurrection_update_check_setting('update_check') !== '0';"]],
         // Maintenance task 57: the compatible list's download, on only with '1' (lib/compatible_list_update.php).
         'modlist_update' => ['0', ['lib/compatible_list_update.php' => "return resurrection_compatible_list_setting('modlist_update') === '1';"]],
+        // Maintenance task 161: the Modules page's download of enhanced modules, on only with '1' (lib/module_download.php).
+        'module_download' => ['0', ['lib/module_download.php' => "return resurrection_compatible_list_setting('module_download') === '1';"]],
         // Maintenance task 19: the sender name, read as stored, or the game's name with no row.
         // (MailSenderNameTest checks that RESURRECTION_MAIL_FROM_NAME is this name.)
         'mailfromname' => ['Legend of the Green Dragon', ['lib/systemmail.php' => "if (!isset(\$settings['mailfromname'])) return RESURRECTION_MAIL_FROM_NAME;"]],

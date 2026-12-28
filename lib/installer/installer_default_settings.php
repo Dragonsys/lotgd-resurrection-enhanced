@@ -140,6 +140,8 @@ $default_settings = array(
 	"update_check"=>1,
 	// Maintenance task 57 (issue #20): downloading the compatible list starts off (lib/compatible_list_update.php).
 	"modlist_update"=>0,
+	// Maintenance task 161 (issue #21): downloading enhanced modules from the Modules page starts off (lib/module_download.php).
+	"module_download"=>0,
 	// Maintenance task 137 (issue #163): the Game List is off until an administrator turns it on (lib/game_list.php).
 	"game_list_enabled"=>0,
 	"game_list_players"=>1,
