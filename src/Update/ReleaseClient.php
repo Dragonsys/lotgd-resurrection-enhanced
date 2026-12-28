@@ -10,9 +10,12 @@ require_once __DIR__ . '/UpdateCheckFailure.php';
 /**
  * The update check's HTTPS client (maintenance task 7): one GET for the latest release, and nothing more. Besides the
  * SMTP client (src/Mail/SmtpClient.php), it is the game's only outgoing connection, and it runs only from daily
- * maintenance, never during a page. It serves the update check (lib/update_check.php) and, since maintenance task 57,
- * the compatible list's download when a host turns it on (fetch(); lib/compatible_list_update.php). Both are a GET with
- * the same TLS setup and the same checks of the answer's framing, but each has its own size limit and content type.
+ * maintenance, never during a page, but for the one press of a button named below. It serves the update check
+ * (lib/update_check.php) and, since maintenance task 57,
+ * the compatible list's download when a host turns it on (fetch(); lib/compatible_list_update.php). Since maintenance
+ * task 161 it also serves a module's zip when an administrator presses Download on the Modules page (lib/module_download.php),
+ * the one connection a page makes, and only for that press. All of them are a GET with the same TLS setup
+ * and the same checks of the answer's framing, but each has its own size limit and content type.
  *
  * The request: GET /repos/OWNER/REPO/releases/latest over HTTP/1.1 with Host, a User-Agent naming Resurrection and its
  * version (GitHub's API requires one), Accept, Accept-Encoding: identity and Connection: close. Nothing else about the
@@ -76,12 +79,13 @@ final class ReleaseClient
     /**
      * One GET of $path on HOST:PORT over HTTPS (maintenance task 57, the compatible list's download), by $deadline: the
      * body of an HTTP 200 answer whose content type matches $types (a regular expression on the whole header value),
-     * checked as body() checks the release's, at most $bodyBytes. Throws UpdateCheckFailure.
+     * checked as body() checks the release's, at most $bodyBytes. $typeReason is what the failure says when the type does
+     * not match (a zip is not JSON). Throws UpdateCheckFailure.
      */
     public static function fetch(string $host, int $port, string $hostHeader, string $caFile, string $path, string $accept, string $types,
-        float $deadline, int $bodyBytes): string
+        float $deadline, int $bodyBytes, string $typeReason = 'the response is not JSON'): string
     {
-        return self::body(self::get($host, $port, $hostHeader, $caFile, $path, $accept, $deadline, $bodyBytes), $bodyBytes, $types);
+        return self::body(self::get($host, $port, $hostHeader, $caFile, $path, $accept, $deadline, $bodyBytes), $bodyBytes, $types, $typeReason);
     }
 
     /** The whole answer to one GET, as sent, within the time and the size limits. */
@@ -110,7 +114,7 @@ final class ReleaseClient
      * The body of a whole HTTP answer, checked: status 200, JSON (or the content type $types matches), no content
      * encoding, framed exactly, within the limits. Throws UpdateCheckFailure at the response stage.
      */
-    public static function body(string $answer, int $bodyBytes = self::BODY_BYTES, ?string $types = null): string
+    public static function body(string $answer, int $bodyBytes = self::BODY_BYTES, ?string $types = null, string $typeReason = 'the response is not JSON'): string
     {
         $end = strpos($answer, "\r\n\r\n");
         if ($end === false || $end + 4 > self::HEAD_BYTES) {
@@ -134,7 +138,7 @@ final class ReleaseClient
             $headers[$name] = $header[2];
         }
         if (preg_match($types ?? '#\Aapplication/(?:vnd\.github(?:\.v3)?\+)?json(?:[ \t]*;[ \t]*charset=(?:"utf-8"|utf-8))?\z#i', $headers['content-type'] ?? '') !== 1) {
-            throw new UpdateCheckFailure('response', 'the response is not JSON');
+            throw new UpdateCheckFailure('response', $typeReason);
         }
         if (isset($headers['content-encoding']) && strtolower($headers['content-encoding']) !== 'identity') {
             throw new UpdateCheckFailure('response', 'the response is encoded');

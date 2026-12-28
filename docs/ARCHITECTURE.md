@@ -160,8 +160,9 @@ The rules that govern changes are kept outside the repository; what changed from
     `Resurrection\Security\ScalarState`, the one place stored PHP-serialized data is decoded, with no objects allowed.
   - `src/Ui/`: the art's lookups (`Resurrection\Ui\Art`), asset addresses with a version (`Resurrection\Ui\AssetUrl`),
     the pictures staff upload (`Resurrection\Ui\UploadedImage`) and the safe frame (`Resurrection\Ui\SafeFrame`).
-  - `src/Update/`, `src/Upgrade/`: the HTTPS client of the update check and of the compatible list's download, their
-    sources, and the upgrade steps' catalogue.
+  - `src/Update/`, `src/Upgrade/`: the HTTPS client of the update check, of the compatible list's download and of the
+    Modules page's module download, their sources, `ModuleZip` (the strict unpacking of a module's zip), and the upgrade
+    steps' catalogue.
   - `src/Compatibility/`: 1.1.2 behaviors that stored text and modules rely on, such as PHP 5's `sprintf()` results
     (`Resurrection\Compatibility\LegacySprintf`).
   - `src/Version.php`: the version, `Version::CURRENT`, and its comparison.
@@ -198,8 +199,10 @@ the module answers the hooks that make it a place. It also keeps the roads and t
 home village ("Make this my home", `modules/villages/home.php`). The stables ask the `stables-offer` hook about each
 mount and the player looking at it.
 A module that is not bundled installs only from the compatible list (`lib/compatible-modules.json`, read by
-`lib/module_compatibility.php`), and only when every PHP file of a listed version is in the game folder with its listed
-SHA-256 (`resurrection_module_admitted()`).
+`lib/module_compatibility.php`, which reads format 1 and format 2 lists), and only when every PHP file of a listed version
+is in the game folder with its listed SHA-256 (`resurrection_module_admitted()`). With the Game Setting `module_download`
+on, the Modules page can also fetch an enhanced module's zip from the list's own GitHub folder, check its SHA-256 and
+unpack it (`lib/module_download.php`, `src/Update/ModuleZip.php`); nothing in it runs, and the administrator installs it.
 
 ## Settings and Game Settings
 
@@ -216,7 +219,7 @@ first shows each change as old to new, with what it will do, on a page from the 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0027-realm-rule-switches.php`, with no 0021; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0028-module-download.php`, with no 0021; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the

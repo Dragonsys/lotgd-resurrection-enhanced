@@ -5,7 +5,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 
 /**
  * Where the compatible list's download comes from, and the key it must be signed with (maintenance task 57, issue #20):
- * Dragonsys/lotgd-modules's compatible-modules.json on GitHub, and its signature, the same address with .sig added.
+ * Dragonsys/lotgd-modules's compatible-modules-2.json on GitHub, and its signature, the same address with .sig added.
+ * That is the list for games from 2.0.0 on (maintenance task 161, issue #21): format 2, which names where each module
+ * came from and gives each enhanced one its zip. The format 1 list, compatible-modules.json, is for 1.9.x; its signature
+ * was made for that file name (see SIGNED_PREFIX), so it never verifies here.
  * The configuration file (dbconnect.php, or the file LOGD_DBCONNECT names) may name another address with
  * COMPATIBLE_LIST_URL, a CA file with COMPATIBLE_LIST_CAFILE and another public key with COMPATIBLE_LIST_PUBLIC_KEY:
  * that is for a fork, and for the tests' own local server and key. common.php hands the values to configure() right
@@ -22,13 +25,17 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  */
 final class CompatibleListSource
 {
-    public const string DEFAULT_URL = 'https://raw.githubusercontent.com/Dragonsys/lotgd-modules/master/compatible-modules.json';
+    public const string DEFAULT_URL = 'https://raw.githubusercontent.com/Dragonsys/lotgd-modules/master/compatible-modules-2.json';
 
-    /** Dragonsys/lotgd-modules's signing key for compatible-modules.json (Ed25519, base64), made 2026-12-10. */
+    /** Dragonsys/lotgd-modules's signing key for its compatible lists (Ed25519, base64), made 2026-12-10; the format 1 list uses it too. */
     public const string PUBLIC_KEY = 'DoBES9JqGFXLzCeWy717wZ7RvxsMXtD/zhgr/qccupY=';
 
-    /** What is signed before the list's bytes, so a signature made for anything else never passes here. */
-    public const string SIGNED_PREFIX = "Dragonsys/lotgd-modules compatible-modules.json\n";
+    /**
+     * What is signed before the list's bytes, so a signature made for anything else never passes here: the format 2
+     * list's file name. The format 1 list is signed with its own name ("... compatible-modules.json"), so neither
+     * file's signature can stand in for the other's.
+     */
+    public const string SIGNED_PREFIX = "Dragonsys/lotgd-modules compatible-modules-2.json\n";
 
     private static mixed $configuredUrl = null;
     private static mixed $configuredCaFile = null;

@@ -47,10 +47,10 @@ final class CompatibleListUpdateTest extends TestCase
     public function testTheDefaultSourceIsTheModulesRepositoryAndTheShippedKey(): void
     {
         $source = CompatibleListSource::fromValues([]);
-        self::assertSame('https://raw.githubusercontent.com/Dragonsys/lotgd-modules/master/compatible-modules.json', $source->url());
+        self::assertSame('https://raw.githubusercontent.com/Dragonsys/lotgd-modules/master/compatible-modules-2.json', $source->url());
         self::assertSame('raw.githubusercontent.com', $source->host);
         self::assertSame(443, $source->port);
-        self::assertSame('/Dragonsys/lotgd-modules/master/compatible-modules.json', $source->path);
+        self::assertSame('/Dragonsys/lotgd-modules/master/compatible-modules-2.json', $source->path);
         self::assertSame(base64_decode(CompatibleListSource::PUBLIC_KEY, true), $source->publicKey);
         self::assertSame(SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES, \strlen($source->publicKey));
         $fork = CompatibleListSource::fromValues(['COMPATIBLE_LIST_URL' => 'https://LOCALHOST:8443/a/b/list.json', 'COMPATIBLE_LIST_PUBLIC_KEY' => base64_encode(str_repeat('k', 32))]);
@@ -111,6 +111,36 @@ final class CompatibleListUpdateTest extends TestCase
         self::assertFalse(CompatibleListSource::fromValues([])->verifies($list, $good));
     }
 
+    public function testTheSignatureIsMadeForTheFormat2ListsFileNameAndTheFormat1ListsNeverVerifiesHere(): void
+    {
+        $pair = sodium_crypto_sign_keypair();
+        $secret = sodium_crypto_sign_secretkey($pair);
+        $source = CompatibleListSource::fromValues(['COMPATIBLE_LIST_PUBLIC_KEY' => base64_encode(sodium_crypto_sign_publickey($pair))]);
+        $list = '{"format":2,"modules":{}}';
+        $sign = static fn (string $message): string => base64_encode(sodium_crypto_sign_detached($message, $secret));
+        self::assertSame("Dragonsys/lotgd-modules compatible-modules-2.json\n", CompatibleListSource::SIGNED_PREFIX);
+        self::assertTrue($source->verifies($list, $sign("Dragonsys/lotgd-modules compatible-modules-2.json\n" . $list)));
+        // The format 1 list is signed with its own file name, and the same key: its signature, made over any bytes, is not accepted.
+        self::assertFalse($source->verifies($list, $sign("Dragonsys/lotgd-modules compatible-modules.json\n" . $list)), 'format 1 signature');
+        foreach (['compatible-modules-3.json', 'compatible-modules-2.json.sig', 'compatible-modules-2', 'compatible-modules-2.JSON', 'compatible-modules-20.json'] as $other) {
+            self::assertFalse($source->verifies($list, $sign('Dragonsys/lotgd-modules ' . $other . "\n" . $list)), $other);
+        }
+        self::assertFalse($source->verifies($list, $sign("Dragonsys/lotgd-modules compatible-modules-2.json" . $list)), 'no line end after the name');
+    }
+
+    public function testTheKeptVersionsAreStoredAsTheFormatTheyCameIn(): void
+    {
+        $plain = ['alpha' => [self::entry('alpha', '1.0')]];
+        $sourced = ['alpha' => [self::entry('alpha', '1.0') + ['from' => 'converted']],
+            'beta' => [self::entry('beta', '1.0') + ['from' => 'enhanced', 'zip' => ['path' => 'enhanced/beta/beta.zip', 'sha256' => str_repeat('c', 64)]]]];
+        self::assertSame(1, resurrection_compatible_list_store_format($plain));
+        self::assertSame(2, resurrection_compatible_list_store_format($sourced));
+        self::assertSame(1, resurrection_compatible_list_store_format([]), 'nothing kept is stored as format 1');
+        // Each is read back whole by the game's own reader.
+        self::assertSame($plain, resurrection_compatible_list_extra_parse((string)json_encode(['format' => 1, 'modules' => $plain])));
+        self::assertSame($sourced, resurrection_compatible_list_extra_parse((string)json_encode(['format' => 2, 'modules' => $sourced], JSON_UNESCAPED_SLASHES)));
+    }
+
     public function testADownloadOnlyAddsVersionsTheBundledListDoesNotHave(): void
     {
         $bundled = ['alpha' => [self::entry('alpha', '2.0', self::HASH_A)], 'beta' => [self::entry('beta', '1.0')]];
@@ -148,7 +178,7 @@ final class CompatibleListUpdateTest extends TestCase
         $GLOBALS['settings'] = ['modlist_update' => '1'];
         self::assertTrue(resurrection_compatible_list_update_enabled());
         // A stored value that breaks a rule is not used at all.
-        foreach (['', 'not json', '{"format":2,"modules":{}}', json_encode(['format' => 1, 'modules' => ['dag' => [self::entry('dag', '1.0')]]]),
+        foreach (['', 'not json', '{"format":3,"modules":{}}', json_encode(['format' => 1, 'modules' => ['dag' => [self::entry('dag', '1.0')]]]),
             str_repeat(' ', RESURRECTION_COMPATIBLE_LIST_BYTES + 1)] as $value) {
             self::assertSame([], resurrection_compatible_list_extra_parse((string)$value), substr((string)$value, 0, 60));
         }

@@ -43,6 +43,19 @@ function resurrection_admin_cell(string $label, string $class = ''): string {
     return "<td data-label=\"" . resurrection_admin_text($label) . "\"" . ($class !== '' ? " class='" . resurrection_admin_text($class) . "'>" : ">");
 }
 
+/**
+ * What a module's own cell holds on the Modules page, as every module row shows it: the name in bold with its version
+ * beside it, the module's short name in a note under it and, when it has one, its description under that. Every value is
+ * plain text and is escaped here; none of it goes through the colour codes. (The installed rows print the name and
+ * description of a module that is loaded through output_notl() so that a module's own colour codes keep working; this
+ * is the same markup for text that must not be read as codes, such as what the compatible list says about a module.)
+ */
+function resurrection_admin_module_cell(string $name, string $version, string $short, string $description = ''): string {
+    return "<b>" . resurrection_admin_text($name) . "</b> " . resurrection_admin_text($version)
+        . "<br><span class='rz-cell-note'>" . resurrection_admin_text($short) . "</span>"
+        . ($description !== '' ? "<br>" . resurrection_admin_text($description) : '');
+}
+
 /** The Actions cell's opening: its buttons and links sit in one wrapping row. */
 function resurrection_admin_actions(string $label): string {
     return resurrection_admin_cell($label, 'rz-row-actions') . "<div class='rz-actions'>";

@@ -43,7 +43,7 @@ class UpdateCompatibleModulesTests(unittest.TestCase):
 
     def test_a_list_the_game_refuses_is_not_accepted(self):
         script = load(ROOT)
-        for data in [b'not json', json.dumps({'format': 2, 'modules': {}}).encode(),
+        for data in [b'not json', json.dumps({'format': 3, 'modules': {}}).encode(),
                      json.dumps({'format': 1, 'modules': {'fairy': [{'version': '1', 'commit': 'a' * 40, 'min_game': '1.5.0',
                                                                      'files': {'modules/fairy.php': '0' * 64}}]}}).encode()]:
             with self.assertRaises(SystemExit):

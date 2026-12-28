@@ -23,10 +23,15 @@ use Resurrection\Version;
  * versions, never take one away or change one. Any failure keeps what was kept before, and the bundled list stays in
  * use. Nothing downloaded is ever run: the list is data that names the SHA-256 of module files a host uploads.
  *
+ * Maintenance task 161 (issue #21): the download is the format 2 list, compatible-modules-2.json, the one for games from
+ * 2.0.0 on; it also says where each module came from and gives each enhanced module its zip (lib/module_download.php).
+ * Its signature is made for that file name (src/Update/CompatibleListSource.php), so the format 1 list's never verifies.
+ *
  * The download keeps two settings rows and one table row. modlist_update is '1' when the download is on (the fresh
  * install and upgrade step 0013 store '0'; no row, or anything else, means off). modlist_update_last is JSON holding the
  * run's time in UTC, its result, on a failure its stage and fixed reason, and how many versions the list adds. The table
- * row is the compatible_list table's 'extra': the versions kept, as a format 1 list, checked again each time it is read.
+ * row is the compatible_list table's 'extra': the versions kept, as a list of the format they came in (1 before maintenance
+ * task 161, 2 now), checked again each time it is read.
  * A settings row holds at most 255 characters, too few for them, so upgrade step 0013 makes the table.
  */
 
@@ -76,7 +81,7 @@ function resurrection_compatible_list_update_last(): ?array {
 /**
  * The versions the downloads added, as stored, checked again by every rule of the bundled list
  * (resurrection_compatible_list_parse(), for this game's version); [] when there are none or they cannot be used.
- * @return array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>>
+ * @return array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>, from?: string, zip?: array{path: string, sha256: string}, name?: string, author?: string, category?: string, description?: string}>>
  */
 function resurrection_compatible_list_extra(): array {
     try {
@@ -90,7 +95,7 @@ function resurrection_compatible_list_extra(): array {
 /**
  * The kept versions' stored text, checked by every rule of the bundled list; [] when it cannot be used. They can never
  * be more than a whole list (RESURRECTION_COMPATIBLE_LIST_BYTES).
- * @return array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>>
+ * @return array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>, from?: string, zip?: array{path: string, sha256: string}, name?: string, author?: string, category?: string, description?: string}>>
  */
 function resurrection_compatible_list_extra_parse(string $raw): array {
     if ($raw === '' || strlen($raw) > RESURRECTION_COMPATIBLE_LIST_BYTES) return [];
@@ -99,10 +104,14 @@ function resurrection_compatible_list_extra_parse(string $raw): array {
 
 /**
  * $base with $other's versions added: for each module, each version $base does not list, unless one of its files is
- * another module's in either list. A version that both lists have stays exactly $base's. Returns the list and what was added.
- * @param array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>> $base
- * @param array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>> $other
- * @return array{0: array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>>, 1: array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>}>>}
+ * another module's in either list. A version that both lists have stays $base's, with one exception: when $base's entry
+ * names no source and no zip (a list built before the module download) and $other's entry for the very same tested
+ * version (same commit, minimum game and files) says it is an enhanced module with a zip, the entry takes $other's
+ * "from" and "zip", and the name, author, category and description that go with them, and nothing else (maintenance
+ * task 161). Returns the list and what was added or taken over.
+ * @param array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>, from?: string, zip?: array{path: string, sha256: string}, name?: string, author?: string, category?: string, description?: string}>> $base
+ * @param array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>, from?: string, zip?: array{path: string, sha256: string}, name?: string, author?: string, category?: string, description?: string}>> $other
+ * @return array{0: array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>, from?: string, zip?: array{path: string, sha256: string}, name?: string, author?: string, category?: string, description?: string}>>, 1: array<string, list<array{version: string, commit: string, min_game: string, files: array<string, string>, from?: string, zip?: array{path: string, sha256: string}, name?: string, author?: string, category?: string, description?: string}>>}
  */
 function resurrection_compatible_list_merge(array $base, array $other): array {
     $owners = [];
@@ -116,7 +125,16 @@ function resurrection_compatible_list_merge(array $base, array $other): array {
     foreach ($other as $module => $entries) {
         $known = array_column($base[$module] ?? [], 'version');
         foreach ($entries as $entry) {
-            if (in_array($entry['version'], $known, true)) continue;
+            if (in_array($entry['version'], $known, true)) {
+                if (!isset($entry['zip'])) continue;
+                foreach ($merged[$module] ?? [] as $at => $own) {
+                    if ($own['version'] !== $entry['version'] || isset($own['from']) || isset($own['zip'])) continue;
+                    if ($own['commit'] !== $entry['commit'] || $own['min_game'] !== $entry['min_game'] || $own['files'] !== $entry['files']) continue;
+                    $merged[$module][$at] = $entry;
+                    $added[$module][] = $entry;
+                }
+                continue;
+            }
             foreach (array_keys($entry['files']) as $path) {
                 if (($owners[$path] ?? $module) !== $module) continue 2;
             }
@@ -129,6 +147,40 @@ function resurrection_compatible_list_merge(array $base, array $other): array {
     ksort($merged, SORT_STRING);
     ksort($added, SORT_STRING);
     return [$merged, $added];
+}
+
+/**
+ * The format number the kept versions are stored under: 2 when every one of them has its "from" (they came from a
+ * format 2 list), otherwise 1 (a format 1 list's entries have neither "from" nor "zip"). A downloaded list is all one
+ * format, so what is kept is never a mix; an empty set is stored as format 1.
+ * @param array<string, list<array<string, mixed>>> $kept
+ */
+function resurrection_compatible_list_store_format(array $kept): int {
+    $count = 0;
+    foreach ($kept as $entries) {
+        foreach ($entries as $entry) {
+            if (!isset($entry['from'])) return 1;
+            $count++;
+        }
+    }
+    return $count > 0 ? 2 : 1;
+}
+
+/**
+ * How many of the kept versions are new to $base: those it does not list. An entry kept only to give a listed version
+ * its zip (resurrection_compatible_list_merge()) adds no version.
+ * @param array<string, list<array<string, mixed>>> $base
+ * @param array<string, list<array<string, mixed>>> $kept
+ */
+function resurrection_compatible_list_new_count(array $base, array $kept): int {
+    $count = 0;
+    foreach ($kept as $module => $entries) {
+        $known = array_column($base[$module] ?? [], 'version');
+        foreach ($entries as $entry) {
+            if (!in_array($entry['version'], $known, true)) $count++;
+        }
+    }
+    return $count;
 }
 
 /**
@@ -183,13 +235,17 @@ function resurrection_compatible_list_update_run(?float $seconds = null): string
         if (!$source->verifies($list, $signature)) throw new UpdateCheckFailure('signature', 'the list\'s signature does not verify');
         $downloaded = resurrection_compatible_list_parse($list, Version::CURRENT);
         if ($downloaded === null) throw new UpdateCheckFailure('list', 'the list breaks a rule of the compatible list');
-        [, $added] = resurrection_compatible_list_merge(resurrection_compatible_modules_bundled(), $downloaded);
+        $bundled = resurrection_compatible_modules_bundled();
+        [, $added] = resurrection_compatible_list_merge($bundled, $downloaded);
+        // The kept versions are stored in the format they came in: a format 2 entry has its "from", a format 1 one has no
+        // extra key, and the list they came from was all one or the other.
+        $format = resurrection_compatible_list_store_format($added);
         db_query('REPLACE INTO ' . db_identifier(db_prefix('compatible_list')) . ' (name,value) VALUES (?,?)', true,
-            ['extra', json_encode(['format' => 1, 'modules' => (object)$added], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)]);
-        $state = ['time' => $time, 'result' => 'ok', 'stage' => null, 'reason' => null, 'added' => resurrection_compatible_list_count($added)];
+            ['extra', json_encode(['format' => $format, 'modules' => (object)$added], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)]);
+        $state = ['time' => $time, 'result' => 'ok', 'stage' => null, 'reason' => null, 'added' => resurrection_compatible_list_new_count($bundled, $added)];
     } catch (UpdateCheckFailure $failure) {
         error_log('Resurrection: the compatible list\'s download failed at the ' . ($failure->stage === 'tls' ? 'TLS' : $failure->stage) . ' stage: ' . $failure->reason . '.');
-        $state = ['time' => $time, 'result' => 'failed', 'stage' => $failure->stage, 'reason' => $failure->reason, 'added' => resurrection_compatible_list_count($before)];
+        $state = ['time' => $time, 'result' => 'failed', 'stage' => $failure->stage, 'reason' => $failure->reason, 'added' => resurrection_compatible_list_new_count(resurrection_compatible_modules_bundled(), $before)];
     }
     savesetting('modlist_update_last', json_encode($state, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
     return $state['result'];

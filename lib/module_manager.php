@@ -3,9 +3,14 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 require_once __DIR__ . '/player_mutation.php';
 require_once __DIR__ . '/installer/bundled_modules.php';
 require_once __DIR__ . '/module_compatibility.php';
+require_once __DIR__ . '/module_download.php';
 
-/** The module manager's single-module operations; "mass" applies one of them to the boxes ticked in a list. */
-const RESURRECTION_MODULE_OPS = ['install', 'uninstall', 'activate', 'deactivate', 'reinstall'];
+/**
+ * The module manager's single-module operations; "mass" applies one of them to the boxes ticked in a list. Download and
+ * update (maintenance task 161) fetch a module's zip from GitHub and unpack it; they are single-module only, and run
+ * nothing (lib/module_download.php).
+ */
+const RESURRECTION_MODULE_OPS = ['install', 'uninstall', 'activate', 'deactivate', 'reinstall', 'download', 'update'];
 /** The buttons each list offers: an installed category, or the uninstalled list. */
 const RESURRECTION_MODULE_CATEGORY_BUTTONS = ['activate', 'deactivate', 'reinstall', 'uninstall'];
 const RESURRECTION_MODULE_UNINSTALLED_BUTTONS = ['install'];
@@ -34,9 +39,17 @@ function resurrection_module_state(string $module): ?array {
  * Whether $op may run on the module in this state: a name that is neither bundled nor a compatible module whose files
  * match (resurrection_module_admitted(), maintenance task 26) is a bad request (only an installed module that is neither
  * may still be deactivated), and the wrong install state for the operation is a conflict.
+ * Download and update (maintenance task 161) are for a module the compatible list offers a zip for, whatever is on disk:
+ * download for one that is not installed, update for one that is. What is on disk, and the setting, are checked as they
+ * run, so the page can say in words why nothing was done.
  * @param array<string, mixed>|null $state
  */
 function resurrection_module_allowed(string $op, string $module, ?array $state): void {
+    if ($op === 'download' || $op === 'update') {
+        if (!isset(resurrection_module_download_offers()[$module])) throw new InvalidArgumentException('Not an offered module.');
+        if (($op === 'download') !== ($state === null)) throw new DomainException('Module state changed.');
+        return;
+    }
     if (!resurrection_module_admitted($module) && ($op !== 'deactivate' || $state === null)) throw new InvalidArgumentException('Not an admitted module.');
     if (($op === 'install') !== ($state === null)) throw new DomainException('Module state changed.');
 }
@@ -157,6 +170,15 @@ function resurrection_module_mass_allowed(string $op, array $modules, array $sho
  */
 function resurrection_module_run(string $op, string $module): bool {
     output("`2Performing `^%s`2 on `%%s`0`n", translate_inline($op), $module);
+    // Maintenance task 161: a module's zip, fetched, checked and unpacked, never run. A refusal changed nothing.
+    if ($op === 'download' || $op === 'update') {
+        try {
+            output("`^%s`n", resurrection_module_download_run($op, $module));
+        } catch (\Resurrection\Update\ModuleDownloadRefusal $refusal) {
+            output("`\$Module not %s: %s.`n", $op === 'update' ? 'updated' : 'downloaded', ucfirst($refusal->getMessage()));
+        }
+        return true;
+    }
     // Maintenance task 26: a compatible module installs only as the listed version its files matched, and it must
     // declare that version. Its files were checked before it was loaded (resurrection_module_allowed()).
     if (($op === 'install' || $op === 'reinstall') && !resurrection_module_bundled($module)
@@ -340,6 +362,8 @@ function resurrection_module_confirm_lines(string $op): array {
             'Its settings and every player\'s preferences for it are kept.']],
         'activate' => ['Activate this module?', ['Players see it at once: its pages, its events and its links.']],
         'reinstall' => ['Reinstall this module?', ['Its install step runs again and registers its hooks again. Its settings and every player\'s preferences for it are kept, and it is left inactive.']],
+        'download' => ['Download this module?', ['The game fetches the module\'s zip from GitHub, checks it against the SHA-256 on the compatible module list and unpacks it into the modules folder. Nothing in it runs: the module then appears under Modules not installed, and you install it as usual.']],
+        'update' => ['Update this module?', ['The game fetches the newer version\'s zip from GitHub, checks it against the SHA-256 on the compatible module list and unpacks it over the module\'s files. Nothing in it runs, and its settings and every player\'s preferences are kept. Press Reinstall afterwards to run the new version\'s install step.']],
         default => ['Install this module?', ['It is installed with its default settings and left inactive; activate it to let players see it.']],
     };
 }

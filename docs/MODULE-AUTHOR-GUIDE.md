@@ -21,7 +21,10 @@ A module converted and tested in Dragonsys/lotgd-modules is added to that reposi
 (`compatible-modules.json`) when it is marked tested, and the game copies the list into `lib/compatible-modules.json`
 at each release (maintenance task 53). A changed file, even at the same version number, is refused until a list naming
 the changed code is copied in. A server whose host turned on the `modlist_update` setting (off by default; maintenance
-task 57) accepts a signed list that adds it instead, once it has been downloaded (`lib/compatible_list_update.php`).
+task 57) accepts a signed list that adds it instead, once it has been downloaded (`lib/compatible_list_update.php`). A module in the
+enhanced folder of Dragonsys/lotgd-modules, with a zip on that list, can also be downloaded from the Modules page of a
+server that turned on `module_download` (maintenance task 161); the page checks the zip against the list's SHA-256 and
+the PHP files against their listed hashes, as it does for files you upload.
 
 Module code is trusted PHP. It runs with the game's full rights over the database and the server, so these rules are
 what keeps a module from undoing the game's protections. They are not a sandbox.

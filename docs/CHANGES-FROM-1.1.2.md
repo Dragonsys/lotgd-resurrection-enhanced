@@ -1265,6 +1265,24 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 161: downloading enhanced modules from the Modules page (this modified version)
+
+- **Old behavior:** 1.1.2's Modules page installs only a module whose files are already in the folder, uploaded by hand,
+  and this modified version admitted one that is not bundled only when its files matched a version on the compatible
+  module list. Getting the files there was always the host's job.
+- **New behavior:** a host can turn on **Download enhanced modules from GitHub on the Modules page**
+  (`module_download`, off by default). Staff who manage modules then get a Download button for each enhanced module the
+  compatible list has a zip for, and an Update button on an installed one with a newer version. The game fetches the zip
+  from Dragonsys/lotgd-modules at the commit the list names, refuses it unless its SHA-256 is the list's, and unpacks it
+  by strict rules (only `modules/` and `assets/<module>/`, every PHP file one the list names with its hash, at most 200
+  entries and 16 MB, all or nothing). Nothing in the zip runs and the module is not installed: it appears under Modules
+  not installed, and the administrator installs it as usual. The game now downloads `compatible-modules-2.json`, format 2,
+  which says where each module came from and carries the zips; its signature is made for that file name, so the format 1
+  list's never verifies, and the game reads both formats. Upgrade step 0028 adds the setting. PHP's `zip` extension is
+  needed for it and is listed as suggested.
+- **Why:** issue #21 (2026-12-27): getting a module should not mean unzipping and uploading it by hand, and the check
+  that keeps a changed file out already exists (`docs/MAINT161-20261227.md`).
+
 ### Maintenance task 160: the version on a page kept before an upgrade (this modified version)
 
 - **Old behavior:** the copy of a player's last page (`accounts_output`), which `badnav.php` shows again after signing

@@ -34,13 +34,14 @@ you complete on your own server
 
 - **PHP 8.4, 8.5 or 8.6.** Nothing older or newer: `composer.json` allows only these three.
 - **These PHP extensions:** `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and `session` (the list in
-  `composer.json`). Most hosts have them all on, and `setup.php` checks them for you. Four more are optional
+  `composer.json`). Most hosts have them all on, and `setup.php` checks them for you. Five more are optional
   (`composer.json`, "suggest"): `openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's
-  download), `sodium`, which checks the downloaded list's signature (section 9), `curl`, which the game list uses to
+  download, and the download of enhanced modules), `sodium`, which checks the downloaded list's signature (section 9),
+  `zip`, which unpacks a module's zip when the Modules page downloads one (section 9), `curl`, which the game list uses to
   tell the list about your game (without it PHP's own http streams do the same), and `gd`, which lets staff upload
   pictures for creatures, mounts and other things in the grotto (section 6, "Pictures staff upload"). `gd` has to be
   built with PNG and WebP support, which most current PHP builds are; without it the game plays as before and the
-  upload forms say why they are missing. All four ship with PHP and are on at most hosts.
+  upload forms say why they are missing. All five ship with PHP and are on at most hosts.
 - **A database: MariaDB 10.11 or 11.4, or MySQL 8.4.** All three are tested on every change: PHP 8.5 with MySQL 8.4,
   PHP 8.4 with MariaDB 10.11, the version Debian 12 and Ubuntu 24.04 ship, and PHP 8.6 with MariaDB 11.4
   (`docs/SUPPORTED-PLATFORMS.md`). Other versions may work; they are not tested.
@@ -310,7 +311,8 @@ leave both out: the game then asks the project's own GitHub releases (section 9,
 **Compatible list settings.** Likewise, the file may name where the compatible module list's download fetches the list
 (`COMPATIBLE_LIST_URL`), a CA file (`COMPATIBLE_LIST_CAFILE`) and the public key its signature must verify with
 (`COMPATIBLE_LIST_PUBLIC_KEY`), for a fork with its own module list. Most hosts leave all three out (section 9, "The
-compatible module list's download").
+compatible module list's download"). Since 2.0.0 the same address also says where a module's zip is fetched from, if the
+host lets the Modules page download enhanced modules (section 9, "Downloading enhanced modules").
 
 ## 5. Install
 
@@ -911,22 +913,32 @@ the modules Dragonsys/lotgd-modules has tested on this game, each with the SHA-2
 the list as it was then. A host may also let the game fetch the newest list, so that a module tested after the release
 can be installed without waiting for the next one. It is off by default.
 
+Dragonsys/lotgd-modules publishes two lists, and which one a game reads depends on its version. compatible-modules.json
+is format 1, the one 1.9.x reads, and each entry in it has exactly a version, a commit, the oldest game it works with
+and its files. compatible-modules-2.json is format 2, for games from 2.0.0 on: every entry also says where the module
+came from (`from`: `enhanced` or `converted`), and an enhanced module's entry gives its zip as well (see "Downloading
+enhanced modules" below). Each file has its own signature. The list this release bundles is still the format 1 copy,
+which a release refreshes; the list the game downloads is the format 2 one, and the game reads either format.
 - **Turning it on.** Settings, Server and mail, **Update the compatible module list from GitHub** (`modlist_update`): No,
   the default, or Yes. With No the game makes no connection for it by itself and uses the bundled list alone.
 - **What it asks.** Once a day, daily maintenance (section 7) makes two HTTPS requests to GitHub
-  (`raw.githubusercontent.com`): GET /Dragonsys/lotgd-modules/master/compatible-modules.json, then the same path with
+  (`raw.githubusercontent.com`): GET /Dragonsys/lotgd-modules/master/compatible-modules-2.json, then the same path with
   `.sig`, the list's signature. It sends what the update check sends (the request line, `Host`, `User-Agent:
   Resurrection/` and the game's version, `Accept`, `Accept-Encoding: identity`, `Connection: close`), nothing else. No
   page ever connects.
 - **How the list is checked.** TLS is verified as for the update check. Both requests together take at most 20 seconds,
   and a list of more than 1 MB is refused. The signature (Ed25519) must verify against the public key this game ships,
-  over the list's exact bytes. That key never changes when the list does, so a new list needs no new release. Then the
+  over the list's exact bytes with one line in front of them that names the file
+  (`Dragonsys/lotgd-modules compatible-modules-2.json`), so the format 1 list's signature, made for its own file name,
+  does not verify here. That key never changes when the list does, so a new list needs no new release. Then the
   list must pass every rule the bundled one does, and a list that fails anything is not used.
 - **What it changes.** A list that passes can only add tested versions. The game keeps the versions the bundled list
   does not have in the database (the `compatible_list` table) and uses the bundled list with those added. It never
-  removes or changes a bundled version, never downloads a module, and never runs anything it downloaded. You still
-  upload a module's files yourself, and the Modules page installs them only when they match a listed version. A failed
-  download keeps what an earlier one kept. Turned off, the game uses the bundled list alone again, and what was kept
+  removes or changes a bundled version, and never runs anything it downloaded. A bundled version that a downloaded
+  entry repeats exactly (the same commit, minimum game and files) takes that entry's source and zip and nothing else,
+  so an enhanced module's download can be offered before the next release. The list itself fetches no module: you upload
+  a module's files yourself, or download an enhanced one (below), and the Modules page installs them only when they match
+  a listed version. A failed download keeps what an earlier one kept. Turned off, the game uses the bundled list alone again, and what was kept
   stays stored, unused.
 - **What you see.** Settings' Updates section says whether the download is on, where it fetches the list, and the last
   download's time and outcome: how many versions the list adds, or the stage a failed download stopped at
@@ -946,7 +958,55 @@ can be installed without waiting for the next one. It is off by default.
   (section 4): https://HOST/PATH.json, always HTTPS, with no user, query or fragment. The signature is fetched from the
   same address with `.sig` added. `COMPATIBLE_LIST_PUBLIC_KEY` is its Ed25519 public key in base64, and
   `COMPATIBLE_LIST_CAFILE` a CA file, as for the update check. Values that cannot be used make every download fail at
-  the configuration stage, before anything connects.
+  the configuration stage, before anything connects. The signature is made over the line naming
+  compatible-modules-2.json whatever the address is called, and the list may be format 1 or format 2; only a format 2
+  list can offer a download.
+
+### Downloading enhanced modules
+
+Dragonsys/lotgd-modules keeps the modules that were enhanced for this game, as against the ones only converted from the
+original, in a folder called enhanced, each with a zip of its own. The format 2 list gives each tested version of one of them its
+source (`"from": "enhanced"`) and that zip: its path, always `enhanced/<module>/<module>.zip`, and its SHA-256. With
+a setting on, the Modules page can fetch such a module for you, so you do not have to download it and upload its files by
+hand. The entry may also carry the module's name, author, category and description (`name`, `author`, `category` and
+`description`, after the zip), which the page shows. It is off by default, and nothing else can be fetched: a module the
+list calls converted, one with no zip, and anything the list does not name are never offered.
+
+- **Turning it on.** Settings, Server and mail, **Download enhanced modules from GitHub on the Modules page**
+  (`module_download`): No, the default, or Yes. With No the page shows nothing new and the game fetches nothing. Upgrade
+  step 0028 stores the row as No in a game that is upgraded.
+- **What you see.** With it on, the Modules page has a table **Modules you can download**, under the modules that are not
+  installed, laid out like the list of installed modules: each module's name in bold with the newest version this game can
+use beside it, its short name and its description under that, then its category, its status (**Not downloaded**), its
+author and a **Download** button. What the list does not say about a module is left blank, and the name then
+reads as the module's short name. All of it is shown as plain text. An installed module whose files
+  are a version the list has tested gets an **Update to <version>** button in its row when the list has a newer one. If
+  the server cannot do it, the page says why in place of the table: no `zip` extension, a `modules/` folder the web
+  server cannot write to, or a download address that cannot be used. Both buttons are for staff who may manage modules,
+  are a POST with the page's one-use token, and ask for a confirmation first.
+- **What a press does.** One HTTPS request, to the host and folder the list itself comes from, for the zip at the commit
+  the list's entry names and never at a branch: with the default address, `/Dragonsys/lotgd-modules/<commit>/enhanced/<module>/<module>.zip`.
+  TLS is checked as for the update check, the zip may be 5 MB at most, and the request gets 25 seconds. It is the only
+  connection a page ever makes, and only for that press.
+- **What is checked.** The zip's SHA-256 must be the list's, or nothing is unpacked. Then the zip is read as the
+  untrusted file it is, and refused whole for any of these: more than 200 entries, or more than 16 MB unpacked; a name
+  that is not plain (an absolute path, `..`, a backslash, a hidden file); a link, an encrypted entry or the same name
+  twice; a file outside `modules/` and `assets/<module>/` (a README under `docs/<module>/` is read and left out); a PHP
+  file the list does not name, one it names that the zip lacks, or one whose SHA-256 (line ends read as LF) is not the
+  listed one; an asset that is not an image or a text file. It is unpacked into a folder of its own inside `modules/`,
+  checked again as it is read, and only then moved into place. An update moves each file it replaces aside first, so a
+  failure at any point puts everything back as it was.
+- **What it does not do.** It runs nothing from the zip and does not install the module. A downloaded module appears under
+  **Modules not installed**, and you install it as any other module; the compatible list admits it because its files are
+  a listed version's. An update keeps the module's row, its settings and every player's preferences, and the new
+  version's install step runs only when you press **Reinstall**. A download is refused when the module's file is already
+  on disk, and an update when the files on disk are not a version the list has tested, so a file you changed yourself is
+  never overwritten.
+- **What it needs.** PHP's `zip` extension besides `openssl` and `sodium`, and a `modules/` folder the web server can
+  write to. A host that keeps its code read-only leaves the setting off, and uploads modules by hand.
+- **When it offers anything.** Only a format 2 list names a zip. This release still bundles the format 1 list, so until a
+  release copies in the format 2 one, the Modules page has something to offer only while the list's download
+  (`modlist_update`, above) is on and has fetched the newer list.
 
 ### Before you turn Cities on
 
@@ -1403,7 +1463,7 @@ move the game or change the server.
 - [ ] **Staff.** Each staff flag granted on purpose, to someone who uses it (section 16); the login banner, the
   Message of the day and the sender address set; someone reads petitions.
 - [ ] **What runs.** Only the 26 bundled modules, and any module from the compatible module list that you chose to
-  install (`docs/MODULE-POLICY.md`, "Compatible modules"; for Cities, first read "Before you turn Cities on", section
+  install or, with the download of enhanced modules on, to download (`docs/MODULE-POLICY.md`, "Compatible modules"; for Cities, first read "Before you turn Cities on", section
   9); Content Security Policy at Enforce (`csp_mode`, section 6); the 1.1.2 data cache off.
 - [ ] **The license.** The credits stay on every page, the source code address (`sourceurl`) points at the source
   your server runs, and you have read `LICENSE.txt` and `NOTICE` (section 6, "Source code address" and "The credits").

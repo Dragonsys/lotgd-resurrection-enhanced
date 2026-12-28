@@ -425,11 +425,13 @@ final class UpdateCheckTest extends TestCase
         // two GETs (the list and its signature) in its run, which only its maintenance part calls.
         // Maintenance task 124: the two buttons on Game Settings (lib/check_now.php) are the one other caller of each run, from
         // a POST of an administrator who may change the settings, never from a page that only shows (a GET).
+        // Maintenance task 161: the module download is the client's last use, one GET for a zip (lib/module_download.php, called
+        // only from the Modules page's Download and Update, each a POST of staff who manage modules, never a page that only shows).
         self::assertSame(['lib/check_now.php: resurrection_compatible_list_update_run', 'lib/check_now.php: resurrection_update_check_run',
             'lib/compatible_list_update.php: ReleaseClient::fetch', 'lib/compatible_list_update.php: ReleaseClient::fetch',
             'lib/compatible_list_update.php: resurrection_compatible_list_update_run', 'lib/maintenance.php: resurrection_compatible_list_update_maintenance',
-            'lib/maintenance.php: resurrection_update_check_maintenance', 'lib/update_check.php: ReleaseClient::latest',
-            'lib/update_check.php: resurrection_update_check_run'], $calls);
+            'lib/maintenance.php: resurrection_update_check_maintenance', 'lib/module_download.php: ReleaseClient::fetch',
+            'lib/update_check.php: ReleaseClient::latest', 'lib/update_check.php: resurrection_update_check_run'], $calls);
         $maintenance = (string)file_get_contents('lib/maintenance.php');
         self::assertStringContainsString('function resurrection_maintenance_run(', $maintenance);
         self::assertStringContainsString("require_once __DIR__ . '/update_check.php';\n        try { resurrection_update_check_maintenance(); }", $maintenance);

@@ -20,9 +20,10 @@ The dates are from PHP's [supported versions](https://www.php.net/supported-vers
 PHP 8.6 is supported since maintenance task 56 (issue #57).
 
 The game needs the extensions `composer.json` lists: `ctype`, `filter`, `json`, `mbstring`, `pdo`, `pdo_mysql` and
-`session`. A PHP built without sessions cannot run it. Four more are optional (`composer.json`, "suggest"):
-`openssl`, for HTTPS (SMTP with TLS, the update check and the compatible module list's download); `sodium`, which
-checks that list's signature; `curl`, which the Game List uses to tell the list about the game (PHP's own http streams
+`session`. A PHP built without sessions cannot run it. Five more are optional (`composer.json`, "suggest"):
+`openssl`, for HTTPS (SMTP with TLS, the update check, the compatible module list's download and the download of enhanced
+modules); `sodium`, which checks that list's signature; `zip`, which unpacks a module's zip when the Modules page downloads
+one (off by default); `curl`, which the Game List uses to tell the list about the game (PHP's own http streams
 do the same without it); and `gd`, built with PNG and WebP support, which lets staff upload pictures for creatures,
 masters, mounts, road monsters and villages (without it the game plays as before and the upload forms say why they
 are missing). It loads no Composer package when it runs, so a hosted copy has no `vendor/` folder,

@@ -160,6 +160,9 @@ final class ModuleCompatibilityTest extends TestCase
             'not JSON' => 'format: 1',
             'a list at the top' => '[1]',
             'another format' => self::listText(static function (array &$d): void { $d['format'] = 2; }),
+            'a format that does not exist' => self::listText(static function (array &$d): void { $d['format'] = 3; }),
+            'a format 1 entry with a source' => self::listText(static function (array &$d): void { $d['modules']['somemodule'][0]['from'] = 'converted'; }),
+            'a format 1 entry with a zip' => self::listText(static function (array &$d): void { $d['modules']['somemodule'][0] += ['from' => 'enhanced', 'zip' => ['path' => 'enhanced/somemodule/somemodule.zip', 'sha256' => str_repeat('9', 64)]]; }),
             'the format as text' => self::listText(static function (array &$d): void { $d['format'] = '1'; }),
             'an extra top key' => self::listText(static function (array &$d): void { $d['extra'] = true; }),
             'a bad module name' => self::listText(static function (array &$d): void { $d['modules']['../x'] = $d['modules']['somemodule']; }),
@@ -182,6 +185,68 @@ final class ModuleCompatibilityTest extends TestCase
         ];
         foreach ($cases as $case => $text) {
             self::assertNull(resurrection_compatible_list_parse($text, '1.6.0-dev'), $case);
+        }
+    }
+
+    /** A valid format 2 list of two modules, as text, with $change applied to its decoded form. */
+    private static function listText2(?callable $change = null): string
+    {
+        $data = ['format' => 2, 'modules' => [
+            'somemodule' => [
+                ['version' => '1.2.1', 'commit' => str_repeat('a', 40), 'min_game' => '1.8.0-dev', 'files' => ['modules/somemodule.php' => str_repeat('1', 64)],
+                 'from' => 'enhanced', 'zip' => ['path' => 'enhanced/somemodule/somemodule.zip', 'sha256' => str_repeat('7', 64)]],
+                ['version' => '1.0', 'commit' => str_repeat('b', 40), 'min_game' => '1.5.0', 'files' => ['modules/somemodule.php' => str_repeat('2', 64)],
+                 'from' => 'enhanced'],
+            ],
+            'othermodule' => [
+                ['version' => '2.1.0', 'commit' => str_repeat('c', 40), 'min_game' => '1.5.0', 'files' => ['modules/othermodule.php' => str_repeat('3', 64)],
+                 'from' => 'converted'],
+            ],
+        ]];
+        if ($change !== null) $change($data);
+        return json_encode($data, JSON_THROW_ON_ERROR);
+    }
+
+    public function test_a_valid_format_2_list_reads_with_its_sources_and_zips(): void
+    {
+        $list = (array)resurrection_compatible_list_parse(self::listText2(), '2.0.0-dev');
+        self::assertSame(['somemodule', 'othermodule'], array_keys($list));
+        self::assertSame(['version', 'commit', 'min_game', 'files', 'from', 'zip'], array_keys($list['somemodule'][0]));
+        self::assertSame(['version', 'commit', 'min_game', 'files', 'from'], array_keys($list['somemodule'][1]));
+        self::assertSame(['version', 'commit', 'min_game', 'files', 'from'], array_keys($list['othermodule'][0]));
+        self::assertSame(['path' => 'enhanced/somemodule/somemodule.zip', 'sha256' => str_repeat('7', 64)], $list['somemodule'][0]['zip']);
+        self::assertSame(['enhanced', 'enhanced', 'converted'], [$list['somemodule'][0]['from'], $list['somemodule'][1]['from'], $list['othermodule'][0]['from']]);
+        // The game below an entry's min_game leaves it out, in this format as in the other.
+        self::assertSame(['1.0'], array_column((array)resurrection_compatible_list_parse(self::listText2(), '1.7.0')['somemodule'], 'version'));
+    }
+
+    public function test_a_format_2_list_that_breaks_any_rule_is_refused_whole(): void
+    {
+        $change = static fn (callable $do): string => self::listText2(static function (array &$d) use ($do): void { $do($d['modules']); });
+        $cases = [
+            'a missing source' => $change(static function (array &$m): void { unset($m['othermodule'][0]['from']); }),
+            'a source that is not a known word' => $change(static function (array &$m): void { $m['othermodule'][0]['from'] = 'elsewhere'; }),
+            'a source that is not text' => $change(static function (array &$m): void { $m['othermodule'][0]['from'] = ['converted']; }),
+            'a source in capitals' => $change(static function (array &$m): void { $m['othermodule'][0]['from'] = 'Enhanced'; }),
+            'an extra key' => $change(static function (array &$m): void { $m['othermodule'][0]['note'] = 'x'; }),
+            'a missing key' => $change(static function (array &$m): void { unset($m['somemodule'][1]['commit']); }),
+            'a zip on a converted entry' => $change(static function (array &$m): void { $m['othermodule'][0]['zip'] = ['path' => 'enhanced/othermodule/othermodule.zip', 'sha256' => str_repeat('7', 64)]; }),
+            'a zip for another module' => $change(static function (array &$m): void { $m['somemodule'][0]['zip']['path'] = 'enhanced/othermodule/othermodule.zip'; }),
+            'a zip that climbs' => $change(static function (array &$m): void { $m['somemodule'][0]['zip']['path'] = 'enhanced/somemodule/../somemodule/somemodule.zip'; }),
+            'a zip from another folder' => $change(static function (array &$m): void { $m['somemodule'][0]['zip']['path'] = 'converted/somemodule/somemodule.zip'; }),
+            'a zip with another name' => $change(static function (array &$m): void { $m['somemodule'][0]['zip']['path'] = 'enhanced/somemodule/other.zip'; }),
+            'an upper-case zip hash' => $change(static function (array &$m): void { $m['somemodule'][0]['zip']['sha256'] = str_repeat('A', 64); }),
+            'a short zip hash' => $change(static function (array &$m): void { $m['somemodule'][0]['zip']['sha256'] = str_repeat('a', 63); }),
+            'an extra key in the zip' => $change(static function (array &$m): void { $m['somemodule'][0]['zip']['size'] = 5; }),
+            'the zip as text' => $change(static function (array &$m): void { $m['somemodule'][0]['zip'] = 'enhanced/somemodule/somemodule.zip'; }),
+            'a version twice' => $change(static function (array &$m): void { $m['somemodule'][1]['version'] = '1.2.1'; }),
+            'a path outside modules' => $change(static function (array &$m): void { $m['othermodule'][0]['files']['lib/x.php'] = str_repeat('5', 64); }),
+            'another format' => self::listText2(static function (array &$d): void { $d['format'] = 3; }),
+            'the format as text' => self::listText2(static function (array &$d): void { $d['format'] = '2'; }),
+            'an extra top key' => self::listText2(static function (array &$d): void { $d['extra'] = true; }),
+        ];
+        foreach ($cases as $case => $text) {
+            self::assertNull(resurrection_compatible_list_parse($text, '2.0.0-dev'), $case);
         }
     }
 

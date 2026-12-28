@@ -469,6 +469,12 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
 - [x] Maintenance task 160: the version on a page kept before an upgrade (2026-12-27, `docs/MAINT160-20261227.md`,
   issue #259): the footer and the staff pages showed the old version to a player who signed in after an upgrade,
   because the replayed last page had it written in. The kept copy now holds a marker, filled with the running version.
+- [x] Maintenance task 161: downloading enhanced modules from the Modules page (2026-12-27,
+  `docs/MAINT161-20261227.md`, issue #21). The game reads the format 2 compatible list (`compatible-modules-2.json`, with its
+  own signature), which says where each module came from and gives each enhanced one its zip; with the `module_download`
+  setting on (off by default) a press of Download fetches the zip at the listed commit, checks its SHA-256 and unpacks it by
+  strict rules, running nothing, and the administrator installs it as usual; installed ones can be updated the same way.
+  Upgrade step 0028.
 
 ## Next
 
