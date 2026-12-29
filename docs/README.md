@@ -1,7 +1,7 @@
 # Documents
 
-The documents for Resurrection Enhanced, Dragonsys/lotgd-resurrection-enhanced, a modified version of Legend of the
-Green Dragon - Resurrection. There are two kinds:
+The documents for Legend of the Green Dragon: Enhanced, Dragonsys/lotgd-resurrection-enhanced, a modified version of Legend of
+the Green Dragon - Resurrection. There are two kinds:
 
 - **Living documents** are guides and references that describe the game and the project as they are now. A change to
   what they describe updates them in the same commit.
@@ -431,6 +431,9 @@ Kept as written. Dates are when the work was done.
   the game reads the new format 2 compatible list (`compatible-modules-2.json`, signed for that file name), offers a zip for
   each enhanced module, checks its SHA-256 and unpacks it by strict rules without running anything; the `module_download`
   setting, off by default; upgrade step 0028 (issue #21, 2026-12-27).
+- [MAINT162-20261229.md](MAINT162-20261229.md): maintenance task 162, the game's name: "Legend of the Green Dragon:
+  Enhanced" in pages and documents, "LoGD: Enhanced" in the footer's version line, the update notice and the release
+  titles, the credit to Resurrection unchanged (issue #262, 2026-12-29).
 
 ### Kept from the original project
 

@@ -1,6 +1,6 @@
 # Release checklist
 
-This is how a release of Resurrection Enhanced is cut. It happens on GitHub only (Dragonsys/lotgd-resurrection-enhanced,
+This is how a release of Legend of the Green Dragon: Enhanced is cut. It happens on GitHub only (Dragonsys/lotgd-resurrection-enhanced,
 which the Gitea repository mirrors), and only when I say `dev` is ready. Maintenance task 69 (issue #16) wrote this
 checklist and adapted the release cut workflow (`.github/workflows/release-cut.yml`) to it. `1.5.0` was made the same
 way by hand. The version rules are in [VERSIONING.md](VERSIONING.md).
@@ -26,9 +26,9 @@ the version commit the tag goes on.
 ## 3. The tag
 
 The annotated tag `vX.Y.Z`, tagged by Dragonsys. Its message is the block below, byte for byte: the workflow takes it
-from here at the version commit and checks it against the SHA-256 it is given. The first line names the version, and the
-whole message is plain ASCII text with no Markdown, like the package's `INSTALL.txt`. The block holds the message of the
-latest release cut, and the next release's change replaces it.
+from here at the version commit and checks it against the SHA-256 it is given. The first line names the game and the version, "Legend of the Green Dragon: Enhanced X.Y.Z" from `2.0.0` on, and
+the whole message is plain ASCII text with no Markdown, like the package's `INSTALL.txt`. The block holds the message of
+the latest release cut (`1.9.0`, which still used the old name), and the next release's change replaces it.
 
 ```
 Legend of the Green Dragon - Resurrection Enhanced 1.9.0
@@ -62,7 +62,7 @@ again (287 modules). Notes: docs/RELEASE-NOTES-1.9.0.md.
    the message's SHA-256 and the package's SHA-256. It checks every input first, then:
    - tags `vX.Y.Z` on the version commit (an existing tag is never moved, and a rerun accepts only the same tag);
    - builds the package twice and checks that both builds and the given SHA-256 agree;
-   - publishes the GitHub release **Resurrection Enhanced X.Y.Z** with
+   - publishes the GitHub release **LoGD: Enhanced X.Y.Z** with
      `legend-of-the-green-dragon-resurrection-X.Y.Z.zip` and its `.sha256`, and the notes from
      `docs/RELEASE-NOTES-X.Y.Z.md` at the tag. A release is marked Latest, and a test build (`X.Y.Z-rc.N`) is a
      pre-release;

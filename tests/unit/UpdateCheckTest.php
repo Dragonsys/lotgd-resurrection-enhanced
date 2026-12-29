@@ -324,7 +324,7 @@ final class UpdateCheckTest extends TestCase
         $GLOBALS['settings'] = ['update_check' => '1', 'update_check_last' => json_encode(['time' => '2026-12-01 12:00:00', 'result' => 'ok',
             'stage' => null, 'reason' => null, 'latest' => '9.9.9', 'url' => self::PAGE . 'v9.9.9'], JSON_THROW_ON_ERROR)];
         $html = resurrection_update_notice_html();
-        self::assertSame('<div class="rz-update-notice" role="status"><p><strong>Resurrection Enhanced 9.9.9 is available.</strong> This server runs ' . Version::CURRENT
+        self::assertSame('<div class="rz-update-notice" role="status"><p><strong>LoGD: Enhanced 9.9.9 is available.</strong> This server runs ' . Version::CURRENT
             . '.</p><p><a href="' . self::PAGE . 'v9.9.9">Release notes for 9.9.9</a> · <a href="https://github.com/Dragonsys/lotgd-resurrection-enhanced/blob/v9.9.9/docs/HOST-GUIDE.md#9-upgrade">'
             . 'How to upgrade (the host guide, section 9, at 9.9.9)</a></p></div>', $html);
         // The host guide at that release's tag, through lib/source_link.php; a fork's own repository for a fork.

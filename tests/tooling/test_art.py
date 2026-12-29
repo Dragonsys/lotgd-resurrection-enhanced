@@ -21,8 +21,8 @@ SIZE_LIMIT = 16 * 1024
 ICON_FILES = ('favicon.ico', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png')
 # Maintenance task 144 (issue #232): the header banner, 1x and 2x: name -> (SHA-256, (width, height)).
 BANNER = {
-    'banner.webp': ('28b573fb34f13caf177f074d85116c1ea37fea21fa4e1c6818b32cc0f5d42569', (287, 88)),
-    'banner-2x.webp': ('3a5974908025269752e3a179fae029dde8fdd8f97a3113163b45ca4664764030', (574, 176)),
+    'banner.webp': ('9d703afcd2f88f4e813a2d3a7202436a8577e0d45ba65e9db7eadec84272a84a', (287, 88)),
+    'banner-2x.webp': ('e74ca826988938e2098a941f62a9b79556c509255c87508371ab29f268b550c8', (574, 176)),
 }
 
 # Batch 1, as the command chat supplied it (Jim, 2026-10-30), then batches 2 and 3 (batch 4 in PORTRAIT_KIT, below). A change to the art is a new file from the

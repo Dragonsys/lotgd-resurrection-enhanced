@@ -78,7 +78,7 @@ final class FreshInstallTest extends TestCase
             db_query('INSERT INTO accounts VALUES (456,?,?),(457,?,?)', true, ['HistoricalFixture', 'synthetic legacy placeholder', 'HistoricalSecond', 'another placeholder']);
             self::assertSame('unsupported-1.1.2', resurrection_install_state());
             $historical = $snapshot();
-            $unsupported = 'Installation refused. This database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported: Resurrection does not upgrade or migrate a 1.1.2 database. The only path is a fresh install into an empty database. Nothing was changed.';
+            $unsupported = 'Installation refused. This database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported: Legend of the Green Dragon: Enhanced does not upgrade or migrate a 1.1.2 database. The only path is a fresh install into an empty database. Nothing was changed.';
             [$code, $out, $err] = $run();
             self::assertSame(1, $code);
             self::assertSame($unsupported . "\n", $err);

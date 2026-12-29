@@ -5,7 +5,7 @@ host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own 
 public. **No independent security review** has been done.
 
 `project.json` sets `public_game_hosting_approved` to `true` from Resurrection's `1.1.0` (its maintainer's decision of
-2026-12-05), and `commercial_use_approved` stays `false`: the license is noncommercial. Resurrection Enhanced keeps that
+2026-12-05), and `commercial_use_approved` stays `false`: the license is noncommercial. Legend of the Green Dragon: Enhanced keeps that
 status from its first release, `1.5.0` (2026-12-08); a change here that touches a security control updates its row
 below, as the rule says. What stands between
 a server and a public game is in two lists (Jim's decision J1 of 2026-11-30): the project's gates, below, and the host

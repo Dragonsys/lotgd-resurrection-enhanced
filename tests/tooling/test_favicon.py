@@ -30,8 +30,9 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / 'scripts' / 'art' / 'build_favicon.py'
 SOURCE = ROOT / 'assets' / 'brand' / 'enhanced-l.svg'
 MANIFEST = ROOT / 'scripts' / 'art' / 'favicon-manifest.json'
-# The green L I chose on 2026-12-08 (maintenance task 28).
-SOURCE_SHA256 = '84ab6d267257aa2be6cd3a0d697fa71e3661ee65995fd3dde5304b2157a19ad5'
+# The green L I chose on 2026-12-08 (maintenance task 28). Its title became "Legend of the Green Dragon: Enhanced, the
+# green L" with the rename (maintenance task 162); the drawing and so every icon's pixels are as they were.
+SOURCE_SHA256 = '4f7645124c42d3d76e339084b68dfd3011fda5b2e0080c2d5b27609c15be3af4'
 ICON_LINKS = ('<link rel="icon" href="favicon.ico" sizes="any">',
               '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
               '<link rel="apple-touch-icon" href="apple-touch-icon.png">')

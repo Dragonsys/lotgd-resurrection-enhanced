@@ -548,7 +548,7 @@ final class TemplateRenderTest extends TestCase
         $root = dirname(__DIR__, 2);
         $banner = '<div class="rz-wordmark">' . "\n"
             . '   <img src="assets/brand/banner.webp" srcset="assets/brand/banner.webp 1x, assets/brand/banner-2x.webp 2x"'
-            . ' width="287" height="88" alt="Legend of the Green Dragon: Resurrection Enhanced">' . "\n  </div>";
+            . ' width="287" height="88" alt="Legend of the Green Dragon: Enhanced">' . "\n  </div>";
         self::assertSame(1, substr_count($page, $banner), $label);
         self::assertSame(1, substr_count($page, 'class="rz-wordmark"'), $label);
         self::assertStringNotContainsString('rz-wordmark-title', $page, $label);

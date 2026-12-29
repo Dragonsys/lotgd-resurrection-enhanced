@@ -597,7 +597,7 @@ class SetupPageTests(game_clock.ClockPinned):
                 self.assertNotRegex(body, ERROR)
                 self.assertIn('forest.php', body)
                 # text() puts a space where a tag ends, before the comma after the version's link.
-                self.assertRegex(text(body), re.escape('Version: Resurrection Enhanced ' + version) + r' ?, '
+                self.assertRegex(text(body), re.escape('Version: LoGD: Enhanced ' + version) + r' ?, '
                                  + re.escape('based on Resurrection by Phoenix 2:33 LLC and Jim Lunsford Next new day'))
                 for credit in [COPYRIGHT, ATTRIBUTION]:
                     self.assertIn(credit, body)

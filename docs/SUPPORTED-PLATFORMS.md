@@ -1,6 +1,6 @@
 # Supported platforms
 
-The PHP and database versions Resurrection supports, and what the project tests on them. To run the game on a web
+The PHP and database versions Legend of the Green Dragon: Enhanced supports, and what the project tests on them. To run the game on a web
 server, follow the host guide, [`HOST-GUIDE.md`](HOST-GUIDE.md); to play on your own computer, see
 [`MODERN-INSTALLATION.md`](MODERN-INSTALLATION.md).
 
@@ -8,7 +8,7 @@ server, follow the host guide, [`HOST-GUIDE.md`](HOST-GUIDE.md); to play on your
 
 PHP 8.4, 8.5 or 8.6, nothing older or newer: `composer.json` allows only these three (`~8.4.0 || ~8.5.0 || ~8.6.0`).
 The web setup page's check (`setup.php`) fails a PHP older than 8.4 and warns on one newer than 8.6 ("untested;
-Resurrection supports PHP 8.4, 8.5 and 8.6"); after the warning, setup may continue.
+Legend of the Green Dragon: Enhanced supports PHP 8.4, 8.5 and 8.6"); after the warning, setup may continue.
 
 | Version | Tested with | PHP's active support | PHP's security support |
 |---|---|---|---|
@@ -38,7 +38,7 @@ MariaDB 10.11 or 11.4, or MySQL 8.4. All three are long-term support series: Mar
 2029 and MariaDB 10.11 through February 2028 under the
 [MariaDB maintenance policy](https://mariadb.org/about/#maintenance-policy) (both dates checked on endoflife.date,
 2026-12-26), and MySQL 8.4 is an LTS series under the [MySQL release model](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html).
-MariaDB 10.11 is the version Debian 12 and Ubuntu 24.04 ship; Resurrection added it to its tested pairs on
+MariaDB 10.11 is the version Debian 12 and Ubuntu 24.04 ship; Legend of the Green Dragon: Enhanced added it to its tested pairs on
 2026-12-01.
 
 `setup.php` shows the database server's version once it can connect: MariaDB 10.11 or 11.4, or MySQL 8.4 is "ok"; any
@@ -84,5 +84,5 @@ work, but they are not supported.
 ## Not supported
 
 - Any other PHP version or database server.
-- A 1.1.2 database. Installs are fresh only: Resurrection never migrates or upgrades a 1.1.2 database.
+- A 1.1.2 database. Installs are fresh only: Legend of the Green Dragon: Enhanced never migrates or upgrades a 1.1.2 database.
 - Weakened SQL modes, a shared database or a database user with rights beyond the game's database.

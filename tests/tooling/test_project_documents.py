@@ -116,8 +116,8 @@ class ProjectDocumentsTest(unittest.TestCase):
     def test_the_readme_has_its_sections_in_order_and_keeps_its_credits(self):
         readme = read('README.md')
         self.assertEqual(README_SECTIONS, [heading for heading, _ in sections(readme)])
-        self.assertTrue(readme.startswith('# Legend of the Green Dragon - Resurrection Enhanced\n\n'
-                                          'Resurrection Enhanced is '))
+        self.assertTrue(readme.startswith('# Legend of the Green Dragon: Enhanced\n\n'
+                                          'Legend of the Green Dragon: Enhanced is '))
         text = flat(readme)
         self.assertEqual([], [kept for kept in README_KEEPS if kept not in text])
         self.assertEqual([], [never for never in README_NEVER if never in readme])

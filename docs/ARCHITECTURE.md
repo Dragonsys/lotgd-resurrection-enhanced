@@ -1,8 +1,8 @@
 # Architecture
 
-A map of the code, for anyone reading or changing it. Resurrection keeps 1.1.2's shape: one PHP file per page at the
-top level, procedural libraries in `lib/`, modules that hook into the pages, and one template for the frame. What it
-added sits in `src/`, classes under the `Resurrection\` namespace, and in `lib/` files named for what they do. Each
+A map of the code, for anyone reading or changing it. Legend of the Green Dragon: Enhanced keeps 1.1.2's shape: one PHP file per page at
+the top level, procedural libraries in `lib/`, modules that hook into the pages, and one template for the frame. What
+it added sits in `src/`, classes under the `Resurrection\` namespace, and in `lib/` files named for what they do. Each
 part below names the files and functions to start from; `tests/tooling/test_project_documents.py` checks that every
 name on this page exists in the code.
 
@@ -46,10 +46,10 @@ The rules that govern changes are kept outside the repository; what changed from
 
 ## `lib/` and `src/`
 
-- **`lib/`** holds 1.1.2's libraries, kept procedural and changed where a fix needed it, and Resurrection's own. Its
+- **`lib/`** holds 1.1.2's libraries, kept procedural and changed where a fix needed it, and this game's own. Its
   folders hold the parts of one page: `lib/user/` (the account editor), `lib/clan/`, `lib/mail/`, `lib/petition/`,
   `lib/inn/`, `lib/graveyard/`, `lib/newday/`, `lib/about/`, `lib/installer/` and `lib/setup/`. Among the files that
-  are Resurrection's own:
+  are this game's own:
   - `lib/player_mutation.php`: `resurrection_player_mutation()` runs a player's action and its writes in one
     database transaction, with the account locked and read again first.
   - `lib/admin_table.php`: the staff pages' tables, filters and pager, and `resurrection_staff_question()`, the
@@ -312,7 +312,7 @@ release is tagged and published by the release cut workflow (`VERSIONING.md`). W
 - `.github/workflows/sonarqube.yml` runs a SonarQube Cloud scan with the settings in `.github/sonar-project.properties`;
   while the repository has no SonarQube token secret, the scan is skipped with a notice.
 - `.github/workflows/release-cut.yml`, run by hand on `main`, makes a release's annotated tag (v and the version),
-  builds the package twice (`scripts/build-release-package.py`) and publishes the GitHub release "Resurrection Enhanced
+  builds the package twice (`scripts/build-release-package.py`) and publishes the GitHub release "LoGD: Enhanced
   X.Y.Z" (maintenance task 69, `docs/RELEASE-CHECKLIST.md`). It never moves or recreates a tag.
 - Other scripts: `scripts/local-play.py` (the game on your own computer with Docker, `local/compose.yaml`),
   `scripts/lint-php.py`, `scripts/asset-versions.py`, `scripts/update-compatible-modules.py` (copies the compatible

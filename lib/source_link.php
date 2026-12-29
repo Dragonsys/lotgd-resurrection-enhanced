@@ -4,7 +4,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 /**
  * The source link. 1.1.2's "View PHP Source" pointed at source.php, its own source viewer; Resurrection removed that
  * viewer, so the link points at the public source instead, and since maintenance task 28 it is the version line, in
- * place of a link of its own: since task 29 the name and the version, "Resurrection Enhanced 1.1.1-dev"
+ * place of a link of its own: since task 29 the name and the version, "LoGD: Enhanced 1.1.1-dev"
  * (Version::display()). LICENSE.txt's terms for public hosting include "make
  * any and ALL changes which you make to the game available on request (note this doesn't have to be available via
  * the online source display link ...)"; an operator who changes the game can set `sourceurl` to their own modified

@@ -762,7 +762,7 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
                 'update_check': '1', 'update_check_last': json.dumps({'time': stamp(900), 'result': 'ok', 'latest': '9.9.9', 'url': release + '9.9.9'})}, [
                 ('Daily maintenance ran recently', 'Needs attention', f'The last run, at {stamp(300)} UTC, failed (see the PHP error log).'),
                 ('Account mail is off, or on with a confirmed test mail', 'Passing', 'On, with a test mail confirmed on 2026-11-12 10:00:00 UTC.'),
-                ('The update check is on', 'Passing', f'The last check, at {stamp(900)} UTC, found Resurrection Enhanced 9.9.9, newer than this server (see Updates).')]),
+                ('The update check is on', 'Passing', f'The last check, at {stamp(900)} UTC, found LoGD: Enhanced 9.9.9, newer than this server (see Updates).')]),
             ('no check yet, a run already done', {
                 'maintenance_last_run': json.dumps({'time': stamp(60), 'path': 'web', 'result': 'already-complete'}), 'update_check': '1', 'update_check_last': None}, [
                 ('Daily maintenance ran recently', 'Passing', f'The last run, at {stamp(60)} UTC, was already done for that game day.'),

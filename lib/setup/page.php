@@ -173,7 +173,7 @@ function resurrection_setup_database_check(?string $server): array {
     if ($server === null) return ['label' => 'Database server', 'value' => 'not checked yet: setup has no database details (tested: ' . $tested . ')', 'state' => 'info'];
     $version = preg_replace('/^5\.5\.5-/', '', trim($server));
     if (!is_string($version) || preg_match('/^(\d+)\.(\d+)\.(\d+)/', $version, $match) !== 1) {
-        return ['label' => 'Database server', 'value' => ($server === '' ? 'version unknown' : $server) . ' (untested; Resurrection is tested on ' . $tested . ')', 'state' => 'warning'];
+        return ['label' => 'Database server', 'value' => ($server === '' ? 'version unknown' : $server) . ' (untested; Legend of the Green Dragon: Enhanced is tested on ' . $tested . ')', 'state' => 'warning'];
     }
     $product = stripos($version, 'mariadb') !== false ? 'MariaDB' : 'MySQL';
     $number = $match[1] . '.' . $match[2] . '.' . $match[3];
@@ -181,7 +181,7 @@ function resurrection_setup_database_check(?string $server): array {
     if (in_array($series, RESURRECTION_SETUP_DATABASES[$product], true)) {
         return ['label' => 'Database server', 'value' => $product . ' ' . $number . ' (tested: ' . $tested . ')', 'state' => 'ok'];
     }
-    return ['label' => 'Database server', 'value' => $product . ' ' . $number . ' (untested; Resurrection is tested on ' . $tested . ')', 'state' => 'warning'];
+    return ['label' => 'Database server', 'value' => $product . ' ' . $number . ' (untested; Legend of the Green Dragon: Enhanced is tested on ' . $tested . ')', 'state' => 'warning'];
 }
 
 /**
@@ -194,7 +194,7 @@ function resurrection_setup_database_check(?string $server): array {
 function resurrection_setup_php_check(string $version): array {
     if (version_compare($version, '8.4.0', '<')) return ['label' => 'PHP version', 'value' => $version . ' (8.4, 8.5 or 8.6 needed)', 'state' => 'fail'];
     $newer = preg_match('/\A(\d+)\.(\d+)/', $version, $parts) === 1 && ((int)$parts[1] > 8 || ((int)$parts[1] === 8 && (int)$parts[2] > 6));
-    if ($newer) return ['label' => 'PHP version', 'value' => $version . ' (untested; Resurrection supports PHP 8.4, 8.5 and 8.6)', 'state' => 'warning'];
+    if ($newer) return ['label' => 'PHP version', 'value' => $version . ' (untested; Legend of the Green Dragon: Enhanced supports PHP 8.4, 8.5 and 8.6)', 'state' => 'warning'];
     return ['label' => 'PHP version', 'value' => $version . ' (8.4, 8.5 or 8.6 needed)', 'state' => 'ok'];
 }
 

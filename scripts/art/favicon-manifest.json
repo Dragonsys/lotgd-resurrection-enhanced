@@ -1,10 +1,10 @@
 {
-  "source": {"name": "assets/brand/enhanced-l.svg", "sha256": "84ab6d267257aa2be6cd3a0d697fa71e3661ee65995fd3dde5304b2157a19ad5"},
+  "source": {"name": "assets/brand/enhanced-l.svg", "sha256": "4f7645124c42d3d76e339084b68dfd3011fda5b2e0080c2d5b27609c15be3af4"},
   "rasterizer": {"name": "build_favicon.py, 8x8 samples per pixel"},
   "files": [
     {"name": "favicon.ico", "bytes": 1776, "dimensions": [[16, 16], [32, 32], [48, 48]], "sha256": "f552b5aabd8013a058b5e300fbe2dc6062b4d01e10401b05b4d33cace56f6fb9"},
     {"name": "favicon.png", "bytes": 536, "dimensions": [[32, 32]], "sha256": "bfb406dac7265ec8f2ffd49ab1d6f31c0588d2f6f150667c9da0d23ae7fc6237"},
-    {"name": "favicon.svg", "bytes": 933, "dimensions": [[64, 64]], "sha256": "84ab6d267257aa2be6cd3a0d697fa71e3661ee65995fd3dde5304b2157a19ad5"},
+    {"name": "favicon.svg", "bytes": 948, "dimensions": [[64, 64]], "sha256": "4f7645124c42d3d76e339084b68dfd3011fda5b2e0080c2d5b27609c15be3af4"},
     {"name": "apple-touch-icon.png", "bytes": 2790, "dimensions": [[180, 180]], "sha256": "701f3723206e75f6fbbb68e3c9cc6ace560081a88a833e5e4b230744fcca2609"}
   ]
 }

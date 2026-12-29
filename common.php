@@ -369,7 +369,7 @@ if ($resurrection_database_state !== 'current'){
 		// Phase 6 task 16 (R2): the host guide, online at this version's tag (lib/source_link.php).
 		require_once("lib/source_link.php");
 		if ($resurrection_database_state === 'ahead') {
-			output("`#The game is unavailable: a newer version of Resurrection has upgraded this database, so this version will not run on it or change it.`n`n");
+			output("`#The game is unavailable: a newer version of Legend of the Green Dragon: Enhanced has upgraded this database, so this version will not run on it or change it.`n`n");
 			output("If you are the operator: install that newer version again, or restore the backup taken before it upgraded the database (%s).", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "Backups and restore"', '10-backups-and-restore'), true);
 		} elseif ($resurrection_database_state === 'out-of-order') {
 			output("`#The game is unavailable: the database's record of applied upgrade steps is out of order, so this version will not run on it.`n`n");
@@ -380,7 +380,7 @@ if ($resurrection_database_state !== 'current'){
 			output("`#The game is unavailable because its install is not finished yet. The install runs in parts, and it is either still running or stopped partway.`n`n");
 			output("If you are the operator: open `^setup.php`# to continue the install from its last finished part, or run `^php scripts/install.php --continue`# (%s).", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "If an install fails"', '53-if-an-install-fails'), true);
 		} elseif ($resurrection_database_state === 'unsupported-1.1.2') {
-			output("`#The game is unavailable: this database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported. Resurrection does not upgrade or migrate a 1.1.2 database.`n`n");
+			output("`#The game is unavailable: this database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported. Legend of the Green Dragon: Enhanced does not upgrade or migrate a 1.1.2 database.`n`n");
 			output("If you are the operator: the only path is a fresh install into an empty database (%s).", resurrection_doc_link('docs/HOST-GUIDE.md', 'the host guide, "Install"', '5-install'), true);
 		} else {
 			// The operator frame (Phase 6 task 5a): nothing of a running game can work on an incomplete install.

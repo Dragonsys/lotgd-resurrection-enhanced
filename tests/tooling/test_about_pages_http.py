@@ -2,9 +2,9 @@
 word (maintenance task 22; docs/MAINT22-20261204.md).
 
 Jim's brief, DO 1 and DO 2, and his decisions of 2026-12-04 (ROADMAP.md, "1.1.0"): the About page (about.php,
-lib/about/about_default.php) opens with "About Resurrection", what the game is now, and "Who made Resurrection", in
-Jim's words, with jimlunsford.com linked; then a heading, "The original game, in its authors' words", and 1.1.2's text
-exactly as it was, with its notes that it may not be modified; then the server's own section (the impressum setting)
+lib/about/about_default.php) opens with "About Legend of the Green Dragon: Enhanced", what the game is now, and "Who
+made Legend of the Green Dragon: Enhanced", who maintains it and Jim's words about his work, with jimlunsford.com
+linked; then a heading, "The original game, in its authors' words", and 1.1.2's text exactly as it was, with its notes that it may not be modified; then the server's own section (the impressum setting)
 and the navigation, as in 1.1.2. The License page (about.php?op=license, lib/about/about_license.php) opens with "The
 licenses today" in plain words, with LICENSE.txt, NOTICE and assets/LICENSE linked at the tag this version was cut from
 (resurrection_doc_url(), lib/source_link.php), and one line saying it is not legal advice; then "The 1.1.2 authors'
@@ -44,14 +44,17 @@ import test_staff_shell_http as shell  # noqa: E402
 MARKER = 'ab22-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
 TAG = 'historical-source-1.1.2'
 
-# Jim's brief, DO 1: what the game is now, and who made it ("Who made Resurrection" is Jim's text, word for word).
-ABOUT_NOW = ("Resurrection is Legend of the Green Dragon 1.1.2's game, running on today's PHP and databases. Its security is "
-             "rebuilt. It has one new interface and original art, account mail for password recovery and address confirmation, "
-             "and rebuilt staff tools. The rules, creatures and text are 1.1.2's.")
-MAKERS = ("Jim Lunsford preserved the 1.1.2 source on GitHub in 2019. In 2026 he led its modernization as a Phoenix 2:33 LLC "
-          "project: he defined what the game should become, directed AI-assisted development, and tested every build on his "
-          "own server before it shipped. More about his work: jimlunsford.com.")
-ABOUT_HEADINGS = ['About Resurrection', 'Who made Resurrection', "The original game, in its authors' words"]
+# Jim's brief, DO 1: what the game is now, and who made it. The headings and the lead sentences carry this game's name
+# since maintenance task 162 (issue #262); Jim's sentences about his work follow as he wrote them.
+ABOUT_NOW = ("Legend of the Green Dragon: Enhanced runs the game of Legend of the Green Dragon 1.1.2 on today's PHP and "
+             "databases. Its security is rebuilt. It has one new interface and original art, account mail for password "
+             "recovery and address confirmation, and rebuilt staff tools. The rules, creatures and text are 1.1.2's.")
+MAKERS = ("Dragonsys maintains Legend of the Green Dragon: Enhanced, a modified version of Resurrection. Resurrection is "
+          "the work of Jim Lunsford, who preserved the 1.1.2 source on GitHub in 2019. In 2026 he led its modernization "
+          "as a Phoenix 2:33 LLC project: he defined what the game should become, directed AI-assisted development, and "
+          "tested every build on his own server before it shipped. More about his work: jimlunsford.com.")
+ABOUT_HEADINGS = ['About Legend of the Green Dragon: Enhanced', 'Who made Legend of the Green Dragon: Enhanced',
+                  "The original game, in its authors' words"]
 
 # DO 2: the licenses today, in plain words, each line within the licenses (LICENSE.txt's public hosting sentence quoted).
 LICENSE_LINES = [
@@ -65,7 +68,7 @@ LICENSE_LINES = [
     "The fonts are under the SIL Open Font License 1.1.",
     "LICENSE.txt says that a server that lets people \"outside of a normal circle of family and its social acquaintances\" "
     "play the game must make any and all changes made to the game available on request, arrange a special license with the "
-    "authors, or remove the code. The version line at the foot of every page, Resurrection Enhanced and its version, links to the address this server gives "
+    "authors, or remove the code. The version line at the foot of every page, LoGD: Enhanced and its version, links to the address this server gives "
     "for its source. An administrator sets it under Source code address, in Settings, under Server and mail.",
 ]
 LICENSE_HEADINGS = ['The licenses today', "The 1.1.2 authors' explanation"]
@@ -208,7 +211,7 @@ class AboutPagesHttpTests(game_clock.ClockPinned):
     # TESTS 1: the About page ----------------------------------------------------------------------------------------
 
     def test_the_about_page_says_what_the_game_is_now_and_who_made_it_then_keeps_the_authors_text(self):
-        """About: "About Resurrection" and "Who made Resurrection" first, their text exactly as written and jimlunsford.com
+        """About: "About Legend of the Green Dragon: Enhanced" and "Who made Legend of the Green Dragon: Enhanced" first, their text exactly as written and jimlunsford.com
         linked; then "The original game, in its authors' words" and 1.1.2's text, its code the historical tag's string
         for string (the "may not be modified" notes kept) and each of its strings shown in order; then the server's own
         section, the impressum; the navigation is 1.1.2's. At 8750686 the page opened with 1.1.2's text."""

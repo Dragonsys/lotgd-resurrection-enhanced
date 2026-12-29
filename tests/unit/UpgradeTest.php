@@ -2113,7 +2113,7 @@ final class UpgradeTest extends TestCase
             $GLOBALS['settings'] = null;
             self::assertSame('ahead', resurrection_database_state());
             $ahead = resurrection_database_snapshot();
-            $refusal = "Upgrade refused. This database is newer than this version of Resurrection: it has upgrade steps this version does not have (9999-from-a-newer-version). A downgrade is refused: run the newer version again, or restore the backup taken before it upgraded this database. Nothing was changed.\n";
+            $refusal = "Upgrade refused. This database is newer than this version of Legend of the Green Dragon: Enhanced: it has upgrade steps this version does not have (9999-from-a-newer-version). A downgrade is refused: run the newer version again, or restore the backup taken before it upgraded this database. Nothing was changed.\n";
             self::assertSame([1, '', $refusal], $this->command('--backup-confirmed'));
             self::assertSame([1, '', $refusal], $this->command('--dry-run'));
             self::assertSame($ahead, resurrection_database_snapshot());
@@ -2124,7 +2124,7 @@ final class UpgradeTest extends TestCase
         db_query("UPDATE modules SET version='99.0' WHERE modulename=?", true, [$module]);
         try {
             self::assertSame('ahead', resurrection_database_state());
-            self::assertSame([1, '', 'Upgrade refused. This database is newer than this version of Resurrection: it has module ' . $module . ' 99.0, newer than this version\'s ' . $stored
+            self::assertSame([1, '', 'Upgrade refused. This database is newer than this version of Legend of the Green Dragon: Enhanced: it has module ' . $module . ' 99.0, newer than this version\'s ' . $stored
                 . ". A downgrade is refused: run the newer version again, or restore the backup taken before it upgraded this database. Nothing was changed.\n"], $this->command('--backup-confirmed'));
             self::assertSame('99.0', db_query('SELECT version FROM modules WHERE modulename=?', true, [$module])[0]['version']);
         } finally { db_query('UPDATE modules SET version=? WHERE modulename=?', true, [$stored, $module]); }
