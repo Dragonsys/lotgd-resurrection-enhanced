@@ -8650,12 +8650,12 @@ function MODULE_dohook($hook,$args) {
             return re.sub(r'\s+',' ',re.sub(r'<[^>]+>','',html.unescape(body)))
         cases=[
             ('newer module',lambda:q("UPDATE modules SET version='99.0' WHERE modulename='findgold'"),lambda:q("UPDATE modules SET version='1.1' WHERE modulename='findgold'"),
-             'The game is unavailable: a newer version of Resurrection has upgraded this database, so this version will not run on it or change it. If you are the operator: install that newer version again, or restore the backup taken before it upgraded the database (the host guide, "Backups and restore").'),
+             'The game is unavailable: a newer version of Legend of the Green Dragon: Enhanced has upgraded this database, so this version will not run on it or change it. If you are the operator: install that newer version again, or restore the backup taken before it upgraded the database (the host guide, "Backups and restore").'),
             ('newer step',lambda:q("INSERT INTO upgrade_steps (step,applied) VALUES ('9999-from-a-newer-version',UTC_TIMESTAMP())"),lambda:q("DELETE FROM upgrade_steps WHERE step='9999-from-a-newer-version'"),
-             'The game is unavailable: a newer version of Resurrection has upgraded this database'),
+             'The game is unavailable: a newer version of Legend of the Green Dragon: Enhanced has upgraded this database'),
             ('1.1.2 game',lambda:(q("DELETE FROM settings WHERE setting='resurrection_install'"),q("INSERT INTO settings (setting,value) VALUES ('installer_version','1.1.2 Dragonprime Edition')")),
              lambda:(q("DELETE FROM settings WHERE setting='installer_version'"),q("INSERT IGNORE INTO settings (setting,value) VALUES ('resurrection_install','complete')")),
-             'The game is unavailable: this database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported. Resurrection does not upgrade or migrate a 1.1.2 database. If you are the operator: the only path is a fresh install into an empty database (the host guide, "Install").'),
+             'The game is unavailable: this database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported. Legend of the Green Dragon: Enhanced does not upgrade or migrate a 1.1.2 database. If you are the operator: the only path is a fresh install into an empty database (the host guide, "Install").'),
             # Maintenance task 74 (issue #101): an install in parts that stopped says how to continue it.
             ('stopped install',lambda:q("UPDATE settings SET value='partial:7' WHERE setting='resurrection_install'"),lambda:q("UPDATE settings SET value='complete' WHERE setting='resurrection_install'"),
              'The game is unavailable because its install is not finished yet. The install runs in parts, and it is either still running or stopped partway. If you are the operator: open setup.php to continue the install from its last finished part, or run php scripts/install.php --continue (the host guide, "If an install fails").'),
@@ -9962,7 +9962,7 @@ function MODULE_dohook($hook,$args) {
         original=q('SELECT superuser FROM accounts WHERE acctid=?',[player])[0]['superuser'];saved=q('SELECT setting,value FROM settings ORDER BY setting')
         default='https://github.com/Dragonsys/lotgd-resurrection-enhanced';removed=['rawsql.php','logdnet.php','payment.php','source.php','paylog.php']
         anonymous=self._security_client(login=None)
-        def links(body): return [html.unescape(m) for m in re.findall(r"<a href='([^']*)' target='_blank' rel='noopener noreferrer'>Resurrection Enhanced [^<]+</a>",body)]
+        def links(body): return [html.unescape(m) for m in re.findall(r"<a href='([^']*)' target='_blank' rel='noopener noreferrer'>LoGD: Enhanced [^<]+</a>",body)]
         def stored(value):
             if value is None: q("DELETE FROM settings WHERE setting='sourceurl'")
             else: q("INSERT INTO settings(setting,value) VALUES ('sourceurl',?) ON DUPLICATE KEY UPDATE value=VALUES(value)",[value])

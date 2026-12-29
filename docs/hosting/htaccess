@@ -1,4 +1,4 @@
-# Legend of the Green Dragon - Resurrection: sample .htaccess for the game folder (docs/HOST-GUIDE.md).
+# Legend of the Green Dragon: Enhanced: sample .htaccess for the game folder (docs/HOST-GUIDE.md).
 #
 # A SAMPLE, NOT ACTIVE. Nothing in the game reads this file. For Apache hosts where you cannot edit the server's
 # configuration (most shared hosting). If you can edit it, use docs/hosting/apache.conf instead.

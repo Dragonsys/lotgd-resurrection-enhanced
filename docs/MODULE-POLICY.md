@@ -1,6 +1,6 @@
 # Module admission policy
 
-Which modules ship with Resurrection, and what admitting another one would take. How to write or port a module to the rules every page follows now (hooks, presentation, the Content Security Policy, the entry guard, POST and CSRF, secrets, SQL, versions and upgrades) is in [`MODULE-AUTHOR-GUIDE.md`](MODULE-AUTHOR-GUIDE.md).
+Which modules ship with Legend of the Green Dragon: Enhanced, and what admitting another one would take. How to write or port a module to the rules every page follows now (hooks, presentation, the Content Security Policy, the entry guard, POST and CSRF, secrets, SQL, versions and upgrades) is in [`MODULE-AUTHOR-GUIDE.md`](MODULE-AUTHOR-GUIDE.md).
 
 ## What ships
 

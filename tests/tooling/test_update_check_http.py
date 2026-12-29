@@ -439,7 +439,7 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             self.assertEqual('ok', self.stored()['result'])
             self.assertEqual([], self.logged())
         # The staff member's own path: the notice at the top of the Grotto, with its two links.
-        expected = (f'Resurrection Enhanced 9.9.9 is available. This server runs {VERSION}. Release notes for 9.9.9 · How to upgrade (the host guide, '
+        expected = (f'LoGD: Enhanced 9.9.9 is available. This server runs {VERSION}. Release notes for 9.9.9 · How to upgrade (the host guide, '
                     'section 9, at 9.9.9)', [PAGE + 'v9.9.9', GUIDE.format('9.9.9')])
         admin, grotto, settings = self.grotto_and_settings()
         self.assertEqual(expected, self.notice(grotto))
@@ -504,7 +504,7 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             self.assertEqual('7.7.7', terms['This server runs'])
             # The same record, read by this server, which runs an older version: the notice.
             _, grotto, _ = self.grotto_and_settings()
-            self.assertEqual(f'Resurrection Enhanced 7.7.7 is available. This server runs {VERSION}.', self.notice(grotto)[0].split(' Release notes')[0])
+            self.assertEqual(f'LoGD: Enhanced 7.7.7 is available. This server runs {VERSION}.', self.notice(grotto)[0].split(' Release notes')[0])
             self.assertEqual(4, server.connections)
         self.assertNoMarkup()
 
@@ -578,7 +578,7 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             self.assertEqual(['latest', 'reason', 'result', 'stage', 'time', 'url'], sorted(stored))
             self.assertNotIn(MARK, json.dumps(stored))
             _, grotto, settings = self.grotto_and_settings()
-            self.assertEqual('Resurrection Enhanced 9.9.9 is available.', self.notice(grotto)[0].split(' This server')[0])
+            self.assertEqual('LoGD: Enhanced 9.9.9 is available.', self.notice(grotto)[0].split(' This server')[0])
             # Markup in the tag or the page itself: a failed check, with the fixed reason and nothing of the answer.
             for answer in (release('v9.9.9"><script>alert("' + MARK + '")</script>'),
                            release('v9.9.9', html_url=PAGE + 'v9.9.9"><script>alert("' + MARK + '")</script>'),
@@ -740,10 +740,10 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             self.assertEqual({'result': 'ok', 'stage': None, 'reason': None, 'latest': '9.9.9', 'url': PAGE + 'v9.9.9'}, {k: v for k, v in stored.items() if k != 'time'})
             self.assertLess(abs(time.mktime(time.strptime(stored['time'], '%Y-%m-%d %H:%M:%S')) - time.mktime(time.gmtime())), 120)
             # The page shows the answer: one line above the form, the notice, and the check's own line.
-            self.assertEqual((f'The update check found Resurrection Enhanced 9.9.9, newer than this server ({VERSION}).', False), self.shown(page))
+            self.assertEqual((f'The update check found LoGD: Enhanced 9.9.9, newer than this server ({VERSION}).', False), self.shown(page))
             terms, notice = self.status(page)
             self.assertRegex(terms['Last check'], r'\A' + re.escape(stored['time']) + r' UTC: the latest release is 9\.9\.9, newer than this server\.\Z')
-            self.assertEqual(f'Resurrection Enhanced 9.9.9 is available. This server runs {VERSION}.', notice[0].split(' Release notes')[0])
+            self.assertEqual(f'LoGD: Enhanced 9.9.9 is available. This server runs {VERSION}.', notice[0].split(' Release notes')[0])
             self.assertEqual([(self.admin, 'settings', 'Ran the update check now from Game Settings: ok, latest release 9.9.9')], self.game_log())
             self.assertEqual([], self.logged())
             # The same press again, within a minute, is refused with the wait, and nothing is asked or changed.
@@ -780,7 +780,7 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             page = self.press(admin, 'updatecheck_now', fields)
             self.assertEqual(1, server.connections)
             self.assertEqual(('ok', '9.9.9'), (self.stored()['result'], self.stored()['latest']))
-            self.assertEqual((f'The update check found Resurrection Enhanced 9.9.9, newer than this server ({VERSION}). The daily check is off, so no notice '
+            self.assertEqual((f'The update check found LoGD: Enhanced 9.9.9, newer than this server ({VERSION}). The daily check is off, so no notice '
                               'is shown to staff until it is switched on (under Server and mail).', False), self.shown(page))
             terms, notice = self.status(page)
             self.assertRegex(terms['Last check'], r'UTC: the latest release is 9\.9\.9, newer than this server\.\Z')

@@ -1,6 +1,6 @@
 # Contributing
 
-Resurrection Enhanced is a modified version of Resurrection, maintained by Dragonsys. Its first release, `1.5.0`, came
+Legend of the Green Dragon: Enhanced is a modified version of Resurrection, maintained by Dragonsys. Its first release, `1.5.0`, came
 out on 2026-12-08, `1.6.0` on 2026-12-12, `1.6.1` on 2026-12-14, `1.7.0` on 2026-12-16, `1.8.0` on 2026-12-21, and
 `1.9.0`, the latest, on 2026-12-26; `dev` is `2.0.0-dev`. The plan and where it stands are in
 [ROADMAP.md](ROADMAP.md).
@@ -32,7 +32,7 @@ Open an [issue](https://github.com/Dragonsys/lotgd-resurrection-enhanced/issues)
 
 - **A title that says what is wrong.** "Bank: depositing 0 gold shows an error page" helps; "bug" or "it doesn't work"
   does not. Name the page or the feature first, then the problem.
-- **The game version.** The footer of every page shows it ("Version: Resurrection Enhanced ...").
+- **The game version.** The footer of every page shows it ("Version: LoGD: Enhanced ...").
 - **Your PHP and database versions**, and whether you play locally or on a server. Add your browser, and whether it is
   a phone, a tablet or a computer, when the problem is how a page looks or behaves on screen.
 - **What you did, step by step**, starting from a place I can reach (for example "a new level 1 warrior in the
@@ -89,7 +89,7 @@ This one is invented. It has what I need to find the problem in a few minutes.
 ```text
 Title: Bank: depositing 0 gold shows an error page
 
-Version: Resurrection Enhanced 1.9.0 (the footer of every page)
+Version: LoGD: Enhanced 1.9.0 (the footer of every page)
 PHP 8.4.2, MariaDB 11.4, a local game on Windows, Firefox 140 on a computer.
 
 Steps:

@@ -27,8 +27,8 @@ $about_section = static function (string $id, string $heading, string $text): vo
 	output($text, true);
 	rawoutput("</p></section>");
 };
-$about_section('rz-about-now', "About Resurrection", "Resurrection is Legend of the Green Dragon 1.1.2's game, running on today's PHP and databases. Its security is rebuilt. It has one new interface and original art, account mail for password recovery and address confirmation, and rebuilt staff tools. The rules, creatures and text are 1.1.2's.");
-$about_section('rz-about-makers', "Who made Resurrection", "Jim Lunsford preserved the 1.1.2 source on GitHub in 2019. In 2026 he led its modernization as a Phoenix 2:33 LLC project: he defined what the game should become, directed AI-assisted development, and tested every build on his own server before it shipped. More about his work: <a href='https://jimlunsford.com' target='_blank' rel='noopener noreferrer'>jimlunsford.com</a>.");
+$about_section('rz-about-now', "About Legend of the Green Dragon: Enhanced", "Legend of the Green Dragon: Enhanced runs the game of Legend of the Green Dragon 1.1.2 on today's PHP and databases. Its security is rebuilt. It has one new interface and original art, account mail for password recovery and address confirmation, and rebuilt staff tools. The rules, creatures and text are 1.1.2's.");
+$about_section('rz-about-makers', "Who made Legend of the Green Dragon: Enhanced", "Dragonsys maintains Legend of the Green Dragon: Enhanced, a modified version of Resurrection. Resurrection is the work of Jim Lunsford, who preserved the 1.1.2 source on GitHub in 2019. In 2026 he led its modernization as a Phoenix 2:33 LLC project: he defined what the game should become, directed AI-assisted development, and tested every build on his own server before it shipped. More about his work: <a href='https://jimlunsford.com' target='_blank' rel='noopener noreferrer'>jimlunsford.com</a>.");
 rawoutput("<h2 class='rz-about-original'>" . htmlspecialchars(translate_inline("The original game, in its authors' words"), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</h2>");
 $order=array("1","2");
 while (list($key,$val)=resurrection_array_next($order)){

@@ -58,7 +58,7 @@ function resurrection_refuse_install_state(string $state): void {
         'installed' => 'Installation is complete. Fresh installation is locked. Nothing was changed.',
         'partial' => 'An install into this database stopped partway. Continue it: open setup.php again, or run php scripts/install.php --continue. Nothing was changed.',
         // No 1.1.2 game is upgraded or migrated (ROADMAP.md, Phase 4 decisions).
-        'unsupported-1.1.2' => 'This database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported: Resurrection does not upgrade or migrate a 1.1.2 database. The only path is a fresh install into an empty database. Nothing was changed.',
+        'unsupported-1.1.2' => 'This database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported: Legend of the Green Dragon: Enhanced does not upgrade or migrate a 1.1.2 database. The only path is a fresh install into an empty database. Nothing was changed.',
         default => 'The database is not empty. A fresh install needs an empty database. Nothing was changed.',
     });
 }

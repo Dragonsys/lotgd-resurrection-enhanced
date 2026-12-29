@@ -1,4 +1,4 @@
-# Legend of the Green Dragon - Resurrection: a game on your own computer (Phase 4 task 3).
+# Legend of the Green Dragon: Enhanced: a game on your own computer (Phase 4 task 3).
 #
 # LOCAL USE ONLY, not for hosting. PHP's built-in web server, no TLS, mail goes nowhere, and the game is published
 # only on 127.0.0.1. To run a game on a web server, follow the host guide (docs/HOST-GUIDE.md) instead.

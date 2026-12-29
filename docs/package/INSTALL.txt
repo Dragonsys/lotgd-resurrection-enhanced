@@ -1,4 +1,4 @@
-Legend of the Green Dragon - Resurrection @VERSION@
+Legend of the Green Dragon: Enhanced @VERSION@
 @BUILD@
 
 Public hosting: approved by the maintainer as of 1.1.0. Every project gate is
@@ -49,4 +49,4 @@ Also in this package:
       the license and the credits. LICENSE.txt and NOTICE are in upload/ too;
       README.txt is only here. It is Legend of the Green Dragon 1.1.2's own
       readme, kept unchanged: its install steps are 1.1.2's and do not apply to
-      Resurrection. Use HOST-GUIDE.md.
+      Legend of the Green Dragon: Enhanced. Use HOST-GUIDE.md.

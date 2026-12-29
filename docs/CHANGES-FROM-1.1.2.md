@@ -1265,6 +1265,26 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 162: the game's name (this modified version)
+
+- **Old behavior:** the game called itself "Resurrection Enhanced": in the footer's version line, the update notice, the
+  release titles and the SonarQube project, and "Legend of the Green Dragon: Resurrection Enhanced" in the header
+  banner's alt text. The About page was headed "About Resurrection" and "Who made Resurrection", and the refusals and
+  setup warnings that name the game said "Resurrection".
+- **New behavior:** the game is "Legend of the Green Dragon: Enhanced" wherever a page, a document or a refusal names it, and "LoGD: Enhanced"
+  where a short label is needed: the footer's version line ("Version: LoGD: Enhanced 2.0.0-dev", still linking the
+  source), the update notice, the release titles and the SonarQube project name. The About page is headed "About Legend of the Green Dragon: Enhanced"
+  and "Who made Legend of the Green Dragon: Enhanced", and the second now says first that Dragonsys maintains the game as a modified version of
+  Resurrection, before Jim Lunsford's account of his work. The popup footer's line reads "LoGD: Enhanced, based on Resurrection
+  by Phoenix 2:33 LLC and Jim Lunsford", and the credit to Resurrection, its three links and the copyright lines are as
+  they were. The header banner carries the new name. The package's `INSTALL.txt`, the release tag message from `2.0.0`
+  on, `project.json`'s name and the icon's title use it too. The repository's address, the code's names (the
+  `Resurrection` namespace, the `resurrection_` functions, `templates/resurrection.htm`), the error log's
+  `Resurrection:` prefix, the User-Agent and every record of an earlier release keep the old name. No setting, no stored
+  row and no upgrade step.
+- **Why:** issue #262 (2026-12-29): the project is no longer presented as Resurrection's variant; Resurrection stays
+  credited as what it is based on (`docs/MAINT162-20261229.md`).
+
 ### Maintenance task 161: downloading enhanced modules from the Modules page (this modified version)
 
 - **Old behavior:** 1.1.2's Modules page installs only a module whose files are already in the folder, uploaded by hand,

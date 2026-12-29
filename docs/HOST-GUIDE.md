@@ -1,6 +1,6 @@
 # Host guide
 
-How to run Legend of the Green Dragon - Resurrection on a web server, from an empty hosting account to a game that
+How to run Legend of the Green Dragon: Enhanced on a web server, from an empty hosting account to a game that
 runs, upgrades and gets backed up. It is written for a host who has never seen the code. It covers both kinds of
 host: one with a shell (SSH) and one with only a hosting panel (cPanel, Plesk or similar).
 
@@ -21,7 +21,7 @@ administrator resets passwords in Accounts (in the staff navigation, under Playe
 host completes the host checklist (docs/HOST-GUIDE.md, section 14) on their own server before opening a game to the
 public. **No independent security review** has been done.
 
-**Opening your game to the public is yours to decide.** Resurrection Enhanced is a modified version of Resurrection,
+**Opening your game to the public is yours to decide.** Legend of the Green Dragon: Enhanced is a modified version of Resurrection,
 whose last release was `1.1.0` (2026-12-05). Its own latest release is `1.9.0` (2026-12-26). Two lists say what
 stands between a server and a public game: the project's gates, which its code and documents must meet, each marked
 met with its evidence (`docs/SECURITY-STATUS.md`, "Public hosting: the project's gates"), and the host checklist, which
@@ -460,8 +460,8 @@ changes. The modules' settings are under **Module settings** in This page, close
 - **Sender name for game mail** (`mailfromname`, under Server and mail, since 1.1.0): the name a mail program shows
   beside the sender address, "Legend of the Green Dragon" by default. Set your game's own name, or leave it blank to
   send the address alone (section 11).
-- **Source code address** (`sourceurl`, under Server and mail): the version line in every footer, "Resurrection
-  Enhanced" and the version, links to it. The default points at this version's public repository,
+- **Source code address** (`sourceurl`, under Server and mail): the version line in every footer, "LoGD: Enhanced"
+  and the version, links to it. The default points at this version's public repository,
   https://github.com/Dragonsys/lotgd-resurrection-enhanced, which holds its unchanged source (maintenance task 35; a
   game that still has Resurrection's address moves to it with upgrade step 0011). `LICENSE.txt` says,
   in its own words, that "if you put this game on a web server and allow people 'outside of a normal circle of family
@@ -879,7 +879,7 @@ stays the steps above, done by hand.
   a failed check, never a notice, and nothing else in the answer is kept or shown. TLS needs PHP's `openssl`
   extension, as SMTP does; without it every check fails at the configuration stage.
 - **What you see.** Signed in with the Settings flag, or as a megauser, at the top of Staff home and of
-  Settings: "Resurrection Enhanced X.Y.Z is available. This server runs A.B.C.", with a link to that release's notes and
+  Settings: "LoGD: Enhanced X.Y.Z is available. This server runs A.B.C.", with a link to that release's notes and
   one to this section of the host guide as it reads in that release. Players and other staff never see it. Settings'
   Updates section also says whether the check is on, what it asks, and the last check's time and outcome:
   the latest release, or the stage a failed check stopped at (configuration, connect, TLS, response or version) with
@@ -1320,7 +1320,7 @@ sent back to the game when it is done.
   taken before that upgrade.
 - The database's record of upgrade steps is out of order: `php scripts/upgrade.php --dry-run` names the missing step;
   restore the backup taken before the last upgrade.
-- The database holds a 1.1.2 game: Resurrection does not upgrade or migrate a 1.1.2 database. Install fresh into an
+- The database holds a 1.1.2 game: Legend of the Green Dragon: Enhanced does not upgrade or migrate a 1.1.2 database. Install fresh into an
   empty database.
 
 **"This page needs HTTPS" (`setup.php`, 403).** Open it with `https://`. If HTTPS already ends at a proxy in front of

@@ -2,14 +2,14 @@
 
 Current version: `2.0.0-dev`
 
-Resurrection Enhanced has its own version numbers, `MAJOR.MINOR.PATCH`, as Resurrection had. They do not continue Legend of the Green Dragon 1.1.2's. The game it is built from stays "1.1.2 Dragonprime Edition", which the About
+Legend of the Green Dragon: Enhanced has its own version numbers, `MAJOR.MINOR.PATCH`, as Resurrection had. They do not continue Legend of the Green Dragon 1.1.2's. The game it is built from stays "1.1.2 Dragonprime Edition", which the About
 page still shows and whose authors the footer's copyright line credits.
 
 ## The number
 
 `src/Version.php` sets the version, once. `project.json` and the line above must say the same; `tests/tooling/test_version.py` and `scripts/validate-project.py` fail if they disagree or if the version is not a valid semantic version in one of the forms below. Change it only in a version commit (below).
 
-The footer shows "Version: Resurrection Enhanced 2.0.0-dev", with the version linking the source (`sourceurl`), and the credit to Resurrection. Maintenance tasks 28 to 30 replaced Resurrection's "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition" and its separate "View PHP Source" link with these. The home page shows the same text after "Game server running version:". The version is only shown, and it names where the pages link the documents (below). Whether a database needs an upgrade is decided by the upgrade steps it has applied, never by this string (`docs/MODERN-INSTALLATION.md`, "Upgrading").
+The footer shows "Version: LoGD: Enhanced 2.0.0-dev", with the version linking the source (`sourceurl`), and the credit to Resurrection. Maintenance tasks 28 to 30 replaced Resurrection's "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonprime Edition" and its separate "View PHP Source" link with these. The home page shows the same text after "Game server running version:". The version is only shown, and it names where the pages link the documents (below). Whether a database needs an upgrade is decided by the upgrade steps it has applied, never by this string (`docs/MODERN-INSTALLATION.md`, "Upgrading").
 
 ## What each part means
 
@@ -37,7 +37,7 @@ Before the release is cut, its change on `dev` takes the latest compatible modul
 `scripts/update-compatible-modules.py <commit>` (maintenance task 53), so the release ships the modules tested by then.
 Between releases the list on `dev` does not follow lotgd-modules. Releases are made on GitHub only, and the checks in
 `.github/workflows` run there (maintenance task 46). Since maintenance task 69 (issue #16) the release cut workflow
-makes this version's releases, titled "Resurrection Enhanced X.Y.Z". The steps are in
+makes this version's releases, titled "LoGD: Enhanced X.Y.Z". The steps are in
 [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).
 
 Resurrection numbered its own releases `1.0.0` (2026-11-21) to `1.1.0` (2026-12-05), after five test builds of `1.0.0`
@@ -62,7 +62,7 @@ By SemVer precedence `1.0.0-dev` < `1.0.0-rc.1` < … < `1.0.0-rc.5` < `1.0.0` <
 
 ## This modified version's numbers and branches
 
-Resurrection Enhanced, this repository's modified version, numbers its own releases from `1.5.0`, by my
+Legend of the Green Dragon: Enhanced, this repository's modified version, numbers its own releases from `1.5.0`, by my
 decision of 2026-12-08 (maintenance task 31). `1.1.1-dev` moved to `1.5.0-dev`, which SemVer allows, since a version may
 skip numbers as long as it only moves forward. Its numbers follow Semantic Versioning 2.0.0 and the meanings above.
 

@@ -41,7 +41,7 @@ final class SafeFrame
 <header class="rz-header">
  <div class="rz-header-inner">
   <div class="rz-wordmark">
-   <img src="assets/brand/banner.webp" srcset="assets/brand/banner.webp 1x, assets/brand/banner-2x.webp 2x" width="287" height="88" alt="Legend of the Green Dragon: Resurrection Enhanced">
+   <img src="assets/brand/banner.webp" srcset="assets/brand/banner.webp 1x, assets/brand/banner-2x.webp 2x" width="287" height="88" alt="Legend of the Green Dragon: Enhanced">
   </div>{staffmark}
   <div class="rz-header-portrait">{portrait}</div>
   <div class="rz-header-actions">{mail}{motd}{petition}</div>
@@ -84,7 +84,7 @@ final class SafeFrame
 <header class="rz-header">
  <div class="rz-header-inner">
   <div class="rz-wordmark">
-   <img src="assets/brand/banner.webp" srcset="assets/brand/banner.webp 1x, assets/brand/banner-2x.webp 2x" width="287" height="88" alt="Legend of the Green Dragon: Resurrection Enhanced">
+   <img src="assets/brand/banner.webp" srcset="assets/brand/banner.webp 1x, assets/brand/banner-2x.webp 2x" width="287" height="88" alt="Legend of the Green Dragon: Enhanced">
   </div>
  </div>
 </header>
@@ -99,7 +99,7 @@ final class SafeFrame
 <footer class="rz-footer">
  <div class="rz-footer-inner">
   <div class="rz-footer-credits">{copyright}{privacy}</div>
-  <p class="rz-attribution">Resurrection Enhanced, based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>
+  <p class="rz-attribution">LoGD: Enhanced, based on <a href="https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection" target="_blank" rel="noopener">Resurrection</a> by <a href="https://phoenix233.com" target="_blank" rel="noopener">Phoenix 2:33 LLC</a> and <a href="https://jimlunsford.com" target="_blank" rel="noopener">Jim Lunsford</a></p>
  </div>
 </footer>
 </body>

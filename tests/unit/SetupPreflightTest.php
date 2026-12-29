@@ -27,8 +27,8 @@ final class SetupPreflightTest extends TestCase
             '8.4.0 is ok' => ['8.4.0', 'ok', '8.4.0 (8.4, 8.5 or 8.6 needed)'],
             '8.5 is ok' => ['8.5.13', 'ok', '8.5.13 (8.4, 8.5 or 8.6 needed)'],
             '8.6 is ok' => ['8.6.0', 'ok', '8.6.0 (8.4, 8.5 or 8.6 needed)'],
-            '8.7 is a warning' => ['8.7.0', 'warning', '8.7.0 (untested; Resurrection supports PHP 8.4, 8.5 and 8.6)'],
-            '9.0 is a warning' => ['9.0.1', 'warning', '9.0.1 (untested; Resurrection supports PHP 8.4, 8.5 and 8.6)'],
+            '8.7 is a warning' => ['8.7.0', 'warning', '8.7.0 (untested; Legend of the Green Dragon: Enhanced supports PHP 8.4, 8.5 and 8.6)'],
+            '9.0 is a warning' => ['9.0.1', 'warning', '9.0.1 (untested; Legend of the Green Dragon: Enhanced supports PHP 8.4, 8.5 and 8.6)'],
         ];
     }
 
@@ -53,7 +53,7 @@ final class SetupPreflightTest extends TestCase
     {
         $html = resurrection_setup_checks_html([resurrection_setup_preflight('install', '/tmp/rz-preflight/dbconnect.php', '30', 'yes', '8.7.0')[0]]);
         self::assertSame('<dl class="rz-setup-checks"><dt>PHP version</dt><dd class="rz-setup-check-warning"><span class="rz-setup-check-word">Check</span>'
-            . ' 8.7.0 (untested; Resurrection supports PHP 8.4, 8.5 and 8.6)</dd></dl>', $html);
+            . ' 8.7.0 (untested; Legend of the Green Dragon: Enhanced supports PHP 8.4, 8.5 and 8.6)</dd></dl>', $html);
     }
 
     /** @return array<string, array{?string, string, string}> server version string, state, value */
@@ -65,12 +65,12 @@ final class SetupPreflightTest extends TestCase
             'MariaDB 10.11 is ok' => ['10.11.11-MariaDB-0+deb12u1', 'ok', 'MariaDB 10.11.11 (tested: ' . $tested . ')'],
             'MariaDB 10.11 behind 5.5.5- is ok' => ['5.5.5-10.11.6-MariaDB-0ubuntu0.24.04.1', 'ok', 'MariaDB 10.11.6 (tested: ' . $tested . ')'],
             'MySQL 8.4 is ok' => ['8.4.3', 'ok', 'MySQL 8.4.3 (tested: ' . $tested . ')'],
-            'MariaDB 10.6 is a warning' => ['10.6.21-MariaDB', 'warning', 'MariaDB 10.6.21 (untested; Resurrection is tested on ' . $tested . ')'],
-            'MariaDB 11.8 is a warning' => ['11.8.2-MariaDB', 'warning', 'MariaDB 11.8.2 (untested; Resurrection is tested on ' . $tested . ')'],
-            'MySQL 8.0 is a warning' => ['8.0.40', 'warning', 'MySQL 8.0.40 (untested; Resurrection is tested on ' . $tested . ')'],
-            'MySQL 9.1 is a warning' => ['9.1.0', 'warning', 'MySQL 9.1.0 (untested; Resurrection is tested on ' . $tested . ')'],
-            'an unreadable version is a warning' => ['unknown', 'warning', 'unknown (untested; Resurrection is tested on ' . $tested . ')'],
-            'an empty version is a warning' => ['', 'warning', 'version unknown (untested; Resurrection is tested on ' . $tested . ')'],
+            'MariaDB 10.6 is a warning' => ['10.6.21-MariaDB', 'warning', 'MariaDB 10.6.21 (untested; Legend of the Green Dragon: Enhanced is tested on ' . $tested . ')'],
+            'MariaDB 11.8 is a warning' => ['11.8.2-MariaDB', 'warning', 'MariaDB 11.8.2 (untested; Legend of the Green Dragon: Enhanced is tested on ' . $tested . ')'],
+            'MySQL 8.0 is a warning' => ['8.0.40', 'warning', 'MySQL 8.0.40 (untested; Legend of the Green Dragon: Enhanced is tested on ' . $tested . ')'],
+            'MySQL 9.1 is a warning' => ['9.1.0', 'warning', 'MySQL 9.1.0 (untested; Legend of the Green Dragon: Enhanced is tested on ' . $tested . ')'],
+            'an unreadable version is a warning' => ['unknown', 'warning', 'unknown (untested; Legend of the Green Dragon: Enhanced is tested on ' . $tested . ')'],
+            'an empty version is a warning' => ['', 'warning', 'version unknown (untested; Legend of the Green Dragon: Enhanced is tested on ' . $tested . ')'],
             'no connection is a note' => [null, 'info', 'not checked yet: setup has no database details (tested: ' . $tested . ')'],
         ];
     }

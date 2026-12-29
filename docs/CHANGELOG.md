@@ -1,6 +1,6 @@
 # Changelog
 
-Every release of Resurrection Enhanced, newest first, then Resurrection's releases it starts from. The date is the
+Every release of Legend of the Green Dragon: Enhanced, newest first, then Resurrection's releases it starts from. The date is the
 tag's, in UTC. Each of this version's entries links its release notes, which say in full what changed, how to upgrade
 and the known issues; every change from 1.1.2 is in [docs/CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md), and how
 versions work is in [docs/VERSIONING.md](VERSIONING.md).

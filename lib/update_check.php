@@ -16,7 +16,7 @@ use Resurrection\Version;
  * Settings, and it is a notice only: the game never downloads or installs anything). Once a day, daily maintenance
  * (resurrection_maintenance_run(), so cron.php and webcron.php) asks the project's GitHub releases for the latest full
  * release (src/Update/ReleaseClient.php) and keeps the answer; staff who can edit the game's settings (SU_EDIT_CONFIG, or
- * a megauser) see "Resurrection Enhanced X.Y.Z is available." at the top of Staff home (1.1.2's Grotto) and of Settings when it is
+ * a megauser) see "LoGD: Enhanced X.Y.Z is available." at the top of Staff home (1.1.2's Grotto) and of Settings when it is
  * newer than the running version, with links to its release page and to the host guide's upgrade section at its tag.
  * Upgrading stays the host's own manual path (the host guide, section 9). No page ever connects anywhere: a page only
  * reads what the last check stored.
@@ -139,7 +139,7 @@ function resurrection_update_check_viewer(): bool {
 }
 
 /**
- * The notice, as HTML: "Resurrection Enhanced X.Y.Z is available. This server runs A.B.C." with links to the release page and
+ * The notice, as HTML: "LoGD: Enhanced X.Y.Z is available. This server runs A.B.C." with links to the release page and
  * to the host guide's upgrade section at that release's tag; or, with the check off, a line that says so; or '' when
  * there is nothing to say. Every value is escaped.
  */

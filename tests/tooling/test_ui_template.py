@@ -21,7 +21,7 @@ ASSETS = ROOT / 'assets'
 # Maintenance task 144 (issue #232): the header's banner, as the template, the popup header and the safe frame write it.
 BANNER_DIV = ('<div class="rz-wordmark">\n   <img src="assets/brand/banner.webp" '
               'srcset="assets/brand/banner.webp 1x, assets/brand/banner-2x.webp 2x" width="287" height="88" '
-              'alt="Legend of the Green Dragon: Resurrection Enhanced">\n  </div>')
+              'alt="Legend of the Green Dragon: Enhanced">\n  </div>')
 
 # The keys each part is filled with, as the code passes them (templatereplace() calls in lib/output.php,
 # lib/pageparts.php and home.php). A key missing from its part prints a warning into the page.
@@ -235,7 +235,7 @@ class TemplateTests(unittest.TestCase):
     def test_the_attribution_line(self):
         # The credit to Resurrection, exactly once in the page footer and the popup footer and nowhere else, after the
         # 1.1.2 credit line and outside it (maintenance task 30): the page footer gives it in the version line, after
-        # the version, and the popup footer, which has no version line, on its own line after "Resurrection Enhanced, ".
+        # the version, and the popup footer, which has no version line, on its own line after "LoGD: Enhanced, ".
         for part in self.parts:
             expected = 1 if part in ('footer', 'popupfoot') else 0
             self.assertEqual(expected, self.parts[part].count(ATTRIBUTION), part)
@@ -249,7 +249,7 @@ class TemplateTests(unittest.TestCase):
             self.assertLess(text.index('</div>', credit), line, part)
             self.assertLess(line, text.index('</footer>'), part)
         self.assertEqual(1, self.parts['footer'].count('<div class="rz-footer-meta">Version: {source}{version}, ' + ATTRIBUTION + '{paypal}<br>'))
-        self.assertEqual(1, self.parts['popupfoot'].count('<p class="rz-attribution">Resurrection Enhanced, ' + ATTRIBUTION + '</p>'))
+        self.assertEqual(1, self.parts['popupfoot'].count('<p class="rz-attribution">LoGD: Enhanced, ' + ATTRIBUTION + '</p>'))
         # Plain links: nothing is requested until a link is clicked.
         for url in ('https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection', 'https://phoenix233.com', 'https://jimlunsford.com'):
             self.assertEqual(2, self.text.count(f'href="{url}"'), url)
@@ -426,12 +426,12 @@ class TemplateTests(unittest.TestCase):
         self.assertLess(two.stat().st_size, 100 * 1024)
         self.assertEqual('<div class="rz-wordmark">\n   <img src="assets/brand/banner.webp" '
                          'srcset="assets/brand/banner.webp 1x, assets/brand/banner-2x.webp 2x" width="287" height="88" '
-                         'alt="Legend of the Green Dragon: Resurrection Enhanced">\n  </div>', BANNER_DIV)
+                         'alt="Legend of the Green Dragon: Enhanced">\n  </div>', BANNER_DIV)
         frame_source = (ROOT / 'src' / 'Ui' / 'SafeFrame.php').read_text()
         for name, text in (('the template', self.text), ('the safe frame', frame_source)):
             self.assertEqual(2, text.count('<div class="rz-wordmark">'), name)
             self.assertEqual(2, text.count(BANNER_DIV), name)
-            self.assertEqual(2, text.count('alt="Legend of the Green Dragon: Resurrection Enhanced"'), name)
+            self.assertEqual(2, text.count('alt="Legend of the Green Dragon: Enhanced"'), name)
             self.assertNotIn('rz-wordmark-title', text, name)
             self.assertNotIn('rz-wordmark-sub', text, name)
         # Every frame and popup header has it: the main and popup header parts of each.

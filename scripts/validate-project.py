@@ -58,7 +58,7 @@ def approval_problem(version, hosting, commercial):
 def validate():
     meta = json.loads((ROOT / 'project.json').read_text())
     require(meta['schema_version'] == 1, 'Unsupported project metadata schema')
-    require(meta['name'] == 'Legend of the Green Dragon - Resurrection', 'Project name mismatch')
+    require(meta['name'] == 'Legend of the Green Dragon: Enhanced', 'Project name mismatch')
     require(meta['repository'] == 'Dragonsys/lotgd-resurrection-enhanced', 'Repository mismatch')
     require(meta['intended_visibility'] == 'public' and meta['default_branch'] == 'main', 'Repository policy mismatch')
     # Resurrection's version is set in src/Version.php (docs/VERSIONING.md); tests/tooling/test_version.py checks the docs.

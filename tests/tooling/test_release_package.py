@@ -125,17 +125,17 @@ class ReleasePackageTests(unittest.TestCase):
         elif version.endswith('-dev'):
             build = 'A development build: not a release and not a test build.'
         else:
-            build = 'A release of Resurrection Enhanced.'
+            build = 'A release of Legend of the Green Dragon: Enhanced.'
         status = ('Public hosting: approved by the maintainer as of 1.1.0. Every project gate is\n'
                   'met (docs/SECURITY-STATUS.md). Each host completes the host checklist\n'
                   '(docs/HOST-GUIDE.md, section 14) on their own server before opening a game to\n'
                   'the public. No independent security review has been done.')
-        return [f'Legend of the Green Dragon - Resurrection {version}\n{build}', status]
+        return [f'Legend of the Green Dragon: Enhanced {version}\n{build}', status]
 
     def test_the_release_cut_makes_this_versions_releases(self):
-        # Maintenance task 69 (issue #16): the workflow cuts Resurrection Enhanced's releases as 1.5.0 was made.
+        # Maintenance task 69 (issue #16): the workflow cuts LoGD: Enhanced's releases as 1.5.0 was made.
         workflow = (ROOT / '.github' / 'workflows' / 'release-cut.yml').read_text()
-        self.assertIn('--title "Resurrection Enhanced $VERSION"', workflow)
+        self.assertIn('--title "LoGD: Enhanced $VERSION"', workflow)
         self.assertIn("git config user.name 'Dragonsys'", workflow)
         self.assertIn("git config user.email 'webmaster@dragonsys.org'", workflow)
         self.assertIn('docs/RELEASE-CHECKLIST.md "$RUNNER_TEMP/tag-message.txt"', workflow)
@@ -150,7 +150,7 @@ class ReleasePackageTests(unittest.TestCase):
         message = checklist[start:checklist.index('\n```', start)]
         self.assertLess(section, checklist.index('## 4.'))
         self.assertLess(start, checklist.index('## 4.'))
-        self.assertRegex(message.splitlines()[0], r'\AResurrection Enhanced [0-9]+\.[0-9]+\.[0-9]+\Z|\ALegend of the Green Dragon - Resurrection Enhanced [0-9]+\.[0-9]+\.[0-9]+\Z')
+        self.assertRegex(message.splitlines()[0], r'\ALegend of the Green Dragon: Enhanced [0-9]+\.[0-9]+\.[0-9]+\Z|\ALegend of the Green Dragon - Resurrection Enhanced [0-9]+\.[0-9]+\.[0-9]+\Z')
         self.assertTrue(message.isascii())
         self.assertNotIn('**', message)
 

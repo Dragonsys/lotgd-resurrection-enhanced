@@ -260,15 +260,16 @@ The SVGs and the icon are pinned here and in `tests/tooling/test_art.py`; the We
 
 By Dragonsys, for issue #232. Copyright (c) 2026 Dragonsys, under the same license (CC BY-SA 4.0), credited
 "Art by Dragonsys, CC BY-SA 4.0". It is a green dragon around a sword and a gold ring, with "Legend of the Green Dragon"
-and "Resurrection Enhanced" in gold beside it, on a transparent background. The header shows it in place of the text
+and "Enhanced" in gold beside it, on a transparent background (since maintenance task 162, issue #262, when the
+subtitle "Resurrection Enhanced" became "Enhanced" with the new name). The header shows it in place of the text
 wordmark: `templates/resurrection.htm` (the page and the pop-up header) and `src/Ui/SafeFrame.php` (both of the safe
 frame's) write one `<img>` with `banner.webp` as its `src`, both files in its `srcset` and its width and height set.
 The 2x file is the same picture trimmed and sized to twice the width, so a dense screen shows it sharp.
 
 | File | Size | SHA-256 |
 |---|---|---|
-| `brand/banner.webp` | 287x88 | `28b573fb34f13caf177f074d85116c1ea37fea21fa4e1c6818b32cc0f5d42569` |
-| `brand/banner-2x.webp` | 574x176 | `3a5974908025269752e3a179fae029dde8fdd8f97a3113163b45ca4664764030` |
+| `brand/banner.webp` | 287x88 | `9d703afcd2f88f4e813a2d3a7202436a8577e0d45ba65e9db7eadec84272a84a` |
+| `brand/banner-2x.webp` | 574x176 | `e74ca826988938e2098a941f62a9b79556c509255c87508371ab29f268b550c8` |
 
 `tests/tooling/test_art.py` pins both. `docs/MAINT144-20261223.md` has the decisions.
 

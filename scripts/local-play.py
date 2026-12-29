@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Play Legend of the Green Dragon - Resurrection on this computer with one command (Phase 4 task 3).
+"""Play Legend of the Green Dragon: Enhanced on this computer with one command (Phase 4 task 3).
 
 LOCAL USE ONLY, not for hosting. The game runs in Docker (local/compose.yaml): PHP 8.4 and MariaDB 11.4, the game
 published only on 127.0.0.1, the database on an internal network with no published port.
@@ -169,7 +169,7 @@ def up():
                  f'  Password:  {admin["RESURRECTION_ADMIN_PASSWORD"]}']
     else:
         login = ['Your existing game was kept. The administrator login is in .local-play/admin.env.']
-    banner(['Legend of the Green Dragon - Resurrection is running.', LABEL, '', f'Play:  {url}', '', *login, '',
+    banner(['Legend of the Green Dragon: Enhanced is running.', LABEL, '', f'Play:  {url}', '', *login, '',
             'Stop (keeps the game):  python3 scripts/local-play.py stop',
             'Wipe (deletes it):      python3 scripts/local-play.py wipe'])
     return 0

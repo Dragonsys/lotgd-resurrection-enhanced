@@ -58,7 +58,7 @@ Sources: [preserved LICENSE](../LICENSE.txt), [CC deed](https://creativecommons.
 
 ## Authorship
 
-Eric Stevens and JT Traub are original game authors; DragonPrime developers and individual contributors retain their credits. Jim Lunsford is preservation owner and Resurrection modernization maintainer; Dragonsys maintains this modified version, Resurrection Enhanced. GitHub visibility, repository ownership and the act of uploading files do not transfer authorship or supply unrestricted relicensing rights. No official endorsement is claimed.
+Eric Stevens and JT Traub are original game authors; DragonPrime developers and individual contributors retain their credits. Jim Lunsford is preservation owner and Resurrection modernization maintainer; Dragonsys maintains this modified version, Legend of the Green Dragon: Enhanced. GitHub visibility, repository ownership and the act of uploading files do not transfer authorship or supply unrestricted relicensing rights. No official endorsement is claimed.
 
 ## Modules and assets
 
@@ -93,7 +93,7 @@ legal ruling. What it did:
   (https://github.com/jimlunsford/legend-of-the-green-dragon-resurrection), with 1.1.2's text and position. The
   setting's description tells an operator who changes the game to point it at their own complete modified source.
   Since maintenance task 28 the link is the version line, in place of "View PHP Source", and since task 29 it reads
-  "Resurrection Enhanced" and the version, linked whole. `LICENSE.txt` asks for the source on request and says it
+  "LoGD: Enhanced" and the version, linked whole. `LICENSE.txt` asks for the source on request and says it
   "doesn't have to be available via the online source display link".
   This supports, and does not replace, `LICENSE.txt`'s requirement that the complete modified source be given on
   request (`LICENSE.txt` itself says it need not come through the online link). Only http and https URLs are

@@ -1,7 +1,7 @@
 # Roadmap
 
-The plan for Resurrection Enhanced, Dragonsys/lotgd-resurrection-enhanced, a modified version of Legend of the Green
-Dragon - Resurrection.
+The plan for Legend of the Green Dragon: Enhanced, Dragonsys/lotgd-resurrection-enhanced, a modified version of Legend of
+the Green Dragon - Resurrection.
 
 Each task's record in `docs/` holds its evidence. This file holds the plan. When they disagree, the record wins and
 this file gets corrected.
@@ -13,7 +13,7 @@ mid-2000s, and made it run on today's PHP and databases, for other people to hos
 art. Its last release, `1.1.0` (2026-12-05), is where this version starts. Every change from 1.1.2 is recorded in
 `docs/CHANGES-FROM-1.1.2.md`.
 
-Where it stands (2026-12-26): **`1.9.0` is the latest release.** It is the sixth release of Resurrection Enhanced, a
+Where it stands (2026-12-26): **`1.9.0` is the latest release.** It is the sixth release of Legend of the Green Dragon: Enhanced, a
 MINOR release tagged `v1.9.0` on `main` (https://github.com/Dragonsys/lotgd-resurrection-enhanced/releases/tag/v1.9.0),
 and it follows `1.8.0` (2026-12-21), `1.7.0` (2026-12-16), `1.6.1` (2026-12-14), `1.6.0` (2026-12-12) and `1.5.0`
 (2026-12-08). `dev` is `2.0.0-dev` (maintenance task 159). Each change is a pull request into `dev`, tested on my test
@@ -475,6 +475,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   setting on (off by default) a press of Download fetches the zip at the listed commit, checks its SHA-256 and unpacks it by
   strict rules, running nothing, and the administrator installs it as usual; installed ones can be updated the same way.
   Upgrade step 0028.
+- [x] Maintenance task 162: the game's name (2026-12-29, `docs/MAINT162-20261229.md`, issue #262). The game is "Legend of the Green Dragon: Enhanced"
+  in its pages, documents and refusals, and "LoGD: Enhanced" in the footer's version line, the update notice, the release titles
+  and the SonarQube project name, in place of "Resurrection Enhanced"; the header banner carries the new name. The
+  credit to Resurrection, the code's names, the repository's address and the records of earlier releases keep the old
+  name. No upgrade step.
 
 ## Next
 

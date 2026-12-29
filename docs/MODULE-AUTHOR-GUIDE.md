@@ -1,6 +1,6 @@
 # Module author guide
 
-For anyone writing a module for Legend of the Green Dragon - Resurrection, or porting one from LoGD 1.1.2. A 1.1.2
+For anyone writing a module for Legend of the Green Dragon: Enhanced, or porting one from LoGD 1.1.2. A 1.1.2
 module's shape is unchanged: one file `modules/<name>.php` with its `_getmoduleinfo()`, `_install()`, `_uninstall()`,
 `_dohook()` and `_run()` functions, the same settings and preferences, and nearly all of the same hooks. What is new
 are the rules every page now follows: a Content Security Policy, an entry guard on every internal file, POST and CSRF
@@ -560,7 +560,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 
 ## 3. Presentation
 
-Resurrection has one UI (`templates/resurrection.htm`, styled by `assets/ui/resurrection.css`). A module prints
+Legend of the Green Dragon: Enhanced has one UI (`templates/resurrection.htm`, styled by `assets/ui/resurrection.css`). A module prints
 classes the stylesheet styles, never inline style: no `style` attribute, no `<style>` element, no `<font>` or
 `bgcolor` (the policy in section 4 blocks inline style).
 

@@ -99,19 +99,19 @@ final class KeptPageTest extends TestCase
     public function testAnUpgradeShowsTheNewVersionOnAPageKeptBeforeIt(): void
     {
         // A player's last page was kept while 1.9.0-dev ran; signing in after the upgrade replays it (badnav.php).
-        $page = '<a href=\'https://example.org/repo\'>Resurrection Enhanced 1.9.0-dev</a><p>This server runs 1.9.0-dev.</p>';
+        $page = '<a href=\'https://example.org/repo\'>LoGD: Enhanced 1.9.0-dev</a><p>This server runs 1.9.0-dev.</p>';
         $state = [];
         $kept = KeptPage::keep($page, $state, '1.9.0-dev');
         self::assertStringNotContainsString('1.9.0-dev', $kept);
         self::assertSame(2, substr_count($kept, KeptPage::VERSION_MARKER));
         $replayed = KeptPage::replay($kept, $state, true, '2.0.0-dev');
-        self::assertStringContainsString('Resurrection Enhanced 2.0.0-dev</a>', $replayed);
+        self::assertStringContainsString('LoGD: Enhanced 2.0.0-dev</a>', $replayed);
         self::assertStringContainsString('This server runs 2.0.0-dev.', $replayed);
         self::assertStringNotContainsString('1.9.0-dev', $replayed);
         self::assertStringNotContainsString(KeptPage::VERSION_MARKER, KeptPage::view($kept, '2.0.0-dev'));
         self::assertStringContainsString('runs 2.0.0-dev.', KeptPage::view($kept, '2.0.0-dev'));
         // With no version given, the code's own is the one kept and written back.
-        $own = '<p>Resurrection Enhanced ' . Version::CURRENT . '</p>';
+        $own = '<p>LoGD: Enhanced ' . Version::CURRENT . '</p>';
         self::assertSame($own, KeptPage::replay(KeptPage::keep($own, $state), $state, false));
     }
 

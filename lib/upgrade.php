@@ -64,7 +64,7 @@ function resurrection_upgrade_record(string $step): void {
 }
 
 /**
- * For common.php: whether the settings mark a completed Resurrection install, a 1.1.2 game, or neither. It reads the
+ * For common.php: whether the settings mark a completed Legend of the Green Dragon: Enhanced install, a 1.1.2 game, or neither. It reads the
  * loaded settings directly, because getsetting() would write a setting it does not find.
  */
 function resurrection_web_install_state(): string {
@@ -174,10 +174,10 @@ function resurrection_upgrade(string $directory, bool $apply, callable $report, 
     if ($budget !== null && !($budget >= 0)) { throw new InvalidArgumentException('The upgrade budget must be zero or more seconds.'); }
     $install = resurrection_install_state();
     if ($install === 'unsupported-1.1.2') {
-        throw new UpgradeRefused('This database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported: Resurrection does not upgrade or migrate a 1.1.2 database. The only path is a fresh install into an empty database. Nothing was changed.');
+        throw new UpgradeRefused('This database holds a Legend of the Green Dragon 1.1.2 game, which is unsupported: Legend of the Green Dragon: Enhanced does not upgrade or migrate a 1.1.2 database. The only path is a fresh install into an empty database. Nothing was changed.');
     }
     if ($install !== 'installed') {
-        throw new UpgradeRefused('This database is not a completed Resurrection install, so there is nothing to upgrade. A new game is installed with php scripts/install.php into an empty database. Nothing was changed.');
+        throw new UpgradeRefused('This database is not a completed Legend of the Green Dragon: Enhanced install, so there is nothing to upgrade. A new game is installed with php scripts/install.php into an empty database. Nothing was changed.');
     }
     $catalog = StepCatalog::ids($directory);
     $state = resurrection_upgrade_state($catalog);
@@ -185,7 +185,7 @@ function resurrection_upgrade(string $directory, bool $apply, callable $report, 
         $newer = array_merge(
             $state['unknown'] ? ['upgrade steps this version does not have (' . implode(', ', $state['unknown']) . ')'] : [],
             array_map(static fn (string $module, string $stored): string => 'module ' . $module . ' ' . $stored . ', newer than this version\'s ' . resurrection_bundled_module_versions()[$module], array_keys($state['newer']), $state['newer']));
-        throw new UpgradeRefused('This database is newer than this version of Resurrection: it has ' . implode('; ', $newer) . '. A downgrade is refused: run the newer version again, or restore the backup taken before it upgraded this database. Nothing was changed.');
+        throw new UpgradeRefused('This database is newer than this version of Legend of the Green Dragon: Enhanced: it has ' . implode('; ', $newer) . '. A downgrade is refused: run the newer version again, or restore the backup taken before it upgraded this database. Nothing was changed.');
     }
     if ($state['state'] === 'out-of-order') {
         $known = array_values(array_intersect($catalog, $state['applied']));

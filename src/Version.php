@@ -21,7 +21,7 @@ final class Version
      * This modified version's name (maintenance task 28). The footer's version line shows it with the version, as the
      * link to the source (display(), lib/source_link.php; maintenance task 29).
      */
-    public const string NAME = 'Resurrection Enhanced';
+    public const string NAME = 'LoGD: Enhanced';
 
     /**
      * The Git ref a version's documents are linked at (lib/source_link.php): its tag, `v` and the version, for a

@@ -1,9 +1,9 @@
 name: Release cut
 # Phase 6 task 15 (2026-11-13): cuts a test build or release on my go, run by hand from the Actions tab.
-# Since maintenance task 69 (issue #16, 2026-12-12) it cuts Resurrection Enhanced's releases the way 1.5.0 was made by
+# Since maintenance task 69 (issue #16, 2026-12-12) it cuts LoGD: Enhanced's releases the way 1.5.0 was made by
 # hand: the annotated tag v<version>, tagged by Dragonsys, on the version's merge commit on main with the message of
 # docs/RELEASE-CHECKLIST.md, section 3, byte for byte; the package from scripts/build-release-package.py, built twice;
-# and one GitHub release titled "Resurrection Enhanced <version>" with the zip and its .sha256. Releases are made on
+# and one GitHub release titled "LoGD: Enhanced <version>" with the zip and its .sha256. Releases are made on
 # GitHub only. Every input is checked before anything is written; a tag that already exists is never moved, deleted or
 # recreated, and an existing release is never touched.
 # Since Phase 6 task 33 (2026-11-21; Jim's decision of 2026-11-20): a test build (MAJOR.MINOR.PATCH-rc.N) is a
@@ -135,7 +135,7 @@ jobs:
           esac
           git show "$TAG:docs/RELEASE-NOTES-$VERSION.md" > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" --verify-tag "${flags[@]}" \
-            --title "Resurrection Enhanced $VERSION" \
+            --title "LoGD: Enhanced $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "$RUNNER_TEMP/build1/$NAME" "$RUNNER_TEMP/build1/$NAME.sha256"
       - name: Check the release and download the zip back

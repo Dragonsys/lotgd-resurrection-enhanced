@@ -192,7 +192,7 @@ centered block, `` `> `` and `` `< `` floated blocks, `` `w `` the player's weap
 
 **Header** (`--header`, 1px `--border` bottom, padding `--space-header-y` by `--space-side`): the banner at the left
 (maintenance task 144, issue #232): the image of a green dragon around a sword and a gold ring, with "Legend
-of the Green Dragon" and "Resurrection Enhanced" in gold beside it, on a transparent background so it sits on the header
+of the Green Dragon" and "Enhanced" in gold beside it, on a transparent background so it sits on the header
 fill (`assets/brand/banner.webp` and `banner-2x.webp`, `--height-banner` tall, its alt text the game's name and subtitle,
 and with its width and height set so the page does not shift as it loads); at the right the mail, MoTD and petition
 controls (see Components, "Header controls"). Staff pages have their own frame, the staff shell: see Components, "Staff screens".
@@ -307,7 +307,7 @@ query, so the stylesheet writes the two breakpoints as literals equal to these t
   license, which covers credit). Since maintenance task 30 it is the credit to Resurrection, "based on Resurrection by
   Phoenix 2:33 LLC and Jim Lunsford", with "Resurrection" linking to its repository and the two names as before. It
   sits in the `footer` after the version ("Version: {source}{version}, based on ...") and in the `popupfoot` on its own
-  line (`<p class="rz-attribution">Resurrection Enhanced, based on ...</p>`).
+  line (`<p class="rz-attribution">LoGD: Enhanced, based on ...</p>`).
 - **Character panel values** (Jim, 2026-10-30, task 4). Values are `--text`, bold, by default, not gold:
   `getcharstats()` wraps each value in `` `^ `` (`colLtYellow`), and the template's CSS, scoped to the character panel
   (`.rz-statvalue`, `.rz-statbuff`), reads that wrapper as `--text`. The bonus (`` `@ ``) and penalty (`` `$ ``) codes
