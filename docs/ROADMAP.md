@@ -495,6 +495,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   each level, the weapon and armor tiers, the 14 masters, the mounts, companions, titles and the experience table, with
   their templates and a manifest of the 346 portraits to upload. A separate publish step sends it through the wiki bot.
   Nothing in the game changes. No upgrade step.
+- [x] Maintenance task 166: the suicidal search's extra strength (2026-12-30, `docs/MAINT166-20261230.md`, issue #272).
+  A misspelt variable (`$extrabuf`, the classic 1.1.2 typo) kept the extra strength from ever reaching foes below level
+  14. Foes for levels 1 to 7 now get 1.5 times their strength, as the code meant; levels 8 to 13 stay at 1.25 and level 14
+  and up at 1.65. No upgrade step.
 
 ## Next
 

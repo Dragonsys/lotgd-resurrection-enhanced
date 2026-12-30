@@ -217,6 +217,50 @@ final class ForestSearchOddsTest extends TestCase
         self::assertSame(100, resurrection_forest_search_event_chance(resurrection_forest_event_chance(15, 60, 10, 3), 'thrill'));
     }
 
+    /**
+     * What the search's code before the foes are picked leaves in $plev and $extrabuff for a character of this level
+     * seeking suicidally: the block between "$extrabuff = 0;" and "$multi = 1;" in lib/forest_encounter.php, run as it is
+     * (apart from its output() lines).
+     *
+     * @return array{plev: int, extrabuff: float}
+     */
+    private static function suicideSetup(int $level): array
+    {
+        $source = (string)file_get_contents('lib/forest_encounter.php');
+        $start = strpos($source, '$extrabuff = 0;');
+        self::assertNotFalse($start);
+        $end = strpos($source, '$multi = 1;', $start);
+        self::assertNotFalse($end);
+        $block = (string)preg_replace('/^\s*output\(.*$/m', '', substr($source, $start, $end - $start));
+        $file = tempnam(sys_get_temp_dir(), 'suicide');
+        self::assertNotFalse($file);
+        file_put_contents($file, "<?php\nreturn static function (int \$level): array {\n\$session = ['user' => ['level' => \$level]];\n"
+            . "\$type = 'suicide';\n\$plev = 0;\n" . $block . "\nreturn ['plev' => \$plev, 'extrabuff' => (float)\$extrabuff];\n};\n");
+        try {
+            $run = include $file;
+        } finally {
+            unlink($file);
+        }
+        return $run($level);
+    }
+
+    /** 1.1.2 misspelt the variable ($extrabuf) for levels 1 to 13, so the extra strength was never added. */
+    public function testSuicidalSearchesAddTheirExtraStrengthAtEveryLevel(): void
+    {
+        $source = (string)file_get_contents('lib/forest_encounter.php');
+        self::assertSame(0, preg_match('/\$extrabuf\b/', $source), 'a misspelt $extrabuf is assigned and never read');
+        // Foe level raise and extra strength by level. The foes get 1.25 plus the extra: 1.5 for levels 1 to 7, 1.25 for
+        // 8 to 13 and 1.65 from 14 on.
+        $expected = [1 => [1, .25], 7 => [1, .25], 8 => [2, 0.0], 13 => [2, 0.0], 14 => [1, .4], 15 => [1, .4]];
+        foreach ($expected as $level => [$plev, $extra]) {
+            $setup = self::suicideSetup($level);
+            self::assertSame($plev, $setup['plev'], "foe level raise at level $level");
+            self::assertEqualsWithDelta($extra, $setup['extrabuff'], 1e-9, "extra strength at level $level");
+        }
+        self::assertEqualsWithDelta(1.5, 1.25 + self::suicideSetup(1)['extrabuff'], 1e-9);
+        self::assertEqualsWithDelta(1.65, 1.25 + self::suicideSetup(14)['extrabuff'], 1e-9);
+    }
+
     public function testTheSearchAndTheWinRunThroughTheHelpers(): void
     {
         $search = (string)file_get_contents('lib/forest_encounter.php');

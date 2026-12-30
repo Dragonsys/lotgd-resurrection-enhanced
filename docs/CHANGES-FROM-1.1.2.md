@@ -1265,6 +1265,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 166: the suicidal search's extra strength (this modified version)
+
+- **Old behavior:** searching the forest suicidally multiplies each foe's attack, defense and health by 1.25 plus an extra
+  amount that depends on the player's level. A misspelt variable (`$extrabuf`, the classic 1.1.2 typo) meant the extra
+  amount was never added below level 14, so foes were 1.25 times as strong for levels 1 to 13 and 1.65 times from level 14.
+- **New behavior:** the variable is spelt the same everywhere, so the multiplier is 1.5 for levels 1 to 7, 1.25 for levels
+  8 to 13 and 1.65 from level 14, as the code meant. A suicidal search at levels 1 to 7 is harder than it was. Nothing else
+  about the search changes: no setting, no stored row, no upgrade step.
+- **Why:** issue #272 (2026-12-30): the extra strength was written for this search and never took effect
+  (`docs/MAINT166-20261230.md`).
+
 ### Maintenance task 165: the wiki page generator (this modified version)
 
 - **Old behavior:** the game's wiki pages (the forest creatures, the shops' stock, the masters) would have been typed by hand

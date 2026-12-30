@@ -72,10 +72,10 @@ if ($op=="search"){
 			if ($type=="suicide"){
 				if ($session['user']['level'] <= 7) {
 					$plev += 1;
-					$extrabuf = .25;
+					$extrabuff = .25;
 				} elseif ($session['user']['level'] < 14) {
 					$plev+=2;
-					$extrabuf = 0;
+					$extrabuff = 0;
 				} else {
 					$plev++;
 					$extrabuff = .4;
