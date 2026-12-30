@@ -45,7 +45,7 @@ final class SceneRenderTest extends TestCase
         $villages = null;
         $extra = [];
         $scenes = new SceneFiles(['innroom', 'cedrikspotions', 'contracts', 'mausoleum', 'veteransclub', 'romar', 'clanhall',
-            'travel', 'road', 'bestiarium', 'greatkegs', 'gadrielsweapons', 'bertoldsbestiary', 'motd', 'petition']);
+            'travel', 'road', 'bestiarium', 'greatkegs', 'gadrielsweapons', 'bertoldsbestiary', 'motd', 'petition', 'violet', 'seth', 'sethsong']);
         // A bundled module switched on for a part of the test: its state as it was is kept and put back.
         $activate = function (string $module) use ($tree, &$extra): void {
             $was = $this->php($tree, '$r = db_query("SELECT active FROM modules WHERE modulename=?", true, [' . var_export($module, true) . ']);'
@@ -129,6 +129,38 @@ final class SceneRenderTest extends TestCase
             $this->assertScene($shop, 'cedrikspotions', "Cedrik's Potions");
             // The module whose scene has no file yet, beside it, keeps the inn's.
             $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=sethsong'), 'inn', 'The Prancing Pony');
+
+            // Maintenance task 163 (issue #261): Seth's song has its own scene once its file is there.
+            $scenes->put('sethsong');
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=sethsong'), 'sethsong', "The Bard's Song");
+
+            // The lovers module's pages show the barmaid or the bard by the player's sex and the page's op, whatever the two are
+            // called: first the inn's scene while there are no files, then each person's own.
+            $activate('lovers');
+            $flirt = 'module=lovers&op=flirt';
+            $chat = 'module=lovers&op=chat';
+            foreach ([0, 1] as $sex) {
+                $this->php($tree, 'db_query("UPDATE accounts SET sex=? WHERE acctid=?", true, [' . $sex . ', ' . $player . ']);');
+                $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', $flirt), 'inn', 'The Prancing Pony');
+                $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', $chat), 'inn', 'The Prancing Pony');
+            }
+            $scenes->put('violet');
+            $scenes->put('seth');
+            $this->php($tree, 'savesetting("barmaid", "`%Tilly"); savesetting("bard", "`^Rowan");');
+            $lovers = [
+                // A man flirts with the barmaid and chats with the bard.
+                [0, $flirt, 'violet', 'The Barmaid'], [0, $chat, 'seth', 'The Bard'], [0, $chat . '&act=armor', 'seth', 'The Bard'],
+                // A woman flirts with the bard and gossips with the barmaid.
+                [1, $flirt, 'seth', 'The Bard'], [1, $chat, 'violet', 'The Barmaid'], [1, $chat . '&act=gossip', 'violet', 'The Barmaid'],
+            ];
+            foreach ($lovers as [$sex, $query, $scene, $alt]) {
+                $this->php($tree, 'db_query("UPDATE accounts SET sex=? WHERE acctid=?", true, [' . $sex . ', ' . $player . ']);');
+                $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', $query), $scene, $alt);
+            }
+            // The song and the inn keep their own, for a woman as for a man.
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=sethsong'), 'sethsong', "The Bard's Song");
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'inn.php'), 'inn', 'The Prancing Pony');
+            $this->php($tree, 'db_query("UPDATE accounts SET sex=0 WHERE acctid=?", true, [' . $player . ']);');
 
             // Maintenance task 115 (issue #39): the contract board, its page: the fallback while contracts.webp is
             // not there (named for the page), its own banner when it is.

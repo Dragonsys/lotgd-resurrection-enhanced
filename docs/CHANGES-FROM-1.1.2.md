@@ -1290,6 +1290,20 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
   staff tools and the files nothing requests (`docs/MAINT164-20261229.md`). This is a breaking change, so it ships in
   the major release.
 
+### Maintenance task 163: scene banners for Violet, Seth and Seth's song (this modified version)
+
+- **Old behavior:** the lovers module's pages (flirting and chatting with Violet or Seth) and Seth's song all showed the
+  inn's banner, and the 49 scene banners in `assets/custom/scenes/` were in the look of the first batches.
+- **New behavior:** Listen to Seth the Bard shows a banner of its own (`sethsong`), and so do the lovers' pages, which
+  show the person the player is talking to: Violet behind the bar (`violet`) or Seth at his table (`seth`). A man flirts
+  with Violet and chats with Seth, and a woman flirts with Seth and gossips with Violet. The choice follows the player's
+  sex and what the page does, so a barmaid or bard renamed in the game's settings keeps the right banner, and any page
+  of the module that is neither keeps the inn's. The 49 banners that were there are generated again with the same
+  subjects in a softer painted look, under the same names. Three new files make 52 in all, and a game without one of them shows
+  the scene the page showed before. No setting, no stored row and no upgrade step.
+- **Why:** issue #261 (2026-12-29): each of the three inn pages should have a banner of its own, and the older banners
+  should match the newer ones (`docs/MAINT163-20261229.md`).
+
 ### Maintenance task 162: the game's name (this modified version)
 
 - **Old behavior:** the game called itself "Resurrection Enhanced": in the footer's version line, the update notice, the
