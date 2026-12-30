@@ -341,4 +341,5 @@ release is tagged and published by the release cut workflow (`VERSIONING.md`). W
   X.Y.Z" (maintenance task 69, `docs/RELEASE-CHECKLIST.md`). It never moves or recreates a tag.
 - Other scripts: `scripts/local-play.py` (the game on your own computer with Docker, `local/compose.yaml`),
   `scripts/lint-php.py`, `scripts/asset-versions.py`, `scripts/update-compatible-modules.py` (copies the compatible
-  list in at each release) and `scripts/art/`.
+  list in at each release), `scripts/art/` and `scripts/wiki/` (the generator for the LoGD wiki's pages,
+  `docs/WIKI-GENERATOR.md`).

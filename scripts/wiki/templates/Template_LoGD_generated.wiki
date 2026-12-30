@@ -1,0 +1,19 @@
+<includeonly><div class="logd-generated" style="margin:1.5em 0 0; padding:4px 8px; border:1px solid #c8ccd1; background:#f8f9fa; font-size:85%; color:#54595d;">This page is built by a script from {{{source|the game's data}}}, so the next build replaces any change made here by hand. To change it, change the game's data or the generator.</div>[[Category:LoGD generated]]</includeonly><noinclude>
+The notice at the foot of a page that the generator owns. It also files the page under [[:Category:LoGD generated]], which is how a hand-written page can be told apart from a generated one.
+
+== Usage ==
+<pre>
+{{LoGD generated|source=the weapons table of a fresh install}}
+</pre>
+
+<templatedata>
+{
+	"description": "The notice that a page is built from the game's data and will be replaced by the next build.",
+	"params": {
+		"source": {"label": "Source", "description": "Where the data comes from, in a few words.", "type": "string", "suggested": true}
+	},
+	"format": "inline"
+}
+</templatedata>
+[[Category:LoGD templates]]
+</noinclude>

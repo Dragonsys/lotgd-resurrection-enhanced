@@ -91,6 +91,7 @@ parameters:
         - lib/maintenance_switch.php
         - scripts/install.php
         - scripts/upgrade.php
+        - scripts/wiki
     bootstrapFiles:
         - lib/constants.php
     scanFiles:

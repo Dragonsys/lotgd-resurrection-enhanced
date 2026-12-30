@@ -490,6 +490,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   in `assets/brand/` and `installer.php` is gone, so the top folder holds 43 PHP files. Every page has a `<base href>`
   for the game's folder, and a page's key (the bare file name) and its address (`staff/...`) are kept apart in
   `PageAddress`. Breaking, for `2.0.0`. Upgrade step 0029.
+- [x] Maintenance task 165: the wiki page generator (2026-12-29, `docs/MAINT165-20261229.md`, issue #266). `scripts/wiki/`
+  builds the LoGD wiki's tables from a fresh install: a page for each of the 288 forest creatures with a level index for
+  each level, the weapon and armor tiers, the 14 masters, the mounts, companions, titles and the experience table, with
+  their templates and a manifest of the 346 portraits to upload. A separate publish step sends it through the wiki bot.
+  Nothing in the game changes. No upgrade step.
 
 ## Next
 

@@ -1,0 +1,29 @@
+<includeonly>|-
+| {{{1|}}}
+| data-sort-value="{{{2|0}}}" | {{formatnum:{{{2|0}}}}}
+| data-sort-value="{{{3|0}}}" | {{formatnum:{{{3|0}}}}}</includeonly><noinclude>
+One row of a weapon or armor table on the generated Weapons and Armor pages. It goes between a table's header row and its closing line.
+
+== Usage ==
+<pre>
+{| class="wikitable sortable"
+! Name !! Price (gold) !! Damage
+{{LoGD item row|Rake|48|1}}
+|}
+</pre>
+
+The parameters are the name, the price in gold and the damage (for a weapon) or defense (for armor), in that order.
+
+<templatedata>
+{
+	"description": "A row of the weapon and armor tables: name, price and power.",
+	"params": {
+		"1": {"label": "Name", "description": "The item's name.", "type": "string", "required": true},
+		"2": {"label": "Price", "description": "The price in gold.", "type": "number", "required": true},
+		"3": {"label": "Damage or defense", "description": "What the item adds to attack (a weapon) or defense (armor).", "type": "number", "required": true}
+	},
+	"format": "inline"
+}
+</templatedata>
+[[Category:LoGD templates]]
+</noinclude>

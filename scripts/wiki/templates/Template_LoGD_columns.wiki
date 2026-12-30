@@ -1,0 +1,24 @@
+<includeonly><div style="column-width:16em;">
+{{{1|}}}
+</div></includeonly><noinclude>
+A list set out in columns that fill the width of the page. Give the list as the first parameter, with <code>1=</code> in front so that a list item with an equals sign is not taken for a parameter name.
+
+== Usage ==
+<pre>
+{{LoGD columns|1=
+* [[LoGD:Monsters/Amazon|Amazon]]
+* [[LoGD:Monsters/Angry Fairy|Angry Fairy]]
+}}
+</pre>
+
+<templatedata>
+{
+	"description": "A bulleted list shown in several columns.",
+	"params": {
+		"1": {"label": "List", "description": "The list, one item to a line, each starting with an asterisk.", "type": "content", "required": true}
+	},
+	"format": "block"
+}
+</templatedata>
+[[Category:LoGD templates]]
+</noinclude>

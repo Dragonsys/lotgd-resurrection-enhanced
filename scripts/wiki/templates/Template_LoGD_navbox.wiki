@@ -1,0 +1,19 @@
+<includeonly>{| class="navbox logd-navbox" style="clear:both; width:100%; margin:1.5em 0 0; border:1px solid #a2a9b1; background:#f8f9fa; font-size:90%; border-collapse:collapse;"
+|-
+! style="background:#cfe3c9; padding:4px; text-align:center;" | [[LoGD:Main Page|Legend of the Green Dragon: Enhanced]]
+|-
+| style="padding:4px 8px; text-align:center;" | [[LoGD:Monsters|Monsters]] &middot; [[LoGD:Masters|Masters]] &middot; [[LoGD:Weapons|Weapons]] &middot; [[LoGD:Armor|Armor]] &middot; [[LoGD:Mounts|Mounts]] &middot; [[LoGD:Companions|Companions]] &middot; [[LoGD:Titles|Titles]] &middot; [[LoGD:Experience|Experience]]
+|-
+| style="padding:4px 8px; text-align:center;" | [[LoGD:Getting started|Getting started]] &middot; [[LoGD:Places|Places]] &middot; [[LoGD:Races|Races]] &middot; [[LoGD:Specialties|Specialties]] &middot; [[LoGD:Modules|Modules]]
+|}</includeonly><noinclude>
+The box of links at the foot of every generated game page. It can be put on a hand-written page with <code><nowiki>{{LoGD navbox}}</nowiki></code>. When a new section of the wiki is added, add its link here.
+
+<templatedata>
+{
+	"description": "The navigation box at the foot of the game's pages. It takes no parameters.",
+	"params": {},
+	"format": "block"
+}
+</templatedata>
+[[Category:LoGD templates]]
+</noinclude>
