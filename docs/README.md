@@ -445,6 +445,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT165-20261229.md](MAINT165-20261229.md): maintenance task 165, the wiki page generator: the creatures, shops,
   masters, mounts, companions, titles and experience table of a fresh install as wiki pages, with their templates and
   the portrait upload list, and a publish step I run myself (issue #266, 2026-12-29).
+- [MAINT166-20261230.md](MAINT166-20261230.md): maintenance task 166, the suicidal search's extra strength: a misspelt
+  variable (the classic 1.1.2 typo) kept the extra amount from reaching foes below level 14; levels 1 to 7 now meet foes
+  at 1.5 times strength, as intended (issue #272, 2026-12-30).
 
 ### Kept from the original project
 
