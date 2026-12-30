@@ -157,7 +157,7 @@ final class GameSettingsDefaultsTest extends TestCase
 
     public function testASettingWithNoStoredRowShowsTheGamesValueAndASaveLeavesItUnstored(): void
     {
-        // LOGINTIMEOUT with no row: the game reads 900 (common.php, getsetting('LOGINTIMEOUT', 900)); the form showed 300.
+        // LOGINTIMEOUT with no row: the game reads 900 (lib/common.php, getsetting('LOGINTIMEOUT', 900)); the form showed 300.
         $schema = self::schema();
         $stored = ['motditems' => '5', 'turns' => '10', 'instantexp' => '', 'impressum' => "Line one\nLine two", 'defaultlanguage' => 'xx'];
         $shown = resurrection_game_settings_shown($schema, $stored);

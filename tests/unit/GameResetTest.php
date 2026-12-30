@@ -6,7 +6,7 @@ use Resurrection\Configuration\LegacyConfig;
 
 /**
  * The staff game reset (Maintenance task 117, issue #99): lib/game_reset.php. Each run is its own process that loads
- * common.php as cron.php does and calls resurrection_game_reset_run() (the game's bootstrap is global code), on the
+ * lib/common.php as cron.php does and calls resurrection_game_reset_run() (the game's bootstrap is global code), on the
  * installed database FreshInstallTest leaves; the whole database is saved before each test and put back exactly after.
  *
  * Covered: both kinds, the Keep clans option both ways, every account column that is not kept equal to a new account's,
@@ -60,7 +60,7 @@ final class GameResetTest extends TestCase
             file_put_contents(self::$script, "<?php\ndefine('RESURRECTION_ENTRY', true);\nchdir(" . var_export(dirname(__DIR__, 2), true) . ");\n"
                 . "\$_SERVER += ['SCRIPT_NAME' => 'cron.php', 'REQUEST_URI' => 'cron.php', 'SERVER_NAME' => 'localhost', 'SERVER_PORT' => '80', 'REMOTE_ADDR' => '', 'REQUEST_METHOD' => ''];\n"
                 . "define('ALLOW_ANONYMOUS', true);\nob_start();\n"
-                . "try {\n    require 'common.php';\n    require_once 'lib/game_reset.php';\n"
+                . "try {\n    require 'lib/common.php';\n    require_once 'lib/game_reset.php';\n"
                 . "    \$result = resurrection_game_reset_run(\$argv[1], \$argv[2] === '1', (int)\$argv[3]);\n    while (ob_get_level()) ob_end_clean();\n    echo json_encode(\$result);\n"
                 . "} catch (Throwable \$error) {\n    while (ob_get_level()) ob_end_clean();\n    echo json_encode(['error' => get_class(\$error), 'message' => \$error->getMessage()]);\n}\n");
         }

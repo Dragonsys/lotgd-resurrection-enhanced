@@ -61,9 +61,9 @@ final class AssetUrlTest extends TestCase
         self::assertSame('assets/ui/missing.js', AssetUrl::versioned('assets/ui/missing.js', $this->work));
         // rewrite() versions every stylesheet and script link in markup, and leaves every other URL alone.
         $html = '<link rel="stylesheet" href="assets/ui/game.css"><script src="assets/ui/missing.js" defer></script>'
-            . '<link rel="icon" href="favicon.svg"><img src="assets/scenes/village.svg" alt=""><a href="assets/ui/game.css.txt">x</a>';
+            . '<link rel="icon" href="assets/brand/favicon.svg"><img src="assets/scenes/village.svg" alt=""><a href="assets/ui/game.css.txt">x</a>';
         self::assertSame('<link rel="stylesheet" href="' . $second . '"><script src="assets/ui/missing.js" defer></script>'
-            . '<link rel="icon" href="favicon.svg"><img src="assets/scenes/village.svg" alt=""><a href="assets/ui/game.css.txt">x</a>',
+            . '<link rel="icon" href="assets/brand/favicon.svg"><img src="assets/scenes/village.svg" alt=""><a href="assets/ui/game.css.txt">x</a>',
             AssetUrl::rewrite($html, $this->work));
     }
 

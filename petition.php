@@ -11,7 +11,7 @@ define("ALLOW_ANONYMOUS",true);
 define("OVERRIDE_FORCED_NAV",true);
 define("RESURRECTION_NO_KEPT_PAGE",true);
 define("RESURRECTION_KEEP_GAME_NAVS",true);
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/inline_pages.php");
 require_once "src/Http/Input.php";
 require_once("lib/systemmail.php");

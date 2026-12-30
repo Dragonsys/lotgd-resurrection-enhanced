@@ -17,13 +17,13 @@ if ($ban !== []) {
     if ($id !== '') $what[] = sprintf_translate("Browser ID %s", $id);
     $until = resurrection_ban_holds_until($ban[0]['banexpire']);
     $matched = resurrection_ban_affects($ip, $id);
-    resurrection_staff_question("user.php?op=delban", "Bans", translate_inline("Lift this ban?"), implode(', ', $what),
+    resurrection_staff_question("staff/user.php?op=delban", "Bans", translate_inline("Lift this ban?"), implode(', ', $what),
         [sprintf_translate("Reason: %s", full_sanitize((string)$ban[0]['banreason'])),
             $until === null ? translate_inline("It is permanent.") : sprintf_translate("It holds through %s.", date("M d, Y", $until)),
             $matched['total'] === 0 ? translate_inline("It matches no account now.") : ($matched['total'] === 1 ? translate_inline("It matches 1 account, which can sign in again at once.")
                 : sprintf_translate("It matches %s accounts, which can sign in again at once.", number_format($matched['total']))),
             translate_inline("The ban is deleted, with its reason and end date: to ban again, add a new ban.")],
-        translate_inline("Lift the ban"), "user.php?op=removeban", null, ['ipfilter' => $ip, 'uniqueid' => $id]);
+        translate_inline("Lift the ban"), "staff/user.php?op=removeban", null, ['ipfilter' => $ip, 'uniqueid' => $id]);
 }
 db_query('DELETE FROM ' . db_prefix('bans') . ' WHERE ipfilter=? AND uniqueid=?', true, [$ip, $id]);
-redirect('user.php?op=removeban');
+redirect('staff/user.php?op=removeban');

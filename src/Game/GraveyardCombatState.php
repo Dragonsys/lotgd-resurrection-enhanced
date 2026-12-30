@@ -52,7 +52,7 @@ final class GraveyardCombatState
      * statistics), upgraded on read into the current shape, deterministically: the creature-row columns no torment
      * reads are dropped (gold, the old experience, author, the Forest and Graveyard flags, an empty AI script), the
      * encounter identity is derived from the stored bytes, the level copied as text becomes a number, the starting soul
-     * points are the player's (an integer, as the search writes them), and the flags battle.php adds on a first round
+     * points are the player's (an integer, as the search writes them), and the flags lib/battle.php adds on a first round
      * default as autosettarget() set them.
      * Nothing is relaxed: the result must pass read() as any other torment, so a non-empty AI script still fails. Any
      * other shape is returned unchanged.

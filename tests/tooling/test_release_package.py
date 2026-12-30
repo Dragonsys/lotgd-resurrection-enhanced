@@ -76,10 +76,16 @@ class ReleasePackageTests(unittest.TestCase):
         expected = test_host_guide.upload_files()
         self.assertEqual(expected, self.names())
         # The list's own entries are all there: the two shell commands, the pages, the folders and the credits.
-        for name in ['scripts/install.php', 'scripts/upgrade.php', 'index.php', 'setup.php', 'common.php', 'lib/output.php',
-                     'src/Version.php', 'templates/resurrection.htm', 'favicon.ico', 'favicon.png', 'favicon.svg',
-                     'apple-touch-icon.png', 'assets/brand/enhanced-l.svg', *CREDITS]:
+        # Maintenance task 164, issue #102: the staff pages are in staff/, common.php is lib/common.php, and the favicons
+        # that are not at the top of the site are in assets/brand/.
+        for name in ['scripts/install.php', 'scripts/upgrade.php', 'index.php', 'setup.php', 'lib/common.php', 'lib/battle.php',
+                     'lib/output.php', 'staff/user.php', 'staff/superuser.php', 'src/Version.php', 'templates/resurrection.htm',
+                     'favicon.ico', 'apple-touch-icon.png', 'assets/brand/favicon.png', 'assets/brand/favicon.svg',
+                     'assets/brand/enhanced-l.svg', *CREDITS]:
             self.assertIn(name, self.names())
+        # What moved is no longer at the top of the site, and the installer is gone.
+        for name in ['common.php', 'battle.php', 'installer.php', 'user.php', 'superuser.php', 'favicon.png', 'favicon.svg']:
+            self.assertNotIn(name, self.names())
         # No document in upload/ but the two notes that travel with their folders.
         self.assertEqual(['assets/README.md', 'upgrades/README.md'], [n for n in self.names() if n.lower().endswith('.md')])
 

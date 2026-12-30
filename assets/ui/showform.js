@@ -219,8 +219,9 @@
       }
     }
     page.addEventListener('click', function (event) {
-      var link = event.target.closest('a[href^="#"]');
-      if (link) { reveal(decodeURIComponent(link.getAttribute('href').slice(1))); }
+      // A link to a part of this page: the game writes the page's own address before the # (the page has a base element).
+      var link = event.target.closest('a[href*="#"]');
+      if (link && link.hash && link.pathname === window.location.pathname) { reveal(decodeURIComponent(link.hash.slice(1))); }
     });
     window.addEventListener('hashchange', function () { reveal(decodeURIComponent(window.location.hash.slice(1))); });
     if (window.location.hash) { reveal(decodeURIComponent(window.location.hash.slice(1))); }

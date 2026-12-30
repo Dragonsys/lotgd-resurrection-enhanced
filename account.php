@@ -47,7 +47,7 @@ define('OVERRIDE_FORCED_NAV', true);
 define('RESURRECTION_SECRET_URL', true);
 define('RESURRECTION_NO_KEPT_PAGE', true);
 define('RESURRECTION_QUIET_FOOTER', true);
-require_once 'common.php';
+require_once 'lib/common.php';
 require_once 'lib/web_security.php';
 require_once 'lib/account_mail.php';
 require_once 'lib/account_recovery.php';

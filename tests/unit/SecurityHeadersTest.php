@@ -55,11 +55,11 @@ final class SecurityHeadersTest extends TestCase
     public function testAccountPageSendsNoReferrerAndNoStoreAndTakesTheTokenOutFirst(): void
     {
         // Phase 6 task 13a: account.php, which a link in an account mail opens with a token in its query string. Its
-        // own headers replace the default Referrer-Policy (same-origin) after common.php sent it, and the token leaves
-        // $_GET and $_REQUEST, and the recorded request address, before common.php can record anything. The pages are
+        // own headers replace the default Referrer-Policy (same-origin) after lib/common.php sent it, and the token leaves
+        // $_GET and $_REQUEST, and the recorded request address, before lib/common.php can record anything. The pages are
         // checked over HTTP in tests/tooling/test_account_mail_http.py.
         $page = (string)file_get_contents(dirname(__DIR__, 2) . '/account.php');
-        $common = strpos($page, "require_once 'common.php';");
+        $common = strpos($page, "require_once 'lib/common.php';");
         self::assertNotFalse($common);
         foreach (["unset(\$_GET['t'], \$_REQUEST['t']);", "\$_SERVER['REQUEST_URI'] = ", "\$_SERVER['QUERY_STRING'] = ", "define('RESURRECTION_SECRET_URL', true);",
                 "define('RESURRECTION_NO_KEPT_PAGE', true);"] as $before) {
@@ -74,7 +74,7 @@ final class SecurityHeadersTest extends TestCase
             self::assertLessThan(strpos($page, 'function resurrection_account_expired'), $at, $header);
         }
         // The page's own markers are honoured: no referer record, no kept page.
-        self::assertStringContainsString("!defined('RESURRECTION_SECRET_URL')) resurrection_track_referer();", (string)file_get_contents(dirname(__DIR__, 2) . '/common.php'));
+        self::assertStringContainsString("!defined('RESURRECTION_SECRET_URL')) resurrection_track_referer();", (string)file_get_contents(dirname(__DIR__, 2) . '/lib/common.php'));
         self::assertStringContainsString("if (defined('RESURRECTION_NO_KEPT_PAGE')) \$session['output']='';", (string)file_get_contents(dirname(__DIR__, 2) . '/lib/pageparts.php'));
     }
 }

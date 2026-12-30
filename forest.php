@@ -4,7 +4,7 @@ require_once __DIR__ . '/src/autoload.php';
 // addnews ready
 // translator ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/forest.php");
 require_once("lib/fightnav.php");
 require_once("lib/http.php");

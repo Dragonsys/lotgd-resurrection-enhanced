@@ -311,7 +311,7 @@ function resurrection_paper_page(int $offset): void {
 			// 1.1.2's Del link deleted on a GET. It is a protected POST bound to this news line (superuser.php).
 			require_once("lib/admin_tools.php");
 			$del = htmlspecialchars(translate_inline("Del"), ENT_QUOTES, 'UTF-8');
-			$delurl = "superuser.php?op=newsdelete&newsid=" . $row['newsid'] . "&return=" . URLEncode($_SERVER['REQUEST_URI']);
+			$delurl = "staff/superuser.php?op=newsdelete&newsid=" . $row['newsid'] . "&return=" . URLEncode($_SERVER['REQUEST_URI']);
 			$html .= "<form method='POST' action='$delurl'" . resurrection_presentation('inline-form') . ">" . resurrection_action_fields('news-delete-' . $row['newsid'], resurrection_news_delete_context($row['raw'])) . "<button type='submit' class='button rz-paper-del'>$del</button></form> ";
 			addnav("", $delurl);
 		}

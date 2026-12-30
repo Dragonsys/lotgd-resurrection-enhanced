@@ -181,7 +181,7 @@ function resurrection_repair_page(int $userid, string $returnpetition): void {
     $row = resurrection_repair_account($userid);
     if ($row === null) { http_response_code(404); exit('Account not found.'); }
     addnav('Operations');
-    addnav('Edit user', "user.php?op=edit&userid=$userid$returnpetition");
+    addnav('Edit user', "staff/user.php?op=edit&userid=$userid$returnpetition");
     $escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     output('`bStored state repair`b`n');
     output('Only the stored values this account fails to load are listed. Each has one fixed repair, which changes nothing else.`n`n');
@@ -192,7 +192,7 @@ function resurrection_repair_page(int $userid, string $returnpetition): void {
     }
     foreach ($failures as $field => $reason) {
         [$label, $repair] = RESURRECTION_REPAIR_FIELDS[$field];
-        $url = "user.php?op=repair&userid=$userid&field=$field$returnpetition";
+        $url = "staff/user.php?op=repair&userid=$userid&field=$field$returnpetition";
         addnav('', $url);
         $stored = (string)$row[$field];
         $shown = strlen($stored) > 4096 ? mb_strcut($stored, 0, 4096, 'UTF-8') . ' ...' : $stored;

@@ -5,7 +5,7 @@ missing, unreadable, or fails its checks, so a host cannot drop the original cre
 Resurrection attribution line by editing one file. This test reads the frame statically: it has every part the template
 has, the tags the checks require, {copyright} and the attribution line in its footer and popup footer, and markup that
 survives the page's own tag cleanup. It pins 1.1.2's checks (the required tags, the XOR copyright tag, the copyright line
-and common.php's $copyright / $license checks) byte for byte as they were at 5dfc363, and checks that the 7 images
+and lib/common.php's $copyright / $license checks) byte for byte as they were at 5dfc363, and checks that the 7 images
 task 15 found unused are gone and named nowhere.
 
 Static: runs wherever the suite runs, with or without a supported PHP (Baseline integrity too). The rendered pages (the
@@ -34,7 +34,7 @@ DELETED_IMAGES = ['images/headbkg.GIF', 'images/logindragon.gif', 'images/lscrol
                   'images/rule.gif', 'images/title.gif', 'images/uscroll.GIF']
 # SHA-256 of 1.1.2's checks as they stand at 5dfc363 (the last commit before the safe frame), each block below.
 PINNED = {
-    'common.php: the $copyright and $license checks':
+    'lib/common.php: the $copyright and $license checks':
         '9671fad6c052979dd8d92d6885426f246f08db81a4bb5ddd6d3a903b1bbfffb6',
     'lib/template.php: the required tags and the XOR copyright tag':
         'ab511a4951ed02614dcb8dc9c1e0b05b526ad148fa2c84c3a741e1eab7694eb6',
@@ -78,10 +78,10 @@ def block(text, start, end):
 
 
 def pinned_blocks():
-    common = (ROOT / 'common.php').read_text(encoding='latin-1')
+    common = (ROOT / 'lib/common.php').read_text(encoding='latin-1')
     tpl = (ROOT / 'lib/template.php').read_text(encoding='latin-1')
     return {
-        'common.php: the $copyright and $license checks':
+        'lib/common.php: the $copyright and $license checks':
             block(common, "if ($session['user']['superuser']==0){", '\nprepare_template();'),
         'lib/template.php: the required tags and the XOR copyright tag':
             block(tpl, '\t\t//tags that must appear in the header', 'defined in either your header or footer\\n";\n\t\t}\n'),

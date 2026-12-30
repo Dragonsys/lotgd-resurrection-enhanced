@@ -83,7 +83,7 @@ function resurrection_dragon_round(string $op, string $level, string $auto): voi
     if ($op === 'run') output("The creature's tail blocks the only exit to its lair!");
     $GLOBALS['module_prefs'] = [];
     $victory = false; $defeat = false;
-    require __DIR__ . '/../battle.php';
+    require __DIR__ . '/battle.php';
     /** @var bool $victory */
     /** @var bool $defeat */
     if ($victory) {
@@ -113,7 +113,7 @@ function resurrection_dragon_round(string $op, string $level, string $auto): voi
         output('You may begin fighting again tomorrow.');
         rawoutput(resurrection_death_note('dragon', 'The Green Dragon', '', "in the Green Dragon's cave", '', $goldLost, 0));
     } else {
-        // As the Forest, Training, Graveyard and PvP rounds: the state battle.php wrote must pass before it is committed.
+        // As the Forest, Training, Graveyard and PvP rounds: the state lib/battle.php wrote must pass before it is committed.
         resurrection_dragon_authority('fight');
     }
     restore_buff_fields();

@@ -3,7 +3,7 @@ define('RESURRECTION_ENTRY', true);
 require_once __DIR__ . '/src/autoload.php';
 // Keep the historical renderer and account/module boundaries.
 define('ALLOW_ANONYMOUS', true);
-require_once 'common.php';
+require_once 'lib/common.php';
 require_once 'lib/accounts.php';
 require_once 'lib/checkban.php';
 require_once 'lib/web_security.php';

@@ -225,7 +225,7 @@ function resurrection_webcron_render(#[\SensitiveParameter] ?string $secret): vo
     rawoutput('</dl>');
     // Maintenance task 20: a new address and Turn off ask on a page from the server (configuration.php), not in the browser.
     $form = static function (string $op, string $label) use ($h): void {
-        $url = 'configuration.php?op=' . $op;
+        $url = 'staff/configuration.php?op=' . $op;
         addnav('', $url);
         rawoutput('<form class="rz-inline" action="' . $h($url) . '" method="POST">' . resurrection_csrf_field() . '<button type="submit" class="button">' . $h($label) . '</button></form> ');
     };

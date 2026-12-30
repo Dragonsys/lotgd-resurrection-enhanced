@@ -11,7 +11,7 @@ foreach (['skill','l'] as $field) {
 // addnews ready.
 // translator ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/buffs.php");
 require_once("lib/events.php");

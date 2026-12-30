@@ -1,6 +1,7 @@
 """The route inventory (docs/ROUTE-INVENTORY-20261022.md) lists every request entry point the shipped code serves.
 
-A static source scan finds every top-level page, every `op` and `subop` a page compares, chooses or links to, and every
+A static source scan finds every page (the top-level ones and, since maintenance task 164, issue #102, the staff pages in
+staff/, each named by its page key, the bare file name the inventory uses), every `op` and `subop` a page compares, chooses or links to, and every
 `op` and `subop` of each bundled module. The inventory must list exactly those, no more and no fewer, so a new page,
 op or module cannot appear without an inventory entry, and a removed one cannot stay listed.
 """
@@ -46,15 +47,21 @@ def compared(text, name):
     return found
 
 
+def pages_on_disk():
+    """{page key: path} for every page that answers: the game folder's and the staff folder's."""
+    return {path.name: path for path in [*sorted(ROOT.glob('*.php')), *sorted((ROOT / 'staff').glob('*.php'))]}
+
+
 def shipped():
-    return sorted(ROOT.glob('*.php')) + sorted((ROOT / 'lib').rglob('*.php')) + sorted((ROOT / 'modules').rglob('*.php'))
+    return (sorted(ROOT.glob('*.php')) + sorted((ROOT / 'staff').glob('*.php')) + sorted((ROOT / 'lib').rglob('*.php'))
+            + sorted((ROOT / 'modules').rglob('*.php')))
 
 
 def scan():
     """{page: {'op': set, 'subop': set}} and {module: {'op': set, 'subop': set}} from the shipped source."""
-    pages = {path.name: {'op': set(), 'subop': set()} for path in ROOT.glob('*.php')}
+    pages = {name: {'op': set(), 'subop': set()} for name in pages_on_disk()}
     for name, found in pages.items():
-        text = (ROOT / name).read_text(errors='replace')
+        text = pages_on_disk()[name].read_text(errors='replace')
         found['op'] |= compared(text, 'op')
         found['subop'] |= compared(text, 'subop')
     # Links any shipped file emits to a top-level page.
@@ -96,15 +103,15 @@ def scan():
     return pages, modules
 
 
-ENTRY = re.compile(r'^(?P<page>[a-z_]+\.php)(?:\?(?P<query>.*))?$')
+ENTRY = re.compile(r'^(?:staff/)?(?P<page>[a-z_]+\.php)(?:\?(?P<query>.*))?$')
 _QUOTED = r"""(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')"""
 # A link the game sends a browser to: a nav entry, an href or form action, a redirect or a Location header.
 LINK = re.compile(r"""(?:\baddnav\(\s*(?:""" + _QUOTED + r"""|[^,()'"]+)\s*,\s*|\bhref\s*=\s*|\baction\s*=\s*|"""
-                  r"""\bredirect\(\s*|\bLocation:\s*)\\?["']?(?P<page>[a-z_]+\.php)(?:\?(?P<query>[^'"\\\s<>]*))?""")
+                  r"""\bredirect\(\s*|\bLocation:\s*)\\?["']?(?P<folder>staff/)?(?P<page>[a-z_]+\.php)(?:\?(?P<query>[^'"\\\s<>]*))?""")
 # Maintenance task 13: an entry of the staff shell's navigation (lib/staff_shell.php, RESURRECTION_STAFF_ENTRIES:
 # id => [section, label, address, flag]), which page_footer() offers as a nav on every staff page, in place of the
 # Grotto's addnav() links.
-STAFF_ENTRY = re.compile(r"""=>\s*\[\s*'[^']*'\s*,\s*'[^']*'\s*,\s*'(?P<page>[a-z_]+\.php)(?:\?(?P<query>[^'\s<>]*))?'""")
+STAFF_ENTRY = re.compile(r"""=>\s*\[\s*'[^']*'\s*,\s*'[^']*'\s*,\s*'(?P<folder>staff/)?(?P<page>[a-z_]+\.php)(?:\?(?P<query>[^'\s<>]*))?'""")
 # 1.1.2 links to optional pages it never shipped, listed for Jim (UNNECESSARY-FILES-20261024.md, round 2), not removed:
 # the Loot Editor and the Pavilion navs appear only if their file exists, and retitle.php is a hidden nav (no link).
 # The Loot Editor's link was the Grotto's (superuser.php) until maintenance task 13 made it the staff shell's Loot entry.
@@ -112,13 +119,19 @@ UNSHIPPED = {('lib/staff_shell.php', 'looteditor.php'), ('village.php', 'pavilio
 DEAD_STATUS = re.compile(r'^(?:403|404|410)\b|\bgets? (?:403|404|410)\b|\bSame (?:403|404|410)\b')
 
 
-def links(text):
-    """(page, op, module) for every link to a top-level page in the text. A value built at run time reads as empty."""
+def link_addresses(text):
+    """(folder, page, op, module) for every link to a page in the text, folder being 'staff/' where the link names it. A
+    value built at run time reads as empty."""
     found = []
     for match in [*LINK.finditer(text), *STAFF_ENTRY.finditer(text)]:
         query = dict(re.findall(r'(?:^|&(?:amp;)?)(op|module)=([A-Za-z0-9_]*)', match.group('query') or ''))
-        found.append((match.group('page'), query.get('op', ''), query.get('module')))
+        found.append((match.group('folder') or '', match.group('page'), query.get('op', ''), query.get('module')))
     return found
+
+
+def links(text):
+    """(page, op, module) for every link to a page in the text, the page by its key (a staff page's folder left off)."""
+    return [(page, op, module) for _, page, op, module in link_addresses(text)]
 
 
 def templates():
@@ -128,7 +141,8 @@ def templates():
 
 def dead_links():
     """Links in shipped files to a page that does not exist (404) or to an entry the inventory lists as DISABLED."""
-    pages = {path.name for path in ROOT.glob('*.php')}
+    pages = set(pages_on_disk())
+    staff = {name for name, path in pages_on_disk().items() if path.parent.name == 'staff'}
     disabled, enabled = {}, {}
     for cells in inventory():
         match = ENTRY.match(cells[0].strip('`'))
@@ -139,10 +153,13 @@ def dead_links():
         (disabled if cells[3] == 'DISABLED' else enabled).setdefault(match.group('page'), set()).update(ops)
     dead = []
     for path in [*shipped(), *templates()]:
-        for page, op, module in links(path.read_text(errors='replace')):
+        for folder, page, op, module in link_addresses(path.read_text(errors='replace')):
             where = str(path.relative_to(ROOT))
             if page not in pages and (where, page) not in UNSHIPPED:
                 dead.append((where, page, 'no such page (404)'))
+            elif page in pages and (folder == 'staff/') != (page in staff):
+                # A staff page answers only in staff/, and no other page does (maintenance task 164, issue #102).
+                dead.append((where, folder + page, 'no such address (404)'))
             elif page in disabled and (page not in enabled or op in disabled[page]):
                 dead.append((where, page + ('?op=' + op if op else ''), 'disabled (403, 404 or 410)'))
             elif page == 'runmodule.php' and module and not (ROOT / 'modules' / (module + '.php')).is_file():

@@ -107,7 +107,7 @@ legal ruling. What it did:
 - **Required text protected.** `tests/tooling/test_license_text.py` fails if `LICENSE.txt` or `README.txt` differs
   from the tag by a byte, or if the about page's files lose or alter an original copyright line or a sentence of
   the original about and license text. Added text is allowed, as the about page itself allows.
-- **Kept unchanged:** `LICENSE.txt`, `README.txt`, every copyright notice (including `common.php`'s footer
+- **Kept unchanged:** `LICENSE.txt`, `README.txt`, every copyright notice (including `lib/common.php`'s footer
   copyright and each file's `@copyright` docblock) and the about-page text. Removed as dead weight, with Jim's
   approval: Eric Stevens's PayPal-link request comments in `lib/pageparts.php` (a request the comments themselves say
   the license does not require) and `CHANGELOG.txt` (history only, no copyright or license notice). Both stay at

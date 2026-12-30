@@ -41,7 +41,7 @@ import urllib.parse
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_output  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -65,6 +65,11 @@ KEEP = {'op', 'act', 'manage', 'admin', 'module', 'area', 'subop', 'type', 'cat'
 # A real error page or PHP's own message (display_errors is off, so these come only from the game's own error page).
 PHP_ERROR = re.compile(r'(?i)fatal error|uncaught|<b>(?:warning|notice|deprecated)</b>:')
 HOOK = re.compile(r'<!--Module Hook: ([^;\n]*);')
+
+
+def page_key(script):
+    """A page's key, its file name without the staff folder (maintenance task 164, issue #102): STAFF names pages by it."""
+    return script[len('staff/'):] if script.startswith('staff/') else script
 
 
 def kind(address):
@@ -109,9 +114,7 @@ class DebugOutputHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -283,6 +286,10 @@ class DebugOutputHttpTests(game_clock.ClockPinned):
             for href, popup in offered(body):
                 if kind(href) in opened or not follows(href):
                     continue
+                # A link to a place on the page itself (its skip link, its tabs) names the page's own address in front of its
+                # fragment (maintenance task 164, issue #102): a browser makes no request for it, so the crawl presses none.
+                if '#' in href and kind(href.partition('#')[0]) == kind(path.partition('#')[0]):
+                    continue
                 self.put_back(login, kept)
                 found = self.press(browser, href)
                 opened[kind(href)] = (*found, route + [href])
@@ -316,12 +323,12 @@ class DebugOutputHttpTests(game_clock.ClockPinned):
         the PHP error log, and the hook comment writes the clanranks hook's null argument as null. At e9faf7c both
         answered 500 (substr(null) refused)."""
         browser, village = self.sign_in(STAFFER)
-        home = [href for href, popup in offered(village) if href.split('?')[0] == 'superuser.php']
+        home = [href for href, popup in offered(village) if href.split('?')[0] == 'staff/superuser.php']
         self.assertTrue(home)
         path, status, body, errors = self.press(browser, home[0])
         self.assertEqual((200, []), (status, errors))
         shown = body
-        for address in ('user.php', 'user.php?op=removeban'):
+        for address in ('staff/user.php', 'staff/user.php?op=removeban'):
             with self.subTest(page=address):
                 href = next((h for h, _ in offered(shown) if kind(h) == kind(address)), None)
                 self.assertIsNotNone(href, address)
@@ -337,19 +344,19 @@ class DebugOutputHttpTests(game_clock.ClockPinned):
         """TESTS 3: every staff page a staff member with every flag reaches by links from Staff home opens with the flag
         on: 200, nothing in the PHP error log, and the hook comment in the page."""
         browser, village = self.sign_in(STAFFER)
-        home = [href for href, popup in offered(village) if href.split('?')[0] == 'superuser.php']
+        home = [href for href, popup in offered(village) if href.split('?')[0] == 'staff/superuser.php']
         self.assertTrue(home)
         path, status, body, errors = self.press(browser, home[0])
         self.assertEqual((200, []), (status, errors))
 
         def follows(href):
             script = href.split('?')[0]
-            return script in STAFF and not SKIP.search(href) and (script != 'runmodule.php' or 'admin=true' in href or 'manage=true' in href)
+            return page_key(script) in STAFF and not SKIP.search(href) and (script != 'runmodule.php' or 'admin=true' in href or 'manage=true' in href)
         opened = self.crawl(STAFFER, browser, path, body, follows, 6)
         scripts = {entry[0].split('?')[0] for entry in opened.values()}
         # Every entry of the staff navigation was reached, Accounts and Bans among them.
-        for script in ('user.php', 'viewpetition.php', 'moderate.php', 'creatures.php', 'configuration.php', 'modules.php', 'gamelog.php', 'stats.php',
-                       'referers.php', 'runmodule.php'):
+        for script in ('staff/user.php', 'staff/viewpetition.php', 'staff/moderate.php', 'staff/creatures.php', 'staff/configuration.php', 'staff/modules.php', 'staff/gamelog.php', 'staff/stats.php',
+                       'staff/referers.php', 'runmodule.php'):
             self.assertIn(script, scripts)
         self.assertGreater(len(opened), 60)
         self.assertPages(opened, STAFFER)
@@ -361,7 +368,7 @@ class DebugOutputHttpTests(game_clock.ClockPinned):
         for login in (PLAYER, STAFFER):
             browser, village = self.sign_in(login)
             kept = self.stored(login)
-            opened = self.crawl(login, browser, 'village.php', village, lambda href: not SKIP.search(href) and href.split('?')[0] not in STAFF, 1)
+            opened = self.crawl(login, browser, 'village.php', village, lambda href: not SKIP.search(href) and page_key(href.split('?')[0]) not in STAFF, 1)
             scripts = {entry[0].split('?')[0] for entry in opened.values()}
             for script in ('forest.php', 'inn.php', 'prefs.php', 'mail.php', 'list.php', 'news.php', 'hof.php'):
                 self.assertIn(script, scripts, login)  # scripts is a set of names
@@ -371,7 +378,7 @@ class DebugOutputHttpTests(game_clock.ClockPinned):
                 href = next(h for h, _ in offered(village) if h.split('?')[0] == script)
                 path, status, body, errors = self.press(browser, href)
                 self.assertEqual((200, []), (status, errors))
-                opened.update(self.crawl(login, browser, path, body, lambda href: not SKIP.search(href) and href.split('?')[0] not in STAFF
+                opened.update(self.crawl(login, browser, path, body, lambda href: not SKIP.search(href) and page_key(href.split('?')[0]) not in STAFF
                                          and href.split('?')[0] != 'village.php', 2))
             self.assertPages(opened, login)
             for page in ('mail.php?op=address', 'mail.php?op=write&to', 'prefs.php?'):

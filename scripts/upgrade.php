@@ -61,7 +61,7 @@ try {
         require_once 'lib/' . $library . '.php';
     }
     ob_end_clean();
-    // The module API's translation namespace falls back to the page address (common.php sets it); a command has none.
+    // The module API's translation namespace falls back to the page address (lib/common.php sets it); a command has none.
     $REQUEST_URI = '';
     // The upgrade itself is one service (resurrection_upgrade_run() in lib/upgrade.php), shared with the web setup page:
     // it reads the configuration, connects, holds the install's and maintenance's locks, and releases them.

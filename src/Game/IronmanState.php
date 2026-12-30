@@ -81,7 +81,7 @@ final class IronmanState
     }
 
     /**
-     * What the Ironman rule does to the fields it owns at the start of a request, for the common.php recompute of alive
+     * What the Ironman rule does to the fields it owns at the start of a request, for the lib/common.php recompute of alive
      * from hitpoints. Returns only the fields that change. A character that is dead is marked as dead with no days spent,
      * and is dead when it has 0 hitpoints or when the account says it is not alive (its stored alive is 0), however the
      * hitpoints came to be above 0: a death that left some hitpoints behind, or something that raised them afterwards,

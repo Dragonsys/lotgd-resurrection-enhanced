@@ -120,7 +120,7 @@ function resurrection_staff_home_maintenance_tile(int $now): array {
     }
     $lines[] = 'Web maintenance is ' . ($web ? 'on.' : 'off.');
     return ['title' => 'Daily maintenance', 'state' => $state, 'ok' => $ok, 'lines' => $lines,
-        'links' => [['Open Web maintenance', 'configuration.php?op=webcron']]];
+        'links' => [['Open Web maintenance', 'staff/configuration.php?op=webcron']]];
 }
 
 /**
@@ -145,7 +145,7 @@ function resurrection_staff_home_account_mail_tile(): array {
         [$state, $ok, $lines] = ['Off, not ready', 'off', $reasons];
     }
     return ['title' => 'Account mail', 'state' => $state, 'ok' => $ok, 'lines' => $lines,
-        'links' => [['Open Account mail', 'configuration.php?op=accountmail']]];
+        'links' => [['Open Account mail', 'staff/configuration.php?op=accountmail']]];
 }
 
 /**
@@ -169,7 +169,7 @@ function resurrection_staff_home_update_tile(): array {
         [$state, $ok, $lines] = ['Up to date', 'ok', ['The check at ' . $last['time'] . ' UTC found ' . $last['latest'] . ' the latest release. This server runs ' . \Resurrection\Version::CURRENT . '.']];
     }
     return ['title' => 'Update check', 'state' => $state, 'ok' => $ok, 'lines' => $lines,
-        'links' => [['Open Updates in Settings', 'configuration.php#rz-update-title']]];
+        'links' => [['Open Updates in Settings', 'staff/configuration.php#rz-update-title']]];
 }
 
 /**
@@ -183,10 +183,10 @@ function resurrection_staff_home_signups_tile(): array {
     $hourly = (int)resurrection_bounded_setting('signup_hourly', resurrection_staff_home_setting('signup_hourly'));
     $lines = [$open ? 'New players can make an account.' : 'Nobody can make a new account.',
         'At most ' . resurrection_staff_home_count($hourly, 'account', 'accounts') . ' an hour from one address.'];
-    $links = [['Open Sign-ups and accounts in Settings', 'configuration.php#rz-group-accounts']];
+    $links = [['Open Sign-ups and accounts in Settings', 'staff/configuration.php#rz-group-accounts']];
     if (resurrection_staff_home_can(SU_EDIT_USERS)) {
         $rows = db_query('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts'));
-        $links[] = [resurrection_staff_home_count((int)($rows[0]['n'] ?? 0), 'account', 'accounts') . ' in all', 'user.php'];
+        $links[] = [resurrection_staff_home_count((int)($rows[0]['n'] ?? 0), 'account', 'accounts') . ' in all', 'staff/user.php'];
     }
     return ['title' => 'Sign-ups', 'state' => $open ? 'Open' : 'Closed', 'ok' => $open ? 'ok' : 'off', 'lines' => $lines, 'links' => $links];
 }
@@ -204,9 +204,9 @@ function resurrection_staff_home_queue(int $now): array {
             $counts[(int)$row['status']] = (int)$row['n'];
             if ((int)$row['status'] === 0) $oldest = strtotime((string)$row['oldest']);
         }
-        $queue[] = ['name' => 'Petitions waiting', 'count' => $counts[0], 'href' => 'viewpetition.php',
+        $queue[] = ['name' => 'Petitions waiting', 'count' => $counts[0], 'href' => 'staff/viewpetition.php',
             'detail' => $counts[0] > 0 && !empty($oldest) ? 'Unhandled; the oldest came in ' . resurrection_staff_home_duration($now - $oldest) . ' ago.' : 'Unhandled: none.'];
-        $queue[] = ['name' => 'Petitions in progress', 'count' => $counts[1], 'href' => 'viewpetition.php', 'detail' => 'Marked In progress.'];
+        $queue[] = ['name' => 'Petitions in progress', 'count' => $counts[1], 'href' => 'staff/viewpetition.php', 'detail' => 'Marked In progress.'];
     }
     if (resurrection_staff_home_can(SU_EDIT_USERS)) {
         // Maintenance task 15: the Bans list's rule (lib/ban_admin.php): a ban is in force through its end date, as sign-in
@@ -218,14 +218,14 @@ function resurrection_staff_home_queue(int $now): array {
         $count = (int)($rows[0]['n'] ?? 0);
         $soonest = $count > 0 ? resurrection_ban_holds_until((string)$rows[0]['soonest']) : false;
         $queue[] = ['name' => 'Bans ending in the next ' . RESURRECTION_STAFF_HOME_BAN_DAYS . ' days', 'count' => $count,
-            'href' => 'user.php?op=removeban&duration=1+week',
+            'href' => 'staff/user.php?op=removeban&duration=1+week',
             'detail' => $soonest !== false ? 'The first ends in ' . resurrection_staff_home_duration($soonest - $now) . '.' : 'None ends this week.'];
     }
     if (resurrection_staff_home_can(SU_EDIT_COMMENTS)) {
         $rows = db_query('SELECT COUNT(*) AS n, COUNT(DISTINCT section) AS sections FROM ' . db_prefix('commentary') . ' WHERE postdate>=?', true,
             [date('Y-m-d 00:00:00', $now)]);
         $sections = (int)($rows[0]['sections'] ?? 0);
-        $queue[] = ['name' => 'Comments today', 'count' => (int)($rows[0]['n'] ?? 0), 'href' => 'moderate.php',
+        $queue[] = ['name' => 'Comments today', 'count' => (int)($rows[0]['n'] ?? 0), 'href' => 'staff/moderate.php',
             'detail' => 'In ' . resurrection_staff_home_count($sections, 'section', 'sections') . ', since midnight server time.'];
     }
     return $queue;
@@ -262,10 +262,10 @@ function resurrection_staff_home_translator(callable $link): void {
     $waiting = (int)(db_query('SELECT COUNT(*) AS n FROM ' . db_prefix('untranslated') . ' WHERE language=?', true, [$language])[0]['n'] ?? 0);
     rawoutput('<section class="rz-staffhome-translator" aria-labelledby="rz-translator-title"><h2 id="rz-translator-title" class="rz-staffhome-head">Translation</h2>'
         . '<p>Your translator flag opens two things:</p><ul class="rz-staffhome-opens">'
-        . '<li>' . $link('Untranslated texts', 'untranslated.php') . ': the texts the game has shown that have no translation in your language ('
+        . '<li>' . $link('Untranslated texts', 'staff/untranslated.php') . ': the texts the game has shown that have no translation in your language ('
         . $h(resurrection_staff_home_count($waiting, 'text waits', 'texts wait')) . '), to translate one at a time or by namespace.</li>'
         . '<li>The translation tool: a T link beside each text on every page opens it, to translate that text where it appears. The T links show only while they are on.</li></ul>'
-        . resurrection_translator_switch_form('superuser.php') . '</section>');
+        . resurrection_translator_switch_form('staff/superuser.php') . '</section>');
 }
 
 /** Staff home's body, for the signed-in staff member: what their flags allow, or a line saying there is nothing. */
@@ -319,7 +319,7 @@ function resurrection_staff_home_render(?int $now = null): void {
             }
             rawoutput('</ol>');
         }
-        rawoutput('<p class="rz-staffhome-more">' . $link('Open the Game log', 'gamelog.php') . '</p></section>');
+        rawoutput('<p class="rz-staffhome-more">' . $link('Open the Game log', 'staff/gamelog.php') . '</p></section>');
     }
     if ($queue !== [] || $config) rawoutput('</div>');
     $translator = resurrection_staff_home_can(SU_IS_TRANSLATOR);

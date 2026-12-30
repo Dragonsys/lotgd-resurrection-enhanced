@@ -42,7 +42,7 @@ $chosen = $duration === 'forever' ? '' : $duration;
 rawoutput("<nav class='rz-filter' aria-label=\"" . resurrection_admin_text(translate_inline("Bans ending within")) . "\"><span class='rz-filter-label' aria-hidden='true'>"
 	. resurrection_admin_text(translate_inline("Ending within:")) . "</span>");
 foreach ($spans as $span) {
-	$link = $span === '' ? 'user.php?op=removeban' : 'user.php?op=removeban&duration=' . str_replace(' ', '+', $span);
+	$link = $span === '' ? 'staff/user.php?op=removeban' : 'staff/user.php?op=removeban&duration=' . str_replace(' ', '+', $span);
 	addnav('', $link);
 	rawoutput("<a class='rz-filter-chip' href=\"" . resurrection_admin_text($link) . "\"" . ($span === $chosen ? " aria-current='true'" : '') . ">"
 		. resurrection_admin_text($span === '' ? translate_inline("All") : translate_inline($span)) . "</a>");
@@ -102,14 +102,14 @@ foreach ($result as $row) {
 	rawoutput("</td>" . resurrection_admin_cell($aff));
 	// The accounts the ban matches, by name, each linking to its account; a long list is cut with a count. The xml
 	// address above (1.1.2's "Click to show users") still answers: the list registers it for each ban, as 1.1.2's link did.
-	addnav("", "user.php?op=removeban&subop=xml&ip=" . rawurlencode($row['ipfilter']) . "&id=" . rawurlencode($row['uniqueid']));
+	addnav("", "staff/user.php?op=removeban&subop=xml&ip=" . rawurlencode($row['ipfilter']) . "&id=" . rawurlencode($row['uniqueid']));
 	$matched = resurrection_ban_affects((string)$row['ipfilter'], (string)$row['uniqueid']);
 	if ($matched['total'] === 0) {
 		output("No account");
 	} else {
 		rawoutput("<ul class='rz-affects'>");
 		foreach ($matched['accounts'] as $account) {
-			$link = "user.php?op=edit&userid=" . (int)$account['acctid'];
+			$link = "staff/user.php?op=edit&userid=" . (int)$account['acctid'];
 			addnav("", $link);
 			rawoutput("<li><a href='$link'>");
 			output_notl("`&%s`0", $account['name']);
@@ -128,13 +128,13 @@ foreach ($result as $row) {
 	// Lift ban asks first (maintenance task 15), on a page from the server since maintenance task 20
 	// (lib/user/user_delban.php); it stays a POST with its token.
 	rawoutput(resurrection_admin_actions($actions));
-	rawoutput('<form action="user.php?op=delban" method="POST"' . resurrection_presentation('inline-form') . '>' . resurrection_csrf_field());
+	rawoutput('<form action="staff/user.php?op=delban" method="POST"' . resurrection_presentation('inline-form') . '>' . resurrection_csrf_field());
 	rawoutput('<input type="hidden" name="ipfilter" value="' . htmlspecialchars($row['ipfilter'], ENT_QUOTES, 'UTF-8') . '">');
 	rawoutput('<input type="hidden" name="uniqueid" value="' . htmlspecialchars($row['uniqueid'], ENT_QUOTES, 'UTF-8') . '"><button class="button" type="submit">');
 	output_notl('%s', $liftban);
 	rawoutput('</button></form>');
 	rawoutput(resurrection_admin_actions_close());
-	addnav('', 'user.php?op=delban');
+	addnav('', 'staff/user.php?op=delban');
 	rawoutput("</tr>");
 	$i++;
 }

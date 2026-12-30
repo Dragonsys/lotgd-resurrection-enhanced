@@ -4,9 +4,9 @@ namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The web setup page's credits (Phase 6 task 5b). setup.php does not load common.php, so lib/setup/credits.php carries
- * the copyright line and the license block. They must stay common.php's, byte for byte with their notices, and the
- * footer's values (read by page_footer()'s copyright checks) must be set as common.php sets them.
+ * The web setup page's credits (Phase 6 task 5b). setup.php does not load lib/common.php, so lib/setup/credits.php carries
+ * the copyright line and the license block. They must stay lib/common.php's, byte for byte with their notices, and the
+ * footer's values (read by page_footer()'s copyright checks) must be set as lib/common.php sets them.
  */
 final class SetupCreditsTest extends TestCase
 {
@@ -45,24 +45,24 @@ final class SetupCreditsTest extends TestCase
 
     public function testCreditsAreCommonPhpsByteForByte(): void
     {
-        $common = self::block('common.php');
+        $common = self::block('lib/common.php');
         self::assertSame($common, self::block('lib/setup/credits.php'));
         self::assertStringContainsString('$copyright = "Game Design and Code: Copyright &copy; 2002-2005, Eric Stevens & JT Traub, &copy; 2006-2007, Dragonprime Development Team";', $common);
         self::assertStringContainsString('$license = "\n<!-- Creative Commons License -->', $common);
         $values = self::values('lib/setup/credits.php');
-        self::assertSame(self::values('common.php'), $values);
+        self::assertSame(self::values('lib/common.php'), $values);
         self::assertSame(['copyright', 'license', 'y2', 'z2'], array_keys($values));
     }
 
     public function testFooterValuesAreSetAsCommonPhpSetsThem(): void
     {
         $credits = (string)file_get_contents('lib/setup/credits.php');
-        $common = (string)file_get_contents('common.php');
+        $common = (string)file_get_contents('lib/common.php');
         foreach (['$cp = $copyright;', '$l = $license;', '$y2 = "\xc0\x3e\xfe\xb3\x4\x74\x9a\x7c\x17";', '$z2 = "\xa3\x51\x8e\xca\x76\x1d\xfd\x14\x63";', '$x = 0;', '$lc = $l;'] as $line) {
             self::assertStringContainsString("\n" . $line . "\n", $common, $line);
             self::assertStringContainsString("\n" . $line . "\n", $credits, $line);
         }
-        // Loaded at setup.php's top level, as common.php's globals are.
+        // Loaded at setup.php's top level, as lib/common.php's globals are.
         self::assertMatchesRegularExpression("/^require 'lib\/setup\/credits.php';$/m", (string)file_get_contents('setup.php'));
     }
 }

@@ -6,7 +6,7 @@ require_once __DIR__ . '/src/Compatibility/array_cursor.php';
 // addnews ready
 // translator ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/sanitize.php");
 require_once("lib/dragon_chronicle.php");
 
@@ -43,7 +43,7 @@ if ($target = db_fetch_assoc($result)) {
 
   if ($session['user']['superuser'] & SU_EDIT_USERS){
 	  addnav("Superuser");
-	  addnav("Edit User","user.php?op=edit&userid=$id");
+	  addnav("Edit User","staff/user.php?op=edit&userid=$id");
   }
 
   modulehook("biotop", $target);

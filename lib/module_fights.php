@@ -10,7 +10,7 @@ const RESURRECTION_MODULE_FIGHT_TYPES = ['travel'];
 /**
  * A fight a module began and left behind (maintenance task 106, issue #72).
  *
- * A module may fight with the game's battle engine (`battle.php`) and store the fight in `accounts.badguy`, with a type
+ * A module may fight with the game's battle engine (`lib/battle.php`) and store the fight in `accounts.badguy`, with a type
  * in the fight's options (the villages module's travel ambush stores `travel`). 1.1.2 never read that value outside the
  * module, so a module that did not clear it after the victory, the defeat or the escape left nothing to notice.
  * Resurrection reads `badguy` before the forest, training, the graveyard, the Dragon, PvP and Ramius, and refuses any

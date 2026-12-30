@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import PHP_STRICT, supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -53,8 +53,8 @@ import test_staff_shell_http as shell  # noqa: E402
 MEGA, STAFF, ALICE, BOB = 'ResetMega', 'ResetStaff', 'ResetAlice', 'ResetBob'
 MARKER = 'r117-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
 CLAN = 91117
-PAGE = 'gamereset.php'
-RUN = 'gamereset.php?op=run'
+PAGE = 'staff/gamereset.php'
+RUN = 'staff/gamereset.php?op=run'
 
 # One PHP process that saves every table of the test database to a file, or puts them back from it.
 DB_SAVE = PHP_STRICT + r"""
@@ -90,9 +90,7 @@ class GameResetHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -195,7 +193,7 @@ class GameResetHttpTests(game_clock.ClockPinned):
     def reset_page(self, login=MEGA):
         """Signs in, presses Staff home and Reset game: (browser, the page's body)."""
         browser, village = self.sign_in(login)
-        _, status, body = self.press(browser, village, 'superuser.php')
+        _, status, body = self.press(browser, village, 'staff/superuser.php')
         self.assertEqual(200, status)
         path, status, body = self.press(browser, body, PAGE)
         self.assertEqual((200, PAGE), (status, path.split('?')[0]))
@@ -206,7 +204,7 @@ class GameResetHttpTests(game_clock.ClockPinned):
         """From a page with the village link, back to Staff home and Reset game: the page's body."""
         _, status, village = self.press(browser, body, 'village.php')
         self.assertEqual(200, status)
-        _, status, staff_home = self.press(browser, village, 'superuser.php')
+        _, status, staff_home = self.press(browser, village, 'staff/superuser.php')
         self.assertEqual((200, 'Staff home'), (status, shell.title(staff_home)))
         _, status, page = self.press(browser, staff_home, PAGE)
         self.assertEqual((200, 'Reset game'), (status, shell.title(page)))
@@ -245,21 +243,25 @@ class GameResetHttpTests(game_clock.ClockPinned):
 
     def test_only_a_top_administrator_has_the_entry_and_may_ask(self):
         browser, village = self.sign_in(MEGA)
-        _, status, mega_home = self.press(browser, village, 'superuser.php')
+        _, status, mega_home = self.press(browser, village, 'staff/superuser.php')
         self.assertEqual(200, status)
-        self.assertEqual(1, [shell.normal(h) for h in re.findall(r'<a [^>]*href=["\']([^"\']+)', mega_home)].count(PAGE))
+        entries = [html.unescape(h) for h in re.findall(r'<a [^>]*href=["\']([^"\']+)', mega_home)]
+        # normal() gives a staff page's key; the link itself is the address in staff/ (maintenance task 164, issue #102).
+        self.assertEqual(1, [shell.normal(h) for h in entries].count(shell.normal(PAGE)))
+        self.assertEqual([PAGE], [re.split(r'[?#]', h)[0] for h in entries if shell.normal(h) == shell.normal(PAGE)])
         self.assertIn('Reset game', text(mega_home))
         # A staff member with most of the other flags has no such entry, and the page and its request are refused.
         staff, village = self.sign_in(STAFF)
-        _, status, staff_home = self.press(staff, village, 'superuser.php')
+        _, status, staff_home = self.press(staff, village, 'staff/superuser.php')
         self.assertEqual(200, status)
-        self.assertNotIn('gamereset.php', html.unescape(staff_home))
+        self.assertNotIn('staff/gamereset.php', html.unescape(staff_home))
         self.assertNotIn('Reset game', text(staff_home))
         post = {'kind': 'season', 'password': home.PASSWORD, 'confirm': 'RESET'}
         # Typed by hand, the address is turned away by the game's navigation (a redirect), and nothing changes.
         self.assertEqual([302, 302], [staff.request(PAGE)[0], staff.request(RUN, post)[0]])
         # Even when the navigation lets the address through (a stale tab, a bookmark), the page itself refuses: 403.
-        allowed = {'village.php': True, PAGE: True, RUN: True}
+        # The game keeps the allowed links of a staff page by its page key, without the staff/ folder (maintenance task 164, issue #102).
+        allowed = {'village.php': True, PAGE.removeprefix('staff/'): True, RUN.removeprefix('staff/'): True}
         self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?',
                    ['a:3:{' + ''.join(f's:{len(k)}:"{k}";b:1;' for k in allowed) + '}', self.accounts[STAFF]])
         self.assertEqual(403, staff.request(PAGE)[0])
@@ -455,7 +457,7 @@ class GameResetHttpTests(game_clock.ClockPinned):
             self.assertIn('The game is down for maintenance while the staff start a new season.', text(closed))
             self.assertEqual('Down for Maintenance', shell.title(closed))
             # The administrator is not shut out (they may be the one who runs it).
-            _, status, staff_home = self.press(mega, village_of_mega, 'superuser.php')
+            _, status, staff_home = self.press(mega, village_of_mega, 'staff/superuser.php')
             self.assertEqual((200, 'Staff home'), (status, shell.title(staff_home)))
             # A sign a dead process left (older than fifteen minutes) closes nothing.
             self.query("UPDATE settings SET value=? WHERE setting='game_reset_running'", [str(int(time.time()) - 1000)])

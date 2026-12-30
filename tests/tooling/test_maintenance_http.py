@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ERROR, text  # noqa: E402
@@ -45,12 +45,21 @@ import test_staff_shell_http as shell  # noqa: E402
 
 MANAGER, MEGA, CONFIG, USERS, ALICE = 'MaintManager', 'MaintMega', 'MaintConfig', 'MaintUsers', 'MaintAlice'
 MARKER = 'm148-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
-PAGE = 'configuration.php?op=maintenance'
-SAVE = 'configuration.php?op=maintenance_save'
+PAGE = 'staff/configuration.php?op=maintenance'
+SAVE = 'staff/configuration.php?op=maintenance_save'
 SETTINGS = ('maintenance_closed', 'game_list_enabled', 'game_list_players', 'game_list_active', 'game_list_address', 'game_list_changed',
             'serverurl', 'allowcreation')
 HOSTILE = '"><script>alert(1)</script>\'&x=y'
 KEPT = 'gold,gems,level,hitpoints,loggedin,authversion'
+
+
+def apart_from_own_links(test, body, path):
+    """The page without its links to a place on itself (the skip link): since maintenance task 164 (issue #102) they carry
+    the page's own address, which is the request, written out escaped. Each is checked to be, and the page without them is
+    what the request's values are kept out of."""
+    for link in re.findall(r'href="([^"]*#[^"]*)"', body):
+        test.assertNotRegex(link, r'[<>"\']', path)
+    return re.sub(r'href="[^"]*#[^"]*"', 'href="#"', body)
 
 
 class MaintenanceHttpTests(game_clock.ClockPinned):
@@ -78,9 +87,7 @@ class MaintenanceHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -182,7 +189,9 @@ class MaintenanceHttpTests(game_clock.ClockPinned):
     def allow(self, *addresses):
         """Lets every account of the class follow these addresses: the staff pages are reached by their links, and a refused form
         leaves the next request without them, as the Game List's tests do."""
-        allowed = 'a:' + str(len(addresses)) + ':{' + ''.join('s:' + str(len(a)) + ':"' + a + '";b:1;' for a in addresses) + '}'
+        # The stored links are kept by page key (a staff page's address staff/configuration.php is configuration.php there).
+        keys = [a.removeprefix('staff/') for a in addresses]
+        allowed = 'a:' + str(len(keys)) + ':{' + ''.join('s:' + str(len(a)) + ':"' + a + '";b:1;' for a in keys) + '}'
         self.query('UPDATE accounts SET allowednavs=? WHERE acctid IN (' + ','.join('?' * len(self.accounts)) + ')', [allowed, *self.accounts.values()])
 
     def request(self, browser, path, data=None):
@@ -255,7 +264,7 @@ class MaintenanceHttpTests(game_clock.ClockPinned):
     def staff_page(self, login=MANAGER):
         """Signs a staff member in (the game open) and presses Staff home and Maintenance mode: (browser, the page's body)."""
         browser, village = self.sign_in(login)
-        _, status, staff_home = self.press(browser, village, 'superuser.php')
+        _, status, staff_home = self.press(browser, village, 'staff/superuser.php')
         self.assertEqual(200, status)
         _, status, page = self.press(browser, staff_home, PAGE)
         self.assertEqual((200, 'Maintenance mode'), (status, shell.title(page)))
@@ -282,15 +291,15 @@ class MaintenanceHttpTests(game_clock.ClockPinned):
 
     def test_the_page_is_in_the_staff_menu_for_the_settings_flag_only(self):
         browser, village = self.sign_in(MANAGER)
-        _, status, staff_home = self.press(browser, village, 'superuser.php')
+        _, status, staff_home = self.press(browser, village, 'staff/superuser.php')
         self.assertEqual(200, status)
-        hrefs = [shell.normal(h) for h in re.findall(r'<a [^>]*href=["\']([^"\']+)', staff_home)]
+        hrefs = [shell.page_address(h) for h in re.findall(r'<a [^>]*href=["\']([^"\']+)', staff_home)]
         self.assertEqual(1, hrefs.count(PAGE))
         self.assertIn('Maintenance mode', text(staff_home))
         # A staff member without the settings flag does not have the entry and is refused the page and its request.
         other, village = self.sign_in(USERS)
-        _, _, staff_home = self.press(other, village, 'superuser.php')
-        self.assertNotIn(PAGE, [shell.normal(h) for h in re.findall(r'<a [^>]*href=["\']([^"\']+)', staff_home)])
+        _, _, staff_home = self.press(other, village, 'staff/superuser.php')
+        self.assertNotIn(PAGE, [shell.page_address(h) for h in re.findall(r'<a [^>]*href=["\']([^"\']+)', staff_home)])
         self.allow(PAGE, SAVE)
         status, _, body = other.request(PAGE)
         self.assertNotIn('rz-maintenance-form', body)
@@ -484,19 +493,21 @@ class MaintenanceHttpTests(game_clock.ClockPinned):
             status, headers, body = hops[-1][1], hops[-1][2], hops[-1][3]
             self.assertClosed(status, headers, body)
             self.assertEqual(['home.php'], re.findall(r'<a href="([^"]*)">Try again</a>', body), path)
+            others = apart_from_own_links(self, body, path)
             for never in ('alert(1)', '<script>alert', 'x=y', 'forest.php', 'create.php'):
-                self.assertNotIn(never, body, path)
+                self.assertNotIn(never, others, path)
         # The closed home page has no retry link, and still writes nothing of the request into itself. A page a visitor cannot use
         # sends them to it.
         for path in ('home.php?x=' + HOSTILE, 'forest.php?a=' + HOSTILE):
             hops = self.follow(visitor, path)
             self.assertClosedHome(hops[-1][1], hops[-1][2], hops[-1][3])
+            others = apart_from_own_links(self, hops[-1][3], path)
             for never in ('alert(1)', '<script>alert', 'x=y'):
-                self.assertNotIn(never, hops[-1][3], path)
+                self.assertNotIn(never, others, path)
         # The signed-in player's page keeps their last page in the session, never in the page.
         hops = self.follow(player, 'forest.php?a=' + HOSTILE)
         self.assertClosed(hops[-1][1], hops[-1][2], hops[-1][3])
-        self.assertNotIn('alert(1)', hops[-1][3])
+        self.assertNotIn('alert(1)', apart_from_own_links(self, hops[-1][3], 'forest.php'))
 
     # Staff get through ----------------------------------------------------------------------------------------------
 
@@ -513,14 +524,14 @@ class MaintenanceHttpTests(game_clock.ClockPinned):
             body = self.village_of(browser, body)
             self.assertReminder(body)
             # A staff page carries it too.
-            _, status, staff_home = self.press(browser, body, 'superuser.php')
+            _, status, staff_home = self.press(browser, body, 'staff/superuser.php')
             self.assertEqual(200, status)
             self.assertReminder(staff_home)
             self.assertEqual('1', self.query('SELECT loggedin FROM accounts WHERE acctid=?', [self.accounts[login]])[0]['loggedin'])
         # The staff page (Game, Maintenance mode) carries it too, and opens the game from there.
         manager, hops = self.sign_in_closed(MANAGER, message='Back by 6pm')
         body = self.village_of(manager, hops[-1][3])
-        _, status, staff_home = self.press(manager, body, 'superuser.php')
+        _, status, staff_home = self.press(manager, body, 'staff/superuser.php')
         _, status, page = self.press(manager, staff_home, PAGE)
         self.assertEqual((200, 'Maintenance mode'), (status, shell.title(page)))
         self.assertReminder(page)

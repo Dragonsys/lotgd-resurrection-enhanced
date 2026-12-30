@@ -38,7 +38,7 @@ final class TrainingCombatStateTest extends TestCase
         // The same stored bytes always give the same state; the upgraded state reads unchanged.
         self::assertSame($expected,TrainingCombatState::read($encoded,$player,$this->master()));
         self::assertSame($expected,TrainingCombatState::read(serialize($expected),$player,$this->master()));
-        // Before the player is hurt, battle.php has not set diddamage yet.
+        // Before the player is hurt, lib/battle.php has not set diddamage yet.
         $s=$this->legacy(); unset($s['enemies'][0]['diddamage']); $encoded=serialize($s);
         $up=TrainingCombatState::read($encoded,$player,$this->master());
         self::assertSame(0,$up['enemies'][0]['diddamage']); self::assertSame(md5($encoded),$up['options']['encounter']);

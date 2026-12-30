@@ -1,9 +1,11 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 //Author: Lonny Luberts - 3/18/2005
 //Heavily modified by JT Traub
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/content_editor.php");
 
@@ -52,10 +54,10 @@ if ($op=="save") {
 	require_once("lib/admin_table.php");
 	resurrection_content_delete("titles", "titleid", "id", "title", "the title editor", static function (array $row, array $intent): void {
 		$tid = (int)$row['titleid'];
-		resurrection_staff_question("titleedit.php?op=delete&id=$tid", "Titles", translate_inline("Delete this title?"),
+		resurrection_staff_question("staff/titleedit.php?op=delete&id=$tid", "Titles", translate_inline("Delete this title?"),
 			sprintf_translate("%s / %s (%s dragon kills)", full_sanitize((string)$row['male']), full_sanitize((string)$row['female']), $row['dk']),
 			[translate_inline("It is deleted for good. Players who hold it keep it until their title next changes; from then on the game picks among the titles left.")],
-			translate_inline("Delete the title"), "titleedit.php", $intent);
+			translate_inline("Delete the title"), "staff/titleedit.php", $intent);
 	});
 	output("`^Title deleted.`0");
 	$op = "";
@@ -85,18 +87,18 @@ if ($op == ""){
 		output_notl("`2%s`0",$row['male']);
 		rawoutput("</td>" . resurrection_admin_cell($ftit, 'rz-cell-wrap'));
 		output_notl("`6%s`0",$row['female']);
-		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "titleedit.php?op=edit&id=$id")
-			. resurrection_admin_post($del, "titleedit.php?op=delete&id=$id", resurrection_action_fields("title-del-$id", resurrection_content_context('del', $row)))
+		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "staff/titleedit.php?op=edit&id=$id")
+			. resurrection_admin_post($del, "staff/titleedit.php?op=delete&id=$id", resurrection_action_fields("title-del-$id", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 		$i++;
 	}
 	rawoutput(resurrection_admin_table_close());
 	//modulehook("titleedit", array());
 	addnav("Functions");
-	addnav("Add a Title", "titleedit.php?op=add");
-	addnav("Refresh List", "titleedit.php");
+	addnav("Add a Title", "staff/titleedit.php?op=add");
+	addnav("Refresh List", "staff/titleedit.php");
 	// Maintenance task 17: plain words (1.1.2's "Reset Users Titles"), with the key the link had; it opens the question first.
-	addnav("e?Give players the titles of their dragon kills", "titleedit.php?op=reset");
+	addnav("e?Give players the titles of their dragon kills", "staff/titleedit.php?op=reset");
 	title_help();
 } elseif ($op=="edit" || $op=="add") {
 	require_once("lib/showform.php");
@@ -109,11 +111,11 @@ if ($op == ""){
 		$id = 0;
 		$context = resurrection_content_context('add', []);
 	}
-	rawoutput(resurrection_content_form("titleedit.php?op=save&id=$id", "title-edit-$id", $context));
+	rawoutput(resurrection_content_form("staff/titleedit.php?op=save&id=$id", "title-edit-$id", $context));
 	showform($editarray,$row);
 	rawoutput("</form>");
 	addnav("Functions");
-	addnav("Main Title Editor", "titleedit.php");
+	addnav("Main Title Editor", "staff/titleedit.php");
 	title_help();
 } elseif ($op == "reset") {
 	// 1.1.2 rebuilt every title on this GET link, in one unguarded pass. The link now shows the protected form;
@@ -139,12 +141,12 @@ if ($op == ""){
 		output("`^Every account whose title is not one of the titles for its number of dragon kills gets one of those titles, chosen at random, and its name is rebuilt around it. A custom title stays in the name. Accounts whose title already fits are not changed.`0`n`n");
 	}
 	if (!isset($rebuild) || $rebuild['failed']) {
-		rawoutput(resurrection_content_form("titleedit.php?op=reset", "title-rebuild", resurrection_title_rebuild_context()));
+		rawoutput(resurrection_content_form("staff/titleedit.php?op=reset", "title-rebuild", resurrection_title_rebuild_context()));
 		$reset = translate_inline("Give players the titles of their dragon kills");
-		addnav("", "titleedit.php");
-		rawoutput("<input type='submit' class='button' value='" . htmlspecialchars($reset, ENT_QUOTES, 'UTF-8') . "'> <a class='button' href='titleedit.php'>" . htmlspecialchars(translate_inline("Cancel"), ENT_QUOTES, 'UTF-8') . "</a></form>");
+		addnav("", "staff/titleedit.php");
+		rawoutput("<input type='submit' class='button' value='" . htmlspecialchars($reset, ENT_QUOTES, 'UTF-8') . "'> <a class='button' href='staff/titleedit.php'>" . htmlspecialchars(translate_inline("Cancel"), ENT_QUOTES, 'UTF-8') . "</a></form>");
 	}
-	addnav("Main Title Editor", "titleedit.php");
+	addnav("Main Title Editor", "staff/titleedit.php");
 }
 
 function title_help()

@@ -14,7 +14,7 @@ final class Version
     /** MAJOR.MINOR.PATCH, with -dev while developing toward a release and -rc.N for a test build. */
     public const string CURRENT = '2.0.0-dev';
 
-    /** The preserved game this one is built from, exactly as 1.1.2 named itself ($logd_version in common.php). */
+    /** The preserved game this one is built from, exactly as 1.1.2 named itself ($logd_version in lib/common.php). */
     public const string BASE = '1.1.2 Dragonprime Edition';
 
     /**

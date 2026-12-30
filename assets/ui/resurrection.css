@@ -1759,7 +1759,7 @@ a.hotmotd { color: var(--accent); }
     write-a-mail icon. The mail list's subjects and the moderation checkbox's label are below. Running text stays as it
     is (the exemptions in the spec).
   */
-  .rz-content td > a, .rz-content li.rz-comment > a, .rz-content a[href^="moderate.php?area="],
+  .rz-content td > a, .rz-content li.rz-comment > a, .rz-content a[href^="staff/moderate.php?area="],
   .rz-content a[href^="motd.php"], .rz-content a[data-rz-append],
   .rz-content a[href^="petition.php?op="]:not(form a), .rz-content a[href^="mail.php?op=write"]:has(> img) {
     display: inline-flex; align-items: center; justify-content: center;

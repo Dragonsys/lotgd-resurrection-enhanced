@@ -19,7 +19,7 @@ final class StepCatalog
     private const array OTHER = ['.', '..', 'README.md'];
 
     /**
-     * The step IDs, in the order they apply. Reads names only, so common.php can call it on every request.
+     * The step IDs, in the order they apply. Reads names only, so lib/common.php can call it on every request.
      * @return list<string>
      */
     public static function ids(string $directory): array

@@ -251,15 +251,15 @@ function resurrection_game_list_time(int $time): string {
 }
 
 /**
- * The game's picture for the list: favicon.png at the game's own address, with a version that changes exactly when the picture
+ * The game's picture for the list: assets/brand/favicon.png at the game's own address, with a version that changes exactly when the picture
  * does (the start of the file's hash), so the list fetches it again then. Null when the game ships no PNG favicon, and then
  * the listing leaves `icon` out; an SVG is never offered, the list refuses it.
  */
 function resurrection_game_list_icon(string $gameUrl, ?string $file = null): ?string {
-    $file ??= dirname(__DIR__) . '/favicon.png';
+    $file ??= dirname(__DIR__) . '/assets/brand/favicon.png';
     if (!is_file($file)) return null;
     $hash = hash_file('sha256', $file);
-    return $hash === false ? null : $gameUrl . '/favicon.png?v=' . substr($hash, 0, 8);
+    return $hash === false ? null : $gameUrl . '/assets/brand/favicon.png?v=' . substr($hash, 0, 8);
 }
 
 /**
@@ -710,7 +710,7 @@ function resurrection_game_list_admin_render(string $notice = '', bool $refused 
     rawoutput('<dt>Last request to the list</dt><dd id="rz-gamelist-result">' . $h(resurrection_game_list_result_line($values['result'], $values['address'])) . '</dd>');
     rawoutput('</dl>');
     if ($gameUrl === null) rawoutput('<p>The listing is built from the game address (Settings, Server and mail), never from the address a browser used, so set it first.</p>');
-    $save = 'configuration.php?op=gamelist_save';
+    $save = 'staff/configuration.php?op=gamelist_save';
     addnav('', $save);
     rawoutput('<form class="rz-gamelist-form" action="' . $h($save) . '" method="POST">' . resurrection_action_fields('game-list', resurrection_game_list_context()));
     rawoutput($problem('enabled'));
@@ -728,7 +728,7 @@ function resurrection_game_list_admin_render(string $notice = '', bool $refused 
     rawoutput('<input type="text" id="rz-gamelist-address" name="address" value="' . $h($address) . '" maxlength="' . RESURRECTION_GAME_LIST_ADDRESS_MAX . '" aria-describedby="' . $describedby('address') . '"' . $field('address') . '>');
     rawoutput('<button type="submit" class="button rz-button-primary">Save</button></form>');
     if ($values['enabled']) {
-        $register = 'configuration.php?op=gamelist_register';
+        $register = 'staff/configuration.php?op=gamelist_register';
         addnav('', $register);
         rawoutput('<form class="rz-gamelist-form" action="' . $h($register) . '" method="POST">' . resurrection_action_fields('game-list-register', resurrection_game_list_context()));
         rawoutput('<p class="rz-gamelist-help">Saving sends the game\'s address to the list. If that did not work, or you want the list to read the game again now, send it once more.</p>');

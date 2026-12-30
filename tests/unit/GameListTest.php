@@ -53,8 +53,8 @@ final class GameListTest extends TestCase
         self::assertTrue($listing['signup_open']);
         self::assertSame(42, $listing['players']);
         self::assertSame(17, $listing['active_players']);
-        self::assertMatchesRegularExpression('#\Ahttps://game\.example\.org/favicon\.png\?v=[0-9a-f]{8}\z#', $listing['icon']);
-        self::assertSame('https://game.example.org/favicon.png?v=' . substr((string)hash_file('sha256', dirname(__DIR__, 2) . '/favicon.png'), 0, 8), $listing['icon']);
+        self::assertMatchesRegularExpression('#\Ahttps://game\.example\.org/assets/brand/favicon\.png\?v=[0-9a-f]{8}\z#', $listing['icon']);
+        self::assertSame('https://game.example.org/assets/brand/favicon.png?v=' . substr((string)hash_file('sha256', dirname(__DIR__, 2) . '/assets/brand/favicon.png'), 0, 8), $listing['icon']);
         self::assertSame('2026-12-23T04:26:40Z', $listing['updated_at']);
         self::assertSame(['Game days a day' => '4', 'Forest fights a day' => '10'], $listing['extra']);
         // The engine has one game and no rounds: neither field is there.
@@ -142,10 +142,10 @@ final class GameListTest extends TestCase
             'players negative' => [['players' => -1] + $good, 'players'],
             'players over a billion' => [['players' => 1000000001] + $good, 'players'],
             'active more than players' => [['players' => 5, 'active_players' => 6] + $good, 'active_players'],
-            'icon on another host' => [['icon' => 'https://other.example.org/favicon.png?v=1'] + $good, 'icon'],
-            'icon that is not https' => [['icon' => 'http://game.example.org/favicon.png?v=1'] + $good, 'icon'],
-            'icon on a port' => [['icon' => 'https://game.example.org:8443/favicon.png?v=1'] + $good, 'icon'],
-            'icon that is an SVG' => [['icon' => 'https://game.example.org/favicon.svg?v=1'] + $good, 'icon'],
+            'icon on another host' => [['icon' => 'https://other.example.org/assets/brand/favicon.png?v=1'] + $good, 'icon'],
+            'icon that is not https' => [['icon' => 'http://game.example.org/assets/brand/favicon.png?v=1'] + $good, 'icon'],
+            'icon on a port' => [['icon' => 'https://game.example.org:8443/assets/brand/favicon.png?v=1'] + $good, 'icon'],
+            'icon that is an SVG' => [['icon' => 'https://game.example.org/assets/brand/favicon.svg?v=1'] + $good, 'icon'],
             'icon with a space' => [['icon' => 'https://game.example.org/my icon.png'] + $good, 'icon'],
             'time without a Z' => [['updated_at' => '2026-12-21T10:00:00'] + $good, 'updated_at'],
             'nine facts' => [['extra' => array_fill_keys(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'], 'x')] + $good, 'extra'],
@@ -162,7 +162,7 @@ final class GameListTest extends TestCase
         unset($noCount['active_players']);
         self::assertStringStartsWith('active_players:', resurrection_game_list_listing_problems($noCount)[0]);
         // A game ships no icon: the field is simply not there, and that is valid.
-        $without = resurrection_game_list_build(resurrection_game_list_values(self::LISTED, 'x'), ['players' => 1, 'active_players' => 1], 1798100000, '/nonexistent/favicon.png');
+        $without = resurrection_game_list_build(resurrection_game_list_values(self::LISTED, 'x'), ['players' => 1, 'active_players' => 1], 1798100000, '/nonexistent/assets/brand/favicon.png');
         self::assertNotNull($without);
         self::assertArrayNotHasKey('icon', $without);
         self::assertSame([], resurrection_game_list_listing_problems($without));
@@ -176,13 +176,13 @@ final class GameListTest extends TestCase
             $icon = static fn (string $file): ?string => resurrection_game_list_icon('https://game.example.org', $directory . '/' . $file);
             self::assertNotSame($icon('a.png'), $icon('b.png'));
             self::assertSame($icon('a.png'), $icon('c.png'));
-            self::assertMatchesRegularExpression('#\Ahttps://game\.example\.org/favicon\.png\?v=[0-9a-f]{8}\z#', (string)$icon('a.png'));
+            self::assertMatchesRegularExpression('#\Ahttps://game\.example\.org/assets/brand/favicon\.png\?v=[0-9a-f]{8}\z#', (string)$icon('a.png'));
         } finally {
             array_map('unlink', glob($directory . '/*') ?: []);
             rmdir($directory);
         }
         // The favicon the game ships is a PNG, which the list reads (SVG it refuses).
-        self::assertSame("\x89PNG", substr((string)file_get_contents(dirname(__DIR__, 2) . '/favicon.png'), 0, 4));
+        self::assertSame("\x89PNG", substr((string)file_get_contents(dirname(__DIR__, 2) . '/assets/brand/favicon.png'), 0, 4));
     }
 
     public function testSignupFollowsAllowNewSignUpsAndDefaultsAreSafe(): void
@@ -473,7 +473,7 @@ final class GameListTest extends TestCase
         }
         foreach (['game_listing.php'] as $file) {
             $code = preg_replace('#//.*$#m', '', (string)file_get_contents($root . '/' . $file)) ?? '';
-            self::assertStringNotContainsString('common.php', $code, $file . ' starts no session');
+            self::assertStringNotContainsString('lib/common.php', $code, $file . ' starts no session');
             self::assertStringNotContainsString('game_list_notify', $code, $file . ' sends nothing');
         }
         $transport = (string)file_get_contents($root . '/src/GameList/HttpListTransport.php');

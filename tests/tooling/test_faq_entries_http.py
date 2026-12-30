@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -55,7 +55,9 @@ FERRY_URL = PAGE + '&module=faqentriesd'
 LINK = re.compile(r"<a href='petition\.php\?op=faqmodules(?:[?&]c=[0-9a-z-]+)?'>")
 NONE = 'No module has added a question to the F.A.Q.'
 MISSING = 'There is no such page of questions.'
-TOC = re.compile(r'<a href="#(faq-[a-z]+-[0-9]+)">([^<]*)</a>')
+# A link that is only a fragment names the page's own address in front of it (maintenance task 164, issue #102), since the base
+# element would otherwise send it to the game's folder.
+TOC = re.compile(r'<a href="[^"#]*#(faq-[a-z]+-[0-9]+)">([^<]*)</a>')
 ANCHOR = re.compile(r"<a id='(faq-[a-z]+-[0-9]+)'></a>")
 LANTERN = 'The Lantern Guide'
 VILLAGES_PAGE = 'Frequently Asked Questions on Travel and Villages'
@@ -135,9 +137,7 @@ class FaqEntriesHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'lib'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'lib'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.fixtures = [ROOT / 'modules' / (module + '.php') for module in MODULES]
         for path in cls.fixtures:
@@ -249,10 +249,10 @@ class FaqEntriesHttpTests(game_clock.ClockPinned):
             for table in ('module_settings', 'module_hooks', 'modules'):
                 self.query('DELETE FROM ' + table + ' WHERE modulename=?', [module])
         browser, _, staff = self.staff_home(STAFF)
-        _, status, page = self.press(browser, staff, 'modules.php')
+        _, status, page = self.press(browser, staff, 'staff/modules.php')
         self.assertEqual(200, status, text(page)[:600])
         for module in MODULES:
-            _, status, page = self.press(browser, page, 'modules.php?show=uninstalled')
+            _, status, page = self.press(browser, page, 'staff/modules.php?show=uninstalled')
             self.assertEqual(200, status, text(page)[:600])
             self.assertIn(module + '.php', page)
             action, fields = self.form(page, lambda target, m=module: 'op=install' in html.unescape(target) and 'module=' + m + '&' in html.unescape(target) + '&')
@@ -261,7 +261,7 @@ class FaqEntriesHttpTests(game_clock.ClockPinned):
             self.assertIn('Module installed. It is not yet active.', text(hops[-1][3]), module)
             page = hops[-1][3]
         for module in MODULES:
-            _, status, page = self.press(browser, page, 'modules.php')
+            _, status, page = self.press(browser, page, 'staff/modules.php')
             self.assertEqual(200, status)
             action, fields = self.form(page, lambda target, m=module: 'op=activate' in html.unescape(target) and 'module=' + m + '&' in html.unescape(target) + '&')
             hops = self.follow(browser, html.unescape(action), fields)

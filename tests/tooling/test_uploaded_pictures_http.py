@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -84,9 +84,7 @@ class UploadedPicturesHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -188,7 +186,8 @@ class UploadedPicturesHttpTests(game_clock.ClockPinned):
 
     def get(self, browser, login, path):
         """The page, as the one navigation the account's last page allowed: (status, body)."""
-        self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(path), path), self.accounts[login]])
+        key = path.removeprefix('staff/')  # the stored links are kept by page key
+        self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(key), key), self.accounts[login]])
         hops = self.follow(browser, path)
         return hops[-1][1], hops[-1][3]
 
@@ -256,7 +255,7 @@ class UploadedPicturesHttpTests(game_clock.ClockPinned):
         """The creature editor offers the upload to staff who edit creatures; a refusal keeps nothing; a replacement and a removal ask
         first; the stored file is a WebP of the portrait's size; deleting the creature deletes it."""
         number = self.creature()
-        edit = 'creatures.php?op=edit&creatureid=%d' % number
+        edit = 'staff/creatures.php?op=edit&creatureid=%d' % number
         browser = self.player(CREATURES)
         status, page = self.get(browser, CREATURES, edit)
         self.assertEqual(200, status, text(page)[:600])
@@ -339,7 +338,7 @@ class UploadedPicturesHttpTests(game_clock.ClockPinned):
         status, page = self.get(browser, CREATURES, edit)
         self.assertEqual(200, self.upload(browser, CREATURES, page, 'op=picture&', png(300, 400))[0])
         self.assertIsNotNone(self.stored('creature', number))
-        status, page = self.get(browser, CREATURES, 'creatures.php?level=1')
+        status, page = self.get(browser, CREATURES, 'staff/creatures.php?level=1')
         action, fields = self.pick(page, 'op=del&creatureid=%d' % number)
         hops = self.follow(browser, action, fields)
         action, fields = self.pick(hops[-1][3], 'op=del&creatureid=%d' % number)

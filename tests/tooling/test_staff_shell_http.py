@@ -14,6 +14,11 @@ a moderator reached by links from the Grotto, each with the path of addresses th
 and player, its petition and its modules (docs/MAINT13-20261202.md, "The record of b2780d0's links"). Addresses are
 compared as normal() gives them: the game's c= counter dropped and this class's own rows named ({player}, {petition}).
 
+Maintenance task 164 (issue #102) moved the 23 staff pages into staff/. The tests keep naming a page by its key, the bare file
+name the record and the stored links use (`user.php?op=edit`), and normal() takes the folder off what a page links to, so the
+record still compares. What a browser is sent to is the address, staff_address() (`staff/user.php?op=edit`): every request the
+tests make for a staff page uses it, and link() checks that a page links to the address, never to the old bare name.
+
 The test of each entry from each page presses every entry a page shows, one after another, from that page: before each
 press the account's kept navigation is put back to what the page itself stored when it rendered, as the staff member's
 own tab still showing the page would send it. Every other step is a real request.
@@ -43,7 +48,7 @@ import urllib.parse
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_output  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ADMIN as FIXTURE_ADMIN, ERROR, text  # noqa: E402
@@ -169,23 +174,58 @@ NEWDAY = re.compile(r'<span class="rz-newday">(Next new day in [0-9]+h [0-9]+m)<
 PAGEGEN = re.compile(r'<span class="rz-pagegen">(Page gen: [0-9.]+s / [0-9]+ queries \([0-9.]+s\), Ave: [0-9.]+s - [0-9.]+/[0-9.]+)</span>')
 
 
-def normal(href, ids=None):
-    """A link's address as the tests compare it: entities decoded, the game's c= counter dropped (also inside a ret=
-    address, which carries the page it came from), and the ids of the class's own rows named: `ids` maps a parameter
-    to {value: name} ('id' only on viewpetition.php)."""
+# The pages that answer in staff/ (src/Http/PageAddress.php STAFF_PAGES): every script of STAFF but the two that stay in the
+# game's folder (the Loot Editor, which the game does not ship, and runmodule.php).
+STAFF_FOLDER = STAFF - {'looteditor.php', 'runmodule.php'}
+
+
+def page_part(link):
+    """A link's page: what comes before its query or fragment."""
+    return re.split(r'[?#]', link, maxsplit=1)[0]
+
+
+def staff_address(key):
+    """The address a browser is sent to for a page named by its key: a staff page's gets its folder, any other is as it is."""
+    return 'staff/' + key if page_part(key) in STAFF_FOLDER else key
+
+
+def check_address(test, href, address):
+    """A page links to a staff page by its address in staff/, never by its old bare name (`address` is the page's key or its
+    address)."""
+    test.assertEqual(page_part(staff_address(normal(address))), page_part(html.unescape(href)), href)
+
+
+def normal(href, ids=None, folder=False):
+    """A link's address as the tests compare it: entities decoded, a staff page's folder taken off (the page's key; with
+    `folder` it stays, the address as the page links it), the game's c= counter dropped (also inside a ret= address, which
+    carries the page it came from), and the ids of the class's own rows named: `ids` maps a parameter to {value: name} ('id'
+    only on viewpetition.php)."""
     href = html.unescape(href)
     script, _, query = href.partition('?')
+    # A ret= address is the request the page was made for: root-relative from a staff page (/staff/viewpetition.php?...).
+    inside = re.fullmatch(r'(/?)staff/(.*)', script)
+    if not folder and inside and page_part(inside[2]) in STAFF_FOLDER: script = inside[1] + inside[2]
     parts = []
     for part in query.split('&') if query else []:
         name, equals, value = part.partition('=')
         if name == 'c' and re.fullmatch(r'[0-9]+-[0-9]{6}', value):
             continue
         if name == 'ret' and value:
-            value = urllib.parse.quote(normal(urllib.parse.unquote_plus(value), ids), safe='')
+            value = urllib.parse.quote(normal(urllib.parse.unquote_plus(value), ids, folder), safe='')
         elif ids and (name != 'id' or script.endswith('viewpetition.php')) and value in ids.get(name, {}):
             value = ids[name][value]
         parts.append(name + equals + value)
     return script + ('?' + '&'.join(parts) if parts else '')
+
+
+def unfolded(href):
+    """A link or a filter chip as the page shows it, with a staff page's folder taken off: the page's key."""
+    return re.sub(r'^staff/(?=[a-z]+\.php)', '', html.unescape(href))
+
+
+def page_address(href, ids=None):
+    """A link as the page shows it: normal() with a staff page's folder kept, for tests that compare addresses."""
+    return normal(href, ids, folder=True)
 
 
 def kind(address):
@@ -293,9 +333,7 @@ class StaffShellHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -470,7 +508,10 @@ class StaffShellHttpTests(game_clock.ClockPinned):
     def link(self, body, address):
         """The page's own link to `address` (as normal() gives it), as the page offers it, or None."""
         hrefs = [html.unescape(h) for h in re.findall(r'<a [^>]*href="([^"]+)"', body)] + [html.unescape(h) for h in re.findall(r"<a [^>]*href='([^']+)'", body)]
-        return next((href for href in hrefs if normal(href, self.ids) == address), None)
+        found = next((href for href in hrefs if normal(href, self.ids) == address), None)
+        if found is not None:
+            check_address(self, found, address)
+        return found
 
     def press(self, browser, body, address):
         """Presses the page's link to `address`: the final page's (path, status, body)."""
@@ -511,7 +552,7 @@ class StaffShellHttpTests(game_clock.ClockPinned):
         others = [str(acctid) for name, acctid in self.accounts.items() if name != login]
         self.query('UPDATE accounts SET loggedin=0 WHERE acctid IN (' + ','.join(others) + ')')
         path, status, body = self.press(browser, village, 'superuser.php')
-        self.assertEqual((200, 'superuser.php'), (status, path.split('?')[0]))
+        self.assertEqual((200, 'staff/superuser.php'), (status, path.split('?')[0]))
         return browser, village, body
 
     def reach(self, browser, shown, path):
@@ -550,7 +591,7 @@ class StaffShellHttpTests(game_clock.ClockPinned):
             body = shown[1]
             found = all_links(body, self.ids)
             pages[address] = {'path': path, 'title': title(body), 'navs': [[n['address'], n['key'], n['label']] for n in found if not n['popup']]}
-            content = [normal(h, self.ids) for h in re.findall(r"<a [^>]*href=['\"](viewpetition\.php\?op=view&(?:amp;)?id=[0-9]+)['\"]", body)]
+            content = [normal(h, self.ids) for h in re.findall(r"<a [^>]*href=['\"](staff/viewpetition\.php\?op=view&(?:amp;)?id=[0-9]+)['\"]", body)]
             for link in [n['address'] for n in found if not n['popup']] + content:
                 if follows(link) and kind(link) not in kinds:
                     kinds.add(kind(link))
@@ -644,11 +685,11 @@ class StaffShellHttpTests(game_clock.ClockPinned):
         # The player is refused every staff page: each address allowed past the navigation check, as a tampered link would
         # be, so that what refuses is the page's own access check.
         acctid = self.accounts[PLAYER]
-        for address in sorted({link for _, _, _, link, _ in ENTRIES if link.split('?')[0] in STAFF and (ROOT / link.split('?')[0]).exists()}
+        for address in sorted({link for _, _, _, link, _ in ENTRIES if link.split('?')[0] in STAFF and (ROOT / staff_address(link).split('?')[0]).exists()}
                               | {link for _, link in MODULE_EDITORS}):
             with self.subTest(address=address):
                 self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(address), address), acctid])
-                status, _, body = player.request(address)
+                status, _, body = player.request(staff_address(address))
                 self.assertEqual((403, 'This action is not authorized.'), (status, body))
 
     def test_every_game_page_offers_a_staff_member_the_superuser_links_and_no_other_page_does(self):
@@ -704,12 +745,12 @@ class StaffShellHttpTests(game_clock.ClockPinned):
         acctid = self.accounts[MODERATOR]
         allowed = {entry[3] for entry in nav}
         refused = sorted({link for _, _, _, link, _ in ENTRIES
-                          if link.split('?')[0] in STAFF and (ROOT / link.split('?')[0]).exists() and link not in allowed})
+                          if link.split('?')[0] in STAFF and (ROOT / staff_address(link).split('?')[0]).exists() and link not in allowed})
         self.assertGreater(len(refused), 15)
         for address in refused:
             with self.subTest(address=address):
                 self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(address), address), acctid])
-                status, _, body = browser.request(address)
+                status, _, body = browser.request(staff_address(address))
                 self.assertEqual((403, 'This action is not authorized.'), (status, body))
 
     def each_entry_from_each_page(self, groups):
@@ -748,15 +789,15 @@ class StaffShellHttpTests(game_clock.ClockPinned):
                         self.assertEqual(['rz-page'], re.findall(r'<body class="([^"]*)">', body))
                         self.assertEqual('Message of the day', title(body))
                     else:
-                        self.assertEqual(link.split('?')[0], opened.split('?')[0])
+                        self.assertEqual(staff_address(link).split('?')[0], opened.split('?')[0])
                         self.assertEqual(target, [entry[2] for entry in staff_nav(body, self.ids) if entry[5]][0])
             # A staff page's address this page does not offer: the navigation check refuses it (badnav.php shows the page
             # again). The first of these the page neither links nor allows.
             self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', [stored, acctid])
             missing = next(candidate for candidate in ('user.php?op=edit&userid=' + str(self.accounts[PLAYER]), 'titleedit.php?op=add', 'stats.php?op=graph')
                            if self.link(shown, normal(candidate, self.ids)) is None and '"' + candidate + '"' not in stored)
-            status, headers, _ = browser.request(missing)
-            self.assertEqual((302, 'badnav.php'), (status, headers.get('Location')), address)
+            status, headers, _ = browser.request(staff_address(missing))
+            self.assertEqual((302, '/badnav.php'), (status, headers.get('Location')), address)  # root-relative from a staff page
             self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', [stored, acctid])
 
     def test_each_entry_opens_its_page_from_staff_home_and_the_players_pages(self):
@@ -811,11 +852,11 @@ class StaffShellHttpTests(game_clock.ClockPinned):
                         if DATA.match(link):
                             continue
                         if FILTERED.match(link):
-                            chips = [(html.unescape(href), html.unescape(name)) for href, name in CHIP.findall(body)]
+                            chips = [(unfolded(href), html.unescape(name)) for href, name in CHIP.findall(body)]
                             self.assertIn(FILTER_ALL.get(link, (link, RENAMED.get((link, label), label))), chips, f'{label} ({link}) is not in the page\'s filter')
                             continue
                         if DK_FILTERED.match(label):
-                            chips = [(html.unescape(href), html.unescape(name).split(' ')[0]) for href, name in CHIP.findall(body)]
+                            chips = [(unfolded(href), html.unescape(name).split(' ')[0]) for href, name in CHIP.findall(body)]
                             self.assertIn((link, DK_FILTERED.match(label).group(1)), chips, f'{label} ({link}) is not in the page\'s filter')
                             continue
                         # Two links can share an address (Weapon Editor Home and Weapons for 0 DKs): the one with the label.
@@ -878,7 +919,7 @@ class StaffShellHttpTests(game_clock.ClockPinned):
                 menu = {entry[4].lower() for entry in staff_nav(body, self.ids) if entry[4]}
                 self.assertTrue(keeps_keys([n[1] for n in wanted], [n[1] for n in own], menu),
                                 f'{[n[1] for n in wanted]} became {[n[1] for n in own]}, menu {sorted(menu)}')
-                chips = [html.unescape(href) for href, _ in CHIP.findall(body)]
+                chips = [unfolded(href) for href, _ in CHIP.findall(body)]
                 for address, key, label in recorded[link]['navs']:
                     if DAG_VIEWS.match(address):
                         self.assertIn(address, chips, label)

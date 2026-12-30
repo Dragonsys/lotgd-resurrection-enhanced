@@ -53,7 +53,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 
 	//clear all standard buffs
     restore_buff_fields(); // Carry raw effects, not already-applied temporary stat flags.
-	$tempbuf = $session['bufflist']; // Already hydrated and business-validated in common.php.
+	$tempbuf = $session['bufflist']; // Already hydrated and business-validated in lib/common.php.
     reset($tempbuf); // Buff calculation may have exhausted the hydrated array cursor.
 	$session['user']['bufflist']="";
 	strip_all_buffs();

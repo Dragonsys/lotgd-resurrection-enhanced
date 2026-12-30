@@ -5,7 +5,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Phase 6 task 2 (B1): MySQL 8 removed `GROUP BY ... ASC` and `GROUP BY ... DESC` (a syntax error there; MariaDB still
- * takes it). 1.1.2's stats.php used it twice, so its referer and graph pages were a 500 on MySQL 8.4. No shipped PHP may
+ * takes it). 1.1.2's stats.php (now staff/stats.php) used it twice, so its referer and graph pages were a 500 on MySQL 8.4. No shipped PHP may
  * order inside a GROUP BY; an ORDER BY sets the order.
  */
 final class GroupByOrderTest extends TestCase
@@ -31,7 +31,7 @@ final class GroupByOrderTest extends TestCase
         $root = dirname(__DIR__, 2);
         $found = [];
         $files = SqlInterpolationScanner::shippedFiles($root);
-        self::assertContains('stats.php', $files);
+        self::assertContains('staff/stats.php', $files);
         foreach ($files as $file) {
             $text = file_get_contents($root . '/' . $file);
             self::assertIsString($text, $file);

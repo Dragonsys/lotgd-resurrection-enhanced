@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace Resurrection\Security;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
+require_once __DIR__ . '/../Http/PageAddress.php';
 
 /**
  * Business schema for an account's forced navigation: `allowednavs`, the serialized map of links the player may
@@ -56,13 +57,17 @@ final class NavigationState
     }
 
     /**
-     * A game page as common.php records it from the request: a script name ending in .php, then an optional
-     * query of printable ASCII without quotes, angle brackets, backslash or backtick, within the 128-character
-     * column. The value is written raw into a meta refresh and a navigation link.
+     * A game page as the game records it from the request: the page's address, a script name ending in .php (a
+     * staff page's with its staff/ folder in front: staff/user.php?op=edit), then an optional query of printable
+     * ASCII without quotes, angle brackets, backslash or backtick, within the 128-character column. The value is
+     * written raw into a meta refresh and a navigation link. Only a staff page's name takes the staff/ folder.
      */
     public static function validRestorePage(string $page): bool
     {
-        return strlen($page) <= self::RESTORE_PAGE_LENGTH &&
-            preg_match('/\A[A-Za-z0-9_.-]+\.php(?:\?[\x21\x23-\x26\x28-\x3B\x3D\x3F-\x5B\x5D-\x5F\x61-\x7E]*)?\z/', $page) === 1;
+        if (strlen($page) > self::RESTORE_PAGE_LENGTH ||
+            preg_match('/\A(staff\/)?([A-Za-z0-9_.-]+\.php)(?:\?[\x21\x23-\x26\x28-\x3B\x3D\x3F-\x5B\x5D-\x5F\x61-\x7E]*)?\z/', $page, $match) !== 1) {
+            return false;
+        }
+        return $match[1] === '' || \Resurrection\Http\PageAddress::isStaffPage($match[2]);
     }
 }

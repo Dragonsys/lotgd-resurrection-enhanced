@@ -11,7 +11,7 @@ function resurrection_bundled_modules(): array {
 
 /**
  * Each bundled module's version, as its file's getmoduleinfo() declares it (tests/unit/UpgradeTest.php checks that the
- * two agree). common.php compares the installed modules' stored versions with these on every request, and the upgrade
+ * two agree). lib/common.php compares the installed modules' stored versions with these on every request, and the upgrade
  * command upgrades a module whose stored version is older (lib/upgrade.php), so a module's version is read here
  * without loading every module file per request.
  * @return array<string, string>

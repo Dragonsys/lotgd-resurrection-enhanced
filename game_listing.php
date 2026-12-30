@@ -22,7 +22,7 @@ register_shutdown_function('resurrection_game_list_answer');
 ob_start();
 try {
     if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) exit;
-    // The configuration file, as common.php finds it (LOGD_DBCONNECT first), loaded here at the top level.
+    // The configuration file, as lib/common.php finds it (LOGD_DBCONNECT first), loaded here at the top level.
     $resurrection_game_list_located = \Resurrection\Configuration\ConfigLocation::fromEnvironment();
     if ($resurrection_game_list_located !== null && !\Resurrection\Configuration\ConfigLocation::usable($resurrection_game_list_located)) exit;
     $resurrection_game_list_config = $resurrection_game_list_located ?? \Resurrection\Configuration\ConfigLocation::DEFAULT_FILE;

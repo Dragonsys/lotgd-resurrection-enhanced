@@ -52,7 +52,8 @@ UNLABELLED_TYPES = {'hidden', 'submit', 'button', 'reset', 'image'}
 # Phase 6 task 8 (S5): the pages whose inputs the readiness review found unlabelled, and the pages whose radio buttons and
 # checkboxes were 20px targets.
 S5_LABELLED = ['list.php', 'modules/cedrikspotions.php', 'modules/dag/run.php', 'modules/dag/misc_functions.php']
-S5_CHOICES = ['create.php', 'modules/cedrikspotions.php', 'modules/dag/misc_functions.php', 'companions.php', 'modules.php']
+S5_CHOICES = ['create.php', 'modules/cedrikspotions.php', 'modules/dag/misc_functions.php', 'staff/companions.php',
+              'staff/modules.php']
 # The small links that are 44px tap targets: the write-mail icon (class rz-tap), and the module list's links, each inside
 # an rz-tap-wrap span because the about pages keep 1.1.2's markup (test_license_text.py). File => (links, how).
 S5_TAP_LINKS = {'list.php': (1, 'class'), 'bio.php': (1, 'class'), 'lib/about/about_listmodules.php': (2, 'wrap')}
@@ -359,8 +360,8 @@ class PhoneTablesTest(unittest.TestCase):
 
     # Maintenance task 16: the mount and companion forms are grouped under headings, each group a stacking table.
     STACK = {'create.php': 'rawoutput(\'<table class="rz-stack"><tr><td><label for="create-name">',
-             'companions.php': "rawoutput(\"</h3><table width='100%' class='rz-stack'>\");",
-             'mounts.php': "rawoutput(\"</h3><table class='rz-stack'>\");"}
+             'staff/companions.php': "rawoutput(\"</h3><table width='100%' class='rz-stack'>\");",
+             'staff/mounts.php': "rawoutput(\"</h3><table class='rz-stack'>\");"}
     FIT = {'list.php': 'resurrection_presentation("grid-fit")', 'modules/dag/run.php': 'resurrection_presentation("grid-fit")',
            'modules/dag/board.php': 'resurrection_presentation("grid-fit")',
            'modules/contracts/board.php': 'resurrection_presentation("grid-fit")',
@@ -423,15 +424,15 @@ class PhoneTablesTest(unittest.TestCase):
             self.assertIn(value, rule, value)
         self.assertNotRegex(self.outside, r'\.rz-tap-phone\b')
         self.assertNotRegex(self.outside, r'(?m)^\s*a\.t\b')
-        links = {'lib/user/user_.php': ("<a class='rz-tap-phone' href='user.php?op=edit&userid=",
-                                        "<a class='rz-tap-phone' href='user.php?op=setupban&userid=",
-                                        "<a class='rz-tap-phone' href='user.php?op=debuglog&userid="),
+        links = {'lib/user/user_.php': ("<a class='rz-tap-phone' href='staff/user.php?op=edit&userid=",
+                                        "<a class='rz-tap-phone' href='staff/user.php?op=setupban&userid=",
+                                        "<a class='rz-tap-phone' href='staff/user.php?op=debuglog&userid="),
                  # Maintenance task 16: the titles and creatures are staff lists (lib/admin_table.php), whose Edit link and
                  # Delete button sit in the Actions cell, 44 x 44 on a phone by the staff list's own rule (below).
-                 'titleedit.php': ("resurrection_admin_actions($actions) . resurrection_admin_link($edit, \"titleedit.php?op=edit&id=$id\")",
-                                   ". resurrection_admin_post($del, \"titleedit.php?op=delete&id=$id\""),
-                 'creatures.php': ("resurrection_admin_actions($actions) . resurrection_admin_link($edit, \"creatures.php?op=edit&creatureid=$cid\")",
-                                   ". resurrection_admin_post($del, \"creatures.php?op=del&creatureid=$cid&level=$clevel\"")}
+                 'staff/titleedit.php': ("resurrection_admin_actions($actions) . resurrection_admin_link($edit, \"staff/titleedit.php?op=edit&id=$id\")",
+                                         ". resurrection_admin_post($del, \"staff/titleedit.php?op=delete&id=$id\""),
+                 'staff/creatures.php': ("resurrection_admin_actions($actions) . resurrection_admin_link($edit, \"staff/creatures.php?op=edit&creatureid=$cid\")",
+                                         ". resurrection_admin_post($del, \"staff/creatures.php?op=del&creatureid=$cid&level=$clevel\"")}
         for path, needles in links.items():
             source = (ROOT / path).read_text()
             for needle in needles:
@@ -477,7 +478,7 @@ class PhoneTablesTest(unittest.TestCase):
         selector, under the phone breakpoint only, with running text the one exemption. The crawl itself
         (tests/browser/tap_targets.py) needs a browser, which CI does not have: it is a local check, and its results are
         in docs/PHASE6-TASK19-20261115.md."""
-        rule = self.phone_rule('.rz-content td > a, .rz-content li.rz-comment > a, .rz-content a[href^="moderate.php?area="],\n'
+        rule = self.phone_rule('.rz-content td > a, .rz-content li.rz-comment > a, .rz-content a[href^="staff/moderate.php?area="],\n'
                                '  .rz-content a[href^="motd.php"], .rz-content a[data-rz-append],\n'
                                '  .rz-content a[href^="petition.php?op="]:not(form a), .rz-content a[href^="mail.php?op=write"]:has(> img)')
         for value in ('display: inline-flex;', 'min-width: var(--touch-target);', 'min-height: var(--touch-target);'):
@@ -486,7 +487,7 @@ class PhoneTablesTest(unittest.TestCase):
         label = self.phone_rule('.rz-content li.rz-comment > input[type="checkbox"] + label.rz-sr')
         for value in ('position: static;', 'clip: auto;', 'min-height: var(--touch-target);'):
             self.assertIn(value, label, value)
-        for selector in ('td > a', 'li.rz-comment > a', 'moderate.php?area=', 'a[data-rz-append]', 'a.rz-mail-subject {',
+        for selector in ('td > a', 'li.rz-comment > a', 'staff/moderate.php?area=', 'a[data-rz-append]', 'a.rz-mail-subject {',
                          'petition.php?op=', 'mail.php?op=write', 'label.rz-sr'):
             self.assertNotIn(selector, self.outside, selector)
         # The moderation label is the screen readers' one (lib/output.php), shown only here.
@@ -501,7 +502,7 @@ class PhoneTablesTest(unittest.TestCase):
         design = (ROOT / 'docs' / 'UI-DESIGN-SPEC.md').read_text()
         self.assertIn('**Tap targets (Phase 6 task 19, N3 and N8 site-wide).**', design)
         for page in ('`about.php`: the links inside its 1.1.2 paragraphs', '`about.php`: the links inside its own sentences since maintenance task 22',
-                     '`petition.php`: "FAQ" in the petition form', '`viewpetition.php`: an address'):
+                     '`petition.php`: "FAQ" in the petition form', '`staff/viewpetition.php`: an address'):
             self.assertIn(page, design, page)
         self.assertIn('`python3 tests/browser/tap_targets.py`', design)
 

@@ -437,18 +437,18 @@ final class UpdateCheckTest extends TestCase
         self::assertStringContainsString("require_once __DIR__ . '/update_check.php';\n        try { resurrection_update_check_maintenance(); }", $maintenance);
         self::assertStringContainsString("require_once __DIR__ . '/compatible_list_update.php';\n        try { resurrection_compatible_list_update_maintenance(); }", $maintenance);
         // Maintenance task 11: Game Settings' body, with the update status beside the setup checklist, is
-        // lib/game_settings.php, which configuration.php calls; neither includes the maintenance service.
+        // lib/game_settings.php, which staff/configuration.php calls; neither includes the maintenance service.
         // Maintenance task 14: Staff home's body, the dashboard with the notice at its top, is lib/staff_home.php, which
-        // superuser.php calls; neither includes the maintenance service either.
+        // staff/superuser.php calls; neither includes the maintenance service either.
         foreach (['lib/staff_home.php', 'lib/game_settings.php'] as $page) {
             $source = (string)file_get_contents($page);
             self::assertStringContainsString('update_check.php', $source, $page);
             self::assertStringNotContainsString('maintenance.php', $source, $page);
         }
-        $source = (string)file_get_contents('superuser.php');
+        $source = (string)file_get_contents('staff/superuser.php');
         self::assertStringContainsString('require_once("lib/staff_home.php");', $source);
         self::assertStringNotContainsString('maintenance.php', $source);
-        $source = (string)file_get_contents('configuration.php');
+        $source = (string)file_get_contents('staff/configuration.php');
         self::assertStringContainsString("require_once 'lib/game_settings.php';", $source);
         self::assertStringNotContainsString('maintenance.php', $source);
     }

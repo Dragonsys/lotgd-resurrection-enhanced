@@ -36,7 +36,7 @@ import urllib.parse
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 import page_record  # noqa: E402
@@ -94,9 +94,7 @@ class SmtpMailHttpTests(game_clock.ClockPinned):
         cls.write_config()
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -214,6 +212,7 @@ class SmtpMailHttpTests(game_clock.ClockPinned):
         return Recording(self.port)
 
     def allow(self, url):
+        url = url.removeprefix('staff/')  # the stored links are kept by page key
         self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:' + str(len(url)) + ':"' + url + '";b:1;}', self.admin])
 
     def signed_in(self):
@@ -231,15 +230,15 @@ class SmtpMailHttpTests(game_clock.ClockPinned):
 
     def section(self, client):
         """Game Settings, Account mail: (status, headers, body)."""
-        self.allow('configuration.php?op=accountmail')
-        return client.request('configuration.php?op=accountmail')
+        self.allow('staff/configuration.php?op=accountmail')
+        return client.request('staff/configuration.php?op=accountmail')
 
     def post(self, client, op, body):
         """POST one of the section's forms with the tokens from `body`, the page that showed it."""
-        form = re.search(r'<form class="rz-inline" action="configuration\.php\?op=[a-z_]+" method="POST">(.*?)</form>', body, re.S).group(1)
+        form = re.search(r'<form class="rz-inline" action="staff/configuration\.php\?op=[a-z_]+" method="POST">(.*?)</form>', body, re.S).group(1)
         data = {name: re.search(r'name="' + name + r'" value="([a-f0-9]{64})"', form).group(1) for name in ('csrf_token', 'action_token')}
-        self.allow('configuration.php?op=' + op)
-        return client.request('configuration.php?op=' + op, data)
+        self.allow('staff/configuration.php?op=' + op)
+        return client.request('staff/configuration.php?op=' + op, data)
 
     def send_test_mail(self, admin):
         """The test mail from the section's form: (status, headers, page, seconds the POST took)."""
@@ -297,8 +296,8 @@ class SmtpMailHttpTests(game_clock.ClockPinned):
         secrets = [SMTP_PASSWORD, base64.b64encode(('\0' + SMTP_USER + '\0' + SMTP_PASSWORD).encode()).decode(),
                    base64.b64encode(SMTP_PASSWORD.encode()).decode()]
         admin = self.signed_in()
-        self.allow('configuration.php')
-        status, _, settings = admin.request('configuration.php')
+        self.allow('staff/configuration.php')
+        status, _, settings = admin.request('staff/configuration.php')
         self.assertEqual(200, status)
         self.assertEqual((404, ''), Recording(self.port).request('setup.php')[0::2])
         self.assertGreater(len(Recording.pages), 5)
@@ -510,7 +509,7 @@ class SmtpMailHttpTests(game_clock.ClockPinned):
         self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
         body = hops[-1][3]
         for _ in range(6):
-            if 'href="superuser.php' in body:
+            if 'href="staff/superuser.php' in body:
                 break
             parser = Links()
             parser.feed(body)
@@ -523,19 +522,19 @@ class SmtpMailHttpTests(game_clock.ClockPinned):
             hops = self.follow(browser, onward) if onward else self.follow(browser, *choice)
             self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
             body = hops[-1][3]
-        hops = self.follow(browser, self.link(body, 'superuser.php'))
+        hops = self.follow(browser, self.link(body, 'staff/superuser.php'))
         self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
-        hops = self.follow(browser, self.link(hops[-1][3], 'configuration.php'))
-        self.assertEqual((200, 'configuration.php'), (hops[-1][1], hops[-1][0].split('?')[0]))
+        hops = self.follow(browser, self.link(hops[-1][3], 'staff/configuration.php'))
+        self.assertEqual((200, 'staff/configuration.php'), (hops[-1][1], hops[-1][0].split('?')[0]))
         self.assertIn('<h2 id="rz-settings-setup-title">Setup checklist</h2>', hops[-1][3])
         return browser, hops[-1][3]
 
     def press_test_mail(self, browser, body):
         """From Game Settings, the Account mail page's link, then its Send a test mail button: the page after it."""
-        hops = self.follow(browser, self.link(body, 'configuration.php?op=accountmail'))
+        hops = self.follow(browser, self.link(body, 'staff/configuration.php?op=accountmail'))
         self.assertPage(hops[-1][1], hops[-1][2], hops[-1][3])
-        self.assertEqual('configuration.php?op=accountmail', hops[-1][0].split('&c=')[0])
-        hops = self.follow(browser, 'configuration.php?op=accountmail_test', self.form(hops[-1][3], 'configuration.php?op=accountmail_test'))
+        self.assertEqual('staff/configuration.php?op=accountmail', hops[-1][0].split('&c=')[0])
+        hops = self.follow(browser, 'staff/configuration.php?op=accountmail_test', self.form(hops[-1][3], 'staff/configuration.php?op=accountmail_test'))
         self.assertPage(hops[-1][1], hops[-1][2], hops[-1][3])
         self.assertIn('The test mail was handed to the mail transport.', text(hops[-1][3]))
         return hops[-1][3]
@@ -573,10 +572,10 @@ class SmtpMailHttpTests(game_clock.ClockPinned):
         with SmtpTestServer('starttls', self.certs / 'localhost.pem', self.certs / 'localhost.key', users={SMTP_USER: SMTP_PASSWORD}) as smtp:
             self.smtp_config('starttls', smtp.port)
             browser, body = self.staff_path()
-            fields = self.form(body, 'configuration.php?op=save')
+            fields = self.form(body, 'staff/configuration.php?op=save')
             self.assertEqual(SENDER_NAME, fields['mailfromname'])
             first = int(self.query('SELECT COALESCE(MAX(logid),0) AS n FROM gamelog')[0]['n'])
-            hops = self.follow(browser, 'configuration.php?op=save', {**fields, 'mailfromname': ''})
+            hops = self.follow(browser, 'staff/configuration.php?op=save', {**fields, 'mailfromname': ''})
             self.assertPage(hops[-1][1], hops[-1][2], hops[-1][3])
             self.assertIn('Settings saved.', text(hops[-1][3]))
             self.assertEqual([{'value': ''}], self.query("SELECT value FROM settings WHERE setting='mailfromname'"))
@@ -590,8 +589,8 @@ class SmtpMailHttpTests(game_clock.ClockPinned):
             self.assertEqual(SENDER, message['from'])
             # A name outside ASCII, saved the same way: encoded words, read back as the name; the envelope unchanged.
             name = 'Légende du Dragon Vert · 緑の竜'
-            hops = self.follow(browser, self.link(page, 'configuration.php'))
-            hops = self.follow(browser, 'configuration.php?op=save', {**self.form(hops[-1][3], 'configuration.php?op=save'), 'mailfromname': name})
+            hops = self.follow(browser, self.link(page, 'staff/configuration.php'))
+            hops = self.follow(browser, 'staff/configuration.php?op=save', {**self.form(hops[-1][3], 'staff/configuration.php?op=save'), 'mailfromname': name})
             self.assertIn('Settings saved.', text(hops[-1][3]))
             self.press_test_mail(browser, hops[-1][3])
             message = self.received(smtp, 2)[1]

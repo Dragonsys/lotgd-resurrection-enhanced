@@ -71,7 +71,7 @@ function resurrection_bio_context(string $op, array $row): string {
  * @param array<string, mixed> $row
  */
 function resurrection_bio_form(string $op, array $row, string $label): void {
-    $url = 'bios.php?op=' . $op . '&userid=' . (int)$row['acctid'];
+    $url = 'staff/bios.php?op=' . $op . '&userid=' . (int)$row['acctid'];
     addnav('', $url);
     // A named button, not bracketed text (maintenance task 15; 1.1.2 printed "[Block]").
     rawoutput("<form method='POST' action='" . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . "'" . resurrection_presentation('inline-form') . ">" .
@@ -97,10 +97,10 @@ function resurrection_bio_moderate(string $op, int $id): void {
         // player is mailed; Unblock (which only lets the player write a bio again) does not ask.
         if (!array_key_exists('confirmed', $_POST)) page_header('Bios');
         require_once __DIR__ . '/admin_table.php';
-        resurrection_staff_question("bios.php?op=block&userid=$id", 'Bios', translate_inline('Block this bio?'), full_sanitize((string)$row['name']),
+        resurrection_staff_question("staff/bios.php?op=block&userid=$id", 'Bios', translate_inline('Block this bio?'), full_sanitize((string)$row['name']),
             [sprintf_translate('Its text, "%s", is replaced by "Blocked for inappropriate usage" and is not kept: unblocking leaves the bio empty.', full_sanitize((string)$row['bio'])),
                 translate_inline('The player is sent a mail saying so, and cannot write a bio until it is unblocked.')],
-            translate_inline('Block the bio'), 'bios.php', ['bio-moderation-' . $id, resurrection_bio_context($op, $row)]);
+            translate_inline('Block the bio'), 'staff/bios.php', ['bio-moderation-' . $id, resurrection_bio_context($op, $row)]);
     }
     try {
         resurrection_admin_mutation(function () use ($op, $id, $row) {
@@ -172,7 +172,7 @@ function resurrection_donation_balance_fits(array $row, int $points): bool {
  * @param array<string, mixed>|null $payment
  */
 function resurrection_donation_form(array $row, int $amt, string $reason, string $txnid, ?array $payment, string $ret): void {
-    $url = 'donators.php?op=add2&id=' . (int)$row['acctid'] . ($ret !== '' ? '&ret=' . rawurlencode($ret) : '');
+    $url = 'staff/donators.php?op=add2&id=' . (int)$row['acctid'] . ($ret !== '' ? '&ret=' . rawurlencode($ret) : '');
     addnav('', $url);
     $hidden = '';
     foreach (['amt' => (string)$amt, 'reason' => $reason, 'txnid' => $txnid] as $key => $value) {
@@ -203,7 +203,8 @@ function resurrection_donation_search(string $name): array {
 function resurrection_donation_return(string $ret): string {
     $return = cmd_sanitize($ret);
     $return = substr($return, (int)strrpos($return, '/') + 1);
-    return preg_match('/\A(?:user\.php\?op=edit|viewpetition\.php\?op=view)(?:&(?!op=)[A-Za-z0-9_]+=[A-Za-z0-9_.-]*)*\z/', $return) ? $return : '';
+    // The link goes to the page's address, which for these two staff pages has its staff/ folder (maintenance task 164).
+    return preg_match('/\A(?:user\.php\?op=edit|viewpetition\.php\?op=view)(?:&(?!op=)[A-Za-z0-9_]+=[A-Za-z0-9_.-]*)*\z/', $return) ? \Resurrection\Http\PageAddress::address($return) : '';
 }
 
 /**

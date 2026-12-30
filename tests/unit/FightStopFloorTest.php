@@ -66,7 +66,7 @@ final class FightStopFloorTest extends TestCase
 
     public function testBattleChecksTheFloorAfterEachRoundOfTheLoopAndOnlyWhenTheFightWouldGoOn(): void
     {
-        $source = (string)file_get_contents(__DIR__ . '/../../battle.php');
+        $source = (string)file_get_contents(__DIR__ . '/../../lib/battle.php');
         $decrement = strpos($source, "if (\$count != -1) \$count--;");
         $check = strpos($source, 'resurrection_fight_below_floor(');
         $loopEnd = strpos($source, '} while ($count > 0 || $count == -1);');
@@ -74,7 +74,7 @@ final class FightStopFloorTest extends TestCase
         self::assertNotFalse($check);
         self::assertNotFalse($loopEnd);
         self::assertTrue($decrement < $check && $check < $loopEnd, 'the check is in the round loop, after the count is taken down');
-        self::assertSame(1, substr_count($source, 'resurrection_fight_below_floor('), 'one check, for every fight that uses battle.php');
+        self::assertSame(1, substr_count($source, 'resurrection_fight_below_floor('), 'one check, for every fight that uses lib/battle.php');
         $condition = substr($source, (int)strrpos(substr($source, 0, $check), 'if ('), $check - (int)strrpos(substr($source, 0, $check), 'if ('));
         foreach (['$count > 0 || $count == -1', '!$victory', '!$defeat', "\$session['user']['alive']"] as $needle) {
             self::assertStringContainsString($needle, $condition, $needle);

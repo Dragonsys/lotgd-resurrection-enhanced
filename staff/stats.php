@@ -1,10 +1,12 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/dhms.php");
 require_once("lib/admin_table.php");
 
@@ -26,9 +28,9 @@ $view = $op === "referers" || $op === "graph" ? $op : "stats";
 // list's caption says; 1.1.2's "Top Referers", the players who referred others (Refer a Friend), not the Referring sites
 // page; its "Logon Graph", the accounts by the day they last signed in. The addresses are 1.1.2's.
 rawoutput(resurrection_admin_filter(translate_inline("Stats views"), translate_inline("Show"), [
-	[translate_inline("Totals and averages"), "stats.php", $view === "stats"],
-	[translate_inline("Top referring players"), "stats.php?op=referers", $view === "referers"],
-	[translate_inline("Last sign-ins by day"), "stats.php?op=graph", $view === "graph"],
+	[translate_inline("Totals and averages"), "staff/stats.php", $view === "stats"],
+	[translate_inline("Top referring players"), "staff/stats.php?op=referers", $view === "referers"],
+	[translate_inline("Last sign-ins by day"), "staff/stats.php?op=graph", $view === "graph"],
 ]));
 
 if ($view == "stats"){

@@ -8,7 +8,7 @@ require_once __DIR__ . '/src/autoload.php';
 // New Hall of Fame features by anpera
 // http://www.anpera.net/forum/viewforum.php?f=27
 
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/villagenav.php");
 require_once("lib/ironman.php");

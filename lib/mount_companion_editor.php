@@ -421,9 +421,9 @@ function resurrection_mount_delete(int $id): void {
                 : ($owners === 1 ? sprintf_translate("Its 1 owner loses it and gets its full price back: %s.", $price)
                     : sprintf_translate("Each of its %s owners loses it and gets its full price back: %s.", number_format($owners), $price));
             if ($owners > 0) $lines[] = translate_inline("An owner keeps the mount's buff until it wears off or the next new day.");
-            resurrection_staff_question("mounts.php?op=del&id=$id", "Mounts", translate_inline("Delete this mount?"),
+            resurrection_staff_question("staff/mounts.php?op=del&id=$id", "Mounts", translate_inline("Delete this mount?"),
                 sprintf_translate("%s (%s)", full_sanitize((string)$row['mountname']), full_sanitize((string)$row['mountcategory'])),
-                $lines, translate_inline("Delete the mount"), "mounts.php", $intent);
+                $lines, translate_inline("Delete the mount"), "staff/mounts.php", $intent);
         });
     massinvalidate("objpref-mounts-$id");
     // Its picture goes with it (maintenance task 153).
@@ -442,10 +442,10 @@ function resurrection_companion_delete(int $id): void {
             db_query('DELETE FROM ' . db_prefix('module_objprefs') . ' WHERE objtype=? AND objid=?', true, ['companions', $id]);
         },
         static function (array $row, array $intent) use ($id): void {
-            resurrection_staff_question("companions.php?op=del&id=$id", "Companions", translate_inline("Delete this companion?"),
+            resurrection_staff_question("staff/companions.php?op=del&id=$id", "Companions", translate_inline("Delete this companion?"),
                 sprintf_translate("%s (%s)", full_sanitize((string)$row['name']), full_sanitize((string)$row['category'])),
                 [translate_inline("It is deleted for good, with its settings for modules: nobody can hire it again. Players who have it as a companion now keep it.")],
-                translate_inline("Delete the companion"), "companions.php", $intent);
+                translate_inline("Delete the companion"), "staff/companions.php", $intent);
         });
     massinvalidate("objpref-companions-$id");
 }

@@ -22,9 +22,9 @@ if ($row !== null) {
 		translate_inline("This cannot be undone."),
 	];
 	if ($userid === (int)$session['user']['acctid']) $lines[] = translate_inline("This is your own account: you are signed out on your next page.");
-	resurrection_staff_question("user.php?op=del&userid=$userid", "Accounts", translate_inline("Delete this account?"),
+	resurrection_staff_question("staff/user.php?op=del&userid=$userid", "Accounts", translate_inline("Delete this account?"),
 		sprintf_translate("%s (login %s, account %s, level %s, %s dragon kills)", full_sanitize((string)$row['name']), (string)$row['login'], $userid, $row['level'], $row['dragonkills']),
-		$lines, translate_inline("Delete the account"), "user.php", ['user-delete-' . $userid, resurrection_user_delete_context($row)]);
+		$lines, translate_inline("Delete the account"), "staff/user.php", ['user-delete-' . $userid, resurrection_user_delete_context($row)]);
 	try {
 		$deleted = resurrection_admin_mutation(function () use ($userid) {
 			try { $row = resurrection_char_delete($userid, CHAR_DELETE_MANUAL); }

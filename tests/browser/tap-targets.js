@@ -16,7 +16,7 @@ const roles = [
   { name: 'signed-out', login: null, starts: ['home.php', 'create.php', 'about.php', 'list.php', 'news.php', 'hof.php', 'referral.php', 'petition.php', 'motd.php', 'account.php?op=forgot'] },
   { name: 'player', login: ['CrawlPlayer', 'Synthetic crawl player password'], id: 2, starts: ['village.php', ...POPUPS, 'mail.php?op=read&id=1', 'mail.php?op=write', 'bio.php?char=1'] },
   { name: 'dead', login: ['CrawlDead', 'Synthetic crawl player password'], id: 3, starts: ['shades.php', 'graveyard.php', ...POPUPS] },
-  { name: 'superuser', login: ['CrawlAdmin', 'Synthetic crawl admin password'], id: 1, starts: ['village.php', 'superuser.php', ...POPUPS, 'mail.php?op=read&id=2', 'viewpetition.php', 'viewpetition.php?op=view&id=1'] },
+  { name: 'superuser', login: ['CrawlAdmin', 'Synthetic crawl admin password'], id: 1, starts: ['village.php', 'staff/superuser.php', ...POPUPS, 'mail.php?op=read&id=2', 'staff/viewpetition.php', 'staff/viewpetition.php?op=view&id=1'] },
 ];
 const pageKey = (href) => {
   const [script, query = ''] = href.split('?');
@@ -183,7 +183,7 @@ const settled = async (page) => {
       for (let href of links) {
         if (!href || /^(https?:|mailto:|javascript:|#)/i.test(href)) continue;
         href = href.replace(/&amp;/g, '&').replace(/#.*$/, '');
-        if (!/^[a-z0-9_]+\.php/i.test(href) || SKIP.test(href)) continue;
+        if (!/^(staff\/)?[a-z0-9_]+\.php/i.test(href) || SKIP.test(href)) continue;
         if (!seen.has(pageKey(href))) queue.push(href);
       }
     }

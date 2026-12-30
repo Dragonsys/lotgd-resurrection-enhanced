@@ -17,7 +17,7 @@ The exceptions are:
 - group two: pages outside forced navigation, or before a game page is drawn, plain by design;
 - group three: the superuser editors and tools;
 - the plain refusals task 27 kept on player pages: the include-only 404s ("Not an application endpoint"), the refusals
-  that run before common.php and forced navigation load, and the framed helpers' own plain fallbacks.
+  that run before lib/common.php and forced navigation load, and the framed helpers' own plain fallbacks.
 No bundled module keeps one (task 28). A module file listed here would need its own reason, by name, not a group's.
 """
 from pathlib import Path
@@ -34,9 +34,8 @@ GROUP_THREE = 'group three: a superuser editor or tool (staff, not a player page
 # file: (bare refusals, reason). Every count is exact: a new refusal in a listed file fails as a new file does.
 EXCEPTIONS = {
     # Group two.
-    'common.php': (3, GROUP_TWO + ': stored-state checks while common.php loads, before any game page'),
+    'lib/common.php': (3, GROUP_TWO + ': stored-state checks while lib/common.php loads, before any game page'),
     'cron.php': (1, GROUP_TWO + ': the command line, not a web page'),
-    'installer.php': (1, GROUP_TWO + ': the removed web installer, 403 for every request'),
     'lib/forcednavigation.php': (6, GROUP_TWO + ': stored-state checks inside forced navigation itself'),
     'lib/motd.php': (7, GROUP_TWO + ': the MoTD page (OVERRIDE_FORCED_NAV)'),
     'lib/petition/petition_default.php': (2, GROUP_TWO + ': the petition page (OVERRIDE_FORCED_NAV)'),
@@ -49,12 +48,12 @@ EXCEPTIONS = {
     'scripts/upgrade.php': (1, GROUP_TWO + ': a command, 404 to the web'),
     'local/update-check-off.php': (1, GROUP_TWO + ': local play\'s command (maintenance task 18), 404 to the web'),
     # Group three.
-    'badword.php': (1, GROUP_THREE),
-    'companions.php': (2, GROUP_THREE),
-    'configuration.php': (2, GROUP_THREE),
-    'creatures.php': (2, GROUP_THREE),
-    'donators.php': (3, GROUP_THREE),
-    'gamelog.php': (1, GROUP_THREE),
+    'staff/badword.php': (1, GROUP_THREE),
+    'staff/companions.php': (2, GROUP_THREE),
+    'staff/configuration.php': (2, GROUP_THREE),
+    'staff/creatures.php': (2, GROUP_THREE),
+    'staff/donators.php': (3, GROUP_THREE),
+    'staff/gamelog.php': (1, GROUP_THREE),
     'lib/admin_authority.php': (5, GROUP_THREE),
     'lib/admin_tools.php': (5, GROUP_THREE),
     'lib/content_editor.php': (5, GROUP_THREE),
@@ -65,20 +64,20 @@ EXCEPTIONS = {
     'lib/user/user_delban.php': (1, GROUP_THREE),
     'lib/user/user_edit.php': (1, GROUP_THREE),
     'lib/user/user_removeban.php': (1, GROUP_THREE),
-    'moderate.php': (3, GROUP_THREE),
-    'modules.php': (2, GROUP_THREE),
-    'mounts.php': (2, GROUP_THREE),
-    'referers.php': (1, GROUP_THREE),
-    'superuser.php': (2, GROUP_THREE),
-    'translatortool.php': (2, GROUP_THREE),
-    'untranslated.php': (2, GROUP_THREE),
-    'user.php': (4, GROUP_THREE),
-    'viewpetition.php': (7, GROUP_THREE),
+    'staff/moderate.php': (3, GROUP_THREE),
+    'staff/modules.php': (2, GROUP_THREE),
+    'staff/mounts.php': (2, GROUP_THREE),
+    'staff/referers.php': (1, GROUP_THREE),
+    'staff/superuser.php': (2, GROUP_THREE),
+    'staff/translatortool.php': (2, GROUP_THREE),
+    'staff/untranslated.php': (2, GROUP_THREE),
+    'staff/user.php': (4, GROUP_THREE),
+    'staff/viewpetition.php': (7, GROUP_THREE),
     # The plain refusals kept on player pages (task 27, DO 2).
-    'battle.php': (1, 'include-only 404 ("Not an application endpoint"): never a page a player is sent to'),
+    'lib/battle.php': (1, 'include-only 404 ("Not an application endpoint"): never a page a player is sent to'),
     'lib/training_outcomes.php': (1, 'include-only 404 ("Not an application endpoint"): never a page a player is sent to'),
-    'graveyard.php': (1, 'before common.php: a legacy specialty parameter, refused before there is a session, frame or player'),
-    'train.php': (2, 'before common.php: unknown parameters (no session, frame or player yet); and the load-time '
+    'graveyard.php': (1, 'before lib/common.php: a legacy specialty parameter, refused before there is a session, frame or player'),
+    'train.php': (2, 'before lib/common.php: unknown parameters (no session, frame or player yet); and the load-time '
                      'fallback, plain only when the page never reached forced navigation (else framed by training)'),
     'pvp.php': (1, "the load-time fallback: plain only when the page never reached forced navigation (else framed by PvP's way out)"),
     # Maintenance task 4 added the third: resurrection_refuse_popup(), the popup's framed refusal (the mail and MoTD limits);

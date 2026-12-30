@@ -141,7 +141,7 @@ parameters:
         - lib/checkban.php
         - lib/showform.php
         - lib/configuration_descriptors.php
-        - user.php
+        - staff/user.php
     tmpDir: .phpstan-cache/new
     parallel:
         maximumNumberOfProcesses: 1

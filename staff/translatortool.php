@@ -1,6 +1,8 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // addnews ready
 // translator ready
 // mail ready
@@ -11,7 +13,7 @@ require_once __DIR__ . '/src/autoload.php';
 define("OVERRIDE_FORCED_NAV",true);
 define("RESURRECTION_NO_KEPT_PAGE",true);
 define("RESURRECTION_KEEP_GAME_NAVS",true);
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/admin_tools.php");
 require_once("lib/inline_pages.php");
@@ -61,7 +63,7 @@ if ($op==""){
 		$trans = "";
 	$saveclose = htmlentities(translate_inline("Save & Close"), ENT_QUOTES, $charset);
 	$savenotclose = htmlentities(translate_inline("Save No Close"), ENT_QUOTES, $charset);
-	rawoutput("<form action='translatortool.php?op=save' method='POST'>");
+	rawoutput("<form action='staff/translatortool.php?op=save' method='POST'>");
 	rawoutput(resurrection_action_fields(resurrection_translatortool_scope($uri, $text), resurrection_translatortool_context($uri, $text, resurrection_translatortool_rows($uri, $text))));
 	rawoutput(resurrection_label_for('translator-uri', "Namespace:", true)." <input name='uri'".resurrection_control_id('translator-uri')." value=\"".htmlentities($uri, ENT_QUOTES, $charset)."\" readonly><br/>");
 	rawoutput(resurrection_label_for('translator-text', "Text:", true)."<br>");
@@ -125,7 +127,7 @@ if ($op==""){
 	invalidatedatacache("translations-".$uri."-".LANGUAGE);
 	if (httppost("savenotclose")>""){
 		// Always this tool's own list; 1.1.2 put the request's namespace into the Location unencoded.
-		header("Location: translatortool.php?op=list&u=".rawurlencode($page));
+		header("Location: " . \Resurrection\Http\PageAddress::location("staff/translatortool.php?op=list&u=".rawurlencode($page), (string)($_SERVER['SCRIPT_NAME'] ?? '')));
 		exit();
 	}else{
 		// 1.1.2 closed its window here (an inline window.close(), then assets/ui/behaviors.js); the page says it is saved and
@@ -140,7 +142,7 @@ if ($op==""){
 	$u = resurrection_tool_text($_GET, 'u', 255);
 	$sql = "SELECT uri,count(*) AS c FROM " . db_prefix("translations") . " WHERE language=? GROUP BY uri ORDER BY uri ASC";
 	$result = db_query($sql, true, [LANGUAGE]);
-	rawoutput("<form action='translatortool.php' method='GET'>");
+	rawoutput("<form action='staff/translatortool.php' method='GET'>");
 	rawoutput("<input type='hidden' name='op' value='list'>");
 	resurrection_label_open('translator-list-u');
 	output("Known Namespaces:");
@@ -171,7 +173,7 @@ if ($op==""){
 			rawoutput("<tr class='".($i%2?"trlight":"trdark")."'><td>");
 			$edit = translate_inline("Edit");
 			// The namespace and text, encoded once (1.1.2 HTML-encoded them first, so the form looked up other text).
-			rawoutput("<a href='translatortool.php?u=".rawurlencode($row['uri'])."&t=".rawurlencode($row['intext'])."'>$edit</a>");
+			rawoutput("<a href='staff/translatortool.php?u=".rawurlencode($row['uri'])."&t=".rawurlencode($row['intext'])."'>$edit</a>");
 			rawoutput("</td><td>");
 			rawoutput(htmlentities($row['intext'], ENT_QUOTES, $charset));
 			rawoutput("</td><td>");

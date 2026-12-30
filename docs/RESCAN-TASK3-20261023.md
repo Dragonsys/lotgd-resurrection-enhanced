@@ -326,11 +326,7 @@ are not listed.
 <!-- sql-sweep-table -->
 | File | Value | Sites | Class | Why |
 |---|---|---|---|---|
-| `badword.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `bio.php` | `$where` | 1 | server | One of two fixed predicates (`acctid = ?` or `login = ?`); the `char` value is bound. |
-| `common.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
-| `common.php` | `getsetting('charset','ISO-8859-1')` | 1 | not SQL | The `Content-Type` header text (`charset=`), not a query. |
-| `gamelog.php` | `$where` | 2 | server | Maintenance task 17: empty or the fixed `WHERE` of `resurrection_game_log_where()` (`lib/gamelog_view.php`), placeholders only; the category, the dates and the find are bound, and the page's offset and size are bound in the `LIMIT`. |
 | `hof.php` | `$acc` | 4 | server | `db_prefix('accounts')`, a fixed table name (Maintenance task 97: the chronicle list joins the accounts table; task 151 selects the Ironman column through it). |
 | `hof.php` | `$chron` | 12 | server | `db_prefix('dragon_chronicle')`, a fixed table name (Maintenance task 97: the chronicle list's columns and join). |
 | `hof.php` | `$extra` | 6 | server | Empty or one of three fixed predicates (`dragonkills`, `bestdragonage`, `ironman = 1`) chosen by the checked `op`. |
@@ -370,30 +366,13 @@ are not listed.
 | `lib/account_verify.php` | `db_identifier(db_prefix('account_tokens'))` | 2 | server | `db_identifier()` of a fixed table name (retiring an account's live tokens of fixed purposes, the confirmation page's token lookup). |
 | `lib/account_verify.php` | `db_identifier(db_prefix('accounts'))` | 6 | server | `db_identifier()` of a fixed table name (the verify mail's and the change request's account read, the change's lock and update, the duplicate address check). |
 | `lib/account_verify.php` | `implode(',', array_fill(0, count($purposes), '?'))` | 1 | server | One `?` placeholder per purpose of a fixed list given in the code; the purposes themselves are bound. |
-| `lib/compatible_list_update.php` | `db_identifier(db_prefix('compatible_list'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the compatible list's download reads its one kept row and replaces it, the row's name and value bound). |
-| `lib/char_expiration.php` | `$verified` | 1 | server | A fixed condition literal in the function, added while account mail is on (task 13c, F3): only verified addresses get the expiration warning. |
-| `lib/game_list.php` | `$table` | 2 | server | Maintenance task 137: `db_identifier()` of the fixed `game_texts` table name, set once in the save; the DELETE and the INSERT of the description's row bind its name and text. |
-| `lib/game_list.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the two player counts: the number of accounts, and those seen in the last seven days; the time is bound). |
-| `lib/game_list.php` | `db_identifier(db_prefix('game_texts'))` | 2 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the listing's description, read by its bound name). |
-| `lib/game_list.php` | `db_identifier(db_prefix('settings'))` | 1 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the Game List's settings and the few the listing reads, read without the settings cache; the names are bound). |
-| `lib/game_list.php` | `implode(',', array_fill(0, count($names), '?'))` | 1 | server | Maintenance task 137: placeholders, one per name of the fixed list of settings the listing reads; the names are bound. |
-| `lib/game_reset.php` | `$in` | 20 | server | Maintenance task 117: one `?` for each staff account ID (`resurrection_game_reset_marks()`), placeholders only; the staff IDs are bound. |
-| `lib/game_reset.php` | `$rule` | 2 | server | Maintenance task 117: fixed `NOT (modulename=? AND setting=?)` terms joined by `AND`, one for each module preference a reset keeps (the constant list and the names modules give the `game-reset` hook, each checked as `module:setting` of letters, digits and underscores); the names are bound. |
-| `lib/game_reset.php` | `$where` | 1 | server | Maintenance task 117: empty, or ` WHERE acctid IN (` placeholders `)` for the staff accounts of a new game; the IDs are bound. |
-| `lib/game_reset.php` | `db_identifier(db_prefix($table))` | 1 | server | Maintenance task 117: `db_identifier()` of a table name from the constant list of the bundled modules' own tables (`RESURRECTION_RESET_MODULE_TABLES`), emptied when it exists. |
-| `lib/game_reset.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | Maintenance task 117: `SHOW COLUMNS` cannot bind a name; the quoted, fixed accounts table name. |
-| `lib/game_reset.php` | `implode(',', $assign)` | 1 | server | Maintenance task 117: the `column=?` or `column=DEFAULT` assignments of the account reset; each column name comes from the database's own `SHOW COLUMNS` and is written with `db_identifier()`, and the values are bound. |
-| `lib/gamelog_view.php` | `$where` | 1 | server | Maintenance task 17: the fixed `WHERE` of `resurrection_game_log_where()` without the category, for the category counts; its values are bound. |
-| `lib/gamelog_view.php` | `implode(' AND ', $terms)` | 1 | server | Maintenance task 17: fixed terms (`g.category = ?`, `g.date >= ?`, `g.date < ?`, `g.message LIKE ? ESCAPE '!'`), placeholders only; every value is checked by `resurrection_game_log_filters()` and bound. |
-| `lib/module_manager.php` | `db_identifier(db_prefix($table))` | 1 | server | Maintenance task 17: `db_identifier()` of a table named in the fixed `RESURRECTION_MODULE_UNINSTALL_STEPS` list (`bounty`, `drinks`), counted for Uninstall's question after `information_schema` (bound) says it exists. |
-| `lib/prefs_email.php` | `db_identifier(db_prefix('account_tokens'))` | 1 | server | `db_identifier()` of a fixed table name (whether an address change is waiting for its link); the account ID and the time are bound. |
-| `lib/prefs_email.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | `db_identifier()` of a fixed table name (the same count's account join). |
 | `lib/accounts.php` | `implode(',', array_fill(0, count($values), '?'))` | 1 | server | Placeholders; the values are bound. |
 | `lib/accounts.php` | `implode(',', array_map('db_identifier', array_keys($values)))` | 1 | server | `db_identifier()` of the fixed column names of the new account array. |
 | `lib/admin_authority.php` | `$columns` | 1 | server | Fixed column lists from every caller (`donators.php`, `lib/admin_authority.php`, `lib/user/user_del.php`, `lib/user/user_setupban.php`, `lib/user_editor.php`). |
 | `lib/admin_authority.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/ban_admin.php` | `$ban['type'] === 'ip' ? 'ipfilter' : 'uniqueid'` | 1 | server | One of two fixed column names. |
 | `lib/char_expiration.php` | `$rules` | 3 | server | Fixed predicates from `resurrection_expire_rules()`; the dates are bound. |
+| `lib/char_expiration.php` | `$verified` | 1 | server | A fixed condition literal in the function, added while account mail is on (task 13c, F3): only verified addresses get the expiration warning. |
 | `lib/charcleanup.php` | `$column` | 2 | server | A fixed column name: `motdauthor` or `descauthor` from the function's own list for `clans`, or `createdby`, `editor`, `author` or `installedby` from the constant `RESURRECTION_DELETED_AUTHORSHIP` (Maintenance task 5, a deleted account's authorship set to 0 or to the placeholder); the account ID, the login or name and the placeholder are bound. |
 | `lib/charcleanup.php` | `$in` | 2 | server | The fixed condition `purpose IN (...) AND acctid=?`, with one placeholder per purpose of the constant `RESURRECTION_ACCOUNT_MAIL_PURPOSE_LIMITS` (a deleted account's account mail log rows); the purposes, the account ID and the date are bound. |
 | `lib/charcleanup.php` | `$statement` | 1 | server | `resurrection_char_cleanup_by_key()`'s fixed UPDATE or DELETE head from its callers in the same file (a fixed table through `db_prefix()` and a fixed SET clause); the values it sets are bound. |
@@ -408,6 +387,9 @@ are not listed.
 | `lib/commentary.php` | `$limit` | 1 | server | `max(1, min(100, (int)$limit))` of the caller's fixed page size. |
 | `lib/commentary.php` | `$sectionWhere` | 4 | server | `1=1` (moderation view) or the fixed `section=?`; the section is bound. |
 | `lib/commentary.php` | `max(1, min(100, (int)$limit))` | 1 | server | Integer 1 to 100 from the caller's fixed page size. |
+| `lib/common.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
+| `lib/common.php` | `getsetting('charset','ISO-8859-1')` | 1 | not SQL | The `Content-Type` header text (`charset=`), not a query. |
+| `lib/compatible_list_update.php` | `db_identifier(db_prefix('compatible_list'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the compatible list's download reads its one kept row and replaces it, the row's name and value bound). |
 | `lib/configuration_descriptors.php` | `$bounded('oldmail')` | 1 | not SQL | Game Settings' declaration of `oldmail` (Maintenance task 12): its label, "Delete player mail older than this many days", then its bounds from `resurrection_bounded_settings()` (`int,1,3650`), not a query: the scan reads the label's first word as an SQL statement. The file holds no SQL text. |
 | `lib/content_editor.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/content_editor.php` | `$shop['id']` | 1 | server | Fixed column (`weaponid` or `armorid`) from `resurrection_equipment_shop()`. |
@@ -429,15 +411,31 @@ are not listed.
 | `lib/forest_encounter.php` | `$multi` | 1 | server | Integer from `e_rand()` and typed integer settings, at least 1. |
 | `lib/forest_encounter.php` | `$targetlevel` | 3 | server | Integer arithmetic on the account's level, clamped to 1-17. |
 | `lib/forest_encounter.php` | `e_rand()` | 3 | server | Integer from the game's random number generator. |
+| `lib/game_list.php` | `$table` | 2 | server | Maintenance task 137: `db_identifier()` of the fixed `game_texts` table name, set once in the save; the DELETE and the INSERT of the description's row bind its name and text. |
+| `lib/game_list.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the two player counts: the number of accounts, and those seen in the last seven days; the time is bound). |
+| `lib/game_list.php` | `db_identifier(db_prefix('game_texts'))` | 2 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the listing's description, read by its bound name). |
+| `lib/game_list.php` | `db_identifier(db_prefix('settings'))` | 1 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the Game List's settings and the few the listing reads, read without the settings cache; the names are bound). |
+| `lib/game_list.php` | `implode(',', array_fill(0, count($names), '?'))` | 1 | server | Maintenance task 137: placeholders, one per name of the fixed list of settings the listing reads; the names are bound. |
+| `lib/game_reset.php` | `$in` | 20 | server | Maintenance task 117: one `?` for each staff account ID (`resurrection_game_reset_marks()`), placeholders only; the staff IDs are bound. |
+| `lib/game_reset.php` | `$rule` | 2 | server | Maintenance task 117: fixed `NOT (modulename=? AND setting=?)` terms joined by `AND`, one for each module preference a reset keeps (the constant list and the names modules give the `game-reset` hook, each checked as `module:setting` of letters, digits and underscores); the names are bound. |
+| `lib/game_reset.php` | `$where` | 1 | server | Maintenance task 117: empty, or ` WHERE acctid IN (` placeholders `)` for the staff accounts of a new game; the IDs are bound. |
+| `lib/game_reset.php` | `db_identifier(db_prefix($table))` | 1 | server | Maintenance task 117: `db_identifier()` of a table name from the constant list of the bundled modules' own tables (`RESURRECTION_RESET_MODULE_TABLES`), emptied when it exists. |
+| `lib/game_reset.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | Maintenance task 117: `SHOW COLUMNS` cannot bind a name; the quoted, fixed accounts table name. |
+| `lib/game_reset.php` | `implode(',', $assign)` | 1 | server | Maintenance task 117: the `column=?` or `column=DEFAULT` assignments of the account reset; each column name comes from the database's own `SHOW COLUMNS` and is written with `db_identifier()`, and the values are bound. |
 | `lib/game_settings.php` | `$rules` | 1 | server | Fixed predicates from `resurrection_expire_rules()`, counted for Game Settings' confirmation page (how many accounts the next account expiry would delete); the dates are bound. |
+| `lib/gamelog_view.php` | `$where` | 1 | server | Maintenance task 17: the fixed `WHERE` of `resurrection_game_log_where()` without the category, for the category counts; its values are bound. |
+| `lib/gamelog_view.php` | `implode(' AND ', $terms)` | 1 | server | Maintenance task 17: fixed terms (`g.category = ?`, `g.date >= ?`, `g.date < ?`, `g.message LIKE ? ESCAPE '!'`), placeholders only; every value is checked by `resurrection_game_log_filters()` and bound. |
 | `lib/graveyard_combat.php` | `e_rand()` | 1 | server | Integer from the game's random number generator. |
 | `lib/installer/bundled_modules.php` | `db_prefix($table)` | 1 | server | One of the fixed module table names in `RESURRECTION_INSTALL_MODULE_TABLES`; the module's name is bound. |
 | `lib/installer/fresh_install.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | `db_identifier()` of a fixed table name. |
 | `lib/installer/fresh_install.php` | `db_identifier(db_prefix('creatures'))` | 1 | server | `db_identifier()` of a fixed table name (the seed's last statement, checked before it runs again). |
 | `lib/installer/fresh_install.php` | `db_identifier(db_prefix('settings'))` | 3 | server | `db_identifier()` of a fixed table name. |
-| `lib/installer/installer_sqlstatements.php` | `$creaturefields111` | 1 | server | Fixed column list defined at the top of the same file. |
 | `lib/installer/installer_sqlstatements.php` | `$creaturefields` | 287 | server | Fixed column list defined at the top of the same file. |
+| `lib/installer/installer_sqlstatements.php` | `$creaturefields111` | 1 | server | Fixed column list defined at the top of the same file. |
 | `lib/installer/installer_sqlstatements.php` | `getsetting("villagename", LOCATION_FIELDS)` | 2 | server | Read only by the CLI installer on an empty database, where it is the installer's default village name. |
+| `lib/ironman.php` | `$order` | 4 | server | Maintenance task 151: `ASC` or `DESC`, made from the checked `op` and `subop` that `hof.php` passes (anything else is `DESC`); the list of ended Ironman runs. |
+| `lib/ironman.php` | `implode(' AND ', ['1=1', ...$notkept])` | 1 | server | Maintenance task 151: the rule that keeps the module preferences the game reset keeps (the same text `lib/game_reset.php` builds), made of fixed `NOT (modulename=? AND setting=?)` pieces; every name is bound. |
+| `lib/ironman.php` | `implode(',', $assign)` | 1 | server | Maintenance task 151: the new character's `SET` list, `column=expression` pieces from `resurrection_game_reset_values()`, column names through `db_identifier()` and every value bound, as the game reset builds it. |
 | `lib/lookup_user.php` | `$direction` | 1 | server | `ASC` or `DESC`, matched by the ordering pattern and put in capitals (maintenance task 15: the account ID breaks ties in the same direction). |
 | `lib/lookup_user.php` | `$predicate` | 3 | server | Fixed predicate with placeholders, or none for an empty search; the search text is bound. Maintenance task 15: the exact-match check, the count of matches and the page. |
 | `lib/lookup_user.php` | `$sort` | 1 | server | `ORDER BY` of an allow-listed column and `ASC`/`DESC`, then the account ID. |
@@ -452,6 +450,7 @@ are not listed.
 | `lib/mail/case_read.php` | `$where` | 1 | server | One of two fixed clauses from a literal array (the previous or the next message, Phase 5 task 11's read view); the account and the message ID are bound. |
 | `lib/mail_security.php` | `$operation === 'unread' ? 'UPDATE ' . db_prefix('mail') . ' SET seen=0' : 'DELETE FROM ' . db_prefix('mail')` | 1 | server | One of two fixed statements chosen by the checked operation. |
 | `lib/mail_security.php` | `implode(',', array_fill(0, count($ids), '?'))` | 1 | server | Placeholders; the checked message IDs are bound. |
+| `lib/module_manager.php` | `db_identifier(db_prefix($table))` | 1 | server | Maintenance task 17: `db_identifier()` of a table named in the fixed `RESURRECTION_MODULE_UNINSTALL_STEPS` list (`bounty`, `drinks`), counted for Uninstall's question after `information_schema` (bound) says it exists. |
 | `lib/modules.php` | `$Pmodule_hooks` | 9 | server | `db_prefix('module_hooks')`. |
 | `lib/modules.php` | `$Pmodule_settings` | 1 | server | `db_prefix('module_settings')`. |
 | `lib/modules.php` | `$Pmodule_userprefs` | 1 | server | `db_prefix('module_userprefs')`. |
@@ -468,7 +467,6 @@ are not listed.
 | `lib/modules.php` | `implode(',', array_map('db_identifier', $columns))` | 1 | server | The fixed column list of `install_module()`. |
 | `lib/motd.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/motd.php` | `implode(',', $sets)` | 1 | server | Fixed `column=?` assignments; the values are bound. |
-| `lib/news_ledger.php` | `implode(",", array_fill(0, count($lines), "?"))` | 1 | server | Maintenance task 43: placeholders for the fixed news texts the ledger reads (`RESURRECTION_LEDGER_LINES`); the texts are bound. |
 | `lib/mount_companion_editor.php` | `$column` | 2 | server | Fixed key column (`mountid` or `companionid`) from every caller. |
 | `lib/mount_companion_editor.php` | `$flag` | 1 | server | Fixed column (`mountactive` or `companionactive`) from `mounts.php` and `companions.php`. |
 | `lib/mount_companion_editor.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
@@ -482,6 +480,7 @@ are not listed.
 | `lib/newday/newday_runonce.php` | `date("Y-m-d H:i:s",strtotime("-".getsetting("oldmail",14)."days"))` | 1 | server | `date()` output. |
 | `lib/newday/newday_runonce.php` | `date("Y-m-d")` | 1 | server | `date()` output. |
 | `lib/newday_daily.php` | `$suffix` | 6 | server | Empty or the fixed ` FOR UPDATE`. |
+| `lib/news_ledger.php` | `implode(",", array_fill(0, count($lines), "?"))` | 1 | server | Maintenance task 43: placeholders for the fixed news texts the ledger reads (`RESURRECTION_LEDGER_LINES`); the texts are bound. |
 | `lib/output.php` | `htmlspecialchars((string)$id, ENT_QUOTES, 'UTF-8')` | 1 | not SQL | An escaped HTML `id` attribute (`resurrection_control_id()`, Phase 5 task 11), not a query. |
 | `lib/pageparts.php` | `$session['user']['acctid']` | 1 | server | Integer `acctid` of the signed-in account row. |
 | `lib/pageparts.php` | `date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"))` | 1 | server | `date()` output. |
@@ -490,6 +489,8 @@ are not listed.
 | `lib/player_mail.php` | `$lock ? ' FOR UPDATE' : ''` | 2 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/player_mail.php` | `$lock ? ' LOCK IN SHARE MODE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/player_mutation.php` | `implode(',', $sets)` | 1 | server | `db_identifier()` of account columns present in the base row, with placeholders; the values are bound. |
+| `lib/prefs_email.php` | `db_identifier(db_prefix('account_tokens'))` | 1 | server | `db_identifier()` of a fixed table name (whether an address change is waiting for its link); the account ID and the time are bound. |
+| `lib/prefs_email.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | `db_identifier()` of a fixed table name (the same count's account join). |
 | `lib/pvpsupport.php` | `$badguy['acctid']` | 1 | server | Cast with `(int)` at the top of `pvpdefeat()`. |
 | `lib/pvpsupport.php` | `$winamount` | 1 | server | `round()` of the account's level and gold. |
 | `lib/pvpsupport.php` | `$wonexp` | 1 | server | `round()` of the account's experience and a typed integer setting. |
@@ -499,10 +500,10 @@ are not listed.
 | `lib/referer_tracking.php` | `$table` | 4 | server | `db_prefix('referers')`. |
 | `lib/saveuser.php` | `implode(',', $assignments)` | 1 | server | `db_identifier()` of account columns present in the base row, with placeholders; the values are bound. |
 | `lib/service_authority.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
-| `lib/specialty_combat.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
-| `lib/specialty_onboarding.php` | `$lock ? ' FOR UPDATE' : ''` | 2 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/setup/guard.php` | `db_identifier(db_prefix('faillog'))` | 2 | server | `db_identifier()` of a fixed table name (the setup page's failed attempts in upgrade mode); the words, IP, key and times are bound. |
 | `lib/setup/token.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the setup page's used tokens); the setting name and value are bound. |
+| `lib/specialty_combat.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
+| `lib/specialty_onboarding.php` | `$lock ? ' FOR UPDATE' : ''` | 2 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/stables_authority.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/stored_state_repair.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/stored_state_repair.php` | `db_identifier($field)` | 1 | server | `$field` is one of the six repair field names (`RESURRECTION_REPAIR_FIELDS` keys), checked before any query. |
@@ -513,9 +514,6 @@ are not listed.
 | `lib/tabledescriptor.php` | `join(",\n",$changes)` | 1 | server | Column definitions built from the fixed descriptors during installation. |
 | `lib/taunt.php` | `e_rand()` | 2 | server | Integer from the game's random number generator. |
 | `lib/titles.php` | `$useref` | 1 | server | Empty or the fixed `AND ref=?`; the ref is bound. |
-| `lib/upgrade.php` | `db_identifier(db_prefix('modules'))` | 1 | server | `db_identifier()` of a fixed table name. |
-| `lib/upgrade.php` | `db_identifier(db_prefix('upgrade_steps'))` | 2 | server | `db_identifier()` of a fixed table name (the upgrade ledger). |
-| `lib/upgrade.php` | `implode(',', array_fill(0, count($versions), '?'))` | 1 | server | Placeholders, one per entry of the fixed bundled module version list (`resurrection_bundled_module_versions()`); the module names are bound. |
 | `lib/titles.php` | `e_rand()` | 1 | server | Integer from the game's random number generator. |
 | `lib/training_combat.php` | `$table` | 2 | server | `db_prefix('masters')`. |
 | `lib/training_outcomes.php` | `$session['user']['referer']` | 1 | server | Integer `referer` column of the signed-in account row. |
@@ -524,6 +522,9 @@ are not listed.
 | `lib/typed_editor.php` | `$lock?' FOR UPDATE':''` | 4 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/typed_editor.php` | `$object['id']` | 1 | server | Fixed key column from `resurrection_object_types()`. |
 | `lib/typed_editor.php` | `db_prefix($type)` | 1 | server | A table name that is a key of `resurrection_object_types()` (refused otherwise). |
+| `lib/upgrade.php` | `db_identifier(db_prefix('modules'))` | 1 | server | `db_identifier()` of a fixed table name. |
+| `lib/upgrade.php` | `db_identifier(db_prefix('upgrade_steps'))` | 2 | server | `db_identifier()` of a fixed table name (the upgrade ledger). |
+| `lib/upgrade.php` | `implode(',', array_fill(0, count($versions), '?'))` | 1 | server | Placeholders, one per entry of the fixed bundled module version list (`resurrection_bundled_module_versions()`); the module names are bound. |
 | `lib/user/user_debuglog.php` | `$accounts` | 4 | server | `db_prefix('accounts')`. |
 | `lib/user/user_debuglog.php` | `$debuglog` | 12 | server | `db_prefix('debuglog')`. |
 | `lib/user/user_removeban.php` | `$since` | 1 | server | Fixed predicates with placeholders; the dates are bound. |
@@ -534,12 +535,6 @@ are not listed.
 | `list.php` | `$limit` | 1 | server | Empty or the fixed ` LIMIT ?,? `; the page is bound. |
 | `list.php` | `$search` | 1 | server | Empty or the fixed ` AND name LIKE ? `; the pattern is bound. |
 | `list.php` | `date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"))` | 2 | server | `date()` output. |
-| `moderate.php` | `$limit` | 1 | server | The fixed `75`. |
-| `moderate.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
-| `moderate.php` | `$where` | 1 | server | `1=1` and the fixed `AND moderator=?`; the moderator is bound. |
-| `modules.php` | `$order ? "ASC" : "DESC"` | 1 | server | `ASC` or `DESC`. |
-| `modules.php` | `$sortby === 'category' ? ($order ? "DESC" : "ASC") : ($order ? "ASC" : "DESC")` | 1 | server | `ASC` or `DESC` (maintenance task 17: the installed list, whose category column sorts A to Z first). |
-| `modules.php` | `db_identifier($sortby)` | 2 | server | A column from the fixed five-value choice (`Input::choice()`; maintenance task 17 adds `category` for the installed list), in the category list and the installed list. |
 | `modules/contracts/misc_functions.php` | `implode(',', $marks)` | 1 | server | The fixed placeholder groups `(?,?,?,?)`, one per preference row of the day's draw; every value is bound. |
 | `modules/dag/install.php` | `$row1['acctid']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
 | `modules/dag/install.php` | `$row1['bounties']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
@@ -548,6 +543,7 @@ are not listed.
 | `modules/dag/misc_functions.php` | `$exact ? ' WHERE name=?' : " WHERE name LIKE ? ESCAPE '!'"` | 1 | server | One of two fixed predicates with a placeholder. |
 | `modules/dag/misc_functions.php` | `$s` | 1 | server | A fixed ` ORDER BY` column, chosen by a switch. |
 | `modules/dag/misc_functions.php` | `$t` | 2 | server | Fixed conditions and lists of `(int)` account IDs read from the database. |
+| `modules/dag/misc_functions.php` | `implode(',', array_fill(0, count($ids), '?'))` | 1 | server | Maintenance task 155: one `?` placeholder per account ID the PvP list asks Dag about (`dag_pvplistcolumns()`); the IDs, kept as integers above zero, are bound. |
 | `modules/dag/misc_functions.php` | `join(",",$ids)` | 3 | server | `(int)` account IDs read from the database (0 when none). |
 | `modules/drinks/dohook.php` | `$hard` | 1 | server | Empty or the fixed `AND harddrink=0`. |
 | `modules/drinks/install.php` | `$row['Field']` | 4 | server | A column name from `SHOW COLUMNS`, used only after matching one of the fixed names. |
@@ -567,13 +563,21 @@ are not listed.
 | `modules/specialtymysticpower.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
 | `modules/specialtythiefskills.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
 | `news.php` | `date("Y-m-d H:i:s",strtotime("-".getsetting("expirecontent",180)." days"))` | 1 | server | `date()` output. |
-| `referers.php` | `$order` | 1 | server | From the fixed seven-entry sort table, chosen by the checked `sort`. |
-| `referers.php` | `$siteorder` | 1 | server | From the fixed seven-entry sort table, chosen by the checked `sort`. |
 | `referral.php` | `$session['user']['acctid']` | 1 | server | Integer `acctid` of the signed-in account row. |
 | `src/Mail/SmtpClient.php` | `$from` | 1 | not SQL | The SMTP envelope command `MAIL FROM:<...>` written to the mail server (maintenance task 6), not a query: the scan reads its upper-case `FROM` as a clause. The address has passed `resurrection_mail_address_valid()` and the client's own check (no space, control character, `<` or `>`). |
-| `translatortool.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
-| `untranslated.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
-| `viewpetition.php` | `$sort` | 1 | server | Repeated fixed ` WHEN ? THEN ?`; the status values are bound. |
+| `staff/badword.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
+| `staff/gamelog.php` | `$where` | 2 | server | Maintenance task 17: empty or the fixed `WHERE` of `resurrection_game_log_where()` (`lib/gamelog_view.php`), placeholders only; the category, the dates and the find are bound, and the page's offset and size are bound in the `LIMIT`. |
+| `staff/moderate.php` | `$limit` | 1 | server | The fixed `75`. |
+| `staff/moderate.php` | `$session['user']['clanid']` | 1 | server | Integer `clanid` of the signed-in account row. |
+| `staff/moderate.php` | `$where` | 1 | server | `1=1` and the fixed `AND moderator=?`; the moderator is bound. |
+| `staff/modules.php` | `$order ? "ASC" : "DESC"` | 1 | server | `ASC` or `DESC`. |
+| `staff/modules.php` | `$sortby === 'category' ? ($order ? "DESC" : "ASC") : ($order ? "ASC" : "DESC")` | 1 | server | `ASC` or `DESC` (maintenance task 17: the installed list, whose category column sorts A to Z first). |
+| `staff/modules.php` | `db_identifier($sortby)` | 2 | server | A column from the fixed five-value choice (`Input::choice()`; maintenance task 17 adds `category` for the installed list), in the category list and the installed list. |
+| `staff/referers.php` | `$order` | 1 | server | From the fixed seven-entry sort table, chosen by the checked `sort`. |
+| `staff/referers.php` | `$siteorder` | 1 | server | From the fixed seven-entry sort table, chosen by the checked `sort`. |
+| `staff/translatortool.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
+| `staff/untranslated.php` | `$lock ? " FOR UPDATE" : ""` | 1 | server | Fixed lock clause chosen by a boolean argument. |
+| `staff/viewpetition.php` | `$sort` | 1 | server | Repeated fixed ` WHEN ? THEN ?`; the status values are bound. |
 | `upgrades/0001-account-mail.php` | `$tail` | 2 | server | The fixed table options (`ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`) of the step's two literal CREATE TABLE statements. |
 | `upgrades/0001-account-mail.php` | `db_identifier(db_prefix('account_mail_log'))` | 1 | server | `db_identifier()` of a fixed table name (the step creates it). |
 | `upgrades/0001-account-mail.php` | `db_identifier(db_prefix('account_tokens'))` | 1 | server | `db_identifier()` of a fixed table name (the step creates it). |
@@ -592,6 +596,7 @@ are not listed.
 | `upgrades/0010-mail-from-name.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 19: the step looks for the `mailfromname` row and adds it, as the game's name, when it is missing; the name and the value are bound). |
 | `upgrades/0011-own-source-url.php` | `$settings` | 3 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (Maintenance task 35: the step looks for the `sourceurl` row, adds it when missing, or replaces Resurrection's old address byte for byte; both addresses are bound). |
 | `upgrades/0012-newspaper.php` | `$news` | 4 | server | `db_identifier(db_prefix('news'))`, a fixed table name (Maintenance task 44: the step reads the news table's columns and its `newstime` index, and adds the column and the index when missing; no value is interpolated). |
+| `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
 | `upgrades/0013-compatible-list.php` | `db_identifier(db_prefix('compatible_list'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the step creates the `compatible_list` table when it is missing; its definition is written out, and no value is interpolated). |
 | `upgrades/0013-compatible-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 57: the step looks for the `modlist_update` row and adds it when missing, the setting name and value bound). |
 | `upgrades/0014-game-texts.php` | `db_identifier(db_prefix('game_texts'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 67: the step creates the `game_texts` table when it is missing; its definition is written out, and no value is interpolated). |
@@ -599,26 +604,23 @@ are not listed.
 | `upgrades/0015-forest-event-streak.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 88: the step looks for the `foreststreakstart` and `foreststreakstep` rows and adds each when missing, the setting name and value bound). |
 | `upgrades/0016-dragon-chronicle.php` | `db_identifier(db_prefix('dragon_chronicle'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 97: the step creates the `dragon_chronicle` table when it is missing; its definition is written out, and no value is interpolated). |
 | `upgrades/0017-forest-search-odds.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 112: the step looks for each of the twelve forest search odds rows and adds it when missing, the setting name and value bound). |
-| `upgrades/0018-daily-contracts-module.php` | `db_identifier(db_prefix('modules'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the contracts module's row and activates the module after its install; the module name is bound). |
 | `upgrades/0018-daily-contracts-module.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of a table name from the fixed list of the install tables (the clean-up when the install fails; the module name is bound). |
+| `upgrades/0018-daily-contracts-module.php` | `db_identifier(db_prefix('modules'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the contracts module's row and activates the module after its install; the module name is bound). |
 | `upgrades/0019-season-summaries.php` | `db_identifier(db_prefix('seasons'))` | 1 | server | Maintenance task 117: `db_identifier()` of a fixed table name, written out in the step's own `CREATE TABLE`. |
-| `upgrades/0020-villages-module.php` | `db_identifier(db_prefix('modules'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the villages module's row and switches the module on after its install when the Cities module was on; the module name is bound). |
 | `upgrades/0020-villages-module.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of a table name from the fixed list of the install tables (the clean-up when the install fails; the module name is bound). |
+| `upgrades/0020-villages-module.php` | `db_identifier(db_prefix('modules'))` | 2 | server | `db_identifier()` of a fixed table name (the step looks for the villages module's row and switches the module on after its install when the Cities module was on; the module name is bound). |
 | `upgrades/0023-game-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the five `settings` rows, every value bound). |
 | `upgrades/0024-maintenance-switch.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 148: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the one `settings` row, every value bound). |
-| `upgrades/0012-newspaper.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (Maintenance task 44: the step looks for the `newspapername` row and adds it when missing, the setting name and value bound). |
-| `lib/ironman.php` | `$order` | 4 | server | Maintenance task 151: `ASC` or `DESC`, made from the checked `op` and `subop` that `hof.php` passes (anything else is `DESC`); the list of ended Ironman runs. |
-| `lib/ironman.php` | `implode(' AND ', ['1=1', ...$notkept])` | 1 | server | Maintenance task 151: the rule that keeps the module preferences the game reset keeps (the same text `lib/game_reset.php` builds), made of fixed `NOT (modulename=? AND setting=?)` pieces; every name is bound. |
-| `lib/ironman.php` | `implode(',', $assign)` | 1 | server | Maintenance task 151: the new character's `SET` list, `column=expression` pieces from `resurrection_game_reset_values()`, column names through `db_identifier()` and every value bound, as the game reset builds it. |
 | `upgrades/0025-ironman-mode.php` | `$accounts` | 2 | server | Maintenance task 151: `db_identifier(db_prefix('accounts'))`, a fixed table name (the step's `SHOW COLUMNS` and `ALTER TABLE`). |
 | `upgrades/0025-ironman-mode.php` | `$type` | 1 | server | Maintenance task 151: one of the three fixed column types in the step's own list. |
 | `upgrades/0025-ironman-mode.php` | `db_identifier($column)` | 1 | server | Maintenance task 151: a column name from the step's own list of three. |
+| `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('ironman_runs'))` | 1 | server | Maintenance task 151: `db_identifier()` of a fixed table name, written out in the step's own `CREATE TABLE`. |
+| `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 151: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the two `settings` rows, every value bound). |
 | `upgrades/0026-pvp-target-list.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 155: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the `pvpminpurse` row; the name and value are bound). |
 | `upgrades/0027-realm-rule-switches.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 156: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the `nointerest` and `resurrectionfavor` rows; the names and values are bound). |
 | `upgrades/0028-module-download.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 161: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the `module_download` row; the name and value are bound). |
-| `modules/dag/misc_functions.php` | `implode(',', array_fill(0, count($ids), '?'))` | 1 | server | Maintenance task 155: one `?` placeholder per account ID the PvP list asks Dag about (`dag_pvplistcolumns()`); the IDs, kept as integers above zero, are bound. |
-| `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('ironman_runs'))` | 1 | server | Maintenance task 151: `db_identifier()` of a fixed table name, written out in the step's own `CREATE TABLE`. |
-| `upgrades/0025-ironman-mode.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 151: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the two `settings` rows, every value bound). |
+| `upgrades/0029-staff-folder.php` | `$accounts` | 2 | server | `db_identifier(db_prefix('accounts'))`, a fixed table name (Maintenance task 164: the step reads the saved return pages and empties those that name a moved staff page; the account IDs are bound). |
+| `upgrades/0029-staff-folder.php` | `db_identifier(db_prefix('accounts_output'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 164: the step empties the kept last page of every account; no value is put in). |
 <!-- /sql-sweep-table -->
 
 ## Reviewed list change, 2026-12-24 (Maintenance task 151)

@@ -8,14 +8,17 @@ use PHPUnit\Framework\TestCase;
  * Resurrection\ to src/). Before it, every class under src/ needed a hand-written require, and the one that was missing
  * on the Dark Horse Tavern's exit path was a fatal error on Jim's rc.1 server (R6).
  *
- * Every entry point requires the loader as its second statement, right after it defines RESURRECTION_ENTRY; loading
- * just those two statements, with nothing else, registers it; and every Resurrection\ class, interface and enum the
+ * Every entry point requires the loader as its second statement, right after it defines RESURRECTION_ENTRY; a page in
+ * staff/ first moves to the game's folder with chdir(), so it is the third (maintenance task 164, issue #102). Loading
+ * just those statements, with nothing else, registers it; and every Resurrection\ class, interface and enum the
  * shipped code names resolves through it to a file that declares it.
  */
 final class AutoloadTest extends TestCase
 {
     private const string ROOT_REQUIRE = "require_once __DIR__ . '/src/autoload.php';";
     private const string SCRIPTS_REQUIRE = "require_once __DIR__ . '/../src/autoload.php';";
+    private const string STAFF_CHDIR = 'chdir(dirname(__DIR__));';
+    private const string STAFF_REQUIRE = "require_once dirname(__DIR__) . '/src/autoload.php';";
 
     public static function setUpBeforeClass(): void
     {
@@ -28,16 +31,19 @@ final class AutoloadTest extends TestCase
         $wrong = [];
         $entries = $this->entryPoints($root);
         foreach ($entries as $file) {
-            $expected = str_contains($file, '/') ? self::SCRIPTS_REQUIRE : self::ROOT_REQUIRE;
-            $statements = $this->firstStatements($root . '/' . $file, 2);
-            if ($statements !== [EntryGuardTest::DEFINE, $expected]) $wrong[$file] = $statements;
+            $expected = str_starts_with($file, 'staff/') ? [EntryGuardTest::DEFINE, self::STAFF_CHDIR, self::STAFF_REQUIRE]
+                : [EntryGuardTest::DEFINE, str_contains($file, '/') ? self::SCRIPTS_REQUIRE : self::ROOT_REQUIRE];
+            $statements = $this->firstStatements($root . '/' . $file, count($expected));
+            if ($statements !== $expected) $wrong[$file] = $statements;
         }
         self::assertSame([], $wrong, 'Each entry point: the constant, then the class loader');
-        // The same 69 entry points EntryGuardTest counts, the commands among them (maintenance task 95: getready.php; task 137: game_listing.php).
-        self::assertCount(69, $entries);
-        foreach (['village.php', 'forest.php', 'runmodule.php', 'setup.php', 'installer.php', 'webcron.php', 'account.php', 'cron.php', 'scripts/install.php', 'scripts/upgrade.php'] as $entry) {
+        // The same 68 entry points EntryGuardTest counts, the commands among them (maintenance task 95: getready.php; task 137: game_listing.php;
+        // task 164: the 23 staff pages in staff/, and no installer.php any more).
+        self::assertCount(68, $entries);
+        foreach (['village.php', 'forest.php', 'runmodule.php', 'setup.php', 'staff/user.php', 'staff/configuration.php', 'webcron.php', 'account.php', 'cron.php', 'scripts/install.php', 'scripts/upgrade.php'] as $entry) {
             self::assertContains($entry, $entries);
         }
+        self::assertNotContains('installer.php', $entries);
         // PHPUnit's own entry point uses the game's loader first, Composer's (for the tests' classes) after it.
         self::assertSame([EntryGuardTest::DEFINE, "require __DIR__ . '/../src/autoload.php';"], $this->firstStatements($root . '/tests/bootstrap.php', 2));
     }
@@ -50,9 +56,9 @@ final class AutoloadTest extends TestCase
         foreach ($this->entryPoints($root) as $file) {
             $path = $root . '/' . $file;
             // The entry point's own first lines, up to and including the loader's require, and nothing else: no
-            // Composer, no common.php.
+            // Composer, no lib/common.php.
             $lines = explode("\n", (string)file_get_contents($path));
-            $cut = array_search(str_contains($file, '/') ? self::SCRIPTS_REQUIRE : self::ROOT_REQUIRE, array_map('trim', $lines), true);
+            $cut = array_search(str_starts_with($file, 'staff/') ? self::STAFF_REQUIRE : (str_contains($file, '/') ? self::SCRIPTS_REQUIRE : self::ROOT_REQUIRE), array_map('trim', $lines), true);
             self::assertIsInt($cut, $file);
             $head = str_replace('__DIR__', var_export(dirname($path), true), implode("\n", array_slice($lines, 0, $cut + 1)));
             $loader = dirname($path) . (str_contains($file, '/') ? '/../src/autoload.php' : '/src/autoload.php');
@@ -116,12 +122,12 @@ final class AutoloadTest extends TestCase
         self::assertSame(EntryGuardTest::GUARD, $this->firstStatements($root . '/src/autoload.php', 1)[0]);
     }
 
-    /** @return list<string> The 66 entry points, as EntryGuardTest finds them. */
+    /** @return list<string> The 68 entry points, as EntryGuardTest finds them. */
     private function entryPoints(string $root): array
     {
         return array_values(array_filter($this->shippedPhp($root), static fn (string $file): bool =>
-            (preg_match('#\A[^/]+\.php\z#', $file) === 1 || preg_match('#\Ascripts/[^/]+\.php\z#', $file) === 1)
-            && !in_array($file, ['common.php', 'battle.php', 'dbconnect.php', 'resurrection-setup.php', 'resurrection-setup-failures.php'], true)));
+            (preg_match('#\A[^/]+\.php\z#', $file) === 1 || preg_match('#\A(?:scripts|staff)/[^/]+\.php\z#', $file) === 1)
+            && !in_array($file, ['dbconnect.php', 'resurrection-setup.php', 'resurrection-setup-failures.php'], true)));
     }
 
     /** @return list<string> */

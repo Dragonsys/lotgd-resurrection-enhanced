@@ -28,7 +28,7 @@ function superusernav()
 			$args = modulehook("grottonav");
 			if (!array_key_exists('handled',$args) || !$args['handled']) {
 				if ($shell) resurrection_staff_shell_fold('home');
-				else addnav("G?Return to the Grotto", "superuser.php");
+				else addnav("G?Return to the Grotto", "staff/superuser.php");
 			}
 		}
 	}

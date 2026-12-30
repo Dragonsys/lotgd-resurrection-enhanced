@@ -33,7 +33,7 @@ from urllib.parse import parse_qs
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json  # noqa: E402
-from loopback_server import free_port, start_php_server  # noqa: E402
+from loopback_server import free_port, link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ADMIN, ADMIN_PASSWORD, ATTRIBUTION, COPYRIGHT, CSP, ERROR, INLINE, Client, text  # noqa: E402
@@ -42,7 +42,7 @@ VERSION = re.search(r"const string CURRENT = '([^']+)';", (ROOT / 'src/Version.p
 SERVER_URL = 'https://game.example.org/'
 GAME = 'https://game.example.org'
 DESCRIPTION = 'A small, friendly realm for a few players.\nNew characters are welcome.'
-ICON_VERSION = hashlib.sha256((ROOT / 'favicon.png').read_bytes()).hexdigest()[:8]
+ICON_VERSION = hashlib.sha256((ROOT / 'assets' / 'brand' / 'favicon.png').read_bytes()).hexdigest()[:8]
 SETTINGS = ('game_list_enabled', 'game_list_players', 'game_list_active', 'game_list_address', 'game_list_changed', 'game_list_result',
             'serverurl', 'mailfromname',
             'allowcreation', 'daysperday', 'turns')
@@ -167,9 +167,7 @@ class GameListHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -297,6 +295,8 @@ class GameListHttpTests(game_clock.ClockPinned):
         self.assertEqual('', self.error_log.read_text(), 'PHP wrote to its error log')
 
     def allow(self, url):
+        # The game keeps a staff page's allowed links by its page key, without the staff/ folder (maintenance task 164, issue #102).
+        url = url.removeprefix('staff/')
         self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:' + str(len(url)) + ':"' + url + '";b:1;}', self.admin])
 
     def signed_in(self):
@@ -308,23 +308,23 @@ class GameListHttpTests(game_clock.ClockPinned):
         return client
 
     def page(self, client, op='gamelist'):
-        self.allow('configuration.php?op=' + op)
-        return client.request('configuration.php?op=' + op)
+        self.allow('staff/configuration.php?op=' + op)
+        return client.request('staff/configuration.php?op=' + op)
 
     @staticmethod
     def tokens(body, op='gamelist_save'):
-        form = re.search(r'<form class="rz-gamelist-form" action="configuration\.php\?op=' + op + '" method="POST">(.*?)</form>', body, re.S).group(1)
+        form = re.search(r'<form class="rz-gamelist-form" action="staff/configuration\.php\?op=' + op + '" method="POST">(.*?)</form>', body, re.S).group(1)
         return {name: re.search(r'name="' + name + r'" value="([a-f0-9]{64})"', form).group(1) for name in ('csrf_token', 'action_token')}
 
     def save(self, client, body, fields):
         """POST the page's form with its tokens and `fields`."""
-        self.allow('configuration.php?op=gamelist_save')
-        return client.request('configuration.php?op=gamelist_save', {**self.tokens(body), **fields})
+        self.allow('staff/configuration.php?op=gamelist_save')
+        return client.request('staff/configuration.php?op=gamelist_save', {**self.tokens(body), **fields})
 
     def register_again(self, client, body, expected=200):
         """Press the Register again button of the page `body`: (status, headers, body)."""
-        self.allow('configuration.php?op=gamelist_register')
-        return client.request('configuration.php?op=gamelist_register', self.tokens(body, 'gamelist_register'))
+        self.allow('staff/configuration.php?op=gamelist_register')
+        return client.request('staff/configuration.php?op=gamelist_register', self.tokens(body, 'gamelist_register'))
 
     def assertPage(self, status, headers, body, expected=200):
         self.assertEqual(expected, status, text(body)[:1500])
@@ -378,7 +378,7 @@ class GameListHttpTests(game_clock.ClockPinned):
         self.assertEqual([], format_one_problems(listing, GAME))
         self.assertEqual({'format': 1, 'url': GAME, 'name': 'Dragonroost Realm', 'description': DESCRIPTION, 'language': 'en',
                           'engine': {'key': 'logd', 'name': 'Legend of the Green Dragon', 'version': VERSION},
-                          'signup_open': True, 'icon': GAME + '/favicon.png?v=' + ICON_VERSION, 'updated_at': '2026-12-23T04:26:40Z',
+                          'signup_open': True, 'icon': GAME + '/assets/brand/favicon.png?v=' + ICON_VERSION, 'updated_at': '2026-12-23T04:26:40Z',
                           'extra': {'Game days a day': '4', 'Forest fights a day': '12'}},
                          {k: v for k, v in listing.items() if k not in ('players', 'active_players')})
         self.assertNotIn('round', listing)
@@ -403,7 +403,7 @@ class GameListHttpTests(game_clock.ClockPinned):
         self.listed(serverurl='https://example.org/lotgd/')
         listing = self.assertListing(self.listing())
         self.assertEqual('https://example.org/lotgd', listing['url'])
-        self.assertEqual('https://example.org/lotgd/favicon.png?v=' + ICON_VERSION, listing['icon'])
+        self.assertEqual('https://example.org/lotgd/assets/brand/favicon.png?v=' + ICON_VERSION, listing['icon'])
         self.assertEqual([], format_one_problems(listing, 'https://example.org/lotgd'))
 
     def test_each_count_is_a_number_or_null_on_its_own(self):
@@ -478,7 +478,7 @@ class GameListHttpTests(game_clock.ClockPinned):
         self.assertEqual(404, self.listing()[0])
         # The page is in the staff navigation, under Game, and named for it.
         self.assertRegex(body, r'<h1 class="rz-title">Game list</h1>')
-        self.assertIn('configuration.php?op=gamelist', body)
+        self.assertIn('staff/configuration.php?op=gamelist', body)
         # Turn it on with a description: saved first, then the game tells the list; the listing answers, the preview is what it answers.
         lst = self.fake.address
         self.fake.reply = (201, {'ok': True, 'status': 'added', 'name': 'Legend'}, {})
@@ -584,31 +584,31 @@ class GameListHttpTests(game_clock.ClockPinned):
         _, _, body = self.page(admin)
         tokens = self.tokens(body)
         fields = {**ON, 'description': 'A realm.', 'address': self.fake.address}
-        self.allow('configuration.php?op=gamelist_save')
+        self.allow('staff/configuration.php?op=gamelist_save')
         # A GET changes nothing and is refused; so is a POST with no token, a wrong one or only one of the two.
-        self.assertEqual(403, admin.request('configuration.php?op=gamelist_save')[0])
-        self.assertEqual(403, admin.request('configuration.php?op=gamelist_save', fields)[0])
-        self.assertEqual(403, admin.request('configuration.php?op=gamelist_save', {**fields, 'csrf_token': '0' * 64, 'action_token': tokens['action_token']})[0])
-        self.assertEqual(409, admin.request('configuration.php?op=gamelist_save', {**fields, 'csrf_token': tokens['csrf_token']})[0])
-        self.assertEqual(409, admin.request('configuration.php?op=gamelist_save', {**fields, 'csrf_token': tokens['csrf_token'], 'action_token': '0' * 64})[0])
+        self.assertEqual(403, admin.request('staff/configuration.php?op=gamelist_save')[0])
+        self.assertEqual(403, admin.request('staff/configuration.php?op=gamelist_save', fields)[0])
+        self.assertEqual(403, admin.request('staff/configuration.php?op=gamelist_save', {**fields, 'csrf_token': '0' * 64, 'action_token': tokens['action_token']})[0])
+        self.assertEqual(409, admin.request('staff/configuration.php?op=gamelist_save', {**fields, 'csrf_token': tokens['csrf_token']})[0])
+        self.assertEqual(409, admin.request('staff/configuration.php?op=gamelist_save', {**fields, 'csrf_token': tokens['csrf_token'], 'action_token': '0' * 64})[0])
         self.assertEqual('0', self.stored('game_list_enabled'))
         self.assertIsNone(self.description())
         self.assertEqual(404, self.listing()[0])
         # The refusals answer in the page's frame (the shell, the credits), not as a bare line.
-        status, headers, refused = admin.request('configuration.php?op=gamelist_save', fields)
+        status, headers, refused = admin.request('staff/configuration.php?op=gamelist_save', fields)
         self.assertPage(status, headers, refused, 403)
         # The good form works once; the same tokens again are a repeated action.
-        status, headers, saved = admin.request('configuration.php?op=gamelist_save', {**fields, **tokens})
+        status, headers, saved = admin.request('staff/configuration.php?op=gamelist_save', {**fields, **tokens})
         self.assertPage(status, headers, saved)
         self.assertEqual('1', self.stored('game_list_enabled'))
-        status, headers, replay = admin.request('configuration.php?op=gamelist_save', {**fields, 'description': 'Replayed.', **tokens})
+        status, headers, replay = admin.request('staff/configuration.php?op=gamelist_save', {**fields, 'description': 'Replayed.', **tokens})
         self.assertPage(status, headers, replay, 409)
         self.assertEqual('A realm.', self.description())
         # A form shown before the choices changed is stale, even with fresh tokens of its own session.
         _, _, current = self.page(admin)
         stale = self.tokens(current)
         self.setting('game_list_players', '0')
-        status, headers, old = admin.request('configuration.php?op=gamelist_save', {**fields, 'description': 'Stale.', **stale})
+        status, headers, old = admin.request('staff/configuration.php?op=gamelist_save', {**fields, 'description': 'Stale.', **stale})
         self.assertPage(status, headers, old, 409)
         self.assertEqual('A realm.', self.description())
         self.noErrors()
@@ -751,8 +751,8 @@ class GameListHttpTests(game_clock.ClockPinned):
         _, _, body = self.page(admin)
         self.assertIn('Register again', text(body))
         tokens = self.tokens(body, 'gamelist_register')
-        self.allow('configuration.php?op=gamelist_register')
-        url = 'configuration.php?op=gamelist_register'
+        self.allow('staff/configuration.php?op=gamelist_register')
+        url = 'staff/configuration.php?op=gamelist_register'
         # A GET, a POST with no token, a wrong one or only one of the two: refused, and nothing is sent.
         self.assertEqual(403, admin.request(url)[0])
         self.assertEqual(403, admin.request(url, {})[0])
@@ -850,13 +850,13 @@ class GameListHttpTests(game_clock.ClockPinned):
         staff = self.signed_in()
         status, headers, body = self.page(staff)
         self.assertNotIn('rz-gamelist-form', body)
-        self.allow('configuration.php?op=gamelist_save')
-        status, _, _ = staff.request('configuration.php?op=gamelist_save', {'enabled': '1', 'description': 'Sneaky.', 'address': ''})
+        self.allow('staff/configuration.php?op=gamelist_save')
+        status, _, _ = staff.request('staff/configuration.php?op=gamelist_save', {'enabled': '1', 'description': 'Sneaky.', 'address': ''})
         self.assertNotEqual(200, status)
         self.assertEqual('0', self.stored('game_list_enabled'))
         self.assertIsNone(self.description())
         # Signed out, the form is not there either.
-        self.assertNotIn('rz-gamelist-form', Client(self.port).request('configuration.php?op=gamelist')[2])
+        self.assertNotIn('rz-gamelist-form', Client(self.port).request('staff/configuration.php?op=gamelist')[2])
 
 
 if __name__ == '__main__':

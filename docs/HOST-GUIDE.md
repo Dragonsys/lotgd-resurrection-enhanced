@@ -122,11 +122,13 @@ Into the site's folder (the docroot, the folder the site's address opens, for ex
 - `templates/`
 - `lib/`
 - `src/`
+- `staff/`
 - `modules/`
 - `upgrades/`
 - `scripts/install.php` and `scripts/upgrade.php`, inside a scripts folder: the shell path uses them
-- `*.php`: every PHP file in the top folder, including `common.php` and `battle.php`, which the pages include
-- `favicon.ico`, `favicon.png`, `favicon.svg` and `apple-touch-icon.png`: the game's icons
+- `*.php`: every PHP file in the top folder: the pages a player opens
+- `favicon.ico` and `apple-touch-icon.png`: the game's icons that browsers and phones look for in the top folder
+  (the other two, `assets/brand/favicon.png` and `assets/brand/favicon.svg`, come with `assets/`)
 - `LICENSE.txt` and `NOTICE`: the license and the credits (section 6, "The credits")
 
 ### Do not upload
@@ -160,11 +162,14 @@ site; then that sub-folder is the game's folder.
 ### Served on purpose
 
 - `*.php`: the pages in the game's folder (each one starts by marking itself as a page)
+- `staff/`: the staff pages (the Grotto, the editors, the records), each requested by its own address, such as
+  `staff/user.php`. They need a signed-in account with the right staff flag, as they always did; only their folder is new.
 - `assets/`: the style sheets, scripts, fonts and art, and the pictures staff upload, which the game writes to
   `assets/uploads/` as `<kind>/<number>.webp` (section 6, "Pictures staff upload"). That folder serves only those files.
 - `images/`: the few 1.1.2 images still used
 - `templates/`: the page template (harmless to serve)
-- `favicon.ico`, `favicon.png`, `favicon.svg`, `apple-touch-icon.png`: the game's icons (the green L)
+- `favicon.ico`, `apple-touch-icon.png`: the game's icons in the top folder (the green L);
+  `assets/brand/favicon.png` and `assets/brand/favicon.svg` are the other two
 - `LICENSE.txt`, `NOTICE`: the license and credits
 - `.well-known/`: certificate renewals (your panel may create it)
 - `/.well-known/game-listing.json`: the Game List's listing, only when the game sends this one address to
@@ -175,8 +180,9 @@ site; then that sub-folder is the game's folder.
 
 Each of these answers "not found" (404) or "forbidden" (403). Why, in one line each:
 
-- `lib/`, `src/`, `modules/`: the game's internal code. Each file there already answers a direct request with an empty
-  404; the rule makes sure nothing in the folder is ever served.
+- `lib/`, `src/`, `modules/`: the game's internal code, `lib/common.php` and `lib/battle.php` (included by the pages,
+  never opened directly) among it. Each file there already answers a direct request with an empty 404; the rule makes
+  sure nothing in the folder is ever served.
 - `upgrades/`: the upgrade steps, run only by the upgrade, never by a visitor.
 - `scripts/`: the install and upgrade commands, for the shell only. They answer 404 over the web anyway.
 - `vendor/`, `tests/`, `docs/`, `lab/`, `local/`, `var/`: development material that does not belong on a server.
@@ -187,7 +193,6 @@ Each of these answers "not found" (404) or "forbidden" (403). Why, in one line e
 - `prefixes.php`: an optional table prefix map, read the same way.
 - `resurrection-setup.php` and `resurrection-setup-failures.php`: the setup token file and its failure counter
   (section 5). `setup.php` reads them from the disk; a request for them is refused.
-- `common.php`, `battle.php`: included by the pages, never opened directly. They answer 404 anyway.
 - `composer.json`, `composer.lock`, `project.json`, `phpunit.xml`, `phpstan.neon`, `phpstan-new.neon`,
   `phpstan-baseline.neon`: development files.
 - `README.txt`: 1.1.2's own readme, not uploaded (it stays beside `upload/` in the package).
@@ -425,9 +430,9 @@ The PHP error log has one line for a web install that failed: `Resurrection: web
 
 ## 6. Settings to check after the install
 
-Sign in as the administrator and open Settings (`configuration.php`). Every staff page has the staff navigation: a
-column at the left on a computer, and on a phone the Menu at the top of the page. It lists Staff home (`superuser.php`,
-1.1.2's Grotto); then Players (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day),
+Sign in as the administrator and open Settings (`staff/configuration.php`). Every staff page has the staff navigation: a
+column at the left on a computer, and on a phone the Menu at the top of the page. It lists Staff home
+(`staff/superuser.php`, 1.1.2's Grotto); then Players (Accounts, Bans, Petitions, Moderation, Contributor points, Bios, Message of the day),
 World (the content editors, Nasty words and the modules' editors), Game (Settings, Modules, Web maintenance, Account
 mail, Privacy policy, Game list, Maintenance mode, Untranslated texts, Reset game) and Records (Game log, Stats, Referring sites, Moderation audit), each only for staff
 whose flags allow it; and last Back to the game. An account's flags are on its Staff flags tab in Accounts, each
@@ -772,6 +777,20 @@ New versions can change the database. Upgrades go one release at a time. Read th
    SVG art, the icons and the site icons) carry no version, so let browsers check them again (the server's default) or
    keep their cache short.
 5. When all is well, delete the old folder.
+
+If you upload over your old folder instead of beside it (the steps above advise against it), 2.0.0 left files behind
+that nothing uses any more. Delete these from the game's folder, so no stale copy of a page stays reachable:
+
+- the 23 staff pages that moved into `staff/`: `armoreditor.php`, `badword.php`, `bios.php`, `companions.php`,
+  `configuration.php`, `creatures.php`, `donators.php`, `gamelog.php`, `gamereset.php`, `masters.php`, `moderate.php`,
+  `modules.php`, `mounts.php`, `referers.php`, `stats.php`, `superuser.php`, `taunt.php`, `titleedit.php`,
+  `translatortool.php`, `untranslated.php`, `user.php`, `viewpetition.php` and `weaponeditor.php`
+- `common.php` and `battle.php`, which moved into `lib/`
+- `installer.php`, which the game no longer has (the install is `setup.php` or `scripts/install.php`)
+- `favicon.png` and `favicon.svg`, which moved into `assets/brand/` (`favicon.ico` and `apple-touch-icon.png` stay)
+
+A bookmark or a link on another site to one of the staff pages needs the new address, `staff/<name>.php`. The old
+address answers "not found": nothing redirects.
 
 ### The daily contracts module
 
@@ -1278,11 +1297,11 @@ and statistics behind the panel login, as for the setup token.
 - **A player who keeps meeting the same refusal**: a refusal on the game's own pages says what did not happen and that
   nothing was changed, with one link onward; it never asks the player to repair anything or to contact you. A 5xx writes the `Resurrection: <page> failed` line above. A 409 that comes back on every try means a
   value stored on the account (the preferences, the buff list, the companions, the Dragon Point history, the return
-  page or a stored fight) is not one the game accepts: open the player in Accounts (`user.php`, the Accounts
-  flag) and use **Repair stored state** (`user.php?op=repair`). It shows only the values that fail, each with one fixed
-  repair, and writes a debug log line naming the field and the administrator.
+  page or a stored fight) is not one the game accepts: open the player in Accounts (`staff/user.php`, the Accounts
+  flag) and use **Repair stored state** (`staff/user.php?op=repair`). It shows only the values that fail, each with one
+  fixed repair, and writes a debug log line naming the field and the administrator.
 - **`cron.php`'s error output**: the scheduler's mail or log (section 7).
-- **In the game**, for administrators: the game log (Records, Game log: `gamelog.php`) for game events such as
+- **In the game**, for administrators: the game log (Records, Game log: `staff/gamelog.php`) for game events such as
   maintenance, settings changes and petitions, with a filter by category, a find in the entries' text and a date range
   that work together; each player's debug log in Accounts; failed sign-ins
   (`invalid_credentials`), sign-ins refused by the limits (`signin_throttled`), the setup page's failed upgrade
@@ -1347,8 +1366,8 @@ names. If every player gets it at once, the server probably sees one proxy's add
 turned off. A player's new day then does what 1.1.2 did: it says no races (or no specialties) were installed, makes the
 player Human (or a student of the mystical powers) and goes on with one Continue, so nobody is stuck, but nobody chooses
 either. A fresh install turns on all four races and all three specialties; to give players the choice again, turn at
-least one race module and one specialty module back on in Modules (`modules.php`; in the staff navigation, under Game;
-it opens on every installed module, and each row's Activate turns one on).
+least one race module and one specialty module back on in Modules (`staff/modules.php`; in the staff navigation, under Game; it
+opens on every installed module, and each row's Activate turns one on).
 The game writes nothing to the error log for this.
 
 **Every page answers 500 right after adding `.htaccess`.** The host does not allow a directive in it. Delete it
@@ -1523,8 +1542,8 @@ flags allow it. You grant flags in Accounts: open the account, then its Staff fl
 by what it opens (below, as the tab names them). Only a megauser can grant every flag. Grant each to someone who will
 use it: a flag opens everything its line names.
 
-**Staff home** (`superuser.php`) opens for any flag on the tab but three, which give no staff page: "Debug output at
-the foot of every page", "A New Day link on the game pages" and "The account never expires". It shows what needs
+**Staff home** (`staff/superuser.php`) opens for any flag on the tab but three, which give no staff page: "Debug
+output at the foot of every page", "A New Day link on the game pages" and "The account never expires". It shows what needs
 attention, each part only to staff whose flags open its page: the health tiles (the Settings flag), what waits for staff (petitions, bans ending this week,
 today's comments) and the game log's last ten lines. Its This page has **Staff chat**, the staff's own comment section.
 **Back to the game** returns to the village. On an ordinary game page, a staff member's navigation also has a
@@ -1534,32 +1553,32 @@ choose how to go on. The staff menu keeps the same hotkey for each entry on ever
 
 | Heading | Page | The flag that opens it (as the Staff flags tab names it) | What it records |
 |---|---|---|---|
-| Players | Accounts (`user.php`) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | A debug log line for each change to an account: a new password, the flags, the name and every other field. Deleting an account: a Daily News line and a debug log line |
-| Players | Bans (`user.php?op=removeban`) | the same | Entering a ban: a debug log line with the address or ID, the end and the reason. Lifting a ban: nothing |
-| Players | Petitions (`viewpetition.php`) | Petitions | The petition's status and the staff's discussion are kept with it; a status change writes no log line |
-| Players | Moderation (`moderate.php`) | Moderation and bios and nasty words; delete any comment | Each deleted comment is kept, with who deleted it and when, for 180 days; clan halls need "Moderate the clan halls' comments" as well |
-| Players | Contributor points (`donators.php`) | Contributor points | A debug log line for each grant, with its reason |
-| Players | Bios (`bios.php`) | Moderation and bios and nasty words; delete any comment | Nothing |
+| Players | Accounts (`staff/user.php`) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | A debug log line for each change to an account: a new password, the flags, the name and every other field. Deleting an account: a Daily News line and a debug log line |
+| Players | Bans (`staff/user.php?op=removeban`) | the same | Entering a ban: a debug log line with the address or ID, the end and the reason. Lifting a ban: nothing |
+| Players | Petitions (`staff/viewpetition.php`) | Petitions | The petition's status and the staff's discussion are kept with it; a status change writes no log line |
+| Players | Moderation (`staff/moderate.php`) | Moderation and bios and nasty words; delete any comment | Each deleted comment is kept, with who deleted it and when, for 180 days; clan halls need "Moderate the clan halls' comments" as well |
+| Players | Contributor points (`staff/donators.php`) | Contributor points | A debug log line for each grant, with its reason |
+| Players | Bios (`staff/bios.php`) | Moderation and bios and nasty words; delete any comment | Nothing |
 | Players | Message of the day (`motd.php`) | Message of the day | The item itself, with its author and date |
 | World | Creatures, Masters, Taunts | Creatures and masters and taunts | A debug log line for each picture uploaded, replaced or removed (creatures and masters); nothing else |
 | World | Weapons, Armor | Weapons and armor | Nothing |
 | World | Mounts, Companions | Mounts and companions | A debug log line for each mount picture uploaded, replaced or removed; a module's settings for a mount or companion: a game log line |
-| World | Titles (`titleedit.php`) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | Nothing |
-| World | Nasty words (`badword.php`) | Moderation and bios and nasty words; delete any comment | Nothing |
+| World | Titles (`staff/titleedit.php`) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | Nothing |
+| World | Nasty words (`staff/badword.php`) | Moderation and bios and nasty words; delete any comment | Nothing |
 | World | Module editors (the bounty, drink and village editors) | Accounts and bans and titles; the ban from moderation; the bounty and drink editors | A debug log line for each change in the Village Editor; nothing for the others |
-| Game | Settings (`configuration.php`) and each module's settings | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for each setting changed, old value to new |
-| Game | Modules (`modules.php`) | Modules | Nothing; the page says what each operation did |
+| Game | Settings (`staff/configuration.php`) and each module's settings | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for each setting changed, old value to new |
+| Game | Modules (`staff/modules.php`) | Modules | Nothing; the page says what each operation did |
 | Game | Web maintenance | Settings and web maintenance and account mail; game log and stats and referring sites | A game log line for turning it on or off and for a new address |
 | Game | Account mail | the same | A game log line for turning it on or off, for each test mail and its confirmation, and for the staff recovery choice |
-| Game | Privacy policy (`configuration.php?op=privacy`) | the same | A game log line for each change and for restoring the default text |
-| Game | Game list (`configuration.php?op=gamelist`) | the same | A game log line for turning the listing on or off and for each change to its settings; the page keeps the last request to the list |
-| Game | Maintenance mode (`configuration.php?op=maintenance`) | the same | A game log line for closing the game, for opening it and for each change to the message |
-| Game | Reset game (`gamereset.php`) | Megauser: may set and clear every flag here and always has Accounts; runs the web upgrade; sees the update notice and fight scripts | A game log line for each reset: who, the kind and what it did with the clans; a record of the ending season (Hall of Fame, Past seasons) |
-| Game | Untranslated texts (`untranslated.php`) | Translation tool and untranslated texts (T links while turned on) | Each translation keeps its author |
-| Records | Game log (`gamelog.php`), Stats (`stats.php`), Referring sites (`referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |
-| Records | Moderation audit (`moderate.php?op=audit`) | Moderation audit: see and restore deleted comments | Restoring a comment takes it out of the audit |
+| Game | Privacy policy (`staff/configuration.php?op=privacy`) | the same | A game log line for each change and for restoring the default text |
+| Game | Game list (`staff/configuration.php?op=gamelist`) | the same | A game log line for turning the listing on or off and for each change to its settings; the page keeps the last request to the list |
+| Game | Maintenance mode (`staff/configuration.php?op=maintenance`) | the same | A game log line for closing the game, for opening it and for each change to the message |
+| Game | Reset game (`staff/gamereset.php`) | Megauser: may set and clear every flag here and always has Accounts; runs the web upgrade; sees the update notice and fight scripts | A game log line for each reset: who, the kind and what it did with the clans; a record of the ending season (Hall of Fame, Past seasons) |
+| Game | Untranslated texts (`staff/untranslated.php`) | Translation tool and untranslated texts (T links while turned on) | Each translation keeps its author |
+| Records | Game log (`staff/gamelog.php`), Stats (`staff/stats.php`), Referring sites (`staff/referers.php`) | Settings and web maintenance and account mail; game log and stats and referring sites | Nothing; they show what the game recorded |
+| Records | Moderation audit (`staff/moderate.php?op=audit`) | Moderation audit: see and restore deleted comments | Restoring a comment takes it out of the audit |
 
-**Reset game** (Game, `gamereset.php`) is for the megauser flag only and cannot be undone, so take a backup first
+**Reset game** (Game, `staff/gamereset.php`) is for the megauser flag only and cannot be undone, so take a backup first
 (section 10). It starts the game over in one of two ways. A new season keeps every account and starts each character
 over at level 1, and the clans stay when Keep clans is ticked. A new game also deletes every account that has no staff
 flag, with its mail, comments, petitions and module data, and every clan. Staff accounts start over as characters and

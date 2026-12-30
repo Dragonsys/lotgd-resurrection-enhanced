@@ -1,9 +1,11 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 //addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/showform.php");
 require_once("lib/datetime.php");
 require_once("lib/http.php");
@@ -50,7 +52,7 @@ $query = httppost('q');
 if ($query === false) $query = httpget('q');
 try { $listpage = max(1, \Resurrection\Http\Input::integer($_GET, 'page', 1, 1)); }
 // A page number that is not one is refused in the game's frame, with the way back to the list (no dead ends).
-catch (InvalidArgumentException $error) { resurrection_refuse_page(400, 'Invalid account page.', 'Accounts', 'Invalid account page.', ['Return to Accounts', 'user.php']); }
+catch (InvalidArgumentException $error) { resurrection_refuse_page(400, 'Invalid account page.', 'Accounts', 'Invalid account page.', ['Return to Accounts', 'staff/user.php']); }
 
 $m = httpget("module");
 if ($m !== false && $m !== '' && (!is_string($m) || !preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $m))) { http_response_code(400); exit('Invalid module.'); }
@@ -78,8 +80,8 @@ if ($op=="search" || $op== ""){
 require_once("lib/superusernav.php");
 superusernav();
 addnav("Bans");
-addnav("Add a ban","user.php?op=setupban");
-addnav("List/Remove bans","user.php?op=removeban");
+addnav("Add a ban","staff/user.php?op=setupban");
+addnav("List/Remove bans","staff/user.php?op=removeban");
 
 // This doesn't seem to be used, so I'm going to comment it out now
 //$msg = httpget('msg');

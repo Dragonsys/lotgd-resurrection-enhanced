@@ -1,10 +1,12 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/admin_authority.php");
 
@@ -17,7 +19,7 @@ try {
 	if ($userid > RESURRECTION_ADMIN_MAX_ID || ($op !== '' && $userid === 0)) throw new InvalidArgumentException('Invalid account.');
 } catch (InvalidArgumentException $error) {
 	// In the game's frame with the way back to the bios (Phase 6 task 27, no dead ends).
-	resurrection_refuse_page(400, 'Invalid bio request.', 'Bios', 'Invalid bio request.', ['Return to the bios', 'bios.php']);
+	resurrection_refuse_page(400, 'Invalid bio request.', 'Bios', 'Invalid bio request.', ['Return to the bios', 'staff/bios.php']);
 }
 // 1.1.2 blocked and unblocked on these GET links, mailing before an unchecked UPDATE. Only the protected
 // POST forms below act; the notice and the account write now commit together.
@@ -56,9 +58,9 @@ superusernav();
 addnav("Moderation");
 
 if ($session['user']['superuser'] & SU_EDIT_COMMENTS)
-	addnav("Return to Comment Moderation","moderate.php");
+	addnav("Return to Comment Moderation","staff/moderate.php");
 
-addnav("Refresh","bios.php");
+addnav("Refresh","staff/bios.php");
 $sql = "SELECT name,acctid,bio,biotime FROM " . db_prefix("accounts") . " WHERE biotime>'9000-01-01' AND bio>'' ORDER BY biotime DESC LIMIT 100";
 $result = db_query($sql);
 $heading("Blocked bios");

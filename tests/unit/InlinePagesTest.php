@@ -13,7 +13,7 @@ final class InlinePagesTest extends TestCase
 {
     private const string ROOT = __DIR__ . '/../..';
     /** The pages that were pop-up windows. */
-    private const array PAGES = ['mail.php', 'motd.php', 'petition.php', 'translatortool.php'];
+    private const array PAGES = ['mail.php', 'motd.php', 'petition.php', 'staff/translatortool.php'];
 
     public static function setUpBeforeClass(): void
     {

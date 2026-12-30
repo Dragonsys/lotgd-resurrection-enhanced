@@ -86,7 +86,7 @@ function resurrection_module_list(string $cat): array {
 
 /** The single operation's confirmation page and its form; GET never changes anything. */
 function resurrection_module_confirm_url(string $op, string $module, string $cat): string {
-    return 'modules.php?op=' . $op . '&module=' . rawurlencode($module) . '&cat=' . rawurlencode($cat);
+    return 'staff/modules.php?op=' . $op . '&module=' . rawurlencode($module) . '&cat=' . rawurlencode($cat);
 }
 
 /** One manager request at a time, so a form's state is checked and acted on without another request between. */
@@ -337,8 +337,8 @@ function resurrection_module_mass_question(string $op, string $cat, array $modul
                 : 'Players stop seeing them at once: their pages, their events and their links are gone until they are activated again.') . '</p>'
             . '<p>' . $h($count === 1 ? 'Its settings and every player\'s preferences for it are kept.' : 'Their settings and every player\'s preferences for them are kept.') . '</p>';
     }
-    $url = 'modules.php?op=mass&cat=' . rawurlencode($cat);
-    $back = 'modules.php?cat=' . rawurlencode($cat);
+    $url = 'staff/modules.php?op=mass&cat=' . rawurlencode($cat);
+    $back = 'staff/modules.php?cat=' . rawurlencode($cat);
     addnav('', $url);
     addnav('', $back);
     [$scope, $context] = resurrection_module_mass_answer_intent($op, $cat, $modules, $shown);
@@ -379,7 +379,7 @@ function resurrection_module_settings_heading(string $module): void {
     $h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $out = '<p class="rz-admin-summary">Settings of the module ' . $h(full_sanitize((string)$row['formalname'])) . '.</p>';
     if (((int)($session['user']['superuser'] ?? 0)) & SU_MANAGE_MODULES) {
-        $back = 'modules.php?cat=' . rawurlencode((string)$row['category']);
+        $back = 'staff/modules.php?cat=' . rawurlencode((string)$row['category']);
         addnav('', $back);
         $out .= '<p class="rz-admin-back"><a class="button" href="' . $h($back) . '">Back to Modules</a></p>';
     }

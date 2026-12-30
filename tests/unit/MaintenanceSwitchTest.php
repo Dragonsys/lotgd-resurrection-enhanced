@@ -175,8 +175,8 @@ final class MaintenanceSwitchTest extends TestCase
         self::assertStringContainsString('http_response_code(503)', $source);
         self::assertStringContainsString("header('Retry-After: ' . RESURRECTION_MAINTENANCE_RETRY_AFTER)", $source);
         self::assertStringContainsString('page_header(RESURRECTION_MAINTENANCE_HEADING)', $source);
-        // common.php sends every request the gate turns away to that one page, after the game reset's own gate.
-        $common = (string)file_get_contents(dirname(__DIR__, 2) . '/common.php');
+        // lib/common.php sends every request the gate turns away to that one page, after the game reset's own gate.
+        $common = (string)file_get_contents(dirname(__DIR__, 2) . '/lib/common.php');
         self::assertMatchesRegularExpression("/'closed'\\)\\s*\\{[^}]*resurrection_maintenance_page\\(\\);/s", $common);
         self::assertStringContainsString('resurrection_maintenance_blocks(resurrection_maintenance_closed()', $common);
         self::assertLessThan(strpos($common, 'resurrection_maintenance_blocks('), strpos($common, 'resurrection_game_reset_closed()'));
@@ -256,7 +256,7 @@ final class MaintenanceSwitchTest extends TestCase
     public function testTheStaffPageIsOnTheGameMenuForTheSettingsFlag(): void
     {
         require_once 'lib/staff_shell.php';
-        self::assertSame(['Game', 'Maintenance mode', 'configuration.php?op=maintenance', SU_EDIT_CONFIG], RESURRECTION_STAFF_ENTRIES['maintenance']);
+        self::assertSame(['Game', 'Maintenance mode', 'staff/configuration.php?op=maintenance', SU_EDIT_CONFIG], RESURRECTION_STAFF_ENTRIES['maintenance']);
         self::assertSame('maintenance', resurrection_staff_shell_current('configuration.php', ['op' => 'maintenance']));
         self::assertSame('maintenance', resurrection_staff_shell_current('configuration.php', ['op' => 'maintenance_save']));
         self::assertSame('settings', resurrection_staff_shell_current('configuration.php', []));

@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -86,9 +86,7 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'lib'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'lib'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         # The game checks that an active module's file is in its own modules folder (the real tree's, for the symlinked
         # code), so the fixtures are put there and removed with the class.
@@ -215,10 +213,10 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
             for table in ('module_settings', 'module_hooks', 'modules'):
                 self.query('DELETE FROM ' + table + ' WHERE modulename=?', [module])
         browser, _, staff = self.staff_home(STAFF)
-        _, status, page = self.press(browser, staff, 'modules.php')
+        _, status, page = self.press(browser, staff, 'staff/modules.php')
         self.assertEqual(200, status, text(page)[:600])
         for module in MODULES:
-            _, status, page = self.press(browser, page, 'modules.php?show=uninstalled')
+            _, status, page = self.press(browser, page, 'staff/modules.php?show=uninstalled')
             self.assertEqual(200, status, text(page)[:600])
             self.assertIn(module + '.php', page)
             action, fields = self.form(page, lambda target, m=module: 'op=install' in html.unescape(target) and 'module=' + m + '&' in html.unescape(target) + '&')
@@ -278,7 +276,8 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
 
     def get(self, browser, login, path):
         """The page, as the one navigation the player's last page allowed."""
-        value = 'a:1:{s:%d:"%s";b:1;}' % (len(path), path)
+        key = path.removeprefix('staff/')  # the stored links are kept by page key
+        value = 'a:1:{s:%d:"%s";b:1;}' % (len(key), key)
         self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', [value, self.accounts[login]])
         hops = self.follow(browser, path)
         return hops[-1][1], hops[-1][3]
@@ -1541,7 +1540,7 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.setting('villages', 'newest-' + GNOME, 0)
         self.add_village('Hostvale', settle=1)
         browser, body = self.visit(PLAYER, location='Hostvale', gold=0)
-        self.assertIn(self.HOME, {shell.normal(href) for href in self.hrefs(body)})
+        self.assertIn(self.HOME, {shell.page_address(href) for href in self.hrefs(body)})
         question, forms = self.home_question(browser, body)
         plain = text(question)
         self.assertIn('Make Hostvale your home?', plain)
@@ -1557,7 +1556,7 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.assertEqual(('Hostvale', '0'), (self.home_of(PLAYER), self.pref(PLAYER, 'freemovekills')))
         # The home is the village now: the link is gone from it, and the page for it is refused.
         status, body = self.get(browser, PLAYER, 'village.php')
-        self.assertNotIn(self.HOME, {shell.normal(href) for href in self.hrefs(body)})
+        self.assertNotIn(self.HOME, {shell.page_address(href) for href in self.hrefs(body)})
         self.assertRefused(browser.request(action, fields))
         self.assertEqual(('Hostvale', '0', '0'), (self.home_of(PLAYER), self.pref(PLAYER, 'freemovekills'), self.account(PLAYER, 'gold')['gold']))
 
@@ -1610,7 +1609,7 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.add_village('Hostvale', settle=1)
         for place in ('Closedvale', GNOME):
             browser, body = self.visit(PLAYER, location=place, gold=5000, gems=5)
-            self.assertNotIn(self.HOME, {shell.normal(href) for href in self.hrefs(body)}, place)
+            self.assertNotIn(self.HOME, {shell.page_address(href) for href in self.hrefs(body)}, place)
             status, refused = self.get(browser, PLAYER, self.HOME)
             self.assertEqual(403, status, (place, text(refused)[:400]))
             self.assertIn('You cannot make this village your home. Nothing was changed.', text(refused))

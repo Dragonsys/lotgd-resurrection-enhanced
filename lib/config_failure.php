@@ -28,7 +28,7 @@ function resurrection_config_failure(string $path, string $reason, ?int $line = 
 	// The path is the operator's, never a secret; control characters are dropped from the log line.
 	$logged = preg_replace('/[\x00-\x1f\x7f]/', '?', $path);
 	error_log('Resurrection: the database configuration file cannot be used (' . $reason . ($line !== null ? ', line ' . $line : '') . '): ' . $logged);
-	// Anything the file printed before it failed is dropped, never sent (common.php's buffer around the file).
+	// Anything the file printed before it failed is dropped, never sent (lib/common.php's buffer around the file).
 	if (ob_get_level() > 0) ob_clean();
 	http_response_code(503);
 	header('Retry-After: 300');

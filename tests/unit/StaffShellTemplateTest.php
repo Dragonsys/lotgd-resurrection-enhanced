@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
 use Resurrection\Configuration\LegacyConfig;
+require_once __DIR__ . '/../support/test_tree.php';
 
 /**
  * The staff shell and the template checks (Maintenance task 13, TESTS 6; docs/MAINT13-20261202.md). A staff page renders
@@ -14,7 +15,7 @@ use Resurrection\Configuration\LegacyConfig;
  * In a tree whose template lacks {copyright} (the 1.1.2 credit line and the license block with its link, which
  * prepare_template() puts in that one tag), {source} (the version line's source link), {version} (the version line) or the
  * attribution line, has a changed attribution link, or is missing, three pages are rendered: the village for a player,
- * the village for a staff member and Staff home (superuser.php) for the same staff member. All three are the safe frame,
+ * the village for a staff member and Staff home (staff/superuser.php) for the same staff member. All three are the safe frame,
  * each writes the same refusal with the same reasons to the error log, the staff member's two pages show the same
  * notice and the player's none, and the footer (the credit line, the license link, the version line with its source link and
  * the attribution line) is the same bytes on all three, its two lines that change with every request aside. Staff home
@@ -63,9 +64,9 @@ final class StaffShellTemplateTest extends TestCase
         try {
             foreach (scandir($root) ?: [] as $entry) {
                 if (in_array($entry, ['.', '..', '.git', 'dbconnect.php'], true)) { continue; }
-                symlink($root . '/' . $entry, $tree . '/' . $entry);
+                resurrection_test_tree_entry($root, $entry, $tree);
                 // The broken tree: the same files, but templates/ of its own.
-                if ($entry !== 'templates') { symlink($root . '/' . $entry, $broken . '/' . $entry); }
+                if ($entry !== 'templates') { resurrection_test_tree_entry($root, $entry, $broken); }
             }
             file_put_contents($tree . '/dbconnect.php', LegacyConfig::render(['DB_HOST' => $host,
                 'DB_USER' => (string)getenv('RESURRECTION_TEST_DB_USER'), 'DB_PASS' => (string)getenv('RESURRECTION_TEST_DB_PASSWORD'),
@@ -92,7 +93,7 @@ final class StaffShellTemplateTest extends TestCase
                 $version = (int)$this->php($tree, 'echo db_query("SELECT authversion FROM accounts WHERE acctid=?", true, [' . $id . '])[0]["authversion"];');
                 $accounts[$role] = ['acctid' => $id, 'authversion' => $version, 'superuser' => $flags];
             }
-            $pages = ['the player\'s village' => ['village.php', 'player'], 'the staff member\'s village' => ['village.php', 'staff'], 'Staff home' => ['superuser.php', 'staff']];
+            $pages = ['the player\'s village' => ['village.php', 'player'], 'the staff member\'s village' => ['village.php', 'staff'], 'Staff home' => ['staff/superuser.php', 'staff']];
             $log = $work . '/php-error.log';
 
             // The template as it ships: nothing refused, Staff home in the shell, the village in the player frame, and the
@@ -212,7 +213,7 @@ final class StaffShellTemplateTest extends TestCase
         self::assertSame($parts ? 1 : 0, substr_count($page, '<span class="rz-staffmark">Staff</span>'), $label);
         self::assertSame(1, substr_count($page, '<details class="rz-staffmenu">'), $label);
         self::assertSame(1, substr_count($page, '<nav class="rz-staffnav" id="rz-staffnav" aria-label="Staff">'), $label);
-        self::assertSame(1, preg_match('#<a href="superuser\.php[^"]*"[^>]*class="rz-navitem nav" aria-current="page"[^>]*>.*?<span class="rz-navlabel">Staff home</span></a>#s', $page), $label);
+        self::assertSame(1, preg_match('#<a href="staff/superuser\.php[^"]*"[^>]*class="rz-navitem nav" aria-current="page"[^>]*>.*?<span class="rz-navlabel">Staff home</span></a>#s', $page), $label);
         self::assertSame(1, preg_match('#<div class="rz-staffnav-back"><a href="village\.php[^"]*"[^>]*>.*?<span class="rz-navlabel">Back to the game</span></a>\s*</div>#s', $page), $label);
         self::assertSame(1, preg_match('#<aside class="rz-character" id="rz-character" aria-label="Character">\s*<div class="rz-character-inner"></div>\s*</aside>#', $page), $label);
         foreach (['rz-statsection', 'rz-petition-badges', 'rz-control-motd', 'rz-control-petition', 'rz-tabbar', 'rz-phonehead', '<nav class="rz-nav"'] as $absent) {
@@ -245,7 +246,7 @@ final class StaffShellTemplateTest extends TestCase
         // The staff member's game page and staff page: the same bytes.
         self::assertSame($footers['the staff member\'s village'], $footers['Staff home'], $label);
         // The player's: the same but for the indentation of the license block's hidden RDF comment. 1.1.2's license
-        // check (common.php, kept exactly) gives an account without staff flags the block as its encoded copy holds it,
+        // check (lib/common.php, kept exactly) gives an account without staff flags the block as its encoded copy holds it,
         // indented with spaces, and staff the $license string, indented with tabs: so at b2780d0 too.
         $unindented = static fn (string $footer): string => (string)preg_replace('/^[ \t]+/m', '', $footer);
         self::assertSame($unindented($footers['the staff member\'s village']), $unindented($footers['the player\'s village']), $label);
@@ -259,7 +260,7 @@ final class StaffShellTemplateTest extends TestCase
      */
     private function render(string $tree, string $work, string $script, array $account, string $errorLog): string
     {
-        $this->php($tree, 'db_query("UPDATE accounts SET loggedin=1, allowednavs=?, restorepage=?, laston=?, lasthit=? WHERE acctid=?", true, [serialize([' . var_export($script, true) . ' => true]), "", date("Y-m-d H:i:s"), date("Y-m-d H:i:s", time() + 60), ' . $account['acctid'] . ']);');
+        $this->php($tree, 'db_query("UPDATE accounts SET loggedin=1, allowednavs=?, restorepage=?, laston=?, lasthit=? WHERE acctid=?", true, [serialize([' . var_export(\Resurrection\Http\PageAddress::key($script), true) . ' => true]), "", date("Y-m-d H:i:s"), date("Y-m-d H:i:s", time() + 60), ' . $account['acctid'] . ']);');
         file_put_contents($work . '/page.php', "<?php\n" .
             "\$_SERVER = ['SCRIPT_NAME' => '/$script', 'PHP_SELF' => '/$script', 'REQUEST_URI' => '/$script', 'QUERY_STRING' => '',\n" .
             "    'REQUEST_METHOD' => 'GET', 'SERVER_NAME' => 'localhost', 'SERVER_PORT' => '80', 'REMOTE_ADDR' => '127.0.0.1',\n" .

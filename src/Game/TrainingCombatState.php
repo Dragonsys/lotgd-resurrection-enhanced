@@ -75,7 +75,7 @@ final class TrainingCombatState
      * A fight 1.1.2's train.php stored ({type:'train'} and the boosted master row, after its first round), upgraded on
      * read into the current shape, deterministically, so every read of the same stored value gives the same state:
      * the training level is the player's, the encounter identity is derived from the stored bytes, the master's full
-     * health is recomputed from the stored boosts with 1.1.2's own formula, and the flags battle.php adds on a first
+     * health is recomputed from the stored boosts with 1.1.2's own formula, and the flags lib/battle.php adds on a first
      * round default as autosettarget() set them. Nothing is relaxed: the result must pass read() as any other fight.
      * Any other shape is returned unchanged.
      * @param array<mixed> $state

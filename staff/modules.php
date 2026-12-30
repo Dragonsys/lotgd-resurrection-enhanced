@@ -1,11 +1,13 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
-require_once __DIR__ . '/src/Compatibility/array_cursor.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
+require_once dirname(__DIR__) . '/src/Compatibility/array_cursor.php';
 // addnews ready
 // translator ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/sanitize.php");
 check_su_access(SU_MANAGE_MODULES);
@@ -55,7 +57,7 @@ if ($op !== '') {
             [$question, $lines] = resurrection_module_confirm_lines($op);
             $body = implode('', array_map(static fn (string $line): string => '<p>' . $hq($line) . '</p>', $lines));
         }
-        $back = $formcat !== '' ? 'modules.php?cat=' . rawurlencode($formcat) : 'modules.php';
+        $back = $formcat !== '' ? 'staff/modules.php?cat=' . rawurlencode($formcat) : 'staff/modules.php';
         addnav('', $back);
         rawoutput("<section class='rz-module-confirm' aria-labelledby='rz-module-confirm-title'><h2 id='rz-module-confirm-title'>" . $hq($question) . "</h2>"
             . "<p class='rz-module-confirm-name'><strong>" . $hq(full_sanitize($formal)) . "</strong> (" . $hq($module) . ")</p>" . $body
@@ -135,14 +137,14 @@ if ($cat !== '' && !isset($seencats[$cat])) { $cat = ''; }
 $show = \Resurrection\Http\Input::string($_GET, 'show');
 $view = $cat !== '' ? 'category' : ($show === 'uninstalled' ? 'uninstalled' : 'installed');
 $catUrl = rawurlencode($cat);
-$massurl = "modules.php?op=mass&cat=$catUrl";
+$massurl = "staff/modules.php?op=mass&cat=$catUrl";
 $installed = array_sum($seencats);
 
-$chips = [[translate_inline('All installed') . ' (' . resurrection_module_count($installed) . ')', 'modules.php', $view === 'installed']];
+$chips = [[translate_inline('All installed') . ' (' . resurrection_module_count($installed) . ')', 'staff/modules.php', $view === 'installed']];
 foreach ($seencats as $category => $count) {
-	$chips[] = [(string)$category . ' (' . resurrection_module_count((int)$count) . ')', 'modules.php?cat=' . rawurlencode((string)$category), $view === 'category' && $cat === (string)$category];
+	$chips[] = [(string)$category . ' (' . resurrection_module_count((int)$count) . ')', 'staff/modules.php?cat=' . rawurlencode((string)$category), $view === 'category' && $cat === (string)$category];
 }
-$chips[] = [translate_inline('Not installed') . ' (' . resurrection_module_count($ucount) . ')', 'modules.php?show=uninstalled', $view === 'uninstalled'];
+$chips[] = [translate_inline('Not installed') . ' (' . resurrection_module_count($ucount) . ')', 'staff/modules.php?show=uninstalled', $view === 'uninstalled'];
 rawoutput(resurrection_admin_filter(translate_inline('Which modules'), translate_inline('Show'), $chips));
 
 // The cell labels of the installed list and, with the same words, of the list of modules to download.
@@ -154,7 +156,7 @@ if ($view !== 'uninstalled') {
 	if ($view === 'category' && $sortby === 'category') $sortby = 'installdate';
 	$order = httpget('order');
 	$order = ($order !== false && $order !== '' && $order !== '0');
-	$base = $view === 'category' ? "modules.php?cat=$catUrl&" : 'modules.php?';
+	$base = $view === 'category' ? "staff/modules.php?cat=$catUrl&" : 'staff/modules.php?';
 	$rows = $view === 'category'
 		? db_query("SELECT * FROM " . db_prefix("modules") . " WHERE category=? ORDER BY " . db_identifier($sortby) . " " . ($order ? "ASC" : "DESC") . ", formalname", true, [$cat])
 		: db_query("SELECT * FROM " . db_prefix("modules") . " ORDER BY " . db_identifier($sortby) . " " . ($sortby === 'category' ? ($order ? "DESC" : "ASC") : ($order ? "ASC" : "DESC")) . ", category, formalname", true);
@@ -238,7 +240,7 @@ if ($view !== 'uninstalled') {
 		}
 		if ($config) {
 			$actions .= strstr((string)$row['infokeys'], "|settings|")
-				? resurrection_admin_link(translate_inline('Settings'), "configuration.php?op=modulesettings&module=" . rawurlencode($name))
+				? resurrection_admin_link(translate_inline('Settings'), "staff/configuration.php?op=modulesettings&module=" . rawurlencode($name))
 				: resurrection_admin_note(translate_inline('No settings'));
 		}
 		if ($offers !== [] && ($update = resurrection_module_download_update($name, $offers)) !== null) {
@@ -297,7 +299,7 @@ if ($view !== 'uninstalled') {
 	rawoutput("<form id='rz-module-mass' action='" . $h($massurl) . "' method='POST'>" . resurrection_action_fields("module-mass-", resurrection_module_context('mass', '', resurrection_module_list(''))) . "</form>");
 	$words = ['name' => translate_inline('by name'), 'author' => translate_inline('by author'), 'category' => translate_inline('by category'), 'shortname' => translate_inline('by file name')];
 	$heading = static function (string $label, string $column) use ($sorting, $order): array {
-		$url = "modules.php?show=uninstalled&sorting=$column&order=" . ($sorting == $column ? (int)!$order : 0);
+		$url = "staff/modules.php?show=uninstalled&sorting=$column&order=" . ($sorting == $column ? (int)!$order : 0);
 		addnav('', $url);
 		return [$label, $url];
 	};

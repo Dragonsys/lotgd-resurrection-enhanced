@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -62,11 +62,11 @@ MARKER = 'r17-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
 MODULES = ('dag', 'drinks')
 # Every Game and Records page this task made over, by the entry it is under: (entry, account, the links pressed from Staff
 # home). Settings, Web maintenance and Account mail are test_game_settings_http.py's.
-PAGES = [('Modules', MEGA, ['modules.php']), ('Modules', MEGA, ['modules.php', 'modules.php?cat=Inn']),
-         ('Modules', MEGA, ['modules.php', 'modules.php?show=uninstalled']), ('Game log', MEGA, ['gamelog.php']),
-         ('Stats', MEGA, ['stats.php']), ('Stats', MEGA, ['stats.php', 'stats.php?op=referers']),
-         ('Stats', MEGA, ['stats.php', 'stats.php?op=graph']), ('Referring sites', MEGA, ['referers.php']),
-         ('Untranslated texts', TRANSLATOR, ['untranslated.php']), ('Untranslated texts', TRANSLATOR, ['untranslated.php', 'untranslated.php?op=list'])]
+PAGES = [('Modules', MEGA, ['staff/modules.php']), ('Modules', MEGA, ['staff/modules.php', 'staff/modules.php?cat=Inn']),
+         ('Modules', MEGA, ['staff/modules.php', 'staff/modules.php?show=uninstalled']), ('Game log', MEGA, ['staff/gamelog.php']),
+         ('Stats', MEGA, ['staff/stats.php']), ('Stats', MEGA, ['staff/stats.php', 'staff/stats.php?op=referers']),
+         ('Stats', MEGA, ['staff/stats.php', 'staff/stats.php?op=graph']), ('Referring sites', MEGA, ['staff/referers.php']),
+         ('Untranslated texts', TRANSLATOR, ['staff/untranslated.php']), ('Untranslated texts', TRANSLATOR, ['staff/untranslated.php', 'staff/untranslated.php?op=list'])]
 LIST = re.compile(r"\A<caption>[^<]+</caption><thead><tr class='trhead'>(?:<th scope='col'>.*?</th>)+</tr></thead>", re.S)
 GAMELOG_DAYS = ('2025-03-01', '2025-03-02', '2025-03-03')
 
@@ -100,9 +100,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -197,7 +195,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
     def staff_page(self, chain, login=MEGA):
         """Signs a staff member in, presses Staff home, then each link of `chain` in turn: (browser, page)."""
         browser, village = self.sign_in(login)
-        path, status, page = self.press(browser, village, 'superuser.php')
+        path, status, page = self.press(browser, village, 'staff/superuser.php')
         self.assertEqual(200, status)
         for address in chain:
             path, status, page = self.press(browser, page, address)
@@ -206,7 +204,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
 
     def again(self, browser, page, chain):
         """Staff home by the shell's entry on `page`, then each link of `chain`: the last page."""
-        path, status, page = self.press(browser, page, 'superuser.php')
+        path, status, page = self.press(browser, page, 'staff/superuser.php')
         for address in chain:
             path, status, page = self.press(browser, page, address)
             self.assertEqual(200, status, address)
@@ -245,8 +243,8 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         for entry, login, chain in PAGES:
             browser, page = self.staff_page(chain[:-1], login)
             path, status, page = self.press(browser, page, chain[-1])
-            if chain[-1] == 'untranslated.php?op=list':
-                path, status, page = self.get_form(browser, page, lambda target: target == 'untranslated.php?op=list', {'ns': 'records'})
+            if chain[-1] == 'staff/untranslated.php?op=list':
+                path, status, page = self.get_form(browser, page, lambda target: target == 'staff/untranslated.php?op=list', {'ns': 'records'})
             self.assertEqual(200, status)
             with self.subTest(page=chain[-1]):
                 self.assertEqual(entry, shell.title(page))
@@ -258,7 +256,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
                     self.assertRegex(t['inner'], LIST)
                     lists += 1
                 # Untranslated texts' landing page is one text and its translation, a form with no list.
-                self.assertEqual(0 if chain[-1] == 'untranslated.php' else 1, min(lists, 1), chain[-1])
+                self.assertEqual(0 if chain[-1] == 'staff/untranslated.php' else 1, min(lists, 1), chain[-1])
                 for found in tables(page):
                     heads = [label for label, _ in found['heads']]
                     if 'Actions' in heads:
@@ -287,12 +285,12 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         self.query('UPDATE modules SET active=1 WHERE modulename=?', ['drinks'])
         installed = self.count('SELECT COUNT(*) AS n FROM modules')
         active = self.count('SELECT COUNT(*) AS n FROM modules WHERE active=1')
-        browser, page = self.staff_page(['modules.php'])
+        browser, page = self.staff_page(['staff/modules.php'])
         chips = self.chips(page)
-        self.assertEqual(('modules.php', f'All installed ({installed} modules)', True), chips[0])
-        self.assertIn((f'modules.php?cat={urllib.parse.quote("Records " + MARKER)}', f'Records {MARKER} (1 module)', False), chips)
+        self.assertEqual(('staff/modules.php', f'All installed ({installed} modules)', True), chips[0])
+        self.assertIn((f'staff/modules.php?cat={urllib.parse.quote("Records " + MARKER)}', f'Records {MARKER} (1 module)', False), chips)
         self.assertRegex(chips[-1][1], r'\ANot installed \([0-9]+ modules?\)\Z')
-        self.assertEqual(('modules.php?show=uninstalled', False), (chips[-1][0], chips[-1][2]))
+        self.assertEqual(('staff/modules.php?show=uninstalled', False), (chips[-1][0], chips[-1][2]))
         found = one_table(self, page)
         self.assertEqual('Installed modules, by category and name', found['caption'])
         self.assertEqual(installed, len(found['rows']))
@@ -302,12 +300,12 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         self.assertIn(f'Records {MARKER}', found['groups'])
         # The 1.1.2 lists' navigation links are gone: the categories and the modules not installed are the filter.
         self.assertFalse([n for n in shell.page_links(page) if n['address'].startswith('modules.php')])
-        path, status, page = self.press(browser, page, f'modules.php?cat={urllib.parse.quote("Records " + MARKER)}')
+        path, status, page = self.press(browser, page, f'staff/modules.php?cat={urllib.parse.quote("Records " + MARKER)}')
         self.assertIn(f'1 module in Records {MARKER}: 0 active, 1 inactive.', self.summary(page))
-        path, status, page = self.press(browser, page, 'modules.php?show=uninstalled')
+        path, status, page = self.press(browser, page, 'staff/modules.php?show=uninstalled')
         self.assertEqual(200, status)
         self.assertTrue(one_table(self, page)['caption'].startswith('Modules not installed, by file name'))
-        self.assertIn(('modules.php?show=uninstalled', chips[-1][1], True), self.chips(page))
+        self.assertIn(('staff/modules.php?show=uninstalled', chips[-1][1], True), self.chips(page))
 
     def test_deactivate_and_uninstall_ask_first_and_uninstall_says_what_is_lost(self):
         """TESTS 2: each installed module's actions are named buttons and links in its Actions cell. Deactivate opens a
@@ -317,18 +315,18 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         Deactivate instead; its Cancel goes back to the module's category and nothing was deleted."""
         self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)', list(MODULES))
         self.query("INSERT INTO module_userprefs (modulename,setting,userid,value) VALUES ('dag',?,?,'1')", [MARKER[:20], self.accounts[MEGA]])
-        browser, page = self.staff_page(['modules.php'])
+        browser, page = self.staff_page(['staff/modules.php'])
         rows = {re.search(r"<span class='rz-cell-note'>([a-z0-9_]+)</span>", row['Module']).group(1): row for row in one_table(self, page)['rows']}
         actions = text(rows['drinks']['Actions']).split()
         self.assertEqual(['Deactivate', 'Reinstall', 'Uninstall', 'Settings'], actions)
-        self.assertRegex(rows['drinks']['Actions'], r"<form method='POST' action=\"modules\.php\?op=reinstall&amp;module=drinks&amp;cat=Inn\">.*<button type='submit'>Reinstall</button>")
+        self.assertRegex(rows['drinks']['Actions'], r"<form method='POST' action=\"staff/modules\.php\?op=reinstall&amp;module=drinks&amp;cat=Inn\">.*<button type='submit'>Reinstall</button>")
         # Deactivate asks first.
-        path, status, question = self.press(browser, page, 'modules.php?op=deactivate&module=drinks&cat=Inn')
+        path, status, question = self.press(browser, page, 'staff/modules.php?op=deactivate&module=drinks&cat=Inn')
         self.assertEqual(200, status)
         self.assertIn('<h2 id=\'rz-module-confirm-title\'>Deactivate this module?</h2>', question)
         self.assertIn('Players stop seeing it at once', text(question))
         self.assertEqual(1, self.count("SELECT active AS n FROM modules WHERE modulename='drinks'"))
-        path, status, done = self.submit(browser, question, lambda target: target == 'modules.php?op=deactivate&module=drinks&cat=Inn')
+        path, status, done = self.submit(browser, question, lambda target: target == 'staff/modules.php?op=deactivate&module=drinks&cat=Inn')
         self.assertEqual(200, status)
         self.assertEqual(0, self.count("SELECT active AS n FROM modules WHERE modulename='drinks'"))
         # Uninstall asks first, and says exactly what is lost.
@@ -339,8 +337,8 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
             ('objprefs', 'SELECT COUNT(*) AS n FROM module_objprefs WHERE modulename=?'),
             ('hooks', 'SELECT (SELECT COUNT(*) FROM module_hooks WHERE modulename=?) + (SELECT COUNT(*) FROM module_event_hooks WHERE modulename=\'dag\') AS n'))}
         bounties = self.count('SELECT COUNT(*) AS n FROM bounty')
-        page = self.again(browser, done, ['modules.php'])
-        path, status, question = self.press(browser, page, 'modules.php?op=uninstall&module=dag&cat=Inn')
+        page = self.again(browser, done, ['staff/modules.php'])
+        path, status, question = self.press(browser, page, 'staff/modules.php?op=uninstall&module=dag&cat=Inn')
         self.assertEqual(200, status)
         words = text(question)
         plural = lambda n, one, many: f'{n:,} {one if n == 1 else many}'  # noqa: E731
@@ -355,9 +353,9 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         self.assertGreaterEqual(counts['prefs'], 1)
         self.assertIn('<button type=\'submit\' class=\'button\'>Uninstall Dag Durnick Bounties</button>', question)
         before = (counts, bounties, self.count("SELECT COUNT(*) AS n FROM modules WHERE modulename='dag'"))
-        path, status, back = self.press(browser, question, 'modules.php?cat=Inn')
+        path, status, back = self.press(browser, question, 'staff/modules.php?cat=Inn')
         self.assertEqual(200, status)
-        self.assertIn(('modules.php?cat=Inn', 'Inn (' + str(self.count("SELECT COUNT(*) AS n FROM modules WHERE category='Inn'")) + ' modules)', True), self.chips(back))
+        self.assertIn(('staff/modules.php?cat=Inn', 'Inn (' + str(self.count("SELECT COUNT(*) AS n FROM modules WHERE category='Inn'")) + ' modules)', True), self.chips(back))
         self.assertEqual(before[2], 1)
         self.assertEqual(before[1], self.count('SELECT COUNT(*) AS n FROM bounty'))
         self.assertEqual(counts['settings'], self.count("SELECT COUNT(*) AS n FROM module_settings WHERE modulename='dag'"))
@@ -365,15 +363,15 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
     def test_a_modules_settings_open_its_settings_page_which_links_back_to_modules(self):
         """TESTS 2: a module's Settings, pressed in its row, opens its settings page (titled Settings, under Settings),
         which names the module and links back to the module's category on Modules."""
-        browser, page = self.staff_page(['modules.php'])
-        path, status, settings = self.press(browser, page, 'configuration.php?op=modulesettings&module=dag')
+        browser, page = self.staff_page(['staff/modules.php'])
+        path, status, settings = self.press(browser, page, 'staff/configuration.php?op=modulesettings&module=dag')
         self.assertEqual(200, status)
         self.assertEqual('Settings', shell.title(settings))
         self.assertIn('Settings of the module Dag Durnick Bounties.', text(settings))
-        self.assertIn('<a class="button" href="modules.php?cat=Inn">Back to Modules</a>', settings)
-        path, status, back = self.press(browser, settings, 'modules.php?cat=Inn')
+        self.assertIn('<a class="button" href="staff/modules.php?cat=Inn">Back to Modules</a>', settings)
+        path, status, back = self.press(browser, settings, 'staff/modules.php?cat=Inn')
         self.assertEqual((200, 'Modules'), (status, shell.title(back)))
-        self.assertIn(('modules.php?cat=Inn', True), [(href, chosen) for href, _, chosen in self.chips(back)])
+        self.assertIn(('staff/modules.php?cat=Inn', True), [(href, chosen) for href, _, chosen in self.chips(back)])
 
     # TESTS 3: the Game log ------------------------------------------------------------------------------------------
 
@@ -407,10 +405,10 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         old addresses (cat=, start=) still work."""
         made = self.gamelog_rows()
         category = f'records-{MARKER}'
-        browser, page = self.staff_page(['gamelog.php'])
-        chip = (f'gamelog.php?cat={urllib.parse.quote(category)}', f'{category} (180)', False)
+        browser, page = self.staff_page(['staff/gamelog.php'])
+        chip = (f'staff/gamelog.php?cat={urllib.parse.quote(category)}', f'{category} (180)', False)
         self.assertIn(chip, self.chips(page))
-        self.assertEqual(('gamelog.php', True), self.chips(page)[0][::2])
+        self.assertEqual(('staff/gamelog.php', True), self.chips(page)[0][::2])
         self.assertEqual('All (', self.chips(page)[0][1][:5])
         # The category alone, paged.
         path, status, page = self.press(browser, page, chip[0])
@@ -419,17 +417,17 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         self.assertIn('180 entries match; showing 1 to 50 (page 1 of 4).', self.summary(page))
         listed = self.entries(page)
         self.assertEqual([made[i][1] for i in sorted(made, key=lambda i: (made[i][0], i), reverse=True)][:50], [e[2] for e in listed])
-        path, status, page2 = self.press(browser, page, f'gamelog.php?cat={urllib.parse.quote(category)}&start=50')
+        path, status, page2 = self.press(browser, page, f'staff/gamelog.php?cat={urllib.parse.quote(category)}&start=50')
         self.assertIn('180 entries match; showing 51 to 100 (page 2 of 4).', self.summary(page2))
         # The find alone (the category cleared by its chip), then the dates alone.
-        path, status, page = self.press(browser, page2, 'gamelog.php')
-        path, status, found = self.get_form(browser, page, lambda target: target == 'gamelog.php', {'q': f'needle-{MARKER}'})
+        path, status, page = self.press(browser, page2, 'staff/gamelog.php')
+        path, status, found = self.get_form(browser, page, lambda target: target == 'staff/gamelog.php', {'q': f'needle-{MARKER}'})
         self.assertEqual(200, status)
         self.assertEqual(f'Game log entries, containing "needle-{MARKER}", newest first', one_table(self, found)['caption'])
         self.assertIn('90 entries match; showing 1 to 50 (page 1 of 2).', self.summary(found))
         self.assertTrue(all('needle-' + MARKER in e[2] for e in self.entries(found)))
-        self.assertIn((f'gamelog.php?cat={urllib.parse.quote(category)}&q={urllib.parse.quote("needle-" + MARKER)}', f'{category} (90)', False), self.chips(found))
-        path, status, dated = self.get_form(browser, found, lambda target: target == 'gamelog.php', {'q': '', 'from': '2025-03-02', 'to': '2025-03-02'})
+        self.assertIn((f'staff/gamelog.php?cat={urllib.parse.quote(category)}&q={urllib.parse.quote("needle-" + MARKER)}', f'{category} (90)', False), self.chips(found))
+        path, status, dated = self.get_form(browser, found, lambda target: target == 'staff/gamelog.php', {'q': '', 'from': '2025-03-02', 'to': '2025-03-02'})
         self.assertEqual('Game log entries, from 2025-03-02 to 2025-03-02, newest first', one_table(self, dated)['caption'])
         days = {e[0] for e in self.entries(dated)}
         self.assertEqual(50, len(self.entries(dated)))
@@ -437,45 +435,45 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         self.assertTrue(days)
         # All three together, paged, each kept on the next page.
         path, status, page = self.press(browser, dated, chip[0] + '&from=2025-03-02&to=2025-03-02')
-        path, status, together = self.get_form(browser, page, lambda target: target == 'gamelog.php',
+        path, status, together = self.get_form(browser, page, lambda target: target == 'staff/gamelog.php',
                                                {'q': f'needle-{MARKER}', 'from': '2025-03-02', 'to': '2025-03-01'})
         expected = [i for i in made if i % 2 == 0 and i % 3 in (0, 1)]
         self.assertEqual(f'Game log entries in {category}, containing "needle-{MARKER}", from 2025-03-01 to 2025-03-02, newest first', one_table(self, together)['caption'])
         self.assertIn(f'{len(expected)} entries match; showing 1 to 50 (page 1 of 2).', self.summary(together))
-        address = f'gamelog.php?cat={urllib.parse.quote(category)}&q={urllib.parse.quote("needle-" + MARKER)}&from=2025-03-01&to=2025-03-02&start=50'
+        address = f'staff/gamelog.php?cat={urllib.parse.quote(category)}&q={urllib.parse.quote("needle-" + MARKER)}&from=2025-03-01&to=2025-03-02&start=50'
         path, status, last = self.press(browser, together, address)
         self.assertIn(f'{len(expected)} entries match; showing 51 to {len(expected)} (page 2 of 2).', self.summary(last))
         shown = [e[2] for e in self.entries(together) + self.entries(last)]
         self.assertEqual(sorted(made[i][1] for i in expected), sorted(shown))
         # Clear the find and dates keeps the category.
-        path, status, cleared = self.press(browser, last, f'gamelog.php?cat={urllib.parse.quote(category)}')
+        path, status, cleared = self.press(browser, last, f'staff/gamelog.php?cat={urllib.parse.quote(category)}')
         self.assertIn('180 entries match; showing 1 to 50 (page 1 of 4).', self.summary(cleared))
         # 1.1.2's addresses, typed or bookmarked: the category, the first entry shown, the Refresh link's start=0.
-        for old, line in ((f'gamelog.php?cat={urllib.parse.quote(category)}', '180 entries match; showing 1 to 50 (page 1 of 4).'),
-                          (f'gamelog.php?cat={urllib.parse.quote(category)}&start=150', '180 entries match; showing 151 to 180 (page 4 of 4).'),
-                          ('gamelog.php?start=0', None)):
+        for old, line in ((f'staff/gamelog.php?cat={urllib.parse.quote(category)}', '180 entries match; showing 1 to 50 (page 1 of 4).'),
+                          (f'staff/gamelog.php?cat={urllib.parse.quote(category)}&start=150', '180 entries match; showing 151 to 180 (page 4 of 4).'),
+                          ('staff/gamelog.php?start=0', None)):
             status, _, body = browser.request(old)
             self.assertEqual(200, status, old)
             if line:
                 self.assertIn(line, self.summary(body))
         # Values the page does not take are refused.
-        for bad in ('gamelog.php?from=2025-02-30', 'gamelog.php?start=-1', 'gamelog.php?q=' + 'x' * 101, 'gamelog.php?to=yesterday'):
+        for bad in ('staff/gamelog.php?from=2025-02-30', 'staff/gamelog.php?start=-1', 'staff/gamelog.php?q=' + 'x' * 101, 'staff/gamelog.php?to=yesterday'):
             self.assertEqual(400, browser.request(bad)[0], bad)
 
     def test_the_game_log_names_every_actor_and_shows_markup_as_text(self):
         """TESTS 3: an entry no account wrote says "The game" and one by an account deleted since says so with its
         number, never 1.1.2's "( )"; an entry holding markup shows it as text, its colour codes kept."""
         self.gamelog_rows()
-        browser, page = self.staff_page(['gamelog.php'])
-        path, status, page = self.press(browser, page, f'gamelog.php?cat={urllib.parse.quote("other-" + MARKER)}')
-        path, status, page = self.press(browser, page, 'gamelog.php?cat=' + urllib.parse.quote(f'records-{MARKER}'))
-        path, status, page = self.press(browser, page, 'gamelog.php?cat=' + urllib.parse.quote(f'records-{MARKER}') + '&start=150')
+        browser, page = self.staff_page(['staff/gamelog.php'])
+        path, status, page = self.press(browser, page, f'staff/gamelog.php?cat={urllib.parse.quote("other-" + MARKER)}')
+        path, status, page = self.press(browser, page, 'staff/gamelog.php?cat=' + urllib.parse.quote(f'records-{MARKER}'))
+        path, status, page = self.press(browser, page, 'staff/gamelog.php?cat=' + urllib.parse.quote(f'records-{MARKER}') + '&start=150')
         by = {e[2].split(' ')[1]: e[3] for e in self.entries(page)}
         self.assertEqual('The game', by['003'])
         self.assertEqual('Account 2147480000 (deleted)', by['006'])
         self.assertEqual(f'Farmboy {MEGA}', by['000'])
         self.assertNotIn('( )', text(content(page)))
-        path, status, page = self.press(browser, page, f'gamelog.php?cat={urllib.parse.quote("other-" + MARKER)}')
+        path, status, page = self.press(browser, page, f'staff/gamelog.php?cat={urllib.parse.quote("other-" + MARKER)}')
         self.assertNotIn('<b>Bold</b>', page)
         self.assertIn("&lt;b&gt;Bold&lt;/b&gt; &amp; <span class='colDkRed'>red</span>", page)
         self.assertNotIn('( )', text(content(page)))
@@ -485,17 +483,17 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
     def test_stats_reads_in_units_with_one_entry_for_its_totals_and_a_sign_in_table(self):
         """TESTS 4: Stats' totals read in units (a time in seconds or minutes, a size in KB or MB), not 1.1.2's
         "0d0h0m0.06s" and bytes; its three views are one filter on the page, the totals the landing page itself, so no
-        link opens the same page twice (stats.php?op=stats still opens it); the sign-in table has a caption and header
+        link opens the same page twice (staff/stats.php?op=stats still opens it); the sign-in table has a caption and header
         cells."""
         browser, page = self.staff_page([])
         # The totals as they stand before Stats is opened: each request adds its own time and size when it ends.
         row = self.query('SELECT SUM(gentimecount) AS c, SUM(gentime) AS t, SUM(gensize) AS s FROM accounts')[0]
-        path, status, page = self.press(browser, page, 'stats.php')
+        path, status, page = self.press(browser, page, 'staff/stats.php')
         self.assertEqual(200, status)
         # Maintenance task 18: the views named in plain words, as the rest of the game names them (1.1.2's "Totals &
         # Averages", "Top Referers" and "Logon Graph"), at the same addresses.
-        self.assertEqual([('stats.php', 'Totals and averages', True), ('stats.php?op=referers', 'Top referring players', False),
-                          ('stats.php?op=graph', 'Last sign-ins by day', False)], self.chips(page))
+        self.assertEqual([('staff/stats.php', 'Totals and averages', True), ('staff/stats.php?op=referers', 'Top referring players', False),
+                          ('staff/stats.php?op=graph', 'Last sign-ins by day', False)], self.chips(page))
         self.assertFalse([n for n in shell.page_links(page) if n['address'].startswith('stats.php')])
         found = one_table(self, page)
         self.assertEqual('Totals and averages for the accounts that exist now', found['caption'])
@@ -511,12 +509,13 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
             self.assertRegex(value, r'\A[0-9.,]+ (?:bytes?|KB|MB|GB|TB)\Z')
         # 1.1.2's address for the totals, from a link a module or a saved page may still carry: the navigation filter
         # opened for it, as the project's other tests of a typed address do, it opens the same totals.
-        address = 'stats.php?op=stats'
-        self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:' + str(len(address)) + ':"' + address + '";b:1;}', self.accounts[MEGA]])
+        address = 'staff/stats.php?op=stats'
+        key = address.removeprefix('staff/')  # the stored links are kept by page key
+        self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:' + str(len(key)) + ':"' + key + '";b:1;}', self.accounts[MEGA]])
         status, _, old = browser.request(address)
         self.assertEqual(200, status)
         self.assertEqual(found['caption'], one_table(self, old)['caption'])
-        path, status, graph = self.press(browser, old, 'stats.php?op=graph')
+        path, status, graph = self.press(browser, old, 'staff/stats.php?op=graph')
         found = one_table(self, graph)
         self.assertEqual('Accounts by the day they last signed in, newest first, with the running total', found['caption'])
         self.assertEqual(['Date', 'Accounts', 'Running total'], [label for label, _ in found['heads']])
@@ -530,7 +529,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         nothing, and its button rebuilds."""
         self.query("INSERT INTO referers (uri,count,last,site,dest,ip) VALUES (?,4,?,?,'home.php','192.0.2.17')",
                    [f'http://{MARKER}.example/forum', self.server_time(-(3 * 3600 + 150)), f'stale-{MARKER}'])
-        browser, page = self.staff_page(['referers.php'])
+        browser, page = self.staff_page(['staff/referers.php'])
         line = ("Rebuild Sites works out each stored address's site again (the part after http:// or https:// up to the first slash, as this "
                 "list groups them) and writes it to every row. No count, address, destination or date changes.")
         self.assertIn(line, text(page))
@@ -541,13 +540,13 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         group, row = rows[0]
         self.assertEqual('3 hours 2 minutes ago', cell_text(row['Last seen']))
         self.assertEqual(f'stale-{MARKER}: 4 visits, last seen 3 hours 2 minutes ago', group)
-        path, status, question = self.press(browser, page, 'referers.php?op=rebuild')
+        path, status, question = self.press(browser, page, 'staff/referers.php?op=rebuild')
         self.assertEqual(200, status)
         stored = self.count('SELECT COUNT(*) AS n FROM referers')
         self.assertIn(f"Rebuild the sites of {stored:,} stored addresses?" if stored != 1 else 'Rebuild the site of 1 stored address?', text(question))
         self.assertIn(line, text(question))
         self.assertEqual(f'stale-{MARKER}', self.query('SELECT site FROM referers WHERE uri=?', [f'http://{MARKER}.example/forum'])[0]['site'])
-        path, status, done = self.submit(browser, question, lambda target: target == 'referers.php?op=rebuild')
+        path, status, done = self.submit(browser, question, lambda target: target == 'staff/referers.php?op=rebuild')
         self.assertEqual(200, status)
         self.assertEqual(f'{MARKER}.example', self.query('SELECT site FROM referers WHERE uri=?', [f'http://{MARKER}.example/forum'])[0]['site'])
 
@@ -559,52 +558,52 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         switch on Untranslated texts turns them off. A new sign-in starts with them off. A translator's Staff home names
         what the flag opens and shows the switch, in place of "Nothing here"."""
         browser, village = self.sign_in(TRANSLATOR)
-        self.assertNotIn('translatortool.php', village)
-        path, status, staffhome = self.press(browser, village, 'superuser.php')
-        self.assertNotIn('translatortool.php', staffhome)
+        self.assertNotIn('staff/translatortool.php', village)
+        path, status, staffhome = self.press(browser, village, 'staff/superuser.php')
+        self.assertNotIn('staff/translatortool.php', staffhome)
         self.assertNotIn('Nothing here for your staff flags', text(staffhome))
         for words in ('Your translator flag opens two things:', 'Untranslated texts', 'The translation tool: a T link beside each text on every page opens it',
                       'T links are off.', 'Turn T links on'):
             self.assertIn(words, text(staffhome))
-        self.assertIn(('Untranslated texts', 'untranslated.php'), [(text(label).strip(), html.unescape(href)) for href, label in
+        self.assertIn(('Untranslated texts', 'staff/untranslated.php'), [(text(label).strip(), html.unescape(href)) for href, label in
                                                                     re.findall(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', content(staffhome), re.S)])
         # The switch is a POST with its token; a GET or a forged token changes nothing.
-        action, fields = self.form(staffhome, lambda target: target == 'superuser.php?op=tlinks')
+        action, fields = self.form(staffhome, lambda target: target == 'staff/superuser.php?op=tlinks')
         self.assertEqual(['action_token', 'csrf_token', 'links'], sorted(fields))
         self.assertEqual('on', fields['links'])
         self.assertEqual(403, browser.request(action, {**fields, 'csrf_token': '0' * 64})[0])
         hops = self.follow(browser, action, fields)
-        self.assertEqual(['superuser.php?op=tlinks', 'superuser.php'], [hop[0] for hop in hops])
+        self.assertEqual(['staff/superuser.php?op=tlinks', 'staff/superuser.php'], [hop[0] for hop in hops])
         on = hops[-1][3]
         self.assertIn('T links are on.', text(on))
-        self.assertRegex(on, r"<a href='translatortool\.php\?u=[^']+' class='t(?:hot)?'>T</a>")
-        path, status, untranslated = self.press(browser, on, 'untranslated.php')
-        self.assertIn('translatortool.php?u=', untranslated)
+        self.assertRegex(on, r"<a href='staff/translatortool\.php\?u=[^']+' class='t(?:hot)?'>T</a>")
+        path, status, untranslated = self.press(browser, on, 'staff/untranslated.php')
+        self.assertIn('staff/translatortool.php?u=', untranslated)
         # The tool a T link opens works as before: it saves a translation.
-        tool = html.unescape(re.search(r"<a href='(translatortool\.php\?u=[^']+)'", untranslated).group(1))
+        tool = html.unescape(re.search(r"<a href='(staff/translatortool\.php\?u=[^']+)'", untranslated).group(1))
         hops = self.follow(browser, tool)
         self.assertEqual(200, hops[-1][1])
-        action, fields = self.form(hops[-1][3], lambda target: target == 'translatortool.php?op=save')
+        action, fields = self.form(hops[-1][3], lambda target: target == 'staff/translatortool.php?op=save')
         hops = self.follow(browser, action, {**fields, 'trans': f'Translated {MARKER}'})
         self.assertIn(hops[-1][1], (200,))
         self.assertEqual(1, self.count('SELECT COUNT(*) AS n FROM translations WHERE outtext=?', [f'Translated {MARKER}']))
         self.query('DELETE FROM translations WHERE outtext LIKE ?', ['%' + MARKER + '%'])
         # The switch on Untranslated texts turns them off.
-        path, status, untranslated = self.press(browser, on, 'untranslated.php')
-        action, fields = self.form(untranslated, lambda target: target == 'untranslated.php?op=tlinks')
+        path, status, untranslated = self.press(browser, on, 'staff/untranslated.php')
+        action, fields = self.form(untranslated, lambda target: target == 'staff/untranslated.php?op=tlinks')
         self.assertEqual('off', fields['links'])
         hops = self.follow(browser, action, fields)
-        self.assertEqual(['untranslated.php?op=tlinks', 'untranslated.php'], [hop[0] for hop in hops])
-        self.assertNotIn('translatortool.php', hops[-1][3])
+        self.assertEqual(['staff/untranslated.php?op=tlinks', 'staff/untranslated.php'], [hop[0] for hop in hops])
+        self.assertNotIn('staff/translatortool.php', hops[-1][3])
         self.assertIn('T links are off.', text(hops[-1][3]))
         # Turned on again, they last only for that session: a new sign-in starts with them off.
-        action, fields = self.form(hops[-1][3], lambda target: target == 'untranslated.php?op=tlinks')
+        action, fields = self.form(hops[-1][3], lambda target: target == 'staff/untranslated.php?op=tlinks')
         self.assertEqual('on', fields['links'])
-        self.assertIn('translatortool.php?u=', self.follow(browser, action, fields)[-1][3])
+        self.assertIn('staff/translatortool.php?u=', self.follow(browser, action, fields)[-1][3])
         other, village = self.sign_in(TRANSLATOR)
-        self.assertNotIn('translatortool.php', village)
-        path, status, fresh = self.press(other, village, 'superuser.php')
-        self.assertNotIn('translatortool.php', fresh)
+        self.assertNotIn('staff/translatortool.php', village)
+        path, status, fresh = self.press(other, village, 'staff/superuser.php')
+        self.assertNotIn('staff/translatortool.php', fresh)
         self.assertIn('T links are off.', text(fresh))
 
     def test_untranslated_texts_says_plainly_that_nothing_waits(self):
@@ -615,7 +614,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         self.assertEqual(0, waiting, 'the installed test database has texts waiting in English')
         self.query("INSERT INTO untranslated (intext,language,namespace) VALUES (?,?,?)", [f'Elsewhere {MARKER}', 'fr', 'records'])
         elsewhere = self.count('SELECT COUNT(*) AS n FROM untranslated')
-        browser, page = self.staff_page(['untranslated.php'], TRANSLATOR)
+        browser, page = self.staff_page(['staff/untranslated.php'], TRANSLATOR)
         words = text(content(page))
         # Maintenance task 20: the language by its name (the account chose English, en).
         self.assertIn('Nothing waits for translation in your language, English.', words)
@@ -646,21 +645,21 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
             path, status, motd = self.press(browser, body, 'motd.php')
             self.assertEqual(200, status)
         # The title editor's reset.
-        page = self.again(browser, page, ['titleedit.php'])
-        reset = [n for n in shell.page_links(page) if n['address'] == 'titleedit.php?op=reset']
+        page = self.again(browser, page, ['staff/titleedit.php'])
+        reset = [n for n in shell.page_links(page) if n['address'] == 'titleedit.php?op=reset']  # page_links() gives the page's key
         # Its key was E until maintenance task 100 (issue #142): E is the Creatures entry's, which the menu holds first.
         self.assertEqual(['Give players the titles of their dragon kills'], [n['label'] for n in reset])
         self.assertNotIn(reset[0]['key'].lower(), {entry[4].lower() for entry in shell.staff_nav(page) if entry[4]} | {'e'})
         self.assertNotIn('Reset Users Titles', page)
         titles = self.query('SELECT acctid,title,name FROM accounts ORDER BY acctid')
-        path, status, question = self.press(browser, page, 'titleedit.php?op=reset')
+        path, status, question = self.press(browser, page, 'staff/titleedit.php?op=reset')
         self.assertIn('<h2>Give every player the title of their dragon kills?</h2>', question)
         self.assertIn("<input type='submit' class='button' value='Give players the titles of their dragon kills'>", question)
         self.assertEqual(titles, self.query('SELECT acctid,title,name FROM accounts ORDER BY acctid'))
-        path, status, back = self.press(browser, question, 'titleedit.php')
+        path, status, back = self.press(browser, question, 'staff/titleedit.php')
         self.assertEqual((200, 'Titles'), (status, shell.title(back)))
         # The mount form.
-        page = self.again(browser, back, ['mounts.php', 'mounts.php?op=add'])
+        page = self.again(browser, back, ['staff/mounts.php', 'staff/mounts.php?op=add'])
         self.assertNotIn('Mount Editor:', text(content(page)))
 
     # Maintenance task 18 -------------------------------------------------------------------------------------------
@@ -669,7 +668,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         """Ticks `modules`' boxes in a category's list (they belong to the list's form by their form attribute) and presses
         the button under the list named `button`, as a browser sends them: the final hop's (path, status, body). The
         boxes and the button are checked to be the page's own, with no browser dialog on the button."""
-        mass = f'modules.php?op=mass&cat={urllib.parse.quote(cat)}'
+        mass = f'staff/modules.php?op=mass&cat={urllib.parse.quote(cat)}'
         for name in modules:
             self.assertRegex(page, r"<input type='checkbox' form='rz-module-mass' name='module\[\]'[^>]* value='" + re.escape(name) + "'>")
         self.assertIn(f"<button type='submit' form='rz-module-mass' name='{button.lower()}' class='button' value='{button}'>{button}</button>", page)
@@ -680,7 +679,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
 
     def answer(self, question, cat):
         """The bulk question's form, as a browser sends it when its button is pressed: (action, [(name, value)])."""
-        mass = f'modules.php?op=mass&cat={urllib.parse.quote(cat)}'
+        mass = f'staff/modules.php?op=mass&cat={urllib.parse.quote(cat)}'
         forms = Forms()
         forms.feed(question)
         found = [fields for target, fields in forms.forms if target == mass]
@@ -702,7 +701,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         things and its hooks, with counts, and its own uninstall step: Dag's bounty table, the drinks table); an answer
         for other modules than the question named is refused; Cancel goes back to the category with nothing deleted."""
         self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)', list(MODULES))
-        browser, page = self.staff_page(['modules.php', 'modules.php?cat=Inn'])
+        browser, page = self.staff_page(['staff/modules.php', 'staff/modules.php?cat=Inn'])
         # Deactivate asks first.
         path, status, question = self.bulk(browser, page, 'Inn', ['dag', 'drinks'], 'Deactivate')
         self.assertEqual(200, status)
@@ -714,7 +713,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
             self.assertIn(line, words)
         self.assertNotIn('Performing', words)
         self.assertEqual(2, self.count('SELECT COUNT(*) AS n FROM modules WHERE active=1 AND modulename IN (?,?)', list(MODULES)))
-        self.assertIn("<a class='button' href='modules.php?cat=Inn'>Cancel</a>", question)
+        self.assertIn("<a class='button' href='staff/modules.php?cat=Inn'>Cancel</a>", question)
         action, fields = self.answer(question, 'Inn')
         self.assertEqual(['action_token', 'confirmed', 'csrf_token', 'deactivate', 'module[]', 'module[]'], sorted(name for name, _ in fields))
         self.assertEqual(['dag', 'drinks'], sorted(value for name, value in fields if name == 'module[]'))
@@ -729,7 +728,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         counts = {name: (self.count('SELECT COUNT(*) AS n FROM module_settings WHERE modulename=?', [name]),
                          self.count('SELECT COUNT(*) AS n FROM module_userprefs WHERE modulename=?', [name])) for name in MODULES}
         bounties, drinks = self.count('SELECT COUNT(*) AS n FROM bounty'), self.count('SELECT COUNT(*) AS n FROM drinks')
-        page = self.again(browser, done, ['modules.php', 'modules.php?cat=Inn'])
+        page = self.again(browser, done, ['staff/modules.php', 'staff/modules.php?cat=Inn'])
         path, status, question = self.bulk(browser, page, 'Inn', ['dag', 'drinks'], 'Uninstall')
         self.assertEqual(200, status)
         words = text(question)
@@ -761,7 +760,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         saved = self.module_rows(name)
         self.assertTrue(saved['modules'], 'the installed test database lacks crazyaudrey')
         try:
-            browser, page = self.staff_page(['modules.php', f'modules.php?cat={urllib.parse.quote(cat)}'])
+            browser, page = self.staff_page(['staff/modules.php', f'staff/modules.php?cat={urllib.parse.quote(cat)}'])
             path, status, question = self.bulk(browser, page, cat, [name], 'Uninstall')
             self.assertEqual(200, status)
             self.assertIn("<h2 id='rz-module-confirm-title'>Uninstall this module?</h2>", question)
@@ -773,7 +772,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
             self.query('UPDATE modules SET active=1-active WHERE modulename=?', [name])
             self.assertEqual(saved, self.module_rows(name))
             # Cancel, back to the category, and the question again.
-            path, status, page = self.press(browser, question, f'modules.php?cat={urllib.parse.quote(cat)}')
+            path, status, page = self.press(browser, question, f'staff/modules.php?cat={urllib.parse.quote(cat)}')
             self.assertEqual(200, status)
             path, status, question = self.bulk(browser, page, cat, [name], 'Uninstall')
             action, fields = self.answer(question, cat)
@@ -806,7 +805,7 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
             self.assertEqual(200, self.arrive(referer), referer)
         rows = {row['uri']: row for row in self.query('SELECT uri,site,count FROM referers WHERE uri LIKE ?', ['%' + MARKER + '%'])}
         self.assertEqual({new: (f'{MARKER}.example', 2), old: (f'{MARKER}-old.example', 1)}, {uri: (row['site'], int(row['count'])) for uri, row in rows.items()})
-        browser, page = self.staff_page(['referers.php'])
+        browser, page = self.staff_page(['staff/referers.php'])
         found = [t for t in tables(page) if t['caption'].startswith('Referring sites, up to 100')][0]
         listed = {cell_text(row['Address']): group for group, row in zip(found['groups'], found['rows']) if MARKER in cell_text(row['Address'])}
         self.assertEqual({new, old}, set(listed))
@@ -815,8 +814,8 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         self.assertIn('the part after http:// or https:// up to the first slash', text(page))
         # Rebuild Sites reads both schemes.
         self.query('UPDATE referers SET site=? WHERE uri LIKE ?', [f'stale-{MARKER}', '%' + MARKER + '%'])
-        path, status, question = self.press(browser, page, 'referers.php?op=rebuild')
-        path, status, done = self.submit(browser, question, lambda target: target == 'referers.php?op=rebuild')
+        path, status, question = self.press(browser, page, 'staff/referers.php?op=rebuild')
+        path, status, done = self.submit(browser, question, lambda target: target == 'staff/referers.php?op=rebuild')
         self.assertEqual(200, status)
         self.assertEqual({new: f'{MARKER}.example', old: f'{MARKER}-old.example'},
                          {row['uri']: row['site'] for row in self.query('SELECT uri,site FROM referers WHERE uri LIKE ?', ['%' + MARKER + '%'])})
@@ -825,17 +824,17 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         """TESTS 3: Stats' views are named as the rest of the game names them (Totals and averages, Top referring players,
         Last sign-ins by day), each opening its view; the Game log's ages read as Referring sites' do ("2 days 7 hours
         ago"), not 1.1.2's "(2d7h)"; the drinks module's preference in the user editor is "Drunkenness"."""
-        browser, page = self.staff_page(['stats.php'])
+        browser, page = self.staff_page(['staff/stats.php'])
         self.assertEqual(['Totals and averages', 'Top referring players', 'Last sign-ins by day'], [name for _, name, _ in self.chips(page)])
-        path, status, referrers = self.press(browser, page, 'stats.php?op=referers')
+        path, status, referrers = self.press(browser, page, 'staff/stats.php?op=referers')
         self.assertEqual('Players who referred others, most referrals first', one_table(self, referrers)['caption'])
-        path, status, graph = self.press(browser, referrers, 'stats.php?op=graph')
+        path, status, graph = self.press(browser, referrers, 'staff/stats.php?op=graph')
         self.assertTrue(one_table(self, graph)['caption'].startswith('Accounts by the day they last signed in'))
         # The game log's ages.
         category = f'ages-{MARKER}'
         for message, ago in ((f'Older {MARKER}', 2 * 86400 + 7 * 3600 + 120), (f'Newer {MARKER}', 3 * 3600 + 5 * 60 + 30)):
             self.query('INSERT INTO gamelog (message,category,filed,date,who) VALUES (?,?,0,?,0)', [message, category, self.server_time(-ago)])
-        page = self.again(browser, graph, ['gamelog.php', 'gamelog.php?cat=' + urllib.parse.quote(category)])
+        page = self.again(browser, graph, ['staff/gamelog.php', 'staff/gamelog.php?cat=' + urllib.parse.quote(category)])
         times = {cell_text(row['Entry']): cell_text(row['Time']) for row in one_table(self, page)['rows']}
         self.assertRegex(times[f'Older {MARKER}'], r'\A[0-9]{2}:[0-9]{2}:[0-9]{2} \(2 days 7 hours ago\)\Z')
         self.assertRegex(times[f'Newer {MARKER}'], r'\A[0-9]{2}:[0-9]{2}:[0-9]{2} \(3 hours 5 minutes ago\)\Z')
@@ -844,10 +843,10 @@ class RecordsAdminHttpTests(game_clock.ClockPinned):
         self.query("UPDATE modules SET active=1 WHERE modulename='drinks'")
         acctid = self.accounts[TRANSLATOR]
         self.query('UPDATE accounts SET loggedin=0 WHERE acctid=?', [acctid])
-        page = self.again(browser, page, ['user.php'])
-        path, status, page = self.submit(browser, page, lambda action: action.startswith('user.php?op=search'), {'q': TRANSLATOR})
-        path, status, page = self.press(browser, page, f'user.php?op=edit&userid={acctid}')
-        path, status, prefs = self.press(browser, page, f'user.php?op=edit&subop=module&userid={acctid}&module=drinks')
+        page = self.again(browser, page, ['staff/user.php'])
+        path, status, page = self.submit(browser, page, lambda action: action.startswith('staff/user.php?op=search'), {'q': TRANSLATOR})
+        path, status, page = self.press(browser, page, f'staff/user.php?op=edit&userid={acctid}')
+        path, status, prefs = self.press(browser, page, f'staff/user.php?op=edit&subop=module&userid={acctid}&module=drinks')
         self.assertEqual(200, status)
         self.assertIn('Drunkenness', text(prefs))
         self.assertNotIn('Drunkeness', text(prefs))

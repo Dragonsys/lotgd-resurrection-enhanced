@@ -7,25 +7,25 @@ $row = db_fetch_assoc($result);
 if (!$row) { http_response_code(404); exit('Account not found.'); }
 	if ($petition !=""){
 	addnav("Navigation");
-	addnav("Return to the petition","viewpetition.php?op=view&id=$petition");
+	addnav("Return to the petition","staff/viewpetition.php?op=view&id=$petition");
 }
 	addnav("Operations");
-addnav("View last page hit","user.php?op=lastpage&userid=$userid");
-addnav("Display debug log","user.php?op=debuglog&userid=$userid$returnpetition");
-addnav("Repair stored state","user.php?op=repair&userid=$userid$returnpetition");
+addnav("View last page hit","staff/user.php?op=lastpage&userid=$userid");
+addnav("Display debug log","staff/user.php?op=debuglog&userid=$userid$returnpetition");
+addnav("Repair stored state","staff/user.php?op=repair&userid=$userid$returnpetition");
 addnav("View user bio","bio.php?char=".$row['acctid']."&ret=".urlencode($_SERVER['REQUEST_URI']));
 if ($session['user']['superuser'] & SU_EDIT_DONATIONS) {
-	addnav("Add contributor points","donators.php?op=add1&name=".rawurlencode($row['login'])."&ret=".urlencode($_SERVER['REQUEST_URI']));
+	addnav("Add contributor points","staff/donators.php?op=add1&name=".rawurlencode($row['login'])."&ret=".urlencode($_SERVER['REQUEST_URI']));
 }
-	addnav("","user.php?op=edit&userid=$userid$returnpetition");
+	addnav("","staff/user.php?op=edit&userid=$userid$returnpetition");
 addnav("Bans");
-addnav("Set up ban","user.php?op=setupban&userid={$row['acctid']}");
+addnav("Set up ban","staff/user.php?op=setupban&userid={$row['acctid']}");
 if (httpget("subop")==""){
 	// Maintenance task 15: each of the three buttons has one line on what it does. Maintenance task 20: each asks on a
 	// page from the server first (lib/user_editor.php; task 15 asked for the third only in the browser). The form, its
 	// names and its intent are unchanged.
-	rawoutput("<form action='user.php?op=special&userid=$userid$returnpetition' method='POST' class='rz-user-special'>" . resurrection_action_fields('user-special-' . $userid, resurrection_user_special_context($row)));
-	addnav("","user.php?op=special&userid=$userid$returnpetition");
+	rawoutput("<form action='staff/user.php?op=special&userid=$userid$returnpetition' method='POST' class='rz-user-special'>" . resurrection_action_fields('user-special-' . $userid, resurrection_user_special_context($row)));
+	addnav("","staff/user.php?op=special&userid=$userid$returnpetition");
 	$special = [
 		['newday', translate_inline("Grant New Day"), translate_inline("Starts a new game day for this account on its next page: its turns and daily events reset.")],
 		['fixnavs', translate_inline("Fix Broken Navs"), translate_inline("Clears the account's saved navigation and the page it was on, for a player stuck on a page with no way out.")],
@@ -42,8 +42,8 @@ if (httpget("subop")==""){
 		//Show a user's usertable
 	// The form's intent is bound to the stored values it shows; a save writes only the fields changed here.
 	$snapshot = resurrection_user_editor_snapshot(resurrection_user_editor_schema($userinfo), $row);
-	rawoutput("<form action='user.php?op=save&userid=$userid$returnpetition' method='POST'>" . resurrection_user_editor_fields($userid, $snapshot));
-	addnav("","user.php?op=save&userid=$userid$returnpetition");
+	rawoutput("<form action='staff/user.php?op=save&userid=$userid$returnpetition' method='POST'>" . resurrection_user_editor_fields($userid, $snapshot));
+	addnav("","staff/user.php?op=save&userid=$userid$returnpetition");
 	$save = translate_inline("Save");
 	rawoutput("<input type='submit' class='button' value='$save'>");
 	if ($row['loggedin']==1 && $row['laston']>date("Y-m-d H:i:s",strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds"))){
@@ -82,7 +82,7 @@ if (httpget("subop")==""){
 	$lastpage = db_query("SELECT LENGTH(output) AS n FROM " . db_prefix("accounts_output") . " WHERE acctid=?", true, [$userid]);
 	if ((int)($lastpage[0]['n'] ?? 0) > 0) {
 		output("`n`nLast Page Viewed:`n");
-		rawoutput("<iframe src='user.php?op=lasthit&userid=$userid' width='100%' height='400'>");
+		rawoutput("<iframe src='staff/user.php?op=lasthit&userid=$userid' width='100%' height='400'>");
 		output("You need iframes to view the user's last hit here.");
 		output("Use the link in the nav instead.");
 		rawoutput("</iframe>");
@@ -90,7 +90,7 @@ if (httpget("subop")==""){
 }elseif(httpget("subop")=="module"){
 	//Show a user's prefs for a given module.
 	addnav("Operations");
-	addnav("Edit user","user.php?op=edit&userid=$userid$returnpetition");
+	addnav("Edit user","staff/user.php?op=edit&userid=$userid$returnpetition");
 	$module = httpget('module');
 	$info = db_query('SELECT modulename FROM ' . db_prefix('modules') . ' WHERE modulename=?', true, [$module]) ? get_module_info($module) : [];
 	if (count($info['prefs'] ?? []) > 0) {
@@ -115,8 +115,8 @@ if (httpget("subop")==""){
 		while ($row = db_fetch_assoc($result)){
 			$data[$row['setting']] = $row['value'];
 		}
-		rawoutput("<form action='user.php?op=savemodule&module=$module&userid=$userid$returnpetition' method='POST'>" . resurrection_user_module_fields($module, $userid));
-		addnav("","user.php?op=savemodule&module=$module&userid=$userid$returnpetition");
+		rawoutput("<form action='staff/user.php?op=savemodule&module=$module&userid=$userid$returnpetition' method='POST'>" . resurrection_user_module_fields($module, $userid));
+		addnav("","staff/user.php?op=savemodule&module=$module&userid=$userid$returnpetition");
 		tlschema("module-$module");
 		showform($msettings,$data);
 		tlschema();
@@ -125,6 +125,6 @@ if (httpget("subop")==""){
 		output("The %s module doesn't appear to define any user preferences.", $module);
 	}
 }
-module_editor_navs('prefs', "user.php?op=edit&subop=module&userid=$userid$returnpetition&module=");
-addnav("","user.php?op=lasthit&userid=$userid");
+module_editor_navs('prefs', "staff/user.php?op=edit&subop=module&userid=$userid$returnpetition&module=");
+addnav("","staff/user.php?op=lasthit&userid=$userid");
 ?>

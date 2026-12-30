@@ -51,37 +51,37 @@ const RESURRECTION_STAFF_GROTTO = [
  * as "Module editors" (resurrection_staff_shell_module_links()).
  */
 const RESURRECTION_STAFF_ENTRIES = [
-    'home' => ['', 'Staff home', 'superuser.php', 0],
-    'accounts' => ['Players', 'Accounts', 'user.php', SU_EDIT_USERS],
-    'bans' => ['Players', 'Bans', 'user.php?op=removeban', SU_EDIT_USERS],
-    'petitions' => ['Players', 'Petitions', 'viewpetition.php', SU_EDIT_PETITIONS],
-    'moderation' => ['Players', 'Moderation', 'moderate.php', SU_EDIT_COMMENTS],
-    'donators' => ['Players', 'Contributor points', 'donators.php', SU_EDIT_DONATIONS],
-    'bios' => ['Players', 'Bios', 'bios.php', SU_EDIT_COMMENTS],
+    'home' => ['', 'Staff home', 'staff/superuser.php', 0],
+    'accounts' => ['Players', 'Accounts', 'staff/user.php', SU_EDIT_USERS],
+    'bans' => ['Players', 'Bans', 'staff/user.php?op=removeban', SU_EDIT_USERS],
+    'petitions' => ['Players', 'Petitions', 'staff/viewpetition.php', SU_EDIT_PETITIONS],
+    'moderation' => ['Players', 'Moderation', 'staff/moderate.php', SU_EDIT_COMMENTS],
+    'donators' => ['Players', 'Contributor points', 'staff/donators.php', SU_EDIT_DONATIONS],
+    'bios' => ['Players', 'Bios', 'staff/bios.php', SU_EDIT_COMMENTS],
     'motd' => ['Players', 'Message of the day', 'motd.php', SU_POST_MOTD],
-    'creatures' => ['World', 'Creatures', 'creatures.php', SU_EDIT_CREATURES],
-    'masters' => ['World', 'Masters', 'masters.php', SU_EDIT_CREATURES],
-    'weapons' => ['World', 'Weapons', 'weaponeditor.php', SU_EDIT_EQUIPMENT],
-    'armor' => ['World', 'Armor', 'armoreditor.php', SU_EDIT_EQUIPMENT],
+    'creatures' => ['World', 'Creatures', 'staff/creatures.php', SU_EDIT_CREATURES],
+    'masters' => ['World', 'Masters', 'staff/masters.php', SU_EDIT_CREATURES],
+    'weapons' => ['World', 'Weapons', 'staff/weaponeditor.php', SU_EDIT_EQUIPMENT],
+    'armor' => ['World', 'Armor', 'staff/armoreditor.php', SU_EDIT_EQUIPMENT],
     'loot' => ['World', 'Loot', 'looteditor.php', SU_EDIT_ITEMS],
-    'mounts' => ['World', 'Mounts', 'mounts.php', SU_EDIT_MOUNTS],
-    'companions' => ['World', 'Companions', 'companions.php', SU_EDIT_MOUNTS],
-    'titles' => ['World', 'Titles', 'titleedit.php', SU_EDIT_USERS],
-    'taunts' => ['World', 'Taunts', 'taunt.php', SU_EDIT_CREATURES],
-    'badwords' => ['World', 'Nasty words', 'badword.php', SU_EDIT_COMMENTS],
-    'settings' => ['Game', 'Settings', 'configuration.php', SU_EDIT_CONFIG],
-    'modules' => ['Game', 'Modules', 'modules.php', SU_MANAGE_MODULES],
-    'webcron' => ['Game', 'Web maintenance', 'configuration.php?op=webcron', SU_EDIT_CONFIG],
-    'accountmail' => ['Game', 'Account mail', 'configuration.php?op=accountmail', SU_EDIT_CONFIG],
-    'privacy' => ['Game', 'Privacy policy', 'configuration.php?op=privacy', SU_EDIT_CONFIG],
-    'gamelist' => ['Game', 'Game list', 'configuration.php?op=gamelist', SU_EDIT_CONFIG],
-    'maintenance' => ['Game', 'Maintenance mode', 'configuration.php?op=maintenance', SU_EDIT_CONFIG],
-    'untranslated' => ['Game', 'Untranslated texts', 'untranslated.php', SU_IS_TRANSLATOR],
-    'reset' => ['Game', 'Reset game', 'gamereset.php', SU_MEGAUSER],
-    'gamelog' => ['Records', 'Game log', 'gamelog.php', SU_EDIT_CONFIG],
-    'stats' => ['Records', 'Stats', 'stats.php', SU_EDIT_CONFIG],
-    'referers' => ['Records', 'Referring sites', 'referers.php', SU_EDIT_CONFIG],
-    'audit' => ['Records', 'Moderation audit', 'moderate.php?op=audit', SU_AUDIT_MODERATION],
+    'mounts' => ['World', 'Mounts', 'staff/mounts.php', SU_EDIT_MOUNTS],
+    'companions' => ['World', 'Companions', 'staff/companions.php', SU_EDIT_MOUNTS],
+    'titles' => ['World', 'Titles', 'staff/titleedit.php', SU_EDIT_USERS],
+    'taunts' => ['World', 'Taunts', 'staff/taunt.php', SU_EDIT_CREATURES],
+    'badwords' => ['World', 'Nasty words', 'staff/badword.php', SU_EDIT_COMMENTS],
+    'settings' => ['Game', 'Settings', 'staff/configuration.php', SU_EDIT_CONFIG],
+    'modules' => ['Game', 'Modules', 'staff/modules.php', SU_MANAGE_MODULES],
+    'webcron' => ['Game', 'Web maintenance', 'staff/configuration.php?op=webcron', SU_EDIT_CONFIG],
+    'accountmail' => ['Game', 'Account mail', 'staff/configuration.php?op=accountmail', SU_EDIT_CONFIG],
+    'privacy' => ['Game', 'Privacy policy', 'staff/configuration.php?op=privacy', SU_EDIT_CONFIG],
+    'gamelist' => ['Game', 'Game list', 'staff/configuration.php?op=gamelist', SU_EDIT_CONFIG],
+    'maintenance' => ['Game', 'Maintenance mode', 'staff/configuration.php?op=maintenance', SU_EDIT_CONFIG],
+    'untranslated' => ['Game', 'Untranslated texts', 'staff/untranslated.php', SU_IS_TRANSLATOR],
+    'reset' => ['Game', 'Reset game', 'staff/gamereset.php', SU_MEGAUSER],
+    'gamelog' => ['Records', 'Game log', 'staff/gamelog.php', SU_EDIT_CONFIG],
+    'stats' => ['Records', 'Stats', 'staff/stats.php', SU_EDIT_CONFIG],
+    'referers' => ['Records', 'Referring sites', 'staff/referers.php', SU_EDIT_CONFIG],
+    'audit' => ['Records', 'Moderation audit', 'staff/moderate.php?op=audit', SU_AUDIT_MODERATION],
     'back' => ['', 'Back to the game', 'village.php', 0],
 ];
 
@@ -155,7 +155,7 @@ function resurrection_staff_shell_allows(string $id): bool {
     if (!isset(RESURRECTION_STAFF_ENTRIES[$id])) return false;
     $flag = RESURRECTION_STAFF_ENTRIES[$id][3];
     if ($id === 'loot' && !file_exists('looteditor.php')) return false;
-    if ($id === 'gamelog' && !file_exists('gamelog.php')) return false;
+    if ($id === 'gamelog' && !file_exists('staff/gamelog.php')) return false;
     if ($id === 'back') {
         $state = resurrection_staff_shell_state();
         return $state === null || $state['fold']['back'];

@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -79,9 +79,7 @@ class CompatibleModulesHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'modules', 'lib'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'modules', 'lib'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         # The game's modules and lib, with the two fixtures and a compatible list naming them, in the copy only.
         cls.signal = work / 'loaded.txt'
@@ -171,9 +169,9 @@ class CompatibleModulesHttpTests(game_clock.ClockPinned):
         installed; the matching one installs as version 1.0, inactive; a request naming the changed one is refused and
         its file never runs. At ef29235 the matching fixture was "Not a bundled module", with no Install button."""
         browser, _, staff = self.staff_home(STAFF)
-        _, status, modules = self.press(browser, staff, 'modules.php')
+        _, status, modules = self.press(browser, staff, 'staff/modules.php')
         self.assertEqual(200, status, text(modules)[:600])
-        _, status, page = self.press(browser, modules, 'modules.php?show=uninstalled')
+        _, status, page = self.press(browser, modules, 'staff/modules.php?show=uninstalled')
         self.assertEqual(200, status, text(page)[:600])
         self.assertIn(CHANGED + '.php', page)
         self.assertIn('On the compatible module list, but its files are not those of the tested version (1.0)', text(page))
@@ -185,9 +183,9 @@ class CompatibleModulesHttpTests(game_clock.ClockPinned):
         self.assertIn('Module installed. It is not yet active.', text(hops[-1][3]))
         self.assertEqual({'active': '0', 'version': '1.0'}, {k: str(v) for k, v in self.installed(GOOD).items()})
         # The list's own form, naming the changed fixture: refused before anything changes.
-        _, status, page = self.press(browser, hops[-1][3], 'modules.php?show=uninstalled')
+        _, status, page = self.press(browser, hops[-1][3], 'staff/modules.php?show=uninstalled')
         self.assertEqual(200, status, text(page)[:600])
-        action, fields = self.form(page, lambda target: html.unescape(target).startswith('modules.php?op=mass&cat='))
+        action, fields = self.form(page, lambda target: html.unescape(target).startswith('staff/modules.php?op=mass&cat='))
         status, _, body = browser.request(html.unescape(action), [*fields.items(), ('install', 'Install'), ('module[]', CHANGED)])
         self.assertEqual(400, status, text(body)[:600])
         self.assertIsNone(self.installed(CHANGED))

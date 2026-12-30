@@ -1,14 +1,16 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
-require_once __DIR__ . '/src/Security/ScalarState.php';
-require_once __DIR__ . '/src/Compatibility/array_cursor.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
+require_once dirname(__DIR__) . '/src/Security/ScalarState.php';
+require_once dirname(__DIR__) . '/src/Compatibility/array_cursor.php';
 // addnews ready
 // mail ready
 // translator ready
 
 // hilarious copy of mounts.php
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/showform.php");
 
@@ -51,7 +53,7 @@ require_once("lib/superusernav.php");
 superusernav();
 
 addnav("Companion Editor");
-addnav("Add a companion","companions.php?op=add");
+addnav("Add a companion","staff/companions.php?op=add");
 
 // Every change is its protected POST form's (lib/mount_companion_editor.php); GET only displays.
 if ($op=="deactivate"){
@@ -134,15 +136,15 @@ if ($op==""){
 		// The 1.1.2 links, as protected forms bound to the companion as listed. Delete asks on a page from the server first
 		// (maintenance task 20); an active companion
 		// says in its row that it must be deactivated first.
-		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "companions.php?op=edit&id=$cid"));
+		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "staff/companions.php?op=edit&id=$cid"));
 		if ($row['companionactive']) {
-			rawoutput(resurrection_admin_post($deac, "companions.php?op=deactivate&id=$cid", resurrection_action_fields("companion-deactivate-$cid", resurrection_object_action_context('deactivate', $row)))
+			rawoutput(resurrection_admin_post($deac, "staff/companions.php?op=deactivate&id=$cid", resurrection_action_fields("companion-deactivate-$cid", resurrection_object_action_context('deactivate', $row)))
 				. resurrection_admin_note($first));
 		} else {
-			rawoutput(resurrection_admin_post($act, "companions.php?op=activate&id=$cid", resurrection_action_fields("companion-activate-$cid", resurrection_object_action_context('activate', $row)))
-				. resurrection_admin_post($del, "companions.php?op=del&id=$cid", resurrection_action_fields("companion-del-$cid", resurrection_object_action_context('del', $row))));
+			rawoutput(resurrection_admin_post($act, "staff/companions.php?op=activate&id=$cid", resurrection_action_fields("companion-activate-$cid", resurrection_object_action_context('activate', $row)))
+				. resurrection_admin_post($del, "staff/companions.php?op=del&id=$cid", resurrection_action_fields("companion-del-$cid", resurrection_object_action_context('del', $row))));
 		}
-		rawoutput(resurrection_admin_post($take, "companions.php?op=take&id=$cid", resurrection_action_fields("companion-take-$cid", resurrection_object_action_context('take', $row, resurrection_companion_take_state()))));
+		rawoutput(resurrection_admin_post($take, "staff/companions.php?op=take&id=$cid", resurrection_action_fields("companion-take-$cid", resurrection_object_action_context('take', $row, resurrection_companion_take_state()))));
 		rawoutput(resurrection_admin_actions_close() . "</tr>");
 		$count++;
 	}
@@ -150,18 +152,18 @@ if ($op==""){
 	output("`nIf you wish to delete a companion, you have to deactivate it first.");
 }elseif ($op=="add"){
 	output("Add a companion:`n");
-	addnav("Companion Editor Home","companions.php");
+	addnav("Companion Editor Home","staff/companions.php");
 	companionform(array(), resurrection_content_context('add', []));
 }elseif ($op=="edit"){
-	addnav("Companion Editor Home","companions.php");
+	addnav("Companion Editor Home","staff/companions.php");
 	$sql = "SELECT * FROM " . db_prefix("companions") . " WHERE companionid=?";
 	$result = db_query_cached($sql, "companiondata-$id", 3600, [$id]);
 	if (db_num_rows($result)<=0){
 		output("`iThis companion was not found.`i");
 	}else{
-		addnav("Companion properties", "companions.php?op=edit&id=$id");
+		addnav("Companion properties", "staff/companions.php?op=edit&id=$id");
 		// Object preferences (subop=module) are the shared typed editor's, dispatched above.
-		module_editor_navs("prefs-companions", "companions.php?op=edit&subop=module&id=$id&module=");
+		module_editor_navs("prefs-companions", "staff/companions.php?op=edit&subop=module&id=$id&module=");
 		output("Companion Editor:`n");
 		$row = db_fetch_assoc($result);
 		$context = resurrection_content_context('edit', $row);
@@ -208,7 +210,7 @@ function companionform($companion, $context){
 	if (!isset($companion['allowinpvp'])) $companion['allowinpvp'] = 0;
 	if (!isset($companion['allowintrain'])) $companion['allowintrain'] = 0;
 
-	rawoutput(resurrection_content_form("companions.php?op=save&id={$companion['companionid']}", "companion-edit-".(int)$companion['companionid'], $context));
+	rawoutput(resurrection_content_form("staff/companions.php?op=save&id={$companion['companionid']}", "companion-edit-".(int)$companion['companionid'], $context));
 	rawoutput("<input type='hidden' name='companion[companionactive]' value=\"".(int)$companion['companionactive']."\">");
 	// Maintenance task 16: the form in groups under headings (the companion; strength; abilities; rules; costs), each a
 	// label-and-field table (on a phone each label sits above its field, Phase 6 task 9). The same fields, names and save;

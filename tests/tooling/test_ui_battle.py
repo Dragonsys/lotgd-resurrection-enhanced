@@ -174,7 +174,7 @@ class BattleActionTests(unittest.TestCase):
     def test_battle_php_drops_the_divider(self):
         # The battle screen has no "~ ~ ~ Fight ~ ~ ~" divider, nor 1.1.2's "Next round:" and "End of Round:" lines; until
         # Phase 5 task 15 the 1.1.2 skins kept them (the $rzbattle switch), and the skins are gone.
-        battle = (ROOT / 'battle.php').read_text()
+        battle = (ROOT / 'lib' / 'battle.php').read_text()
         code = '\n'.join(line for line in battle.splitlines() if not line.lstrip().startswith('//'))
         for gone in ('~ ~ ~ Fight ~ ~ ~', '$rzbattle', 'resurrection_battle_ui', 'Next round:', 'End of Round:'):
             self.assertNotIn(gone, code, gone)

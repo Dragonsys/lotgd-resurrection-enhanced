@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from release_server import ReleaseTestServer, text_answer  # noqa: E402
@@ -115,9 +115,7 @@ class ModuleDownloadHttpTests(game_clock.ClockPinned):
         cls.tree = work / 'tree'
         cls.tree.mkdir()
         real = {'modules', 'lib', 'assets'}
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'} | real:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'} | real)
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         for name in real:
             (cls.tree / name).mkdir()
@@ -236,10 +234,10 @@ class ModuleDownloadHttpTests(game_clock.ClockPinned):
 
     def not_installed(self, browser, staff):
         """The Not installed list, from Staff home (staff) or from any Modules page."""
-        if 'modules.php?show=uninstalled' not in html.unescape(staff):
-            _, status, staff = self.press(browser, staff, 'modules.php')
+        if 'staff/modules.php?show=uninstalled' not in html.unescape(staff):
+            _, status, staff = self.press(browser, staff, 'staff/modules.php')
             self.assertEqual(200, status, text(staff)[:600])
-        _, status, page = self.press(browser, staff, 'modules.php?show=uninstalled')
+        _, status, page = self.press(browser, staff, 'staff/modules.php?show=uninstalled')
         self.assertEqual(200, status, text(page)[:600])
         return page
 
@@ -277,7 +275,9 @@ class ModuleDownloadHttpTests(game_clock.ClockPinned):
         self.assertIsNone(self.installed(), 'nothing was installed')
         # It now shows among the modules not installed, with Install; and Download is gone.
         self.assertIn(MODULE + '.php', after)
-        self.assertNotIn('op=download', html.unescape(after))
+        # The skip link and the other links to a place on the page carry the page's own address, here the request's (maintenance
+        # task 164, issue #102): they are not offers, so the check leaves them out.
+        self.assertNotIn('op=download', html.unescape(re.sub(r'href="[^"]*#[^"]*"', 'href="#"', after)))
         action, fields = self.form(after, lambda target: 'op=install' in html.unescape(target) and 'module=' + MODULE in html.unescape(target))
         hops = self.follow(browser, html.unescape(action), fields)
         self.assertIn('Module installed. It is not yet active.', text(hops[-1][3]))
@@ -325,12 +325,12 @@ class ModuleDownloadHttpTests(game_clock.ClockPinned):
         self.assertIsNone(self.installed())
         # Only 1.0 is listed: no update.
         hops = self.follow(browser, html.unescape(action), fields)
-        _, status, installed = self.press(browser, hops[-1][3], 'modules.php')
+        _, status, installed = self.press(browser, hops[-1][3], 'staff/modules.php')
         self.assertEqual(200, status)
         self.assertNotIn('op=update', html.unescape(installed))
         # 2.0 is listed: the installed row offers it.
         self.publish(['2.0', '1.0'])
-        _, status, installed = self.press(browser, installed, 'modules.php')
+        _, status, installed = self.press(browser, installed, 'staff/modules.php')
         self.assertEqual(200, status)
         self.assertIn('Update to 2.0', text(installed))
         self.signal.write_text('')
@@ -342,7 +342,7 @@ class ModuleDownloadHttpTests(game_clock.ClockPinned):
         self.assertEqual('', self.signal.read_text(), 'nothing in the zip ran')
         self.assertIn(f'/Dragonsys/lotgd-modules/{COMMITS["2.0"]}/enhanced/{MODULE}/{MODULE}.zip', self.requested())
         # The files are the newest listed version now: no more Update.
-        _, status, again = self.press(browser, done, 'modules.php')
+        _, status, again = self.press(browser, done, 'staff/modules.php')
         self.assertEqual(200, status)
         self.assertNotIn('Update to', text(again))
 

@@ -22,17 +22,17 @@ final class GameSettingsDeadTest extends TestCase
 
     /** Kept: each reader, file => the read it holds. */
     private const array KEPT = [
-        'beta' => ['common.php' => 'getsetting("beta", 0)'],
+        'beta' => ['lib/common.php' => 'getsetting("beta", 0)'],
         'betaperplayer' => [
-            'common.php' => 'getsetting("betaperplayer", 1)',
+            'lib/common.php' => 'getsetting("betaperplayer", 1)',
             'village.php' => 'getsetting("betaperplayer", 1) == 1 && @file_exists("pavilion.php")',
-            'moderate.php' => 'getsetting("betaperplayer", 1) == 1 && @file_exists("pavilion.php")',
+            'staff/moderate.php' => 'getsetting("betaperplayer", 1) == 1 && @file_exists("pavilion.php")',
             'lib/commentary.php' => 'getsetting("betaperplayer", 1) == 1 && @file_exists("pavilion.php")',
         ],
         // Maintenance task 11: off the form, because the game is UTF-8 throughout; a missing row would read as 1.1.2's
         // ISO-8859-1, so the fresh install stores UTF-8 and upgrade step 0008 makes it so.
         'charset' => [
-            'common.php' => 'header("Content-Type: text/html; charset=".getsetting(\'charset\',\'ISO-8859-1\'));',
+            'lib/common.php' => 'header("Content-Type: text/html; charset=".getsetting(\'charset\',\'ISO-8859-1\'));',
             'lib/output.php' => 'getsetting("charset", "ISO-8859-1")',
             'lib/pageparts.php' => '$charset = getsetting("charset", "ISO-8859-1");',
         ],

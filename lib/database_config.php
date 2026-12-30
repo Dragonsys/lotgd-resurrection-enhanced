@@ -1,7 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 /**
- * The database configuration file, read for the services that run without common.php (Phase 6 task 5a): the install
+ * The database configuration file, read for the services that run without lib/common.php (Phase 6 task 5a): the install
  * (resurrection_install_run()) and the upgrade (resurrection_upgrade_run()). The commands read it at their top level
  * until then; the services read it here, inside a function, so the credentials never become globals.
  *

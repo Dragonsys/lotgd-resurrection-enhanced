@@ -20,7 +20,7 @@ function translate($indata, $namespace = false) { global $translations; return i
 function translate_inline($in, $namespace = false) { return translate($in, $namespace); }
 function tlschema($schema = false) {}
 /** The translator's button, as tlbutton_pop() returns it for a translator: one per translated text. */
-function tlbutton_pop() { global $translator; return $translator ? "<a href='translatortool.php' class='t-button'>T</a>" : ''; }
+function tlbutton_pop() { global $translator; return $translator ? "<a href='staff/translatortool.php' class='t-button'>T</a>" : ''; }
 function holidayize($text, $type = 'unknown') { return $text; }
 function getsetting($name, $default) { return $default; }
 function modulehook($name, $args = [], $allowinactive = false, $only = false) { return $args; }

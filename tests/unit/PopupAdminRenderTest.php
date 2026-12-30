@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
 use Resurrection\Configuration\LegacyConfig;
+require_once __DIR__ . '/../support/test_tree.php';
 require_once __DIR__ . '/../../src/Ui/AssetUrl.php';
 
 /**
@@ -50,40 +51,40 @@ final class PopupAdminRenderTest extends TestCase
         'motd' => 'motd.php',
         'motd add' => 'motd.php?op=add',
         'motd add poll' => 'motd.php?op=addpoll',
-        'translator' => 'translatortool.php?u=village&t=The+village+square+hustles+and+bustles.',
+        'translator' => 'staff/translatortool.php?u=village&t=The+village+square+hustles+and+bustles.',
     ];
 
     /** The Grotto and the editors. */
     private const array ADMIN = [
-        'grotto' => 'superuser.php',
-        'configuration' => 'configuration.php',
-        'creatures' => 'creatures.php',
-        'creature edit' => 'creatures.php?op=edit&creatureid={creature}',
-        'creature add' => 'creatures.php?op=add',
-        'users' => 'user.php',
-        'user edit' => 'user.php?op=edit&userid={pen}',
-        'user ban' => 'user.php?op=setupban&userid={pen}',
-        'mounts' => 'mounts.php',
-        'mount add' => 'mounts.php?op=add',
-        'companions' => 'companions.php',
-        'companion add' => 'companions.php?op=add',
-        'weapons' => 'weaponeditor.php?level=0',
-        'armor' => 'armoreditor.php?level=0',
-        'titles' => 'titleedit.php',
-        'modules' => 'modules.php',
-        'petitions' => 'viewpetition.php',
-        'petition view' => 'viewpetition.php?op=view&id={petition}',
-        'moderate' => 'moderate.php',
-        'bios' => 'bios.php',
-        'donators' => 'donators.php',
-        'referers' => 'referers.php',
-        'gamelog' => 'gamelog.php',
-        'untranslated' => 'untranslated.php',
-        'badwords' => 'badword.php',
-        'masters' => 'masters.php',
-        'master edit' => 'masters.php?op=edit&id=1',
-        'taunts' => 'taunt.php',
-        'taunt edit' => 'taunt.php?op=edit&tauntid=1',
+        'grotto' => 'staff/superuser.php',
+        'configuration' => 'staff/configuration.php',
+        'creatures' => 'staff/creatures.php',
+        'creature edit' => 'staff/creatures.php?op=edit&creatureid={creature}',
+        'creature add' => 'staff/creatures.php?op=add',
+        'users' => 'staff/user.php',
+        'user edit' => 'staff/user.php?op=edit&userid={pen}',
+        'user ban' => 'staff/user.php?op=setupban&userid={pen}',
+        'mounts' => 'staff/mounts.php',
+        'mount add' => 'staff/mounts.php?op=add',
+        'companions' => 'staff/companions.php',
+        'companion add' => 'staff/companions.php?op=add',
+        'weapons' => 'staff/weaponeditor.php?level=0',
+        'armor' => 'staff/armoreditor.php?level=0',
+        'titles' => 'staff/titleedit.php',
+        'modules' => 'staff/modules.php',
+        'petitions' => 'staff/viewpetition.php',
+        'petition view' => 'staff/viewpetition.php?op=view&id={petition}',
+        'moderate' => 'staff/moderate.php',
+        'bios' => 'staff/bios.php',
+        'donators' => 'staff/donators.php',
+        'referers' => 'staff/referers.php',
+        'gamelog' => 'staff/gamelog.php',
+        'untranslated' => 'staff/untranslated.php',
+        'badwords' => 'staff/badword.php',
+        'masters' => 'staff/masters.php',
+        'master edit' => 'staff/masters.php?op=edit&id=1',
+        'taunts' => 'staff/taunt.php',
+        'taunt edit' => 'staff/taunt.php?op=edit&tauntid=1',
     ];
 
     private static string $tree = '';
@@ -107,7 +108,7 @@ final class PopupAdminRenderTest extends TestCase
         mkdir(self::$tree . '/.sessions', 0700, true);
         foreach (scandir($root) ?: [] as $entry) {
             if (in_array($entry, ['.', '..', '.git', 'dbconnect.php'], true)) { continue; }
-            symlink($root . '/' . $entry, self::$tree . '/' . $entry);
+            resurrection_test_tree_entry($root, $entry, self::$tree);
         }
         file_put_contents(self::$tree . '/dbconnect.php', LegacyConfig::render(['DB_HOST' => $host,
             'DB_USER' => (string)getenv('RESURRECTION_TEST_DB_USER'), 'DB_PASS' => (string)getenv('RESURRECTION_TEST_DB_PASSWORD'),
@@ -378,10 +379,10 @@ final class PopupAdminRenderTest extends TestCase
 
         // Maintenance task 13: the Grotto (Staff home) is in the staff shell, with no badges; its Petitions entry says how many
         // petitions wait, in words. The badges stay in the header of the game's pages, as a staff member sees the village.
-        $grotto = $this->document($this->page('superuser.php'));
+        $grotto = $this->document($this->page('staff/superuser.php'));
         self::assertNull($grotto->querySelector('.rz-petitioncount'));
         self::assertNull($grotto->querySelector('.rz-petition-badges'));
-        $waiting = $grotto->querySelectorAll('nav.rz-staffnav a[href^="viewpetition.php"] .rz-navlabel');
+        $waiting = $grotto->querySelectorAll('nav.rz-staffnav a[href^="staff/viewpetition.php"] .rz-navlabel');
         self::assertSame(1, $waiting->length);
         self::assertSame('Petitions, 3 waiting', trim((string)$waiting->item(0)?->textContent));
         $village = $this->document($this->page('village.php'));
@@ -405,20 +406,22 @@ final class PopupAdminRenderTest extends TestCase
         self::assertSame([0 => 3, 1 => 1, 2 => 2, 3 => 1, 4 => 1, 5 => 1, 6 => 0, 7 => 1], $counts);
         // Maintenance task 75 (issue #93): the first link opens the Grotto, the staff home (the User Editor until then).
         $first = $village->querySelector('.rz-petitioncount a.rz-staff-link');
-        self::assertSame('superuser.php', $first?->getAttribute('href'));
+        self::assertSame('staff/superuser.php', $first?->getAttribute('href'));
         self::assertSame('Grotto', trim((string)$first?->textContent));
-        self::assertNull($village->querySelector('.rz-petitioncount a.rz-staff-link[href="user.php"]'));
-        self::assertNotNull($village->querySelector('.rz-petitioncount a.rz-staff-link[href="viewpetition.php"]'));
+        self::assertNull($village->querySelector('.rz-petitioncount a.rz-staff-link[href="staff/user.php"]'));
+        self::assertNotNull($village->querySelector('.rz-petitioncount a.rz-staff-link[href="staff/viewpetition.php"]'));
 
-        $configuration = $this->document($this->page('configuration.php'));
+        $configuration = $this->document($this->page('staff/configuration.php'));
         // Maintenance task 11: ten groups by task in place of 1.1.2's tabs. The group list links each group, and each
         // group is open (every setting shows without a script) with a heading that matches its link.
         $list = $configuration->querySelector('.rz-content nav.rz-settings-toc');
         self::assertNotNull($list);
-        $links = $list->querySelectorAll('a[href^="#rz-group-"]');
+        // The group links are fragments written with the page's address (maintenance task 164, issue #102), so the page's
+        // <base> does not send them to the game's folder.
+        $links = $list->querySelectorAll('a[href^="staff/configuration.php#rz-group-"]');
         self::assertSame(10, $links->length);
         foreach ($links as $link) {
-            $group = $configuration->getElementById(substr((string)$link->getAttribute('href'), 1));
+            $group = $configuration->getElementById(substr((string)$link->getAttribute('href'), strlen('staff/configuration.php#')));
             self::assertNotNull($group, (string)$link->textContent);
             self::assertSame('details', strtolower($group->tagName));
             self::assertTrue($group->hasAttribute('open'), (string)$link->textContent);
@@ -454,26 +457,26 @@ final class PopupAdminRenderTest extends TestCase
         self::assertNull($configuration->querySelector('.rz-content .rz-button-primary'), 'Save stays secondary');
         self::assertNotNull($configuration->querySelector('script[src^="assets/ui/showform.js?v="]'));
 
-        $creatures = $this->document($this->page('creatures.php'));
+        $creatures = $this->document($this->page('staff/creatures.php'));
         // Maintenance task 16: the creatures and titles are staff lists (lib/admin_table.php). The Edit link and the
         // Delete button beside it sit in the row's Actions cell, where the staff list's phone rule makes each one a
         // 44 x 44 tap target (Phase 6 task 18's fix, N3, kept; test_ui_forms checks the rule), and the Delete asks first:
         // since maintenance task 20 on a page from the server, not in the browser.
         $table = $creatures->querySelector('.rz-content table.rz-admin-table');
         self::assertNotNull($table);
-        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > a[href^="creatures.php?op=edit&creatureid="]'));
-        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > form[action^="creatures.php?op=del&creatureid="] > button'));
+        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > a[href^="staff/creatures.php?op=edit&creatureid="]'));
+        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > form[action^="staff/creatures.php?op=del&creatureid="] > button'));
         self::assertNull($table->querySelector('[data-rz-confirm]'));
-        $titles = $this->document($this->page('titleedit.php'));
+        $titles = $this->document($this->page('staff/titleedit.php'));
         $table = $titles->querySelector('.rz-content table.rz-admin-table');
         self::assertNotNull($table);
-        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > a[href^="titleedit.php?op=edit&id="]'));
-        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > form[action^="titleedit.php?op=delete&id="] > button'));
+        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > a[href^="staff/titleedit.php?op=edit&id="]'));
+        self::assertNotNull($table->querySelector('td.rz-row-actions > .rz-actions > form[action^="staff/titleedit.php?op=delete&id="] > button'));
         self::assertNull($table->querySelector('[data-rz-confirm]'));
-        $edit = $this->document($this->page('creatures.php?op=edit&creatureid={creature}'));
-        self::assertNotNull($edit->querySelector('.rz-content form[action="creatures.php?op=save"] table.rz-showform'));
+        $edit = $this->document($this->page('staff/creatures.php?op=edit&creatureid={creature}'));
+        self::assertNotNull($edit->querySelector('.rz-content form[action="staff/creatures.php?op=save"] table.rz-showform'));
 
-        $moderate = $this->document($this->page('moderate.php'));
+        $moderate = $this->document($this->page('staff/moderate.php'));
         $comments = [];
         foreach ($moderate->querySelectorAll('.rz-content ul.rz-comments > li.rz-comment') as $item) {
             if (str_contains((string)$item->textContent, '(rzrender)')) { $comments[] = $item; }
@@ -483,9 +486,9 @@ final class PopupAdminRenderTest extends TestCase
             $box = $item->querySelector('input[type="checkbox"][name^="comment["]');
             self::assertNotNull($box);
             self::assertSame('Select this comment', trim((string)$moderate->querySelector('label[for="' . $box->getAttribute('id') . '"]')?->textContent));
-            self::assertNotNull($item->querySelector('a[href^="user.php?op=setupban&userid="]'));
+            self::assertNotNull($item->querySelector('a[href^="staff/user.php?op=setupban&userid="]'));
         }
-        self::assertNotNull($moderate->querySelector('.rz-content a[href="moderate.php?area=rzrender"]'));
+        self::assertNotNull($moderate->querySelector('.rz-content a[href="staff/moderate.php?area=rzrender"]'));
         self::assertNotNull($moderate->querySelector('label[for="reason0"]'));
     }
 
@@ -540,10 +543,71 @@ final class PopupAdminRenderTest extends TestCase
             . ' db_query("UPDATE accounts SET lastmotd=? WHERE acctid=?", true, ["2026-10-31 09:00:00", ' . (int)self::$ids['staff'] . ']);');
     }
 
+    /**
+     * A staff page answers at staff/<name>.php, but its page key stays the bare name (maintenance task 164, issue #102): the
+     * link a page offers is written with the address, the allowed navigation the game stores for it is the key, and the
+     * next request, whose $REQUEST_URI is the key, is let in. The same address stored as the allowed navigation does not
+     * match the key, and the request is sent to badnav.php.
+     */
+    public function testAStaffPageIsAllowedUnderItsPageKeyAndNotUnderItsAddress(): void
+    {
+        $address = 'staff/user.php?op=edit&userid={pen}';
+        $key = 'user.php?op=edit&userid=' . self::$ids['pen'];
+        $allowed = $this->exchange($address, $key);
+        self::assertSame(0, $allowed['code'], $allowed['err']);
+        self::assertStringContainsString('</html>', $allowed['out']);
+        self::assertSame('', $allowed['redirect']);
+
+        $refused = $this->exchange($address, 'staff/' . $key);
+        self::assertSame(0, $refused['code'], $refused['err']);
+        self::assertStringNotContainsString('</html>', $refused['out'], 'the page is not shown');
+        self::assertStringStartsWith('Redirected to badnav.php from user.php?op=edit&userid=' . self::$ids['pen'] . '.', $refused['redirect']);
+    }
+
+    /**
+     * Every page the game draws has a base element for the game's folder first in its head, so a relative link, a form
+     * action or a picture resolves from that folder, a staff page's too. The folder comes from the script path the server
+     * reports: the site's root, or the sub-folder the game stands in, with the staff folder and the file name taken off.
+     */
+    public function testEveryPageCarriesABaseElementForTheGamesFolder(): void
+    {
+        $id = self::$ids['pen'];
+        foreach (['village.php' => '/', 'staff/user.php?op=edit&userid=' . $id => '/'] as $url => $base) {
+            $page = $this->exchange($url)['out'];
+            self::assertStringContainsString('<head><base href="' . $base . '">', $page, $url);
+            self::assertSame(1, substr_count($page, '<base '), $url);
+        }
+        foreach (['village.php', 'staff/user.php?op=edit&userid=' . $id, 'staff/superuser.php'] as $url) {
+            $run = $this->exchange($url, null, '/game');
+            self::assertSame(0, $run['code'], $url . ': ' . $run['err']);
+            self::assertStringContainsString('<head><base href="/game/">', $run['out'], $url);
+            self::assertSame(1, substr_count($run['out'], '<base '), $url);
+            self::assertLessThan(strpos($run['out'], '<link rel="stylesheet"'), strpos($run['out'], '<base '), $url . ': the base comes before the first address');
+        }
+    }
+
+    /**
+     * A link that is only a fragment would lead to the game's folder under the base element, so the finished page names its
+     * own address in front of it: the staff page's own, with the staff folder.
+     */
+    public function testFragmentLinksAreWrittenWithThePageAddress(): void
+    {
+        foreach (self::POPUPS + self::ADMIN as $label => $url) {
+            $page = $this->page($url);
+            self::assertStringNotContainsString('href="#', $page, $label);
+            self::assertStringNotContainsString("href='#", $page, $label);
+        }
+        $configuration = $this->page('staff/configuration.php');
+        self::assertSame(10, preg_match_all('/href="staff\/configuration\.php#rz-group-[a-z-]+"/', $configuration), 'the ten groups, linked with the staff page');
+        $village = $this->page('village.php');
+        self::assertStringContainsString('href="village.php#rz-content"', $village);
+    }
+
     // Pages.
 
     /**
-     * One GET in the staff session, with the URL as the account's one allowed navigation. The translator's pages (the
+     * One GET in the staff session, with the URL's page key (staff/user.php?op=edit is user.php?op=edit) as the account's one
+     * allowed navigation. The translator's pages (the
      * tool and the untranslated texts) run in a second session of the same account with the translator's flag added.
      */
     /**
@@ -563,28 +627,8 @@ final class PopupAdminRenderTest extends TestCase
 
     private function page(string $url): string
     {
-        $url = strtr($url, array_combine(array_map(fn ($k) => '{' . $k . '}', array_keys(self::$ids)), array_values(self::$ids)));
-        $s = self::$staff;
-        if (str_starts_with($url, 'translatortool.php') || str_starts_with($url, 'untranslated.php')) { $s['id'] .= 't'; $s['superuser'] |= self::TRANSLATOR; }
-        $this->resetMail();
-        self::php('db_query("UPDATE accounts SET allowednavs=?, restorepage=?, laston=?, lasthit=?, superuser=? WHERE acctid=?", true, [serialize([' . var_export($url, true) . ' => true]), "", '
-            . var_export(date('Y-m-d H:i:s'), true) . ', ' . var_export(date('Y-m-d H:i:s', time() + 60), true) . ', ' . $s['superuser'] . ', ' . $s['acctid'] . ']);');
-        [$script, $query] = array_pad(explode('?', $url, 2), 2, '');
-        parse_str($query, $get);
-        $uri = '/' . $script . ($query === '' ? '' : '?' . $query);
-        file_put_contents(self::$work . '/page.php', "<?php\n" .
-            "\$_SERVER = ['SCRIPT_NAME' => '/$script', 'PHP_SELF' => '/$script', 'REQUEST_URI' => " . var_export($uri, true) . ", 'QUERY_STRING' => " . var_export($query, true) . ",\n" .
-            "    'REQUEST_METHOD' => 'GET', 'SERVER_NAME' => 'localhost', 'SERVER_PORT' => '80', 'REMOTE_ADDR' => '127.0.0.1',\n" .
-            "    'HTTP_HOST' => 'localhost'] + \$_SERVER;\n" .
-            "\$_GET = " . var_export($get, true) . ";\n" .
-            "\$_POST = [];\n" .
-            "session_save_path(" . var_export(self::$tree . '/.sessions', true) . "); session_id(" . var_export($s['id'], true) . "); session_start();\n" .
-            "if (!isset(\$_SESSION['session'])) \$_SESSION = ['session' => ['loggedin' => true, 'lasthit' => time(), 'allowednavs' => [], 'user' => ['acctid' => {$s['acctid']}, 'loggedin' => true]],\n" .
-            "    'auth_version' => {$s['authversion']}, 'auth_privileges' => {$s['superuser']}];\n" .
-            "mt_srand(20261101);\n" .
-            "require '$script';\n");
-        [$code, $out, $err] = self::process([PHP_BINARY, '-d', 'output_buffering=0', '-d', 'display_errors=0', '-d', 'log_errors=1',
-            '-d', 'session.save_path=' . self::$tree . '/.sessions', self::$work . '/page.php'], self::$tree);
+        $run = $this->exchange($url);
+        [$code, $out, $err] = [$run['code'], $run['out'], $run['err']];
         self::assertSame(0, $code, $url . ': ' . $err . substr($out, 0, 2000));
         self::assertSame('', $err, $url);
         self::assertStringContainsString('</html>', $out, $url . ': ' . substr($out, 0, 2000));
@@ -593,6 +637,48 @@ final class PopupAdminRenderTest extends TestCase
             file_put_contents(getenv('RESURRECTION_POPUP_RENDER_DUMP') . '/' . preg_replace('/[^a-z0-9]+/i', '-', $url) . '.html', $out);
         }
         return $out;
+    }
+
+    /**
+     * One GET in the staff session and what came of it, without any check. $allowed is the one allowed navigation the
+     * account holds (the URL's page key unless a test names another), and $folder the folder the game stands in on the
+     * server ('' for the site's root, '/game' for a sub-folder: the script path carries it, as the web server's does).
+     *
+     * The CLI keeps no headers, so a redirect shows in the game's own record of it, the session's debug line ("Redirected to
+     * ... from ..."), which the page's shutdown writes down as 'redirect'.
+     *
+     * @return array{code: int, out: string, err: string, redirect: string}
+     */
+    private function exchange(string $url, ?string $allowed = null, string $folder = ''): array
+    {
+        $url = strtr($url, array_combine(array_map(fn ($k) => '{' . $k . '}', array_keys(self::$ids)), array_values(self::$ids)));
+        $s = self::$staff;
+        if (str_starts_with($url, 'staff/translatortool.php') || str_starts_with($url, 'staff/untranslated.php')) { $s['id'] .= 't'; $s['superuser'] |= self::TRANSLATOR; }
+        $this->resetMail();
+        $allowed ??= \Resurrection\Http\PageAddress::key($url);
+        self::php('db_query("UPDATE accounts SET allowednavs=?, restorepage=?, laston=?, lasthit=?, superuser=? WHERE acctid=?", true, [serialize([' . var_export($allowed, true) . ' => true]), "", '
+            . var_export(date('Y-m-d H:i:s'), true) . ', ' . var_export(date('Y-m-d H:i:s', time() + 60), true) . ', ' . $s['superuser'] . ', ' . $s['acctid'] . ']);');
+        [$script, $query] = array_pad(explode('?', $url, 2), 2, '');
+        parse_str($query, $get);
+        $uri = $folder . '/' . $script . ($query === '' ? '' : '?' . $query);
+        $headers = self::$work . '/headers.txt';
+        if (is_file($headers)) { unlink($headers); }
+        file_put_contents(self::$work . '/page.php', "<?php\n" .
+            "\$_SERVER = ['SCRIPT_NAME' => '$folder/$script', 'PHP_SELF' => '$folder/$script', 'REQUEST_URI' => " . var_export($uri, true) . ", 'QUERY_STRING' => " . var_export($query, true) . ",\n" .
+            "    'REQUEST_METHOD' => 'GET', 'SERVER_NAME' => 'localhost', 'SERVER_PORT' => '80', 'REMOTE_ADDR' => '127.0.0.1',\n" .
+            "    'HTTP_HOST' => 'localhost'] + \$_SERVER;\n" .
+            "\$_GET = " . var_export($get, true) . ";\n" .
+            "\$_POST = [];\n" .
+            "session_save_path(" . var_export(self::$tree . '/.sessions', true) . "); session_id(" . var_export($s['id'], true) . "); session_start();\n" .
+            "if (!isset(\$_SESSION['session'])) \$_SESSION = ['session' => ['loggedin' => true, 'lasthit' => time(), 'allowednavs' => [], 'user' => ['acctid' => {$s['acctid']}, 'loggedin' => true]],\n" .
+            "    'auth_version' => {$s['authversion']}, 'auth_privileges' => {$s['superuser']}];\n" .
+            "\$_SESSION['session']['debug'] = '';\n" .
+            "register_shutdown_function(static function () { file_put_contents(" . var_export($headers, true) . ", (string)(\$_SESSION['session']['debug'] ?? '')); });\n" .
+            "mt_srand(20261101);\n" .
+            "require '$script';\n");
+        [$code, $out, $err] = self::process([PHP_BINARY, '-d', 'output_buffering=0', '-d', 'display_errors=0', '-d', 'log_errors=1',
+            '-d', 'session.save_path=' . self::$tree . '/.sessions', self::$work . '/page.php'], self::$tree);
+        return ['code' => $code, 'out' => $out, 'err' => $err, 'redirect' => is_file($headers) ? (string)file_get_contents($headers) : ''];
     }
 
     private function document(string $page): \Dom\HTMLDocument

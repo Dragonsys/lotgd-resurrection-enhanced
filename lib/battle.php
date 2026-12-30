@@ -6,12 +6,12 @@ if (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'battle.php' ||
     http_response_code(404);
     exit('Not an application endpoint.');
 }
-require_once __DIR__ . '/src/Security/ScalarState.php';
+require_once __DIR__ . '/../src/Security/ScalarState.php';
 // translator ready
 // addnews ready
 // mail ready
 require_once("lib/bell_rand.php");
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/battle-buffs.php");
 require_once("lib/battle-skills.php");

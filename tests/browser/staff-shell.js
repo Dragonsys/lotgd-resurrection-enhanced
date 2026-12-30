@@ -14,10 +14,11 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const [base, out] = process.argv.slice(2);
 const ADMIN = ['CrawlAdmin', 'Synthetic crawl admin password'];
-// MAINT8A's inventory of scripts only staff can open, and a module's admin pages.
-const STAFF = /^(superuser|user|viewpetition|moderate|bios|donators|untranslated|titleedit|creatures|taunt|masters|mounts|companions|weaponeditor|armoreditor|badword|modules|configuration|referers|stats|gamelog|looteditor)\.php|^runmodule\.php\?(?=.*(?:admin=true|manage=true))/;
+// MAINT8A's inventory of scripts only staff can open, and a module's admin pages. The staff pages answer in staff/
+// since maintenance task 164 (issue #102); the Loot Editor, an optional page the game does not ship, would stand in the game's folder.
+const STAFF = /^(?:staff\/(?:superuser|user|viewpetition|moderate|bios|donators|untranslated|titleedit|creatures|taunt|masters|mounts|companions|weaponeditor|armoreditor|badword|modules|configuration|referers|stats|gamelog)|looteditor)\.php|^runmodule\.php\?(?=.*(?:admin=true|manage=true))/;
 // Every link that changes something, and pages that are not a staff page's own view.
-// (mounts.php?op=xml is the mount list's owner lookup, an XML answer for its script, not a page.)
+// (staff/mounts.php?op=xml is the mount list's owner lookup, an XML answer for its script, not a page.)
 const SKIP = /op=(del|delete|save|saveban|delban|special|savemodule|lasthit|activate|deactivate|install|uninstall|mass|reinstall|webcron_|accountmail_|privacy_|gamelist_|maintenance_|confirm|keepalive|newsdelete|repair|close|mark|status|addbounty|cleanup|closebounty|grant|rebuild|setstat|block|unblock|xml)|logout|setnewday|fixnavs|\bsubop=|commentid|removecomment|massmod|translatortool/i;
 const pageKey = (href) => {
   const [script, query = ''] = href.split('?');
@@ -46,8 +47,9 @@ const signIn = async (page) => {
   await Promise.all([page.waitForNavigation(), page.press('input[name=password]', 'Enter')]);
 };
 // Follows a link as a tap on it does: its own address, the game's counter in it (on the village, a player page, the
-// phone's tab bar can cover the link).
-const follow = async (page, el) => page.goto(new URL(await el.getAttribute('href'), page.url()).href);
+// phone's tab bar can cover the link). A relative address resolves from the page's base element (the game's folder), as a
+// browser does it: a staff page stands in staff/, whose own address would give the wrong place.
+const follow = async (page, el) => page.goto(new URL(await el.getAttribute('href'), await page.evaluate(() => document.baseURI)).href);
 const link = (page, prefix) => page.$(`a[href^="${prefix}"]`);
 (async () => {
   const browser = await chromium.launch();
@@ -59,7 +61,7 @@ const link = (page, prefix) => page.$(`a[href^="${prefix}"]`);
   let page = await context.newPage();
   await signIn(page);
   await context.setExtraHTTPHeaders({ 'X-Crawl-Acct': '1' });
-  const seen = new Set(); const queue = ['superuser.php'];
+  const seen = new Set(); const queue = ['staff/superuser.php'];
   while (queue.length && seen.size < 400) {
     const path = queue.shift();
     const key = pageKey(path);
@@ -85,7 +87,7 @@ const link = (page, prefix) => page.$(`a[href^="${prefix}"]`);
   const step = async (name, ok, extra = {}) => result.menu.push({ step: name, ok: !!ok, url: page.url().replace(base, ''), ...(await page.evaluate(MEASURE)), ...extra });
   await signIn(page);
   for (let n = 0; n < 3 && !page.url().includes('village.php'); n++) { const v = await link(page, 'village.php'); if (v) await follow(page, v); }
-  const home = await link(page, 'superuser.php');
+  const home = await link(page, 'staff/superuser.php');
   await step('the village offers Staff home', home);
   if (home) {
     await follow(page, home);
@@ -94,7 +96,7 @@ const link = (page, prefix) => page.$(`a[href^="${prefix}"]`);
     await tapMenu();
     m = await page.evaluate(MEASURE);
     await step('a tap on Menu opens it: every entry shown', m.open === true && m.entries > 0 && m.entriesShown === m.entries && m.scrollWidth <= 390);
-    const settings = await page.$('nav.rz-staffnav a[href^="configuration.php"]:not([href*="op="])');
+    const settings = await page.$('nav.rz-staffnav a[href^="staff/configuration.php"]:not([href*="op="])');
     await step('the open Menu offers Settings', settings);
     if (settings) {
       await Promise.all([page.waitForNavigation(), settings.click()]);
@@ -117,7 +119,7 @@ const link = (page, prefix) => page.$(`a[href^="${prefix}"]`);
   page = await context.newPage();
   await signIn(page);
   await context.setExtraHTTPHeaders({ 'X-Crawl-Acct': '1' });
-  await page.goto(base + 'superuser.php');
+  await page.goto(base + 'staff/superuser.php');
   const d = await page.evaluate(MEASURE);
   result.desktop = { ...d, ok: d.staff && d.open === false && d.summary && !d.summary.shown && d.entries > 0 && d.entriesShown === d.entries && d.scrollWidth <= 1440 };
   await context.close();

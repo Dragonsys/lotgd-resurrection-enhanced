@@ -20,7 +20,7 @@ function resurrection_compatible_modules(): array {
     static $list = null;
     if ($list === null) {
         $list = resurrection_compatible_modules_bundled();
-        // Settings are loaded by every page (common.php) and by daily maintenance; a caller without them, such as a
+        // Settings are loaded by every page (lib/common.php) and by daily maintenance; a caller without them, such as a
         // test without a database, gets the bundled list.
         if (is_array($GLOBALS['settings'] ?? null)) {
             require_once __DIR__ . '/compatible_list_update.php';

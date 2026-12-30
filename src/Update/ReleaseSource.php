@@ -7,7 +7,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * Where the update check asks for the latest release (maintenance task 7): GitHub's API for this project's latest
  * release, unless the configuration file (dbconnect.php, or the file LOGD_DBCONNECT names) names another endpoint with
  * UPDATE_CHECK_URL, and optionally a CA file with UPDATE_CHECK_CAFILE. That is for a fork, and for the tests' own local
- * server. common.php hands the two values to configure() right after loading the file and drops the variables.
+ * server. lib/common.php hands the two values to configure() right after loading the file and drops the variables.
  *
  * The endpoint is always HTTPS, in GitHub's form for a repository's latest release: https://HOST[:PORT]/repos/OWNER/REPO/
  * releases/latest, with no user, query or fragment. There is no plain HTTP and no setting that turns off the check of

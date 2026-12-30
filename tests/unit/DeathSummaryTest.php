@@ -232,7 +232,7 @@ final class DeathSummaryTest extends TestCase
             if (preg_match("/\\['alive'\\]\\s*=\\s*false/", (string)file_get_contents($file))) $dead[] = substr($file, strlen($root) + 1);
         }
         sort($dead);
-        self::assertSame(['common.php', 'lib/dragon_combat.php', 'lib/forestoutcomes.php', 'lib/pvpsupport.php',
+        self::assertSame(['lib/common.php', 'lib/dragon_combat.php', 'lib/forestoutcomes.php', 'lib/pvpsupport.php',
             'modules/glowingstream.php', 'modules/goldmine.php'], $dead);
     }
 }

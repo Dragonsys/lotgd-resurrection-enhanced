@@ -1,10 +1,12 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/showform.php");
 require_once("lib/http.php");
 require_once("lib/content_editor.php");
@@ -24,9 +26,9 @@ page_header("Armor");
 require_once("lib/superusernav.php");
 superusernav();
 addnav("Armor Editor");
-addnav("Armor Editor Home","armoreditor.php?level=$armorlevel");
+addnav("Armor Editor Home","staff/armoreditor.php?level=$armorlevel");
 
-addnav("Add armor","armoreditor.php?op=add&level=$armorlevel");
+addnav("Add armor","staff/armoreditor.php?op=add&level=$armorlevel");
 $values = array(1=>48,225,585,990,1575,2250,2790,3420,4230,5040,5850,6840,8010,9000,10350);
 // Maintenance task 16: the list's caption and the form say which dragon kills; 1.1.2 printed a heading here.
 
@@ -49,7 +51,7 @@ if($op=="edit" || $op=="add"){
 	}
 	// 1.1.2 posted to this URL with the hidden armor ID (none for an add); the form now carries the intent for
 	// that row as shown, or for an add at this level.
-	rawoutput(resurrection_content_form("armoreditor.php?op=save&level=$armorlevel", 'armor-edit-' . $id, $context));
+	rawoutput(resurrection_content_form("staff/armoreditor.php?op=save&level=$armorlevel", 'armor-edit-' . $id, $context));
 	showform($armorarray,$row);
 	rawoutput("</form>");
 }else if($op=="del"){
@@ -57,11 +59,11 @@ if($op=="edit" || $op=="add"){
 	require_once("lib/admin_table.php");
 	resurrection_content_delete("armor", "armorid", "id", "armor", "the armor editor", static function (array $row, array $intent) use ($armorlevel): void {
 		$rid = (int)$row['armorid'];
-		resurrection_staff_question("armoreditor.php?op=del&id=$rid&level=$armorlevel", "Armor", translate_inline("Delete this piece of armor?"),
+		resurrection_staff_question("staff/armoreditor.php?op=del&id=$rid&level=$armorlevel", "Armor", translate_inline("Delete this piece of armor?"),
 			sprintf_translate("%s (defense %s, %s dragon kills, cost %s)", full_sanitize((string)$row['armorname']), $row['defense'], $row['level'], $row['value']),
 			[translate_inline("It is deleted for good: the shop no longer sells it. Players who own it keep it."),
 			translate_inline("To sell it again, add it anew.")],
-			translate_inline("Delete the piece of armor"), "armoreditor.php?level=" . (int)$row['level'], $intent);
+			translate_inline("Delete the piece of armor"), "staff/armoreditor.php?level=" . (int)$row['level'], $intent);
 	});
 	$op = "";
 	httpset("op", $op);
@@ -83,7 +85,7 @@ if ($op==""){
 	foreach (db_query("SELECT level, count(*) AS n FROM " . db_prefix("armor") . " GROUP BY level") as $row) $counts[(int)$row['level']] = (int)$row['n'];
 	$chips = [];
 	for ($i=0;$i<=$max;$i++){
-		$chips[] = [sprintf_translate("%s (%s)", $i, $counts[$i] ?? 0), "armoreditor.php?level=$i", $i === $armorlevel];
+		$chips[] = [sprintf_translate("%s (%s)", $i, $counts[$i] ?? 0), "staff/armoreditor.php?level=$i", $i === $armorlevel];
 	}
 	rawoutput(resurrection_admin_filter(translate_inline("Armor by dragon kills"), translate_inline("Dragon kills (pieces of armor):"), $chips));
 	$result = db_query("SELECT * FROM " . db_prefix("armor") . " WHERE level=? ORDER BY defense", true, [$armorlevel]);
@@ -110,8 +112,8 @@ if ($op==""){
 		output_notl("%s", $row['defense']);
 		rawoutput("</td>" . resurrection_admin_cell($level));
 		output_notl("%s", $row['level']);
-		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "armoreditor.php?op=edit&id=$rowid&level=$armorlevel")
-			. resurrection_admin_post($del, "armoreditor.php?op=del&id=$rowid&level=$armorlevel", resurrection_action_fields("armor-del-$rowid", resurrection_content_context('del', $row)))
+		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "staff/armoreditor.php?op=edit&id=$rowid&level=$armorlevel")
+			. resurrection_admin_post($del, "staff/armoreditor.php?op=del&id=$rowid&level=$armorlevel", resurrection_action_fields("armor-del-$rowid", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());

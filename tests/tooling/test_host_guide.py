@@ -270,7 +270,8 @@ class HostGuideTests(unittest.TestCase):
             listed = [item for item in upload + self.not_upload if '*' not in item and matches(item, path)]
             self.assertEqual(1, len(listed), f'{path} must be on exactly one of the two upload lists: {listed}')
         # Every path the game reads at run time is uploaded.
-        for needed in ['lib/', 'src/', 'modules/', 'upgrades/', 'templates/', 'assets/', 'images/', 'common.php', 'battle.php']:
+        for needed in ['lib/', 'src/', 'modules/', 'upgrades/', 'templates/', 'assets/', 'images/', 'staff/', 'lib/common.php', 'lib/battle.php',
+                       'staff/user.php', 'assets/brand/favicon.svg', 'assets/brand/favicon.png']:
             self.assertTrue(any(matches(item, needed) for item in upload), f'{needed} is needed but not uploaded')
 
     def test_generated_names_are_ignored_by_git(self):
@@ -294,7 +295,12 @@ class HostGuideTests(unittest.TestCase):
             path = path.rstrip('/')
             return path in known_paths or any(t.startswith(path + '/') for t in tracked | package)
 
-        spans = re.findall(r'`([^`\n]+)`', re.sub(r'```.*?```', '', text, flags=re.S))
+        # Maintenance task 164, issue #102: the upgrade section lists the files 2.0.0 left behind in an old folder. They are
+        # named on purpose, and none of them may still be in the game's top folder; that passage is left out of the name check.
+        block, retired = self.retired_names(text)
+        self.assertGreater(len(retired), 25, 'the list of files an upload over the old folder leaves behind')
+        self.assertEqual([], sorted(name for name in retired if name in tracked), 'a retired name is still a file in the top folder')
+        spans = re.findall(r'`([^`\n]+)`', re.sub(r'```.*?```', '', text.replace(block, ''), flags=re.S))
         blocks = re.findall(r'```[a-z]*\n(.*?)```', text, flags=re.S)
         for span in spans:
             if span in ('http://', 'https://'):
@@ -349,6 +355,17 @@ class HostGuideTests(unittest.TestCase):
             if fixed not in code:
                 problems.append(f'page title {title}')
         self.assertEqual([], problems)
+
+    @staticmethod
+    def retired_names(text):
+        """The files the upgrade section names as left behind in an old folder (the staff pages, common.php, battle.php,
+        installer.php, favicon.png and favicon.svg), each by the top-folder name it had: (the passage, the names)."""
+        start = text.index('If you upload over your old folder')
+        block = text[start:text.index('A bookmark or a link on another site', start)]
+        names = set()
+        for item in re.split(r'\n- ', block)[1:]:
+            names |= set(re.findall(r'`([\w-]+\.(?:php|png|svg))`', item.split(' which ')[0]))
+        return block, names
 
     def check_command(self, command, problems):
         words = command.split()

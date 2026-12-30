@@ -15,7 +15,7 @@ try {
     $module = \Resurrection\Http\Input::string($_GET, 'module');
     if (!preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $module)) { throw new InvalidArgumentException(); }
 } catch (InvalidArgumentException $error) { http_response_code(400); exit('Invalid module.'); }
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/dump_item.php");
 require_once("lib/modules.php");
 require_once("lib/villagenav.php");

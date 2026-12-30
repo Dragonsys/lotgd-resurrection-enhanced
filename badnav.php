@@ -6,7 +6,7 @@ require_once __DIR__ . '/src/Compatibility/array_cursor.php';
 // addnews ready
 // mail ready
 define("OVERRIDE_FORCED_NAV",true);
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/villagenav.php");
 
 tlschema("badnav");
@@ -54,7 +54,10 @@ if ($session['user']['loggedin'] && $session['loggedin']){
 	}
 	// The kept page with this session's form tokens (Phase 6 task 9). Its actions are issued afresh only on the first
 	// replay after signing in (login.php), when the session is new; the earlier session's tokens are never accepted.
-	echo \Resurrection\Security\KeptPage::replay($row['output'], $_SESSION, !empty($_SESSION['kept_page_reissue']));
+	// The kept copy's links that are only a fragment, such as the skip link, are for this page now (maintenance task 164).
+	echo \Resurrection\Http\PageAddress::fragmentLinks(
+		\Resurrection\Security\KeptPage::replay($row['output'], $_SESSION, !empty($_SESSION['kept_page_reissue'])),
+		\Resurrection\Http\PageAddress::address((string)$REQUEST_URI));
 	unset($_SESSION['kept_page_reissue']);
 	$session['debug']="";
 	$session['user']['allowednavs']=$session['allowednavs'];

@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa: E402
 from doc_urls import host_guide_url  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import mail_capture  # noqa: E402
 import game_clock  # noqa: E402
 import page_record  # noqa: E402
@@ -74,9 +74,7 @@ class AccountVerificationHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -221,6 +219,8 @@ class AccountVerificationHttpTests(game_clock.ClockPinned):
         return row['emailaddress'], row['emailverified'], row['emailvalidation']
 
     def allow(self, acctid, url):
+        # The game keeps a staff page's allowed links by its page key, without the staff/ folder (maintenance task 164, issue #102).
+        url = url.removeprefix('staff/')
         self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:' + str(len(url)) + ':"' + url + '";b:1;}', acctid])
 
     def sign_in(self, login, password, client=None):
@@ -757,7 +757,7 @@ class AccountVerificationHttpTests(game_clock.ClockPinned):
         self.setting('account_mail', '0')
         admin, status, _ = self.sign_in(ADMIN, ADMIN_PASSWORD)
         self.assertEqual(303, status)
-        status, headers, body = self.page(admin, self.admin, 'configuration.php')
+        status, headers, body = self.page(admin, self.admin, 'staff/configuration.php')
         self.assertPage(status, headers, body)
         # Maintenance task 11: a row of its group, with the reason and a link to the Account mail page in its help.
         locked = re.search(r'<div class="rz-set rz-set-locked" id="rz-row-requirevalidemail"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-requirevalidemail">'
@@ -766,7 +766,7 @@ class AccountVerificationHttpTests(game_clock.ClockPinned):
                            r'<span class="rz-set-state">Locked</span></div></div>', body)
         self.assertIsNotNone(locked, 'requirevalidemail is not shown locked while account mail is off')
         self.assertIn('Turn on account mail first', locked.group(1))
-        self.assertIn(' <a href="configuration.php?op=accountmail">Open the Account mail page</a>.', locked.group(1))
+        self.assertIn(' <a href="staff/configuration.php?op=accountmail">Open the Account mail page</a>.', locked.group(1))
         # Phase 6 task 16 (R2): the note links "Mail" in the host guide, online at this version's tag (main for a -dev
         # version, Phase 6 task 34).
         self.assertIn('See <a href="' + host_guide_url() + '#11-mail">', locked.group(1))
@@ -774,12 +774,12 @@ class AccountVerificationHttpTests(game_clock.ClockPinned):
         self.assertNotIn('name="requirevalidemail"', body)
         # With account mail on: a setting like any other, which saves.
         self.setting('account_mail', '1')
-        status, headers, body = self.page(admin, self.admin, 'configuration.php')
+        status, headers, body = self.page(admin, self.admin, 'staff/configuration.php')
         self.assertPage(status, headers, body)
         self.assertRegex(body, r'<select name="requirevalidemail"[^>]*>')
         self.assertNotIn('rz-locked-requirevalidemail', body)
         self.assertNotIn('rz-set rz-set-locked" id="rz-row-requirevalidemail"', body)
-        form = re.search(r'<form method="POST" data-rz-settings-form action="configuration\.php\?op=save">(.*?)</form>', body, re.S).group(1)
+        form = re.search(r'<form method="POST" data-rz-settings-form action="staff/configuration\.php\?op=save">(.*?)</form>', body, re.S).group(1)
         data = dict(re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', form))
         for name, value in re.findall(r'<input name="([^"]+)" value="([^"]*)"', form):
             data[name] = html.unescape(value)
@@ -791,8 +791,8 @@ class AccountVerificationHttpTests(game_clock.ClockPinned):
             value = html.unescape(value)
             data[name] = value[1:] if value.startswith('\n') else value
         data['requirevalidemail'] = '1'
-        self.allow(self.admin, 'configuration.php?op=save')
-        status, headers, page = admin.request('configuration.php?op=save', data)
+        self.allow(self.admin, 'staff/configuration.php?op=save')
+        status, headers, page = admin.request('staff/configuration.php?op=save', data)
         self.assertPage(status, headers, page)
         self.assertEqual([{'value': '1'}], self.query("SELECT value FROM settings WHERE setting='requirevalidemail'"))
         _, _, form = Client(self.port).request('create.php')
@@ -801,7 +801,7 @@ class AccountVerificationHttpTests(game_clock.ClockPinned):
         self.setting('serverurl', 'https://other.example.org/')
         _, _, form = Client(self.port).request('create.php')
         self.assertNotIn('A link to confirm your address is mailed to it.', said(form))
-        status, headers, body = self.page(admin, self.admin, 'configuration.php')
+        status, headers, body = self.page(admin, self.admin, 'staff/configuration.php')
         self.assertRegex(body, r'(?s)Sign-ups confirm their address by mail</label>.*?<select id="rz-set-requirevalidemail" disabled[^>]*><option selected>No</option>')
         self.assertEqual('', self.error_log.read_text(errors='replace').strip())
 

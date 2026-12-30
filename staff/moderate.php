@@ -1,11 +1,13 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
-require_once __DIR__ . '/src/Security/CommentSnapshot.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
+require_once dirname(__DIR__) . '/src/Security/CommentSnapshot.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/commentary.php");
 require_once("lib/sanitize.php");
 require_once("lib/http.php");
@@ -20,11 +22,11 @@ require_once("lib/superusernav.php");
 superusernav();
 
 addnav("Other");
-addnav("Commentary Overview","moderate.php");
+addnav("Commentary Overview","staff/moderate.php");
 
-addnav("B?Player Bios","bios.php");
+addnav("B?Player Bios","staff/bios.php");
 if ($session['user']['superuser'] & SU_AUDIT_MODERATION){
-	addnav("Audit Moderation","moderate.php?op=audit");
+	addnav("Audit Moderation","staff/moderate.php?op=audit");
 }
 addnav("Review by Moderator");
 addnav("Commentary");
@@ -53,7 +55,7 @@ if ($op=="commentdelete"){
             resurrection_moderate_comments($session, $ids, $reason);
         }
     } catch (InvalidArgumentException | DomainException $error) { http_response_code(400); exit('Invalid moderation request.'); }
-    if (!$quickbanrefused) redirect('moderate.php');
+    if (!$quickbanrefused) redirect('staff/moderate.php');
     // The page the form was on: the overview, or the section named in the form's return address.
     http_response_code(400);
     $op = "";
@@ -71,7 +73,7 @@ if ($op==""){
 	}
 	$area = \Resurrection\Http\Input::string($_GET, 'area');
     if ($area !== '' && !preg_match('/\A[A-Za-z0-9_-]{1,20}\z/', $area)) { http_response_code(400); exit('Invalid section.'); }
-	$link = "moderate.php" . ($area ? "?area=$area" : "");
+	$link = "staff/moderate.php" . ($area ? "?area=$area" : "");
 	$refresh = translate_inline("Refresh");
 	rawoutput("<form action='$link' method='POST'>");
 	rawoutput("<input type='submit' class='button' value='$refresh'>");
@@ -116,7 +118,7 @@ if ($op==""){
 	addnav("Review by Moderator");
 	tlschema("notranslate");
 	while ($row = db_fetch_assoc($result)){
-		addnav(" ?".$row['name'],"moderate.php?op=audit&moderator={$row['acctid']}");
+		addnav(" ?".$row['name'],"staff/moderate.php?op=audit&moderator={$row['acctid']}");
 	}
 	tlschema();
 	addnav("Commentary");
@@ -134,8 +136,8 @@ if ($op==""){
 	// no name there (a module that is off) keeps its key, as 1.1.2 showed every one. A clan hall is named by its clan
 	// since maintenance task 20 (resurrection_comment_section_name()).
 	$sectionnames = commentarylocs();
-	rawoutput("<form action='moderate.php?op=audit&subop=undelete' method='POST'>" . resurrection_csrf_field());
-	addnav("","moderate.php?op=audit&subop=undelete");
+	rawoutput("<form action='staff/moderate.php?op=audit&subop=undelete' method='POST'>" . resurrection_csrf_field());
+	addnav("","staff/moderate.php?op=audit&subop=undelete");
 	rawoutput(resurrection_admin_table_open(translate_inline("Deleted comments, latest first (the last 75)"), [$ops, $mod, $when, $com]));
 	$limit = "75";
 	$where = "1=1 ";
@@ -187,31 +189,31 @@ if ($op==""){
 addnav("Sections");
 tlschema("commentary");
 $vname = getsetting("villagename", LOCATION_FIELDS);
-addnav(array("%s Square", $vname), "moderate.php?area=village");
+addnav(array("%s Square", $vname), "staff/moderate.php?area=village");
 
 if ($session['user']['superuser'] & ~SU_DOESNT_GIVE_GROTTO) {
 	// Maintenance task 15: named as the page it is on (1.1.2: "Grotto"), with the Grotto link's key, R (in capitals: the
 	// name lacks the letter, and the badge shows the key), so every key in this section stays as it was.
-	addnav("R?Staff chat","moderate.php?area=superuser");
+	addnav("R?Staff chat","staff/moderate.php?area=superuser");
 }
 
-addnav("Land of the Shades","moderate.php?area=shade");
-addnav("Grassy Field","moderate.php?area=grassyfield");
+addnav("Land of the Shades","staff/moderate.php?area=shade");
+addnav("Grassy Field","staff/moderate.php?area=grassyfield");
 
 $iname = getsetting("innname", LOCATION_INN);
 // the inn name is a proper name and shouldn't be translated.
 tlschema("notranslate");
-addnav($iname,"moderate.php?area=inn");
+addnav($iname,"staff/moderate.php?area=inn");
 tlschema();
 
-addnav("MotD","moderate.php?area=motd");
-addnav("Veterans Club","moderate.php?area=veterans");
-addnav("Hunter's Lodge","moderate.php?area=hunterlodge");
-addnav("Gardens","moderate.php?area=gardens");
-addnav("Clan Hall Waiting Area","moderate.php?area=waiting");
+addnav("MotD","staff/moderate.php?area=motd");
+addnav("Veterans Club","staff/moderate.php?area=veterans");
+addnav("Hunter's Lodge","staff/moderate.php?area=hunterlodge");
+addnav("Gardens","staff/moderate.php?area=gardens");
+addnav("Clan Hall Waiting Area","staff/moderate.php?area=waiting");
 
 if (getsetting("betaperplayer", 1) == 1 && @file_exists("pavilion.php")) {
-	addnav("Beta Pavilion","moderate.php?area=beta");
+	addnav("Beta Pavilion","staff/moderate.php?area=beta");
 }
 tlschema();
 
@@ -223,7 +225,7 @@ if ($session['user']['superuser'] & SU_MODERATE_CLANS){
 	tlschema("notranslate");
 	while ($row=db_fetch_assoc($result)){
 		addnav(array("<%s> %s", $row['clanshort'], $row['clanname']),
-				"moderate.php?area=clan-{$row['clanid']}");
+				"staff/moderate.php?area=clan-{$row['clanid']}");
 	}
 	tlschema();
 } elseif ($session['user']['superuser'] & SU_EDIT_COMMENTS &&
@@ -246,7 +248,7 @@ if ($session['user']['superuser'] & SU_MODERATE_CLANS){
 		tlschema("notranslate");
 		if ($row=db_fetch_assoc($result)){
 			addnav(array("<%s> %s", $row['clanshort'], $row['clanname']),
-					"moderate.php?area=clan-{$row['clanid']}");
+					"staff/moderate.php?area=clan-{$row['clanid']}");
 		} else {
 			debug ("There was an error while trying to access your clan.");
 		}
@@ -261,7 +263,7 @@ reset($mods);
 // These are already translated in the module.
 tlschema("notranslate");
 foreach ($mods as $area=>$name) {
-	addnav($name, "moderate.php?area=$area");
+	addnav($name, "staff/moderate.php?area=$area");
 }
 tlschema();
 

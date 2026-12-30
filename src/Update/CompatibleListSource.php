@@ -11,7 +11,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * was made for that file name (see SIGNED_PREFIX), so it never verifies here.
  * The configuration file (dbconnect.php, or the file LOGD_DBCONNECT names) may name another address with
  * COMPATIBLE_LIST_URL, a CA file with COMPATIBLE_LIST_CAFILE and another public key with COMPATIBLE_LIST_PUBLIC_KEY:
- * that is for a fork, and for the tests' own local server and key. common.php hands the values to configure() right
+ * that is for a fork, and for the tests' own local server and key. lib/common.php hands the values to configure() right
  * after loading the file and drops the variables.
  *
  * The address is always HTTPS: https://HOST[:PORT]/PATH, a PATH of letters, digits, ".", "_", "-" and "/" that ends in

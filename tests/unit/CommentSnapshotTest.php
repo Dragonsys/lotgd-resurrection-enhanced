@@ -13,7 +13,7 @@ final class CommentSnapshotTest extends TestCase
 
     public function testBothHistoricalShapesAndTheModernWriter(): void
     {
-        // moderate.php: name, login, clanrank, clanshort (NULL without a clan); the commentary Del link: name, acctid, clanrank, clanshort.
+        // staff/moderate.php: name, login, clanrank, clanshort (NULL without a clan); the commentary Del link: name, acctid, clanrank, clanshort.
         $moderate = $this->row() + ['name'=>'`2Joe', 'login'=>'Joe', 'clanrank'=>'0', 'clanshort'=>null];
         $del = $this->row() + ['name'=>'`2Joe', 'acctid'=>'5', 'clanrank'=>'31', 'clanshort'=>'ABC'];
         $system = ['commentid'=>'13', 'section'=>null, 'author'=>'0', 'comment'=>str_repeat('雪', 200), 'postdate'=>null] +

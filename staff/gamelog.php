@@ -1,6 +1,8 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
@@ -13,7 +15,7 @@ require_once __DIR__ . '/src/autoload.php';
 // bookmarked. Its flag check is unchanged.
 define("OVERRIDE_FORCED_NAV", true);
 
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/admin_table.php");
 require_once("lib/gamelog_view.php");

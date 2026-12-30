@@ -524,7 +524,8 @@ function mygnome_run(){
 ### Every hook that fires
 
 Every hook name the game, its pages and the bundled modules call at this commit. A name in braces is filled in when
-it fires (`header-{script}` is `header-village` on `village.php`, `village-{location}` uses the player's location).
+it fires (`header-{script}` is `header-village` on `village.php` and `header-user` on `staff/user.php`,
+`village-{location}` uses the player's location).
 A hook not in this list never fires, and a module that registers it is never called.
 
 `about`, `addpetition`, `adjuststats`, `ale`, `alter-companion`, `alter-gemchance`, `apply-specialties`, `armortext`,
@@ -667,7 +668,7 @@ for each player, a town's own text; and the original Cities module before it) ca
   else is refused. An event of your own that is not secured needs no more than 1.1.2 asked.
 - **The new day.** The `newday` hook has `$args['resurrection']`, `''` for a new day and `'true'` for Ramius's early
   resurrection, which is not one: reset the day's counters (`traveltoday`) only when it is not `'true'`.
-- **A fight on the road.** A module may fight a creature it makes with `battle.php`: store the fight in
+- **A fight on the road.** A module may fight a creature it makes with `lib/battle.php`: store the fight in
   `$session['user']['badguy']` as `['enemies'=>[...], 'options'=>['type'=>'<yours>', ...]]`. End it the forest's way:
   `forestvictory()` and `forestdefeat($enemies, ['travelling to %s', $city])` give the same death and victory as the
   forest's (the death summary, the news, the gold and experience loss; the player lands in the Shades), and a
@@ -841,10 +842,11 @@ links are that navigation, on every staff page. A module's admin page gets the s
   then runs it). What the hook prints shows only on Staff home.
 - **Check the account's flag on the page itself**, with `check_su_access()` or your own check, as before. The shell
   only chooses which entries to show; it guards no page.
-- **Print no frame of your own and no Return link.** Staff home (`superuser.php`) and Back to the game (`village.php`)
-  are in the shell on every staff page, at the addresses `superusernav()` gave. The `grottonav` and `mundanenav` hooks
-  still run: a module that handles the `mundanenav` hook replaces Back to the game, as it replaced Return to the
-  Mundane; one that handles the `grottonav` hook adds its own link, which goes under "This page", and Staff home stays.
+- **Print no frame of your own and no Return link.** Staff home (`staff/superuser.php`) and Back to the game
+  (`village.php`) are in the shell on every staff page, at the addresses `superusernav()` gave. The `grottonav` and
+  `mundanenav` hooks still run: a module that handles the `mundanenav` hook replaces Back to the game, as it replaced
+  Return to the Mundane; one that handles the `grottonav` hook adds its own link, which goes under "This page", and
+  Staff home stays.
 - Popups (`popup_header()`) never use the shell. Since maintenance task 99 no page of the game is a popup window (mail,
   the MoTD, petitions and the translator tool are pages of the game with a way back, `lib/inline_pages.php`); the
   popup frame stays only for a module page that still calls `popup_header()` and `popup_footer()`.
@@ -1001,6 +1003,51 @@ hook that fires (above):
 - The `stablelocs` hook and the `camplocs` hook: the mount and companion editors' places (section 2).
 - The `donation` hook and the `donation_adjustments` hook: when staff add contributor points.
 
+### Staff page addresses, includes and the base address
+
+Since maintenance task 164 (issue #102, release 2.0.0) the game's top folder holds only the pages a player opens. The 23
+pages only staff can open (Staff home, Accounts, Moderation, Modules, Settings and the rest, listed in
+`PageAddress::STAFF_PAGES`) answer only in `staff/`, and the two files that pages include are in `lib/` now:
+`lib/common.php`, which every page loads, and `lib/battle.php`, which every fight does. The old addresses and includes
+are gone, and nothing redirects from them: a request for a staff page in the top folder is a 404 from the web server,
+and an include of the old path finds no file. For a module that means a few things.
+
+- **Link a staff page by its new address.** Use `staff/user.php?op=edit`, `staff/superuser.php` and so on in `addnav()`,
+  in a form's action, in `redirect()`, in a `Location` header and in any link you print yourself. A module's own pages
+  stay where they were, at `runmodule.php?module=mymodule&...`.
+- **Include the libraries from `lib/`.** A module file is loaded by a page that already has `lib/common.php`, so it
+  seldom needs either. One that runs a fight includes the battle code as the Villages module does, with
+  `require __DIR__ . '/../../lib/battle.php';`.
+- **A page's key stays the bare file name.** What names a page, rather than leads to it, is unchanged for a staff page.
+  On a request for `staff/user.php?op=edit`, `$SCRIPT_NAME` holds the bare file name and `$REQUEST_URI` holds
+  `user.php?op=edit`; the page's header and footer hook names are `header-user` and `footer-user`; the `script` argument
+  of the `everyheader` hook is the page's bare name; its translation namespace is unchanged; and so are the keys of
+  `$session['allowednavs']`. A module that tests the script or handles one of those hooks needs no change. Only a link,
+  a form action or a redirect is an address. `\Resurrection\Http\PageAddress::address()` turns either spelling into the
+  address and `\Resurrection\Http\PageAddress::key()` turns either into the key. `addnav()` and `redirect()` allow a
+  link by its key, so a link made with `addnav("Edit", "staff/user.php?op=edit")` is allowed on the request for
+  `user.php?op=edit`.
+- **Every page the game draws has a `<base href>` for the game's folder** right after `<head>`, staff pages and popups
+  included. A relative address in a page therefore resolves from the game's folder, whichever page it is on, which is
+  why `staff/user.php?op=edit` is the right link from anywhere. Write the page's name in every link, as `addnav()`
+  links always did: a link that is only a query string (`?op=list`) now leads to the game's folder and not to the page
+  it was written on, and a script that builds an address from a relative path resolves it from the game's folder too.
+  A link that is only a fragment (`href="#top"`) is given the page's own address as the page is sent, so it still
+  jumps within the page; print it as you always did.
+
+```php
+<?php
+function mymodule_run(){
+	check_su_access(SU_EDIT_USERS);
+	page_header("Lantern Owners");
+	require_once("lib/superusernav.php");
+	superusernav();
+	addnav("Lanterns");
+	addnav("Edit the owner's account", "staff/user.php?op=edit&userid=" . (int)httpget('owner'));
+	page_footer();
+}
+```
+
 ## 4. The Content Security Policy
 
 Every page is sent with this policy (`SecurityHeaders::POLICY`):
@@ -1044,7 +1091,8 @@ shell notes above), so the player can get back to where they were.
 data attributes on your markup. Put the file under `assets/` in its own folder (`assets/<module>/`), not under
 `modules/`: the sample server rules refuse every request for `modules/`, so a browser would never get it. Give the
 folder its own license file: `assets/LICENSE` covers only the game's art and icon (`assets/scenes/`,
-`assets/portraits/`, `assets/icons/`, `assets/brand/` and the four icon files in the game's top folder).
+`assets/portraits/`, `assets/icons/`, `assets/brand/` and the two icon files in the game's top folder,
+`favicon.ico` and `apple-touch-icon.png`).
 
 **`csp_mode` is the host's call.** The `csp_mode` setting (Settings, "Content Security Policy") is `enforce` by
 default. `report-only` sends the same policy as `Content-Security-Policy-Report-Only`: the browser blocks nothing and

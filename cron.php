@@ -26,8 +26,8 @@ register_shutdown_function(static function (): void {
 });
 ob_start();
 try {
-    // No configuration file: the game is not installed. Refuse before common.php would render its page.
-    // (A LOGD_DBCONNECT that is not an absolute path is common.php's to refuse; the guard above answers it.)
+    // No configuration file: the game is not installed. Refuse before lib/common.php would render its page.
+    // (A LOGD_DBCONNECT that is not an absolute path is lib/common.php's to refuse; the guard above answers it.)
     require_once 'src/Configuration/ConfigLocation.php';
     $resurrection_cron_located = \Resurrection\Configuration\ConfigLocation::fromEnvironment();
     $resurrection_cron_config = $resurrection_cron_located ?? \Resurrection\Configuration\ConfigLocation::DEFAULT_FILE;
@@ -45,7 +45,7 @@ try {
     define('ALLOW_ANONYMOUS', true);
     // No session, as for web maintenance (Maintenance task 2): until then each run wrote a session file.
     define('RESURRECTION_CRON', true);
-    require 'common.php';
+    require 'lib/common.php';
     require_once 'lib/maintenance.php';
     $result = resurrection_maintenance_run('cli');
     if ($result['maintenance'] === 'locked') { throw new RuntimeException('Maintenance already running.'); }

@@ -1,5 +1,6 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
+require_once __DIR__ . '/../src/Http/PageAddress.php';
 require_once __DIR__ . '/../src/Security/ScalarState.php';
 require_once __DIR__ . '/../src/Compatibility/array_cursor.php';
 require_once __DIR__ . '/../src/Compatibility/LegacySprintf.php';
@@ -243,14 +244,14 @@ function resurrection_behaviors_script(){
 
 /**
  * The game's icons for a page's head (Phase 6 task 17, R5): the green L since maintenance task 28, as favicon.ico (16, 32 and 48 px),
- * favicon.svg and apple-touch-icon.png in the game's folder (scripts/art/build_favicon.py). The paths are relative, so a
- * game in a subfolder finds them. Every frame's head carries them: the template's page and popup heads and the safe
+ * favicon.svg (in assets/brand/) and apple-touch-icon.png in the game's folder (scripts/art/build_favicon.py). The paths
+ * are relative to the game's folder (the page's base element names it), so a game in a subfolder finds them. Every frame's head carries them: the template's page and popup heads and the safe
  * frame through {headscript}, which the operator pages and setup.php draw through too. 1.1.2 wrote one shortcut icon
  * link to its own favicon.ico here.
  */
 function resurrection_icon_links(){
 	return "<link rel=\"icon\" href=\"favicon.ico\" sizes=\"any\">"
-		."<link rel=\"icon\" href=\"favicon.svg\" type=\"image/svg+xml\">"
+		."<link rel=\"icon\" href=\"assets/brand/favicon.svg\" type=\"image/svg+xml\">"
 		."<link rel=\"apple-touch-icon\" href=\"apple-touch-icon.png\">";
 }
 
@@ -1209,12 +1210,14 @@ function private_addnav($text,$link=false,$priv=false,$pop=false,$popsize="500x3
 			$n = str_replace("<a ",tlbutton_pop()."<a ",$n);
 			$thisnav.=$n;
 		}
-		$session['allowednavs'][$link.$extra]=true;
-		$session['allowednavs'][str_replace(" ", "%20", $link).$extra]=true;
-		$session['allowednavs'][str_replace(" ", "+", $link).$extra]=true;
+		// The allowed links are kept by page key, the form $REQUEST_URI has (maintenance task 164): a staff page's link,
+		// staff/user.php?op=edit, is allowed as the user.php?op=edit the request will name.
+		$session['allowednavs'][\Resurrection\Http\PageAddress::key($link.$extra)]=true;
+		$session['allowednavs'][\Resurrection\Http\PageAddress::key(str_replace(" ", "%20", $link).$extra)]=true;
+		$session['allowednavs'][\Resurrection\Http\PageAddress::key(str_replace(" ", "+", $link).$extra)]=true;
 		if (($pos = strpos($link, "#")) !== false) {
 			$sublink = substr($link, 0, $pos);
-			$session['allowednavs'][$sublink.$extra]=true;
+			$session['allowednavs'][\Resurrection\Http\PageAddress::key($sublink.$extra)]=true;
 		}
 
 	}

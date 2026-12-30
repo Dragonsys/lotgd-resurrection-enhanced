@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -89,9 +89,7 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -185,7 +183,7 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
     def staff_page(self, chain, login=MEGA):
         """Signs a staff member in, presses Staff home, then each link of `chain` in turn: (browser, page)."""
         browser, village = self.sign_in(login)
-        path, status, page = self.press(browser, village, 'superuser.php')
+        path, status, page = self.press(browser, village, 'staff/superuser.php')
         self.assertEqual(200, status)
         for address in chain:
             path, status, page = self.press(browser, page, address)
@@ -195,8 +193,8 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
     def found(self, login, acctid):
         """Accounts, its search for `login`'s own login, as the staff member sees it: (browser, the search's results)."""
         name = self.query('SELECT login FROM accounts WHERE acctid=?', [acctid])[0]['login']
-        browser, page = self.staff_page(['user.php'], login)
-        path, status, page = self.submit(browser, page, lambda action: action.startswith('user.php?op=search'), {'q': name})
+        browser, page = self.staff_page(['staff/user.php'], login)
+        path, status, page = self.submit(browser, page, lambda action: action.startswith('staff/user.php?op=search'), {'q': name})
         self.assertEqual(200, status)
         return browser, page
 
@@ -285,7 +283,7 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
         doomed, special = self.synthetic_accounts(2)
         browser, page = self.found(MEGA, doomed)
         login = self.query('SELECT login,name FROM accounts WHERE acctid=?', [doomed])[0]
-        _, page = self.asks(browser, page, f'user.php?op=del&userid={doomed}', 'Delete this account?',
+        _, page = self.asks(browser, page, f'staff/user.php?op=del&userid={doomed}', 'Delete this account?',
                             lambda: self.count('SELECT COUNT(*) AS n FROM accounts WHERE acctid=?', [doomed]),
                             thing=f"{login['name']} (login {login['login']}, account {doomed}, level 1, 0 dragon kills)",
                             lines=['This cannot be undone.', 'Kept as they are: bans, so a ban outlives the account it was made for; and the lines '
@@ -297,13 +295,13 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
                    "specialinc='module:x',emailvalidation='abc' WHERE acctid=?", [special])
         row = lambda: self.query('SELECT lasthit,allowednavs,restorepage,specialinc,emailvalidation FROM accounts WHERE acctid=?', [special])[0]
         browser, page = self.found(MEGA, special)
-        path, status, page = self.press(browser, page, f'user.php?op=edit&userid={special}')
+        path, status, page = self.press(browser, page, f'staff/user.php?op=edit&userid={special}')
         for name, button, question in (('newday', 'Grant New Day', 'Grant this account a new day?'),
                                        ('fixnavs', 'Fix Broken Navs', "Fix this account's navigation?"),
                                        ('clearvalidation', 'Allow sign-in without confirmation',
                                         'Let this account sign in without confirming its email address?')):
             with self.subTest(action=name):
-                before, page = self.asks(browser, page, f'user.php?op=special&userid={special}', question, row, extra=[(name, button)])
+                before, page = self.asks(browser, page, f'staff/user.php?op=special&userid={special}', question, row, extra=[(name, button)])
                 after = row()
                 changed = {'newday': {'lasthit': None}, 'fixnavs': {'allowednavs': '', 'restorepage': '', 'specialinc': ''},
                            'clearvalidation': {'emailvalidation': ''}}[name]
@@ -312,9 +310,9 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
         self.query("UPDATE accounts SET lastip='198.18.20.9' WHERE acctid=?", [special])
         self.query("INSERT INTO bans (ipfilter,uniqueid,banexpire,banreason,banner,lasthit) VALUES ('198.18.20.','',NULL,?,?,NOW())",
                    [f'{MARKER} lift', MEGA])
-        browser, page = self.staff_page(['user.php?op=removeban'])
+        browser, page = self.staff_page(['staff/user.php?op=removeban'])
         bans = lambda: self.count("SELECT COUNT(*) AS n FROM bans WHERE ipfilter='198.18.20.'")
-        self.asks(browser, page, 'user.php?op=delban', 'Lift this ban?', bans, fields=lambda f: f.get('ipfilter') == '198.18.20.', intent=False,
+        self.asks(browser, page, 'staff/user.php?op=delban', 'Lift this ban?', bans, fields=lambda f: f.get('ipfilter') == '198.18.20.', intent=False,
                   thing='IP starting 198.18.20.', lines=[f'Reason: {MARKER} lift', 'It is permanent.', 'It matches 1 account, which can sign in again at once.'])
         self.assertEqual(0, bans())
 
@@ -324,8 +322,8 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
         player = self.accounts[PLAYER]
         self.query("UPDATE accounts SET bio=?,biotime='2026-12-01 02:03:04' WHERE acctid=?", [f'A bio {MARKER}', player])
         bio = lambda: tuple(self.query('SELECT bio,biotime FROM accounts WHERE acctid=?', [player])[0].values())
-        browser, page = self.staff_page(['bios.php'])
-        self.asks(browser, page, f'bios.php?op=block&userid={player}', 'Block this bio?', bio, thing=f'Farmboy {PLAYER}',
+        browser, page = self.staff_page(['staff/bios.php'])
+        self.asks(browser, page, f'staff/bios.php?op=block&userid={player}', 'Block this bio?', bio, thing=f'Farmboy {PLAYER}',
                   lines=[f'Its text, "A bio {MARKER}", is replaced by "Blocked for inappropriate usage" and is not kept: unblocking leaves the bio empty.'])
         self.assertEqual(('`iBlocked for inappropriate usage`i', '9999-12-31 23:59:59'), bio())
 
@@ -353,18 +351,18 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
             self.query("UPDATE settings SET value='' WHERE setting IN ('webcron_secret_hash','webcron_secret_made')")
             stored = lambda: tuple(r['value'] for r in self.query(
                 "SELECT value FROM settings WHERE setting IN ('webcron_enabled','webcron_secret_hash') ORDER BY setting"))
-            browser, page = self.staff_page(['configuration.php', 'configuration.php?op=webcron'])
-            path, status, page = self.submit(browser, page, lambda a: a == 'configuration.php?op=webcron_on')
+            browser, page = self.staff_page(['staff/configuration.php', 'staff/configuration.php?op=webcron'])
+            path, status, page = self.submit(browser, page, lambda a: a == 'staff/configuration.php?op=webcron_on')
             self.assertEqual(200, status)
             self.assertEqual('1', stored()[0])
             self.assertIn('rz-webcron-key', page)
-            hops = self.follow(browser, 'configuration.php?op=webcron')
-            before, page = self.asks(browser, hops[-1][3], 'configuration.php?op=webcron_new', 'Make a new maintenance address?', stored, intent=False,
+            hops = self.follow(browser, 'staff/configuration.php?op=webcron')
+            before, page = self.asks(browser, hops[-1][3], 'staff/configuration.php?op=webcron_new', 'Make a new maintenance address?', stored, intent=False,
                                      lines=['The new address is shown once, on the next page. Put it in your scheduler.'])
             self.assertEqual('1', stored()[0])
             self.assertIn('rz-webcron-key', page)
-            hops = self.follow(browser, 'configuration.php?op=webcron')
-            self.asks(browser, hops[-1][3], 'configuration.php?op=webcron_off', 'Turn off web maintenance?', stored, intent=False)
+            hops = self.follow(browser, 'staff/configuration.php?op=webcron')
+            self.asks(browser, hops[-1][3], 'staff/configuration.php?op=webcron_off', 'Turn off web maintenance?', stored, intent=False)
             self.assertEqual(('0', ''), stored())
         finally:
             self.query("DELETE FROM settings WHERE setting LIKE 'webcron%'")
@@ -375,18 +373,18 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
         """World's content editors: Creatures, Masters, Weapons, Armor, Titles, Taunts, Mounts, Companions and the Drink
         Editor. At 5386b90 each asked in the browser."""
         editors = [
-            ('creatures.php', 'creatures', 'creatureid', {'creaturename': f'Creature {MARKER}', 'creaturelevel': 1},
-             lambda i: f'creatures.php?op=del&creatureid={i}&level=1', 'Delete this creature?'),
-            ('masters.php', 'masters', 'creatureid', {'creaturename': f'Master {MARKER}'}, lambda i: f'masters.php?op=del&id={i}', 'Delete this master?'),
-            ('weaponeditor.php', 'weapons', 'weaponid', {'weaponname': f'Weapon {MARKER}', 'level': 0},
-             lambda i: f'weaponeditor.php?op=del&id={i}&level=0', 'Delete this weapon?'),
-            ('armoreditor.php', 'armor', 'armorid', {'armorname': f'Armor {MARKER}', 'level': 0},
-             lambda i: f'armoreditor.php?op=del&id={i}&level=0', 'Delete this piece of armor?'),
-            ('titleedit.php', 'titles', 'titleid', {'male': f'Sir {MARKER}', 'female': f'Dame {MARKER}'},
-             lambda i: f'titleedit.php?op=delete&id={i}', 'Delete this title?'),
-            ('taunt.php', 'taunts', 'tauntid', {'taunt': f'Taunt {MARKER}', 'editor': MEGA}, lambda i: f'taunt.php?op=del&tauntid={i}', 'Delete this taunt?'),
-            ('companions.php', 'companions', 'companionid', {'name': f'Companion {MARKER}', 'companionactive': 0},
-             lambda i: f'companions.php?op=del&id={i}', 'Delete this companion?'),
+            ('staff/creatures.php', 'creatures', 'creatureid', {'creaturename': f'Creature {MARKER}', 'creaturelevel': 1},
+             lambda i: f'staff/creatures.php?op=del&creatureid={i}&level=1', 'Delete this creature?'),
+            ('staff/masters.php', 'masters', 'creatureid', {'creaturename': f'Master {MARKER}'}, lambda i: f'staff/masters.php?op=del&id={i}', 'Delete this master?'),
+            ('staff/weaponeditor.php', 'weapons', 'weaponid', {'weaponname': f'Weapon {MARKER}', 'level': 0},
+             lambda i: f'staff/weaponeditor.php?op=del&id={i}&level=0', 'Delete this weapon?'),
+            ('staff/armoreditor.php', 'armor', 'armorid', {'armorname': f'Armor {MARKER}', 'level': 0},
+             lambda i: f'staff/armoreditor.php?op=del&id={i}&level=0', 'Delete this piece of armor?'),
+            ('staff/titleedit.php', 'titles', 'titleid', {'male': f'Sir {MARKER}', 'female': f'Dame {MARKER}'},
+             lambda i: f'staff/titleedit.php?op=delete&id={i}', 'Delete this title?'),
+            ('staff/taunt.php', 'taunts', 'tauntid', {'taunt': f'Taunt {MARKER}', 'editor': MEGA}, lambda i: f'staff/taunt.php?op=del&tauntid={i}', 'Delete this taunt?'),
+            ('staff/companions.php', 'companions', 'companionid', {'name': f'Companion {MARKER}', 'companionactive': 0},
+             lambda i: f'staff/companions.php?op=del&id={i}', 'Delete this companion?'),
             ('runmodule.php?module=drinks&act=editor&admin=true', 'drinks', 'drinkid', {'name': f'Drink {MARKER}', 'active': 0},
              lambda i: f'runmodule.php?module=drinks&act=editor&op=del&drinkid={i}&admin=true', 'Delete this drink?'),
         ]
@@ -402,9 +400,9 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
         mount = self.copy('mounts', 'mountid', {'mountname': f'Mount {MARKER}', 'mountactive': 0, 'mountcostgems': 1, 'mountcostgold': 100})
         self.query('UPDATE accounts SET hashorse=? WHERE acctid=?', [mount, self.accounts[PLAYER]])
         try:
-            page = self.again(browser, page, 'mounts.php')
+            page = self.again(browser, page, 'staff/mounts.php')
             rows = lambda: self.count('SELECT COUNT(*) AS n FROM mounts WHERE mountid=?', [mount])
-            self.asks(browser, page, f'mounts.php?op=del&id={mount}', 'Delete this mount?', rows,
+            self.asks(browser, page, f'staff/mounts.php?op=del&id={mount}', 'Delete this mount?', rows,
                       lines=['Its 1 owner loses it and gets its full price back: 1 gem and 100 gold to the bank.'])
             self.assertEqual(0, rows())
         finally:
@@ -412,7 +410,7 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
 
     def again(self, browser, page, address):
         """Staff home by the shell's entry on `page`, then the link to `address`: the page."""
-        path, status, page = self.press(browser, page, 'superuser.php')
+        path, status, page = self.press(browser, page, 'staff/superuser.php')
         path, status, page = self.press(browser, page, address)
         self.assertEqual(200, status, address)
         return page
@@ -438,7 +436,7 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
         path, status, page = self.press(browser, village, 'news.php')
         self.assertEqual(200, status)
         rows = lambda: self.count('SELECT COUNT(*) AS n FROM news WHERE newsid=?', [news])
-        self.asks(browser, page, lambda a: a.startswith(f'superuser.php?op=newsdelete&newsid={news}&'), 'Delete this news line?', rows,
+        self.asks(browser, page, lambda a: a.startswith(f'staff/superuser.php?op=newsdelete&newsid={news}&'), 'Delete this news line?', rows,
                   lines=['It is deleted for good: nobody sees it in the Daily News again.'])
         self.assertEqual(0, rows())
 
@@ -476,21 +474,21 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
         self.query('UPDATE accounts SET clanid=?,clanrank=30,clanjoindate=NOW() WHERE acctid=?', [clan, member])
         self.query('INSERT INTO commentary (section,author,comment,postdate) VALUES (?,?,?,NOW())', [f'clan-{clan}', member, f'Hello {MARKER}'])
         comment = int(self.query('SELECT commentid FROM commentary WHERE comment=?', [f'Hello {MARKER}'])[0]['commentid'])
-        browser, page = self.staff_page(['moderate.php', f'moderate.php?area=clan-{clan}'])
+        browser, page = self.staff_page(['staff/moderate.php', f'staff/moderate.php?area=clan-{clan}'])
         self.assertNotIn('<b>Bold</b>', page)
         self.assertIn(f'(Clan hall: {name})', text(page))
-        path, status, page = self.submit(browser, page, lambda a: a.startswith('moderate.php?op=commentdelete'), extra=[(f'comment[{comment}]', 'on')])
+        path, status, page = self.submit(browser, page, lambda a: a.startswith('staff/moderate.php?op=commentdelete'), extra=[(f'comment[{comment}]', 'on')])
         self.assertEqual(200, status)
         self.assertEqual(0, self.count('SELECT COUNT(*) AS n FROM commentary WHERE commentid=?', [comment]))
-        path, status, page = self.press(browser, page, 'moderate.php?op=audit')
+        path, status, page = self.press(browser, page, 'staff/moderate.php?op=audit')
         self.assertEqual(200, status)
         self.assertNotIn('<b>Bold</b>', page)
         self.assertIn(f'(Clan hall: {name})', text(page))
         self.query('UPDATE accounts SET clanid=0,clanrank=0 WHERE acctid=?', [member])
         self.query('DELETE FROM clans WHERE clanid=?', [clan])
         # The audit again, by its links (an address typed on the page itself would only replay the page kept).
-        path, status, page = self.press(browser, page, 'moderate.php')
-        path, status, page = self.press(browser, page, 'moderate.php?op=audit')
+        path, status, page = self.press(browser, page, 'staff/moderate.php')
+        path, status, page = self.press(browser, page, 'staff/moderate.php?op=audit')
         self.assertEqual(200, status)
         self.assertIn(f'(Clan hall of a clan that no longer exists (clan {clan}))', text(page))
         self.assertNotIn(f'(clan-{clan})', text(page))
@@ -501,7 +499,7 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
         """The filter control whose legend is `label`: [(its text, its address, chosen)]."""
         part = re.search(r"<nav class='rz-filter' aria-label=\"" + re.escape(label) + r"\">(.*?)</nav>", page, re.S)
         self.assertIsNotNone(part, label + ': ' + text(page)[:600])
-        return [(html.unescape(t), shell.normal(h), 'aria-current' in a) for h, a, t in
+        return [(html.unescape(t), shell.page_address(h), 'aria-current' in a) for h, a, t in
                 re.findall(r"<a class='rz-filter-chip' href=\"([^\"]*)\"([^>]*)>([^<]*)</a>", part.group(1))]
 
     def test_dags_lists_view_and_order_are_controls_at_the_old_addresses(self):
@@ -549,16 +547,16 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
         for name, (visits, age) in sites.items():
             self.query('INSERT INTO referers (uri,count,last,site,dest,ip) VALUES (?,?,?,?,?,?)',
                        [f'https://{name}-{MARKER}.example/page', visits, self.server_time(-age), f'{name}-{MARKER}.example', 'village.php', '198.18.20.1'])
-        browser, page = self.staff_page(['referers.php'])
+        browser, page = self.staff_page(['staff/referers.php'])
         order = lambda page: [m for m in re.findall(r'([abc])-' + re.escape(MARKER) + r'\.example: ', text(page))]
-        self.assertEqual([('Most visits first', 'referers.php?sort=count+DESC', True), ('Fewest visits first', 'referers.php?sort=count', False),
-                          ('Most recently seen first', 'referers.php?sort=last+DESC', False), ('Least recently seen first', 'referers.php?sort=last', False),
-                          ('By site and address', 'referers.php?sort=uri', False), ('By site and address, Z to A', 'referers.php?sort=uri+DESC', False)],
+        self.assertEqual([('Most visits first', 'staff/referers.php?sort=count+DESC', True), ('Fewest visits first', 'staff/referers.php?sort=count', False),
+                          ('Most recently seen first', 'staff/referers.php?sort=last+DESC', False), ('Least recently seen first', 'staff/referers.php?sort=last', False),
+                          ('By site and address', 'staff/referers.php?sort=uri', False), ('By site and address, Z to A', 'staff/referers.php?sort=uri+DESC', False)],
                          self.chips(page, 'Order of the referring sites'))
         self.assertEqual(['b', 'c', 'a'], order(page))
-        for address, expected in (('referers.php?sort=count', ['a', 'c', 'b']), ('referers.php?sort=last+DESC', ['a', 'c', 'b']),
-                                  ('referers.php?sort=last', ['b', 'c', 'a']), ('referers.php?sort=uri', ['a', 'b', 'c']),
-                                  ('referers.php?sort=uri+DESC', ['c', 'b', 'a']), ('referers.php?sort=count+DESC', ['b', 'c', 'a'])):
+        for address, expected in (('staff/referers.php?sort=count', ['a', 'c', 'b']), ('staff/referers.php?sort=last+DESC', ['a', 'c', 'b']),
+                                  ('staff/referers.php?sort=last', ['b', 'c', 'a']), ('staff/referers.php?sort=uri', ['a', 'b', 'c']),
+                                  ('staff/referers.php?sort=uri+DESC', ['c', 'b', 'a']), ('staff/referers.php?sort=count+DESC', ['b', 'c', 'a'])):
             with self.subTest(order=address):
                 path, status, page = self.press(browser, page, address)
                 self.assertEqual(200, status)
@@ -576,15 +574,15 @@ class StaffQuestionsHttpTests(game_clock.ClockPinned):
         self.assertEqual(0, self.count("SELECT COUNT(*) AS n FROM untranslated WHERE language IN ('','en','fr')"),
                          'the untranslated texts this test reads are in no other test')
         try:
-            browser, page = self.staff_page(['untranslated.php'], TRANSLATOR)
+            browser, page = self.staff_page(['staff/untranslated.php'], TRANSLATOR)
             self.assertIn("Nothing waits for translation in your language, English (the game's default).", text(page))
             self.query('UPDATE accounts SET prefs=? WHERE acctid=?', ['a:1:{s:8:"language";s:2:"en";}', translator])
-            path, status, page = self.press(browser, page, 'untranslated.php')
+            path, status, page = self.press(browser, page, 'staff/untranslated.php')
             self.assertIn('Nothing waits for translation in your language, English.', text(page))
             self.query("INSERT INTO settings (setting,value) VALUES ('serverlanguages','en,English,fr,Français') ON DUPLICATE KEY UPDATE value=VALUES(value)")
             self.query("INSERT INTO untranslated (intext,language,namespace) VALUES ('A text to translate','fr',?)", [MARKER])
             self.query('UPDATE accounts SET prefs=? WHERE acctid=?', ['a:1:{s:8:"language";s:2:"fr";}', translator])
-            path, status, page = self.press(browser, page, 'untranslated.php')
+            path, status, page = self.press(browser, page, 'staff/untranslated.php')
             self.assertEqual(200, status)
             self.assertIn('Target Language: Français', text(page))
         finally:

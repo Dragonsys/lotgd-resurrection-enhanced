@@ -51,7 +51,7 @@ final class FailureLogTest extends TestCase
         self::assertStringNotContainsString('not in the log', $lines[0]);
     }
 
-    /** An uncaught error, as a page meets it after common.php's error handler: PHP's own line, with file and line. */
+    /** An uncaught error, as a page meets it after lib/common.php's error handler: PHP's own line, with file and line. */
     public function testAnUncaughtErrorOnAPageWritesALineWithItsFileAndLine(): void
     {
         $root = dirname(__DIR__, 2);

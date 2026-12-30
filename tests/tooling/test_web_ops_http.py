@@ -31,12 +31,12 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-ICON_LINKS = ['<link rel="icon" href="favicon.ico" sizes="any">', '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+ICON_LINKS = ['<link rel="icon" href="favicon.ico" sizes="any">', '<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">',
               '<link rel="apple-touch-icon" href="apple-touch-icon.png">']  # Phase 6 task 17 (R5): in every frame's head
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from asset_urls import asset_url  # noqa: E402
 from php_runtime import supported_php, PHP_STRICT, php_json  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 
@@ -201,9 +201,7 @@ class SetupPageTests(game_clock.ClockPinned):
             if source is not None:
                 shutil.copytree(source, tree, dirs_exist_ok=True)
             else:
-                for entry in ROOT.iterdir():
-                    if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                        os.symlink(entry, tree / entry.name)
+                link_game_tree(ROOT, tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
             if config is not None:
                 (tree / 'dbconnect.php').write_text(config)
             sessions = tree / '.sessions'
@@ -482,7 +480,9 @@ class SetupPageTests(game_clock.ClockPinned):
             for _ in range(3):
                 status, headers, body = client.request()
                 self.assertScreen(status, headers, body)
-            self.assertEqual(['resurrection-setup.php'], sorted(p.name for p in served.path.iterdir() if not p.is_symlink() and not p.name.startswith('.')))
+            # The staff folder is a copy in the served tree, not a link: each staff page finds the game's folder from its own place
+            # (maintenance task 164, issue #102, link_game_tree()).
+            self.assertEqual(['resurrection-setup.php', 'staff'], sorted(p.name for p in served.path.iterdir() if not p.is_symlink() and not p.name.startswith('.')))
             status, headers, body = client.request(data={'step': 'verify', 'token': value})
             self.assertScreen(status, headers, body, 403)
             self.assertIn('Invalid form submission', text(body))

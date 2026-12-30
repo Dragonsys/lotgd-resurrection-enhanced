@@ -11,7 +11,7 @@ use Resurrection\Game\IronmanState;
  * This file reads the settings, applies the rules where the game runs, draws the mark, the Preferences section and the
  * questions, and starts a new character when a player leaves Ironman or a character has fallen for good.
  *
- * Where it acts: common.php calls resurrection_ironman_hold() before it works out alive from hitpoints, so a held character
+ * Where it acts: lib/common.php calls resurrection_ironman_hold() before it works out alive from hitpoints, so a held character
  * stays dead with 0 hitpoints whatever raised them; the new day (lib/newday_daily_outcomes.php) asks
  * resurrection_ironman_new_day() whether the dead character stays dead and counts the day; Ramius's resurrection refuses a
  * held character (src/Game/RamiusState.php); the Shades and the graveyard say how long the wait is.
@@ -47,7 +47,7 @@ function resurrection_ironman_locked(array $user): bool {
 }
 
 /**
- * common.php's step before it works out alive from hitpoints: a character that died is marked, a marked one that something
+ * lib/common.php's step before it works out alive from hitpoints: a character that died is marked, a marked one that something
  * raised from the dead is put back to 0 hitpoints, and in Everyone mode the flag is set. Only a signed-in player is looked
  * at, and a database without the columns is left alone.
  */

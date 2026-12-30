@@ -4,7 +4,8 @@
     python3 scripts/art/build_favicon.py [--out FOLDER]
     python3 scripts/art/build_favicon.py --check
 
-From the source, assets/brand/enhanced-l.svg, it writes into the game's folder (or FOLDER):
+From the source, assets/brand/enhanced-l.svg, it writes into the game's folder (or, all together, FOLDER). favicon.ico and apple-touch-icon.png go in the game's top
+folder, where browsers and phones look for them; favicon.png and favicon.svg go in assets/brand/ (maintenance task 164):
 
 - favicon.ico: the L at 16, 32 and 48 px, each a PNG inside the icon file;
 - favicon.png: the L at 32 px (the same bytes as the 32 px image in favicon.ico);
@@ -26,6 +27,7 @@ chunks, and the ICO directory in size order. Nothing here runs in the game: the 
 server sends.
 """
 import argparse
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -42,6 +44,8 @@ PNG_SIZE = 32
 TOUCH_SIZE = 180
 OUTPUTS = ('favicon.ico', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png')
 MANIFEST = ROOT / 'scripts' / 'art' / 'favicon-manifest.json'
+# Where each file lives in the game's folder; a file not named here is in the top folder.
+HOMES = {'favicon.png': 'assets/brand', 'favicon.svg': 'assets/brand'}
 
 # The drawing: the subset of SVG the source uses, drawn by this script, so the same source always gives the same pixels
 # on any machine (maintenance task 28; Chromium drew the dragon eye before). Elements: <rect> (x, y, width, height, rx)
@@ -280,6 +284,24 @@ def manifest(files):
             + ',\n    '.join(rows) + '\n  ]\n}\n')
 
 
+def placed(out, name):
+    """Where `name` is written in `out`: its home in the game's folder, flat in any other folder."""
+    out = Path(out)
+    return out / HOMES[name] / name if out.resolve() == ROOT.resolve() and name in HOMES else out / name
+
+
+def writable_folder(out):
+    """The real path of `out`, which must be the game folder or a folder inside the system's temporary folder.
+
+    The tool only ever writes the icons into the game itself or into a scratch folder (the tests and --check), so any
+    other place is refused rather than written to."""
+    folder = os.path.realpath(out)
+    for allowed in (os.path.realpath(ROOT), os.path.realpath(tempfile.gettempdir())):
+        if folder == allowed or folder.startswith(allowed + os.sep):
+            return folder
+    raise SystemExit(f'build_favicon writes only into the game folder or a temporary folder, not {out}')
+
+
 def build(out=ROOT, manifest_path=None):
     """Writes the four files and the manifest into `out`. Returns {name: bytes}.
 
@@ -289,10 +311,15 @@ def build(out=ROOT, manifest_path=None):
     pngs = {size: write_png(images[size]) for size in images}
     files = {'favicon.ico': write_ico({size: pngs[size] for size in ICO_SIZES}), 'favicon.png': pngs[PNG_SIZE],
              'favicon.svg': svg, 'apple-touch-icon.png': pngs[TOUCH_SIZE]}
-    out = Path(out)
+    out = Path(writable_folder(out))
     out.mkdir(parents=True, exist_ok=True)
     for name in OUTPUTS:
-        (out / name).write_bytes(files[name])
+        target = Path(os.path.realpath(placed(out, name)))
+        # The file names and their folders are fixed above; this makes sure nothing written ends up outside `out`.
+        if not str(target).startswith(str(out) + os.sep):
+            raise SystemExit(f'{name} would be written outside {out}')
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(files[name])
     if manifest_path is None:
         manifest_path = MANIFEST if out.resolve() == ROOT.resolve() else out / MANIFEST.name
     Path(manifest_path).write_text(manifest(files))
@@ -318,7 +345,7 @@ def differences(built, committed):
 
 def committed_paths():
     """Where the committed icon files and the manifest are."""
-    return {**{name: ROOT / name for name in OUTPUTS}, MANIFEST.name: MANIFEST}
+    return {**{name: placed(ROOT, name) for name in OUTPUTS}, MANIFEST.name: MANIFEST}
 
 
 def check():

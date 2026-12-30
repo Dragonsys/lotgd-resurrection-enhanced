@@ -1,10 +1,12 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/admin_authority.php");
 
@@ -41,8 +43,8 @@ addnav("Return whence you came",$return);
 tlschema();
 
 $add = translate_inline("Add Points");
-rawoutput("<form action='donators.php?op=add1&ret=".rawurlencode($ret)."' method='POST'>");
-addnav("","donators.php?op=add1&ret=".rawurlencode($ret)."");
+rawoutput("<form action='staff/donators.php?op=add1&ret=".rawurlencode($ret)."' method='POST'>");
+addnav("","staff/donators.php?op=add1&ret=".rawurlencode($ret)."");
 $name = $values['name'];
 $amt = $values['amt'];
 $reason = $values['reason'];
@@ -100,7 +102,7 @@ if ($op=="add2"){
 	output("%s contributor points added to %s`0, reason: `^%s`0",$amt,$credit['name'],$reason);
 	// 1.1.2 returned a transaction credit to the payment log, which is removed (payments are disabled).
 	if ($txnid>""){
-		redirect("donators.php");
+		redirect("staff/donators.php");
 	}
 	httpset('op', "");
 	$op = "";

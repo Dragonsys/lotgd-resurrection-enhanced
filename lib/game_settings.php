@@ -352,7 +352,7 @@ function resurrection_game_settings_checklist(?int $now = null): array {
             $run['result'] === 'failed' => 'The last run, at ' . $run['time'] . ' UTC, failed (see the PHP error log).',
             $now - $when >= RESURRECTION_GAME_SETTINGS_MAINTENANCE_RECENT => 'The last run was at ' . $run['time'] . ' UTC, more than a day ago: check its schedule.',
             default => 'The last run, at ' . $run['time'] . ' UTC, was ' . $words[$run['result']] . '.',
-        }, 'label' => 'Open Web maintenance', 'href' => 'configuration.php?op=webcron'];
+        }, 'label' => 'Open Web maintenance', 'href' => 'staff/configuration.php?op=webcron'];
 
     $mode = \Resurrection\Http\SecurityHeaders::mode($stored['csp_mode'] ?? \Resurrection\Http\SecurityHeaders::DEFAULT_MODE);
     $lines[] = ['title' => 'The Content Security Policy is enforced', 'ok' => $mode === 'enforce',
@@ -380,7 +380,7 @@ function resurrection_game_settings_checklist(?int $now = null): array {
             !$switch => 'Off: password recovery and address checks by mail are not offered.',
             $blockers !== [] => 'Switched on but stopped: ' . implode('; ', array_map(static fn (string $b): string => $why[$b] ?? $b, $blockers)) . '.',
             default => 'On, with a test mail confirmed' . ($proof !== null ? ' on ' . $proof['time'] . ' UTC' : '') . '.',
-        }, 'label' => 'Open Account mail', 'href' => 'configuration.php?op=accountmail'];
+        }, 'label' => 'Open Account mail', 'href' => 'staff/configuration.php?op=accountmail'];
 
     $enabled = resurrection_update_check_enabled();
     $last = resurrection_update_check_last();
@@ -502,7 +502,7 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
         if (!$line['ok'] && str_starts_with($line['href'], '#rz-set-')) $attention[substr($line['href'], 8)] = true;
     }
     addnav('', $url);
-    foreach (['configuration.php?op=accountmail', 'configuration.php?op=webcron'] as $page) addnav('', $page);
+    foreach (['staff/configuration.php?op=accountmail', 'staff/configuration.php?op=webcron'] as $page) addnav('', $page);
     $count = count($schema) + count($locked);
     rawoutput('<div class="rz-settings" data-rz-settings>');
     if ($refused !== null) rawoutput('<p class="rz-setting-refused" role="alert">' . $h($refused) . '</p>');
@@ -513,8 +513,8 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
     // modules' settings pages are one list, This page's closed "Module settings (N)" (maintenance task 17: the body's own
     // list beside it is gone).
     rawoutput('<nav class="rz-settings-pages" aria-label="Other settings pages"><ul>'
-        . '<li><a href="configuration.php?op=accountmail">Account mail</a></li>'
-        . '<li><a href="configuration.php?op=webcron">Web maintenance</a></li></ul></nav>');
+        . '<li><a href="staff/configuration.php?op=accountmail">Account mail</a></li>'
+        . '<li><a href="staff/configuration.php?op=webcron">Web maintenance</a></li></ul></nav>');
 
     // The setup checklist, with the update check's status (Maintenance task 7) beside it.
     rawoutput('<div class="rz-settings-top"><section class="rz-settings-setup" aria-labelledby="rz-settings-setup-title">'
@@ -585,7 +585,7 @@ function resurrection_game_settings_render(string $url, array $layout, array $sc
             require_once __DIR__ . '/source_link.php';
             $held = resurrection_locked_settings()[$key];
             $reason = $h(resurrection_editor_locked_reason($key));
-            if ($key === 'requirevalidemail') $reason .= ' <a href="configuration.php?op=accountmail">Open the Account mail page</a>.';
+            if ($key === 'requirevalidemail') $reason .= ' <a href="staff/configuration.php?op=accountmail">Open the Account mail page</a>.';
             if (($doc = resurrection_editor_locked_doc($key)) !== null) $reason .= ' See ' . resurrection_doc_link(...$doc) . '.';
             rawoutput('<div class="rz-set rz-set-locked" id="rz-row-' . $h($key) . '"><div class="rz-set-text"><label class="rz-set-label" for="rz-set-' . $h($key) . '">' . $h($locked[$key]) . '</label>'
                 . '<p class="rz-set-help" id="rz-help-' . $h($key) . '">' . $reason . '</p><p class="rz-set-key"><code>' . $h($key) . '</code></p></div>'
@@ -1120,7 +1120,7 @@ function resurrection_game_settings_page(string $op): void {
             if ($op === 'save' && resurrection_game_settings_asks($changes) !== []) {
                 header('Cache-Control: no-store');
                 resurrection_game_settings_frame();
-                resurrection_game_settings_confirm_render('configuration.php?op=confirm', $schema, $shown, $changes, $context);
+                resurrection_game_settings_confirm_render('staff/configuration.php?op=confirm', $schema, $shown, $changes, $context);
                 page_footer();
             }
             try {
@@ -1144,7 +1144,7 @@ function resurrection_game_settings_page(string $op): void {
     if ($retry > 0) header('Retry-After: ' . $retry);
     if ($op !== '') header('Cache-Control: no-store');
     resurrection_game_settings_frame();
-    resurrection_game_settings_render('configuration.php?op=save', $layout, $schema, $shown, $context, $notice, $refused, $pending, $marked);
+    resurrection_game_settings_render('staff/configuration.php?op=save', $layout, $schema, $shown, $context, $notice, $refused, $pending, $marked);
     page_footer();
 }
 
@@ -1166,12 +1166,12 @@ function resurrection_game_settings_frame(): void {
  * task 14 closed it on Settings; maintenance task 17 gave the other settings pages the same one.
  */
 function resurrection_settings_pages_navs(): void {
-    addnav('Standard settings', 'configuration.php');
-    addnav('Web maintenance', 'configuration.php?op=webcron');
-    addnav('Account mail', 'configuration.php?op=accountmail');
+    addnav('Standard settings', 'staff/configuration.php');
+    addnav('Web maintenance', 'staff/configuration.php?op=webcron');
+    addnav('Account mail', 'staff/configuration.php?op=accountmail');
     global $navbysection;
     $before = array_map('strval', array_keys(is_array($navbysection) ? $navbysection : []));
-    module_editor_navs('settings', 'configuration.php?op=modulesettings&module=');
+    module_editor_navs('settings', 'staff/configuration.php?op=modulesettings&module=');
     $added = array_values(array_filter(array_keys($navbysection), static fn ($section): bool => !in_array((string)$section, $before, true)));
     $links = array_sum(array_map(static fn ($section): int => count($navbysection[$section]), $added));
     if ($added !== []) resurrection_nav_disclose(array_map('strval', $added), translate_inline('Module settings') . ' (' . $links . ')');
