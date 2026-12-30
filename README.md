@@ -70,7 +70,8 @@ It has everything Resurrection `1.1.0` has (described below), plus the following
   Ramius takes for a resurrection.
 - **Staff can close the game for maintenance** with one button, list the game on the shared Dragonsys game list, and
   upload pictures for creatures, training masters, mounts, road monsters and villages. The header shows the game's own
-  banner, and the Message of the Day and Petition for Help pages have scenes of their own.
+  banner, and the Message of the Day and Petition for Help pages have scenes of their own, as do the inn's barmaid and
+  bard and Seth's song.
 - **For module authors.** A module can add its own questions, and a page of its own, to the F.A.Q., show a banner of
   its own, and bring a race portrait for a race beyond the four bundled ones. It can also hear about a forest win, a
   forest event, a bank deposit, a collected bounty and a game reset. It can add a village, decide what the stables offer

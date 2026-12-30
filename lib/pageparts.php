@@ -1159,7 +1159,7 @@ function resurrection_scene_hook($args){
  * (maintenance task 111).
  */
 function resurrection_scene_html(){
-	global $SCRIPT_NAME, $resurrection_page_title, $resurrection_running_module;
+	global $SCRIPT_NAME, $resurrection_page_title, $resurrection_running_module, $session;
 	require_once __DIR__ . '/../src/Ui/Art.php';
 	$kind = resurrection_page_kind();
 	if ($kind !== \Resurrection\Ui\Art::PLAYER) return "";
@@ -1177,7 +1177,8 @@ function resurrection_scene_html(){
 	if ($variant === '') {
 		$variant = basename((string)$SCRIPT_NAME) === 'village.php' ? resurrection_race_village_scene() : resurrection_race_place_scene($SCRIPT_NAME, $module);
 	}
-	$scene = \Resurrection\Ui\Art::scene((string)$SCRIPT_NAME, $kind, $names, 'resurrection_scene_hook', $module, $_GET, $variant);
+	$scene = \Resurrection\Ui\Art::scene((string)$SCRIPT_NAME, $kind, $names, 'resurrection_scene_hook', $module, $_GET, $variant,
+		\Resurrection\Ui\Art::isFemale($session['user']['sex'] ?? null));
 	if ($scene === null) return "";
 	return templatereplace("scene", array(
 		"src"=>htmlspecialchars($scene['src'], ENT_QUOTES, "UTF-8"),

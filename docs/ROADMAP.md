@@ -480,6 +480,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   and the SonarQube project name, in place of "Resurrection Enhanced"; the header banner carries the new name. The
   credit to Resurrection, the code's names, the repository's address and the records of earlier releases keep the old
   name. No upgrade step.
+- [x] Maintenance task 163: scene banners (2026-12-29, `docs/MAINT163-20261229.md`, issue #261). Seth's song and the
+  lovers' pages have banners of their own, `sethsong`, `violet` and `seth`: a man flirts with Violet and chats with
+  Seth, a woman flirts with Seth and gossips with Violet, and the scene follows the player's sex and the page's op, not the
+  characters' names. The 49 scene banners that were there are generated again in a softer painted look, 52 in all. No upgrade
+  step.
 - [x] Maintenance task 164: the game's root folder (2026-12-29, `docs/MAINT164-20261229.md`, issue #102). The 23 staff
   pages answer at `staff/<name>.php`, `common.php` and `battle.php` are in `lib/`, `favicon.png` and `favicon.svg` are
   in `assets/brand/` and `installer.php` is gone, so the top folder holds 43 PHP files. Every page has a `<base href>`

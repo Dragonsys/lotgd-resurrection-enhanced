@@ -29,10 +29,13 @@ FEMALE = ['portraits/race/dwarf-female.webp', 'portraits/race/elf-female.webp', 
 # Maintenance task 115 (issue #39) adds the contract board's, `contracts`: 21 in all. Maintenance task 118 (issue #173) adds six:
 # `travel` and `road` (the villages module's pages) and `bestiarium`, `greatkegs`, `gadrielsweapons` and `bertoldsbestiary`
 # (places a race module retitles in its own village): 27 in all. Maintenance task 149 (issue #241) adds `motd` and `petition`
-# (the Message of the Day and Petition for Help pages): 29 in all.
+# (the Message of the Day and Petition for Help pages): 29 in all. Maintenance task 163 (issue #261) adds three inn scenes:
+# `violet` and `seth` (the barmaid and the bard, by the player's sex and the lovers module's op) and `sethsong` (the song
+# module's page): 32 in all, with the 20 older scenes the 52 of assets/custom/scenes/.
 NEW_SCENES = ['bartender', 'bertoldsbestiary', 'bestiarium', 'cedrikspotions', 'clanhall', 'contracts', 'crazyaudrey', 'dag',
               'darkhorse', 'gadrielsweapons', 'glorfindal', 'glukmoore', 'greatkegs', 'hof', 'innroom', 'mail', 'mausoleum',
-              'motd', 'news', 'outhouse', 'petition', 'qexelcrag', 'ritual', 'road', 'romar', 'seance', 'travel', 'veteransclub', 'warriors']
+              'motd', 'news', 'outhouse', 'petition', 'qexelcrag', 'ritual', 'road', 'romar', 'seance', 'seth', 'sethsong', 'travel', 'veteransclub', 'violet',
+              'warriors']
 
 
 def sums():
@@ -116,7 +119,7 @@ class CustomArtTests(unittest.TestCase):
         # back to, which have.
         art = (ROOT / 'src' / 'Ui' / 'Art.php').read_text()
         named = set()
-        for constant in ('PAGE_SCENES', 'MODULE_SCENES', 'MODULE_VARIANTS', 'RACE_PLACE_SCENES', 'STATE_SCENES', 'OP_SCENES'):
+        for constant in ('PAGE_SCENES', 'MODULE_SCENES', 'MODULE_VARIANTS', 'MODULE_PARTNER_SCENES', 'RACE_PLACE_SCENES', 'STATE_SCENES', 'OP_SCENES'):
             body = re.search(r'public const array ' + constant + r' = \[(.*?)\n?    \];' if constant == 'OP_SCENES'
                              else r'public const array ' + constant + r' = \[(.*?)\];', art, re.S).group(1)
             if constant == 'STATE_SCENES':
@@ -161,6 +164,23 @@ class CustomArtTests(unittest.TestCase):
                 self.assertEqual((1200, 400), webp_size(data), name)
             # Not both kinds for one name: the WebP would hide the PNG.
             self.assertFalse(path.with_suffix('.png' if path.suffix == '.webp' else '.webp').exists(), name)
+
+    def test_every_scene_banner_is_there_1200_by_400(self):
+        # Maintenance task 163 (issue #261): the 20 scenes that have an SVG and the 32 that do not are all generated art now,
+        # one WebP each, 1200x400 and within the size limit, the three inn scenes (violet, seth, sethsong) among them.
+        scenes = sorted(Path(n).stem for n in sums() if n.startswith('scenes/'))
+        svgs = sorted(p.stem for p in (ASSETS / 'scenes').glob('*.svg'))
+        self.assertEqual(20, len(svgs))
+        self.assertEqual(32, len(NEW_SCENES))
+        self.assertEqual(sorted(svgs + NEW_SCENES), scenes)
+        self.assertEqual(52, len(scenes))
+        for name in ('violet', 'seth', 'sethsong'):
+            self.assertIn(name, scenes)
+        for name in scenes:
+            data = (CUSTOM / 'scenes' / (name + '.webp')).read_bytes()
+            self.assertEqual('webp', kind(data), name)
+            self.assertEqual((1200, 400), webp_size(data), name)
+            self.assertLessEqual(len(data), SIZE_LIMIT, name)
 
     def test_the_kinds_match_the_code(self):
         art = (ROOT / 'src' / 'Ui' / 'Art.php').read_text()
