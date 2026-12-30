@@ -448,6 +448,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT166-20261230.md](MAINT166-20261230.md): maintenance task 166, the suicidal search's extra strength: a misspelt
   variable (the classic 1.1.2 typo) kept the extra amount from reaching foes below level 14; levels 1 to 7 now meet foes
   at 1.5 times strength, as intended (issue #272, 2026-12-30).
+- [MAINT167-20261230.md](MAINT167-20261230.md): maintenance task 167, the suicidal search's surprise odds: a check that
+  could never run left a suicidal search at the plain 50/50 chance of the foe striking first; it now gets thrillseeking's
+  two in three, as 1.1.2 meant (issue #279, 2026-12-30).
 
 ### Kept from the original project
 

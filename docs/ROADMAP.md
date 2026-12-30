@@ -499,6 +499,10 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   A misspelt variable (`$extrabuf`, the classic 1.1.2 typo) kept the extra strength from ever reaching foes below level
   14. Foes for levels 1 to 7 now get 1.5 times their strength, as the code meant; levels 8 to 13 stay at 1.25 and level 14
   and up at 1.65. No upgrade step.
+- [x] Maintenance task 167: the suicidal search's surprise odds (2026-12-30, `docs/MAINT167-20261230.md`, issue #279).
+  The check for a suicidal search in `lib/battle.php` sat inside a branch only slumming and thrillseeking could enter, so
+  a suicidal search kept the plain 50/50 chance of the foe striking first (an inherited 1.1.2 slip, found while fixing
+  #272). It now gets thrillseeking's odds: the foe strikes first in two fights out of three. No upgrade step.
 
 ## Next
 
