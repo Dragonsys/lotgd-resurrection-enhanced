@@ -234,7 +234,7 @@ function resurrection_forest_combat(): never {
             }
             if ($op==='run') output('`c`b`$You failed to flee your opponent!`0`b`c');
             $victory=false; $defeat=false;
-            require __DIR__ . '/../battle.php';
+            require __DIR__ . '/battle.php';
             /** @var bool $victory */
             /** @var bool $defeat */
             require_once __DIR__ . '/forestoutcomes.php';

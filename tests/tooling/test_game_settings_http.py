@@ -40,7 +40,7 @@ import urllib.parse
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ADMIN, ERROR, INLINE, SENDER, SERVER_URL, text  # noqa: E402
@@ -48,7 +48,7 @@ from test_anonymous_sessions_http import Browser, Forms, Links  # noqa: E402
 
 PASSWORD = 'Synthetic game settings password'
 STAFF = 'GameSettingsStaff'
-SAVE, CONFIRM = 'configuration.php?op=save', 'configuration.php?op=confirm'
+SAVE, CONFIRM = 'staff/configuration.php?op=save', 'staff/configuration.php?op=confirm'
 EXPIRED = 'That action has expired. Nothing was changed.'
 # The game log line a changed setting writes, as 1.1.2's configuration.php wrote it (lib/typed_editor.php).
 LOG = '`@Changed core setting `^{key}`@ from `#{old}`@ to `&{new}`0'
@@ -144,9 +144,7 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'cron.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'cron.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         shutil.copy(ROOT / 'cron.php', cls.tree / 'cron.php')
         cls.sessions = work / 'sessions'
@@ -288,7 +286,9 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
 
     def allow(self, url):
         """Opens the 1.1.2 nav filter for one address, as the project's other adversarial tests do, so that what refuses
-        a request is the business boundary under test and not the filter."""
+        a request is the business boundary under test and not the filter. The filter keeps a staff page's links by its page key,
+        without the staff/ folder (maintenance task 164, issue #102)."""
+        url = url.removeprefix('staff/')
         self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:' + str(len(url)) + ':"' + url + '";b:1;}', self.staff])
 
     # The staff member's path ----------------------------------------------------------------------------------------
@@ -320,6 +320,13 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
         self.assertEqual(1, len(found), f'one form posting to {action}: ' + str([target for target, _ in forms.forms]))
         return dict(found[0])
 
+    @staticmethod
+    def fragment(href):
+        """A link to a place on the Settings page, as the bare fragment: the page's own address (staff/configuration.php, and
+        the game's c= counter) in front of it is taken off. Any other address is returned as it is."""
+        found = re.fullmatch(r'staff/configuration\.php(?:\?c=[0-9A-Za-z-]+)?(#.*)', href)
+        return found.group(1) if found else href
+
     def values(self, body):
         """The values the settings form shows: {key: value}, its one-use fields left out."""
         return {name: value for name, value in self.form(body, SAVE).items() if name in self.labels}
@@ -350,15 +357,15 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
     def to_settings(self, browser, body):
         """Game Settings from a game page, by its links: the village first when the page offers no Grotto (a refusal
         offers only the village), then the Grotto's link, then Game Settings' link. The page's body."""
-        if 'href="superuser.php' not in body:
+        if 'href="staff/superuser.php' not in body:
             hops = self.follow(browser, self.link(body, 'village.php'))
             self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
             self.assertTrue(hops[-1][0].startswith('village.php'), [hop[:2] for hop in hops])
             body = hops[-1][3]
-        hops = self.follow(browser, self.link(body, 'superuser.php'))
+        hops = self.follow(browser, self.link(body, 'staff/superuser.php'))
         self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
-        hops = self.follow(browser, self.nav(hops[-1][3], 'configuration.php'))
-        self.assertEqual((200, 'configuration.php'), (hops[-1][1], hops[-1][0].split('?')[0]))
+        hops = self.follow(browser, self.nav(hops[-1][3], 'staff/configuration.php'))
+        self.assertEqual((200, 'staff/configuration.php'), (hops[-1][1], hops[-1][0].split('?')[0]))
         self.assertIn('<h2 id="rz-settings-setup-title">Setup checklist</h2>', hops[-1][3])
         return hops[-1][3]
 
@@ -373,8 +380,8 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
 
     def reload(self, browser, body):
         """Game Settings again, by the Standard settings link its pages offer."""
-        hops = self.follow(browser, self.nav(body, 'configuration.php'))
-        self.assertEqual((200, 'configuration.php'), (hops[-1][1], hops[-1][0].split('?')[0]))
+        hops = self.follow(browser, self.nav(body, 'staff/configuration.php'))
+        self.assertEqual((200, 'staff/configuration.php'), (hops[-1][1], hops[-1][0].split('?')[0]))
         return hops[-1][3]
 
     # Reading the page -----------------------------------------------------------------------------------------------
@@ -453,7 +460,9 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
         groups = self.groups(body)
         self.assertEqual(GROUPS, [(anchor, title) for anchor, (title, _) in groups.items()])
         toc = re.search(r'<nav class="rz-settings-toc" aria-label="Setting groups"><ol>(.*?)</ol></nav>', body, re.S).group(1)
-        self.assertEqual(['#rz-group-' + anchor for anchor, _ in GROUPS], re.findall(r'<a href="([^"]+)">', toc))
+        # A link that is only a fragment names the page's own address in front of it (maintenance task 164, issue #102): the
+        # base element would otherwise send it to the game's folder.
+        self.assertEqual(['#rz-group-' + anchor for anchor, _ in GROUPS], [self.fragment(href) for href in re.findall(r'<a href="([^"]+)">', toc)])
         rows = self.rows(body)
         self.assertEqual(sorted(self.keys), sorted(rows), 'every editable setting, and nothing else, has a row')
         for key, label, kind in self.declared:
@@ -499,7 +508,7 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
             self.assertIn(needle, html.unescape(' '.join(self.notes)))
         # DO 15: the other settings pages, linked at the top, each of which opens.
         pages = re.search(r'<nav class="rz-settings-pages" aria-label="Other settings pages">(.*?)</nav>', body, re.S).group(1)
-        for address, heading in [('configuration.php?op=accountmail', 'Account mail'), ('configuration.php?op=webcron', 'Web maintenance')]:
+        for address, heading in [('staff/configuration.php?op=accountmail', 'Account mail'), ('staff/configuration.php?op=webcron', 'Web maintenance')]:
             self.assertIn(f'<a href="{address}">', pages)
             hops = self.follow(browser, address)
             self.assertEqual((200, address), (hops[-1][1], hops[-1][0]))
@@ -510,7 +519,7 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
         self.assertNotIn('op=modulesettings', pages)
         nav = body[body.index('<nav class="rz-pagenav"'):]
         nav = nav[:nav.index('</nav>')]
-        modules = re.findall(r'<a href="(configuration\.php\?op=modulesettings&amp;module=[a-z0-9_]+)&amp;c=[0-9A-Za-z-]+"', nav)
+        modules = re.findall(r'<a href="(staff/configuration\.php\?op=modulesettings&amp;module=[a-z0-9_]+)&amp;c=[0-9A-Za-z-]+"', nav)
         self.assertTrue(modules, 'no module settings linked')
         self.assertRegex(nav, r'<summary class="rz-navmore-summary">Module settings \(' + str(len(modules)) + r'\)</summary>')
         hops = self.follow(browser, self.link(body, html.unescape(modules[0]) + '&'))
@@ -770,10 +779,10 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
         ]
         links = {'The game address is https': ('#rz-set-serverurl', 'Set the game address'),
                  'The sender address is your own': ('#rz-set-gameadminemail', 'Set the sender address'),
-                 'Daily maintenance ran recently': ('configuration.php?op=webcron', 'Open Web maintenance'),
+                 'Daily maintenance ran recently': ('staff/configuration.php?op=webcron', 'Open Web maintenance'),
                  'The Content Security Policy is enforced': ('#rz-set-csp_mode', 'Change the policy'),
                  'The source code address is set': ('#rz-set-sourceurl', 'Set the source code address'),
-                 'Account mail is off, or on with a confirmed test mail': ('configuration.php?op=accountmail', 'Open Account mail'),
+                 'Account mail is off, or on with a confirmed test mail': ('staff/configuration.php?op=accountmail', 'Open Account mail'),
                  'The update check is on': ('#rz-set-update_check', 'Change the update check')}
         for name, values, expected in cases:
             with self.subTest(case=name):
@@ -785,6 +794,7 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
                 for title, word, reason in expected:
                     self.assertEqual((word, reason), found[title], title)
                 for title, word, _, href, label in lines:
+                    href = self.fragment(href)
                     self.assertEqual(links[title], (href, label))
                     if href.startswith('#'):
                         # The line's setting is on the page, and says in words, beside its label, that it needs attention.
@@ -797,7 +807,7 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
                 if 'update_check_last' in values and values['update_check_last'] and '9.9.9' in values['update_check_last']:
                     self.assertIn('the latest release is 9.9.9, newer than this server.', status)
         # The two pages the checklist links open from it.
-        for address in ('configuration.php?op=webcron', 'configuration.php?op=accountmail'):
+        for address in ('staff/configuration.php?op=webcron', 'staff/configuration.php?op=accountmail'):
             hops = self.follow(browser, self.link(body, address, exact=True))
             self.assertEqual((200, address), (hops[-1][1], hops[-1][0]))
             body = self.reload(browser, hops[-1][3])
@@ -959,7 +969,7 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
         self.assertEqual('<select id="rz-set-requirevalidemail" disabled aria-describedby="rz-help-requirevalidemail"><option selected>No</option></select><span class="rz-set-state">Locked</span>', match.group(6))
         self.assertNotIn('name="requirevalidemail"', body)
         address = re.search(r'<a href="([^"]+)">Open the Account mail page</a>', reason).group(1)
-        self.assertEqual('configuration.php?op=accountmail', address)
+        self.assertEqual('staff/configuration.php?op=accountmail', address)
         hops = self.follow(browser, address)
         self.assertEqual((200, address), (hops[-1][1], hops[-1][0]))
         self.assertIn('Account mail is what password recovery and email verification send.', text(hops[-1][3]))
@@ -1000,7 +1010,7 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
         self.assertRegex(body, r'<p class="rz-settings-nomatch" data-rz-settings-nomatch role="status" hidden>No settings match\.</p>')
         self.assertRegex(body, r'<script src="assets/ui/showform\.js\?v=[^"]+" defer></script>')
         self.assertNotRegex(body, INLINE)
-        hops = self.follow(browser, self.nav(body, 'configuration.php'))
+        hops = self.follow(browser, self.nav(body, 'staff/configuration.php'))
         self.assertEqual(200, hops[-1][1])
         policy, body = hops[-1][2]['Content-Security-Policy'], hops[-1][3]
         self.assertIn("script-src 'self';", policy)
@@ -1396,23 +1406,23 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
         links = [html.unescape(href) for href in re.findall(r'<a href="([^"]+)"', inside)]
         self.assertGreater(len(links), 1)
         self.assertEqual(f'Module settings ({len(links)})', summary)
-        self.assertTrue(all(href.startswith('configuration.php?op=modulesettings&module=') for href in links), links)
+        self.assertTrue(all(href.startswith('staff/configuration.php?op=modulesettings&module=') for href in links), links)
         # Every modules' settings link in This page is inside it, and the page's own links come first.
         everywhere = [html.unescape(href) for href in re.findall(r'<a href="([^"]+)"', nav)]
         self.assertEqual(links, [href for href in everywhere if 'op=modulesettings' in href])
         own = [re.sub(r'[?&]c=[0-9A-Za-z-]+', '', href) for href in everywhere[:3]]
-        self.assertEqual(['configuration.php', 'configuration.php?op=webcron', 'configuration.php?op=accountmail'], own)
+        self.assertEqual(['staff/configuration.php', 'staff/configuration.php?op=webcron', 'staff/configuration.php?op=accountmail'], own)
         self.assertLess(nav.index('op=accountmail'), nav.index('<details class="rz-navmore"'))
         # Each link opens its module's settings in the shell, Settings marked: pressed from Settings, drawn again each time.
         for module in [re.search(r'module=([A-Za-z0-9_]+)', href).group(1) for href in links]:
             with self.subTest(module=module):
-                hops = self.follow(browser, self.link(body, f'configuration.php?op=modulesettings&module={module}&'))
+                hops = self.follow(browser, self.link(body, f'staff/configuration.php?op=modulesettings&module={module}&'))
                 self.assertEqual(200, hops[-1][1], [hop[:2] for hop in hops])
                 page = hops[-1][3]
-                self.assertEqual(f'configuration.php?op=modulesettings&module={module}', re.sub(r'&c=[0-9A-Za-z-]+', '', hops[-1][0]))
+                self.assertEqual(f'staff/configuration.php?op=modulesettings&module={module}', re.sub(r'&c=[0-9A-Za-z-]+', '', hops[-1][0]))
                 self.assertEqual(['rz-page rz-staff'], re.findall(r'<body class="([^"]*)">', page))
-                self.assertRegex(page, r'<a href="configuration\.php\?c=[0-9A-Za-z-]+"[^>]*aria-current="page"')
-                self.assertIn(f'configuration.php?op=modulesettings&amp;module={module}&amp;save=1', page)
+                self.assertRegex(page, r'<a href="staff/configuration\.php\?c=[0-9A-Za-z-]+"[^>]*aria-current="page"')
+                self.assertIn(f'staff/configuration.php?op=modulesettings&amp;module={module}&amp;save=1', page)
                 # Back to Settings for the next link, as the staff member would go.
                 body = self.reload(browser, page)
 
@@ -1443,12 +1453,12 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
         expected = None
         pages = [('Settings', body)]
         # Each page is reached by the link on the page before it, as a staff member would press them in turn.
-        for path, title in (('configuration.php?op=webcron', 'Web maintenance'), ('configuration.php?op=accountmail', 'Account mail')):
+        for path, title in (('staff/configuration.php?op=webcron', 'Web maintenance'), ('staff/configuration.php?op=accountmail', 'Account mail')):
             hops = self.follow(browser, self.link(pages[-1][1], path + '&'))
             self.assertEqual(200, hops[-1][1])
             pages.append((title, hops[-1][3]))
         module = re.search(r'module=([A-Za-z0-9_]+)', self.disclosure(body)[2][0]).group(1)
-        hops = self.follow(browser, self.link(pages[-1][1], f'configuration.php?op=modulesettings&module={module}&'))
+        hops = self.follow(browser, self.link(pages[-1][1], f'staff/configuration.php?op=modulesettings&module={module}&'))
         self.assertEqual(200, hops[-1][1])
         pages.append(('Settings', hops[-1][3]))
         for title, page in pages:
@@ -1457,8 +1467,8 @@ class GameSettingsHttpTests(game_clock.ClockPinned):
                 attributes, summary, links, own = self.disclosure(page)
                 self.assertEqual('', attributes, 'closed, with nothing a script needs')
                 self.assertEqual(f'Module settings ({len(links)})', summary)
-                self.assertTrue(links and all(href.startswith('configuration.php?op=modulesettings&module=') for href in links), links)
-                self.assertEqual(['configuration.php', 'configuration.php?op=webcron', 'configuration.php?op=accountmail'], own)
+                self.assertTrue(links and all(href.startswith('staff/configuration.php?op=modulesettings&module=') for href in links), links)
+                self.assertEqual(['staff/configuration.php', 'staff/configuration.php?op=webcron', 'staff/configuration.php?op=accountmail'], own)
                 expected = expected or links
                 self.assertEqual([re.sub(r'&c=[0-9A-Za-z-]+', '', h) for h in expected], [re.sub(r'&c=[0-9A-Za-z-]+', '', h) for h in links])
 

@@ -45,7 +45,7 @@ function checkban($login=false){
 		}
 		$session['message'].=translate_inline("`4If you wish, you may appeal your ban with the petition link.");
 		tlschema();
-		header("Location: index.php");
+		header("Location: " . \Resurrection\Http\PageAddress::location("index.php", (string)($_SERVER['SCRIPT_NAME'] ?? '')));
 		exit();
 	}
 	db_free_result($result);

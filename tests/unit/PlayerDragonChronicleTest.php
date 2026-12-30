@@ -226,7 +226,7 @@ final class PlayerDragonChronicleTest extends TestCase
         // A forest fight is counted where a search takes the day's fight, a blow where the player's hit and riposte are
         // applied, gold where it is added from a beaten foe, a death where the death summary is recorded.
         self::assertMatchesRegularExpression('/\[.turns.\]--;\s*\/\/[^\n]*\n\s*require_once[^\n]*dragon_chronicle[^\n]*\n\s*resurrection_chronicle_fight\(\);/', $code('lib/forest_encounter.php'));
-        $battle = $code('battle.php');
+        $battle = $code('lib/battle.php');
         self::assertStringContainsString('resurrection_chronicle_hit((int)$creaturedmg, (string)($options[\'type\'] ?? \'\'));', $battle);
         self::assertStringContainsString('resurrection_chronicle_hit((int)(0-$selfdmg), (string)($options[\'type\'] ?? \'\'));', $battle);
         self::assertStringContainsString('resurrection_chronicle_gold((int)$gold);', $code('lib/forestoutcomes.php'));

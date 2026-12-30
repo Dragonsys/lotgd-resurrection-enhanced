@@ -12,7 +12,7 @@ require_once "lib/event_security.php";
 /**
  * After an accepted trigger, the page's own address without it (maintenance task 55, issue #55). The trigger is a POST
  * to the place's address with ?eventhandler=, and an event that ends at once (no links of its own) leaves the place
- * drawn below it: its commentary's Refresh, pages, comment form and bio links, and the return page common.php stored,
+ * drawn below it: its commentary's Refresh, pages, comment form and bio links, and the return page lib/common.php stored,
  * were built from that address, so each repeated the trigger as a GET, which handle_event() refuses (403), and a
  * sign-in or badnav.php kept leading back to the refusal. They are built from the place's own address instead.
  */
@@ -21,7 +21,8 @@ function resurrection_event_trigger_address(): void {
 	unset($_GET['eventhandler']);
 	$REQUEST_URI = resurrection_without_event_trigger((string)$REQUEST_URI);
 	if (isset($_SERVER['REQUEST_URI'])) $_SERVER['REQUEST_URI'] = resurrection_without_event_trigger((string)$_SERVER['REQUEST_URI']);
-	if (\Resurrection\Security\NavigationState::validRestorePage($REQUEST_URI)) $session['user']['restorepage'] = $REQUEST_URI;
+	$address = \Resurrection\Http\PageAddress::address($REQUEST_URI);
+	if (\Resurrection\Security\NavigationState::validRestorePage($address)) $session['user']['restorepage'] = $address;
 }
 
 /** $address without its eventhandler= parameter; the rest of its query, in order, is kept. */

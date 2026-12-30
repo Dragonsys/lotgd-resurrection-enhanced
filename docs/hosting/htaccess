@@ -32,9 +32,8 @@
     RewriteRule "(^|/)\.(?!well-known(/|$))" - [R=404,L]
     # The game's internal and development folders.
     RewriteRule "^(lib|src|modules|upgrades|scripts|tests|docs|lab|local|vendor|var)(/|$)" - [NC,R=404,L]
-    # The configuration file, the table prefix map, the setup token file and its failure counter, the two PHP files
-    # only other pages include.
-    RewriteRule "^(dbconnect|prefixes|resurrection-setup|resurrection-setup-failures|common|battle)\.php$" - [NC,R=404,L]
+    # The configuration file, the table prefix map, the setup token file and its failure counter.
+    RewriteRule "^(dbconnect|prefixes|resurrection-setup|resurrection-setup-failures)\.php$" - [NC,R=404,L]
     # Development and project files.
     RewriteRule "^(composer\.(json|lock)|project\.json|phpunit\.xml|phpstan[^/]*\.neon|README\.txt)$" - [NC,R=404,L]
     # Markdown anywhere.
@@ -45,7 +44,7 @@
     <FilesMatch "^\.">
         Require all denied
     </FilesMatch>
-    <FilesMatch "^(?i:(dbconnect|prefixes|resurrection-setup|resurrection-setup-failures|common|battle)\.php|composer\.(json|lock)|project\.json|phpunit\.xml|phpstan[^/]*\.neon|README\.txt|[^/]*\.md)$">
+    <FilesMatch "^(?i:(dbconnect|prefixes|resurrection-setup|resurrection-setup-failures)\.php|composer\.(json|lock)|project\.json|phpunit\.xml|phpstan[^/]*\.neon|README\.txt|[^/]*\.md)$">
         Require all denied
     </FilesMatch>
 </IfModule>

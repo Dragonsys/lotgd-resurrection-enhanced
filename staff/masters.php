@@ -1,10 +1,12 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // Initially written as a module by Chris Vorndran.
 // Moved into core by JT Traub
 
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/content_editor.php");
 
@@ -33,7 +35,7 @@ function master_picture_slot(array $row): array {
 	$mid = (int)$row['creatureid'];
 	$name = full_sanitize(stripslashes((string)$row['creaturename']));
 	return resurrection_image_slot('master', $mid, \Resurrection\Ui\UploadedImage::PORTRAIT,
-		['upload' => "masters.php?op=picture&id=$mid", 'remove' => "masters.php?op=picturedel&id=$mid", 'back' => "masters.php?op=edit&id=$mid"],
+		['upload' => "staff/masters.php?op=picture&id=$mid", 'remove' => "staff/masters.php?op=picturedel&id=$mid", 'back' => "staff/masters.php?op=edit&id=$mid"],
 		"Masters", "the masters editor", sprintf_translate("%s (level %s, ID %s)", $name, $row['creaturelevel'], $mid), trim($name),
 		translate_inline("Players see the picture the game has for it, or the one for its kind of creature."));
 }
@@ -51,11 +53,11 @@ if ($op == "del") {
 	require_once("lib/admin_table.php");
 	resurrection_content_delete("masters", "creatureid", "id", "master", "the masters editor", static function (array $row, array $intent): void {
 		$mid = (int)$row['creatureid'];
-		resurrection_staff_question("masters.php?op=del&id=$mid", "Masters", translate_inline("Delete this master?"),
+		resurrection_staff_question("staff/masters.php?op=del&id=$mid", "Masters", translate_inline("Delete this master?"),
 			sprintf_translate("%s (level %s, ID %s)", full_sanitize(stripslashes((string)$row['creaturename'])), $row['creaturelevel'], $mid),
 			[translate_inline("It is deleted for good, with its weapon and its lines."),
 			translate_inline("If it is the only master at its level, players of that level find no master to challenge until another is added.")],
-			translate_inline("Delete the master"), "masters.php", $intent);
+			translate_inline("Delete the master"), "staff/masters.php", $intent);
 	});
 	// Its picture goes with it (maintenance task 153).
 	resurrection_image_forget('master', $id);
@@ -71,7 +73,7 @@ if ($op == "del") {
 	$op = "";
 } elseif ($op == "edit") {
 	addnav("Functions");
-	addnav("Return to Masters Editor", "masters.php");
+	addnav("Return to Masters Editor", "staff/masters.php");
 	if ($id == 0) {
 		$row = array(
 			'creaturelevel'=>1,
@@ -88,7 +90,7 @@ if ($op == "del") {
 		$context = resurrection_content_context('edit', $row);
 		foreach (['creaturelevel', 'creaturename', 'creatureweapon', 'creaturewin', 'creaturelose'] as $key) $row[$key] = (string)$row[$key];
 	}
-	rawoutput(resurrection_content_form("masters.php?op=save&id=$id", "master-edit-$id", $context));
+	rawoutput(resurrection_content_form("staff/masters.php?op=save&id=$id", "master-edit-$id", $context));
 	resurrection_label_open('master-level');
 	output("`^Master's level:`n");
 	resurrection_label_close();
@@ -130,8 +132,8 @@ if ($op == "del") {
 
 if ($op == "") {
 	addnav("Functions");
-	addnav("Refresh list", "masters.php");
-	addnav("Add master", "masters.php?op=edit&id=0");
+	addnav("Refresh list", "staff/masters.php");
+	addnav("Add master", "staff/masters.php?op=edit&id=0");
 	$res = db_query("SELECT * FROM ".db_prefix("masters")." ORDER BY creaturelevel", true);
 	// Maintenance task 16: a staff list (lib/admin_table.php), its actions named in one column; Delete asks on a page from
 	// the server first (maintenance task 20).
@@ -158,8 +160,8 @@ if ($op == "") {
 		output_notl("`&%s`0",stripslashes($row['creaturelose']));
 		rawoutput("</td>" . resurrection_admin_cell($lose));
 		output_notl("`^%s`0",stripslashes($row['creaturewin']));
-		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "masters.php?op=edit&id=$id")
-			. resurrection_admin_post($del, "masters.php?op=del&id=$id", resurrection_action_fields("master-del-$id", resurrection_content_context('del', $row)))
+		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "staff/masters.php?op=edit&id=$id")
+			. resurrection_admin_post($del, "staff/masters.php?op=del&id=$id", resurrection_action_fields("master-del-$id", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());

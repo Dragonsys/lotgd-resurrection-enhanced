@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -52,9 +52,9 @@ MARKER = 'w16-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
 # maintenance task 141 gave those to the villages module, which these tests leave off).
 MODULES = ('dag', 'drinks', 'darkhorse', 'racehuman', 'racedwarf')
 # Every World page and module editor, by the entry it is under: (entry, the links pressed from Staff home).
-WORLD = [('Creatures', ['creatures.php']), ('Masters', ['masters.php']), ('Weapons', ['weaponeditor.php']), ('Armor', ['armoreditor.php']),
-         ('Mounts', ['mounts.php']), ('Companions', ['companions.php']), ('Titles', ['titleedit.php']), ('Taunts', ['taunt.php']),
-         ('Nasty words', ['badword.php']), ("Dag's Bounty Lists", ['runmodule.php?module=dag&manage=true&admin=true']),
+WORLD = [('Creatures', ['staff/creatures.php']), ('Masters', ['staff/masters.php']), ('Weapons', ['staff/weaponeditor.php']), ('Armor', ['staff/armoreditor.php']),
+         ('Mounts', ['staff/mounts.php']), ('Companions', ['staff/companions.php']), ('Titles', ['staff/titleedit.php']), ('Taunts', ['staff/taunt.php']),
+         ('Nasty words', ['staff/badword.php']), ("Dag's Bounty Lists", ['runmodule.php?module=dag&manage=true&admin=true']),
          ("Dag's Bounty Lists", ['runmodule.php?module=dag&manage=true&admin=true',
                                  'runmodule.php?module=dag&manage=true&op=viewbounties&type=1&sort=1&dir=1&admin=true']),
          ('Drink Editor', ['runmodule.php?module=drinks&act=editor&admin=true'])]
@@ -100,9 +100,7 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -205,7 +203,7 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
     def staff_page(self, chain, login=MEGA):
         """Signs a staff member in, presses Staff home, then each link of `chain` in turn: (browser, page)."""
         browser, village = self.sign_in(login)
-        path, status, page = self.press(browser, village, 'superuser.php')
+        path, status, page = self.press(browser, village, 'staff/superuser.php')
         self.assertEqual(200, status)
         for address in chain:
             path, status, page = self.press(browser, page, address)
@@ -214,7 +212,7 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
 
     def again(self, browser, page, chain):
         """Staff home by the shell's entry on `page`, then each link of `chain`: the last page."""
-        path, status, page = self.press(browser, page, 'superuser.php')
+        path, status, page = self.press(browser, page, 'staff/superuser.php')
         for address in chain:
             path, status, page = self.press(browser, page, address)
             self.assertEqual(200, status, address)
@@ -311,18 +309,18 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
         return [(html.unescape(href), html.unescape(name)) for href, name in shell.CHIP.findall(page)]
 
     def test_the_creature_level_filter_counts_and_filters_and_keeps_its_addresses(self):
-        """TESTS 2: Creatures has one level filter on the page, each level a chip at 1.1.2's address (creatures.php?level=N)
+        """TESTS 2: Creatures has one level filter on the page, each level a chip at 1.1.2's address (staff/creatures.php?level=N)
         that names its count; the chosen level is marked, and pressing a chip lists exactly that level's creatures. The
         Levels links are gone from This page."""
         counts = {int(r['level']): int(r['n']) for r in self.query('SELECT creaturelevel AS level, COUNT(*) AS n FROM creatures GROUP BY creaturelevel')}
-        browser, page = self.staff_page(['creatures.php'])
-        self.assertEqual([(f'creatures.php?level={level}', f'{level} ({n})') for level, n in sorted(counts.items())], self.chips(page))
+        browser, page = self.staff_page(['staff/creatures.php'])
+        self.assertEqual([(f'staff/creatures.php?level={level}', f'{level} ({n})') for level, n in sorted(counts.items())], self.chips(page))
         self.assertIn("aria-current='true'>1 (", page)
         self.assertFalse([n for n in shell.page_links(page) if 'level=' in n['address'] and n['label'].startswith('Level')])
         for level in (1, 5, max(counts)):
-            path, status, page = self.press(browser, page, f'creatures.php?level={level}')
+            path, status, page = self.press(browser, page, f'staff/creatures.php?level={level}')
             self.assertEqual(200, status)
-            self.assertIn(f"href=\"creatures.php?level={level}\" aria-current='true'>", page)
+            self.assertIn(f"href=\"staff/creatures.php?level={level}\" aria-current='true'>", page)
             found = one_table(self, page)
             self.assertEqual(f'Creatures of level {level}, by name', found['caption'])
             expected = sorted(int(r['creatureid']) for r in self.query('SELECT creatureid FROM creatures WHERE creaturelevel=?', [level]))
@@ -333,7 +331,7 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
         """TESTS 2: the weapon and armor editors each have one dragon kill filter on the page in place of 1.1.2's "Weapons
         for N DKs" and "Armor for N DKs" links, each chip at the old address (?level=N) naming its count, from 0 to one past
         the highest; pressing one lists exactly that level's rows."""
-        for script, table, unit in (('weaponeditor.php', 'weapons', 'Weapons'), ('armoreditor.php', 'armor', 'Armor')):
+        for script, table, unit in (('staff/weaponeditor.php', 'weapons', 'Weapons'), ('staff/armoreditor.php', 'armor', 'Armor')):
             with self.subTest(editor=script):
                 counts = {int(r['level']): int(r['n']) for r in self.query(f'SELECT level, COUNT(*) AS n FROM {table} GROUP BY level')}
                 browser, page = self.staff_page([script])
@@ -364,9 +362,9 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
                 " 'name' => 'Hero']]; $badguy = ['creatureweapon' => 'Club', 'creaturename' => 'Ogre']; echo substitute('%s|%o|%p|%x|%a|%W|%X|{weapon}|{armor}');")
         self.assertEqual('him|he|his|Sword|Mail|Ogre|Club|Sword|Mail', given[0])
         self.assertEqual('her|she|her|Sword|Mail|Ogre|Club|Sword|Mail', given[1])
-        for script, chain, other, intro in (('masters.php', ['masters.php', 'masters.php?op=edit&id=0'], 'master',
+        for script, chain, other, intro in (('staff/masters.php', ['staff/masters.php', 'staff/masters.php?op=edit&id=0'], 'master',
                                              'The following codes are supported in both speeches (case matters):'),
-                                            ('taunt.php', ['taunt.php', 'taunt.php?op=edit'], 'monster', 'The following codes are supported (case matters):')):
+                                            ('staff/taunt.php', ['staff/taunt.php', 'staff/taunt.php?op=edit'], 'monster', 'The following codes are supported (case matters):')):
             with self.subTest(page=script):
                 browser, page = self.staff_page(chain)
                 help_ = re.search(r"<div class='rz-codes'><p>([^<]*)</p><dl>(.*?)</dl></div>", page, re.S)
@@ -397,8 +395,8 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
         mid = self.mount(f'Stored at Romar {MARKER}', 'Romar')
         cid = self.companion(f'Stored at Qexelcrag {MARKER}', 'Qexelcrag')
         before = (self.row('mounts', 'mountid', mid), self.row('companions', 'companionid', cid))
-        for script, add, field, ident, place, name in (('mounts.php', 'mounts.php?op=add', 'mount[mountlocation]', mid, 'Romar', 'mountname'),
-                                                       ('companions.php', 'companions.php?op=add', 'companion[companionlocation]', cid, 'Qexelcrag', 'name')):
+        for script, add, field, ident, place, name in (('staff/mounts.php', 'staff/mounts.php?op=add', 'mount[mountlocation]', mid, 'Romar', 'mountname'),
+                                                       ('staff/companions.php', 'staff/companions.php?op=add', 'companion[companionlocation]', cid, 'Qexelcrag', 'name')):
             with self.subTest(editor=script):
                 browser, page = self.staff_page([script])
                 # A new one is offered only the village and Everywhere.
@@ -418,8 +416,8 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
                 self.assertNotIn('The Village of Qexelcrag', form)
         self.assertEqual(before, (self.row('mounts', 'mountid', mid), self.row('companions', 'companionid', cid)))
         # A save that leaves Availability as it is keeps the stored place.
-        for script, ident, column, table, idcolumn, place in (('mounts.php', mid, 'mountlocation', 'mounts', 'mountid', 'Romar'),
-                                                               ('companions.php', cid, 'companionlocation', 'companions', 'companionid', 'Qexelcrag')):
+        for script, ident, column, table, idcolumn, place in (('staff/mounts.php', mid, 'mountlocation', 'mounts', 'mountid', 'Romar'),
+                                                               ('staff/companions.php', cid, 'companionlocation', 'companions', 'companionid', 'Qexelcrag')):
             browser, page = self.staff_page([script, f'{script}?op=edit&id={ident}'])
             path, status, page = self.submit(browser, page, lambda a: a.startswith(f'{script}?op=save&id={ident}'))
             self.assertEqual(200, status, text(page)[:300])
@@ -434,12 +432,12 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
         checkboxes that post 1, and an unchanged save stores the companion as it was."""
         mid = self.mount(f'Yes or no {MARKER}')
         field = 'mount[mountbuff][invulnerable]'
-        edit = ['mounts.php', f'mounts.php?op=edit&id={mid}']
+        edit = ['staff/mounts.php', f'staff/mounts.php?op=edit&id={mid}']
         browser, page = self.staff_page(edit)
         # Each answer stored through the form itself (a save in the shape the editor stores), then shown and saved again.
         for answer, chosen in (('1', ('1', 'Yes')), ('0', ('0', 'No')), ('', ('', 'No'))):
             with self.subTest(stored=answer):
-                path, status, page = self.submit(browser, page, lambda a: a.startswith(f'mounts.php?op=save&id={mid}'), {field: answer})
+                path, status, page = self.submit(browser, page, lambda a: a.startswith(f'staff/mounts.php?op=save&id={mid}'), {field: answer})
                 self.assertEqual(200, status, text(page)[:300])
                 row = self.row('mounts', 'mountid', mid)
                 self.assertEqual(answer, self.php_eval('$b = unserialize(' + json.dumps(row[0]['mountbuff']) + '); echo $b["invulnerable"] ?? "";'))
@@ -452,22 +450,22 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
                 self.assertIsNotNone(named)
                 self.assertEqual('Player is invulnerable:', text(named.group(1)).strip())
                 self.assertNotIn('1 = yes', text(page))
-                path, status, saved = self.submit(browser, page, lambda a: a.startswith(f'mounts.php?op=save&id={mid}'))
+                path, status, saved = self.submit(browser, page, lambda a: a.startswith(f'staff/mounts.php?op=save&id={mid}'))
                 self.assertEqual(200, status, text(saved)[:300])
                 self.assertEqual(row, self.row('mounts', 'mountid', mid))
                 page = self.again(browser, saved, edit)
         cid = self.companion(f'Checkboxes {MARKER}', 'all')
-        edit = ['companions.php', f'companions.php?op=edit&id={cid}']
+        edit = ['staff/companions.php', f'staff/companions.php?op=edit&id={cid}']
         page = self.again(browser, page, edit)
         for name in ('companion[cannotdie]', 'companion[cannotbehealed]', 'companion[allowinshades]', 'companion[allowinpvp]',
                      'companion[allowintrain]', 'companion[abilities][fight]', 'companion[abilities][defend]'):
             self.assertRegex(page, r"<input (?:id='[a-z]+' )?type='checkbox' name='" + re.escape(name) + r"'[^>]* value='1'", name)
         # The first save stores the companion in the editor's shape; the second, unchanged, stores exactly the same.
-        path, status, page = self.submit(browser, page, lambda a: a.startswith(f'companions.php?op=save&id={cid}'))
+        path, status, page = self.submit(browser, page, lambda a: a.startswith(f'staff/companions.php?op=save&id={cid}'))
         self.assertEqual(200, status, text(page)[:300])
         row = self.row('companions', 'companionid', cid)
         page = self.again(browser, page, edit)
-        path, status, page = self.submit(browser, page, lambda a: a.startswith(f'companions.php?op=save&id={cid}'))
+        path, status, page = self.submit(browser, page, lambda a: a.startswith(f'staff/companions.php?op=save&id={cid}'))
         self.assertEqual(200, status, text(page)[:300])
         self.assertEqual(row, self.row('companions', 'companionid', cid))
 
@@ -482,46 +480,46 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
         mid = self.mount(f'Owned {MARKER}')
         owners = self.synthetic_accounts(7)
         self.query('UPDATE accounts SET hashorse=? WHERE acctid IN (' + ','.join('?' * len(owners)) + ')', [mid, *owners])
-        browser, page = self.staff_page(['mounts.php'])
+        browser, page = self.staff_page(['staff/mounts.php'])
         rows = [r for r in one_table(self, page)['rows'] if MARKER in cell_text(r['Name'])]
         self.assertEqual(1, len(rows))
-        named = re.findall(r"<li>\s*<a href='user\.php\?op=edit&userid=([0-9]+)'>(.*?)</a>\s*</li>", rows[0]['Owners'], re.S)
+        named = re.findall(r"<li>\s*<a href='staff/user\.php\?op=edit&userid=([0-9]+)'>(.*?)</a>\s*</li>", rows[0]['Owners'], re.S)
         self.assertEqual([(str(a), f'Farmboy {MARKER}-{n:03d}') for n, a in enumerate(owners[:5])], [(a, text(n).strip()) for a, n in named])
         self.assertIn('and 2 more', cell_text(rows[0]['Owners']))
-        self.assertNotIn('mounts.php?op=xml', rows[0]['Owners'])
+        self.assertNotIn('staff/mounts.php?op=xml', rows[0]['Owners'])
         actions = rows[0]['Actions']
         self.assertIn('Deactivate first to delete', text(actions))
         self.assertNotRegex(actions, r'op=del&')
         # The first owner's link opens its account.
-        path, status, account = self.press(browser, page, f'user.php?op=edit&userid={owners[0]}')
-        self.assertEqual((200, 'user.php'), (status, path.split('?')[0]))
+        path, status, account = self.press(browser, page, f'staff/user.php?op=edit&userid={owners[0]}')
+        self.assertEqual((200, 'staff/user.php'), (status, path.split('?')[0]))
         self.assertIn(f'{MARKER}-000', account)
-        page = self.again(browser, account, ['mounts.php'])
-        status, headers, xml = browser.request(f'mounts.php?op=xml&id={mid}')
+        page = self.again(browser, account, ['staff/mounts.php'])
+        status, headers, xml = browser.request(f'staff/mounts.php?op=xml&id={mid}')
         self.assertEqual(200, status)
         self.assertEqual(7, xml.count('<name name='))
-        page = self.again(browser, page, ['mounts.php'])
-        path, status, page = self.submit(browser, page, lambda a: a == f'mounts.php?op=deactivate&id={mid}')
+        page = self.again(browser, page, ['staff/mounts.php'])
+        path, status, page = self.submit(browser, page, lambda a: a == f'staff/mounts.php?op=deactivate&id={mid}')
         self.assertEqual(200, status)
         self.assertEqual(0, int(self.row('mounts', 'mountid', mid)[0]['mountactive']))
-        page = self.again(browser, page, ['mounts.php'])
+        page = self.again(browser, page, ['staff/mounts.php'])
         rows = [r for r in one_table(self, page)['rows'] if MARKER in cell_text(r['Name'])]
-        delete = re.search(r'<form method=\'POST\' action="mounts\.php\?op=del&amp;id=' + str(mid) + r'">(.*?)<button type=\'submit\'>Delete</button></form>',
+        delete = re.search(r'<form method=\'POST\' action="staff/mounts\.php\?op=del&amp;id=' + str(mid) + r'">(.*?)<button type=\'submit\'>Delete</button></form>',
                            rows[0]['Actions'], re.S)
         self.assertIsNotNone(delete)
         self.assertIn('name="action_token"', delete.group(1))
         self.assertNotIn('data-rz-confirm', rows[0]['Actions'])
         self.assertNotIn('Deactivate first to delete', text(rows[0]['Actions']))
         # A GET of the delete address deletes nothing.
-        status, headers, body = browser.request(f'mounts.php?op=del&id={mid}')
+        status, headers, body = browser.request(f'staff/mounts.php?op=del&id={mid}')
         self.assertEqual(1, len(self.row('mounts', 'mountid', mid)))
         self.assertNotEqual(200, status)
-        browser, page = self.staff_page(['mounts.php'])
-        path, status, page = self.submit(browser, page, lambda a: a == f'mounts.php?op=del&id={mid}')
+        browser, page = self.staff_page(['staff/mounts.php'])
+        path, status, page = self.submit(browser, page, lambda a: a == f'staff/mounts.php?op=del&id={mid}')
         self.assertEqual(200, status)
         self.assertIn('Each of its 7 owners loses it and gets its full price back: 1 gem and 100 gold to the bank.', text(page))
         self.assertEqual(1, len(self.row('mounts', 'mountid', mid)))
-        path, status, page = self.submit(browser, page, lambda a: a == f'mounts.php?op=del&id={mid}')
+        path, status, page = self.submit(browser, page, lambda a: a == f'staff/mounts.php?op=del&id={mid}')
         self.assertEqual(200, status)
         self.assertEqual([], self.row('mounts', 'mountid', mid))
         self.assertEqual(0, self.count('SELECT COUNT(*) AS n FROM accounts WHERE hashorse=?', [mid]))
@@ -563,7 +561,7 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
             self.query("INSERT INTO nastywords (words,type) VALUES (?, 'good')", [f'{MARKER}alpha {MARKER}beta'])
             nasty = self.query("SELECT words FROM nastywords WHERE type='nasty'")
             total = len([w for w in (nasty[0]['words'] if nasty else '').split(' ') if w.strip() != ''])
-            browser, page = self.staff_page(['badword.php'])
+            browser, page = self.staff_page(['staff/badword.php'])
             self.assertEqual('Nasty words', shell.title(page))
             lists = re.findall(r"<details class='rz-word-list' id='rz-words-(good|nasty)'( open)?><summary>([^<]*)</summary>", page)
             self.assertEqual([('good', '', '2 words: show them'), ('nasty', '', f'{total} words: show them')], lists)
@@ -572,8 +570,8 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
             self.assertIsNotNone(setting)
             self.assertEqual('These words are filtered only while Filter bad words is Yes in Settings (Chat and player mail). Open Filter bad words in Settings',
                              re.sub(r'\s+', ' ', text(setting.group(1))).strip())
-            self.assertIn("href='configuration.php#rz-row-soap'", setting.group(1))
-            path, status, found = self.submit(browser, page, lambda a: a == 'badword.php?op=find', {'find': f'{MARKER}al'})
+            self.assertIn("href='staff/configuration.php#rz-row-soap'", setting.group(1))
+            path, status, found = self.submit(browser, page, lambda a: a == 'staff/badword.php?op=find', {'find': f'{MARKER}al'})
             self.assertEqual(200, status)
             shown = re.findall(r"<details class='rz-word-list' id='rz-words-(good|nasty)'( open)?><summary>([^<]*)</summary><div class='rz-word-list-body'>(.*?)</div></details>",
                                found, re.S)
@@ -584,8 +582,8 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
             self.assertEqual(f'0 of the {total} words hold "{MARKER}al"', html.unescape(shown[1][2]))
             self.assertIn('No word in this list holds that.', text(shown[1][3]))
             # The note's link opens Settings at the setting's row.
-            path, status, settings = self.press(browser, found, 'configuration.php#rz-row-soap')
-            self.assertEqual((200, 'configuration.php'), (status, path.split('?')[0]))
+            path, status, settings = self.press(browser, found, 'staff/configuration.php#rz-row-soap')
+            self.assertEqual((200, 'staff/configuration.php'), (status, path.split('?')[0]))
             self.assertIn('id="rz-row-soap"', settings)
         finally:
             self.query("DELETE FROM nastywords WHERE type='good'")
@@ -600,8 +598,8 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
         cid = self.comment(f'Rude {MARKER}')
         uniqueid = self.query('SELECT uniqueid FROM accounts WHERE acctid=?', [self.accounts[PLAYER]])[0]['uniqueid']
         bans = self.count('SELECT COUNT(*) AS n FROM bans')
-        browser, page = self.staff_page(['moderate.php'])
-        path, status, page = self.submit(browser, page, lambda a: a.startswith('moderate.php?op=commentdelete'), {'reason': '', 'reason0': ' '},
+        browser, page = self.staff_page(['staff/moderate.php'])
+        path, status, page = self.submit(browser, page, lambda a: a.startswith('staff/moderate.php?op=commentdelete'), {'reason': '', 'reason0': ' '},
                                          extra=[(f'comment[{cid}]', 'on'), ('delnban', 'Delete checked and ban (3 days)')])
         self.assertEqual(400, status)
         self.assertIn(QUICK_BAN_REFUSED, text(page))
@@ -624,21 +622,21 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
         snapshot = self.php_eval("echo serialize(['commentid' => 1, 'section' => 'darkhorse', 'author' => 0, 'comment' => " + json.dumps(f'Deleted {MARKER}')
                                  + ", 'postdate' => '2026-12-01 00:00:00']);")
         self.query('INSERT INTO moderatedcomments (moderator,moddate,comment) VALUES (?,NOW(),?)', [self.accounts[MEGA], snapshot])
-        browser, page = self.staff_page(['moderate.php'])
+        browser, page = self.staff_page(['staff/moderate.php'])
         line = [text(i) for i in re.findall(r"<li class='rz-comment'>(.*?)</li>", content(page), re.S) if f'Etched {MARKER}' in i]
         self.assertEqual(1, len(line))
         self.assertIn(f'({tavern})', line[0])
         self.assertNotIn('(darkhorse)', text(content(page)))
         self.assertIn('value="Delete checked comments"', page)
         self.assertNotIn('Delete Checked Comments', page)
-        path, status, page = self.press(browser, page, 'moderate.php?area=village')
+        path, status, page = self.press(browser, page, 'staff/moderate.php?area=village')
         self.assertEqual(200, status)
         items = re.findall(r"<li class='rz-comment'>(.*?)</li>", content(page), re.S)
         self.assertEqual(25, len(items))
         self.assertEqual([f'{n:02d}' for n in range(5, 30)], re.findall(r'Paged ([0-9]{2}) ' + MARKER, content(page)))
         older = re.search(r'<a class=\'button\' href="([^"]*)">&lt; Previous</a>', page)
         self.assertIsNotNone(older)
-        page = self.again(browser, page, ['moderate.php?op=audit'])
+        page = self.again(browser, page, ['staff/moderate.php?op=audit'])
         self.assertIn("<input type='submit' class='button' value='Restore'>", page)
         self.assertNotIn('Unmoderate', page)
         rows = [r for r in one_table(self, page)['rows'] if f'Deleted {MARKER}' in cell_text(r['Comment'])]
@@ -656,14 +654,14 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
         self.assertIn('Marked In progress.', text(staff))
         self.assertNotIn('In-Progress', staff)
         none, other = self.synthetic_accounts(2, uniqueid='')
-        path, status, page = self.press(browser, staff, 'user.php')
-        path, status, page = self.submit(browser, page, lambda a: a.startswith('user.php?op=search'), {'q': f'{MARKER}-000'})
-        path, status, page = self.press(browser, page, f'user.php?op=edit&userid={none}')
+        path, status, page = self.press(browser, staff, 'staff/user.php')
+        path, status, page = self.submit(browser, page, lambda a: a.startswith('staff/user.php?op=search'), {'q': f'{MARKER}-000'})
+        path, status, page = self.press(browser, page, f'staff/user.php?op=edit&userid={none}')
         self.assertEqual(200, status)
         self.assertIn("<button type='submit' class='button' name='clearvalidation' value='Allow sign-in without confirmation'>"
                       "Allow sign-in without confirmation</button>", page)
         self.assertNotIn('Mark Email As Valid', page)
-        path, status, page = self.press(browser, page, f'user.php?op=setupban&userid={none}')
+        path, status, page = self.press(browser, page, f'staff/user.php?op=setupban&userid={none}')
         self.assertEqual(200, status)
         words = text(content(page))
         self.assertIn('This account has no browser ID, so no other account can share it.', words)

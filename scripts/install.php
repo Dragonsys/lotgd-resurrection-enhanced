@@ -68,7 +68,7 @@ try {
     ob_start();
     require 'lib/installer/install_run.php';
     ob_end_clean();
-    // The module API's translation namespace falls back to the page address (common.php sets it); a command has none.
+    // The module API's translation namespace falls back to the page address (lib/common.php sets it); a command has none.
     $REQUEST_URI = '';
     if ($continue) {
         resurrection_database_open(resurrection_database_config($config));

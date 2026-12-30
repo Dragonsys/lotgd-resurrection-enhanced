@@ -1,7 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 /**
- * 1.1.2's referer tracking, run by common.php on every page.
+ * 1.1.2's referer tracking, run by lib/common.php on every page.
  *
  * A visit that arrives from an off-site http:// or https:// page counts one row per referring URL in `referers` (1.1.2
  * counted http:// only; maintenance task 18 counts https:// the same way, as most sites send it now): the URL (`uri`,

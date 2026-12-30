@@ -141,7 +141,7 @@ function resurrection_graveyard_combat(): never {
                 $session['user']['attack']=$session['user']['defense']=10+round(($session['user']['level']-1)*1.5);
                 try {
                     $victory=false; $defeat=false;
-                    require __DIR__.'/../battle.php';
+                    require __DIR__ . '/battle.php';
                     /** @var bool $victory */
                     /** @var bool $defeat */
                     $session['user']['soulpoints']=$session['user']['hitpoints'];

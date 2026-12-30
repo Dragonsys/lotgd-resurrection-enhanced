@@ -12,7 +12,7 @@ $esc = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES | E
 if ($sent !== null) {
 	rawoutput("<p class='rz-form-refused' role='alert'>" . $esc(translate_inline("Not saved: a ban needs a reason. The player sees it on the sign-in page. Nothing was stored.")) . "</p>");
 }
-rawoutput("<form action='user.php?op=saveban' method='POST' class='rz-ban-form'>" . resurrection_ban_fields());
+rawoutput("<form action='staff/user.php?op=saveban' method='POST' class='rz-ban-form'>" . resurrection_ban_fields());
 // Maintenance task 15: what each kind of ban catches, in plain words (1.1.2: "recommended IP, though if you have several
 // different users behind a NAT, you can try ID which is easily defeated").
 rawoutput("<p>" . $esc(translate_inline("An IP ban refuses every account that signs in from an address starting with the text you give: a full address catches one connection, a shorter start (192.0.2.) a whole range, and everyone else who shares that address, such as a household, a school or a phone network, is caught too. An ID ban refuses the browser that holds that ID, the game's own cookie, whichever account signs in from it; clearing the browser's cookies escapes it.")) . "</p>");
@@ -49,7 +49,7 @@ $pban = translate_inline("Post ban");
 // for a permanent one).
 rawoutput("<input type='submit' class='button' value='$pban'>");
 rawoutput("</form>");
-addnav("","user.php?op=saveban");
+addnav("","staff/user.php?op=saveban");
 if ($row['name']!=""){
 	$id = (string)$row['uniqueid'];
 	$ip = (string)$row['lastip'];

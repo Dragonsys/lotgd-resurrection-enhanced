@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -201,9 +201,7 @@ class AccountEditorHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -292,17 +290,17 @@ class AccountEditorHttpTests(game_clock.ClockPinned):
         (browser, page)."""
         login = self.query('SELECT login FROM accounts WHERE acctid=?', [acctid])[0]['login']
         browser, village = self.sign_in(MEGA)
-        path, status, page = self.press(browser, village, 'superuser.php')
+        path, status, page = self.press(browser, village, 'staff/superuser.php')
         self.assertEqual(200, status)
-        path, status, page = self.press(browser, page, 'user.php')
+        path, status, page = self.press(browser, page, 'staff/user.php')
         self.assertEqual(200, status)
-        path, status, page = self.submit(browser, page, lambda action: action.startswith('user.php?op=search'), {'q': login})
-        path, status, page = self.press(browser, page, f'user.php?op=edit&userid={acctid}')
+        path, status, page = self.submit(browser, page, lambda action: action.startswith('staff/user.php?op=search'), {'q': login})
+        path, status, page = self.press(browser, page, f'staff/user.php?op=edit&userid={acctid}')
         self.assertEqual(200, status, text(page)[:500])
         return browser, page
 
     def save(self, browser, page, acctid, changes=None, drop=(), extra=()):
-        return self.submit(browser, page, lambda action: action.startswith(f'user.php?op=save&userid={acctid}'), changes, drop, extra)
+        return self.submit(browser, page, lambda action: action.startswith(f'staff/user.php?op=save&userid={acctid}'), changes, drop, extra)
 
     def row(self, acctid):
         return {k: (None if v is None else str(v)) for k, v in self.query('SELECT * FROM accounts WHERE acctid=?', [acctid])[0].items()}
@@ -315,7 +313,7 @@ class AccountEditorHttpTests(game_clock.ClockPinned):
         """The names the save form posts, superuser[N] counted as superuser, and its fields: (names, [(name, value)])."""
         forms = Forms()
         forms.feed(page)
-        found = [fields for action, fields in forms.forms if action.startswith(f'user.php?op=save&userid={acctid}')]
+        found = [fields for action, fields in forms.forms if action.startswith(f'staff/user.php?op=save&userid={acctid}')]
         assert len(found) == 1, [action for action, _ in forms.forms]
         return {re.sub(r'\[.*\]\Z', '', name) for name, _ in found[0]}, found[0]
 

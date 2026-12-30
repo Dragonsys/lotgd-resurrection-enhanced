@@ -89,7 +89,7 @@ function resurrection_game_log_url(array $filters, array $change): string {
         if ($value === '' || ($name === 'start' && (int)$value === 0)) continue;
         $query[$name] = (string)$value;
     }
-    $url = $query === [] ? 'gamelog.php' : 'gamelog.php?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    $url = $query === [] ? 'staff/gamelog.php' : 'staff/gamelog.php?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
     addnav('', $url);
     return $url;
 }
@@ -101,8 +101,8 @@ function resurrection_game_log_url(array $filters, array $change): string {
 function resurrection_game_log_form(array $filters): string {
     $h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $clear = resurrection_game_log_url(['cat' => $filters['cat'], 'q' => '', 'from' => '', 'to' => '', 'start' => 0], []);
-    addnav('', 'gamelog.php');
-    return "<form action='gamelog.php' method='GET' class='rz-admin-search rz-gamelog-find' role='search'>"
+    addnav('', 'staff/gamelog.php');
+    return "<form action='staff/gamelog.php' method='GET' class='rz-admin-search rz-gamelog-find' role='search'>"
         . ($filters['cat'] !== '' ? "<input type='hidden' name='cat' value=\"" . $h($filters['cat']) . "\">" : '')
         . "<span class='rz-admin-search-row'><label for='rz-gamelog-q'>" . $h(translate_inline('Find in entries')) . "</label>"
         . "<input type='search' name='q' id='rz-gamelog-q' maxlength='100' value=\"" . $h($filters['q']) . "\"></span>"

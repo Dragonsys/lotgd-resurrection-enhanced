@@ -35,7 +35,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json, php_line, php_output  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ADMIN, ERROR, LINK, SENDER, SERVER_URL, text  # noqa: E402
@@ -177,9 +177,7 @@ class AnonymousSessionsHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'cron.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'cron.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         # cron.php changes to its own directory, which for a link would be the real tree: it is copied.
         shutil.copy(ROOT / 'cron.php', cls.tree / 'cron.php')
@@ -840,9 +838,9 @@ class AnonymousSessionsHttpTests(game_clock.ClockPinned):
         staff = Browser(self.port)
         hops = self.sign_in(staff, 'AnonStaff')
         self.assertSignedIn(hops, staff_id)
-        hops = self.follow(staff, self.link(self.village(staff, hops[-1][3]), 'superuser.php'))
+        hops = self.follow(staff, self.link(self.village(staff, hops[-1][3]), 'staff/superuser.php'))
         self.assertEqual(200, hops[-1][1])
-        hops = self.follow(staff, self.link(hops[-1][3], 'configuration.php'))
+        hops = self.follow(staff, self.link(hops[-1][3], 'staff/configuration.php'))
         self.assertEqual(200, hops[-1][1])
         # Maintenance task 13: Game Settings is titled Settings, as its entry in the staff navigation.
         self.assertIn('<h1 class="rz-title">Settings</h1>', hops[-1][3])
@@ -931,15 +929,15 @@ class AnonymousSessionsHttpTests(game_clock.ClockPinned):
         pages += [(hop[0], str(hop[2]), hop[3]) for hop in hops]
         # The staff's way: the village, the grotto, Game Settings and its two other pages, the grotto again and the user
         # editor, each by the link the page before offers.
-        for prefix, expected in [('village.php', 'village.php'), ('superuser.php', 'superuser.php'), ('configuration.php', 'configuration.php'),
-                                 ('configuration.php?op=webcron', 'configuration.php?op=webcron'),
-                                 ('configuration.php?op=accountmail', 'configuration.php?op=accountmail'), ('superuser.php', 'superuser.php'),
-                                 ('user.php', 'user.php')]:
+        for prefix, expected in [('village.php', 'village.php'), ('staff/superuser.php', 'staff/superuser.php'), ('staff/configuration.php', 'staff/configuration.php'),
+                                 ('staff/configuration.php?op=webcron', 'staff/configuration.php?op=webcron'),
+                                 ('staff/configuration.php?op=accountmail', 'staff/configuration.php?op=accountmail'), ('staff/superuser.php', 'staff/superuser.php'),
+                                 ('staff/user.php', 'staff/user.php')]:
             hops = self.follow(staff, self.link(hops[-1][3], prefix))
             self.assertEqual(200, hops[-1][1], prefix)
             self.assertTrue(hops[-1][0].startswith(expected), [hop[:2] for hop in hops])
             pages += [(hop[0], str(hop[2]), hop[3]) for hop in hops]
-            if prefix == 'configuration.php':
+            if prefix == 'staff/configuration.php':
                 # Maintenance task 13: Game Settings is titled Settings, as its entry in the staff navigation.
                 self.assertIn('<h1 class="rz-title">Settings</h1>', hops[-1][3])
         for path, headers, body in pages:

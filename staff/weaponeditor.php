@@ -1,10 +1,12 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/showform.php");
 require_once("lib/http.php");
 require_once("lib/content_editor.php");
@@ -25,9 +27,9 @@ require_once("lib/superusernav.php");
 superusernav();
 
 addnav("Editor");
-addnav("Weapon Editor Home","weaponeditor.php?level=$weaponlevel");
+addnav("Weapon Editor Home","staff/weaponeditor.php?level=$weaponlevel");
 
-addnav("Add a weapon","weaponeditor.php?op=add&level=$weaponlevel");
+addnav("Add a weapon","staff/weaponeditor.php?op=add&level=$weaponlevel");
 $values = array(1=>48,225,585,990,1575,2250,2790,3420,4230,5040,5850,6840,8010,9000,10350);
 // Maintenance task 16: the list's caption and the form say which dragon kills; 1.1.2 printed a heading here.
 
@@ -50,7 +52,7 @@ if($op=="edit" || $op=="add"){
 	}
 	// 1.1.2 posted to this URL with the hidden weapon ID (none for an add); the form now carries the intent for
 	// that row as shown, or for an add at this level.
-	rawoutput(resurrection_content_form("weaponeditor.php?op=save&level=$weaponlevel", 'weapon-edit-' . $id, $context));
+	rawoutput(resurrection_content_form("staff/weaponeditor.php?op=save&level=$weaponlevel", 'weapon-edit-' . $id, $context));
 	showform($weaponarray,$row);
 	rawoutput("</form>");
 }else if($op=="del"){
@@ -58,11 +60,11 @@ if($op=="edit" || $op=="add"){
 	require_once("lib/admin_table.php");
 	resurrection_content_delete("weapons", "weaponid", "id", "weapon", "the weapon editor", static function (array $row, array $intent) use ($weaponlevel): void {
 		$rid = (int)$row['weaponid'];
-		resurrection_staff_question("weaponeditor.php?op=del&id=$rid&level=$weaponlevel", "Weapons", translate_inline("Delete this weapon?"),
+		resurrection_staff_question("staff/weaponeditor.php?op=del&id=$rid&level=$weaponlevel", "Weapons", translate_inline("Delete this weapon?"),
 			sprintf_translate("%s (damage %s, %s dragon kills, cost %s)", full_sanitize((string)$row['weaponname']), $row['damage'], $row['level'], $row['value']),
 			[translate_inline("It is deleted for good: the shop no longer sells it. Players who own it keep it."),
 			translate_inline("To sell it again, add it anew.")],
-			translate_inline("Delete the weapon"), "weaponeditor.php?level=" . (int)$row['level'], $intent);
+			translate_inline("Delete the weapon"), "staff/weaponeditor.php?level=" . (int)$row['level'], $intent);
 	});
 	$op = "";
 	httpset("op", $op);
@@ -84,7 +86,7 @@ if ($op==""){
 	foreach (db_query("SELECT level, count(*) AS n FROM " . db_prefix("weapons") . " GROUP BY level") as $row) $counts[(int)$row['level']] = (int)$row['n'];
 	$chips = [];
 	for ($i=0;$i<=$max;$i++){
-		$chips[] = [sprintf_translate("%s (%s)", $i, $counts[$i] ?? 0), "weaponeditor.php?level=$i", $i === $weaponlevel];
+		$chips[] = [sprintf_translate("%s (%s)", $i, $counts[$i] ?? 0), "staff/weaponeditor.php?level=$i", $i === $weaponlevel];
 	}
 	rawoutput(resurrection_admin_filter(translate_inline("Weapons by dragon kills"), translate_inline("Dragon kills (weapons):"), $chips));
 	$result = db_query("SELECT * FROM " . db_prefix("weapons") . " WHERE level=? ORDER BY damage", true, [$weaponlevel]);
@@ -111,8 +113,8 @@ if ($op==""){
 		output_notl("%s", $row['damage']);
 		rawoutput("</td>" . resurrection_admin_cell($level));
 		output_notl("%s", $row['level']);
-		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "weaponeditor.php?op=edit&id=$rowid&level=$weaponlevel")
-			. resurrection_admin_post($del, "weaponeditor.php?op=del&id=$rowid&level=$weaponlevel", resurrection_action_fields("weapon-del-$rowid", resurrection_content_context('del', $row)))
+		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "staff/weaponeditor.php?op=edit&id=$rowid&level=$weaponlevel")
+			. resurrection_admin_post($del, "staff/weaponeditor.php?op=del&id=$rowid&level=$weaponlevel", resurrection_action_fields("weapon-del-$rowid", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());

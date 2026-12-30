@@ -1,12 +1,14 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
-require_once __DIR__ . '/src/Compatibility/array_cursor.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
+require_once dirname(__DIR__) . '/src/Compatibility/array_cursor.php';
 // translator ready
 // addnews ready
 // mail ready
 
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/commentary.php");
 require_once("lib/http.php");
 require_once("lib/petition_admin.php");
@@ -105,9 +107,9 @@ if ($op==""){
 		addnav("Page");
 		for ($x=1; $x <= $totalpages; $x++){
 			if ($page == $x){
-				addnav(array("`b`#Page %s`0`b", $x),"viewpetition.php?page=$x");
+				addnav(array("`b`#Page %s`0`b", $x),"staff/viewpetition.php?page=$x");
 			}else{
-				addnav(array("Page %s", $x),"viewpetition.php?page=$x");
+				addnav(array("Page %s", $x),"staff/viewpetition.php?page=$x");
 			}
 		}
 	}
@@ -137,7 +139,7 @@ if ($op==""){
 	LIMIT ?,?";
 	$result = db_query($sql, true, array_merge($sortparams, array((int)$offset, $petitionsperpage)));
 	addnav("Petitions");
-	addnav("Refresh","viewpetition.php");
+	addnav("Refresh","staff/viewpetition.php");
 	// Maintenance task 15: a table with header cells and a caption, each column named in words (1.1.2's "Num", "Ops"
 	// and "Com"), the statuses as group headings, and the row's actions in one Actions column: View, a choice of every
 	// status by name with Set status, and Close, which asks first. 1.1.2 offered Close and three single letters (U, P, E)
@@ -195,8 +197,8 @@ if ($op==""){
 		// Never-updated petitions stay blank: NULL on fresh installs, the zero date in upgraded 1.1.2 data (which PHP 5 compared equal to 0).
 		if ($row['closedate'] !== null && $row['closedate'] !== RESURRECTION_PETITION_ZERO_DATE) output_notl("`7%s`0", reltime(strtotime($row['closedate'])));
 		rawoutput("</td>" . resurrection_admin_actions($actions));
-		rawoutput("<a href='viewpetition.php?op=view&id=$pid'>" . resurrection_admin_text($view) . "</a>");
-		addnav("","viewpetition.php?op=view&id=$pid");
+		rawoutput("<a href='staff/viewpetition.php?op=view&id=$pid'>" . resurrection_admin_text($view) . "</a>");
+		addnav("","staff/viewpetition.php?op=view&id=$pid");
 		// Status changes are POST forms bound to this petition's current status.
 		rawoutput(resurrection_petition_status_controls($pid, (int)$row['status']));
 		rawoutput(resurrection_admin_actions_close() . "</tr>");
@@ -226,11 +228,11 @@ if ($op==""){
 	$row = db_fetch_assoc($result);
 	if (!$row) { http_response_code(404); exit('Petition not found.'); }
 	if ($viewpageinfo==1){
-		addnav("Hide Details","viewpetition.php?op=view&id=$id");
+		addnav("Hide Details","staff/viewpetition.php?op=view&id=$id");
 	}else{
-		addnav("D?Show Details","viewpetition.php?op=view&id=$id&viewpageinfo=1");
+		addnav("D?Show Details","staff/viewpetition.php?op=view&id=$id&viewpageinfo=1");
 	}
-	addnav("V?Petition Viewer","viewpetition.php");
+	addnav("V?Petition Viewer","staff/viewpetition.php");
 
 	addnav("User Ops");
 
@@ -241,11 +243,11 @@ if ($op==""){
 	}
 	if ($row['acctid']>0 && $session['user']['superuser'] & SU_EDIT_USERS){
 		addnav("User Ops");
-		addnav("R?Edit User Record","user.php?op=edit&userid={$row['acctid']}&returnpetition=$id");
+		addnav("R?Edit User Record","staff/user.php?op=edit&userid={$row['acctid']}&returnpetition=$id");
 	}
 	if ($row['acctid']>0 && $session['user']['superuser'] & SU_EDIT_DONATIONS){
 		addnav("User Ops");
-		addnav("Edit contributor points","donators.php?op=add1&name=".rawurlencode($row['login'])."&ret=".urlencode($_SERVER['REQUEST_URI']));
+		addnav("Edit contributor points","staff/donators.php?op=add1&name=".rawurlencode($row['login'])."&ret=".urlencode($_SERVER['REQUEST_URI']));
 	}
 	$write = translate_inline("Write mail");
 	// We assume that petitions are handled in default language
@@ -324,7 +326,7 @@ if ($id && $op != ""){
 		$s=$prevrow['status'];
 		$status=$statuses[$s];
 		addnav("Navigation");
-		addnav(array("Previous %s",$status),"viewpetition.php?op=view&id=$previd");
+		addnav(array("Previous %s",$status),"staff/viewpetition.php?op=view&id=$previd");
 	}
 	$nextsql="SELECT p1.petitionid, p1.status FROM ".db_prefix("petitions")." AS p1, ".db_prefix("petitions")." AS p2
 			WHERE p1.petitionid>? AND p2.petitionid=? AND p1.status=p2.status ORDER BY p1.petitionid ASC LIMIT 1";
@@ -335,7 +337,7 @@ if ($id && $op != ""){
 		$s=$nextrow['status'];
 		$status=$statuses[$s];
 		addnav("Navigation");
-		addnav(array("Next %s",$status),"viewpetition.php?op=view&id=$nextid");
+		addnav(array("Next %s",$status),"staff/viewpetition.php?op=view&id=$nextid");
 	}
 }
 page_footer();

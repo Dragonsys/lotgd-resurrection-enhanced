@@ -83,7 +83,8 @@ function resurrection_commentary_way(): ?array {
     if (!is_array($parts) || !preg_match('/\A[a-z][a-z0-9_]*\.php\z/', $page)) return null;
     parse_str((string)($parts['query'] ?? ''), $query);
     unset($query['removecomment'], $query['comment'], $query['refresh'], $query['c'], $query['comscroll']);
-    return ['Return to the page', $page . ($query !== [] ? '?' . http_build_query($query) : '')];
+    // The address, which for a staff page has its staff/ folder (maintenance task 164).
+    return ['Return to the page', \Resurrection\Http\PageAddress::address($page . ($query !== [] ? '?' . http_build_query($query) : ''))];
 }
 
 /** A commentary refusal in the game's frame (Phase 6 task 27): the same status and message, with the way back. */
@@ -479,7 +480,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 	$del=translate_inline("Del");
 	$scriptname=substr($_SERVER['SCRIPT_NAME'],strrpos($_SERVER['SCRIPT_NAME'],"/")+1);
 	$pos=strpos($_SERVER['REQUEST_URI'],"?");
-	$return=$scriptname.($pos==false?"":substr($_SERVER['REQUEST_URI'],$pos));
+	$return=\Resurrection\Http\PageAddress::address($scriptname.($pos==false?"":substr($_SERVER['REQUEST_URI'],$pos)));
 	$one=(strstr($return,"?")==false?"?":"&");
 
 	for (;$i>=0;$i--){
@@ -489,8 +490,8 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 			// printed "[ x | Ban ]").
 			$ban = translate_inline("Ban");
 			if ($session['user']['superuser'] & SU_EDIT_USERS){
-				$out.="`0<span class='rz-comment-mod'><input type='checkbox' name='comment[{$commentids[$i]}]'".resurrection_control_id("comment-{$commentids[$i]}")."> ".resurrection_label_for("comment-{$commentids[$i]}", "Select this comment")."<a class='rz-comment-ban' href='user.php?op=setupban&userid=".$auth[$i]."&reason=".rawurlencode($rawc[$i])."'>".htmlspecialchars($ban, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</a></span> ";
-				addnav("","user.php?op=setupban&userid=$auth[$i]&reason=".rawurlencode($rawc[$i]));
+				$out.="`0<span class='rz-comment-mod'><input type='checkbox' name='comment[{$commentids[$i]}]'".resurrection_control_id("comment-{$commentids[$i]}")."> ".resurrection_label_for("comment-{$commentids[$i]}", "Select this comment")."<a class='rz-comment-ban' href='staff/user.php?op=setupban&userid=".$auth[$i]."&reason=".rawurlencode($rawc[$i])."'>".htmlspecialchars($ban, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</a></span> ";
+				addnav("","staff/user.php?op=setupban&userid=$auth[$i]&reason=".rawurlencode($rawc[$i]));
 			}else{
 				$out.="`0<span class='rz-comment-mod'><input type='checkbox' name='comment[{$commentids[$i]}]'".resurrection_control_id("comment-{$commentids[$i]}")."> ".resurrection_label_for("comment-{$commentids[$i]}", "Select this comment")."</span> ";
 			}
@@ -519,7 +520,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 	}
 
 	if ($moderating){
-		$scriptname=substr($_SERVER['SCRIPT_NAME'],strrpos($_SERVER['SCRIPT_NAME'],"/")+1);
+		$scriptname=\Resurrection\Http\PageAddress::address(substr($_SERVER['SCRIPT_NAME'],strrpos($_SERVER['SCRIPT_NAME'],"/")+1));
 		addnav("","$scriptname?op=commentdelete&return=".URLEncode($_SERVER['REQUEST_URI']));
 		// Maintenance task 16: in sentence case, as the button beside it (1.1.2: "Delete Checked Comments").
 		$mod_Del1 = htmlentities(translate_inline("Delete checked comments"), ENT_COMPAT, getsetting("charset", "ISO-8859-1"));
@@ -552,10 +553,10 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 		if ($sec!="x") {
 			if($needclose) modulehook("}collapse");
 			// A clan hall's heading names its clan, escaped (maintenance task 20; 1.1.2 showed "(clan-3)").
-			output_notl("`n<hr><a href='moderate.php?area=%s'>`b`^%s`0`b</a>`n",
+			output_notl("`n<hr><a href='staff/moderate.php?area=%s'>`b`^%s`0`b</a>`n",
 				$sec, isset($sections[$sec]) ? $sections[$sec] : (str_starts_with((string)$sec, 'clan-')
 					? htmlspecialchars(resurrection_comment_section_name((string)$sec, $sections), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : "($sec)"), true);
-			addnav("", "moderate.php?area=$sec");
+			addnav("", "staff/moderate.php?area=$sec");
 			modulehook("collapse{",array("name"=>"com-".$sec));
 			$needclose = 1;
 		} else {
@@ -643,7 +644,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 		$val = db_fetch_assoc($r);
 		$val = round($val['c'] / $limit + 0.5,0) - 1;
 		if ($val>0){
-			$first = comscroll_sanitize($REQUEST_URI)."&comscroll=".($val);
+			$first = \Resurrection\Http\PageAddress::address(comscroll_sanitize($REQUEST_URI))."&comscroll=".($val);
 			$first = str_replace("?&","?",$first);
 			if (!strpos($first,"?")) $first = str_replace("&","?",$first);
 			$first .= "&refresh=1";
@@ -655,7 +656,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 		}else{
 			$pager[] = array($firstu, null);
 		}
-		$req = comscroll_sanitize($REQUEST_URI)."&comscroll=".($com+1);
+		$req = \Resurrection\Http\PageAddress::address(comscroll_sanitize($REQUEST_URI))."&comscroll=".($com+1);
 		$req = str_replace("?&","?",$req);
 		if (!strpos($req,"?")) $req = str_replace("&","?",$req);
 		$req .= "&refresh=1";
@@ -667,7 +668,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 	}else{
 		$pager[] = array($firstu, null); $pager[] = array($prev, null);
 	}
-	$last = appendlink(comscroll_sanitize($REQUEST_URI),"refresh=1");
+	$last = appendlink(\Resurrection\Http\PageAddress::address(comscroll_sanitize($REQUEST_URI)),"refresh=1");
 
 	// Okay.. we have some smart-ass (or stupidass, you guess) players
 	// who think that the auto-reload firefox plugin is a good way to
@@ -684,7 +685,7 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 	$pager[] = array($ref, $last);
 	addnav("",$last);
 	if ($com>0 || ($cid > 0 && $newadded > $limit)){
-		$req = comscroll_sanitize($REQUEST_URI)."&comscroll=".($com-1);
+		$req = \Resurrection\Http\PageAddress::address(comscroll_sanitize($REQUEST_URI))."&comscroll=".($com-1);
 		$req = str_replace("?&","?",$req);
 		if (!strpos($req,"?")) $req = str_replace("&","?",$req);
 		$req .= "&refresh=1";
@@ -749,7 +750,7 @@ function talkform($section,$talkline,$limit=10,$schema=false){
 	if (translate_inline($talkline,$schema)!="says")
 		$tll = strlen(translate_inline($talkline,$schema))+11;
 		else $tll=0;
-	$req = comscroll_sanitize($REQUEST_URI)."&comment=1";
+	$req = \Resurrection\Http\PageAddress::address(comscroll_sanitize($REQUEST_URI))."&comment=1";
 	$req = str_replace("?&","?",$req);
 	if (!strpos($req,"?")) $req = str_replace("&","?",$req);
 	if ($jump) {

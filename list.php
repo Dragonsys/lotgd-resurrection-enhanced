@@ -5,7 +5,7 @@ require_once __DIR__ . '/src/autoload.php';
 // translator ready
 // mail ready
 define("ALLOW_ANONYMOUS",true);
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/villagenav.php");
 require_once("lib/ironman.php");

@@ -1,10 +1,12 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/content_editor.php");
 
@@ -44,7 +46,7 @@ function creature_picture_slot(array $row): array {
 	$cid = (int)$row['creatureid'];
 	$name = full_sanitize((string)$row['creaturename']);
 	return resurrection_image_slot('creature', $cid, \Resurrection\Ui\UploadedImage::PORTRAIT,
-		['upload' => "creatures.php?op=picture&creatureid=$cid", 'remove' => "creatures.php?op=picturedel&creatureid=$cid", 'back' => "creatures.php?op=edit&creatureid=$cid"],
+		['upload' => "staff/creatures.php?op=picture&creatureid=$cid", 'remove' => "staff/creatures.php?op=picturedel&creatureid=$cid", 'back' => "staff/creatures.php?op=edit&creatureid=$cid"],
 		"Creatures", "the creature editor", sprintf_translate("%s (level %s, ID %s)", $name, $row['creaturelevel'], $cid), trim($name),
 		translate_inline("Players see the picture the game has for it, or the one for its kind of creature."));
 }
@@ -84,11 +86,11 @@ if ($op == "save"){
 	require_once("lib/admin_table.php");
 	resurrection_content_delete("creatures", "creatureid", "creatureid", "creature", "the creature editor", static function (array $row, array $intent) use ($level): void {
 		$cid = (int)$row['creatureid'];
-		resurrection_staff_question("creatures.php?op=del&creatureid=$cid&level=$level", "Creatures", translate_inline("Delete this creature?"),
+		resurrection_staff_question("staff/creatures.php?op=del&creatureid=$cid&level=$level", "Creatures", translate_inline("Delete this creature?"),
 			sprintf_translate("%s (level %s, ID %s)", full_sanitize((string)$row['creaturename']), $row['creaturelevel'], $cid),
 			[translate_inline("It is deleted for good, with its weapon and its messages. Players stop meeting it in the forest; a fight with it already under way ends as usual."),
 			translate_inline("To have it in the game again, add it anew.")],
-			translate_inline("Delete the creature"), "creatures.php?level=" . (int)$row['creaturelevel'], $intent);
+			translate_inline("Delete the creature"), "staff/creatures.php?level=" . (int)$row['creaturelevel'], $intent);
 	});
 	// Its picture goes with it (maintenance task 153).
 	resurrection_image_forget('creature', $id);
@@ -111,8 +113,8 @@ if ($op=="" || $op=="search"){
 	}
 	// Maintenance task 16: the search above the list, as Accounts' (lib/account_list.php); the same form, field and address.
 	require_once("lib/admin_table.php");
-	addnav("","creatures.php?op=search");
-	rawoutput("<form action='creatures.php?op=search' method='POST' class='rz-admin-search' role='search'><label for='q'>"
+	addnav("","staff/creatures.php?op=search");
+	rawoutput("<form action='staff/creatures.php?op=search' method='POST' class='rz-admin-search' role='search'><label for='q'>"
 		. resurrection_admin_text(translate_inline("Find creatures by name, weapon, death message or author")) . "</label>"
 		. "<span class='rz-admin-search-row'><input name='q' id='q' type='search' value=\"" . resurrection_admin_text($q) . "\">"
 		. "<button type='submit' class='button'>" . resurrection_admin_text(translate_inline("Search")) . "</button></span></form>");
@@ -123,14 +125,14 @@ if ($op=="" || $op=="search"){
 	$sql1 = "SELECT count(creatureid) AS n,creaturelevel FROM " . db_prefix("creatures") . " group by creaturelevel order by creaturelevel";
 	$result1 = db_query($sql1);
 	while ($row = db_fetch_assoc($result1)) {
-		$levels[] = [sprintf_translate("%s (%s)", $row['creaturelevel'], $row['n']), "creatures.php?level={$row['creaturelevel']}", $q === '' && (int)$row['creaturelevel'] === $level];
+		$levels[] = [sprintf_translate("%s (%s)", $row['creaturelevel'], $row['n']), "staff/creatures.php?level={$row['creaturelevel']}", $q === '' && (int)$row['creaturelevel'] === $level];
 	}
 	rawoutput(resurrection_admin_filter(translate_inline("Creatures by level"), translate_inline("Level (creatures):"), $levels));
 	// There is no reason to allow players to add creatures to level 17 and 18.
 	// Players aren't supposed to stay at level 15 at all.
 	if ($level <= 16) {
 		addnav("Edit");
-		addnav("Add a creature","creatures.php?op=add&level=$level");
+		addnav("Add a creature","staff/creatures.php?op=add&level=$level");
 	}
 	$idhead = translate_inline("ID");
 	$name = translate_inline("Name");
@@ -152,7 +154,7 @@ if ($op=="" || $op=="search"){
 		rawoutput(resurrection_admin_summary($count == 1 ? sprintf_translate("1 creature at level %s.", $level) : sprintf_translate("%s creatures at level %s.", $count, $level)));
 	}
 	rawoutput(resurrection_admin_table_open($caption, [$idhead, $name, $lev, $weapon, $winmsg, $diemsg, $author, $actions]));
-	addnav("","creatures.php");
+	addnav("","staff/creatures.php");
 	if ($count === 0) rawoutput(resurrection_admin_empty($q !== '' ? translate_inline("No creature matches.") : translate_inline("No creature at this level."), 8));
 	foreach ($rows as $i=>$row){
 		$cid = (int)$row['creatureid'];
@@ -174,8 +176,8 @@ if ($op=="" || $op=="search"){
 		rawoutput("</td>");
 		// Edit, and Delete: the same protected POST, bound to the creature as listed; it asks on a page from the server first
 		// (maintenance task 20).
-		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "creatures.php?op=edit&creatureid=$cid")
-			. resurrection_admin_post($del, "creatures.php?op=del&creatureid=$cid&level=$clevel", resurrection_action_fields("creature-del-$cid", resurrection_content_context('del', $row)))
+		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "staff/creatures.php?op=edit&creatureid=$cid")
+			. resurrection_admin_post($del, "staff/creatures.php?op=del&creatureid=$cid&level=$clevel", resurrection_action_fields("creature-del-$cid", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
 	rawoutput(resurrection_admin_table_close());
@@ -194,10 +196,10 @@ if ($op=="" || $op=="search"){
 		$context = resurrection_content_context('add', []);
 	}
 	addnav("Edit");
-	addnav("Creature properties", "creatures.php?op=edit&creatureid=".($id ?: ""));
+	addnav("Creature properties", "staff/creatures.php?op=edit&creatureid=".($id ?: ""));
 	addnav("Add");
-	addnav("Add Another Creature", "creatures.php?op=add&level=$level");
-	module_editor_navs("prefs-creatures", "creatures.php?op=edit&subop=module&creatureid=$id&module=");
+	addnav("Add Another Creature", "staff/creatures.php?op=add&level=$level");
+	module_editor_navs("prefs-creatures", "staff/creatures.php?op=edit&subop=module&creatureid=$id&module=");
 	$form = array(
 		"Creature Properties,title",
 		"creatureid"=>"Creature id,hidden",
@@ -214,7 +216,7 @@ if ($op=="" || $op=="search"){
 	if ($session['user']['superuser'] & SU_MEGAUSER || $session['user']['superuser'] & SU_RAW_SQL) {
 		$form["creatureaiscript"] = "Creature's A.I.,textarearesizeable";
 	}
-	rawoutput(resurrection_content_form("creatures.php?op=save", "creature-edit-$id", $context));
+	rawoutput(resurrection_content_form("staff/creatures.php?op=save", "creature-edit-$id", $context));
 	showform($form, $row);
 	rawoutput("</form>");
 	if ($id > 0) {
@@ -223,7 +225,7 @@ if ($op=="" || $op=="search"){
 		rawoutput("<p class='rz-form-note'>" . resurrection_admin_text(translate_inline("Save the creature first; its picture is added on its page afterwards.")) . "</p>");
 	}
 	addnav("Navigation");
-	addnav("Return to the creature editor","creatures.php?level=$level");
+	addnav("Return to the creature editor","staff/creatures.php?level=$level");
 }
 page_footer();
 ?>

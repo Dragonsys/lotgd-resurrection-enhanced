@@ -39,7 +39,7 @@ if ($success && !$initial){
 	if ($sub < 110) {
 		$sql = "SELECT setting, value FROM ".db_prefix("settings")." WHERE setting IN ('usedatacache', 'datacachepath')";
 		$result = db_query($sql);
-		// Reload trusted local configuration: common.php unsets connection credentials.
+		// Reload trusted local configuration: lib/common.php unsets connection credentials.
 		// Do not evaluate individual lines or reconstruct PHP from raw strings.
 		$configPath = getcwd() . '/dbconnect.php';
 		require $configPath;

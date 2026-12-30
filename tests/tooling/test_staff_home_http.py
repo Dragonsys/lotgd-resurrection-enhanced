@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php, PHP_STRICT, php_output  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import ERROR, text  # noqa: E402
@@ -93,9 +93,7 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -259,11 +257,12 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
         return found[0][0], dict(found[0][1])
 
     def press(self, browser, body, address):
-        """Presses the page's link to `address` (as shell.normal() gives it, the fragment kept on the link and left out of the
-        request, as a browser does): the final page's (path, status, body)."""
+        """Presses the page's link to `address` (its key as shell.normal() gives it, or its address in staff/, which the link
+        must be; the fragment kept on the link and left out of the request, as a browser does): the final page's (path, status, body)."""
         hrefs = [html.unescape(h) for h in re.findall(r'<a [^>]*href="([^"]+)"', body)]
-        href = next((h for h in hrefs if shell.normal(h) == address), None)
+        href = next((h for h in hrefs if shell.normal(h) == shell.normal(address)), None)
         self.assertIsNotNone(href, f'no link to {address} on the page: ' + ', '.join(sorted({shell.normal(h) for h in hrefs}))[:1500])
+        shell.check_address(self, href, address)
         hops = self.follow(browser, href.split('#')[0])
         return hops[-1][0], hops[-1][1], hops[-1][3]
 
@@ -294,7 +293,7 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
         """Signs a staff member in and presses the village's Staff home: (browser, village, Staff home)."""
         browser, village = self.sign_in(login)
         path, status, body = self.press(browser, village, 'superuser.php')
-        self.assertEqual((200, 'superuser.php'), (status, path.split('?')[0]))
+        self.assertEqual((200, 'staff/superuser.php'), (status, path.split('?')[0]))
         self.assertEqual('Staff home', shell.title(body))
         return browser, village, body
 
@@ -437,8 +436,8 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
         self.assertEqual(before['Comments today'][0] + 4, after['Comments today'][0])
         sections = self.count("SELECT COUNT(DISTINCT section) AS n FROM commentary WHERE postdate>=?", [self.php_eval("echo date('Y-m-d 00:00:00');")])
         self.assertEqual(f'In {sections} section{"" if sections == 1 else "s"}, since midnight server time.', after['Comments today'][1])
-        self.assertEqual({'Petitions waiting': 'viewpetition.php', 'Petitions in progress': 'viewpetition.php',
-                          'Bans ending in the next 7 days': 'user.php?op=removeban&duration=1+week', 'Comments today': 'moderate.php'},
+        self.assertEqual({'Petitions waiting': 'staff/viewpetition.php', 'Petitions in progress': 'staff/viewpetition.php',
+                          'Bans ending in the next 7 days': 'staff/user.php?op=removeban&duration=1+week', 'Comments today': 'staff/moderate.php'},
                          {name: href for name, (_, _, href) in after.items()})
         # Recent changes: the last ten lines, newest first, the eleventh gone; who made one, where there is one.
         name = 'Farmboy ' + ALL
@@ -446,7 +445,7 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
         self.assertEqual([(category, message, name if who else '') for category, message, who in reversed(lines[1:])], [line[1:] for line in shown])
         for when, *_ in shown:
             self.assertRegex(when, r'\A[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\Z')
-        self.assertIn(('Open the Game log', 'gamelog.php'), self.content_links(home))
+        self.assertIn(('Open the Game log', 'staff/gamelog.php'), self.content_links(home))
 
         # Daily maintenance: never run, on schedule, late (a game day and an hour), failed.
         stored = {row['setting']: row['value'] for row in self.query(
@@ -454,7 +453,7 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
         perday = int(stored.get('daysperday') or 4)
         day = 86400 // (perday if 1 <= perday <= 6 else 4)
         web_line = 'Web maintenance is ' + ('on.' if stored.get('webcron_enabled') == '1' and len(stored.get('webcron_secret_hash', '')) == 64 else 'off.')
-        link = [('Open Web maintenance', 'configuration.php?op=webcron')]
+        link = [('Open Web maintenance', 'staff/configuration.php?op=webcron')]
         self.setting('maintenance_last_run', None)
         home = self.again(browser, home)
         tile = self.dashboard(home)['tiles']['Daily maintenance']
@@ -478,7 +477,7 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
         # Account mail: off, as the shard's install leaves it, with the reasons the Account mail page gives.
         home = self.again(browser, home)
         tile = self.dashboard(home)['tiles']['Account mail']
-        self.assertEqual([('Open Account mail', 'configuration.php?op=accountmail')], tile['links'])
+        self.assertEqual([('Open Account mail', 'staff/configuration.php?op=accountmail')], tile['links'])
         path, status, page = self.press(browser, home, 'configuration.php?op=accountmail')
         self.assertEqual(200, status)
         reasons = [unescape(line) for line in re.findall(r'<li>([^<]*)</li>', (re.search(r'<ul class="rz-accountmail-conditions">(.*?)</ul>', page, re.S) or [None, ''])[1])]
@@ -492,7 +491,7 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
         self.setting('update_check_last', None)
         home = self.again(browser, page)
         board = self.dashboard(home)
-        settings_link = [('Open Updates in Settings', 'configuration.php#rz-update-title')]
+        settings_link = [('Open Updates in Settings', 'staff/configuration.php#rz-update-title')]
         self.assertEqual({'ok': 'attention', 'flag': True, 'state': 'Off', 'links': settings_link,
                           'lines': ['This server does not ask for new releases, so a fix can go unnoticed.']}, board['tiles']['Update check'])
         self.assertTrue(board['notice'].startswith('The update check is off'), board['notice'])
@@ -520,8 +519,8 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
                 home = self.again(browser, home)
                 accounts = self.count('SELECT COUNT(*) AS n FROM accounts')
                 self.assertEqual({'ok': ok, 'flag': False, 'state': state, 'lines': [line, 'At most 7 accounts an hour from one address.'],
-                                  'links': [('Open Sign-ups and accounts in Settings', 'configuration.php#rz-group-accounts'),
-                                            (f'{accounts:,} accounts in all', 'user.php')]}, self.dashboard(home)['tiles']['Sign-ups'])
+                                  'links': [('Open Sign-ups and accounts in Settings', 'staff/configuration.php#rz-group-accounts'),
+                                            (f'{accounts:,} accounts in all', 'staff/user.php')]}, self.dashboard(home)['tiles']['Sign-ups'])
         self.assertEqual(['Daily maintenance', 'Account mail', 'Update check', 'Sign-ups'], list(self.dashboard(home)['tiles']))
 
     def test_each_account_sees_only_its_own_items(self):
@@ -551,12 +550,12 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
                 # with every flag but Edit Game Configurations.
                 self.assertEqual(login in (NOCONFIG, TRANSLATOR), 'Your translator flag opens two things:' in text(home))
                 links = [href for _, href in self.content_links(home)]
-                self.assertEqual(config, any(href.startswith('configuration.php') for href in links), links)
-                self.assertEqual(config, 'gamelog.php' in links, links)
+                self.assertEqual(config, any(href.startswith('staff/configuration.php') for href in links), links)
+                self.assertEqual(config, 'staff/gamelog.php' in links, links)
                 self.assertEqual(config, MARKER in home, 'a game log line')
                 if login == CONFIG:
-                    self.assertEqual([('Open Sign-ups and accounts in Settings', 'configuration.php#rz-group-accounts')], board['tiles']['Sign-ups']['links'])
-                    self.assertNotIn('user.php', links)
+                    self.assertEqual([('Open Sign-ups and accounts in Settings', 'staff/configuration.php#rz-group-accounts')], board['tiles']['Sign-ups']['links'])
+                    self.assertNotIn('staff/user.php', links)
                 if login == NOCONFIG:
                     self.assertNotIn('rz-staffhome-health', home)
                     self.assertNotIn('Recent changes', text(home))
@@ -583,17 +582,17 @@ class StaffHomeHttpTests(game_clock.ClockPinned):
         browser, village, home = self.staff_home(ALL)
         waiting = self.count('SELECT COUNT(*) AS n FROM petitions WHERE status=0')
         expected = {
-            'configuration.php?op=webcron': ('Web maintenance', None),
-            'configuration.php?op=accountmail': ('Account mail', None),
-            'configuration.php#rz-update-title': ('Settings', 'id="rz-update-title"'),
-            'configuration.php#rz-group-accounts': ('Settings', 'id="rz-group-accounts"'),
-            'user.php': ('Accounts', None),
-            'viewpetition.php': (f'Petitions, {waiting} waiting', None),
-            'user.php?op=removeban&duration=1+week': ('Bans', 'within 1 week. A ban holds through the whole of its end date'),
-            'moderate.php': ('Moderation', None),
-            'gamelog.php': ('Game log', None),
+            'staff/configuration.php?op=webcron': ('Web maintenance', None),
+            'staff/configuration.php?op=accountmail': ('Account mail', None),
+            'staff/configuration.php#rz-update-title': ('Settings', 'id="rz-update-title"'),
+            'staff/configuration.php#rz-group-accounts': ('Settings', 'id="rz-group-accounts"'),
+            'staff/user.php': ('Accounts', None),
+            'staff/viewpetition.php': (f'Petitions, {waiting} waiting', None),
+            'staff/user.php?op=removeban&duration=1+week': ('Bans', 'within 1 week. A ban holds through the whole of its end date'),
+            'staff/moderate.php': ('Moderation', None),
+            'staff/gamelog.php': ('Game log', None),
             # Maintenance task 17: a translator's Staff home names Untranslated texts, what the translator flag opens.
-            'untranslated.php': ('Untranslated texts', None),
+            'staff/untranslated.php': ('Untranslated texts', None),
         }
         links = self.content_links(home)
         self.assertEqual(sorted(expected), sorted({href for _, href in links}))

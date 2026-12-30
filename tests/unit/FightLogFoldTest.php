@@ -5,7 +5,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The battle log's folding of ordinary rounds, without a page (maintenance task 93, issue #34): which rounds count as
- * ordinary, how battle.php records its own lines, and what the preference reads as. FightLogSummaryTest plays real fights.
+ * ordinary, how lib/battle.php records its own lines, and what the preference reads as. FightLogSummaryTest plays real fights.
  */
 final class FightLogFoldTest extends TestCase
 {
@@ -72,7 +72,7 @@ final class FightLogFoldTest extends TestCase
         self::assertNull(\resurrection_battle_ordinary(['You hit a goblin for 12 points of damage!'], $key), 'the blow that ends the fight');
     }
 
-    /** battle.php records the line it just printed, in the round under way, as ordinary; nothing outside a round. */
+    /** lib/battle.php records the line it just printed, in the round under way, as ordinary; nothing outside a round. */
     public function testTheTraceRecordsTheLinePrintedSinceTheMark(): void
     {
         $GLOBALS['output'] = '<div>earlier</div>';
@@ -97,10 +97,10 @@ final class FightLogFoldTest extends TestCase
         self::assertNull($GLOBALS['resurrection_battle']);
     }
 
-    /** battle.php records its six ordinary lines (hits, misses, ripostes), and only those: not a power move. */
+    /** lib/battle.php records its six ordinary lines (hits, misses, ripostes), and only those: not a power move. */
     public function testBattlePhpRecordsOnlyThePlainHitsMissesAndRipostes(): void
     {
-        $source = (string)file_get_contents(__DIR__ . '/../../battle.php');
+        $source = (string)file_get_contents(__DIR__ . '/../../lib/battle.php');
         self::assertSame(6, substr_count($source, 'resurrection_battle_trace('));
         foreach (['miss' => 1, 'foemiss' => 1, 'dealt' => 2, 'taken' => 2] as $kind => $times) { self::assertSame($times, substr_count($source, "resurrection_battle_trace('$kind'"), $kind); }
         self::assertSame(6, substr_count($source, '$mark = resurrection_battle_mark();'));

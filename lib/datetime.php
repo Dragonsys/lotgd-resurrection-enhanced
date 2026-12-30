@@ -84,7 +84,8 @@ function checkday() {
 				require_once __DIR__ . '/../src/Security/NavigationState.php';
 				// badnav.php replays the kept page; the return page stays that page's address, so the new day's Continue
 				// goes back to it (Phase 6 task 26, R12), where badnav.php itself would be sent to the village.
-				if (\Resurrection\Security\NavigationState::validRestorePage($REQUEST_URI) && !preg_match('/\Abadnav\.php/', $REQUEST_URI)) $session['user']['restorepage']=$REQUEST_URI;
+				$address = \Resurrection\Http\PageAddress::address((string)$REQUEST_URI);
+				if (\Resurrection\Security\NavigationState::validRestorePage($address) && !preg_match('/\Abadnav\.php/', $REQUEST_URI)) $session['user']['restorepage']=$address;
 				$session['allowednavs']=array();
 				addnav("","newday.php");
 				redirect("newday.php");

@@ -28,14 +28,14 @@ function resurrection_account_list_link(string $sort, string $query, int $page):
     if ($sort !== '') $parts[] = 'sort=' . rawurlencode($sort);
     if ($query !== '') $parts[] = 'q=' . rawurlencode($query);
     if ($page > 1) $parts[] = 'page=' . $page;
-    $link = 'user.php' . ($parts !== [] ? '?' . implode('&', $parts) : '');
+    $link = 'staff/user.php' . ($parts !== [] ? '?' . implode('&', $parts) : '');
     addnav('', $link);
     return $link;
 }
 
 /** The search box, above the list only: its label beside the box, never over it. */
 function resurrection_account_search_form(string $query, string $module): void {
-    $action = 'user.php?op=search' . $module;
+    $action = 'staff/user.php?op=search' . $module;
     addnav('', $action);
     rawoutput("<form action='" . resurrection_admin_text($action) . "' method='POST' class='rz-admin-search' role='search'>"
         . "<label for='q'>" . resurrection_admin_text(translate_inline('Find accounts by name, login, account ID, email, IP or browser ID')) . "</label>"
@@ -46,8 +46,8 @@ function resurrection_account_search_form(string $query, string $module): void {
 
 /** The way back to the list from an account's other pages (the ban form, the debug log, the edit page). */
 function resurrection_account_back_link(): void {
-    addnav('', 'user.php');
-    rawoutput("<p class='rz-admin-back'><a href='user.php'>" . resurrection_admin_text(translate_inline('Back to Accounts')) . "</a></p>");
+    addnav('', 'staff/user.php');
+    rawoutput("<p class='rz-admin-back'><a href='staff/user.php'>" . resurrection_admin_text(translate_inline('Back to Accounts')) . "</a></p>");
 }
 
 /** The line over the list: how many accounts it holds and which of them this page shows. */

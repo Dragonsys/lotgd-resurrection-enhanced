@@ -36,7 +36,7 @@
   // form instead, so the nav or its hotkey acts in one step.
   function navKey(href) {
     var url;
-    try { url = new URL(href, window.location.href); } catch (e) { return ''; }
+    try { url = new URL(href, document.baseURI); } catch (e) { return ''; }
     if (url.origin !== window.location.origin) { return ''; }
     var query = url.search.replace(/([?&])c=[0-9-]+(&|$)/, function (match, before, after) { return after ? before : ''; });
     return url.pathname.replace(/^.*\//, '') + query;

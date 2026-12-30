@@ -77,7 +77,7 @@ final class PrivacyPolicyTest extends TestCase
             self::assertStringContainsString($part, $default);
         }
         // What it says, the game does: the lgi cookie for a year, sign-in records deleted after 30 days.
-        self::assertStringContainsString("setcookie('lgi', \$session['user']['uniqueid'], ['expires' => strtotime('+365 days')", (string)file_get_contents('common.php'));
+        self::assertStringContainsString("setcookie('lgi', \$session['user']['uniqueid'], ['expires' => strtotime('+365 days')", (string)file_get_contents('lib/common.php'));
         $html = resurrection_privacy_html($default, self::VALUES);
         self::assertStringNotContainsString('{', $html);
         self::assertSame(7, substr_count($html, '<h2>'));

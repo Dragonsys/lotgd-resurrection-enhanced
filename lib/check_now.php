@@ -159,7 +159,7 @@ function resurrection_check_now_render(string $kind): void {
         return;
     }
     if (!resurrection_check_now_offered()) return;
-    $url = 'configuration.php?op=' . $spec['op'];
+    $url = 'staff/configuration.php?op=' . $spec['op'];
     addnav('', $url);
     $note = $kind === 'update'
         ? 'Asks for the latest release now, whatever the daily check is set to, and stores the answer as the daily check does. At most once a minute.'

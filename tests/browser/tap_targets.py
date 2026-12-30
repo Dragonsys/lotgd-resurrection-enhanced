@@ -59,7 +59,9 @@ PREPEND = r"""<?php
 // The tap-target crawl only (tests/browser/tap_targets.py), never the game: with X-Crawl-Acct, allow exactly this
 // request for that crawl account, so each page renders as if reached by its link.
 if (isset($_SERVER['HTTP_X_CRAWL_ACCT']) && ctype_digit($_SERVER['HTTP_X_CRAWL_ACCT']) && getenv('RZ_CRAWL_DSN')) {
-    $uri = ltrim((string)($_SERVER['REQUEST_URI'] ?? ''), '/');
+    // The game keeps a staff page's links by its page key, the bare file name (maintenance task 164, issue #102): the
+    // request for staff/user.php?op=edit is allowed as user.php?op=edit.
+    $uri = preg_replace('~^staff/~', '', ltrim((string)($_SERVER['REQUEST_URI'] ?? ''), '/'));
     $pdo = new PDO(getenv('RZ_CRAWL_DSN'), getenv('RZ_CRAWL_USER'), getenv('RZ_CRAWL_PASSWORD'));
     $pdo->prepare('UPDATE accounts SET allowednavs=? WHERE acctid=? AND login LIKE ?')->execute([serialize([$uri => true]), (int)$_SERVER['HTTP_X_CRAWL_ACCT'], 'Crawl%']);
     unset($pdo, $uri);
@@ -96,7 +98,8 @@ def fail(message, code=2):
 
 
 def exempt(page, item):
-    script = page['path'].split('?')[0]
+    # EXEMPT names a page by its key, the bare file name, so a staff page's folder is left off (maintenance task 164, issue #102).
+    script = page['path'].split('?')[0].removeprefix('staff/')
     for where, selector, href, _ in EXEMPT:
         if script == where and re.search(selector, item['sel']) and re.search(href, item['href']):
             return True

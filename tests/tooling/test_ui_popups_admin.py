@@ -27,9 +27,10 @@ SPEC = ROOT / 'docs' / 'UI-DESIGN-SPEC.md'
 CHANGES = ROOT / 'docs' / 'CHANGES-FROM-1.1.2.md'
 
 # The admin and editor pages whose 105 controls task 9 listed as unlabelled.
-ADMIN = ['badword.php', 'companions.php', 'creatures.php', 'donators.php', 'lib/clan/detail.php', 'lib/commentary.php',
-         'lib/motd.php', 'lib/typed_editor.php', 'lib/user/user_setupban.php', 'masters.php', 'moderate.php', 'modules.php',
-         'mounts.php', 'taunt.php', 'translatortool.php', 'untranslated.php', 'user.php']
+ADMIN = ['staff/badword.php', 'staff/companions.php', 'staff/creatures.php', 'staff/donators.php', 'lib/clan/detail.php',
+         'lib/commentary.php', 'lib/motd.php', 'lib/typed_editor.php', 'lib/user/user_setupban.php', 'staff/masters.php',
+         'staff/moderate.php', 'staff/modules.php', 'staff/mounts.php', 'staff/taunt.php', 'staff/translatortool.php',
+         'staff/untranslated.php', 'staff/user.php']
 # The id a control is given and the label that names it, written out or through the task 11 helpers (lib/output.php).
 CONTROL_ID = re.compile(r'''resurrection_control_id\(('[^']*'|"[^"]*")''')
 LITERAL_ID = re.compile(r'''\bid=["']([A-Za-z0-9_$\-{}]+)["']''')

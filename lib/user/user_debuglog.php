@@ -2,7 +2,7 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 if ($petition !=""){
 	addnav("Navigation");
-	addnav("Return to the petition","viewpetition.php?op=view&id=$petition");
+	addnav("Return to the petition","staff/viewpetition.php?op=view&id=$petition");
 }
 $debuglog = db_prefix('debuglog');
 $accounts = db_prefix('accounts');
@@ -46,15 +46,15 @@ $sql = "(
 $next = $start+500;
 $prev = max(0, $start-500);
 addnav("Operations");
-addnav("Edit user info","user.php?op=edit&userid=$userid$returnpetition");
-addnav("Refresh", "user.php?op=debuglog&userid=$userid&start=$start$returnpetition");
+addnav("Edit user info","staff/user.php?op=edit&userid=$userid$returnpetition");
+addnav("Refresh", "staff/user.php?op=debuglog&userid=$userid&start=$start$returnpetition");
 addnav("Debug Log");
 if ($next < $max) {
-	addnav("Next page","user.php?op=debuglog&userid=$userid&start=$next$returnpetition");
+	addnav("Next page","staff/user.php?op=debuglog&userid=$userid&start=$next$returnpetition");
 }
 if ($start > 0) {
 	addnav("Previous page",
-			"user.php?op=debuglog&userid=$userid&start=$prev$returnpetition");
+			"staff/user.php?op=debuglog&userid=$userid&start=$prev$returnpetition");
 }
 $result = db_query($sql, true, [$userid, $userid, $start]);
 $odate = "";

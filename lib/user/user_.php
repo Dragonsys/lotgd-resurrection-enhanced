@@ -60,17 +60,17 @@ if ($display == 1){
 		// server first (lib/user/user_del.php), not in the browser.
 		// The links are tap targets on a phone (rz-tap-phone, Phase 6 task 18, N3); the Delete button already is.
 		rawoutput(resurrection_admin_actions($actions));
-		rawoutput("<a class='rz-tap-phone' href='user.php?op=edit&userid={$row['acctid']}$m'>$ed</a>");
-		rawoutput("<a class='rz-tap-phone' href='user.php?op=setupban&userid={$row['acctid']}'>$ban</a>");
-		rawoutput("<a class='rz-tap-phone' href='user.php?op=debuglog&userid={$row['acctid']}'>$log</a>");
-		rawoutput("<form method='POST' action='user.php?op=del&userid={$row['acctid']}'" . resurrection_presentation('inline-form') . ">" .
+		rawoutput("<a class='rz-tap-phone' href='staff/user.php?op=edit&userid={$row['acctid']}$m'>$ed</a>");
+		rawoutput("<a class='rz-tap-phone' href='staff/user.php?op=setupban&userid={$row['acctid']}'>$ban</a>");
+		rawoutput("<a class='rz-tap-phone' href='staff/user.php?op=debuglog&userid={$row['acctid']}'>$log</a>");
+		rawoutput("<form method='POST' action='staff/user.php?op=del&userid={$row['acctid']}'" . resurrection_presentation('inline-form') . ">" .
 			resurrection_action_fields('user-delete-' . (int)$row['acctid'], resurrection_user_delete_context($row)) .
 			"<button type='submit' class='button'>" . htmlspecialchars($del, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</button></form>");
 		rawoutput(resurrection_admin_actions_close());
-		addnav("","user.php?op=edit&userid={$row['acctid']}$m");
-		addnav("","user.php?op=del&userid={$row['acctid']}");
-		addnav("","user.php?op=setupban&userid={$row['acctid']}");
-		addnav("","user.php?op=debuglog&userid={$row['acctid']}");
+		addnav("","staff/user.php?op=edit&userid={$row['acctid']}$m");
+		addnav("","staff/user.php?op=del&userid={$row['acctid']}");
+		addnav("","staff/user.php?op=setupban&userid={$row['acctid']}");
+		addnav("","staff/user.php?op=debuglog&userid={$row['acctid']}");
 		rawoutput("</tr>");
 		$gentimecount+=$row['gentimecount'];
 		$gentime+=$row['gentime'];

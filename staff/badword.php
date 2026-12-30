@@ -1,11 +1,13 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
-require_once __DIR__ . '/src/Compatibility/array_cursor.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
+require_once dirname(__DIR__) . '/src/Compatibility/array_cursor.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 
 check_su_access(SU_EDIT_COMMENTS);
@@ -81,7 +83,7 @@ superusernav();
 // Editor").
 addnav("Nasty words");
 
-addnav("Refresh the list","badword.php");
+addnav("Refresh the list","staff/badword.php");
 output("`7Here you can edit the words that the game filters.  Using * at the start or end of a word will be a wildcard matching anything else attached to the word.`0`n");
 // The note names the setting by its label on the Settings page and links to it (1.1.2: "bad word filtering ... in the
 // game settings page"), for staff who may open Settings.
@@ -89,14 +91,14 @@ output("`7Here you can edit the words that the game filters.  Using * at the sta
 rawoutput("<p class='rz-badword-setting'>");
 output_notl("%s", sprintf_translate("These words are filtered only while %s is Yes in Settings (%s).", $settinglabel, $settinggroup));
 if ($session['user']['superuser'] & SU_EDIT_CONFIG) {
-	addnav("", "configuration.php#rz-row-soap");
-	rawoutput(" <a href='configuration.php#rz-row-soap'>" . htmlspecialchars(sprintf_translate("Open %s in Settings", $settinglabel), ENT_QUOTES, 'UTF-8') . "</a>");
+	addnav("", "staff/configuration.php#rz-row-soap");
+	rawoutput(" <a href='staff/configuration.php#rz-row-soap'>" . htmlspecialchars(sprintf_translate("Open %s in Settings", $settinglabel), ENT_QUOTES, 'UTF-8') . "</a>");
 }
 rawoutput("</p>");
 
 $test = htmlspecialchars(translate_inline("Test"), ENT_QUOTES, 'UTF-8');
-rawoutput("<form action='badword.php?op=test' method='POST' class='rz-admin-search'>".resurrection_csrf_field());
-addnav("","badword.php?op=test");
+rawoutput("<form action='staff/badword.php?op=test' method='POST' class='rz-admin-search'>".resurrection_csrf_field());
+addnav("","staff/badword.php?op=test");
 resurrection_label_open('badword-test');
 output("`7Test a word:`0");
 resurrection_label_close();
@@ -117,16 +119,16 @@ $find = '';
 if ($op == "find") {
 	$find = trim(resurrection_tool_text($_POST, 'find', 255));
 }
-addnav("","badword.php?op=find");
-rawoutput("<form action='badword.php?op=find' method='POST' class='rz-admin-search' role='search'>".resurrection_csrf_field()
+addnav("","staff/badword.php?op=find");
+rawoutput("<form action='staff/badword.php?op=find' method='POST' class='rz-admin-search' role='search'>".resurrection_csrf_field()
 	. "<label for='badword-find'>" . htmlspecialchars(translate_inline("Find a word in the lists"), ENT_QUOTES, 'UTF-8') . "</label>"
 	. "<span class='rz-admin-search-row'><input type='search' name='find' id='badword-find' value=\"" . htmlspecialchars($find, ENT_QUOTES, 'UTF-8') . "\">"
 	. "<button type='submit' class='button'>" . htmlspecialchars(translate_inline("Find"), ENT_QUOTES, 'UTF-8') . "</button></span></form>");
 
 /** An add or remove form, bound to the list it was shown with. */
 function resurrection_badword_form(string $op, string $label, string $context): void {
-	rawoutput("<form action='badword.php?op=$op' method='POST' class='rz-admin-search'>".resurrection_action_fields('badword-' . $op, $context));
-	addnav("","badword.php?op=$op");
+	rawoutput("<form action='staff/badword.php?op=$op' method='POST' class='rz-admin-search'>".resurrection_action_fields('badword-' . $op, $context));
+	addnav("","staff/badword.php?op=$op");
 	resurrection_label_open("badword-$op");
 	output("`7$label`0");
 	resurrection_label_close();

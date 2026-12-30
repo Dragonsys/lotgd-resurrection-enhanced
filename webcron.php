@@ -24,8 +24,8 @@ try {
     if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'POST', 'HEAD'], true)) exit;
     $resurrection_webcron_key = resurrection_webcron_presented($_SERVER, $_POST, $_GET);
     if ($resurrection_webcron_key === null) exit;
-    // The configuration file, as common.php finds it (LOGD_DBCONNECT first), loaded here at the top level as common.php
-    // loads it, so that common.php below finds the same values. Any problem with it is the 404.
+    // The configuration file, as lib/common.php finds it (LOGD_DBCONNECT first), loaded here at the top level as lib/common.php
+    // loads it, so that lib/common.php below finds the same values. Any problem with it is the 404.
     $resurrection_webcron_located = \Resurrection\Configuration\ConfigLocation::fromEnvironment();
     if ($resurrection_webcron_located !== null && !\Resurrection\Configuration\ConfigLocation::usable($resurrection_webcron_located)) exit;
     $resurrection_webcron_config = $resurrection_webcron_located ?? \Resurrection\Configuration\ConfigLocation::DEFAULT_FILE;
@@ -47,7 +47,7 @@ try {
     define('RESURRECTION_WEBCRON', true);
     define('ALLOW_ANONYMOUS', true);
     define('OVERRIDE_FORCED_NAV', true);
-    require 'common.php';
+    require 'lib/common.php';
     require_once 'lib/maintenance.php';
     resurrection_maintenance_run('web');
     $resurrection_webcron_running = false;

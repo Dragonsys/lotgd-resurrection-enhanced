@@ -107,7 +107,7 @@ EVENTS = {
 STAFF = 'a staff tool, not a player spend'
 # file: (writes, reason): not a price the player pays.
 OUTCOMES = {
-    'common.php': (1, 'a default for a missing field while the account loads'),
+    'lib/common.php': (1, 'a default for a missing field while the account loads'),
     'lib/accounts.php': (1, 'the dragon point history put in order at sign-in (the path login.php and create.php share)'),
     'lib/forcednavigation.php': (1, 'the dragon point history put in order before navigation'),
     'lib/stored_state_repair.php': (1, STAFF + ': the user editor stored-state repair'),

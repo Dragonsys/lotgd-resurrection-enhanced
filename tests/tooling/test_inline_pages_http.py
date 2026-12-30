@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -104,9 +104,7 @@ class InlinePagesHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -479,7 +477,7 @@ class InlinePagesHttpTests(game_clock.ClockPinned):
         path, status, forest = self.press(browser, village, 'forest.php')
         before = self.state(TRANSLATOR)
         namespace, line = 'village', 'The village square hustles and bustles.'
-        tool = f'translatortool.php?u={namespace}&t={line.replace(" ", "+")}'
+        tool = f'staff/translatortool.php?u={namespace}&t={line.replace(" ", "+")}'
         hops = self.follow(browser, tool)
         page = hops[-1][3]
         self.assertEqual(200, hops[-1][1])
@@ -492,7 +490,7 @@ class InlinePagesHttpTests(game_clock.ClockPinned):
         forest_way = [('badnav.php', 'Return to the Forest'), ('village.php', 'Return to the Village')]
         self.assertEqual(forest_way, way(page))
         self.assertKept(TRANSLATOR, before)
-        action, fields = self.form(page, lambda target: target == 'translatortool.php?op=save')
+        action, fields = self.form(page, lambda target: target == 'staff/translatortool.php?op=save')
         fields['trans'] = MARKER + ' translated'
         saved = self.follow(browser, action, fields)[-1][3]
         self.assertEqual('Updated', shell.title(saved))
@@ -501,7 +499,7 @@ class InlinePagesHttpTests(game_clock.ClockPinned):
         self.assertNotIn('data-rz-close-window', saved)
         self.assertEqual(forest_way, way(saved))
         self.assertEqual(1, self.count('SELECT COUNT(*) AS n FROM translations WHERE outtext LIKE ?', ['%' + MARKER + '%']))
-        listing = self.follow(browser, f'translatortool.php?op=list&u={namespace}')[-1][3]
+        listing = self.follow(browser, f'staff/translatortool.php?op=list&u={namespace}')[-1][3]
         self.assertEqual('Translation List', shell.title(listing))
         self.assertIn('<body class="rz-page rz-staff">', listing)
         self.assertIn(MARKER + ' translated', listing)
@@ -523,7 +521,7 @@ class InlinePagesHttpTests(game_clock.ClockPinned):
                    [FIGHT, nav_state('forest.php?op=fight&c=1-123456'), 'forest.php?op=fight', acctid])
         self.query('UPDATE accounts_output SET output=? WHERE acctid=?', [kept, acctid])
         before = self.state(TRANSLATOR)
-        page = self.follow(browser, 'translatortool.php?u=village&t=Hello')[-1][3]
+        page = self.follow(browser, 'staff/translatortool.php?u=village&t=Hello')[-1][3]
         self.assertEqual('Translator Tool', shell.title(page), text(page)[:600])
         self.assertEqual([('badnav.php', 'Return to the game')], way(page))
         self.assertEqual(before, self.state(TRANSLATOR))
@@ -537,30 +535,32 @@ class InlinePagesHttpTests(game_clock.ClockPinned):
         player = self.accounts[PLAYER]
         kept = f'<html><head><title>{MARKER}</title></head><body><h1>{MARKER} stored</h1></body></html>'
         self.query('UPDATE accounts_output SET output=? WHERE acctid=?', [kept, player])
-        path, status, home_page = self.press(staff, village, 'superuser.php')
-        path, status, users = self.press(staff, home_page, 'user.php')
-        path, status, found = self.submit(staff, users, lambda action: action.startswith('user.php?op=search'), {'q': PLAYER})
-        path, status, edit = self.press(staff, found, f'user.php?op=edit&userid={player}')
+        path, status, home_page = self.press(staff, village, 'staff/superuser.php')
+        path, status, users = self.press(staff, home_page, 'staff/user.php')
+        path, status, found = self.submit(staff, users, lambda action: action.startswith('staff/user.php?op=search'), {'q': PLAYER})
+        path, status, edit = self.press(staff, found, f'staff/user.php?op=edit&userid={player}')
         self.assertEqual(200, status)
+        # The page's key is what normal() gives; the link itself is the address in staff/.
         self.assertIn(f'user.php?op=lastpage&userid={player}', [shell.normal(href) for href, _ in navs(edit)])
+        self.assertTrue(any(href.startswith(f'staff/user.php?op=lastpage&userid={player}') for href, _ in navs(edit)))
         self.assertEqual([], windows(edit))
-        path, status, page = self.press(staff, edit, f'user.php?op=lastpage&userid={player}')
+        path, status, page = self.press(staff, edit, f'staff/user.php?op=lastpage&userid={player}')
         self.assertEqual(200, status)
         self.assertEqual('Accounts', shell.title(page))
         self.assertIn('<body class="rz-page rz-staff">', page)
         self.assertIn('<nav class="rz-staffnav"', page)
-        self.assertRegex(page, r"<iframe src='user\.php\?op=lasthit&userid=%d' width='100%%' height='600'" % player)
+        self.assertRegex(page, r"<iframe src='staff/user\.php\?op=lasthit&userid=%d' width='100%%' height='600'" % player)
         self.assertIn('Back to the account', [label for _, label in navs(page)])
-        path, status, back = self.press(staff, page, f'user.php?op=edit&userid={player}')
+        path, status, back = self.press(staff, page, f'staff/user.php?op=edit&userid={player}')
         self.assertEqual(200, status)
-        raw = self.follow(staff, f'user.php?op=lasthit&userid={player}')[-1]
+        raw = self.follow(staff, f'staff/user.php?op=lasthit&userid={player}')[-1]
         self.assertEqual(200, raw[1])
         self.assertIn(f'{MARKER} stored', raw[3])
         self.assertNotIn('<body class="rz-page', raw[3])
         # An account with no stored page says so.
         self.query("UPDATE accounts_output SET output='' WHERE acctid=?", [player])
-        path, status, edit = self.press(staff, page, f'user.php?op=edit&userid={player}')
-        path, status, none = self.press(staff, edit, f'user.php?op=lastpage&userid={player}')
+        path, status, edit = self.press(staff, page, f'staff/user.php?op=edit&userid={player}')
+        path, status, none = self.press(staff, edit, f'staff/user.php?op=lastpage&userid={player}')
         self.assertEqual(200, status)
         self.assertIn('This account has no stored page.', none)
         self.assertNotIn('<iframe', none)

@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 import page_record  # noqa: E402
@@ -81,9 +81,7 @@ class DwellingsCoreHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'modules'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'modules'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         # The game's modules, and the stand-in beside them, in the copy only.
         modules = cls.tree / 'modules'
@@ -220,7 +218,10 @@ class DwellingsCoreHttpTests(game_clock.ClockPinned):
         """The page's link to `address` (the game's c= counter and the fragment left out), as it is in the page."""
         hrefs = [html.unescape(h) for h in re.findall(r'<a [^>]*href=["\']([^"\']+)["\']', page)]
         for href in hrefs:
-            if shell.normal(href) == address:
+            # `address` is the page's address, staff/ in front for a staff page; normal() gives a page's key.
+            if shell.normal(href) == shell.normal(address):
+                if re.split(r'[?#]', href)[0] != re.split(r'[?#]', address)[0]:
+                    raise AssertionError(f'the link {href} is not the address {address}')
                 return href.split('#')[0]
         raise AssertionError(f'no link to {address}: ' + ', '.join(sorted({shell.normal(h) for h in hrefs}))[:1500])
 
@@ -344,14 +345,14 @@ class DwellingsCoreHttpTests(game_clock.ClockPinned):
         self.assertEqual(20, len('dwellings-' + LARGEST))
         # The moderator's overview lists them all, each under its section's key.
         browser, village, staff = self.staff_home(MODERATOR)
-        hops = self.follow(browser, self.link(staff, 'moderate.php'))
+        hops = self.follow(browser, self.link(staff, 'staff/moderate.php'))
         self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
         overview = hops[-1][3]
         for section, words in (('dwellings-7', 'Hello from dwelling 7'), ('coffers-7', 'deposited'), ('dwellings-' + LARGEST, 'Hello from the largest dwelling')):
             self.assertIn(f'({section})', text(overview))
             self.assertIn(words, text(overview))
         # One section's own page lists its comments alone, and staff can post in it.
-        hops = self.follow(browser, self.link(overview, 'moderate.php?area=dwellings-7'))
+        hops = self.follow(browser, self.link(overview, 'staff/moderate.php?area=dwellings-7'))
         self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
         self.assertIn('Hello from dwelling 7', text(hops[-1][3]))
         self.assertNotIn('deposited', text(hops[-1][3]))
@@ -360,8 +361,8 @@ class DwellingsCoreHttpTests(game_clock.ClockPinned):
         section_page = self.say(browser, hops[-1][3], 'A note from staff ' + MARKER)
         self.assertEqual(('dwellings-7', str(self.accounts[MODERATOR])), tuple(self.comment_rows()[-1][k] for k in ('section', 'author')))
         # Deleting the owner's comment from the overview: it goes to the audit with its section.
-        hops = self.follow(browser, self.link(section_page, 'moderate.php'))
-        action, fields = self.form(hops[-1][3], lambda target: target.startswith('moderate.php?op=commentdelete'))
+        hops = self.follow(browser, self.link(section_page, 'staff/moderate.php'))
+        action, fields = self.form(hops[-1][3], lambda target: target.startswith('staff/moderate.php?op=commentdelete'))
         victim = next(row for row in self.comment_rows() if 'Hello from dwelling 7' in row['comment'])
         hops = self.follow(browser, action, {**fields, f"comment[{victim['commentid']}]": 'on'})
         self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
@@ -371,11 +372,11 @@ class DwellingsCoreHttpTests(game_clock.ClockPinned):
         self.assertEqual(str(self.accounts[MODERATOR]), audited[0]['moderator'])
         self.assertIn('dwellings-7', audited[0]['comment'])
         # The audit lists it under its section and restores it.
-        hops = self.follow(browser, self.link(hops[-1][3], 'moderate.php?op=audit'))
+        hops = self.follow(browser, self.link(hops[-1][3], 'staff/moderate.php?op=audit'))
         self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
         self.assertIn('(dwellings-7', text(hops[-1][3]))
         self.assertIn('Hello from dwelling 7', text(hops[-1][3]))
-        action, fields = self.form(hops[-1][3], lambda target: target == 'moderate.php?op=audit&subop=undelete')
+        action, fields = self.form(hops[-1][3], lambda target: target == 'staff/moderate.php?op=audit&subop=undelete')
         hops = self.follow(browser, action, {**fields, f"mod[{audited[0]['modid']}]": '1'})
         self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
         back = [row for row in self.comment_rows() if row['commentid'] == victim['commentid']]
@@ -400,13 +401,13 @@ class DwellingsCoreHttpTests(game_clock.ClockPinned):
         audited = self.query('SELECT modid,comment FROM moderatedcomments WHERE comment LIKE ? OR comment LIKE ? ORDER BY modid', ['%dwellings-7%', '%coffers-7%'])
         self.assertEqual(2, len(audited))
         browser, village, staff = self.staff_home(MODERATOR)
-        hops = self.follow(browser, self.link(staff, 'moderate.php'))
-        hops = self.follow(browser, self.link(hops[-1][3], 'moderate.php?op=audit'))
+        hops = self.follow(browser, self.link(staff, 'staff/moderate.php'))
+        hops = self.follow(browser, self.link(hops[-1][3], 'staff/moderate.php?op=audit'))
         self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:600])
         audit = hops[-1][3]
         for words in ('Sold with the dwelling', 'deposited', '(dwellings-7', '(coffers-7'):
             self.assertIn(words, text(audit))
-        action, fields = self.form(audit, lambda target: target == 'moderate.php?op=audit&subop=undelete')
+        action, fields = self.form(audit, lambda target: target == 'staff/moderate.php?op=audit&subop=undelete')
         for row in audited:
             self.assertIn(f"name='mod[{row['modid']}]'", audit.replace('"', "'"))
         chosen = next(row for row in audited if 'dwellings-7' in row['comment'])

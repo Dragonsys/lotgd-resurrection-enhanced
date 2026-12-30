@@ -434,6 +434,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT162-20261229.md](MAINT162-20261229.md): maintenance task 162, the game's name: "Legend of the Green Dragon:
   Enhanced" in pages and documents, "LoGD: Enhanced" in the footer's version line, the update notice and the release
   titles, the credit to Resurrection unchanged (issue #262, 2026-12-29).
+- [MAINT164-20261229.md](MAINT164-20261229.md): maintenance task 164, the game's root folder: the 23 staff pages in
+  `staff/`, `common.php` and `battle.php` in `lib/`, the icons in `assets/brand/`, `installer.php` removed, a base
+  address on every page and a page's key kept apart from its address; upgrade step 0029 (issue #102, 2026-12-29).
 
 ### Kept from the original project
 

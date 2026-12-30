@@ -19,8 +19,8 @@ The license covers exactly four folders and four files:
 - `icons/`
 - `brand/`: the source of the game's icon, the green L (maintenance task 28; the dragon eye of Phase 6 task 17 before it),
   and the header banner (maintenance task 144, issue #232)
-- the icon built from it, in the game's top folder: `favicon.ico`, `favicon.png`, `favicon.svg` and
-  `apple-touch-icon.png` (`scripts/art/build_favicon.py`)
+- the icon built from it, in four files (`scripts/art/build_favicon.py`): `favicon.png` and `favicon.svg` in `brand/`
+  beside the source, and `favicon.ico` and `apple-touch-icon.png` in the game's top folder
 
 It does not cover `uploads/` (pictures staff upload, which belong to whoever holds the rights to them), `fonts/` (each font family keeps the SIL Open Font License 1.1 in its own `OFL.txt`, see
 `docs/THIRD-PARTY-LICENSES.md`) or `ui/` (the stylesheets are code, under the core license: CC BY-NC-SA 2.0 and
@@ -56,6 +56,8 @@ assets/
                               for dense screens (maintenance task 144, issue #232)
   brand/enhanced-l.svg        the game's icon, the green L, 64x64; scripts/art/build_favicon.py builds favicon.ico,
                               favicon.png, favicon.svg and apple-touch-icon.png from it (maintenance task 28)
+  brand/favicon.png, brand/favicon.svg  two of the built icons, which stand beside their source since maintenance task
+                              164 (issue #102); favicon.ico and apple-touch-icon.png are in the game's top folder
   fonts/<family>/             woff2 faces and OFL.txt (SIL OFL 1.1)
   ui/                         the stylesheets (tokens.css, fonts.css, resurrection.css, safeframe.css) and scripts
                               (keys.js, showform.js, tabs.js, behaviors.js)

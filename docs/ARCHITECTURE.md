@@ -1,22 +1,26 @@
 # Architecture
 
-A map of the code, for anyone reading or changing it. Legend of the Green Dragon: Enhanced keeps 1.1.2's shape: one PHP file per page at
-the top level, procedural libraries in `lib/`, modules that hook into the pages, and one template for the frame. What
-it added sits in `src/`, classes under the `Resurrection\` namespace, and in `lib/` files named for what they do. Each
-part below names the files and functions to start from; `tests/tooling/test_project_documents.py` checks that every
-name on this page exists in the code.
+A map of the code, for anyone reading or changing it. Legend of the Green Dragon: Enhanced keeps 1.1.2's shape: one
+PHP file per page, procedural libraries in `lib/`, modules that hook into the pages, and one template for the frame.
+The pages a player opens are in the top folder and the staff's are in `staff/`. What the game added sits in `src/`,
+classes under the `Resurrection\` namespace, and in `lib/` files named for what they do. Each part below names the
+files and functions to start from; `tests/tooling/test_project_documents.py` checks that every name on this page
+exists in the code.
 
 The rules that govern changes are kept outside the repository; what changed from 1.1.2, and why, is in
 [CHANGES-FROM-1.1.2.md](CHANGES-FROM-1.1.2.md).
 
 ## The request path
 
-1. **An entry point.** Each page is a file at the top level (`village.php`, `forest.php`, `user.php` and the rest). It
-   defines `RESURRECTION_ENTRY`, requires `src/autoload.php`, then `common.php`. A page a visitor may see signed out
-   defines `ALLOW_ANONYMOUS` first; `OVERRIDE_FORCED_NAV` exempts a page from forced navigation. Every file in `lib/`
-   and `src/` starts by answering an empty 404 when `RESURRECTION_ENTRY` is not defined, so a direct request for one
-   runs nothing.
-2. **`common.php`** loads the libraries, finds the configuration file (`Resurrection\Configuration\ConfigLocation`:
+1. **An entry point.** Each page is a file with its own address. The pages a player opens are in the game's top folder
+   (`village.php`, `forest.php` and the rest). The 23 pages only staff can open are in `staff/` and answer only there
+   (`staff/user.php`, `staff/superuser.php` and the rest); the old addresses in the top folder are gone and nothing
+   redirects from them. A page defines `RESURRECTION_ENTRY`, requires `src/autoload.php`, then `lib/common.php`; a
+   staff page first changes into the game's folder, so its includes are found from there as a top-folder page's are. A
+   page a visitor may see signed out defines `ALLOW_ANONYMOUS` first; `OVERRIDE_FORCED_NAV` exempts a page from forced
+   navigation. Every file in `lib/` and `src/` starts by answering an empty 404 when `RESURRECTION_ENTRY` is not
+   defined, so a direct request for one runs nothing.
+2. **`lib/common.php`** loads the libraries, finds the configuration file (`Resurrection\Configuration\ConfigLocation`:
    `LOGD_DBCONNECT` first, else `dbconnect.php`), connects through PDO (`lib/dbwrapper_pdo.php`, where `db_query()`
    takes its values as bound parameters), and checks the database against the upgrade steps
    (`resurrection_database_state()`): a database that is behind gets the "Down for Maintenance" page (1.1.2's "Upgrade
@@ -43,6 +47,25 @@ The rules that govern changes are kept outside the repository; what changed from
    the template and saves the account with `saveuser()`, which keeps the page and its links (`lib/pageparts.php`,
    `lib/output.php`, `lib/saveuser.php`). Text goes through the translator (`translate_inline()`, `tlschema()`,
    `lib/translator.php`).
+7. **A page's key and its address** (`src/Http/PageAddress.php`). The game spells a page two ways, on purpose. The key
+   is the bare file name and its query, `user.php?op=edit`, with no folder: it is what `$SCRIPT_NAME` and
+   `$REQUEST_URI` hold, what names the page's header and footer hooks, what its translation namespace is, and what the
+   stored `allowednavs` are keyed by. A staff page kept the key it had when it stood in the top folder, so no stored
+   translation, hook or allowed link changed with the move. The address is where a browser is sent,
+   `staff/user.php?op=edit`: every link, form action and redirect, and the return page an account stores
+   (`accounts.restorepage`). `PageAddress::address()` and `PageAddress::key()` turn either spelling into the one that
+   is wanted, and `PageAddress::isStaffPage()` and `PageAddress::STAFF_PAGES` name the staff pages. `addnav()` and
+   `redirect()` allow a link by its key, so a link to `staff/user.php?op=edit` is allowed when the request's
+   `$REQUEST_URI` is `user.php?op=edit`.
+
+   Every page the game draws gets a `<base href>` for the game's folder right after `<head>`
+   (`PageAddress::withBase()`, called from `page_header()` and `popup_header()`). The folder comes from the server's
+   `SCRIPT_NAME` with the staff folder and the file name taken off, so a link in a staff page resolves from the game's
+   folder like one in any other page, which is why the core's links to staff pages read `staff/user.php?op=edit`. A
+   link that is only a fragment (`href="#top"`) would then lead to the game's folder, so `PageAddress::fragmentLinks()`
+   puts the page's own address in front of it as the page is sent (`page_footer()`, `popup_footer()` and the kept page
+   `badnav.php` shows again). A redirect from a staff page is sent as a path from the site's root, through
+   `PageAddress::location()`, because a relative Location header would resolve from `staff/`.
 
 ## `lib/` and `src/`
 
@@ -91,8 +114,8 @@ The rules that govern changes are kept outside the repository; what changed from
     on Game, Privacy policy, and the `game_texts` table that keeps an edited text.
   - `lib/game_list.php` and `game_listing.php`: the Game List (maintenance task 137). The library builds the listing
     the shared directory of games reads (format 1), checks it against the protocol's limits, draws and handles the
-    staff page on Game, Game list (`configuration.php?op=gamelist`), and tells the list about the game after a save
-    (`resurrection_game_list_notify()`). `game_listing.php` is the pre-session entry point that answers the
+    staff page on Game, Game list (`op=gamelist` of `staff/configuration.php`), and tells the list about the game
+    after a save (`resurrection_game_list_notify()`). `game_listing.php` is the pre-session entry point that answers the
     game-listing.json address under .well-known, the one address the sample server rules send to the game.
     `src/GameList/` holds the small `ListTransport` interface, so the tests can fake the network, and
     `HttpListTransport`, the real one (curl, or PHP's http streams), which allows https only, follows no redirect and
@@ -100,12 +123,13 @@ The rules that govern changes are kept outside the repository; what changed from
   - `lib/maintenance_switch.php`: the maintenance switch (maintenance task 148). It decides which requests the closed
     game turns away (`resurrection_maintenance_blocks()`), draws the Down for Maintenance page with its 503 and fixed
     retry link (and the text the closed home page shows in place of its welcome, `home.php`), adds the reminder staff see
-    on every page, and draws and handles the staff page on Game, Maintenance mode (`configuration.php?op=maintenance`).
-    `common.php` calls it after the reset gate and `login.php` refuses the accounts that may not sign in. The setting is
-    `maintenance_closed` (upgrade step 0024), and the optional message is the `game_texts` row `maintenance_text`.
+    on every page, and draws and handles the staff page on Game, Maintenance mode (`op=maintenance` of
+    `staff/configuration.php`). `lib/common.php` calls it after the reset gate and `login.php` refuses the accounts
+    that may not sign in. The setting is `maintenance_closed` (upgrade step 0024), and the optional message is the
+    `game_texts` row `maintenance_text`.
   - `lib/ironman.php` and `src/Game/IronmanState.php`: Ironman mode (maintenance task 151). `IronmanState` holds the
     rules as plain decisions (who is an Ironman, when a death holds, how the days count, who may opt in or start over);
-    `lib/ironman.php` applies them in the game: the hold `common.php` runs before it works out `alive`
+    `lib/ironman.php` applies them in the game: the hold `lib/common.php` runs before it works out `alive`
     (`resurrection_ironman_hold()`), the new day's counter, the mark, the Preferences section and its questions, and the
     transaction that lays a character to rest and begins a new one on the same account. `RamiusState::eligible()` throws
     `IronmanLockedException` for a held Ironman. The settings are `ironmanmode` and `ironmanreturndays`, the data is three
@@ -133,11 +157,11 @@ The rules that govern changes are kept outside the repository; what changed from
     and the removal, which ask first on a page from the server. `Resurrection\Ui\Art` shows an uploaded picture before any
     other picture of the same thing.
   - `lib/game_reset.php`, `lib/game_reset_lock.php` and `lib/game_reset_page.php`: the staff game reset
-    (`gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons` table),
-    runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset` hook.
-    The lock file holds the settings row that closes the game while it runs (`common.php` shows Down for Maintenance
-    to everyone but a top administrator). The page file draws the Reset game page, checks the request (action token,
-    password, RESET, a throttle on wrong passwords) and draws Past seasons (`hof.php?op=seasons`).
+    (`staff/gamereset.php`, SU_MEGAUSER; maintenance task 117). The library stores the season record (the `seasons`
+    table), runs a reset in one transaction under the maintenance lock and a lock of its own, and runs the `game-reset`
+    hook. The lock file holds the settings row that closes the game while it runs (`lib/common.php` shows Down for
+    Maintenance to everyone but a top administrator). The page file draws the Reset game page, checks the request
+    (action token, password, RESET, a throttle on wrong passwords) and draws Past seasons (`hof.php?op=seasons`).
   - `lib/getready.php`: the get-ready page's choices, preview arithmetic and run (`getready.php`). It calls the
     healer's potion (`lib/service_authority.php`), the bank's deposit (`lib/bank_authority.php`) and the shops' reach
     (`lib/equipment_authority.php`).
@@ -145,7 +169,7 @@ The rules that govern changes are kept outside the repository; what changed from
     (`resurrection_village_texts()`), run by `village.php` and by `getready.php`, so a village that hides the forest or
     a shop hides it on both pages (maintenance task 106).
   - `lib/module_fights.php`: clears a stored fight of a type the game lists as a module's (the Villages module's travel fight)
-    when the player opens a page of the game, called from `common.php` (maintenance task 106).
+    when the player opens a page of the game, called from `lib/common.php` (maintenance task 106).
 - **`src/`** holds classes under `Resurrection\`, one per file, loaded by `src/autoload.php` (the release package
   ships without the folder of Composer's packages, which the tests use):
   - `src/Configuration/`: where the configuration file is and how it is read.
@@ -191,8 +215,8 @@ a folder for those with more files. `lib/modules.php` runs them: `modulehook()` 
 name, `module_addhook()` and `module_addeventhook()` register hooks and events at install, and
 `get_module_setting()`, `set_module_setting()`, `get_module_pref()` and `set_module_pref()` keep a module's settings
 and each player's preferences. A module's own pages run through `runmodule.php`. Staff install, activate, deactivate
-and uninstall modules on the Modules page (`modules.php`, `lib/module_manager.php`). The rules for module authors are
-in [MODULE-AUTHOR-GUIDE.md](MODULE-AUTHOR-GUIDE.md); which modules ship is in [MODULE-POLICY.md](MODULE-POLICY.md).
+and uninstall modules on the Modules page (`staff/modules.php`, `lib/module_manager.php`). The rules for module authors
+are in [MODULE-AUTHOR-GUIDE.md](MODULE-AUTHOR-GUIDE.md); which modules ship is in [MODULE-POLICY.md](MODULE-POLICY.md).
 The Villages module (`modules/villages/`) owns the places other than the capital: any module registers a village with
 the `villages-register` hook (`villages_register()` in `modules/villages/functions.php`), the four race modules do, and
 the module answers the hooks that make it a place. It also keeps the roads and their monsters, and lets a player choose a
@@ -210,16 +234,17 @@ Settings are rows in the `settings` table, read with `getsetting()` and written 
 (`lib/settings.php`). The core settings are declared with their defaults in `lib/configuration_descriptors.php`
 (`resurrection_core_layout()`, `resurrection_core_defaults()`), and the fresh install writes them
 (`lib/installer/installer_default_settings.php`). Some are held to bounds or locked by others
-(`resurrection_bounded_settings()`, `resurrection_locked_settings()`). The Game Settings page (`configuration.php`,
-`resurrection_game_settings_page()` in `lib/game_settings.php`) shows them in groups by task with help and a search
-that needs no script to show every group. A save stores only what changed; a change to one of the settings that ask
-first shows each change as old to new, with what it will do, on a page from the server before anything is saved
-(`resurrection_game_settings_asks()`). The setup checklist on the same page is `resurrection_game_settings_checklist()`.
+(`resurrection_bounded_settings()`, `resurrection_locked_settings()`). The Game Settings page
+(`staff/configuration.php`, `resurrection_game_settings_page()` in `lib/game_settings.php`) shows them in groups by task
+with help and a search that needs no script to show every group. A save stores only what changed; a change to one of the
+settings that ask first shows each change as old to new, with what it will do, on a page from the server before anything
+is saved (`resurrection_game_settings_asks()`). The setup checklist on the same page is
+`resurrection_game_settings_checklist()`.
 
 ## Upgrades
 
 The version is in `src/Version.php`. A change to the installed schema or rows comes with a numbered step in `upgrades/`
-(`upgrades/0001-account-mail.php` to `upgrades/0028-module-download.php`, with no 0021; the rules in
+(`upgrades/0001-account-mail.php` to `upgrades/0029-staff-folder.php`, with no 0021; the rules in
 [upgrades/README.md](../upgrades/README.md)). `Resurrection\Upgrade\StepCatalog` lists them, the `upgrade_steps` table
 records which have run, and `resurrection_upgrade()` applies the missing ones in order (`lib/upgrade.php`).
 `scripts/release-upgrade-check.py` installs the latest release from its tag (and, while that tag is a test build, the
@@ -234,7 +259,7 @@ shell: `scripts/install.php` and `scripts/upgrade.php`. Without one: `setup.php`
 while the game is not installed or its database is behind. An install asks for the token file `resurrection-setup.php`
 that the host makes (`lib/setup/token.php`). An upgrade asks for a top administrator's login and password instead, and
 needs no file (maintenance task 114; failed attempts are counted under `resurrection_setup_signin_key()` in
-`lib/setup/guard.php`). 1.1.2's `installer.php` answers 403. How a host installs: [HOST-GUIDE.md](HOST-GUIDE.md).
+`lib/setup/guard.php`). 1.1.2's web installer page is gone. How a host installs: [HOST-GUIDE.md](HOST-GUIDE.md).
 
 ## Mail
 

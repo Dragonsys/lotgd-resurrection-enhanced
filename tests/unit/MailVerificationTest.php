@@ -109,7 +109,7 @@ final class MailVerificationTest extends TestCase
     }
 
     /**
-     * A child PHP with the game loaded as cron.php loads it (common.php, through a configuration file for the test
+     * A child PHP with the game loaded as cron.php loads it (lib/common.php, through a configuration file for the test
      * database), running $code with lib/char_expiration.php, in a new capture: [its output, the messages it sent].
      * @return array{0: string, 1: list<string>}
      */
@@ -122,7 +122,7 @@ final class MailVerificationTest extends TestCase
             . ";\n\$DB_PASS = " . var_export((string)getenv('RESURRECTION_TEST_DB_PASSWORD'), true) . ";\n\$DB_NAME = 'resurrection_test';\n\$DB_PREFIX = '';\n\$DB_USEDATACACHE = 0;\n\$DB_DATACACHEPATH = '';\n");
         $transport = escapeshellarg(PHP_BINARY) . ' -n ' . escapeshellarg(dirname(__DIR__) . '/support/mail_capture.php') . ' ' . escapeshellarg($this->capture) . ' 0';
         $boot = 'chdir(' . var_export(dirname(__DIR__, 2), true) . '); $_SERVER+=["SCRIPT_NAME"=>"cron.php","REQUEST_URI"=>"cron.php","SERVER_NAME"=>"localhost","SERVER_PORT"=>"80","REMOTE_ADDR"=>"","REQUEST_METHOD"=>""];'
-            . ' define("ALLOW_ANONYMOUS", true); ob_start(); require "common.php"; require_once "lib/char_expiration.php"; while (ob_get_level()) ob_end_clean(); ';
+            . ' define("ALLOW_ANONYMOUS", true); ob_start(); require "lib/common.php"; require_once "lib/char_expiration.php"; while (ob_get_level()) ob_end_clean(); ';
         try {
             $process = proc_open([PHP_BINARY, '-d', 'sendmail_path=' . $transport, '-r', $boot . $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null,
                 ['LOGD_DBCONNECT' => $config] + getenv());

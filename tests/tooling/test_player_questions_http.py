@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -90,9 +90,7 @@ class PlayerQuestionsHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -350,13 +348,13 @@ class PlayerQuestionsHttpTests(game_clock.ClockPinned):
             self.query('INSERT INTO commentary (section,author,comment,postdate) VALUES (?,?,?,NOW())', [f'clan-{clan}', author, f'Hall {n} {MARKER}'])
         village = {r['commentid'] for r in self.query('SELECT commentid FROM commentary WHERE comment LIKE ?', ['Village % ' + MARKER])}
         newest = sorted(village, key=int, reverse=True)[:25]
-        browser, page = self.staff_page(['moderate.php'])
+        browser, page = self.staff_page(['staff/moderate.php'])
         listed = re.findall(r"name='comment\[([0-9]+)\]'", page)
         self.assertEqual(sorted(newest), sorted(listed))
         self.assertNotIn('Hall 0 ' + MARKER, text(page))
         self.assertIn("Clan hall comments are not in this list: each clan hall has its own page (Clan Halls, in this page's navigation, for staff "
                       "who moderate them). Petition comments are on each petition.", text(page))
-        path, status, hall = self.press(browser, page, f'moderate.php?area=clan-{clan}')
+        path, status, hall = self.press(browser, page, f'staff/moderate.php?area=clan-{clan}')
         self.assertEqual(200, status)
         self.assertEqual(10, len(re.findall(r"name='comment\[([0-9]+)\]'", hall)))
 
@@ -369,7 +367,7 @@ class PlayerQuestionsHttpTests(game_clock.ClockPinned):
         self.setting('serverlanguages', 'en,English,fr,Français')
         self.setting('defaultlanguage', 'fr')
         self.query("INSERT INTO untranslated (intext,language,namespace) VALUES ('A text waiting in French','fr',?)", [MARKER])
-        browser, page = self.staff_page(['untranslated.php'], TRANSLATOR)
+        browser, page = self.staff_page(['staff/untranslated.php'], TRANSLATOR)
         self.assertIn('Target Language: Français', text(page))
         self.assertIn('A text waiting in French', text(page))
         self.assertNotIn('Nothing waits for translation', text(page))

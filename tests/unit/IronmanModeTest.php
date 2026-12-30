@@ -9,7 +9,7 @@ use Resurrection\Game\IronmanState;
  * FreshInstallTest leaves, which the whole database is saved before each test and put back exactly after. The rules alone
  * are IronmanStateTest, and the pages are tests/tooling/test_ironman_http.py.
  *
- * Covered: the request-start hold (common.php's choke point: a held character stays at 0 hitpoints whatever raised them),
+ * Covered: the request-start hold (lib/common.php's choke point: a held character stays at 0 hitpoints whatever raised them),
  * the new day's counting and its messages, the new character (what is reset, what stays, the run recorded, the clan handed
  * on, the module data gone), what refuses it, and that a deleted account's runs and a game reset's runs go.
  */
@@ -138,7 +138,7 @@ final class IronmanModeTest extends TestCase
         self::sessionOf(['ironman' => '1', 'ironmandead' => '0', 'ironmandays' => '5', 'hitpoints' => '0']);
         resurrection_ironman_hold();
         self::assertSame(['1', 1, 0], [$GLOBALS['session']['user']['ironman'], $GLOBALS['session']['user']['ironmandead'], $GLOBALS['session']['user']['ironmandays']]);
-        // Then a module, an item, a potion or a staff edit raises the hitpoints: it is put back, so common.php's recompute leaves it dead.
+        // Then a module, an item, a potion or a staff edit raises the hitpoints: it is put back, so lib/common.php's recompute leaves it dead.
         $GLOBALS['session']['user']['hitpoints'] = '88';
         resurrection_ironman_hold();
         self::assertSame(0, $GLOBALS['session']['user']['hitpoints']);
@@ -164,7 +164,7 @@ final class IronmanModeTest extends TestCase
     {
         $this->connect();
         self::realm(IronmanState::CHOICE, 3);
-        // Dead (alive 0) with 5 hitpoints and no mark: common.php's recompute would make it alive again at once, so the hold sees the stored alive.
+        // Dead (alive 0) with 5 hitpoints and no mark: lib/common.php's recompute would make it alive again at once, so the hold sees the stored alive.
         self::sessionOf(['ironman' => '1', 'alive' => '0', 'ironmandead' => '0', 'ironmandays' => '0', 'hitpoints' => '5']);
         resurrection_ironman_hold();
         self::assertSame([1, 0, 0], [$GLOBALS['session']['user']['ironmandead'], $GLOBALS['session']['user']['ironmandays'], $GLOBALS['session']['user']['hitpoints']]);

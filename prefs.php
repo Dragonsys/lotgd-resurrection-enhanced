@@ -10,7 +10,7 @@ require_once("lib/http.php");
 require_once __DIR__ . '/src/Security/PreferenceState.php';
 
 require_once("lib/villagenav.php");
-require_once("common.php");
+require_once("lib/common.php");
 
 tlschema("prefs");
 require_once 'lib/accounts.php';

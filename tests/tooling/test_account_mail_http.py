@@ -25,7 +25,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 
@@ -93,9 +93,7 @@ class AccountMailHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -161,6 +159,8 @@ class AccountMailHttpTests(game_clock.ClockPinned):
         self.query('DELETE FROM account_mail_log')
 
     def allow(self, url):
+        # The game keeps a staff page's allowed links by its page key, without the staff/ folder (maintenance task 164, issue #102).
+        url = url.removeprefix('staff/')
         self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:' + str(len(url)) + ':"' + url + '";b:1;}', self.admin])
 
     def signed_in(self):
@@ -173,16 +173,16 @@ class AccountMailHttpTests(game_clock.ClockPinned):
 
     def section(self, client, notice_from=None):
         """The Account mail section: (status, headers, body)."""
-        self.allow('configuration.php?op=accountmail')
-        return client.request('configuration.php?op=accountmail')
+        self.allow('staff/configuration.php?op=accountmail')
+        return client.request('staff/configuration.php?op=accountmail')
 
     def post(self, client, op, body, headers=None, fields=None):
         """POST one of the section's forms with the tokens from `body`, the page that showed it."""
-        form = re.search(r'<form class="rz-inline" action="configuration\.php\?op=[a-z_]+" method="POST">(.*?)</form>', body, re.S).group(1)
+        form = re.search(r'<form class="rz-inline" action="staff/configuration\.php\?op=[a-z_]+" method="POST">(.*?)</form>', body, re.S).group(1)
         data = {name: re.search(r'name="' + name + r'" value="([a-f0-9]{64})"', form).group(1) for name in ('csrf_token', 'action_token')}
         data.update(fields or {})
-        self.allow('configuration.php?op=' + op)
-        return client.request('configuration.php?op=' + op, data, headers)
+        self.allow('staff/configuration.php?op=' + op)
+        return client.request('staff/configuration.php?op=' + op, data, headers)
 
     def assertPage(self, status, headers, body, expected=200):
         """A game page: the status, the enforced policy, no inline script or style, no PHP error, the credits."""
@@ -206,6 +206,9 @@ class AccountMailHttpTests(game_clock.ClockPinned):
         # The page as it is, less the footer's clock and timings (the query count is kept).
         body = re.sub(r'Next new day in [^<]*', 'Next new day in N', body)
         body = re.sub(r'\?c=\d+-\d+', '?c=N', body)
+        # A link to a place on the page (the skip link, the tab bar) names the page's own address, query included (maintenance
+        # task 164, issue #102): the one thing that differs between the requests, since each asks with another query.
+        body = re.sub(r'(href=")account\.php[^"#]*(#rz-[a-z]+")', r'\1PAGE\2', body)
         return re.sub(r'Page gen: [0-9.]+s / (\d+) queries \([0-9.]+s\), Ave: [0-9.]+s - [0-9.]+/\d+', r'\1 queries', body)
 
     def send_test_mail(self, client, headers=None):
@@ -238,8 +241,8 @@ class AccountMailHttpTests(game_clock.ClockPinned):
         self.assertEqual([{'value': '0'}], self.query("SELECT value FROM settings WHERE setting='account_mail'"))
         # Without the CSRF token nothing is sent.
         _, _, body = self.section(admin)
-        self.allow('configuration.php?op=accountmail_test')
-        self.assertEqual(403, admin.request('configuration.php?op=accountmail_test', {'action_token': 'x'})[0])
+        self.allow('staff/configuration.php?op=accountmail_test')
+        self.assertEqual(403, admin.request('staff/configuration.php?op=accountmail_test', {'action_token': 'x'})[0])
         self.assertEqual([], self.mail.raw())
         token, sent = self.send_test_mail(admin)
         # The same form posted again: its action token is used, so nothing more is sent.

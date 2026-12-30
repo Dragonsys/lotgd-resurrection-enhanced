@@ -67,6 +67,22 @@ final class RedirectTest extends TestCase
         self::assertEqualsCanonicalizing(['news.php?op=top#end', 'news.php?op=top'], $page['allowednavs']);
     }
 
+    public function testARedirectToAStaffPageAllowsItsPageKey(): void
+    {
+        // The link and the page it keeps carry the address, staff/ in front; what the next request is checked against is the
+        // page key, the bare name (maintenance task 164, issue #102).
+        $page = $this->redirect('staff/user.php?op=edit&userid=5');
+        self::assertSame(['user.php?op=edit&userid=5'], $page['allowednavs']);
+        self::assertStringContainsString('staff/user.php?op=edit&amp;userid=5', $page['output']);
+        $page = $this->redirect('staff/user.php?op=find&name=a b', [['user.php', true]]);
+        self::assertEqualsCanonicalizing(['user.php?op=find&name=a b', 'user.php?op=find&name=a%20b', 'user.php?op=find&name=a+b'], $page['allowednavs']);
+        $page = $this->redirect('staff/superuser.php');
+        self::assertSame(['superuser.php'], $page['allowednavs']);
+        // Anything else in staff/ is no staff page, and is allowed as written.
+        $page = $this->redirect('staff/nothere.php');
+        self::assertSame(['staff/nothere.php'], $page['allowednavs']);
+    }
+
     public function testARedirectToTheBadNavPageAllowsNothing(): void
     {
         // The redirect to badnav.php is the refusal itself: it keeps the navs it found (the page is a game page that

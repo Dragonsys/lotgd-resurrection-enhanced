@@ -182,6 +182,6 @@ final class MailSwitchTest extends TestCase
         self::assertSame(['limited' => '1', 'sent' => '5'], array_column(db_query("SELECT result,COUNT(*) AS n FROM account_mail_log WHERE purpose='mailtest' GROUP BY result ORDER BY result"), 'n', 'result'));
         // The section sends only to the signed-in account: its one call passes the session's account ID.
         self::assertStringContainsString("resurrection_account_mail_test_send(\$acctid)", (string)file_get_contents('lib/account_mail_admin.php'));
-        self::assertStringContainsString("\$acctid = (int)\$session['user']['acctid'];", (string)file_get_contents('configuration.php'));
+        self::assertStringContainsString("\$acctid = (int)\$session['user']['acctid'];", (string)file_get_contents('staff/configuration.php'));
     }
 }

@@ -33,7 +33,7 @@ function resurrection_maintenance_last_run(): ?array {
 
 /**
  * The daily maintenance, as one service (Phase 6 task 5a; docs/PHASE6-TASK4-WEB-OPS-DESIGN-20261106.md, section 3.5).
- * It was the body of cron.php, after the bootstrap: cron.php and webcron.php load common.php, then call it.
+ * It was the body of cron.php, after the bootstrap: cron.php and webcron.php load lib/common.php, then call it.
  *
  * It refuses unless the install is complete and the database current; takes the maintenance lock without waiting
  * ('locked' when another run holds it, or an upgrade); runs the day's maintenance once per game day (the day marker
@@ -47,7 +47,7 @@ function resurrection_maintenance_run(string $path): array {
     if (!in_array($path, ['cli', 'web'], true)) { throw new InvalidArgumentException('Unknown maintenance path.'); }
     require_once __DIR__ . '/installer/fresh_install.php';
     if (resurrection_install_state() !== 'installed') { throw new RuntimeException('Installation incomplete.'); }
-    // common.php already refuses a database that is not current; the service checks again for any other caller.
+    // lib/common.php already refuses a database that is not current; the service checks again for any other caller.
     if (resurrection_database_state() !== 'current') { throw new RuntimeException('The game cannot run on this database.'); }
     $lock = resurrection_maintenance_lock_name();
     $rows = db_query('SELECT GET_LOCK(?,0) AS acquired', true, [$lock]);

@@ -92,7 +92,7 @@ function resurrection_account_mail_admin_render(int $acctid, string $notice = ''
     }
     $context = resurrection_account_mail_admin_context($acctid, $status['switch'], $staff);
     $form = static function (string $op, string $label) use ($h, $context): void {
-        $url = 'configuration.php?op=' . $op;
+        $url = 'staff/configuration.php?op=' . $op;
         addnav('', $url);
         rawoutput('<form class="rz-inline" action="' . $h($url) . '" method="POST">' . resurrection_action_fields('account-mail', $context) . '<button type="submit" class="button">' . $h($label) . '</button></form> ');
     };

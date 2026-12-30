@@ -9,7 +9,8 @@ A sweep for unbound SQL alone would not have found all of them, so this list sta
 
 ## How the list is built and kept
 
-- Every top-level `*.php` file (62 since 2026-10-24; 67 before), every `op` and `subop` a page compares, chooses, switches on or links to (in any
+- Every page: each top-level `*.php` file and, since 2026-12-29, each page in `staff/` (named in the tables by its bare
+  file name, its page key; 66 pages since 2026-12-29), every `op` and `subop` a page compares, chooses, switches on or links to (in any
   shipped file), the `lib/about` and `lib/petition` files a page includes by op, and every `op` and `subop` of the 24
   bundled modules (their run function, their events, and every `runmodule.php?module=` link).
 - `tests/tooling/test_route_inventory.py` scans the source the same way and fails unless the tables below list exactly
@@ -37,11 +38,11 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 
 | Status | Entries |
 |---|---|
-| CLOSED | 123 |
-| DISABLED | 3 |
-| READ-ONLY | 84 |
+| CLOSED | 121 |
+| DISABLED | 2 |
+| READ-ONLY | 83 |
 | OPEN | 0 |
-| Total | 210 |
+| Total | 206 |
 
 ## Top-level pages
 
@@ -66,14 +67,11 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `badword.php?op=add\|remove\|addgood\|removegood` | admin SU_EDIT_COMMENTS | nastywords | CLOSED | `RESCAN-TASK2-20261022.md`: POST with CSRF and a one-use intent bound to the list as shown; locked, checked and rewritten in one transaction, bound; 1.1.2's stored word format; `test_badword_editor_authority_http`. |
 | `bank.php` | player | no | READ-ONLY | `BANK-AUTHORITY-20261015.md`. |
 | `bank.php?op=deposit\|depositfinish\|withdraw\|withdrawfinish\|borrow\|transfer\|transfer2\|transfer3` | player | gold, bank, transfers | CLOSED | `BANK-AUTHORITY-20261015.md`; `test_bank_deposit_withdraw_and_borrow_authority_http`, `test_bank_transfer_authority_http`. |
-| `battle.php` | none | no | CLOSED | A direct request is refused (404); combat is a caller-owned include (`CRS`, "Direct battle.php include bypass blocked"); `test_forest_specialty_post_authority_and_rollback`. |
-| `battle.php?op=fight\|run\|newtarget` | none (through Forest, PvP, training, graveyard, Dragon) | combat | CLOSED | Each caller's own route: `ORDINARY-FOREST-COMBAT-20260927.md`, `PVP-COMBAT-AUTHORITY-20260927.md`, `TRAINING-MASTER-AUTHORITY-20260927.md`, `GRAVEYARD-COMBAT-AUTHORITY-20260927.md`, `DRAGON-AUTHORITY-20260926.md`. |
 | `bio.php` | anyone | no | READ-ONLY | Queries bound (`CONTENT-EDITORS-PART3-AUTHORITY-20261017.md`); `ret` returns only to a known on-site page, else the warrior list (`RESCAN-TASK2-20261022.md`); `RescanTask2Test` (PHPUnit), `test_bio_return_link_stays_on_known_pages_http`. |
 | `bios.php` | admin SU_EDIT_COMMENTS | no | READ-ONLY | `BIO-DONATION-ADMIN-AUTHORITY-20261016.md`. Maintenance task 15 (`MAINT15-20261203.md`): plain headings, each list a list, a line in words when a list is empty; Block and Unblock are named buttons; `test_players_admin_http.py::test_bios_say_when_a_list_is_empty`. |
 | `bios.php?op=block\|unblock` | admin SU_EDIT_COMMENTS | bio | CLOSED | `BIO-DONATION-ADMIN-AUTHORITY-20261016.md`; `test_bio_moderation_authority_http`. Maintenance task 20 (`MAINT20-20261204.md`): Block: the first press (the same POST, its CSRF and intent checked and spent) changes nothing and shows the question on a page from the server (`resurrection_staff_question()`), which issues a fresh intent; only its answer (`confirmed=1`, any other value 400) acts; Unblock asks nothing; `test_staff_questions_http.py::test_the_moderation_blocks_ask_on_a_page_from_the_server`. |
 | `clan.php` | player | clan housekeeping | CLOSED | `CLAN-MEMBERSHIP-AUTHORITY-20261015.md`, `CLAN-TEXT-MODERATION-AUTHORITY-20261015.md`; `test_clan_housekeeping_on_view_http`, `test_clan_detail_rename_and_block_authority_http`. Maintenance task 20 (`MAINT20-20261204.md`): a staff member's Save & Block public description on a clan's page (`clan.php?detail=N`): the first press (the same POST, its CSRF and intent checked and spent) changes nothing and shows the question on a page from the server (`resurrection_staff_question()`), which issues a fresh intent; only its answer (`confirmed=1`, any other value 400) acts; `test_staff_questions_http.py::test_the_moderation_blocks_ask_on_a_page_from_the_server`. Maintenance task 21 (`MAINT21-20261204.md`): the clan page's title shows the short name as text ("Clan Membership for Name <Short>"), and "Updating clan names" only when a name changed; `test_player_questions_http.py::test_the_clan_page_title_shows_the_short_name_and_says_updating_only_on_a_change`. |
 | `clan.php?op=list\|waiting\|apply\|new\|withdraw\|withdrawconfirm\|membership\|motd` | player | clan membership and text | CLOSED | Same documents; `test_clan_creation_application_and_withdrawal_http`, `test_clan_rank_and_removal_authority_http`, `test_clan_motd_description_and_say_authority_http`. Maintenance task 21 (`MAINT21-20261204.md`): `membership` with `clanaction=remove`: the first press (the same POST, its CSRF and intent checked and spent) changes nothing and shows the question on a page from the server (`resurrection_staff_question()`), naming the member, which issues a fresh intent; only its answer (`confirmed=1`, any other value 400) acts; Promote, Demote and Step down act on the press, as before; `test_player_questions_http.py::test_removing_a_member_from_your_clan_asks_on_a_page_from_the_server`. |
-| `common.php` | none | no | READ-ONLY | The bootstrap include; a direct request only meets its sign-in and navigation checks. |
 | `companions.php` | admin SU_EDIT_MOUNTS | no | READ-ONLY | `CONTENT-EDITORS-PART3-AUTHORITY-20261017.md`. Maintenance task 16 (`MAINT16-20261203.md`): a staff list; Availability offers only the places the game has, and a stored place it lacks shows as available nowhere and is kept by a save; the active row says to deactivate first; `test_world_admin_http.py::test_no_editor_offers_a_place_the_game_lacks_and_a_stored_one_shows_as_available_nowhere`. |
 | `companions.php?op=add\|edit\|save\|del\|take\|activate\|deactivate&subop=module` | admin SU_EDIT_MOUNTS | companion rows, players' companions, module preferences | CLOSED | `CONTENT-EDITORS-PART3-AUTHORITY-20261017.md`; `test_mount_and_companion_editor_authority_http`. Maintenance task 20 (`MAINT20-20261204.md`): Delete: the first press (the same POST, its CSRF and intent checked and spent) changes nothing and shows the question on a page from the server (`resurrection_staff_question()`), which issues a fresh intent; only its answer (`confirmed=1`, any other value 400) acts; `test_staff_questions_http.py::test_every_content_editor_delete_asks`. |
 | `configuration.php` | admin SU_EDIT_CONFIG | no | READ-ONLY | Typed editor (`CRS`, configuration row). |
@@ -136,7 +134,6 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `inn.php?op=bartender` | player | gold, gems, specialty | CLOSED | `INN-ECONOMY-AUTHORITY-20261015.md`; `test_inn_bartender_bribe_and_specialty_authority_http`. |
 | `inn.php?op=room\|fleedragon` | player | gold, logout, Dragon flee | CLOSED | `INN-ECONOMY-AUTHORITY-20261015.md`; `test_inn_room_and_dragon_flee_authority_http`. |
 | `inn.php?op=converse\|strolldown` | player | commentary | CLOSED | Commentary through the shared helper; Seth's song hooks here (`runmodule.php?module=sethsong` row). |
-| `installer.php` | none | no | DISABLED | 403: installation is a CLI action (`MODERN-INSTALLATION.md`); the web installer test checks it. |
 | `list.php` | anyone | no | READ-ONLY | This task: `op` and `page` checked, paging bound; `test_list_hall_of_fame_and_news_bound_requests_http`. |
 | `list.php?op=search\|clan` | anyone / player | no | READ-ONLY | This task: the search is bound (1.1.2 pasted it with `addslashes()`), split by character so the pattern stays UTF-8, at most 255 bytes; the clan list bound. |
 | `lodge.php` | player | commentary | CLOSED | Core spends no points: the `lodge` hook has no bundled consumer. Commentary through the shared helper, for members only. |
@@ -656,3 +653,12 @@ unpacks it, and never runs it). Updating an installed module is the same handler
 round. Both are refused while the `module_download` setting is off.
 
 Counts: CLOSED 123, DISABLED 3, READ-ONLY 84, OPEN 0, total 210.
+
+## The root tidy, 2026-12-29
+
+Maintenance task 164 (`MAINT164-20261229.md`, issue #102). The 23 staff pages moved into `staff/` and answer only
+there, so the tables name each by its page key (`user.php` is `staff/user.php` on the web). `common.php` and
+`battle.php` moved into `lib/` and `installer.php` is deleted, so their three rows (`battle.php` and its ops, `common.php`
+and `installer.php`) are gone: none of them was a page a request could use.
+
+Counts: CLOSED 121, DISABLED 2, READ-ONLY 83, OPEN 0, total 206.

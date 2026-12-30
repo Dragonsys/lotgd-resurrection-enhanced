@@ -180,7 +180,7 @@ function resurrection_training(): never {
                         if ($op==='run') output('Your pride prevents you from running from this conflict!');
                         suspend_buffs('allowintrain'); suspend_companions('allowintrain');
                         $victory=false; $defeat=false;
-                        require __DIR__ . '/../battle.php';
+                        require __DIR__ . '/battle.php';
                         /** @var bool $victory */
                         /** @var bool $defeat */
                         require __DIR__ . '/training_outcomes.php';

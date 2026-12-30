@@ -4,7 +4,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 
 /*
  * The maintenance switch (maintenance task 148, issue #230, docs/MAINT148-20261223.md). Staff close the game from Game,
- * Maintenance mode (configuration.php?op=maintenance), and while it is closed common.php answers every page with the
+ * Maintenance mode (configuration.php?op=maintenance), and while it is closed lib/common.php answers every page with the
  * "Down for Maintenance" page the game already shows while an upgrade or a game reset is under way, except for staff who
  * manage modules (SU_MANAGE_MODULES) and top administrators (SU_MEGAUSER), who use the game as usual and see a reminder
  * on every page. It replaces the old serversuspend module.
@@ -235,7 +235,7 @@ function resurrection_maintenance_admin_render(string $notice = '', bool $refuse
     if (!$closed && !$mayClose) {
         rawoutput('<p class="rz-setting-refused" role="status">This account cannot close the game: it would be shut out with everyone else. Closing needs the permission to manage modules.</p>');
     }
-    $save = 'configuration.php?op=maintenance_save';
+    $save = 'staff/configuration.php?op=maintenance_save';
     addnav('', $save);
     rawoutput('<form class="rz-maintenance-form" action="' . $h($save) . '" method="POST">' . resurrection_action_fields('maintenance-mode', resurrection_maintenance_context()));
     rawoutput('<label for="rz-maintenance-message">Message for players (optional)</label>');

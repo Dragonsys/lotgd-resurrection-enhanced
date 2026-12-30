@@ -205,7 +205,10 @@ class ProjectDocumentsTest(unittest.TestCase):
                 ok = any(Path(path).stem == cls and re.search(rf'const\s+(?:\w+\s+)?{constant}\b', text)
                          for path, text in texts.items() if path.startswith('src/'))
             elif '/' in name:
-                ok = name in tracked or name in folders
+                # A page's address with a query (`staff/user.php?op=edit`, maintenance task 164, issue #102) is a tracked
+                # file the code names with that very query.
+                page, _, query = name.partition('?')
+                ok = name in tracked or name in folders or (query != '' and page in tracked and name in everything)
             elif re.fullmatch(r'[A-Z][A-Za-z]+', name) and not name.isupper():
                 ok = any(Path(path).stem == name for path in tracked if path.startswith(('src/', 'tests/unit/')))
             else:

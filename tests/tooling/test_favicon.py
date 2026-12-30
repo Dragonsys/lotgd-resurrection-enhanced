@@ -2,7 +2,7 @@
 
 scripts/art/build_favicon.py draws assets/brand/enhanced-l.svg with its own rasterizer and writes favicon.ico (16, 32
 and 48 px), favicon.png (32 px), favicon.svg (a copy of the source) and apple-touch-icon.png (180 px) into the game
-folder, and records each file's name, size in bytes, pixel dimensions and SHA-256 in scripts/art/favicon-manifest.json.
+folder (favicon.ico and apple-touch-icon.png in its top folder, favicon.png and favicon.svg in assets/brand/), and records each file's name, size in bytes, pixel dimensions and SHA-256 in scripts/art/favicon-manifest.json.
 These tests check the four committed files: that they match the manifest exactly and the manifest is the script's own
 record of them, their sizes, that the ICO holds the three images and favicon.png is its 32 px one, that favicon.svg is
 the source byte for byte and the source is a plain drawing (no script, no external reference), that the script's own
@@ -30,12 +30,20 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / 'scripts' / 'art' / 'build_favicon.py'
 SOURCE = ROOT / 'assets' / 'brand' / 'enhanced-l.svg'
 MANIFEST = ROOT / 'scripts' / 'art' / 'favicon-manifest.json'
+# Where each icon file is committed (maintenance task 164, issue #102): the two that no browser looks for by name are
+# under assets/brand/, favicon.ico and apple-touch-icon.png stay in the top folder.
+HOMES = {'favicon.png': 'assets/brand', 'favicon.svg': 'assets/brand'}
 # The green L I chose on 2026-12-08 (maintenance task 28). Its title became "Legend of the Green Dragon: Enhanced, the
 # green L" with the rename (maintenance task 162); the drawing and so every icon's pixels are as they were.
 SOURCE_SHA256 = '4f7645124c42d3d76e339084b68dfd3011fda5b2e0080c2d5b27609c15be3af4'
 ICON_LINKS = ('<link rel="icon" href="favicon.ico" sizes="any">',
-              '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+              '<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">',
               '<link rel="apple-touch-icon" href="apple-touch-icon.png">')
+
+
+def icon(name):
+    """The committed icon file `name`."""
+    return ROOT / HOMES.get(name, '.') / name
 
 
 def load():
@@ -72,8 +80,11 @@ class FaviconTests(unittest.TestCase):
 
     def test_the_four_files_exist_with_their_sizes(self):
         for name in self.build.OUTPUTS:
-            self.assertTrue((ROOT / name).is_file(), name)
-        self.assertEqual(png_size((ROOT / 'favicon.png').read_bytes()), (32, 32, 8, 6))
+            self.assertTrue(icon(name).is_file(), name)
+        # The two moved files are no longer in the top folder.
+        for name in HOMES:
+            self.assertFalse((ROOT / name).exists(), name)
+        self.assertEqual(png_size(icon('favicon.png').read_bytes()), (32, 32, 8, 6))
         self.assertEqual(png_size((ROOT / 'apple-touch-icon.png').read_bytes()), (180, 180, 8, 6))
 
     def test_the_ico_holds_16_32_and_48_and_favicon_png_is_its_32(self):
@@ -81,19 +92,19 @@ class FaviconTests(unittest.TestCase):
         self.assertEqual([(w, h) for w, h, _ in images], [(16, 16), (32, 32), (48, 48)])
         for width, height, image in images:
             self.assertEqual(png_size(image), (width, height, 8, 6))
-        self.assertEqual(images[1][2], (ROOT / 'favicon.png').read_bytes())
+        self.assertEqual(images[1][2], icon('favicon.png').read_bytes())
 
     def test_favicon_svg_is_the_source_and_a_plain_drawing(self):
         source = SOURCE.read_bytes()
         self.assertEqual(hashlib.sha256(source).hexdigest(), SOURCE_SHA256)
-        self.assertEqual((ROOT / 'favicon.svg').read_bytes(), source)
+        self.assertEqual(icon('favicon.svg').read_bytes(), source)
         self.assertEqual(test_art.svg_problems('favicon.svg', source.decode('utf-8')), [])
 
     def test_the_encoder_gives_the_committed_bytes_again(self):
         """The script's PNG and ICO writer, fed the committed images' pixels, writes the committed files byte for byte."""
         pngs = {}
         for name, size in (('favicon.png', 32), ('apple-touch-icon.png', 180)):
-            data = (ROOT / name).read_bytes()
+            data = icon(name).read_bytes()
             width, height, rows = self.build.read_png(data)
             self.assertEqual((width, height), (size, size), name)
             self.assertEqual(self.build.write_png(rows), data, name)
@@ -128,7 +139,7 @@ class FaviconTests(unittest.TestCase):
         for entry in record['files']:
             name = entry['name']
             self.assertEqual(sorted(entry), ['bytes', 'dimensions', 'name', 'sha256'], name)
-            data = (ROOT / name).read_bytes()
+            data = icon(name).read_bytes()
             self.assertEqual(len(data), entry['bytes'], name)
             self.assertEqual(hashlib.sha256(data).hexdigest(), entry['sha256'], name)
             self.assertEqual(self.build.dimensions(name, data), entry['dimensions'], name)
@@ -136,11 +147,11 @@ class FaviconTests(unittest.TestCase):
         # The pixel dimensions read from the files themselves, not only the script's reader.
         self.assertEqual([[w, h] for w, h, _ in ico_images((ROOT / 'favicon.ico').read_bytes())], expected['favicon.ico'])
         for name in ('favicon.png', 'apple-touch-icon.png'):
-            self.assertEqual([list(png_size((ROOT / name).read_bytes())[:2])], expected[name], name)
+            self.assertEqual([list(png_size(icon(name).read_bytes())[:2])], expected[name], name)
 
     def test_the_manifest_is_the_scripts_own_record_of_the_committed_files(self):
         """The script, given the committed files, writes the committed manifest byte for byte, so --check can confirm it."""
-        files = {name: (ROOT / name).read_bytes() for name in self.build.OUTPUTS}
+        files = {name: icon(name).read_bytes() for name in self.build.OUTPUTS}
         self.assertEqual(self.build.manifest(files), MANIFEST.read_text())
         self.assertEqual(self.build.MANIFEST, MANIFEST)
 

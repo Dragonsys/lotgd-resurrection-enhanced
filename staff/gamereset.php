@@ -1,7 +1,9 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
-require_once 'common.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
+require_once 'lib/common.php';
 require_once 'lib/superusernav.php';
 require_once 'lib/game_reset_page.php';
 // Reset game (Maintenance task 117, issue #99): a top administrator starts the game over, as a new season that keeps the

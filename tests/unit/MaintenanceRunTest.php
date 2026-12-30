@@ -10,7 +10,7 @@ use Resurrection\Configuration\LegacyConfig;
  * maintenance_last_run with its path; it refuses a database that is behind (an upgrade pending) or an install that never
  * completed, an unknown path, and records nothing for a refusal.
  *
- * Each run is its own process that loads common.php as cron.php does and calls the service (the game's bootstrap is
+ * Each run is its own process that loads lib/common.php as cron.php does and calls the service (the game's bootstrap is
  * global code). It runs on the installed database FreshInstallTest leaves and puts it back exactly.
  */
 final class MaintenanceRunTest extends TestCase
@@ -60,7 +60,7 @@ final class MaintenanceRunTest extends TestCase
             file_put_contents(self::$script, "<?php\ndefine('RESURRECTION_ENTRY', true);\nchdir(" . var_export(dirname(__DIR__, 2), true) . ");\n"
                 . "\$_SERVER += ['SCRIPT_NAME' => 'cron.php', 'REQUEST_URI' => 'cron.php', 'SERVER_NAME' => 'localhost', 'SERVER_PORT' => '80', 'REMOTE_ADDR' => '', 'REQUEST_METHOD' => ''];\n"
                 . "define('ALLOW_ANONYMOUS', true);\nob_start();\n\$moved = false;\n"
-                . "try {\n    require 'common.php';\n    require_once 'lib/maintenance.php';\n"
+                . "try {\n    require 'lib/common.php';\n    require_once 'lib/maintenance.php';\n"
                 . "    if (\$argv[2] === 'behind') db_query(\"UPDATE modules SET version='0.1' WHERE modulename='findgold'\");\n"
                 . "    if (\$argv[2] === 'incomplete') db_query(\"DELETE FROM settings WHERE setting='resurrection_install'\");\n"
                 . "    if (\$argv[2] === 'broken') { db_query('RENAME TABLE bans TO maintenance_fixture_bans'); \$moved = true; }\n"

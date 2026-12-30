@@ -25,7 +25,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 import page_record  # noqa: E402
@@ -114,9 +114,7 @@ class AccountRecoveryHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -237,6 +235,8 @@ class AccountRecoveryHttpTests(game_clock.ClockPinned):
         return self.query('SELECT password,authversion,loggedin,restorepage FROM accounts WHERE acctid=?', [acctid])[0]
 
     def allow(self, acctid, url):
+        # The game keeps a staff page's allowed links by its page key, without the staff/ folder (maintenance task 164, issue #102).
+        url = url.removeprefix('staff/')
         self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:' + str(len(url)) + ':"' + url + '";b:1;}', acctid])
 
     def sign_in(self, login, password):
@@ -513,7 +513,7 @@ class AccountRecoveryHttpTests(game_clock.ClockPinned):
         token = self.link('DiesAdminReset')
         admin, status, _ = self.sign_in(ADMIN, ADMIN_PASSWORD)
         self.assertEqual(303, status)
-        edit, save = f'user.php?op=edit&userid={target}', f'user.php?op=save&userid={target}'
+        edit, save = f'staff/user.php?op=edit&userid={target}', f'staff/user.php?op=save&userid={target}'
         self.allow(self.admin, edit)
         status, _, body = admin.request(edit)
         self.assertEqual(200, status, text(body)[:1000])
@@ -577,16 +577,16 @@ class AccountRecoveryHttpTests(game_clock.ClockPinned):
         # The switch, in Game Settings' Account mail section.
         admin, status, _ = self.sign_in(ADMIN, ADMIN_PASSWORD)
         self.assertEqual(303, status)
-        self.allow(self.admin, 'configuration.php?op=accountmail')
-        status, headers, section = admin.request('configuration.php?op=accountmail')
+        self.allow(self.admin, 'staff/configuration.php?op=accountmail')
+        status, headers, section = admin.request('staff/configuration.php?op=accountmail')
         self.assertPage(status, headers, section)
         self.assertIn('Staff accounts May recover their password by mail; every other megauser gets a game mail after each staff reset', text(section))
         self.assertIn('Exclude staff accounts from recovery', text(section))
         live = self.link('StaffRecover')
-        form = re.search(r'<form class="rz-inline" action="configuration\.php\?op=accountmail_staff_off" method="POST">(.*?)</form>', section, re.S).group(1)
+        form = re.search(r'<form class="rz-inline" action="staff/configuration\.php\?op=accountmail_staff_off" method="POST">(.*?)</form>', section, re.S).group(1)
         data = {name: re.search(r'name="' + name + r'" value="([a-f0-9]{64})"', form).group(1) for name in ('csrf_token', 'action_token')}
-        self.allow(self.admin, 'configuration.php?op=accountmail_staff_off')
-        status, headers, page = admin.request('configuration.php?op=accountmail_staff_off', data)
+        self.allow(self.admin, 'staff/configuration.php?op=accountmail_staff_off')
+        status, headers, page = admin.request('staff/configuration.php?op=accountmail_staff_off', data)
         self.assertPage(status, headers, page)
         self.assertIn('Staff accounts are excluded from password recovery by mail.', text(page))
         self.assertIn('Staff accounts Excluded from password recovery by mail', text(page))
@@ -605,10 +605,10 @@ class AccountRecoveryHttpTests(game_clock.ClockPinned):
         self.assertExpired(client.request('account.php?op=reset', {'csrf_token': csrf, 'pass1': 'Second staff password', 'pass2': 'Second staff password'}), 'staff excluded')
         self.assertEqual(version, int(self.row(staff)['authversion']))
         # And back on, from the section.
-        form = re.search(r'<form class="rz-inline" action="configuration\.php\?op=accountmail_staff_on" method="POST">(.*?)</form>', page, re.S).group(1)
+        form = re.search(r'<form class="rz-inline" action="staff/configuration\.php\?op=accountmail_staff_on" method="POST">(.*?)</form>', page, re.S).group(1)
         data = {name: re.search(r'name="' + name + r'" value="([a-f0-9]{64})"', form).group(1) for name in ('csrf_token', 'action_token')}
-        self.allow(self.admin, 'configuration.php?op=accountmail_staff_on')
-        self.assertIn('Staff accounts may recover their password by mail.', text(admin.request('configuration.php?op=accountmail_staff_on', data)[2]))
+        self.allow(self.admin, 'staff/configuration.php?op=accountmail_staff_on')
+        self.assertIn('Staff accounts may recover their password by mail.', text(admin.request('staff/configuration.php?op=accountmail_staff_on', data)[2]))
         self.assertEqual([{'value': '1'}], self.query("SELECT value FROM settings WHERE setting='account_mail_staff'"))
 
     def test_the_sign_in_page_links_to_recovery_only_while_account_mail_is_on(self):

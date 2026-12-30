@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from php_runtime import supported_php  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import link_game_tree, start_php_server  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 from test_account_mail_http import text  # noqa: E402
@@ -84,9 +84,7 @@ class FoePortraitHttpTests(game_clock.ClockPinned):
                               + ";\n$DB_NAME = 'resurrection_test';\n$DB_PREFIX = '';\n$DB_USEDATACACHE = 0;\n$DB_DATACACHEPATH = '';\n")
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'lib'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php', 'lib'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.fixture = ROOT / 'modules' / (MODULE + '.php')
         cls.folder = ROOT / 'assets' / MODULE
@@ -184,16 +182,16 @@ class FoePortraitHttpTests(game_clock.ClockPinned):
         for table in ('module_settings', 'module_hooks', 'modules'):
             self.query('DELETE FROM ' + table + ' WHERE modulename=?', [MODULE])
         browser, _, staff = self.staff_home(STAFF)
-        _, status, page = self.press(browser, staff, 'modules.php')
+        _, status, page = self.press(browser, staff, 'staff/modules.php')
         self.assertEqual(200, status, text(page)[:600])
-        _, status, page = self.press(browser, page, 'modules.php?show=uninstalled')
+        _, status, page = self.press(browser, page, 'staff/modules.php?show=uninstalled')
         self.assertEqual(200, status, text(page)[:600])
         self.assertIn(MODULE + '.php', page)
         action, fields = self.form(page, lambda target: 'op=install' in html.unescape(target) and 'module=' + MODULE + '&' in html.unescape(target) + '&')
         hops = self.follow(browser, html.unescape(action), fields)
         self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
         self.assertIn('Module installed. It is not yet active.', text(hops[-1][3]))
-        _, status, page = self.press(browser, hops[-1][3], 'modules.php')
+        _, status, page = self.press(browser, hops[-1][3], 'staff/modules.php')
         self.assertEqual(200, status)
         action, fields = self.form(page, lambda target: 'op=activate' in html.unescape(target) and 'module=' + MODULE + '&' in html.unescape(target) + '&')
         hops = self.follow(browser, html.unescape(action), fields)

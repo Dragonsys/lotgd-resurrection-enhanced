@@ -90,7 +90,7 @@ final class TemplateRenderTest extends TestCase
             // A module's pop-up page: popup_header() and popup_footer() are kept for modules (Maintenance task 99), and no page of
             // the game uses them now, so the pop-up frame is rendered by this stand-in.
             $modulePopup = "<?php\ndefine('RESURRECTION_ENTRY', true);\nrequire_once __DIR__ . '/src/autoload.php';\n"
-                . "define('ALLOW_ANONYMOUS', true);\ndefine('OVERRIDE_FORCED_NAV', true);\nrequire_once('common.php');\n"
+                . "define('ALLOW_ANONYMOUS', true);\ndefine('OVERRIDE_FORCED_NAV', true);\nrequire_once('lib/common.php');\n"
                 . "popup_header('Module pop-up');\noutput(\"A module's pop-up page.`n\");\npopup_footer();\n";
             file_put_contents($tree . '/module_popup.php', $modulePopup);
             $state = $this->php($tree, 'echo resurrection_install_state();');
@@ -123,6 +123,9 @@ final class TemplateRenderTest extends TestCase
             $home = $this->render($tree, $work, 'home.php', null);
             $after = $this->newdayText($tree);
             $this->assertCleanPage($home, 'home.php');
+            // The base element for the game's folder is the first thing in the head (maintenance task 164, issue #102).
+            self::assertStringContainsString("<html lang=\"en\">\n<head><base href=\"/\">\n", $home);
+            self::assertSame(1, substr_count($home, '<base '));
             // No skin chooser: 1.1.2's "Choose a different display skin" form posted a template field back to home.php.
             self::assertStringNotContainsString('display skin', $home);
             self::assertStringNotContainsString("name='template'", $home);
@@ -365,6 +368,9 @@ final class TemplateRenderTest extends TestCase
             self::assertStringNotContainsString('target=', substr($mailpage, 0, (int)strpos($mailpage, '<footer')));
             $mail = $this->render($tree, $work, 'module_popup.php', $session);
             $this->assertCleanPage($mail, 'module_popup.php');
+            // The popup's head carries the base element for the game's folder too (maintenance task 164, issue #102).
+            self::assertStringContainsString('<head><base href="/">', $mail);
+            self::assertSame(1, substr_count($mail, '<base '));
             self::assertStringContainsString('<body class="rz-page rz-popup">', $mail);
             self::assertStringNotContainsString('class="rz-columns"', $mail);
             // A popup: no scene and no portrait.
@@ -423,13 +429,13 @@ final class TemplateRenderTest extends TestCase
 
     /** A finished page of the new template: no error, no template warning, the copyright line once. */
     /**
-     * The game's icons in the page's head, once each (Phase 6 task 17, R5): favicon.ico (sizes any), favicon.svg and the
-     * apple-touch-icon, by relative paths, and no other icon link (1.1.2's shortcut icon is gone).
+     * The game's icons in the page's head, once each (Phase 6 task 17, R5): favicon.ico (sizes any), assets/brand/favicon.svg and
+     * the apple-touch-icon, by relative paths, and no other icon link (1.1.2's shortcut icon is gone).
      */
     private function assertIconLinks(string $page, string $label): void
     {
         $head = substr($page, 0, (int)strpos($page, '</head>'));
-        foreach (['<link rel="icon" href="favicon.ico" sizes="any">', '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+        foreach (['<link rel="icon" href="favicon.ico" sizes="any">', '<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">',
             '<link rel="apple-touch-icon" href="apple-touch-icon.png">'] as $link) {
             self::assertSame(1, substr_count($head, $link), $label . ': ' . $link);
             self::assertSame(1, substr_count($page, $link), $label . ': ' . $link . ' only in the head');
@@ -607,8 +613,11 @@ final class TemplateRenderTest extends TestCase
     {
         self::assertSame(1, substr_count($page, '<nav class="rz-tabbar"'));
         self::assertSame(1, preg_match('#</footer>\n<nav class="rz-tabbar" aria-label="Sections">(.*?)</nav>\n<script src="' . preg_quote(\Resurrection\Ui\AssetUrl::versioned('assets/ui/tabs.js'), '#') . '" defer></script>\n</body>#s', $page, $bar), 'tab bar');
-        self::assertSame(count($tabs), preg_match_all('#<a class="rz-tab" href="\#([a-z-]+)">([^<]*)</a>\n#', $bar[1], $found, PREG_SET_ORDER));
-        self::assertSame($tabs, array_combine(array_column($found, 1), array_column($found, 2)));
+        // Each tab's link is a fragment written with the page's own address (maintenance task 164, issue #102), because the
+        // page's <base> would turn a bare #fragment into a visit to the game's folder.
+        self::assertSame(count($tabs), preg_match_all('#<a class="rz-tab" href="([a-z_]+\.php[^"\#]*)\#([a-z-]+)">([^<]*)</a>\n#', $bar[1], $found, PREG_SET_ORDER));
+        self::assertCount(1, array_unique(array_column($found, 1)), 'every tab names the same page');
+        self::assertSame($tabs, array_combine(array_column($found, 2), array_column($found, 3)));
         foreach (array_keys($tabs) as $target) {
             self::assertSame(1, substr_count($page, ' id="' . $target . '"'), $target);
         }

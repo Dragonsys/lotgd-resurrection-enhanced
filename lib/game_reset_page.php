@@ -95,7 +95,7 @@ function resurrection_game_reset_list(array $lines): string {
  */
 function resurrection_game_reset_section(string $kind, array $goes, array $stays, string $context): string {
     $h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $url = 'gamereset.php?op=run';
+    $url = 'staff/gamereset.php?op=run';
     addnav('', $url);
     $button = $kind === 'newgame' ? 'Start a new game' : 'Start a new season';
     $out = '<section class="rz-module-confirm rz-gamereset-kind" aria-labelledby="rz-reset-' . $kind . '-title"><h3 id="rz-reset-' . $kind . '-title">'

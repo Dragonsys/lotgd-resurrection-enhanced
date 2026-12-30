@@ -99,7 +99,7 @@ def tracked_php():
 
 
 def parts_the_code_uses(sources):
-    """Every part named by a templatereplace() call or a $template[...] read, and the template-<part> hooks common.php
+    """Every part named by a templatereplace() call or a $template[...] read, and the template-<part> hooks lib/common.php
     loads: {part: [files]}."""
     used = {}
     for name, text in sources.items():
@@ -127,7 +127,7 @@ def required_tags(source):
 
 
 def xor_tag(common):
-    """The extra required tag prepare_template() pushes at run time, $y2 ^ $z2 (common.php)."""
+    """The extra required tag prepare_template() pushes at run time, $y2 ^ $z2 (lib/common.php)."""
     def bytes_of(name):
         literal = re.search(r'\$' + name + r'\s*=\s*"([^"]*)";', common).group(1)
         return bytes(int(h, 16) for h in re.findall(r'\\x([0-9a-fA-F]{1,2})', literal))
@@ -197,7 +197,7 @@ class TemplateTests(unittest.TestCase):
 
     def test_required_tags_and_the_copyright_line(self):
         header, anywhere = required_tags((ROOT / 'lib' / 'template.php').read_text())
-        extra = xor_tag((ROOT / 'common.php').read_text())
+        extra = xor_tag((ROOT / 'lib' / 'common.php').read_text())
         self.assertEqual(['title', 'headscript', 'script'], header)
         for tag in header:
             self.assertIn('{' + tag + '}', self.parts['header'], tag)
@@ -620,7 +620,7 @@ class TemplatePartsReaderTests(unittest.TestCase):
         self.assertEqual({'a': 'one\n', 'b': '<p>{x}</p>'}, parts('<!--!a-->one\n<!--!b--><p>{x}</p>'))
 
     def test_the_xor_tag_is_copyright(self):
-        self.assertEqual('copyright', xor_tag((ROOT / 'common.php').read_text()))
+        self.assertEqual('copyright', xor_tag((ROOT / 'lib' / 'common.php').read_text()))
 
     def test_contrast(self):
         self.assertEqual(21.0, round(contrast('#FFFFFF', '#000000'), 2))

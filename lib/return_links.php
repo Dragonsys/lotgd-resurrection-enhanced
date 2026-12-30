@@ -6,8 +6,9 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * bio.php's return link. 1.1.2 cut `ret` after its last "/" and offered whatever was left as an allowed navigation, so a
  * crafted value (or a page with a crafted query, such as an always-reachable MOTD or mail page) could make any page,
  * op or a javascript: URL the next allowed move. Only the file name of a shipped page that links here with a return
- * is accepted; its query is kept only for the user editor's and the petition viewer's record pages. Anything else
- * returns to the warrior list, as no `ret` always did.
+ * is accepted (a staff page's folder is allowed in front of it: staff/user.php); its query is kept only for the user
+ * editor's and the petition viewer's record pages. The link returned is the page's address. Anything else returns to
+ * the warrior list, as no `ret` always did.
  */
 function resurrection_bio_return(mixed $ret): string {
 	$pages = ['village.php','inn.php','gardens.php','rock.php','shades.php','gypsy.php','lodge.php','superuser.php','moderate.php',
@@ -19,8 +20,10 @@ function resurrection_bio_return(mixed $ret): string {
 	$parts = explode("?", $ret, 2);
 	if (!preg_match('#\A(?:(?:/[A-Za-z0-9_.-]+)*/)?([a-z_]+\.php)\z#', $parts[0], $match) || !in_array($match[1], $pages, true)) return "list.php";
 	$page = $match[1];
-	if (isset($parts[1], $queries[$page]) && preg_match($queries[$page], $parts[1])) return $page . "?" . $parts[1];
-	return $page;
+	// The address the return link goes to: a staff page's has its staff/ folder (maintenance task 164).
+	require_once __DIR__ . "/../src/Http/PageAddress.php";
+	if (isset($parts[1], $queries[$page]) && preg_match($queries[$page], $parts[1])) return \Resurrection\Http\PageAddress::address($page . "?" . $parts[1]);
+	return \Resurrection\Http\PageAddress::address($page);
 }
 
 /**

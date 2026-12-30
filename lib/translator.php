@@ -215,7 +215,7 @@ function tlbutton_push($indata,$hot=false,$namespace=FALSE){
 				require_once("lib/sanitize.php");
 				$uri = cmd_sanitize($namespace);
 				$uri = comscroll_sanitize($uri);
-				$link = "translatortool.php?u=".
+				$link = "staff/translatortool.php?u=".
 					rawurlencode($uri)."&t=".rawurlencode($indata);
 				// The Translator Tool opens in the game's own window, in the staff frame, with its way back (task 99).
 				$link = "<a href='$link' class='t".

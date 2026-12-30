@@ -51,12 +51,25 @@
   'use strict';
 
   (function hideCounter() {
+    var counter = /([?&])c=[0-9-]+(&|$)/;
+    function without(text) { return text.replace(counter, function (match, before, after) { return after ? before : ''; }); }
     var search = window.location.search;
-    var shorter = search.replace(/([?&])c=[0-9-]+(&|$)/, function (match, before, after) { return after ? before : ''; });
+    var shorter = without(search);
     if (shorter === search || !window.history || !window.history.replaceState) { return; }
+    var before = window.location.pathname + search;
     try {
       window.history.replaceState(window.history.state, '', window.location.pathname + shorter + window.location.hash);
-    } catch (e) { /* the address stays as it was */ }
+    } catch (e) { return; /* the address stays as it was */ }
+    // The links to a part of this page carry the page's own address (the page has a base element). They now name the
+    // shortened address, so following one only moves within the page instead of loading it again. Each link's new
+    // address is its own written address without the counter: nothing from the address bar goes into it, and a link
+    // that does not lead to this page on this site is left alone.
+    Array.prototype.forEach.call(document.querySelectorAll('a[href*="#"]'), function (link) {
+      var written = link.getAttribute('href') || '';
+      var at = written.indexOf('#');
+      if (at < 0 || !link.hash || link.origin !== window.location.origin || link.pathname + link.search !== before) { return; }
+      link.setAttribute('href', without(written.slice(0, at)) + written.slice(at));
+    });
   }());
 
   function byId(id) { return id ? document.getElementById(id) : null; }
@@ -76,7 +89,7 @@
   // form instead, so the nav or its hotkey acts in one step.
   function navKey(href) {
     var url;
-    try { url = new URL(href, window.location.href); } catch (e) { return ''; }
+    try { url = new URL(href, document.baseURI); } catch (e) { return ''; }
     if (url.origin !== window.location.origin) { return ''; }
     var query = url.search.replace(/([?&])c=[0-9-]+(&|$)/, function (match, before, after) { return after ? before : ''; });
     return url.pathname.replace(/^.*\//, '') + query;

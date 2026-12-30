@@ -2,9 +2,9 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 // The security headers (Phase 6 task 3, S1), before anything can be sent: enforced until the game's settings can be
 // read, then as its csp_mode setting says (below, beside the Content-Type).
-require_once __DIR__ . '/src/Http/SecurityHeaders.php';
+require_once __DIR__ . '/../src/Http/SecurityHeaders.php';
 \Resurrection\Http\SecurityHeaders::send();
-require_once __DIR__ . '/src/Security/ScalarState.php';
+require_once __DIR__ . '/../src/Security/ScalarState.php';
 // translator ready
 // addnews ready
 // mail ready
@@ -43,7 +43,7 @@ $license = "\n<!-- Creative Commons License -->\n<a rel='license' href='http://c
 // Please see the file LICENSE for a full textual description of the license.
 
 // The preserved base, as 1.1.2 named itself (the about page shows it). Resurrection's own version is src/Version.php.
-require_once __DIR__ . '/src/Version.php';
+require_once __DIR__ . '/../src/Version.php';
 $logd_version = \Resurrection\Version::BASE;
 
 //start the gzip compression
@@ -77,7 +77,7 @@ if(!function_exists("file_get_contents")) {
 $pagestarttime = getmicrotime();
 
 // Set some constant defaults in case they weren't set before the inclusion of
-// common.php
+// lib/common.php
 if(!defined("OVERRIDE_FORCED_NAV")) define("OVERRIDE_FORCED_NAV",false);
 if(!defined("ALLOW_ANONYMOUS")) define("ALLOW_ANONYMOUS",false);
 
@@ -107,7 +107,7 @@ $_SESSION['session'] ??= [];
 $session =& $_SESSION['session'];
 $session += ['loggedin' => false, 'lasthit' => 0, 'message' => '', 'debug' => '', 'allowednavs' => [], 'bufflist' => [], 'templatename' => '', 'templatemtime' => 0];
 $session['user'] ??= [];
-// lib/all_tables.php (1.1.2, unchanged) prints a newline after its closing tag. 1.1.2's common.php did not load it.
+// lib/all_tables.php (1.1.2, unchanged) prints a newline after its closing tag. 1.1.2's lib/common.php did not load it.
 // Here it loads before the output buffer below starts, so with output_buffering off that newline would be sent and
 // every header() after it would fail: discard it, as scripts/upgrade.php does.
 ob_start();
@@ -143,7 +143,7 @@ ob_start();
 // dbconnect.php here (src/Configuration/ConfigLocation.php). A file that is there but cannot be read or loaded gets the
 // operator page in lib/config_failure.php (status 503) instead of a blank error; a missing file still goes to the
 // not-installed page below.
-require_once __DIR__ . '/src/Configuration/ConfigLocation.php';
+require_once __DIR__ . '/../src/Configuration/ConfigLocation.php';
 $resurrection_config_env = \Resurrection\Configuration\ConfigLocation::fromEnvironment();
 $resurrection_config = $resurrection_config_env ?? \Resurrection\Configuration\ConfigLocation::DEFAULT_FILE;
 if ($resurrection_config_env !== null && !\Resurrection\Configuration\ConfigLocation::usable($resurrection_config_env)){
@@ -174,18 +174,18 @@ if (file_exists($resurrection_config)){
 	}
 	// The mail transport (maintenance task 6): the file's MAIL_TRANSPORT and SMTP_* values go to the transport, which
 	// keeps them for this request, and the variables are dropped here, so the SMTP password is never a global.
-	require_once __DIR__ . '/src/Mail/MailTransport.php';
+	require_once __DIR__ . '/../src/Mail/MailTransport.php';
 	\Resurrection\Mail\MailTransport::configure(['MAIL_TRANSPORT' => $MAIL_TRANSPORT ?? null, 'SMTP_HOST' => $SMTP_HOST ?? null,
 		'SMTP_PORT' => $SMTP_PORT ?? null, 'SMTP_SECURITY' => $SMTP_SECURITY ?? null, 'SMTP_USER' => $SMTP_USER ?? null,
 		'SMTP_PASS' => $SMTP_PASS ?? null, 'SMTP_CAFILE' => $SMTP_CAFILE ?? null]);
 	unset($MAIL_TRANSPORT, $SMTP_HOST, $SMTP_PORT, $SMTP_SECURITY, $SMTP_USER, $SMTP_PASS, $SMTP_CAFILE);
 	// The update check (maintenance task 7): the file may name another endpoint and a CA file, for a fork or the tests.
 	// Only daily maintenance connects (lib/update_check.php); a page only reads what the last check stored.
-	require_once __DIR__ . '/src/Update/ReleaseSource.php';
+	require_once __DIR__ . '/../src/Update/ReleaseSource.php';
 	\Resurrection\Update\ReleaseSource::configure(['UPDATE_CHECK_URL' => $UPDATE_CHECK_URL ?? null, 'UPDATE_CHECK_CAFILE' => $UPDATE_CHECK_CAFILE ?? null]);
 	unset($UPDATE_CHECK_URL, $UPDATE_CHECK_CAFILE);
 	// The compatible list's download (maintenance task 57): another address, CA file or public key, for a fork or the tests.
-	require_once __DIR__ . '/src/Update/CompatibleListSource.php';
+	require_once __DIR__ . '/../src/Update/CompatibleListSource.php';
 	\Resurrection\Update\CompatibleListSource::configure(['COMPATIBLE_LIST_URL' => $COMPATIBLE_LIST_URL ?? null,
 		'COMPATIBLE_LIST_CAFILE' => $COMPATIBLE_LIST_CAFILE ?? null, 'COMPATIBLE_LIST_PUBLIC_KEY' => $COMPATIBLE_LIST_PUBLIC_KEY ?? null]);
 	unset($COMPATIBLE_LIST_URL, $COMPATIBLE_LIST_CAFILE, $COMPATIBLE_LIST_PUBLIC_KEY);
@@ -282,7 +282,7 @@ header("Content-Type: text/html; charset=".getsetting('charset','ISO-8859-1'));
 if (strtotime("-".getsetting("LOGINTIMEOUT",900)." seconds") > $session['lasthit'] && $session['lasthit']>0 && $session['loggedin']){
     db_query('UPDATE ' . db_prefix('accounts') . ' SET loggedin=0 WHERE acctid=?', true, [(int)$session['user']['acctid']]);
     resurrection_end_session();
-    header('Location: index.php?op=timeout', true, 303);
+    header('Location: ' . \Resurrection\Http\PageAddress::location('index.php?op=timeout', (string)($_SERVER['SCRIPT_NAME'] ?? '')), true, 303);
     exit();
 }
 $session['lasthit']=strtotime("now");
@@ -319,8 +319,10 @@ $nokeeprestore=array("newday.php"=>1,"badnav.php"=>1,"motd.php"=>1,"mail.php"=>1
 if (OVERRIDE_FORCED_NAV) $nokeeprestore[$SCRIPT_NAME]=1;
 if (!isset($nokeeprestore[$SCRIPT_NAME]) || !$nokeeprestore[$SCRIPT_NAME]) {
   // A request the column cannot hold, or with characters a page link never has, keeps the previous page.
-  require_once __DIR__ . '/src/Security/NavigationState.php';
-  if (\Resurrection\Security\NavigationState::validRestorePage($REQUEST_URI)) $session['user']['restorepage']=$REQUEST_URI;
+  require_once __DIR__ . '/../src/Security/NavigationState.php';
+  // The return page is kept as the address a browser is sent to: a staff page's has its staff/ folder.
+  $resurrection_restore_address = \Resurrection\Http\PageAddress::address((string)$REQUEST_URI);
+  if (\Resurrection\Security\NavigationState::validRestorePage($resurrection_restore_address)) $session['user']['restorepage']=$resurrection_restore_address;
 }else{
 
 }
@@ -404,7 +406,7 @@ if ($resurrection_database_state !== 'current'){
 
 // Ironman mode (Maintenance task 151, issue #41): a dead Ironman whose death is holding it stays at 0 hitpoints whatever
 // raised them, so the recompute below, which every page and module relies on, cannot bring it back (lib/ironman.php).
-require_once __DIR__ . '/lib/ironman.php';
+require_once __DIR__ . '/ironman.php';
 resurrection_ironman_hold();
 if ($session['user']['hitpoints']>0){
 	$session['user']['alive']=true;
@@ -475,7 +477,7 @@ $playermount = getmount($session['user']['hashorse']);
 // The companion list, checked and normalized (src/Game/CompanionState.php). 1.1.2 turned any stored value that was
 // not an array into no companions and dropped entries that were not arrays; its only such value was the empty column
 // (create.php), which still reads as none. Anything else stops the page: a reset would silently drop the companions.
-require_once __DIR__ . '/src/Game/CompanionState.php';
+require_once __DIR__ . '/../src/Game/CompanionState.php';
 try {
     $companions = \Resurrection\Game\CompanionState::read($session['user']['companions'] ?? null);
 } catch (DomainException $error) {

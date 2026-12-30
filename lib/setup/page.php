@@ -19,7 +19,7 @@ function resurrection_setup_h(string $text): string {
 
 /**
  * The frame's stand-in for the game's session: what page_header() and page_footer() read for a visitor who is not
- * signed in, as common.php fills it. It is never stored: the setup page's own session holds only the CSRF token and the
+ * signed in, as lib/common.php fills it. It is never stored: the setup page's own session holds only the CSRF token and the
  * setup grant.
  *
  * @return array<string, mixed>

@@ -1,10 +1,12 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/commentary.php");
 require_once("lib/sanitize.php");
 require_once("lib/http.php");
@@ -42,7 +44,7 @@ if ($op=="keepalive"){
 	if (!array_key_exists('confirmed', $_POST)) page_header("Daily News");
 	require_once("lib/admin_table.php");
 	$return = resurrection_news_return(httpget('return'));
-	resurrection_staff_question("superuser.php?op=newsdelete&newsid=$newsid&return=" . URLEncode((string)httpget('return')), "Daily News", translate_inline("Delete this news line?"),
+	resurrection_staff_question("staff/superuser.php?op=newsdelete&newsid=$newsid&return=" . URLEncode((string)httpget('return')), "Daily News", translate_inline("Delete this news line?"),
 		sprintf_translate("%s (%s)", resurrection_news_line_text($rows[0]), (string)$rows[0]['newsdate']),
 		[translate_inline("It is deleted for good: nobody sees it in the Daily News again.")],
 		translate_inline("Delete the news line"), $return, ['news-delete-' . $newsid, resurrection_news_delete_context($rows[0])]);
@@ -58,7 +60,7 @@ if ($op == "tlinks") {
 	// Maintenance task 17: the translator's T links switch (lib/translator_switch.php), a POST with its token, shown on a
 	// translator's Staff home; it comes back here.
 	require_once("lib/translator_switch.php");
-	resurrection_translator_switch_handle("superuser.php");
+	resurrection_translator_switch_handle("staff/superuser.php");
 }
 
 if ($op == "chat") {
@@ -82,7 +84,7 @@ if ($op == "chat") {
 // only reads what the game stores: it connects nowhere. Its own link is Staff chat, with no hotkey: every letter of its
 // name is a key the navigation's entries keep from the Grotto.
 page_header("Staff home");
-addnav(" ?Staff chat", "superuser.php?op=chat");
+addnav(" ?Staff chat", "staff/superuser.php?op=chat");
 require_once("lib/staff_home.php");
 resurrection_staff_home_render();
 // Maintenance task 13: the Grotto's links (Actions, Editors, Mechanics and Module Configurations) are the staff

@@ -7,10 +7,10 @@ use Resurrection\Configuration\LegacyConfig;
 /**
  * Automatic fighting stops below the player's health floor (maintenance task 90, issue #32).
  *
- * A player's preference `fightstophealth` is a percent of their maximum hitpoints, 0 for off. battle.php checks it on the
+ * A player's preference `fightstophealth` is a percent of their maximum hitpoints, 0 for off. lib/battle.php checks it on the
  * server after each round of an automatic fight ("For 5 Rounds", "For 10 Rounds", "Until End"): when the fight would go
  * on and the player's health is below the floor, it stops, says so in the battle log, and leaves the fight stored for
- * the player's choice. The forest, the training master and the Green Dragon all fight through battle.php, so each is
+ * the player's choice. The forest, the training master and the Green Dragon all fight through lib/battle.php, so each is
  * played here as a player plays it (the entry form, then the automatic fighting form, each POST with the tokens of the
  * page before, in one PHP session), the same fight twice with mt_rand seeded the same: once with the preference off, once
  * with a floor. The first rounds of the two are the same rounds; the floor's run ends where health fell below it.

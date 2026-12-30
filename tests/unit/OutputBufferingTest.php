@@ -8,7 +8,7 @@ require_once __DIR__ . '/../../src/Ui/AssetUrl.php';
 /**
  * The game must not depend on PHP's output buffering (docs/PHASE4-OUTPUT-BUFFERING-FIX-20261029.md). With
  * output_buffering=0, PHP's default without a php.ini and the setting in PHP's official Docker image, anything printed
- * before common.php starts its own buffer is sent at once, and the header() calls after it fail. CI's php.ini sets
+ * before lib/common.php starts its own buffer is sent at once, and the header() calls after it fail. CI's php.ini sets
  * output_buffering=4096, which hid exactly that: lib/all_tables.php's trailing newline made every page of an installed
  * game "Runtime error in common.php:206".
  */
@@ -66,7 +66,7 @@ final class OutputBufferingTest extends TestCase
             // Nothing before the page: it starts with the default template's own page head, the doctype written
             // directly after the <!--!header--> marker in templates/resurrection.htm (Phase 5 task 3; before it, jade's
             // "\r\n<!DOCTYPE"). The defect put lib/all_tables.php's "\n" first.
-            self::assertStringStartsWith("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n", $out);
+            self::assertStringStartsWith("<!DOCTYPE html>\n<html lang=\"en\">\n<head><base href=\"/\">\n", $out);
             self::assertStringContainsString('<link rel="stylesheet" href="' . \Resurrection\Ui\AssetUrl::versioned('assets/ui/resurrection.css') . '">', $out);
             self::assertStringContainsString('<title>Legend of the Green Dragon', $out);
             self::assertStringNotContainsString((string)getenv('RESURRECTION_TEST_DB_PASSWORD'), $out);

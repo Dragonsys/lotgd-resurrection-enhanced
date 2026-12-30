@@ -34,7 +34,7 @@ function resurrection_require_post(string $purpose = \Resurrection\Security\Anon
  * Whether this request is a game page under forced navigation (Phase 6 task 22, R10): a signed-in player's page whose
  * address do_forced_nav() checked against the allowed navs (lib/forcednavigation.php), rendered in the game frame.
  * Not a page outside forced navigation (mail, MoTD, petitions, the translator, account.php, badnav.php,
- * a module that overrides it: resurrection_refuse_inline() answers those), not a page before common.php (setup.php, account.php's token exchange), and not a
+ * a module that overrides it: resurrection_refuse_inline() answers those), not a page before lib/common.php (setup.php, account.php's token exchange), and not a
  * visitor signed out. newday.php is a game page too since Phase 6 task 27 (no dead ends): task 22 left its refusals
  * plain because the next request replays its questions with this session's tokens, but a plain page has no link to
  * make that next request, so its refusals answer in the frame with the way back to the new day.
@@ -245,7 +245,7 @@ function resurrection_csrf_field(string $purpose = \Resurrection\Security\Anonym
 }
 
 /**
- * Whether this request's forms use the anonymous token: a game page (common.php started the game's session handling,
+ * Whether this request's forms use the anonymous token: a game page (lib/common.php started the game's session handling,
  * resurrection_start_session()) for a visitor who is not signed in. setup.php's own session, and code that never
  * started the game's session, keep the session token.
  */
@@ -293,11 +293,13 @@ function resurrection_anonymous_form_nonce(): string {
 /** The anonymous token's hidden field for a form of this purpose. */
 function resurrection_anonymous_form_field(string $purpose): string {
     $token = \Resurrection\Security\AnonymousForm::token(resurrection_anonymous_form_secret(), $purpose, resurrection_anonymous_form_nonce(), time());
-    return '<input type="hidden" name="csrf_token" value="' . $token . '">';
+    // The token is hex by construction (AnonymousForm::token() accepts only a nonce of the cookie's shape). It is escaped
+    // all the same, like every other value written into an attribute.
+    return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars($token, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">';
 }
 
 /**
- * Start the game's session handling (common.php; Maintenance task 2). The settings are as before: strict mode, cookies
+ * Start the game's session handling (lib/common.php; Maintenance task 2). The settings are as before: strict mode, cookies
  * only, a browser-session cookie on `/`, HttpOnly, SameSite=Lax, Secure when the request is HTTPS.
  *
  * A request that carries the session cookie resumes its session exactly as before. A request without it runs on an
@@ -338,7 +340,7 @@ function resurrection_session_deferred(): bool {
  * The request has made state a later request needs (a sign-in and its rotation, an account grant, a carried message
  * from a sign-in POST, a ban's message): start the real session now if it was put off. It gets a new ID (strict mode,
  * and the request carried no session cookie), the in-memory state is carried into it, and `$_SESSION['session']` stays
- * the same reference, so common.php's `$session` is intact. The cache headers were sent when the request began
+ * the same reference, so lib/common.php's `$session` is intact. The cache headers were sent when the request began
  * (resurrection_start_session()) and a page may have replaced them since (account.php's `Cache-Control: no-store`), so
  * this start sends none. A request that already has its session, or one that never starts one (webcron.php, cron.php),
  * is left as it is.

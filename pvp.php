@@ -4,10 +4,10 @@ require_once __DIR__ . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-// A refusal while common.php loads answers in the game's frame when the page got as far as forced navigation, with
+// A refusal while lib/common.php loads answers in the game's frame when the page got as far as forced navigation, with
 // PvP's way out (Phase 6 task 27, no dead ends, as train.php since task 26); before that, the plain text, as before.
 $resurrection_pvp_refusal = null;
-try { require_once 'common.php'; }
+try { require_once 'lib/common.php'; }
 catch (DomainException) { $resurrection_pvp_refusal = [409, 'Invalid stored PvP state. Nothing was changed.']; }
 catch (Throwable $error) { \Resurrection\Http\FailureLog::record($error); $resurrection_pvp_refusal = [500, 'PvP could not be loaded. Nothing was changed.']; }
 if ($resurrection_pvp_refusal !== null) {
@@ -129,7 +129,7 @@ try {
         }
         if ($battle){
 
-        	require("battle.php");
+		require("lib/battle.php");
 
         	if ($victory){
         		$killedin = $badguy['location'];

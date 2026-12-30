@@ -115,7 +115,7 @@ final class CheckNowTest extends TestCase
             $GLOBALS['output'] = '';
             resurrection_check_now_render($kind);
             $html = (string)$GLOBALS['output'];
-            self::assertMatchesRegularExpression('#<form class="rz-inline" action="configuration\.php\?op=' . $op . '" method="POST">'
+            self::assertMatchesRegularExpression('#<form class="rz-inline" action="staff/configuration\.php\?op=' . $op . '" method="POST">'
                 . '<input type="hidden" name="csrf_token" value="[a-f0-9]{64}"><input type="hidden" name="action_token" value="[a-f0-9]{64}">'
                 . '<button type="submit" class="button" aria-describedby="rz-check-now-' . $kind . '">' . $label . '</button></form>#', $html);
             self::assertStringContainsString('<p class="rz-check-now-note" id="rz-check-now-' . $kind . '">', $html);

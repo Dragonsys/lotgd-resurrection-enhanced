@@ -21,7 +21,7 @@ function resurrection_petition_status_fields(int $id, int $status): string {
  * nothing, as in 1.1.2.
  */
 function resurrection_petition_status_controls(int $id, int $current): string {
-    $action = 'viewpetition.php?op=setstat&id=' . $id;
+    $action = 'staff/viewpetition.php?op=setstat&id=' . $id;
     addnav('', $action);
     $fields = resurrection_petition_status_fields($id, $current);
     $field = 'petition-status-' . $id;

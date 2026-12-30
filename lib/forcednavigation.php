@@ -38,7 +38,7 @@ function do_forced_nav($anonymous,$overrideforced){
             } catch (DomainException $error) {
                 http_response_code(409); exit('Invalid stored buff state. No game action was completed.');
             }
-            // Checked at session start as the buffs are; common.php hydrates the normalized list.
+            // Checked at session start as the buffs are; lib/common.php hydrates the normalized list.
             try {
                 \Resurrection\Game\CompanionState::read($session['user']['companions']);
             } catch (DomainException $error) {
@@ -63,12 +63,12 @@ function do_forced_nav($anonymous,$overrideforced){
             }
 			if (!isset($_SESSION['auth_version']) || $_SESSION['auth_version'] !== (int)$session['user']['authversion'] || $session['user']['locked'] || !$session['user']['loggedin'] || ( (date("U") - strtotime($session['user']['laston'])) > getsetting("LOGINTIMEOUT",900)) ){
 				resurrection_end_session();
-                header('Location: index.php?op=timeout', true, 303);
+                header('Location: ' . \Resurrection\Http\PageAddress::location('index.php?op=timeout', (string)($_SERVER['SCRIPT_NAME'] ?? '')), true, 303);
                 exit();
 			}
 		}else{
 			resurrection_end_session();
-            header('Location: index.php', true, 303);
+            header('Location: ' . \Resurrection\Http\PageAddress::location('index.php', (string)($_SERVER['SCRIPT_NAME'] ?? '')), true, 303);
             exit();
 		}
 		db_free_result($result);

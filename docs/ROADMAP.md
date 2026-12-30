@@ -480,6 +480,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   and the SonarQube project name, in place of "Resurrection Enhanced"; the header banner carries the new name. The
   credit to Resurrection, the code's names, the repository's address and the records of earlier releases keep the old
   name. No upgrade step.
+- [x] Maintenance task 164: the game's root folder (2026-12-29, `docs/MAINT164-20261229.md`, issue #102). The 23 staff
+  pages answer at `staff/<name>.php`, `common.php` and `battle.php` are in `lib/`, `favicon.png` and `favicon.svg` are
+  in `assets/brand/` and `installer.php` is gone, so the top folder holds 43 PHP files. Every page has a `<base href>`
+  for the game's folder, and a page's key (the bare file name) and its address (`staff/...`) are kept apart in
+  `PageAddress`. Breaking, for `2.0.0`. Upgrade step 0029.
 
 ## Next
 

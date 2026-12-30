@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
 use Resurrection\Configuration\LegacyConfig;
+require_once __DIR__ . '/../support/test_tree.php';
 
 /**
  * Phase 6 task 2 (B1, docs/PHASE6-TASK2-FIXES-20261106.md): two pages that were a 500 on a working game.
@@ -10,7 +11,7 @@ use Resurrection\Configuration\LegacyConfig;
  * - list.php's Warriors Online view and its op=clan view read hitpoints for the Alive column without selecting it, so a
  *   dead player online made the page fail. Each player now shows Yes, Unconscious (dead, hitpoints left) or No, as
  *   1.1.2's full list (which selects hitpoints) always did.
- * - stats.php's op=referers and op=graph used GROUP BY ... DESC, a syntax error on MySQL 8. On MySQL 8.4 both failed; on
+ * - staff/stats.php's op=referers and op=graph used GROUP BY ... DESC, a syntax error on MySQL 8. On MySQL 8.4 both failed; on
  *   MariaDB they passed either way.
  *
  * Rendering is PopupAdminRenderTest's: the PHP CLI over a symlinked tree, a PHP session per account, the URL as the
@@ -41,7 +42,7 @@ final class WarriorListStatsRenderTest extends TestCase
         mkdir(self::$tree . '/.sessions', 0700, true);
         foreach (scandir($root) ?: [] as $entry) {
             if (in_array($entry, ['.', '..', '.git', 'dbconnect.php'], true)) { continue; }
-            symlink($root . '/' . $entry, self::$tree . '/' . $entry);
+            resurrection_test_tree_entry($root, $entry, self::$tree);
         }
         file_put_contents(self::$tree . '/dbconnect.php', LegacyConfig::render(['DB_HOST' => $host,
             'DB_USER' => (string)getenv('RESURRECTION_TEST_DB_USER'), 'DB_PASS' => (string)getenv('RESURRECTION_TEST_DB_PASSWORD'),
@@ -108,7 +109,7 @@ final class WarriorListStatsRenderTest extends TestCase
     /** The top referers render, on MySQL 8.4 as on MariaDB, in the order their ORDER BY sets. */
     public function testStatsReferersRender(): void
     {
-        $referers = $this->document($this->page('RzListStaff', 'stats.php?op=referers'));
+        $referers = $this->document($this->page('RzListStaff', 'staff/stats.php?op=referers'));
         $rows = [];
         foreach ($referers->querySelectorAll('.rz-content table tr.trlight, .rz-content table tr.trdark') as $row) {
             $cells = $row->querySelectorAll('td');
@@ -123,7 +124,7 @@ final class WarriorListStatsRenderTest extends TestCase
     /** The logon graph renders, on MySQL 8.4 as on MariaDB, newest day first. */
     public function testStatsGraphRenders(): void
     {
-        $graph = $this->document($this->page('RzListStaff', 'stats.php?op=graph'));
+        $graph = $this->document($this->page('RzListStaff', 'staff/stats.php?op=graph'));
         $content = (string)$graph->querySelector('.rz-content')?->textContent;
         // Maintenance task 17: the heading 1.1.2 printed ("Date accounts last logged on:") is the staff list's caption.
         self::assertStringContainsString('Accounts by the day they last signed in, newest first, with the running total', (string)$graph->querySelector('.rz-content table caption')?->textContent);
@@ -167,11 +168,11 @@ final class WarriorListStatsRenderTest extends TestCase
 
     // Pages.
 
-    /** One GET in the account's own PHP session, with the URL as its one allowed navigation. */
+    /** One GET in the account's own PHP session, with the URL's page key as its one allowed navigation. */
     private function page(string $login, string $url): string
     {
         $acctid = self::$ids[$login];
-        $row = json_decode(self::php('db_query("UPDATE accounts SET allowednavs=?, restorepage=?, laston=IF(loggedin=1, ?, laston), lasthit=? WHERE acctid=?", true, [serialize([' . var_export($url, true) . ' => true]), "", '
+        $row = json_decode(self::php('db_query("UPDATE accounts SET allowednavs=?, restorepage=?, laston=IF(loggedin=1, ?, laston), lasthit=? WHERE acctid=?", true, [serialize([' . var_export(\Resurrection\Http\PageAddress::key($url), true) . ' => true]), "", '
             . var_export(date('Y-m-d H:i:s'), true) . ', ' . var_export(date('Y-m-d H:i:s', time() + 60), true) . ', ' . $acctid . ']);'
             . ' echo json_encode(db_query("SELECT authversion, superuser FROM accounts WHERE acctid=?", true, [' . $acctid . '])[0]);'), true);
         [$script, $query] = array_pad(explode('?', $url, 2), 2, '');

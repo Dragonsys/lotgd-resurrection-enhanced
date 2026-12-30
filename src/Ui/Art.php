@@ -244,7 +244,7 @@ final class Art
      * (1 Pony, 2 Gelding, 3 Stallion), and the fallbacks of the folder below: one a mount category (horses), unknown the last.
      */
     public const string MOUNT_FALLBACK = 'portraits/mount/fallback';
-    /** The fights' types (battle.php's $options['type']) whose foes are not creatures from the creatures table. */
+    /** The fights' types (lib/battle.php's $options['type']) whose foes are not creatures from the creatures table. */
     public const string FIGHT_TRAINING = 'train';
     public const string FIGHT_PVP = 'pvp';
     public const string FIGHT_DRAGON = 'dragon';

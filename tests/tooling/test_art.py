@@ -19,6 +19,9 @@ ASSETS = ROOT / 'assets'
 SPEC = ROOT / 'docs' / 'UI-DESIGN-SPEC.md'
 SIZE_LIMIT = 16 * 1024
 ICON_FILES = ('favicon.ico', 'favicon.png', 'favicon.svg', 'apple-touch-icon.png')
+# Where the icon files are: favicon.png and favicon.svg under assets/brand/, the other two in the game's top folder, where
+# browsers and phones look for them (maintenance task 164, issue #102).
+ICON_HOMES = {'favicon.png': 'assets/brand/', 'favicon.svg': 'assets/brand/'}
 # Maintenance task 144 (issue #232): the header banner, 1x and 2x: name -> (SHA-256, (width, height)).
 BANNER = {
     'banner.webp': ('9d703afcd2f88f4e813a2d3a7202436a8577e0d45ba65e9db7eadec84272a84a', (287, 88)),
@@ -268,7 +271,8 @@ class ArtTests(unittest.TestCase):
             self.assertEqual(size, (int.from_bytes(data[24:27], 'little') + 1, int.from_bytes(data[27:30], 'little') + 1), name)
             self.assertIn(f'`brand/{name}`', readme, name)
             self.assertIn(digest, readme, name)
-        self.assertEqual(['banner-2x.webp', 'banner.webp', 'enhanced-l.svg'], sorted(p.name for p in (ASSETS / 'brand').iterdir()))
+        self.assertEqual(['banner-2x.webp', 'banner.webp', 'enhanced-l.svg', 'favicon.png', 'favicon.svg'],
+                         sorted(p.name for p in (ASSETS / 'brand').iterdir()))
 
     def test_the_license_names_exactly_its_folders_and_icon_files(self):
         license_text = (ASSETS / 'LICENSE').read_text(encoding='utf-8')
@@ -282,7 +286,7 @@ class ArtTests(unittest.TestCase):
                          sorted(set(re.findall(r'assets/[a-z]+/', scope))))
         self.assertEqual(sorted(ICON_FILES), sorted(set(re.findall(r'(?<![/\w.-])((?:favicon|apple-touch-icon)\.[a-z]+)\b', scope))))
         for name in ICON_FILES:
-            self.assertTrue((ROOT / name).is_file(), name)
+            self.assertTrue((ROOT / (ICON_HOMES.get(name, '') + name)).is_file(), name)
         self.assertEqual(['assets/fonts/', 'assets/ui/'], sorted(set(re.findall(r'^\s+(assets/[a-z]+/)', excluded, re.M))))
         # The license's own text follows, from section 1 to the end.
         self.assertIn('Section 1 – Definitions.', license_text)

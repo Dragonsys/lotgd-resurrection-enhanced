@@ -75,9 +75,9 @@ class VersionTests(unittest.TestCase):
     def test_the_base_version_stays_1_1_2(self):
         # The about page's "LoGD version" line and the footer's credit read it; 1.1.2's common.php set this string.
         self.assertIn("const string BASE = '1.1.2 Dragonprime Edition';", current()[0])
-        common = (ROOT / 'common.php').read_text()
+        common = (ROOT / 'lib' / 'common.php').read_text()
         self.assertIn('$logd_version = \\Resurrection\\Version::BASE;', common)
-        # The version shown is no longer the install marker: common.php does not compare it with a stored setting.
+        # The version shown is no longer the install marker: lib/common.php does not compare it with a stored setting.
         self.assertNotRegex(common, r'getsetting\(\s*["\']installer_version')
         self.assertNotRegex(common, r'\$logd_version\s*[!=]=')
 

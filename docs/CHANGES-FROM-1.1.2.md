@@ -1265,6 +1265,31 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 164: the game's root folder (this modified version; breaking, 2.0.0)
+
+- **Old behavior:** the game's top folder held 75 files: the pages a player opens, 23 staff pages
+  (`user.php`, `superuser.php`, `configuration.php` and the rest), the two include files `common.php` and `battle.php`,
+  a web installer page that only answered 403, and four icons. A page answered at its file name wherever it was linked
+  from.
+- **New behavior:** the staff pages answer at `staff/<name>.php`; the old addresses are gone, with no redirect. These
+  top-folder files moved or were removed, and a host who uploads over an old folder deletes them:
+  - moved into `staff/`: `armoreditor.php`, `badword.php`, `bios.php`, `companions.php`, `configuration.php`,
+    `creatures.php`, `donators.php`, `gamelog.php`, `gamereset.php`, `masters.php`, `moderate.php`, `modules.php`,
+    `mounts.php`, `referers.php`, `stats.php`, `superuser.php`, `taunt.php`, `titleedit.php`, `translatortool.php`,
+    `untranslated.php`, `user.php`, `viewpetition.php` and `weaponeditor.php`;
+  - moved into `lib/`: `common.php` and `battle.php`;
+  - moved into `assets/brand/`: `favicon.png` and `favicon.svg` (`favicon.ico` and `apple-touch-icon.png` stay);
+  - removed: `installer.php`.
+
+  Every page now carries a `<base href>` for the game's folder, so links resolve the same from `staff/`. A module that
+  links to a staff page uses `staff/<name>.php`, and one that includes the moved files uses `lib/common.php` or
+  `lib/battle.php`. Hook names, `$SCRIPT_NAME`, `$REQUEST_URI`, translation namespaces and the keys of an account's
+  allowed links keep the bare file name. Upgrade step 0029 clears the saved return pages that name a moved page and the
+  kept last pages; the allowed links stay, as their keys did not change.
+- **Why:** issue #102 (2026-12-29): a host looking at the top folder could not tell the pages a player opens from the
+  staff tools and the files nothing requests (`docs/MAINT164-20261229.md`). This is a breaking change, so it ships in
+  the major release.
+
 ### Maintenance task 162: the game's name (this modified version)
 
 - **Old behavior:** the game called itself "Resurrection Enhanced": in the footer's version line, the update notice, the

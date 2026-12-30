@@ -42,7 +42,7 @@ function resurrection_combat_specialty(bool $lock = false, string $type = 'fores
 function resurrection_combat_context(array $specialty): string {
     global $session;
     restore_buff_fields();
-    // Match common.php hydration, including runtime-flag order, before signing.
+    // Match lib/common.php hydration, including runtime-flag order, before signing.
     // A battle appends flags in execution order; the potion schema canonicalizes them.
     if (array_key_exists('transmute', $session['bufflist'])) {
         $session['bufflist']['transmute'] = \Resurrection\Game\TransmutationState::read($session['bufflist']['transmute']);
@@ -114,8 +114,8 @@ function resurrection_forest_specialty(): never {
             $_GET = ['op'=>'fight','skill'=>$session['user']['specialty'],'l'=>$level];
             $GLOBALS['module_prefs'] = [];
             $victory = false; $defeat = false;
-            require __DIR__ . '/../battle.php';
-            // battle.php assigns these include-scope result flags.
+            require __DIR__ . '/battle.php';
+            // lib/battle.php assigns these include-scope result flags.
             /** @var bool $victory */
             /** @var bool $defeat */
             require_once __DIR__ . '/forestoutcomes.php';
@@ -126,13 +126,13 @@ function resurrection_forest_specialty(): never {
                 forestdefeat($newenemies,'in the forest',false);
                 $session['user']['badguy']='';
             } else {
-                // As the ordinary Forest round, with its helper: the state battle.php wrote must pass before it is committed.
+                // As the ordinary Forest round, with its helper: the state lib/battle.php wrote must pass before it is committed.
                 require_once __DIR__ . '/forest_combat.php';
                 resurrection_forest_state();
             }
             restore_buff_fields();
         });
-        // While the fight goes on: the enemies (battle.php), the Fight and Run forms, the abilities with uses left and the
+        // While the fight goes on: the enemies (lib/battle.php), the Fight and Run forms, the abilities with uses left and the
         // autofight forms where the settings allow them; after a win or a loss, the forest's outcome and its navs. Never a
         // Continue to a page with nothing to press (Phase 6 task 26, R13).
         require_once __DIR__ . '/forest_combat.php';

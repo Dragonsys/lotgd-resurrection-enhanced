@@ -408,15 +408,15 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 browser = self.player(core.PLAYER)
                 status, body = self.get(browser, core.PLAYER, 'village.php')
                 self.assertNotIn(words, text(body))
-                status, body = self.get(moderator, MODERATOR, 'moderate.php')
+                status, body = self.get(moderator, MODERATOR, 'staff/moderate.php')
                 self.assertEqual(200, status, text(body)[:800])
                 self.assertIn('Village of ' + city, text(body))
                 self.assertIn(words, text(body))
-                status, body = self.get(moderator, MODERATOR, 'moderate.php?area=' + section)
+                status, body = self.get(moderator, MODERATOR, 'staff/moderate.php?area=' + section)
                 self.assertEqual(200, status, text(body)[:800])
                 self.assertIn(words, text(body))
         self.only('villages')
-        status, body = self.get(moderator, MODERATOR, 'moderate.php')
+        status, body = self.get(moderator, MODERATOR, 'staff/moderate.php')
         self.assertEqual(200, status, text(body)[:800])
         self.assertNotIn('Village of Romar', text(body))
 
@@ -491,8 +491,8 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         troll_pal = self.companion('Companion Atlantis', 'Atlantis')
         every = {self.village, 'all'} | {city for _, city, *_ in RACES.values()}
         for script, field, ident, stored, places, other, other_place in (
-                ('mounts.php', 'mount[mountlocation]', mount, 'Romar', every, elf_mount, 'Atlantis'),
-                ('companions.php', 'companion[companionlocation]', pal, 'Qexelcrag', every, troll_pal, 'Atlantis')):
+                ('staff/mounts.php', 'mount[mountlocation]', mount, 'Romar', every, elf_mount, 'Atlantis'),
+                ('staff/companions.php', 'companion[companionlocation]', pal, 'Qexelcrag', every, troll_pal, 'Atlantis')):
             with self.subTest(editor=script):
                 browser, body = self.staff_get(script + '?op=add')
                 options = self.options(body, field)
@@ -516,7 +516,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 self.assertEqual(places | {other_place}, {v for v, _, _ in self.options(form, field)})
         # With the villages module off the same rows are places no player can reach.
         self.only('racehuman', 'racedwarf', 'raceelf', 'racetroll')
-        for script, field, ident, stored in (('mounts.php', 'mount[mountlocation]', mount, 'Romar'), ('companions.php', 'companion[companionlocation]', pal, 'Qexelcrag')):
+        for script, field, ident, stored in (('staff/mounts.php', 'mount[mountlocation]', mount, 'Romar'), ('staff/companions.php', 'companion[companionlocation]', pal, 'Qexelcrag')):
             browser, form = self.staff_get(script + '?op=edit&id=%d' % ident)
             self.assertIn('Available nowhere: ' + stored + ' is not a place in this game', text(form))
             self.assertEqual({self.village, 'all', stored}, {v for v, _, _ in self.options(form, field)})
@@ -724,7 +724,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         is not served (the race villages, which the editor lists, are not places then either); with it on both are there."""
         self.world()
         browser = self.player(core.USERS)
-        status, grotto = self.get(browser, core.USERS, 'superuser.php')
+        status, grotto = self.get(browser, core.USERS, 'staff/superuser.php')
         self.assertEqual(200, status, text(grotto)[:600])
         self.assertIn('Village Editor', text(grotto))
         self.assertIn('runmodule.php?module=villages&op=editor&admin=true', ' '.join(self.hrefs(grotto)))
@@ -732,7 +732,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         self.assertEqual(200, status)
         self.assertIn('Romar', text(body))
         self.only(*RACE_MODULES)
-        status, grotto = self.get(browser, core.USERS, 'superuser.php')
+        status, grotto = self.get(browser, core.USERS, 'staff/superuser.php')
         self.assertEqual(200, status, text(grotto)[:600])
         self.assertNotIn('Village Editor', text(grotto))
         self.assertNotIn('op=editor', ' '.join(self.hrefs(grotto)))
@@ -842,6 +842,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
 
     def allow(self, login, path):
         """The one navigation the player's last page allowed, as get() sets it, for a form the page posts."""
+        path = path.removeprefix('staff/')  # the stored links are kept by page key
         self.query('UPDATE accounts SET allowednavs=? WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(path), path), self.accounts[login]])
 
     def link_to(self, body, *needles):
@@ -956,7 +957,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
             with self.subTest(module=module):
                 self.addCleanup(self.query, 'DELETE FROM module_settings WHERE modulename=? AND setting=?', [module, 'villagename'])
                 browser = self.player(CONFIG)
-                status, body = self.get(browser, CONFIG, 'configuration.php?op=modulesettings&module=' + module)
+                status, body = self.get(browser, CONFIG, 'staff/configuration.php?op=modulesettings&module=' + module)
                 self.assertEqual(200, status, text(body)[:800])
                 action, fields = self.form(body, lambda target: 'op=modulesettings' in html.unescape(target) and 'save=1' in html.unescape(target))
                 key = [k for k in fields if 'villagename' in k]
@@ -1010,10 +1011,10 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
 
     def manage(self, browser, op, module):
         """The module manager's `op` on `module` as staff press it: the question the manager's page asks, then its answer."""
-        path = 'modules.php?op=%s&module=%s' % (op, module)
+        path = 'staff/modules.php?op=%s&module=%s' % (op, module)
         status, body = self.get(browser, core.STAFF, path)
         self.assertEqual(200, status, op + ' ' + module + ' ' + text(body)[:600])
-        action, fields = self.form(body, lambda target: html.unescape(target).startswith('modules.php?op=' + op + '&module=' + module))
+        action, fields = self.form(body, lambda target: html.unescape(target).startswith('staff/modules.php?op=' + op + '&module=' + module))
         hops = self.follow(browser, html.unescape(action), fields)
         self.assertEqual(200, hops[-1][1], op + ' ' + module + ' ' + text(hops[-1][3])[:600])
         return text(hops[-1][3])
@@ -1101,7 +1102,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 browser, body = self.at(race, location=location, gold=500)
                 self.assertEqual(location, self.account(core.PLAYER)['location'])
                 for link in sorted({h.split('#')[0] for h in self.hrefs(body)}):
-                    if re.match(r'^[a-z_]+\.php(\?|$)', link) and 'logout' not in link and not link.startswith(('village.php', 'viewpetition', 'user.php')):
+                    if re.match(r'^(?:staff/)?[a-z_]+\.php(\?|$)', link) and 'logout' not in link and not link.startswith(('village.php', 'staff/viewpetition', 'staff/user.php')):
                         status, page = self.get(browser, core.PLAYER, link)
                         self.assertEqual(200, status, location + ' ' + link + ' ' + text(page)[:300])
                         seen.add(link.split('?')[0])

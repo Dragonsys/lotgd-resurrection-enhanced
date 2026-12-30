@@ -3,7 +3,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 /**
  * The battle screen (Phase 5 task 10, docs/PHASE5-TASK10-BATTLE-COMMENTARY-20261031.md).
  *
- * battle.php and the combat routes print as they always did; this file sorts what they print into the screen's parts
+ * lib/battle.php and the combat routes print as they always did; this file sorts what they print into the screen's parts
  * and page_footer() puts them back in this order:
  *
  *  1. the fighter cards: the player, then each foe, with their hitpoint bars (show_enemies() registers the foes);
@@ -14,7 +14,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  *  4. the result block: what was printed after the last round (victory or defeat, gold, experience, gems, death).
  *
  * What the page printed before the fight comes first, as it was; what a route prints after resurrection_battle_close()
- * comes last. Until Phase 5 task 15 a 1.1.2 skin got battle.php's output as 1.1.2 printed it (resurrection_battle_ui()
+ * comes last. Until Phase 5 task 15 a 1.1.2 skin got lib/battle.php's output as 1.1.2 printed it (resurrection_battle_ui()
  * was false there); the skins and that check are gone.
  */
 
@@ -47,7 +47,7 @@ function resurrection_battle_flush(): void {
 }
 
 /**
- * The foes the cards show (show_enemies(), and battle.php after its rounds). The last call wins.
+ * The foes the cards show (show_enemies(), and lib/battle.php after its rounds). The last call wins.
  *
  * @param array<int|string, array<string, mixed>> $enemies
  */
@@ -55,12 +55,12 @@ function resurrection_battle_enemies(array $enemies): void {
 	global $resurrection_battle, $enemycounter, $options;
 	resurrection_battle_open();
 	$resurrection_battle['enemies'] = $enemies;
-	// The fight's type picks each foe's portrait (Phase 5 task 14): battle.php's $options, as the route stored them.
+	// The fight's type picks each foe's portrait (Phase 5 task 14): lib/battle.php's $options, as the route stored them.
 	$resurrection_battle['fight'] = is_array($options ?? null) && is_string($options['type'] ?? null) ? $options['type'] : '';
 	$resurrection_battle['counter'] = (int)($enemycounter ?? count($enemies));
 }
 
-/** battle.php begins: what it prints before its first round opens the log. */
+/** lib/battle.php begins: what it prints before its first round opens the log. */
 function resurrection_battle_begin(): void {
 	global $resurrection_battle;
 	resurrection_battle_open();
@@ -69,7 +69,7 @@ function resurrection_battle_begin(): void {
 }
 
 /**
- * battle.php has printed what a skill or a new target said, before the encounter lines: it is held back and follows
+ * lib/battle.php has printed what a skill or a new target said, before the encounter lines: it is held back and follows
  * them (resurrection_battle_release()), so the log opens with "You have encountered ...".
  */
 function resurrection_battle_hold(): void {
@@ -89,7 +89,7 @@ function resurrection_battle_release(): void {
 	resurrection_battle_flush();
 }
 
-/** battle.php starts a round: one more item in the log. */
+/** lib/battle.php starts a round: one more item in the log. */
 function resurrection_battle_round(): void {
 	global $resurrection_battle;
 	if ($resurrection_battle === null) return;
@@ -98,7 +98,7 @@ function resurrection_battle_round(): void {
 	$resurrection_battle['phase'] = count($resurrection_battle['rounds']) - 1;
 }
 
-/** battle.php's rounds are over: what follows is the result. */
+/** lib/battle.php's rounds are over: what follows is the result. */
 function resurrection_battle_rounds_end(bool $victory, bool $defeat): void {
 	global $resurrection_battle;
 	if ($resurrection_battle === null) return;
@@ -354,7 +354,7 @@ function resurrection_battle_actions(): string {
 }
 
 /**
- * Issue #34: what battle.php says about the ordinary lines it prints. A round that holds nothing but ordinary lines
+ * Issue #34: what lib/battle.php says about the ordinary lines it prints. A round that holds nothing but ordinary lines
  * (a hit or a riposte the player lands or takes, a plain miss) can be folded into a run's summary; any other line (a
  * power move, a buff's message, a companion, experience, a module's text) is never recorded, so it is never folded.
  * The kinds: 'dealt' and 'taken' (damage), 'miss' (the player's) and 'foemiss'.
@@ -392,7 +392,7 @@ function resurrection_battle_summary_on(mixed $prefs): bool {
 }
 
 /**
- * The totals of a round that holds only ordinary lines, or null when it holds anything else: a line battle.php did not
+ * The totals of a round that holds only ordinary lines, or null when it holds anything else: a line lib/battle.php did not
  * record (every buff, companion, power move, experience and module line is one), a line that brought someone down, or
  * no line at all. Each recorded line is used once, so a second line with the same words is a line of its own.
  *

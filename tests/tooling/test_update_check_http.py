@@ -39,7 +39,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from php_runtime import supported_php, PHP_STRICT, php_json, php_output  # noqa: E402
-from loopback_server import start_php_server  # noqa: E402
+from loopback_server import start_php_server, link_game_tree  # noqa: E402
 import game_clock  # noqa: E402
 import mail_capture  # noqa: E402
 import page_record  # noqa: E402
@@ -124,9 +124,7 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
         cls.write_config()
         cls.tree = work / 'tree'
         cls.tree.mkdir()
-        for entry in ROOT.iterdir():
-            if entry.name not in {'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'}:
-                os.symlink(entry, cls.tree / entry.name)
+        link_game_tree(ROOT, cls.tree, leave_out={'dbconnect.php', '.git', 'resurrection-setup.php', 'resurrection-setup-failures.php'})
         os.symlink(cls.config, cls.tree / 'dbconnect.php')
         cls.sessions = work / 'sessions'
         cls.sessions.mkdir()
@@ -343,8 +341,8 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
         """The administrator's own path: sign in, the village, the Grotto, Game Settings: (client, grotto, settings)."""
         admin, village = self.sign_in(ADMIN, ADMIN_PASSWORD, port)
         self.assertNotIn('rz-update-notice', village)
-        _, _, grotto = self.click(admin, village, 'superuser.php')
-        _, _, settings = self.click(admin, grotto, 'configuration.php')
+        _, _, grotto = self.click(admin, village, 'staff/superuser.php')
+        _, _, settings = self.click(admin, grotto, 'staff/configuration.php')
         return admin, grotto, settings
 
     def notice(self, body):
@@ -359,12 +357,12 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
         self.assertIsNotNone(section, 'no Updates section on Game Settings')
         terms = dict((said(term), said(value)) for term, value in re.findall(r'<dt>(.*?)</dt><dd>(.*?)</dd>', section.group(0), re.S))
         # Above the game's own settings, and the setting itself below, under Server and mail.
-        self.assertLess(section.start(), body.index('<form method="POST" data-rz-settings-form action="configuration.php?op=save">'))
+        self.assertLess(section.start(), body.index('<form method="POST" data-rz-settings-form action="staff/configuration.php?op=save">'))
         return terms, self.notice(section.group(0))
 
     def save_settings(self, admin, settings, **changes):
         """Game Settings' own form, saved as the browser sends it, with `changes`: the page after."""
-        form = re.search(r'<form method="POST" data-rz-settings-form action="configuration\.php\?op=save">(.*?)</form>', settings, re.S).group(1)
+        form = re.search(r'<form method="POST" data-rz-settings-form action="staff/configuration\.php\?op=save">(.*?)</form>', settings, re.S).group(1)
         data = dict(re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"', form))
         for name, value in re.findall(r'<input name="([^"]+)" value="([^"]*)"', form):
             data[name] = html.unescape(value)
@@ -376,7 +374,7 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             data[select.group(1)] = html.unescape(chosen.group(1))
         self.assertIn('update_check', data)
         data.update(changes)
-        status, headers, page = admin.request('configuration.php?op=save', data)
+        status, headers, page = admin.request('staff/configuration.php?op=save', data)
         self.assertPage(status, headers, page)
         return page
 
@@ -403,10 +401,10 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             news = self.click(client, village, 'news.php')[2]
             pages = [village, news]
             if acctid == self.staff:
-                _, _, grotto = self.click(client, self.click(client, news, 'village.php')[2], 'superuser.php')
+                _, _, grotto = self.click(client, self.click(client, news, 'village.php')[2], 'staff/superuser.php')
                 # Maintenance task 13: the Grotto is Staff home, titled as its staff navigation entry.
                 self.assertIn('<h1 class="rz-title">Staff home</h1>', grotto)
-                self.assertNotRegex(grotto, r'href="configuration\.php')
+                self.assertNotRegex(grotto, r'href="staff/configuration\.php')
                 pages.append(grotto)
             for body in pages:
                 self.assertNotIn('rz-update', body, login)
@@ -642,7 +640,7 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
                                 'reason': None, 'latest': '1.0.0', 'url': PAGE + 'v1.0.0'})
             self.setting('update_check_last', stale)
             admin, grotto, settings = self.grotto_and_settings()
-            _, _, grotto = self.click(admin, settings, 'superuser.php')
+            _, _, grotto = self.click(admin, settings, 'staff/superuser.php')
             self.assertIsNone(self.notice(grotto))
             self.assertNoNoticeForOthers()
             self.assertEqual(0, server.connections)
@@ -657,14 +655,14 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
 
     def now_form(self, body, op):
         """The button of `op` on a Game Settings page: (its form fields, its label), the form as the browser would send it."""
-        found = re.findall(r'<form class="rz-inline" action="configuration\.php\?op=' + op + r'" method="POST">(.*?)</form>', body, re.S)
+        found = re.findall(r'<form class="rz-inline" action="staff/configuration\.php\?op=' + op + r'" method="POST">(.*?)</form>', body, re.S)
         self.assertEqual(1, len(found), f'the {op} button is not on the page exactly once')
         fields = {name: re.search(r'name="' + name + r'" value="([a-f0-9]{64})"', found[0]).group(1) for name in ('csrf_token', 'action_token')}
         return fields, said(found[0])
 
     def press(self, admin, op, fields, status=200):
         """Send the form (a press, or a replay of one); the page the game answers with, after its status and frame are checked."""
-        code, headers, body = admin.request('configuration.php?op=' + op, fields)
+        code, headers, body = admin.request('staff/configuration.php?op=' + op, fields)
         if code == 200 or code == status:
             self.assertPage(code, headers, body, status)
         else:
@@ -825,7 +823,7 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             # A link, a reload of the page or a form without its tokens does nothing at all.
             for data in (None, {}, {'csrf_token': fields['csrf_token']}, {'action_token': fields['action_token']},
                          {'csrf_token': fields['csrf_token'], 'action_token': '0' * 64}, {'csrf_token': '1' * 64, 'action_token': fields['action_token']}):
-                code, _, body = admin.request('configuration.php?op=updatecheck_now', data)
+                code, _, body = admin.request('staff/configuration.php?op=updatecheck_now', data)
                 self.assertIn(code, (403, 409), (data, text(body)[:300]))
                 self.assertEqual(0, server.connections)
             self.assertIsNone(self.stored())
@@ -835,7 +833,7 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             self.press(admin, 'updatecheck_now', fields)
             self.assertEqual(1, server.connections)
             self.age('update_check_last', 120)
-            replay = admin.request('configuration.php?op=updatecheck_now', fields)
+            replay = admin.request('staff/configuration.php?op=updatecheck_now', fields)
             self.assertEqual(409, replay[0], text(replay[2])[:300])
             self.assertEqual(1, server.connections)
             # The list button's token is no good for this one, and this one's no good for it.
@@ -843,8 +841,8 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             update, _ = self.now_form(settings, 'updatecheck_now')
             download, _ = self.now_form(settings, 'modlist_now')
             self.assertNotEqual(update['action_token'], download['action_token'])
-            self.assertEqual(409, admin.request('configuration.php?op=updatecheck_now', {**update, 'action_token': download['action_token']})[0])
-            self.assertEqual(409, admin.request('configuration.php?op=modlist_now', {**download, 'action_token': update['action_token']})[0])
+            self.assertEqual(409, admin.request('staff/configuration.php?op=updatecheck_now', {**update, 'action_token': download['action_token']})[0])
+            self.assertEqual(409, admin.request('staff/configuration.php?op=modlist_now', {**download, 'action_token': update['action_token']})[0])
             self.assertEqual(1, server.connections)
             # A player and a staff member without the right to change the settings are refused, with no connection: the
             # address is allowed past the navigation check, as a tampered link would be, so what refuses is the page's own
@@ -852,13 +850,14 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             for login, acctid in (('UpdateCheckPlayer', self.player), ('UpdateCheckStaff', self.staff)):
                 client, _ = self.sign_in(login, PASSWORD)
                 for op in ('updatecheck_now', 'modlist_now'):
-                    address = 'configuration.php?op=' + op
-                    self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(address), address), acctid])
+                    address = 'staff/configuration.php?op=' + op
+                    key = address.removeprefix('staff/')  # the stored links are kept by page key
+                    self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(key), key), acctid])
                     code, _, body = client.request(address, fields)
                     self.assertEqual((403, 'This action is not authorized.'), (code, body), (login, op))
             # Nor is a visitor who is not signed in: sent to the sign-in page, or refused.
             for op in ('updatecheck_now', 'modlist_now'):
-                code, _, body = Client(self.port).request('configuration.php?op=' + op, fields)
+                code, _, body = Client(self.port).request('staff/configuration.php?op=' + op, fields)
                 self.assertIn(code, (302, 303, 403), op)
                 self.assertNotIn('rz-settings', body, op)
             self.assertEqual(1, server.connections)
@@ -875,7 +874,7 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             # The configuration file now names an address the check refuses (plain HTTP): no button, and the reason.
             self.write_config(UPDATE_CHECK_URL=f'http://localhost:{server.port}{PATH}', COMPATIBLE_LIST_URL=f'http://localhost:{server.port}{LIST_PATH}')
             self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', ['a:1:{s:17:"configuration.php";b:1;}', self.admin])
-            code, headers, settings = admin.request('configuration.php')
+            code, headers, settings = admin.request('staff/configuration.php')
             self.assertPage(code, headers, settings)
             self.assertNotIn('op=updatecheck_now', settings)
             self.assertNotIn('op=modlist_now', settings)
@@ -887,8 +886,9 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             # check as a tampered link would be) is refused with the same reason, and nothing is asked or stored.
             for op, form, line in (('updatecheck_now', fields, f'The update check cannot run in this game: {update_refusal}.'),
                                    ('modlist_now', download, f'The list download cannot run in this game: {list_refusal}.')):
-                address = 'configuration.php?op=' + op
-                self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(address), address), self.admin])
+                address = 'staff/configuration.php?op=' + op
+                key = address.removeprefix('staff/')  # the stored links are kept by page key
+                self.query('UPDATE accounts SET allowednavs=?, laston=NOW() WHERE acctid=?', ['a:1:{s:%d:"%s";b:1;}' % (len(key), key), self.admin])
                 self.assertEqual((line, True), self.shown(self.press(admin, op, form, 409)))
             self.assertEqual(0, server.connections)
             self.assertIsNone(self.stored())
@@ -966,11 +966,11 @@ class UpdateCheckHttpTests(game_clock.ClockPinned):
             self.assertEqual([], self.game_log())
             # A replay of the spent form does nothing.
             self.age('modlist_update_last', 120)
-            replay = admin.request('configuration.php?op=modlist_now', fields)
+            replay = admin.request('staff/configuration.php?op=modlist_now', fields)
             self.assertEqual(409, replay[0])
             self.assertEqual(2, server.connections)
             # A GET does nothing.
-            self.assertEqual(403, admin.request('configuration.php?op=modlist_now')[0])
+            self.assertEqual(403, admin.request('staff/configuration.php?op=modlist_now')[0])
             self.assertEqual(2, server.connections)
             # A minute later it runs again, and the next daily download counts a day from it.
             again, _ = self.now_form(refused, 'modlist_now')

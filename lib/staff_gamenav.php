@@ -44,8 +44,8 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  */
 function resurrection_staff_gamenav_links(int $flags): array {
     $links = [];
-    if (($flags & SU_EDIT_COMMENTS) !== 0) $links[] = [',?Moderation', 'moderate.php'];
-    if (($flags & ~SU_DOESNT_GIVE_GROTTO) !== 0) $links[] = ['X?`bStaff home`b', 'superuser.php'];
+    if (($flags & SU_EDIT_COMMENTS) !== 0) $links[] = [',?Moderation', 'staff/moderate.php'];
+    if (($flags & ~SU_DOESNT_GIVE_GROTTO) !== 0) $links[] = ['X?`bStaff home`b', 'staff/superuser.php'];
     if (($flags & SU_INFINITE_DAYS) !== 0) $links[] = ['/?New Day', 'newday.php'];
     return $links;
 }

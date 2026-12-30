@@ -243,14 +243,14 @@ function resurrection_privacy_admin_render(string $notice = '', bool $refused = 
     rawoutput('<dl class="rz-privacy-placeholders">');
     foreach (RESURRECTION_PRIVACY_PLACEHOLDERS as $placeholder => $meaning) rawoutput('<dt><code>' . $h($placeholder) . '</code></dt><dd>' . $h($meaning) . '</dd>');
     rawoutput('</dl>');
-    $save = 'configuration.php?op=privacy_save';
+    $save = 'staff/configuration.php?op=privacy_save';
     addnav('', $save);
     rawoutput('<form class="rz-privacy-form" action="' . $h($save) . '" method="POST">' . resurrection_action_fields('privacy-policy', $context)
         . '<label for="rz-privacy-text">Policy text</label>'
         . '<textarea id="rz-privacy-text" name="policy" rows="24" maxlength="' . RESURRECTION_PRIVACY_MAX . '">' . $h($shown ?? resurrection_privacy_text()) . '</textarea>'
         . '<button type="submit" class="button rz-button-primary">Save the policy</button></form>');
     if ($stored !== null) {
-        $default = 'configuration.php?op=privacy_default';
+        $default = 'staff/configuration.php?op=privacy_default';
         addnav('', $default);
         rawoutput('<form class="rz-inline" action="' . $h($default) . '" method="POST">' . resurrection_action_fields('privacy-policy', $context)
             . '<button type="submit" class="button">Restore the default text</button></form>');

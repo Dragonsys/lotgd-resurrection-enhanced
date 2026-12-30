@@ -1,13 +1,15 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
-require_once __DIR__ . '/src/Security/ScalarState.php';
-require_once __DIR__ . '/src/Game/BuffState.php';
-require_once __DIR__ . '/src/Compatibility/array_cursor.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
+require_once dirname(__DIR__) . '/src/Security/ScalarState.php';
+require_once dirname(__DIR__) . '/src/Game/BuffState.php';
+require_once dirname(__DIR__) . '/src/Compatibility/array_cursor.php';
 // addnews ready
 // mail ready
 // translator ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/showform.php");
 
@@ -84,13 +86,13 @@ function mount_picture_slot(array $row): array {
 	$mid = (int)$row['mountid'];
 	$name = trim(full_sanitize((string)$row['mountname']));
 	return resurrection_image_slot('mount', $mid, \Resurrection\Ui\UploadedImage::PORTRAIT,
-		['upload' => "mounts.php?op=picture&id=$mid", 'remove' => "mounts.php?op=picturedel&id=$mid", 'back' => "mounts.php?op=edit&id=$mid"],
+		['upload' => "staff/mounts.php?op=picture&id=$mid", 'remove' => "staff/mounts.php?op=picturedel&id=$mid", 'back' => "staff/mounts.php?op=edit&id=$mid"],
 		"Mounts", "the mount editor", sprintf_translate("%s (%s)", $name, full_sanitize((string)$row['mountcategory'])), $name,
 		translate_inline("Players see the picture the game has for it, or the one for its category."));
 }
 
 addnav("Mount Editor");
-addnav("Add a mount","mounts.php?op=add");
+addnav("Add a mount","staff/mounts.php?op=add");
 
 // Every change is its protected POST form's (lib/mount_companion_editor.php); GET only displays.
 if ($op=="deactivate"){
@@ -203,14 +205,14 @@ if ($op==""){
 			$mcount++;
 		}
 		rawoutput("</td>" . resurrection_admin_cell($owners));
-		addnav("", "mounts.php?op=xml&id=".$mid);
+		addnav("", "staff/mounts.php?op=xml&id=".$mid);
 		$named = resurrection_mount_owner_names($mid);
 		if ($mounts[$row['mountid']] === 0) {
 			output("No owner");
 		} else {
 			rawoutput("<ul class='rz-affects'>");
 			foreach ($named as $owner) {
-				$link = "user.php?op=edit&userid=" . (int)$owner['acctid'];
+				$link = "staff/user.php?op=edit&userid=" . (int)$owner['acctid'];
 				rawoutput("<li>");
 				if ($linked) {
 					addnav("", $link);
@@ -228,14 +230,14 @@ if ($op==""){
 		rawoutput("</td>");
 		// The 1.1.2 links, as protected forms bound to the mount as listed (and, for Delete, its owner count). Delete asks
 		// first; an active mount says in its row that it must be deactivated first.
-		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "mounts.php?op=edit&id=$mid")
-			. resurrection_admin_post($give, "mounts.php?op=give&id=$mid", resurrection_action_fields("mount-give-$mid", resurrection_object_action_context('give', $row, resurrection_mount_give_state()))));
+		rawoutput(resurrection_admin_actions($actions) . resurrection_admin_link($edit, "staff/mounts.php?op=edit&id=$mid")
+			. resurrection_admin_post($give, "staff/mounts.php?op=give&id=$mid", resurrection_action_fields("mount-give-$mid", resurrection_object_action_context('give', $row, resurrection_mount_give_state()))));
 		if ($row['mountactive']) {
-			rawoutput(resurrection_admin_post($deac, "mounts.php?op=deactivate&id=$mid", resurrection_action_fields("mount-deactivate-$mid", resurrection_object_action_context('deactivate', $row)))
+			rawoutput(resurrection_admin_post($deac, "staff/mounts.php?op=deactivate&id=$mid", resurrection_action_fields("mount-deactivate-$mid", resurrection_object_action_context('deactivate', $row)))
 				. resurrection_admin_note($first));
 		} else {
-			rawoutput(resurrection_admin_post($act, "mounts.php?op=activate&id=$mid", resurrection_action_fields("mount-activate-$mid", resurrection_object_action_context('activate', $row)))
-				. resurrection_admin_post($del, "mounts.php?op=del&id=$mid", resurrection_action_fields("mount-del-$mid", resurrection_object_action_context('del', $row, ['owners'=>$mounts[$row['mountid']]]))));
+			rawoutput(resurrection_admin_post($act, "staff/mounts.php?op=activate&id=$mid", resurrection_action_fields("mount-activate-$mid", resurrection_object_action_context('activate', $row)))
+				. resurrection_admin_post($del, "staff/mounts.php?op=del&id=$mid", resurrection_action_fields("mount-del-$mid", resurrection_object_action_context('del', $row, ['owners'=>$mounts[$row['mountid']]]))));
 		}
 		rawoutput(resurrection_admin_actions_close() . "</tr>");
 		$count++;
@@ -245,19 +247,19 @@ if ($op==""){
 	output("If there are any owners of the mount when it is deleted, they will no longer have a mount, but they will get a FULL refund of the price of the mount at the time of deletion.");
 }elseif ($op=="add"){
 	output("Add a mount:`n");
-	addnav("Mount Editor Home","mounts.php");
+	addnav("Mount Editor Home","staff/mounts.php");
 	mountform(array(), resurrection_content_context('add', []));
 	rawoutput("<p class='rz-form-note'>" . resurrection_admin_text(translate_inline("Save the mount first; its picture is added on its page afterwards.")) . "</p>");
 }elseif ($op=="edit"){
-	addnav("Mount Editor Home","mounts.php");
+	addnav("Mount Editor Home","staff/mounts.php");
 	$sql = "SELECT * FROM " . db_prefix("mounts") . " WHERE mountid=?";
 	$result = db_query_cached($sql, "mountdata-$id", 3600, [$id]);
 	if (db_num_rows($result)<=0){
 		output("`iThis mount was not found.`i");
 	}else{
-		addnav("Mount properties", "mounts.php?op=edit&id=$id");
+		addnav("Mount properties", "staff/mounts.php?op=edit&id=$id");
 		// Object preferences (subop=module) are the shared typed editor's, dispatched above.
-		module_editor_navs("prefs-mounts", "mounts.php?op=edit&subop=module&id=$id&module=");
+		module_editor_navs("prefs-mounts", "staff/mounts.php?op=edit&subop=module&id=$id&module=");
 		// Maintenance task 17: 1.1.2's stray "Mount Editor:" line above the form's first group, The mount, is gone.
 		$row = db_fetch_assoc($result);
 		$context = resurrection_content_context('edit', $row);
@@ -333,7 +335,7 @@ function mountform($mount, $context){
 	if (!isset($mount['mountbuff']['badguydefmod']))
 		$mount['mountbuff']['badguydefmod'] = "";
 
-	rawoutput(resurrection_content_form("mounts.php?op=save&id={$mount['mountid']}", "mount-edit-".(int)$mount['mountid'], $context));
+	rawoutput(resurrection_content_form("staff/mounts.php?op=save&id={$mount['mountid']}", "mount-edit-".(int)$mount['mountid'], $context));
 	rawoutput("<input type='hidden' name='mount[mountactive]' value=\"".(int)$mount['mountactive']."\">");
 	// Maintenance task 16: the long form in groups under headings (the mount; costs; the day; the buff and its
 	// messages; the buff's effects), each a label-and-field table (on a phone each label sits above its field, Phase 6

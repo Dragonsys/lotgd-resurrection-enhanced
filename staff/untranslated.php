@@ -1,6 +1,8 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
@@ -11,7 +13,7 @@ define("OVERRIDE_FORCED_NAV",true);
 // Translate Untranslated Strings
 // Originally Written by Christian Rutsch
 // Slightly modified by JT Traub
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 
 check_su_access(SU_IS_TRANSLATOR);
@@ -86,10 +88,10 @@ function resurrection_untranslated_empty(string $language, int $elsewhere): void
 if (!is_string($op) && $op !== false) { http_response_code(400); exit('Invalid request.'); }
 // Maintenance task 17: the T links switch (lib/translator_switch.php), a POST with its token; it comes back here.
 require_once("lib/translator_switch.php");
-if ($op == "tlinks") resurrection_translator_switch_handle("untranslated.php");
+if ($op == "tlinks") resurrection_translator_switch_handle("staff/untranslated.php");
 // Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
 page_header("Untranslated texts");
-rawoutput(resurrection_translator_switch_form("untranslated.php"));
+rawoutput(resurrection_translator_switch_form("staff/untranslated.php"));
 
 if ($op == "list") {
 	$mode = resurrection_tool_text($_GET, 'mode', 10);
@@ -112,12 +114,12 @@ if ($op == "list") {
 		$intext = resurrection_tool_text($_GET, 'intext', 65535);
 		// The form translates a collected text of this namespace; 1.1.2 offered a form for any text in the URL.
 		if (resurrection_untranslated_row($language, $namespace, $intext) === null) { http_response_code(404); exit('This text is not in the untranslated list.'); }
-		rawoutput("<form action='untranslated.php?op=list&mode=save&ns=".rawurlencode($namespace)."' method='post'>");
+		rawoutput("<form action='staff/untranslated.php?op=list&mode=save&ns=".rawurlencode($namespace)."' method='post'>");
 		rawoutput(resurrection_action_fields('untranslated-' . substr(hash('sha256', $namespace . "\0" . $intext), 0, 32), resurrection_tool_context([$language, $namespace, $intext])));
-		addnav("", "untranslated.php?op=list&mode=save&ns=".rawurlencode($namespace));
+		addnav("", "staff/untranslated.php?op=list&mode=save&ns=".rawurlencode($namespace));
 	} else {
-		rawoutput("<form action='untranslated.php?op=list' method='get'>");
-		addnav("", "untranslated.php?op=list");
+		rawoutput("<form action='staff/untranslated.php?op=list' method='get'>");
+		addnav("", "staff/untranslated.php?op=list");
 	}
 
 	$sql = "SELECT namespace,count(*) AS c FROM " . db_prefix("untranslated") . " WHERE language=? GROUP BY namespace ORDER BY namespace ASC";
@@ -151,7 +153,7 @@ if ($op == "list") {
 			$i = 0;
 			while ($row = db_fetch_assoc($result)){
 				rawoutput(resurrection_admin_row($i++) . resurrection_admin_cell($labels[0], 'rz-cell-wrap') . htmlentities($row['intext'], ENT_QUOTES, $charset) . "</td>");
-				rawoutput(resurrection_admin_actions($labels[1]) . resurrection_admin_link(translate_inline("Translate"), "untranslated.php?op=list&mode=edit&ns=". rawurlencode($row['namespace']) ."&intext=". rawurlencode($row['intext'])) . resurrection_admin_actions_close() . "</tr>");
+				rawoutput(resurrection_admin_actions($labels[1]) . resurrection_admin_link(translate_inline("Translate"), "staff/untranslated.php?op=list&mode=edit&ns=". rawurlencode($row['namespace']) ."&intext=". rawurlencode($row['intext'])) . resurrection_admin_actions_close() . "</tr>");
 			}
 		}else{
 			rawoutput(resurrection_admin_empty($namespace !== '' ? translate_inline("No rows found") : translate_inline("Choose a namespace above to list its texts."), count($labels)));
@@ -186,7 +188,7 @@ if ($op == "list") {
 			// Stored raw (1.1.2 stripped slashes here that magic quotes had added to the request, not to the row).
 			$submit = htmlentities(translate_inline("Save Translation"), ENT_QUOTES, $charset);
 			$skip = htmlentities(translate_inline("Skip Translation"), ENT_QUOTES, $charset);
-			rawoutput("<form action='untranslated.php?op=step2' method='post'>");
+			rawoutput("<form action='staff/untranslated.php?op=step2' method='post'>");
 			rawoutput(resurrection_action_fields('untranslated-step2', resurrection_tool_context([(string)$row['language'], (string)$row['namespace'], (string)$row['intext']])));
 			output("`^`cThere are `&%s`^ untranslated texts in the database.`c`n`n", $count['count']);
 			// Maintenance task 17: the text and its translation side by side, without 1.1.2's layout table.
@@ -200,11 +202,11 @@ if ($op == "list") {
 			rawoutput("<input type='hidden' name='namespace' value=\"".htmlentities($row['namespace'], ENT_QUOTES, $charset)."\">");
 			rawoutput("<input type='submit' value='$submit' class='button'>");
 			rawoutput("</form>");
-			rawoutput("<form action='untranslated.php' method='post'>");
+			rawoutput("<form action='staff/untranslated.php' method='post'>");
 			rawoutput("<input type='submit' value='$skip' class='button'>");
 			rawoutput("</form>");
-			addnav("", "untranslated.php?op=step2");
-			addnav("", "untranslated.php");
+			addnav("", "staff/untranslated.php?op=step2");
+			addnav("", "staff/untranslated.php");
 		} else {
 			resurrection_untranslated_empty($chosen, (int)$count['count']);
 		}
@@ -212,8 +214,8 @@ if ($op == "list") {
 		resurrection_untranslated_empty($chosen, 0);
 	} // end if
 } // end list if
-addnav("R?Restart Translator", "untranslated.php");
-addnav("N?Translate by Namespace", "untranslated.php?op=list");
+addnav("R?Restart Translator", "staff/untranslated.php");
+addnav("N?Translate by Namespace", "staff/untranslated.php?op=list");
 require_once("lib/superusernav.php");
 superusernav();
 page_footer();

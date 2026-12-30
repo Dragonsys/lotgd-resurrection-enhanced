@@ -109,7 +109,7 @@ final class WebSecurityTest extends TestCase
     {
         // Maintenance task 2: a request without the session cookie runs on an in-memory session. Nothing starts and no
         // file is written; ending it (a sign-out, a time-out) works without an open session; rotating it (a sign-in, an
-        // account grant) starts the real session then, with a new ID, the state carried in and common.php's $session
+        // account grant) starts the real session then, with a new ID, the state carried in and lib/common.php's $session
         // reference intact. A request with the cookie resumes its session exactly as before, and ending it deletes the
         // file. A session cookie the visitor chose never becomes the session's ID (strict mode).
         $directory = sys_get_temp_dir() . '/resurrection-sessions-' . bin2hex(random_bytes(6));

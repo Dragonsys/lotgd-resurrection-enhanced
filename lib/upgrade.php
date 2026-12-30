@@ -5,10 +5,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  *
  * A database's schema state is the list of upgrade steps applied to it, kept in its upgrade_steps table, plus the
  * stored version of each installed bundled module. The code's state is the step files in upgrades/ and each bundled
- * module's version. The two decide whether the game can run (common.php) and what scripts/upgrade.php does. The
+ * module's version. The two decide whether the game can run (lib/common.php) and what scripts/upgrade.php does. The
  * version the game shows (src/Version.php) plays no part.
  *
- * Callers load lib/dbwrapper_pdo.php, lib/settings.php and lib/modules.php first (common.php or scripts/upgrade.php).
+ * Callers load lib/dbwrapper_pdo.php, lib/settings.php and lib/modules.php first (lib/common.php or scripts/upgrade.php).
  */
 require_once __DIR__ . '/../src/Upgrade/StepCatalog.php';
 require_once __DIR__ . '/../src/Upgrade/UpgradeRefused.php';
@@ -64,7 +64,7 @@ function resurrection_upgrade_record(string $step): void {
 }
 
 /**
- * For common.php: whether the settings mark a completed Legend of the Green Dragon: Enhanced install, a 1.1.2 game, or neither. It reads the
+ * For lib/common.php: whether the settings mark a completed Legend of the Green Dragon: Enhanced install, a 1.1.2 game, or neither. It reads the
  * loaded settings directly, because getsetting() would write a setting it does not find.
  */
 function resurrection_web_install_state(): string {
@@ -122,7 +122,7 @@ function resurrection_upgrade_state(array $catalog): array {
     return ['state' => $state, 'ledger' => $ledger, 'applied' => $applied, 'pending' => $pending, 'unknown' => $unknown, 'modules' => $older, 'newer' => $newer];
 }
 
-/** For common.php: 'current', or why the game cannot run on this database. */
+/** For lib/common.php: 'current', or why the game cannot run on this database. */
 function resurrection_database_state(): string {
     $install = resurrection_web_install_state();
     if ($install !== 'installed') { return $install; }

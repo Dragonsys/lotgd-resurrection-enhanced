@@ -1,4 +1,4 @@
-"""The pages common.php shows before a game can run: "not yet installed" and "Database Connection Error".
+"""The pages lib/common.php shows before a game can run: "not yet installed" and "Database Connection Error".
 
 Each must render its text and the normal footer, with the copyright line and the license. Until 2026-10-24 both
 stopped with a runtime error first: the footer's copyright values were set after them (UNNECESSARY-FILES-20261024.md,
@@ -20,13 +20,13 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
-ICON_LINKS = ['<link rel="icon" href="favicon.ico" sizes="any">', '<link rel="icon" href="favicon.svg" type="image/svg+xml">',
+ICON_LINKS = ['<link rel="icon" href="favicon.ico" sizes="any">', '<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">',
               '<link rel="apple-touch-icon" href="apple-touch-icon.png">']  # Phase 6 task 17 (R5): in every frame's head
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from asset_urls import asset_url  # noqa: E402
 from php_runtime import supported_php  # noqa: E402
 from doc_urls import host_guide_url  # noqa: E402
-from loopback_server import wait_until_ready  # noqa: E402
+from loopback_server import wait_until_ready, link_game_tree  # noqa: E402
 import mail_capture  # noqa: E402
 
 COPYRIGHT = 'Game Design and Code: Copyright &copy; 2002-2005, Eric Stevens & JT Traub, &copy; 2006-2007, Dragonprime Development Team'
@@ -57,9 +57,7 @@ class OperatorPageTests(unittest.TestCase):
         php = supported_php()
         with tempfile.TemporaryDirectory(prefix='resurrection-operator-') as tree:
             skip = {'dbconnect.php', '.git', *(files or {}), *(replace or {})}
-            for entry in ROOT.iterdir():
-                if entry.name not in skip:
-                    os.symlink(entry, Path(tree) / entry.name)
+            link_game_tree(ROOT, Path(tree), leave_out=skip)
             for name, target in (replace or {}).items():
                 os.symlink(target, Path(tree) / name)
             if config is not None:
@@ -149,10 +147,10 @@ class OperatorPageTests(unittest.TestCase):
         self.assertNotIn('closed-port-only', body)
 
     def test_footer_values_come_before_the_first_page(self):
-        # Static guard for the order: the values the footer reads are set before common.php's first page_header(), and
+        # Static guard for the order: the values the footer reads are set before lib/common.php's first page_header(), and
         # the 1.1.2 tamper check that recomputes $x and $lc for every other page still runs once, before
         # prepare_template(). The copyright and license text themselves are covered by test_license_text.py.
-        source = (ROOT / 'common.php').read_text()
+        source = (ROOT / 'lib' / 'common.php').read_text()
         first_page = re.search(r'^\s+page_header\(', source, re.M).start()
         for value in ['$cp = $copyright;', '$l = $license;', '$y2 = ', '$z2 = ', '$x = 0;', '$lc = $l;']:
             with self.subTest(value=value):
@@ -279,7 +277,8 @@ class OperatorPageTests(unittest.TestCase):
 
     def test_operator_pages_send_the_security_headers(self):
         # Phase 6 task 3 (S1): the pages that run before the game's settings can be read (not installed, the database
-        # error, the safe frame) and the installer's 403 carry all four headers, the policy enforced.
+        # error, the safe frame) carry all four headers, the policy enforced. (The installer's 403 page was checked here
+        # too until maintenance task 164, issue #102, deleted installer.php.)
         expected = {'X-Frame-Options': 'SAMEORIGIN', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
                     'Content-Security-Policy': CSP}
         closed = ("<?php $DB_HOST='127.0.0.1:1'; $DB_USER='nobody'; $DB_PASS='closed-port-only'; $DB_NAME='none';"
@@ -289,22 +288,11 @@ class OperatorPageTests(unittest.TestCase):
             for label, options, path, status, needle in [
                     ('not installed', {}, 'home.php', 200, 'The game has not yet been installed'),
                     ('database error', {'config': closed}, 'home.php', 200, 'Database Connection Error'),
-                    ('installer', {}, 'installer.php', 403, 'Web installation is unavailable'),
                     ('safe frame', {'replace': {'templates': templates}}, 'home.php', 200, 'rz-safe-frame')]:
                 with self.subTest(label), self.tree(**options) as (port, _, _):
                     code, headers, body = self.get(port, path)
                     self.assertEqual(status, code, body[:1500])
                     self.assertIn(needle, body.decode())
-                    if label == 'installer':
-                        # Phase 6 task 11: the 403 names the two real ways to install, and no migration (none exists;
-                        # installs are fresh only).
-                        self.assertIn('php scripts/install.php', body.decode())
-                        self.assertIn('setup.php', body.decode().replace('installer.php', ''))
-                        self.assertNotIn('migration', body.decode().lower())
-                        # Phase 6 task 16 (R2): the host guide online at this version's tag (main for a -dev
-                        # version, Phase 6 task 34), not a docs/ path.
-                        self.assertIn('(the host guide: ' + host_guide_url() + '#5-install).', body.decode())
-                        self.assertNotIn('docs/HOST-GUIDE.md)', body.decode())
                     for name, value in expected.items():
                         self.assertEqual([value], headers.get_all(name), f'{label}: {name}')
                     self.assertIsNone(headers['Content-Security-Policy-Report-Only'])
@@ -317,22 +305,24 @@ class OperatorPageTests(unittest.TestCase):
                         self.assertIsNone(re.search(r'<script(?![^>]*\bsrc=)|<style|\sstyle=|\son[a-z]+=', page), label)
 
     def test_internal_files_answer_a_direct_request_with_an_empty_404(self):
-        # Phase 6 task 3 (S2): every file under lib/, modules/ and src/ (and common.php and battle.php) checks
-        # RESURRECTION_ENTRY first; requested directly it answers 404 with an empty body, before any bootstrap, database,
+        # Phase 6 task 3 (S2): every file under lib/, modules/ and src/ (lib/common.php and lib/battle.php among them)
+        # checks RESURRECTION_ENTRY first; requested directly it answers 404 with an empty body, before any bootstrap, database,
         # session or log line. Every entry point still runs (here, without a configuration, each shows the
         # not-installed page or answers as it should).
         listed = subprocess.run(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.php'],
                                 cwd=ROOT, capture_output=True, check=True).stdout.decode().split('\0')
-        internal = sorted(f for f in listed if f and (f.split('/')[0] in ('lib', 'modules', 'src') or f in ('common.php', 'battle.php')))
-        entries = sorted(f for f in listed if f and '/' not in f and f not in ('common.php', 'battle.php', 'dbconnect.php'))
+        internal = sorted(f for f in listed if f and f.split('/')[0] in ('lib', 'modules', 'src'))
+        # The entry points are the pages in the game's folder and, since maintenance task 164 (issue #102), the staff pages.
+        entries = sorted(f for f in listed if f and (('/' not in f and f != 'dbconnect.php') or (f.startswith('staff/') and f.count('/') == 1)))
         self.assertGreater(len(internal), 270)
         # Phase 6 task 5a: webcron.php is the 61st; without a configuration it answers its empty 404. Phase 6 task 5b:
         # setup.php is the 62nd; without a configuration it answers with its install checks. Phase 6 task 13a: account.php
         # is the 63rd; without a configuration it shows the not-installed page. Maintenance task 67: privacy.php is the
         # 64th; without a configuration it shows the not-installed page. Maintenance task 95: getready.php is the 65th, the
         # same. Maintenance task 137: game_listing.php is the 67th by this count; without a
-        # configuration it answers its plain 404.
-        self.assertEqual(67, len(entries))
+        # configuration it answers its plain 404. Maintenance task 164 (issue #102): installer.php is gone, and the 23
+        # staff pages are counted where they stand now, in staff/, so the count is 66.
+        self.assertEqual(66, len(entries))
         with self.tree() as (port, tree, error_log):
             wrong = []
             for path in internal:
@@ -342,7 +332,7 @@ class OperatorPageTests(unittest.TestCase):
             self.assertEqual([], wrong)
             self.assertEqual('', error_log.read_text())
             self.assertEqual([], [p.name for p in (tree / '.sessions').iterdir()])
-            answers = {'installer.php': 403, 'index.php': 302, 'cron.php': 404, 'runmodule.php': 400, 'webcron.php': 404, 'game_listing.php': 404}
+            answers = {'index.php': 302, 'cron.php': 404, 'runmodule.php': 400, 'webcron.php': 404, 'game_listing.php': 404}
             wrong = []
             for path in entries:
                 status, _, body = self.get(port, path)

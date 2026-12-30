@@ -9,7 +9,7 @@ require_once __DIR__ . '/src/Game/DragonPointState.php';
 // Authentication boundary; game hooks and navigation remain procedural.
 define('ALLOW_ANONYMOUS', true);
 define('OVERRIDE_FORCED_NAV', true);
-require_once 'common.php';
+require_once 'lib/common.php';
 require_once 'lib/accounts.php';
 require_once 'lib/checkban.php';
 require_once 'lib/web_security.php';

@@ -13,7 +13,7 @@ require_once __DIR__ . '/SmtpClient.php';
  *
  * The choice is the configuration file's (dbconnect.php, or the file LOGD_DBCONNECT names), never the database's:
  * MAIL_TRANSPORT ('mail', the default, or 'smtp') and, for SMTP, SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER,
- * SMTP_PASS and SMTP_CAFILE. common.php hands them to configure() right after loading the file and then drops the
+ * SMTP_PASS and SMTP_CAFILE. lib/common.php hands them to configure() right after loading the file and then drops the
  * variables, so the password is never a global. Nothing is read from the file again, and the values live here only for
  * the request.
  *

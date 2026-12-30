@@ -1,10 +1,12 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/dhms.php");
 require_once("lib/http.php");
 
@@ -50,12 +52,12 @@ $orders = [''=>['count DESC','count DESC'], 'count DESC'=>['count DESC','count D
 $sort = httpget('sort');
 if ($sort === false) $sort = "";
 if (!is_string($sort) || !isset($orders[$sort])) { http_response_code(400); exit('Invalid sort.'); }
-addnav("Refresh","referers.php?sort=".URLEncode($sort)."");
+addnav("Refresh","staff/referers.php?sort=".URLEncode($sort)."");
 // Maintenance task 20: the order is a control on the page (below), as on every other staff list, with each of the six
 // orders named in words; 1.1.2's Sort by Count, URL and Time links here each switched the direction of their order. The
 // addresses are the links' own.
 
-addnav("Rebuild Sites","referers.php?op=rebuild");
+addnav("Rebuild Sites","staff/referers.php?op=rebuild");
 
 // Maintenance task 13: titled as its entry in the staff shell's navigation (lib/staff_shell.php).
 page_header("Referring sites");
@@ -65,19 +67,19 @@ $stored = (int)(db_query("SELECT COUNT(*) AS n FROM " . db_prefix("referers"), t
 // row's site, so its link opens this question first, and only the button below (a POST with its one-use token) runs it.
 $rebuildline = translate_inline("Rebuild Sites works out each stored address's site again (the part after http:// or https:// up to the first slash, as this list groups them) and writes it to every row. No count, address, destination or date changes.");
 if ($op=="rebuild" && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-	addnav("", "referers.php?op=rebuild");
-	addnav("", "referers.php");
+	addnav("", "staff/referers.php?op=rebuild");
+	addnav("", "staff/referers.php");
 	rawoutput("<section class='rz-module-confirm' aria-labelledby='rz-rebuild-title'><h2 id='rz-rebuild-title'>" . resurrection_admin_text(sprintf($stored === 1 ? translate_inline("Rebuild the site of %s stored address?") : translate_inline("Rebuild the sites of %s stored addresses?"), number_format($stored))) . "</h2>"
 		. "<p>" . resurrection_admin_text($rebuildline) . "</p>"
-		. "<form action='referers.php?op=rebuild' method='POST'>".resurrection_action_fields('referers-rebuild', 'rebuild')
-		. "<button type='submit' class='button'>" . resurrection_admin_text(translate_inline("Rebuild Sites")) . "</button> <a class='button' href='referers.php'>" . resurrection_admin_text(translate_inline("Cancel")) . "</a></form></section>");
+		. "<form action='staff/referers.php?op=rebuild' method='POST'>".resurrection_action_fields('referers-rebuild', 'rebuild')
+		. "<button type='submit' class='button'>" . resurrection_admin_text(translate_inline("Rebuild Sites")) . "</button> <a class='button' href='staff/referers.php'>" . resurrection_admin_text(translate_inline("Cancel")) . "</a></form></section>");
 	page_footer();
 }
 $words = [''=>translate_inline('most visits first'), 'count DESC'=>translate_inline('most visits first'), 'count'=>translate_inline('fewest visits first'),
 	'uri'=>translate_inline('by site and address'), 'uri DESC'=>translate_inline('by site and address, Z to A'), 'last'=>translate_inline('least recently seen first'), 'last DESC'=>translate_inline('most recently seen first')];
 $chips = [];
 foreach (['count DESC', 'count', 'last DESC', 'last', 'uri', 'uri DESC'] as $order) {
-	$chips[] = [ucfirst($words[$order]), "referers.php?sort=" . URLEncode($order), $order === ($sort === '' ? 'count DESC' : $sort)];
+	$chips[] = [ucfirst($words[$order]), "staff/referers.php?sort=" . URLEncode($order), $order === ($sort === '' ? 'count DESC' : $sort)];
 }
 rawoutput(resurrection_admin_filter(translate_inline("Order of the referring sites"), translate_inline("Order:"), $chips));
 if ($op=="rebuild") rawoutput("<p class='rz-settings-notice' role='status'>" . resurrection_admin_text(sprintf(translate_inline("The sites of %s stored addresses were rebuilt."), number_format($stored))) . "</p>");

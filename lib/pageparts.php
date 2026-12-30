@@ -1,5 +1,6 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
+require_once __DIR__ . '/../src/Http/PageAddress.php';
 require_once __DIR__ . '/../src/Compatibility/array_cursor.php';
 require_once __DIR__ . '/../src/Security/KeptPage.php';
 require_once __DIR__ . '/../src/Ui/AssetUrl.php';
@@ -267,6 +268,9 @@ function page_footer($saveuser=true){
 	// task 3). 1.1.2 could also write an inline script here (its $headscript, which nothing in the game set after the MoTD
 	// popup went in Phase 5 task 4); no page prints one now.
 	$header = str_replace("{headscript}",resurrection_icon_links().resurrection_behaviors_script(),$header);
+	// The base element (maintenance task 164): every address in the page resolves from the game's folder, the staff
+	// pages' too. It goes first in the head, before the style sheet's link.
+	$header = \Resurrection\Http\PageAddress::withBase($header, (string)($_SERVER['SCRIPT_NAME'] ?? ''));
 
 	$script = "";
 
@@ -338,8 +342,8 @@ function page_footer($saveuser=true){
 		// The first link opens the Grotto (maintenance task 75, issue #93), for the accounts whose flags give it, as
 		// superusernav() and the village's Staff home link decide; it opened the User Editor for SU_EDIT_USERS before.
 		$grotto = ($session['user']['superuser'] & ~SU_DOESNT_GIVE_GROTTO) != 0;
-		if ($grotto) addnav("", "superuser.php");
-		addnav("", "viewpetition.php");
+		if ($grotto) addnav("", "staff/superuser.php");
+		addnav("", "staff/viewpetition.php");
 		// A staff page shows no badges: Petitions in its side navigation says how many wait, in words (Maintenance task 13).
 		$pcount = $shell ? "" : templatereplace("petitioncount", array("petitioncount"=>resurrection_petition_badges($petitions, $grotto)));
 		$footer = str_replace("{petitiondisplay}", $pcount, $footer);
@@ -436,7 +440,9 @@ function page_footer($saveuser=true){
 	unset($session['output']);
 	//this somehow allows some frames to load before the user's navs say it can
 	//session_write_close();
-	echo $output;
+	// The kept copy above stays as the page was built; the fragment links get this page's address only as it is sent
+	// (badnav.php does the same for the kept copy it shows, with its own address).
+	echo \Resurrection\Http\PageAddress::fragmentLinks($output, \Resurrection\Http\PageAddress::address((string)$REQUEST_URI));
 	exit();
 }
 
@@ -454,8 +460,8 @@ function page_footer($saveuser=true){
  */
 function resurrection_petition_badges(array $petitions, $grotto){
 	require_once __DIR__ . '/petition_status.php';
-	$links = ($grotto ? "<a href='superuser.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Grotto")) . "</a>" : "")
-		. "<a href='viewpetition.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Petitions")) . "</a>";
+	$links = ($grotto ? "<a href='staff/superuser.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Grotto")) . "</a>" : "")
+		. "<a href='staff/viewpetition.php' class='rz-staff-link'>" . resurrection_plain_text(translate_inline("Petitions")) . "</a>";
 	$badges = "";
 	// Maintenance task 15: each count shows its status's name in words, in the petition list's order (until then the
 	// name was for screen readers only, and the badges were eight bare numbers on the screen).
@@ -495,6 +501,7 @@ function popup_header($title="Legend of the Green Dragon"){
 	$header = str_replace("{title}", $title, $header);
 	// The icons (Phase 6 task 17) and the page behaviors (Phase 6 task 3): a popup's confirmations, previews and warnings too.
 	$header = str_replace("{headscript}", resurrection_icon_links() . resurrection_behaviors_script(), $header);
+	$header = \Resurrection\Http\PageAddress::withBase($header, (string)($_SERVER['SCRIPT_NAME'] ?? ''));
 	$header .= resurrection_template_notice();
 	$header .= resurrection_maintenance_notice();
 }
@@ -504,7 +511,7 @@ function popup_header($title="Legend of the Green Dragon"){
  *
  */
 function popup_footer(){
-	global $output,$nestedtags,$header,$session,$y2,$z2,$copyright, $template, $baseaccount;
+	global $output,$nestedtags,$header,$session,$y2,$z2,$copyright, $template, $baseaccount, $REQUEST_URI;
 
 	while (list($key,$val)=resurrection_array_next($nestedtags)){
 		if ($nestedtags[$key] === true) $output.="</$key>";
@@ -545,7 +552,7 @@ function popup_footer(){
 	}
 	saveuser();
 	session_write_close();
-	echo $output;
+	echo \Resurrection\Http\PageAddress::fragmentLinks($output, \Resurrection\Http\PageAddress::address((string)$REQUEST_URI));
 	exit();
 }
 

@@ -401,7 +401,7 @@ function resurrection_user_editor_fields(int $id, array $snapshot): string {
 function resurrection_user_editor_failure(Throwable $error, int $userid, array $userinfo): never {
     if (!$error instanceof DomainException) resurrection_admin_failure($error, 'the user editor');
     $again = ' ' . translate_inline('Open the account again and make the change again.');
-    $way = [translate_inline('Back to the account'), "user.php?op=edit&userid=$userid" . ($GLOBALS['returnpetition'] ?? '')];
+    $way = [translate_inline('Back to the account'), "staff/user.php?op=edit&userid=$userid" . ($GLOBALS['returnpetition'] ?? '')];
     $message = $error->getMessage();
     if (preg_match('/\AField changed underneath: ([A-Za-z0-9_]+)\z/', $message, $found) === 1) {
         $declaration = $userinfo[$found[1]] ?? $found[1];
@@ -410,7 +410,7 @@ function resurrection_user_editor_failure(Throwable $error, int $userid, array $
         $words = sprintf(translate_inline('%s changed after you opened this account, so nothing was saved.'), $label !== '' ? $label : $found[1]) . $again;
     } elseif ($message === 'Account removed') {
         $words = translate_inline('This account no longer exists, so nothing was saved.');
-        $way = [translate_inline('Return to Accounts'), 'user.php'];
+        $way = [translate_inline('Return to Accounts'), 'staff/user.php'];
     } elseif (str_starts_with($message, 'Player state changed')) {
         $words = translate_inline('Your own account changed while this page was open, so nothing was saved.') . $again;
     } else {
@@ -621,9 +621,9 @@ function resurrection_user_special(int $userid, string $returnpetition = ''): vo
             translate_inline('The address is not marked confirmed, so notices are still not sent to it. The user editor cannot make the account wait for its confirmation again.')], translate_inline('Allow sign-in without confirmation')],
     ];
     [$question, $lines, $button] = $questions[$actions[0]];
-    resurrection_staff_question("user.php?op=special&userid=$userid$returnpetition", 'Accounts', $question,
+    resurrection_staff_question("staff/user.php?op=special&userid=$userid$returnpetition", 'Accounts', $question,
         sprintf_translate('%s (login %s)', full_sanitize((string)$row['name']), (string)$row['login']), $lines, $button,
-        "user.php?op=edit&userid=$userid$returnpetition", ['user-special-' . $userid, resurrection_user_special_context($row)], [$actions[0] => (string)$_POST[$actions[0]]]);
+        "staff/user.php?op=edit&userid=$userid$returnpetition", ['user-special-' . $userid, resurrection_user_special_context($row)], [$actions[0] => (string)$_POST[$actions[0]]]);
     try {
         resurrection_admin_mutation(function () use ($userid, $row, $actions) {
             global $session;

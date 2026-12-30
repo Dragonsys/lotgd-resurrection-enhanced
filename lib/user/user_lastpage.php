@@ -18,14 +18,14 @@ addnav("Navigation");
 if (!is_array($found) || $found === []) {
 	// An account that is not there is said on the staff page, in the frame, with the way back to the list.
 	http_response_code(404);
-	addnav("Back to the user editor","user.php");
+	addnav("Back to the user editor","staff/user.php");
 	output("`\$No account was found with that number.`0`n");
 } else {
-addnav("Back to the account","user.php?op=edit&userid=$userid$returnpetition");
-addnav("","user.php?op=lasthit&userid=$userid");
+addnav("Back to the account","staff/user.php?op=edit&userid=$userid$returnpetition");
+addnav("","staff/user.php?op=lasthit&userid=$userid");
 output("`b`2The last page hit by`0`b `^%s`0`n`n", $found[0]['name']);
 if ((int)($stored[0]['n'] ?? 0) > 0) {
-	rawoutput("<iframe src='user.php?op=lasthit&userid=$userid' width='100%' height='600' title='" . htmlspecialchars(sprintf(translate_inline("Last page hit by %s"), $found[0]['login']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>");
+	rawoutput("<iframe src='staff/user.php?op=lasthit&userid=$userid' width='100%' height='600' title='" . htmlspecialchars(sprintf(translate_inline("Last page hit by %s"), $found[0]['login']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>");
 	output("Your browser cannot show frames, so the page cannot be shown here.");
 	rawoutput("</iframe>");
 } else {

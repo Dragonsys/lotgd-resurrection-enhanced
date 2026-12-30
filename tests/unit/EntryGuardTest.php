@@ -5,7 +5,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Phase 6 task 3 (S2): the files a browser may load define RESURRECTION_ENTRY first; every file under lib/, modules/
- * and src/ (and common.php and battle.php, which only pages include) checks it before anything else and answers a
+ * and src/ (lib/common.php and lib/battle.php, which only pages include, among them) checks it before anything else and answers a
  * direct request with an empty 404. A command run from the shell (PHP_SAPI cli) is not a web request and is let
  * through: the CLI entry points define the constant too, and the test helpers load single files. The HTTP check (every
  * internal file requested directly gives an empty 404 and no log line) is
@@ -22,7 +22,7 @@ final class EntryGuardTest extends TestCase
         $wrong = [];
         $count = 0;
         foreach ($this->files($root) as $file) {
-            if (!preg_match('#\A(lib|modules|src)/#', $file) && !in_array($file, ['common.php', 'battle.php'], true)) continue;
+            if (!preg_match('#\A(lib|modules|src)/#', $file)) continue;
             $count++;
             if ($this->firstStatement($root . '/' . $file) !== self::GUARD) $wrong[] = $file;
         }
@@ -36,14 +36,19 @@ final class EntryGuardTest extends TestCase
         $wrong = [];
         $entries = [];
         foreach ($this->files($root) as $file) {
-            if (!(preg_match('#\A[^/]+\.php\z#', $file) || preg_match('#\Ascripts/[^/]+\.php\z#', $file))
-                || in_array($file, ['common.php', 'battle.php', 'dbconnect.php', 'resurrection-setup.php', 'resurrection-setup-failures.php'], true)) continue;
+            if (!(preg_match('#\A[^/]+\.php\z#', $file) || preg_match('#\A(?:scripts|staff)/[^/]+\.php\z#', $file))
+                || in_array($file, ['dbconnect.php', 'resurrection-setup.php', 'resurrection-setup-failures.php'], true)) continue;
             $entries[] = $file;
             if ($this->firstStatement($root . '/' . $file) !== self::DEFINE) $wrong[] = $file;
         }
         self::assertSame([], $wrong);
         self::assertContains('village.php', $entries);
-        self::assertContains('installer.php', $entries);
+        // Maintenance task 164 (issue #102): the staff pages answer in staff/, and the old installer page is gone.
+        self::assertContains('staff/user.php', $entries);
+        self::assertContains('staff/configuration.php', $entries);
+        self::assertNotContains('installer.php', $entries);
+        self::assertNotContains('common.php', $entries);
+        self::assertNotContains('user.php', $entries);
         self::assertContains('cron.php', $entries);
         // Phase 6 task 5a: web maintenance's entry point.
         self::assertContains('webcron.php', $entries);
@@ -60,7 +65,7 @@ final class EntryGuardTest extends TestCase
         self::assertContains('getready.php', $entries);
         // Maintenance task 137: the Game List's listing file, answered before the session starts.
         self::assertContains('game_listing.php', $entries);
-        self::assertCount(69, $entries);
+        self::assertCount(68, $entries);
         // PHPUnit's own entry point.
         self::assertSame(self::DEFINE, $this->firstStatement($root . '/tests/bootstrap.php'));
         self::assertStringContainsString('bootstrap="tests/bootstrap.php"', (string)file_get_contents($root . '/phpunit.xml'));

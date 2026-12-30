@@ -1,10 +1,12 @@
 <?php
 define('RESURRECTION_ENTRY', true);
-require_once __DIR__ . '/src/autoload.php';
+// This page lives in staff/: includes and templates are found from the game's folder, as for the pages in it.
+chdir(dirname(__DIR__));
+require_once dirname(__DIR__) . '/src/autoload.php';
 // addnews ready
 // mail ready
 // translator ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/content_editor.php");
 
@@ -23,11 +25,11 @@ require_once("lib/superusernav.php");
 superusernav();
 if ($op=="edit"){
 	addnav("Taunts");
-	addnav("Return to the taunt editor","taunt.php");
+	addnav("Return to the taunt editor","staff/taunt.php");
 	if ($tauntid > 0){
 		$row = resurrection_content_row("taunts", "tauntid", $tauntid);
 		if ($row === null) resurrection_content_failure(new OutOfBoundsException('Taunt not found.'), 'the taunt editor');
-		rawoutput(resurrection_content_form("taunt.php?op=save&tauntid=$tauntid", "taunt-edit-$tauntid", resurrection_content_context('edit', $row)));
+		rawoutput(resurrection_content_form("staff/taunt.php?op=save&tauntid=$tauntid", "taunt-edit-$tauntid", resurrection_content_context('edit', $row)));
 		require_once("lib/substitute.php");
 		$badguy=array('creaturename'=>'Baron Munchausen', 'creatureweapon'=>'Bad Puns');
 		// A stored taunt with a stray % is fatal in sprintf on PHP 8; show that instead of failing the editor.
@@ -40,7 +42,7 @@ if ($op=="edit"){
 		}
 	} else {
 		$row = array('tauntid'=>0, 'taunt'=>"");
-		rawoutput(resurrection_content_form("taunt.php?op=save&tauntid=", "taunt-edit-0", resurrection_content_context('add', [])));
+		rawoutput(resurrection_content_form("staff/taunt.php?op=save&tauntid=", "taunt-edit-0", resurrection_content_context('add', [])));
 	}
 	resurrection_label_open('taunt-text');
 	output("Taunt: ");
@@ -57,9 +59,9 @@ if ($op=="edit"){
 	require_once("lib/admin_table.php");
 	resurrection_content_delete("taunts", "tauntid", "tauntid", "taunt", "the taunt editor", static function (array $row, array $intent): void {
 		$tid = (int)$row['tauntid'];
-		resurrection_staff_question("taunt.php?op=del&tauntid=$tid", "Taunts", translate_inline("Delete this taunt?"), full_sanitize((string)$row['taunt']),
+		resurrection_staff_question("staff/taunt.php?op=del&tauntid=$tid", "Taunts", translate_inline("Delete this taunt?"), full_sanitize((string)$row['taunt']),
 			[translate_inline("It is deleted for good: the monsters no longer say it when they kill a player.")],
-			translate_inline("Delete the taunt"), "taunt.php", $intent);
+			translate_inline("Delete the taunt"), "staff/taunt.php", $intent);
 	});
 	$op = "";
 	httpset("op", "");
@@ -89,14 +91,14 @@ if ($op == "") {
 		output_notl("%s", $row['taunt']);
 		rawoutput("</td>" . resurrection_admin_cell($auth, 'rz-cell-wrap'));
 		output_notl("%s", $row['editor']);
-		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "taunt.php?op=edit&tauntid=$id")
-			. resurrection_admin_post($del, "taunt.php?op=del&tauntid=$id", resurrection_action_fields("taunt-del-$id", resurrection_content_context('del', $row)))
+		rawoutput("</td>" . resurrection_admin_actions($actions) . resurrection_admin_link($edit, "staff/taunt.php?op=edit&tauntid=$id")
+			. resurrection_admin_post($del, "staff/taunt.php?op=del&tauntid=$id", resurrection_action_fields("taunt-del-$id", resurrection_content_context('del', $row)))
 			. resurrection_admin_actions_close() . "</tr>");
 	}
-	addnav("","taunt.php?c=".httpget('c'));
+	addnav("","staff/taunt.php?c=".httpget('c'));
 	rawoutput(resurrection_admin_table_close());
 	addnav("Taunts");
-	addnav("Add a new taunt","taunt.php?op=edit");
+	addnav("Add a new taunt","staff/taunt.php?op=edit");
 }
 page_footer();
 ?>

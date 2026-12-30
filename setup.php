@@ -9,7 +9,7 @@ require_once __DIR__ . '/src/autoload.php';
 // file manager, and the value it holds typed on the page. An upgrade needs no token file (maintenance task 114, issue
 // #166): it needs an SU_MEGAUSER login and password, typed on the page, and the backup box.
 //
-// It does not load common.php, which shows the not-installed and "Down for Maintenance" (until maintenance task 36 "Upgrade Needed") pages exactly where this page must
+// It does not load lib/common.php, which shows the not-installed and "Down for Maintenance" (until maintenance task 36 "Upgrade Needed") pages exactly where this page must
 // answer. It always sends the enforced Content Security Policy, Cache-Control: no-store and X-Robots-Tag: noindex.
 require_once __DIR__ . '/src/Http/SecurityHeaders.php';
 \Resurrection\Http\SecurityHeaders::send();
@@ -19,7 +19,7 @@ ini_set('display_errors', '0');
 ini_set('zend.exception_ignore_args', '1');
 // The host's own limit, read before the game sets its own (lib/local_config.php): the upgrade's budget is half of it.
 $resurrection_setup_max_execution = (string)ini_get('max_execution_time');
-// The game's libraries, at the top level as common.php loads them (some keep globals of their own). Nothing they print
+// The game's libraries, at the top level as lib/common.php loads them (some keep globals of their own). Nothing they print
 // reaches the page (lib/all_tables.php prints a newline).
 ob_start();
 require_once 'lib/local_config.php';
@@ -55,7 +55,7 @@ require_once 'lib/all_tables.php';
 require_once 'lib/installer/install_run.php';
 require_once 'lib/upgrade.php';
 require_once 'lib/setup/run.php';
-// The footer's credits, as common.php sets them (lib/setup/credits.php).
+// The footer's credits, as lib/common.php sets them (lib/setup/credits.php).
 require 'lib/setup/credits.php';
 ob_end_clean();
 $pagestarttime = getmicrotime();

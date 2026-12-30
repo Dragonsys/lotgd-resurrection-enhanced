@@ -10,7 +10,7 @@ require_once __DIR__ . '/src/autoload.php';
 define("OVERRIDE_FORCED_NAV",true);
 define("RESURRECTION_NO_KEPT_PAGE",true);
 define("RESURRECTION_KEEP_GAME_NAVS",true);
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/inline_pages.php");
 

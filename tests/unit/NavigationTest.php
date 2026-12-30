@@ -183,10 +183,28 @@ final class NavigationTest extends TestCase
         self::assertSame('', $none['script']);
     }
 
+    /**
+     * A staff page's link is written with its address, staff/ in front, and allowed under its page key, the bare file name
+     * with its query: the next request's $REQUEST_URI is the key (maintenance task 164, issue #102). Other links, and a
+     * link into staff/ that is not one of the staff pages, are allowed as they are written.
+     */
+    public function testAStaffLinkIsAllowedUnderItsPageKeyAndLinksToItsAddress(): void
+    {
+        $page = $this->render([['Edit', 'staff/user.php?op=edit'], ['Search', 'staff/user.php?op=find&name=a b'], ['Village', 'village.php'],
+            ['Stray', 'staff/nothere.php']]);
+        // The counter the game adds to every link (c=7-HHMMSS) is left out to compare the rest.
+        $allowed = array_map(static fn (string $key): string => (string)preg_replace('/[?&]c=7-\d{6}\z/', '', $key), $page['allowednavs']);
+        self::assertEqualsCanonicalizing(['user.php?op=edit', 'user.php?op=find&name=a b', 'user.php?op=find&name=a%20b', 'user.php?op=find&name=a+b',
+            'village.php', 'staff/nothere.php'], $allowed);
+        self::assertNotContains('staff/user.php?op=edit', $allowed);
+        self::assertSame(['staff/user.php?op=edit&c=7', 'staff/user.php?op=find&name=a b&c=7', 'village.php?c=7', 'staff/nothere.php?c=7'],
+            array_column($this->items($page['html']), 'link'));
+    }
+
     public function testTranslatorButtonsStayBeforeTheLink(): void
     {
         $page = $this->render([['Forest', 'forest.php'], ['Bank', 'bank.php']], true);
-        self::assertSame(2, substr_count($page['html'], "<a href='translatortool.php' class='t-button'>T</a><a href=\""));
+        self::assertSame(2, substr_count($page['html'], "<a href='staff/translatortool.php' class='t-button'>T</a><a href=\""));
         // The translated Bank label ("`^Ye Olde `2Bank") takes its key from the translation.
         self::assertSame(['F', 'Y'], array_column($this->items($page['html']), 'accesskey'));
     }
@@ -239,7 +257,7 @@ final class NavigationTest extends TestCase
         preg_match_all('#<a href="([^"]*)"([^>]*)>(.*?)</a>#s', $html, $links, PREG_SET_ORDER);
         $items = [];
         foreach ($links as [, $href, $attributes, $content]) {
-            if (str_starts_with($href, 'translatortool.php')) { continue; }
+            if (str_starts_with($href, 'staff/translatortool.php')) { continue; }
             $href = html_entity_decode($href, ENT_QUOTES);
             preg_match('/accesskey="([^"]*)"/', $attributes, $key);
             preg_match('/aria-keyshortcuts="([^"]*)"/', $attributes, $shortcut);

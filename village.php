@@ -4,7 +4,7 @@ require_once __DIR__ . '/src/autoload.php';
 // translator ready
 // addnews ready
 // mail ready
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/commentary.php");
 require_once("lib/http.php");
 require_once("lib/events.php");
@@ -143,21 +143,21 @@ if (!file_exists("lodge.php")) {
 // The superuser links (Moderation, Staff home, New Day) are added by page_footer() on every game page
 // (lib/staff_gamenav.php, maintenance task 87).
 //let users try to cheat, we protect against this and will know if they try.
-addnav("","superuser.php");
-addnav("","user.php");
-addnav("","taunt.php");
-addnav("","creatures.php");
-addnav("","configuration.php");
-addnav("","badword.php");
-addnav("","armoreditor.php");
-addnav("","bios.php");
-addnav("","badword.php");
-addnav("","donators.php");
-addnav("","referers.php");
+addnav("","staff/superuser.php");
+addnav("","staff/user.php");
+addnav("","staff/taunt.php");
+addnav("","staff/creatures.php");
+addnav("","staff/configuration.php");
+addnav("","staff/badword.php");
+addnav("","staff/armoreditor.php");
+addnav("","staff/bios.php");
+addnav("","staff/badword.php");
+addnav("","staff/donators.php");
+addnav("","staff/referers.php");
 addnav("","retitle.php");
-addnav("","stats.php");
-addnav("","viewpetition.php");
-addnav("","weaponeditor.php");
+addnav("","staff/stats.php");
+addnav("","staff/viewpetition.php");
+addnav("","staff/weaponeditor.php");
 
 // Maintenance task 94 (issue #29): a player killed while away is told how, once.
 require_once __DIR__ . '/lib/death_summary.php';
@@ -189,8 +189,8 @@ if (!$skipvillagedesc) {
 		$id = $texts['newestid'];
 		if ($session['user']['superuser'] & SU_EDIT_USERS && $id) {
 			$edit = translate_inline("Edit");
-			rawoutput(" [<a href='user.php?op=edit&userid=$id'>$edit</a>]");
-			addnav("","user.php?op=edit&userid=$id");
+			rawoutput(" [<a href='staff/user.php?op=edit&userid=$id'>$edit</a>]");
+			addnav("","staff/user.php?op=edit&userid=$id");
 		}
 		output_notl("`n");
 		modulehook("}collapse");

@@ -21,12 +21,15 @@ final class StaffGameNavTest extends TestCase
     private const int DOESNT_GIVE_GROTTO = 8192 | 256 | 1048576 | 2097152;
     private const array PAGE = [['Return'], ['Return to the Village', 'village.php'], ['Other'], ['Preferences', 'prefs.php']];
 
-    /** What the three copies decided, from the village's code at 65e1dc2: the links for a set of flags. */
+    /**
+     * What the three copies decided, from the village's code at 65e1dc2: the links for a set of flags. The two staff pages
+     * are written with their address, staff/ in front (maintenance task 164, issue #102); the pin is who sees which link.
+     */
     private static function legacy(int $flags): array
     {
         $links = [];
-        if ($flags & self::MODERATION) { $links[] = 'moderate.php'; }
-        if ($flags & ~self::DOESNT_GIVE_GROTTO) { $links[] = 'superuser.php'; }
+        if ($flags & self::MODERATION) { $links[] = 'staff/moderate.php'; }
+        if ($flags & ~self::DOESNT_GIVE_GROTTO) { $links[] = 'staff/superuser.php'; }
         if ($flags & self::NEW_DAY) { $links[] = 'newday.php'; }
         return $links;
     }
@@ -41,11 +44,11 @@ final class StaffGameNavTest extends TestCase
             self::assertSame($expected, array_column($page['links'], 1), 'flags ' . $superuser);
             self::assertSame($expected !== [], $page['added'], 'flags ' . $superuser);
             self::assertSame($expected === [] ? 'signed-out' : '', $page['off'], 'flags ' . $superuser);
-            // Each link is a nav the page allows.
-            foreach ($expected as $address) { self::assertContains($address, $page['allowednavs'], 'flags ' . $superuser); }
+            // Each link is a nav the page allows, under the page key (staff/moderate.php is allowed as moderate.php).
+            foreach ($expected as $address) { self::assertContains(\Resurrection\Http\PageAddress::key($address), $page['allowednavs'], 'flags ' . $superuser); }
         }
         $all = $this->render(['superuser' => self::MODERATION | self::NEW_DAY, 'navs' => self::PAGE]);
-        self::assertSame([[',?Moderation', 'moderate.php'], ['X?`bStaff home`b', 'superuser.php'], ['/?New Day', 'newday.php']], $all['links']);
+        self::assertSame([[',?Moderation', 'staff/moderate.php'], ['X?`bStaff home`b', 'staff/superuser.php'], ['/?New Day', 'newday.php']], $all['links']);
         self::assertStringContainsString('Superuser', $all['html']);
         self::assertStringContainsString('Staff home', $all['html']);
     }
@@ -111,8 +114,8 @@ final class StaffGameNavTest extends TestCase
 
     public function testALinkThePageAlreadyHasInItsOwnSuperuserSectionIsNotAddedTwice(): void
     {
-        $page = $this->render(['superuser' => self::MODERATION, 'navs' => [['Superuser'], [',?Moderation', 'moderate.php'], ['Edit User', 'user.php?op=edit&userid=3']]]);
-        self::assertSame([[',?Moderation', 'moderate.php'], ['Edit User', 'user.php?op=edit&userid=3'], ['X?`bStaff home`b', 'superuser.php']], $page['links']);
+        $page = $this->render(['superuser' => self::MODERATION, 'navs' => [['Superuser'], [',?Moderation', 'staff/moderate.php'], ['Edit User', 'staff/user.php?op=edit&userid=3']]]);
+        self::assertSame([[',?Moderation', 'staff/moderate.php'], ['Edit User', 'staff/user.php?op=edit&userid=3'], ['X?`bStaff home`b', 'staff/superuser.php']], $page['links']);
         self::assertSame(1, substr_count($page['html'], 'Moderation'));
     }
 
@@ -127,7 +130,7 @@ final class StaffGameNavTest extends TestCase
         self::assertSame('X', strtoupper($keys['xylo.php']));
         self::assertSame(',', $keys['comma.php']);
         self::assertSame('/', $keys['slash.php']);
-        foreach (['moderate.php', 'superuser.php', 'newday.php'] as $address) { self::assertArrayHasKey($address, $keys); }
+        foreach (['staff/moderate.php', 'staff/superuser.php', 'newday.php'] as $address) { self::assertArrayHasKey($address, $keys); }
         // No two links share a key, and the links the page had keep theirs when the staff links are there too.
         $given = array_filter(array_map('strtolower', $keys), static fn (string $key): bool => $key !== '');
         self::assertSame(count($given), count(array_unique($given)), json_encode($keys));
@@ -145,10 +148,10 @@ final class StaffGameNavTest extends TestCase
             self::assertStringNotContainsString('SU_INFINITE_DAYS', $code, $file);
         }
         // No game page keeps its own copy of the three links.
-        foreach (glob(self::ROOT . '/*.php') ?: [] as $path) {
-            if (in_array(basename($path), ['moderate.php', 'superuser.php', 'user.php'], true)) { continue; }
+        foreach (array_merge(glob(self::ROOT . '/*.php') ?: [], glob(self::ROOT . '/staff/*.php') ?: []) as $path) {
+            if (in_array(basename($path), ['moderate.php', 'superuser.php', 'user.php'], true) && basename(dirname($path)) === 'staff') { continue; }
             $code = (string)file_get_contents($path);
-            self::assertSame(0, preg_match('/addnav\(\s*["\'](?:.\?)?`?b?(?:Moderation|Staff home|New Day)`?b?["\']\s*,\s*["\'](?:moderate|superuser|newday)\.php/', $code), basename($path) . ' has its own superuser link');
+            self::assertSame(0, preg_match('/addnav\(\s*["\'](?:.\?)?`?b?(?:Moderation|Staff home|New Day)`?b?["\']\s*,\s*["\'](?:staff\/)?(?:moderate|superuser|newday)\.php/', $code), basename($path) . ' has its own superuser link');
         }
         $footer = $this->source('lib/pageparts.php');
         $call = strpos($footer, 'resurrection_staff_gamenav_add();');
@@ -170,14 +173,14 @@ final class StaffGameNavTest extends TestCase
         self::assertStringContainsString("resurrection_staff_gamenav_opt_out('forced');", $this->source('badnav.php'));
         // Mail, the MoTD, petitions and the translator are pages of the game since Maintenance task 99 (issue #97): they end in
         // page_footer() like every game page and no longer open a pop-up window. Only a module's popup_header() page skips it.
-        $pages = array_merge(['mail.php', 'motd.php', 'translatortool.php', 'petition.php'], array_map(
+        $pages = array_merge(['mail.php', 'motd.php', 'staff/translatortool.php', 'petition.php'], array_map(
             static fn (string $path): string => 'lib/petition/' . basename($path), glob(self::ROOT . '/lib/petition/*.php') ?: []));
         foreach ($pages as $file) {
             $code = $this->source($file);
             self::assertStringNotContainsString('popup_header(', $code, $file);
             self::assertStringNotContainsString('popup_footer(', $code, $file);
         }
-        foreach (['mail.php', 'motd.php', 'translatortool.php', 'petition.php'] as $file) {
+        foreach (['mail.php', 'motd.php', 'staff/translatortool.php', 'petition.php'] as $file) {
             self::assertStringContainsString('page_footer(', $this->source($file), $file);
         }
     }

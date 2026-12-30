@@ -548,7 +548,7 @@ function villages_fight_round(string $act): never {
 				if ($act === 'flee') output("`c`b`\$You could not shake your attacker!`0`b`c");
 				$victory = false;
 				$defeat = false;
-				require __DIR__ . '/../../battle.php';
+				require __DIR__ . '/../../lib/battle.php';
 				require_once __DIR__ . '/../../lib/forestoutcomes.php';
 				if ($victory) {
 					forestvictory($newenemies, translate_inline("This fight would have yielded an extra turn except it was during travel."));

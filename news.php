@@ -7,7 +7,7 @@ require_once __DIR__ . '/src/Compatibility/array_cursor.php';
 // addnews ready
 // mail ready
 define("ALLOW_ANONYMOUS",true);
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/villagenav.php");
 

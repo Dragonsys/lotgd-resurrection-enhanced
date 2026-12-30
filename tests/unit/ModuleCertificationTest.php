@@ -214,7 +214,7 @@ final class ModuleCertificationTest extends TestCase
     {
         require_once 'lib/specialty_combat.php';
         apply_buff('transmute',\Resurrection\Game\TransmutationState::create(20,.5,.75,1));
-        // Combat appends this after fields_calculated; common.php restores it first.
+        // Combat appends this after fields_calculated; lib/common.php restores it first.
         $GLOBALS['session']['bufflist']['transmute']['used']=0;
         $specialty=['module'=>'','skill'=>0,'uses'=>0];
         $before=resurrection_combat_context($specialty);

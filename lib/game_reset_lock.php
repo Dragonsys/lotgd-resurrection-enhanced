@@ -4,7 +4,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 
 /*
  * The game reset's closed sign (Maintenance task 117, issue #99, docs/MAINT117-20261218.md). While staff reset the game
- * (lib/game_reset.php) the game is down for maintenance, as it is while an upgrade is pending: common.php answers every
+ * (lib/game_reset.php) the game is down for maintenance, as it is while an upgrade is pending: lib/common.php answers every
  * request but a top administrator's with the "Down for Maintenance" page. The sign is one settings row,
  * game_reset_running, the UNIX time the reset began, written (and committed) before the reset's transaction starts and
  * deleted when the reset ends, whether it finished or failed. It is read only, never through getsetting(), which

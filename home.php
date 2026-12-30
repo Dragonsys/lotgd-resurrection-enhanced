@@ -6,7 +6,7 @@ require_once __DIR__ . '/src/autoload.php';
 // mail ready
 
 define("ALLOW_ANONYMOUS",true);
-require_once("common.php");
+require_once("lib/common.php");
 require_once("lib/http.php");
 require_once("lib/account_mail.php");
 // 1.1.2's skin chooser posted here and set the template cookie; the skins and the chooser are gone (Phase 5 task 15).

@@ -20,7 +20,7 @@ SHORT = 'LoGD: Enhanced'
 OLD = 'Resurrection Enhanced'
 # Files that carry the name and are not history: the code, the templates, the packaged texts and the front documents.
 LIVING_DIRECTORIES = ('lib/', 'src/', 'templates/', 'scripts/', 'docs/package/', 'docs/hosting/', 'local/', '.github/', 'modules/')
-LIVING_FILES = ('README.md', 'project.json', 'favicon.svg', 'assets/LICENSE', 'assets/custom/LICENSE',
+LIVING_FILES = ('README.md', 'project.json', 'assets/brand/favicon.svg', 'assets/LICENSE', 'assets/custom/LICENSE',
                 'assets/villages/LICENSE', 'assets/brand/enhanced-l.svg', 'upgrades/README.md', 'NOTICE')
 
 
@@ -55,9 +55,9 @@ class GameNameTests(unittest.TestCase):
             self.assertNotIn(f'<p class="rz-attribution">{OLD}', text, path)
 
     def test_the_icons_title_names_the_game_and_favicon_svg_is_still_its_copy(self):
-        for path in ('assets/brand/enhanced-l.svg', 'favicon.svg'):
+        for path in ('assets/brand/enhanced-l.svg', 'assets/brand/favicon.svg'):
             self.assertEqual([f'{LONG}, the green L'], re.findall(r'<title>([^<]*)</title>', read(path)), path)
-        self.assertEqual(read('assets/brand/enhanced-l.svg'), read('favicon.svg'))
+        self.assertEqual(read('assets/brand/enhanced-l.svg'), read('assets/brand/favicon.svg'))
 
     def test_the_ci_and_release_labels_use_the_short_name(self):
         self.assertIn(f'sonar.projectName={SHORT}\n', read('.github/sonar-project.properties'))
@@ -72,7 +72,7 @@ class GameNameTests(unittest.TestCase):
         self.assertTrue(read('README.md').startswith(f'# {LONG}\n\n{LONG} is '))
 
     def test_the_refusals_and_the_about_page_name_the_game_by_its_long_name(self):
-        for path in ('common.php', 'lib/upgrade.php', 'lib/installer/fresh_install.php'):
+        for path in ('lib/common.php', 'lib/upgrade.php', 'lib/installer/fresh_install.php'):
             text = read(path)
             self.assertIn(f'{LONG} does not upgrade or migrate a 1.1.2 database', text, path)
         about = read('lib/about/about_default.php')
