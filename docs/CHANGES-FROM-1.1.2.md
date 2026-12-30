@@ -1265,6 +1265,18 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 167: the suicidal search's surprise odds (this modified version)
+
+- **Old behavior:** at the start of a fight with one foe, `lib/battle.php` decides who strikes first. Slumming, thrillseeking
+  and searching suicidally were each meant to have odds of their own, but the check for the suicidal search sat inside a
+  branch only slumming and thrillseeking could enter. A suicidal search kept the plain 50/50 coin flip, like an ordinary
+  search. This is an inherited 1.1.2 slip, found while fixing #272.
+- **New behavior:** a suicidal search gets thrillseeking's odds: the foe strikes first in two fights out of three. Slumming
+  (one in three), the ordinary search (one in two) and every other fight are unchanged. A suicidal search is a little
+  harder than before; no setting, no stored row, no upgrade step.
+- **Why:** issue #279 (2026-12-30): the suicidal search never got its own surprise odds
+  (`docs/MAINT167-20261230.md`).
+
 ### Maintenance task 166: the suicidal search's extra strength (this modified version)
 
 - **Old behavior:** searching the forest suicidally multiplies each foe's attack, defense and health by 1.25 plus an extra

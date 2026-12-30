@@ -140,9 +140,9 @@ if ($op != "run" && $op != "fight" && $op != "newtarget") {
 		if (!array_key_exists('didsurprise',$options) || !$options['didsurprise']) {
 			// By default, surprise is 50/50
 			$surprised = e_rand(0, 1) ? true : false;
-			// Now, adjust for slum/thrill
+			// Now, adjust for slum, thrill and suicide
 			$type = httpget('type');
-			if ($type == 'slum' || $type == 'thrill') {
+			if ($type == 'slum' || $type == 'thrill' || $type == 'suicide') {
 				$num = e_rand(0, 2);
 				$surprised = true;
 				if ($type == 'slum' && $num != 2)

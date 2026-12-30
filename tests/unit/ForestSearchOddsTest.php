@@ -261,6 +261,61 @@ final class ForestSearchOddsTest extends TestCase
         self::assertEqualsWithDelta(1.65, 1.25 + self::suicideSetup(14)['extrabuff'], 1e-9);
     }
 
+    /**
+     * Runs the block of lib/battle.php that decides who strikes first in a fight with one foe (the page's own text, with
+     * only the dice and the form's type replaced) and says whether the foe gets the first round.
+     *
+     * @param int $coin   what the 50/50 roll e_rand(0, 1) gives
+     * @param int $num    what the 0 to 2 roll e_rand(0, 2) gives
+     */
+    private static function foeStrikesFirst(string $type, int $coin, int $num): bool
+    {
+        $source = (string)file_get_contents('lib/battle.php');
+        $start = strpos($source, '$surprised = e_rand(0, 1)');
+        self::assertNotFalse($start);
+        $end = strpos($source, 'if (!$surprised) {', $start);
+        self::assertNotFalse($end);
+        $block = substr($source, $start, $end - $start);
+        self::assertStringContainsString("httpget('type')", $block);
+        $block = str_replace(["httpget('type')", 'e_rand(0, 1)', 'e_rand(0, 2)'], ['$searchType', '$coin', '$num'], $block);
+        $file = tempnam(sys_get_temp_dir(), 'surprise');
+        self::assertNotFalse($file);
+        file_put_contents($file, "<?php\nreturn static function (string \$searchType, int \$coin, int \$num): bool {\n" . $block
+            . "\nreturn (bool)\$surprised;\n};\n");
+        try {
+            $run = include $file;
+        } finally {
+            unlink($file);
+        }
+        return $run($type, $coin, $num);
+    }
+
+    /**
+     * 1.1.2 tested for a suicidal search inside a branch that only slumming and thrillseeking reach, so a suicidal search
+     * stayed at the ordinary 50/50 chance of the foe striking first. It gets thrillseeking's odds: 2 rolls in 3.
+     */
+    public function testSuicidalSearchesGetTheirOwnSurpriseOdds(): void
+    {
+        // For each search type, the rolls 0, 1 and 2 of the three-sided die leave the foe striking first in these cases.
+        // The 50/50 coin does not matter for slumming, thrillseeking and suicide, since the die overrides it.
+        $expected = ['slum' => [false, false, true], 'thrill' => [true, true, false], 'suicide' => [true, true, false]];
+        foreach ($expected as $type => $byRoll) {
+            foreach ([0, 1] as $coin) {
+                foreach ($byRoll as $num => $foeFirst) {
+                    self::assertSame($foeFirst, self::foeStrikesFirst($type, $coin, $num), "$type, coin $coin, roll $num");
+                }
+            }
+        }
+        // Any other search (an ordinary one, or a fight that did not come from the forest) stays at the 50/50 coin and
+        // ignores the die.
+        foreach (['', 'search', 'other'] as $type) {
+            foreach ([0, 1, 2] as $num) {
+                self::assertFalse(self::foeStrikesFirst($type, 0, $num), "'$type', coin 0, roll $num");
+                self::assertTrue(self::foeStrikesFirst($type, 1, $num), "'$type', coin 1, roll $num");
+            }
+        }
+    }
+
     public function testTheSearchAndTheWinRunThroughTheHelpers(): void
     {
         $search = (string)file_get_contents('lib/forest_encounter.php');
