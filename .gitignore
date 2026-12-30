@@ -42,3 +42,6 @@ __pycache__/
 *.sql
 *.backup
 *.bak
+
+# The wiki generator's output (scripts/wiki/, maintenance task 165)
+/wiki-build/

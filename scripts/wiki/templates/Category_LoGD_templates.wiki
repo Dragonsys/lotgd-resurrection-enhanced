@@ -1,0 +1,3 @@
+The templates the game's pages use.
+
+[[Category:LoGD]]

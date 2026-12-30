@@ -1265,6 +1265,17 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 165: the wiki page generator (this modified version)
+
+- **Old behavior:** the game's wiki pages (the forest creatures, the shops' stock, the masters) would have been typed by hand
+  and left to drift from the data. The game had no tool for them.
+- **New behavior:** `scripts/wiki/` reads a freshly installed game and writes those pages as wikitext, with their templates
+  and the list of portraits to upload, into the ignored folder `wiki-build/`; `scripts/wiki/publish.php` sends them
+  through the wiki bot when I run it. It is a tool for my own computer and is on the host guide's "Do not upload" list. Nothing in
+  the game changes: no setting, no stored row, no upgrade step.
+- **Why:** issue #266 (2026-12-29): the tables are too long to keep by hand (`docs/WIKI-GENERATOR.md`,
+  `docs/MAINT165-20261229.md`).
+
 ### Maintenance task 164: the game's root folder (this modified version; breaking, 2.0.0)
 
 - **Old behavior:** the game's top folder held 75 files: the pages a player opens, 23 staff pages

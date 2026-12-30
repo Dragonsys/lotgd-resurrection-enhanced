@@ -141,7 +141,7 @@ The game does not use these. If one is uploaded by mistake, the server rules in 
 - `tests/`, `lab/`, `local/`, `docs/`: tests, the historical lab, local play and the project's documents.
 - `scripts/art/`, `scripts/asset-versions.py`, `scripts/build-release-package.py`, `scripts/lint-php.py`, `scripts/local-play.py`,
   `scripts/release-upgrade-check.py`, `scripts/tooling-shards.py`, `scripts/update-compatible-modules.py`, `scripts/validate-project.py`,
-  `scripts/verify-historical-baseline.py`: the project's own tools (everything in the scripts folder but the two
+  `scripts/verify-historical-baseline.py`, `scripts/wiki/`: the project's own tools (everything in the scripts folder but the two
   commands above).
 - `composer.json`, `composer.lock`, `project.json`, `phpunit.xml`, `phpstan.neon`, `phpstan-new.neon`,
   `phpstan-baseline.neon`: development files.

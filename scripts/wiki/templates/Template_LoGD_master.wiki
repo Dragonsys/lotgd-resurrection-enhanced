@@ -1,0 +1,75 @@
+<includeonly>{| class="infobox logd-infobox logd-master" style="float:right; clear:right; width:270px; margin:0 0 1em 1.5em; border:1px solid #a2a9b1; background:#f8f9fa; font-size:90%; border-collapse:collapse;"
+|-
+! colspan="2" style="background:#e3dcc3; text-align:center; font-size:115%; padding:4px;" | {{{name|{{PAGENAME}}}}}
+{{#if:{{{image|}}}|{{!}}-
+{{!}} colspan="2" style="text-align:center; padding:4px;" {{!}} [[File:{{{image}}}|240px|alt={{{name|}}}]]
+}}
+|-
+! scope="row" style="text-align:left; padding:2px 6px;" | Trains level
+| style="padding:2px 6px;" | {{{level|}}}
+{{#if:{{{weapon|}}}|{{!}}-
+! scope="row" style="text-align:left; padding:2px 6px;" {{!}} Weapon
+{{!}} style="padding:2px 6px;" {{!}} {{{weapon}}}
+}}
+|-
+! scope="row" style="text-align:left; padding:2px 6px;" | Hit points
+| style="padding:2px 6px;" | {{{health|}}}
+|-
+! scope="row" style="text-align:left; padding:2px 6px;" | Attack
+| style="padding:2px 6px;" | {{{attack|}}}
+|-
+! scope="row" style="text-align:left; padding:2px 6px;" | Defense
+| style="padding:2px 6px;" | {{{defense|}}}
+{{#if:{{{experience|}}}|{{!}}-
+! scope="row" style="text-align:left; padding:2px 6px;" {{!}} Experience needed
+{{!}} style="padding:2px 6px;" {{!}} {{{experience}}}
+}}
+{{#if:{{{defeated|}}}|{{!}}-
+! scope="row" style="text-align:left; padding:2px 6px;" {{!}} When beaten
+{{!}} style="padding:2px 6px;" {{!}} &ldquo;{{{defeated}}}&rdquo;
+}}
+{{#if:{{{victory|}}}|{{!}}-
+! scope="row" style="text-align:left; padding:2px 6px;" {{!}} When the player loses
+{{!}} style="padding:2px 6px;" {{!}} &ldquo;{{{victory}}}&rdquo;
+}}
+|}</includeonly><noinclude>
+This is the infobox on the page of each master. The generator fills it in from the game's data, and it can be used on a hand-written page too.
+
+== Usage ==
+<pre>
+{{LoGD master
+| name = Mireraband
+| image = LoGD master Mireraband.webp
+| level = 1
+| weapon = Small Dagger
+| health = 12
+| attack = 2
+| defense = 2
+| experience = 100
+| defeated = Well done (your name), I should have guessed you'd grown some.
+}}
+</pre>
+
+The experience is what a character with no dragon kills needs before the master accepts a challenge. A word in brackets such as (your name) stands for something the game fills in from the player's own character.
+
+<templatedata>
+{
+	"description": "The infobox of a training master of Legend of the Green Dragon: Enhanced.",
+	"params": {
+		"name": {"label": "Name", "description": "The master's name. Defaults to the page name.", "type": "string", "suggested": true},
+		"image": {"label": "Portrait", "description": "The file name of the portrait on the wiki, without File:.", "type": "wiki-file-name"},
+		"level": {"label": "Level trained", "description": "The level of the characters this master trains.", "type": "number", "required": true},
+		"weapon": {"label": "Weapon", "description": "What the master fights with.", "type": "string"},
+		"health": {"label": "Hit points", "description": "The master's hit points.", "type": "number", "required": true},
+		"attack": {"label": "Attack", "description": "The master's attack.", "type": "number", "required": true},
+		"defense": {"label": "Defense", "description": "The master's defense.", "type": "number", "required": true},
+		"experience": {"label": "Experience needed", "description": "The experience a character with no dragon kills needs to challenge the master.", "type": "string"},
+		"defeated": {"label": "When beaten", "description": "What the master says when a character beats them.", "type": "string"},
+		"victory": {"label": "When the player loses", "description": "What the master says when a character loses to them.", "type": "string"}
+	},
+	"paramOrder": ["name", "image", "level", "weapon", "health", "attack", "defense", "experience", "defeated", "victory"],
+	"format": "block"
+}
+</templatedata>
+[[Category:LoGD templates]]
+</noinclude>

@@ -50,6 +50,8 @@ Living documents.
   settings, upgrades, install, mail, daily maintenance, security and tests.
 - [MODERN-INSTALLATION.md](MODERN-INSTALLATION.md): play on your own computer with Docker, and how the install and
   upgrade commands behave, for development.
+- [WIKI-GENERATOR.md](WIKI-GENERATOR.md): how the LoGD wiki's generated pages are built from a fresh install and
+  published with the bot, and which pages the generator owns.
 - [SUPPORTED-PLATFORMS.md](SUPPORTED-PLATFORMS.md): the PHP and database versions the project supports and tests.
 - [VERSIONING.md](VERSIONING.md): the version number, the branches, releases and upgrades between them.
 - [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md): how a release is cut, from the release's change on `dev` to the tag,
@@ -440,6 +442,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT164-20261229.md](MAINT164-20261229.md): maintenance task 164, the game's root folder: the 23 staff pages in
   `staff/`, `common.php` and `battle.php` in `lib/`, the icons in `assets/brand/`, `installer.php` removed, a base
   address on every page and a page's key kept apart from its address; upgrade step 0029 (issue #102, 2026-12-29).
+- [MAINT165-20261229.md](MAINT165-20261229.md): maintenance task 165, the wiki page generator: the creatures, shops,
+  masters, mounts, companions, titles and experience table of a fresh install as wiki pages, with their templates and
+  the portrait upload list, and a publish step I run myself (issue #266, 2026-12-29).
 
 ### Kept from the original project
 

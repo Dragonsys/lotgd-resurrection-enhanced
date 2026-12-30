@@ -1,0 +1,3 @@
+Pages that a script builds from the game's data. The next build replaces them, so they are not edited by hand.
+
+[[Category:LoGD]]

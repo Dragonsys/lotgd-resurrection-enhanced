@@ -1,0 +1,20 @@
+<includeonly><div style="text-align:center;">{{#if:{{{previous|}}}|&larr; {{{previous}}} &middot;&nbsp;}}[[LoGD:Monsters|All monsters]]{{#if:{{{next|}}}|&nbsp;&middot; {{{next}}} &rarr;}}</div></includeonly><noinclude>
+The row of links at the top of a level's monster page: the level before, the list of all monsters and the level after. A level with no neighbour on one side leaves that link out.
+
+== Usage ==
+<pre>
+{{LoGD level nav|previous=[[LoGD:Monsters/Level 1|Level 1]]|next=[[LoGD:Monsters/Level 3|Level 3]]}}
+</pre>
+
+<templatedata>
+{
+	"description": "The previous and next level links above a level's table of monsters.",
+	"params": {
+		"previous": {"label": "Previous level", "description": "A link to the level before.", "type": "string"},
+		"next": {"label": "Next level", "description": "A link to the level after.", "type": "string"}
+	},
+	"format": "inline"
+}
+</templatedata>
+[[Category:LoGD templates]]
+</noinclude>

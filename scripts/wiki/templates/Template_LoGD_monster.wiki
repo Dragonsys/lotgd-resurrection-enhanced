@@ -1,0 +1,87 @@
+<includeonly>{| class="infobox logd-infobox logd-monster" style="float:right; clear:right; width:270px; margin:0 0 1em 1.5em; border:1px solid #a2a9b1; background:#f8f9fa; font-size:90%; border-collapse:collapse;"
+|-
+! colspan="2" style="background:#cfe3c9; text-align:center; font-size:115%; padding:4px;" | {{{name|{{PAGENAME}}}}}
+{{#if:{{{image|}}}|{{!}}-
+{{!}} colspan="2" style="text-align:center; padding:4px;" {{!}} [[File:{{{image}}}|240px|alt={{{name|}}}]]
+}}
+|-
+! scope="row" style="text-align:left; padding:2px 6px;" | Level
+| style="padding:2px 6px;" | {{{level|}}}
+{{#if:{{{weapon|}}}|{{!}}-
+! scope="row" style="text-align:left; padding:2px 6px;" {{!}} Weapon
+{{!}} style="padding:2px 6px;" {{!}} {{{weapon}}}
+}}
+|-
+! scope="row" style="text-align:left; padding:2px 6px;" | Hit points
+| style="padding:2px 6px;" | {{{health|}}}
+|-
+! scope="row" style="text-align:left; padding:2px 6px;" | Attack
+| style="padding:2px 6px;" | {{{attack|}}}
+|-
+! scope="row" style="text-align:left; padding:2px 6px;" | Defense
+| style="padding:2px 6px;" | {{{defense|}}}
+{{#if:{{{experience|}}}|{{!}}-
+! scope="row" style="text-align:left; padding:2px 6px;" {{!}} Experience
+{{!}} style="padding:2px 6px;" {{!}} {{{experience}}}
+}}
+{{#if:{{{gold|}}}|{{!}}-
+! scope="row" style="text-align:left; padding:2px 6px;" {{!}} Gold
+{{!}} style="padding:2px 6px;" {{!}} {{{gold}}}
+}}
+{{#if:{{{graveyard|}}}|{{!}}-
+! scope="row" style="text-align:left; padding:2px 6px;" {{!}} In the graveyard
+{{!}} style="padding:2px 6px;" {{!}} {{{graveyard}}}
+}}
+{{#if:{{{defeated|}}}|{{!}}-
+! scope="row" style="text-align:left; padding:2px 6px;" {{!}} When it loses
+{{!}} style="padding:2px 6px;" {{!}} &ldquo;{{{defeated}}}&rdquo;
+}}
+{{#if:{{{victory|}}}|{{!}}-
+! scope="row" style="text-align:left; padding:2px 6px;" {{!}} When it wins
+{{!}} style="padding:2px 6px;" {{!}} &ldquo;{{{victory}}}&rdquo;
+}}
+|}</includeonly><noinclude>
+This is the infobox on the page of every forest creature and on the Green Dragon's page. The generator fills it in from the game's data, and it can be used on a hand-written page too.
+
+== Usage ==
+<pre>
+{{LoGD monster
+| name = Thieving Kender
+| image = LoGD creature Thieving Kender.webp
+| level = 1
+| weapon = Whirling Hoopak
+| health = 10
+| attack = 1
+| defense = 1
+| experience = 14
+| gold = 36
+| graveyard = no
+| defeated = You only wish you could pickpocket your money back from the thief.
+}}
+</pre>
+
+Every parameter except the level, hit points, attack and defense can be left out, and its row is then left out too. The image is the name of a file on the wiki without the File: prefix.
+
+<templatedata>
+{
+	"description": "The infobox of a forest creature of Legend of the Green Dragon: Enhanced.",
+	"params": {
+		"name": {"label": "Name", "description": "The creature's name. Defaults to the page name.", "type": "string", "suggested": true},
+		"image": {"label": "Portrait", "description": "The file name of the portrait on the wiki, without File:.", "type": "wiki-file-name"},
+		"level": {"label": "Level", "description": "The creature's level.", "type": "number", "required": true},
+		"weapon": {"label": "Weapon", "description": "What the creature fights with.", "type": "string"},
+		"health": {"label": "Hit points", "description": "Its hit points at the start of a fight.", "type": "number", "required": true},
+		"attack": {"label": "Attack", "description": "Its attack.", "type": "number", "required": true},
+		"defense": {"label": "Defense", "description": "Its defense.", "type": "number", "required": true},
+		"experience": {"label": "Experience", "description": "The experience beating it is worth.", "type": "number"},
+		"gold": {"label": "Gold", "description": "The gold it carries.", "type": "number"},
+		"graveyard": {"label": "In the graveyard", "description": "yes or no: whether the creature also appears in the graveyard.", "type": "string"},
+		"defeated": {"label": "When it loses", "description": "What the creature says when it is beaten.", "type": "string"},
+		"victory": {"label": "When it wins", "description": "What the creature says when it beats the player.", "type": "string"}
+	},
+	"paramOrder": ["name", "image", "level", "weapon", "health", "attack", "defense", "experience", "gold", "graveyard", "defeated", "victory"],
+	"format": "block"
+}
+</templatedata>
+[[Category:LoGD templates]]
+</noinclude>
