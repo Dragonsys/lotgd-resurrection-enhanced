@@ -56,7 +56,7 @@ final class ArtTest extends TestCase
         $places = [];
         foreach (Art::RACE_PLACE_SCENES as $byPage) { $places = array_merge($places, array_values($byPage)); }
         $partners = [];
-        foreach (Art::MODULE_PARTNER_SCENES as $bySex) { foreach ($bySex as $byOp) { $partners = array_merge($partners, array_values($byOp)); } }
+        foreach (Art::INN_PARTNER_SCENES as $byOp) { $partners = array_merge($partners, array_values($byOp)); }
         $all = array_unique(array_merge(array_values(Art::PAGE_SCENES), array_values(Art::MODULE_SCENES), array_values(Art::MODULE_VARIANTS),
             array_keys(Art::STATE_SCENES), Art::EVENT_SCENES, $places, $ops, $partners));
         sort($all);
@@ -240,7 +240,7 @@ final class ArtTest extends TestCase
 
     /** Phase 5 task 12: the bundled modules whose pages happen in a place, and that place's scene. */
     private const array MODULE_SCENES = [
-        'cedrikspotions' => 'inn', 'dag' => 'inn', 'drinks' => 'inn', 'lovers' => 'inn', 'sethsong' => 'inn',
+        'cedrikspotions' => 'inn', 'dag' => 'inn', 'drinks' => 'inn',
         'crazyaudrey' => 'village', 'outhouse' => 'forest',
     ];
 
@@ -283,7 +283,7 @@ final class ArtTest extends TestCase
         self::assertSame('Bree', Art::scene('village.php', Art::PLAYER, $renamed)['alt'] ?? null);
         self::assertSame('Bree', Art::scene('home.php', Art::PLAYER, $renamed)['alt'] ?? null);
         // A module page at the inn takes the inn's name too.
-        self::assertSame('The Prancing Pony', Art::scene('runmodule.php', Art::PLAYER, $renamed, null, 'lovers')['alt'] ?? null);
+        self::assertSame('The Prancing Pony', Art::scene('runmodule.php', Art::PLAYER, $renamed, null, 'drinks')['alt'] ?? null);
         self::assertSame('Bree', Art::scene('runmodule.php', Art::PLAYER, $renamed, null, 'crazyaudrey')['alt'] ?? null);
     }
 
@@ -299,13 +299,13 @@ final class ArtTest extends TestCase
         self::assertSame(CustomArt::url('assets/custom/scenes/inn.webp'), Art::scene('runmodule.php', Art::PLAYER, self::names(), null, 'drinks', ['act' => 'buy', 'id' => '1'])['src'] ?? null);
         self::assertNull(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, 'drinks', ['act' => 'editor', 'admin' => 'true']));
         // The module only counts on runmodule.php.
-        self::assertSame(CustomArt::url('assets/custom/scenes/bank.webp'), Art::scene('bank.php', Art::PLAYER, self::names(), null, 'lovers')['src'] ?? null);
+        self::assertSame(CustomArt::url('assets/custom/scenes/bank.webp'), Art::scene('bank.php', Art::PLAYER, self::names(), null, 'drinks')['src'] ?? null);
         // The `scene` hook is still asked, with the module's scene, and can change it.
         $seen = null;
         self::assertSame(CustomArt::url('assets/custom/scenes/gardens.webp'), Art::scene('runmodule.php', Art::PLAYER, self::names(), function (array $args) use (&$seen) {
             $seen = $args;
             return ['scene' => 'gardens'] + $args;
-        }, 'lovers')['src'] ?? null);
+        }, 'drinks')['src'] ?? null);
         self::assertSame(['script' => 'runmodule.php', 'scene' => 'inn', 'alt' => "The Boar's Head Inn"], $seen);
     }
 
@@ -315,12 +315,12 @@ final class ArtTest extends TestCase
         foreach (['news.php', 'list.php', 'hof.php', 'prefs.php', 'bio.php', 'newday.php'] as $script) {
             self::assertSame($fallback, Art::scene($script, Art::PLAYER, self::names([], 'Daily News')), $script);
         }
-        foreach (array_merge(self::FALLBACK_MODULES, ['', 'somethirdpartymodule', 'Lovers', 'cities']) as $module) {
+        foreach (array_merge(self::FALLBACK_MODULES, ['', 'somethirdpartymodule', 'Lovers', 'lovers', 'sethsong', 'cities']) as $module) {
             self::assertSame(Art::FALLBACK, Art::place('runmodule.php', $module), $module);
             self::assertSame($fallback, Art::scene('runmodule.php', Art::PLAYER, self::names([], 'Daily News'), null, $module), $module);
         }
-        // Every bundled module is listed once here or in the mapped list: 26.
-        self::assertCount(26, array_unique(array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES)));
+        // Every bundled module is listed once here or in the mapped list: 24.
+        self::assertCount(24, array_unique(array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES)));
         $bundled = array_map(static fn (string $f): string => basename($f, '.php'), glob(Art::ASSETS . '/../modules/*.php') ?: []);
         sort($bundled);
         $listed = array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES);
@@ -385,7 +385,7 @@ final class ArtTest extends TestCase
         self::assertSame("The Boar's Head Inn", Art::scene('inn.php', Art::PLAYER, self::names(), null, '', ['op' => 'room'])['alt'] ?? null);
         foreach (['darkhorse' => 'fallback', 'game_dice' => 'fallback', 'game_fivesix' => 'fallback', 'game_stones' => 'fallback',
                   'crazyaudrey' => 'village', 'cedrikspotions' => 'inn', 'dag' => 'inn', 'outhouse' => 'forest',
-                  'contracts' => 'fallback', 'sethsong' => 'inn', 'lovers' => 'inn'] as $module => $old) {
+                  'contracts' => 'fallback'] as $module => $old) {
             self::assertSame($old, self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, $module)), $module);
         }
         // A state the page chose, with no file for it.
@@ -575,7 +575,7 @@ final class ArtTest extends TestCase
             ['Qexelcrag', 'runmodule.php', 'drinks', 'greatkegs'], ['Glorfindal', 'weapons.php', '', 'gadrielsweapons'],
             ['Romar', 'stables.php', '', 'bertoldsbestiary'],
             // Another page of the village, another village's page, the capital, the troll village (no place of its own).
-            ['Qexelcrag', 'weapons.php', '', ''], ['Qexelcrag', 'stables.php', '', ''], ['Qexelcrag', 'runmodule.php', 'lovers', ''],
+            ['Qexelcrag', 'weapons.php', '', ''], ['Qexelcrag', 'stables.php', '', ''], ['Qexelcrag', 'runmodule.php', 'fairy', ''],
             ['Qexelcrag', 'runmodule.php', '', ''], ['Qexelcrag', 'runmodule.php', 'racedwarf', ''], ['Qexelcrag', 'drinks.php', '', ''],
             ['Qexelcrag', 'inn.php', 'drinks', ''], ['Glorfindal', 'mercenarycamp.php', '', ''], ['Romar', 'weapons.php', '', ''],
             ['Degolburg', 'mercenarycamp.php', '', ''], ['Degolburg', 'weapons.php', '', ''], ['Degolburg', 'stables.php', '', ''],
@@ -631,7 +631,7 @@ final class ArtTest extends TestCase
         // A place's scene counts only on its own page: not on another page, another module's page or the village.
         foreach ([['mercenarycamp.php', '', 'greatkegs', 'mercenarycamp'], ['mercenarycamp.php', '', 'gadrielsweapons', 'mercenarycamp'],
                   ['weapons.php', '', 'bestiarium', 'weapons'], ['stables.php', '', 'gadrielsweapons', 'stables'],
-                  ['runmodule.php', 'lovers', 'greatkegs', 'inn'], ['runmodule.php', 'sethsong', 'greatkegs', 'inn'],
+                  ['runmodule.php', 'drinks', 'bertoldsbestiary', 'inn'],
                   ['runmodule.php', 'fairy', 'bertoldsbestiary', 'fallback'], ['inn.php', '', 'greatkegs', 'inn'],
                   ['village.php', '', 'bestiarium', 'village'], ['forest.php', '', 'greatkegs', 'forest']] as [$script, $module, $variant, $scene]) {
             self::assertSame($scene, self::shown($at($script, $module, $variant)), "$script $module $variant");
@@ -649,20 +649,20 @@ final class ArtTest extends TestCase
     }
 
     /**
-     * Maintenance task 163 (issue #261): the lovers module's pages show who the player is talking to, by the player's sex and the
-     * page's op, and never by the names the barmaid and the bard have as settings: a man flirts with the barmaid (violet) and chats
-     * with the bard (seth), a woman flirts with the bard and gossips with the barmaid.
+     * Maintenance task 163 (issue #261, part of the inn since task 168, issue #281): the inn's visits show who the player is
+     * talking to, by the player's sex and the page's op, and never by the names the barmaid and the bard have as settings: a man
+     * flirts with the barmaid (violet) and chats with the bard (seth), a woman flirts with the bard and gossips with the barmaid.
      */
-    public function testTheLoversPagesShowTheBarmaidOrTheBardByTheSexAndTheOp(): void
+    public function testTheInnsVisitsShowTheBarmaidOrTheBardByTheSexAndTheOp(): void
     {
-        $at = fn (bool $female, array $request, string $script = 'runmodule.php', string $module = 'lovers'): ?array
+        $at = fn (bool $female, array $request, string $script = 'inn.php', string $module = ''): ?array
             => Art::scene($script, Art::PLAYER, self::names(), null, $module, $request, '', $female);
         $pages = [
-            [false, ['module' => 'lovers', 'op' => 'flirt'], 'violet'], [false, ['module' => 'lovers'], 'violet'],
-            [false, ['module' => 'lovers', 'op' => 'chat'], 'seth'], [false, ['op' => 'chat', 'act' => 'armor'], 'seth'],
+            [false, ['op' => 'flirt'], 'violet'],
+            [false, ['op' => 'chat'], 'seth'], [false, ['op' => 'chat', 'act' => 'armor'], 'seth'],
             [false, ['op' => 'chat', 'act' => 'sports'], 'seth'],
-            [true, ['module' => 'lovers', 'op' => 'flirt'], 'seth'], [true, ['module' => 'lovers'], 'seth'],
-            [true, ['module' => 'lovers', 'op' => 'chat'], 'violet'], [true, ['op' => 'chat', 'act' => 'gossip'], 'violet'],
+            [true, ['op' => 'flirt'], 'seth'],
+            [true, ['op' => 'chat'], 'violet'], [true, ['op' => 'chat', 'act' => 'gossip'], 'violet'],
             [true, ['op' => 'chat', 'act' => 'fat'], 'violet'],
         ];
         // With no file for either: the inn's scene, never a broken image.
@@ -673,14 +673,14 @@ final class ArtTest extends TestCase
             self::assertSame(['src' => CustomArt::url("assets/custom/scenes/$scene.webp"), 'alt' => ['violet' => 'The Barmaid', 'seth' => 'The Bard'][$scene],
                 'width' => 1200, 'height' => 400], $at($female, $request));
         }
-        // An op the module refuses, one that is not a plain string, and the module's name on another page keep the inn's scene and the page's.
+        // An op the inn does not give a person, one that is not a plain string, and the same ops on another page keep the page's scene.
         foreach ([false, true] as $female) {
-            foreach ([['op' => 'room'], ['op' => 'Chat'], ['op' => ['chat']], ['op' => 1]] as $request) {
+            self::assertSame('inn', self::shown($at($female, ['op' => 'room'])), 'the room has its own scene, which has no file here');
+            foreach ([['op' => 'Chat'], ['op' => ['chat']], ['op' => 1], []] as $request) {
                 self::assertSame('inn', self::shown($at($female, $request)), json_encode([$female, $request]));
             }
             self::assertSame('bank', self::shown($at($female, ['op' => 'chat'], 'bank.php')));
-            self::assertSame('inn', self::shown($at($female, ['op' => 'chat'], 'inn.php', '')));
-            // Another module with the same ops is not the lovers'.
+            // A module's page with the same ops is not the inn's visit.
             self::assertSame('inn', self::shown($at($female, ['op' => 'chat'], 'runmodule.php', 'drinks')));
             self::assertSame('fallback', self::shown($at($female, ['op' => 'flirt'], 'runmodule.php', 'fairy')));
         }
@@ -694,41 +694,43 @@ final class ArtTest extends TestCase
         self::assertSame('inn', self::shown($at(true, ['op' => 'flirt'])));
         // The scene hook still gets the scene and can change it, and no popup or staff page has one.
         $seen = null;
-        self::assertSame('gardens', self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), function (array $args) use (&$seen) {
+        self::assertSame('gardens', self::shown(Art::scene('inn.php', Art::PLAYER, self::names(), function (array $args) use (&$seen) {
             $seen = $args;
             return ['scene' => 'gardens'] + $args;
-        }, 'lovers', ['op' => 'flirt'], '', false)));
-        self::assertSame(['script' => 'runmodule.php', 'scene' => 'violet', 'alt' => 'The Barmaid'], $seen);
+        }, '', ['op' => 'flirt'], '', false)));
+        self::assertSame(['script' => 'inn.php', 'scene' => 'violet', 'alt' => 'The Barmaid'], $seen);
         foreach ([Art::POPUP, Art::SUPERUSER, Art::OPERATOR] as $kind) {
-            self::assertNull(Art::scene('runmodule.php', $kind, self::names(), null, 'lovers', ['op' => 'flirt'], '', false), $kind);
+            self::assertNull(Art::scene('inn.php', $kind, self::names(), null, '', ['op' => 'flirt'], '', false), $kind);
         }
         self::assertFileDoesNotExist(Art::ASSETS . '/scenes/violet.svg');
     }
 
-    /** Maintenance task 163 (issue #261): Seth's song has its own scene, for a man and a woman alike. */
+    /** Maintenance task 163 (issue #261, the inn's own page since task 168, issue #281): Seth's song has its own scene, for a man and a woman alike. */
     public function testSethsSongHasItsOwnSceneForEveryone(): void
     {
-        $at = fn (bool $female): ?array => Art::scene('runmodule.php', Art::PLAYER, self::names(), null, 'sethsong', ['module' => 'sethsong', 'op' => 'listen'], '', $female);
+        $at = fn (bool $female): ?array => Art::scene('inn.php', Art::PLAYER, self::names(), null, '', ['op' => 'bard'], '', $female);
         self::assertSame('inn', self::shown($at(false)));
         self::assertSame('inn', self::shown($at(true)));
         $this->show('sethsong');
         foreach ([false, true] as $female) {
             self::assertSame(['src' => CustomArt::url('assets/custom/scenes/sethsong.webp'), 'alt' => "The Bard's Song", 'width' => 1200, 'height' => 400], $at($female));
         }
-        self::assertSame('inn', self::shown(Art::scene('inn.php', Art::PLAYER, self::names(), null, 'sethsong')));
+        // The inn's other pages keep the inn's scene, and a module named sethsong no longer has a page of its own.
+        self::assertSame('inn', self::shown(Art::scene('inn.php', Art::PLAYER, self::names(), null, '', ['op' => 'converse'])));
+        self::assertSame('fallback', self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, 'sethsong')));
     }
 
     public function testTheModulesWithTheirOwnScenes(): void
     {
         $expected = ['darkhorse' => 'darkhorse', 'game_dice' => 'darkhorse', 'game_fivesix' => 'darkhorse', 'game_stones' => 'darkhorse',
             'crazyaudrey' => 'crazyaudrey', 'cedrikspotions' => 'cedrikspotions', 'dag' => 'dag', 'outhouse' => 'outhouse',
-            'contracts' => 'contracts', 'villages' => 'travel', 'racedwarf' => 'greatkegs', 'sethsong' => 'sethsong'];
+            'contracts' => 'contracts', 'villages' => 'travel', 'racedwarf' => 'greatkegs'];
         $this->show(...array_values(array_unique($expected)));
         foreach ($expected as $module => $scene) {
             self::assertSame($scene, self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, $module)), $module);
         }
         // The others keep theirs: the inn's and the village's modules, and the fallback's.
-        foreach (['lovers' => 'inn', 'drinks' => 'inn', 'fairy' => 'fallback', 'raceelf' => 'fallback', '' => 'fallback'] as $module => $scene) {
+        foreach (['drinks' => 'inn', 'fairy' => 'fallback', 'raceelf' => 'fallback', '' => 'fallback'] as $module => $scene) {
             self::assertSame($scene, self::shown(Art::scene('runmodule.php', Art::PLAYER, self::names(), null, (string)$module)), $module);
         }
         // A module's name only counts on runmodule.php, and the drink editor stays without a scene.

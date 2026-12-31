@@ -60,6 +60,23 @@ if (!$skipinndesc) {
 	output("The clock on the mantle reads `6%s`0.`n", getgametime());
 	modulehook("inn-desc", array());
 }
+// The bard's songs and the visits with the barmaid or the bard (maintenance task 168, issue #281): once the modules `sethsong`
+// and `lovers`, whose links these are and whose translations they keep.
+addnav("Things to do");
+tlschema("module-lovers");
+if ($session['user']['sex']==SEX_MALE){
+	addnav(array("F?Flirt with %s", $partner), "inn.php?op=flirt");
+	addnav(array("Chat with %s",translate_inline(getsetting("bard", "`^Seth"))), "inn.php?op=chat");
+}else{
+	addnav(array("F?Flirt with %s", $partner), "inn.php?op=flirt");
+	addnav(array("Gossip with %s",translate_inline(getsetting("barmaid", "`%Violet"))), "inn.php?op=chat");
+}
+tlschema();
+if ($op == "" || $op == "strolldown" || $op == "fleedragon") {
+	tlschema("module-sethsong");
+	addnav(array("L?Listen to %s`0 the Bard", getsetting("bard", "`^Seth")), "inn.php?op=bard");
+	tlschema();
+}
 modulehook("inn", array());
 module_display_events("inn", "inn.php");
 ?>

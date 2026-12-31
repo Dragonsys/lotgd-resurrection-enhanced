@@ -182,8 +182,8 @@ final class ModuleVillagesFightTest extends TestCase
         // The fight's page is shown, not unblocked everywhere: a module blocked by the village stays blocked.
         $GLOBALS['session']['user']['badguy'] = $this->fight('train');
         $GLOBALS['blockednavs'] = ['blockpartial' => [], 'unblockpartial' => [], 'blockfull' => [], 'unblockfull' => []];
-        villages_apply_blocks([['nav', 'train.php', 1], ['module', 'sethsong', 1]], $capital);
+        villages_apply_blocks([['nav', 'train.php', 1], ['module', 'drinks', 1]], $capital);
         self::assertFalse(is_blocked('train.php'));
-        self::assertArrayHasKey('sethsong', $GLOBALS['blocked_modules']);
+        self::assertArrayHasKey('drinks', $GLOBALS['blocked_modules']);
     }
 }

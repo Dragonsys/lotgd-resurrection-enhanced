@@ -503,6 +503,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   The check for a suicidal search in `lib/battle.php` sat inside a branch only slumming and thrillseeking could enter, so
   a suicidal search kept the plain 50/50 chance of the foe striking first (an inherited 1.1.2 slip, found while fixing
   #272). It now gets thrillseeking's odds: the foe strikes first in two fights out of three. No upgrade step.
+- [x] Maintenance task 168: Seth's songs and the lovers become part of the inn (2026-12-30, `docs/MAINT168-20261230.md`,
+  issue #281). The modules `sethsong` and `lovers` are gone, since the inn depends on them: their pages are
+  `inn.php?op=bard`, `op=flirt` and `op=chat`, their nine settings are game settings, and their daily flags are the
+  account columns `seenbard` and `seenlover`. The bundled set is 24 modules. Upgrade step `0030-inn-bard-and-lovers`
+  carries an existing game's values over and uninstalls the two modules. Gameplay and texts do not change.
 
 ## Next
 

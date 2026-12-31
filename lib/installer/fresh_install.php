@@ -157,6 +157,12 @@ function resurrection_fresh_schema(): array {
     $tables['accounts']['ironman'] = ['name' => 'ironman', 'type' => 'tinyint unsigned', 'default' => '0'];
     $tables['accounts']['ironmandead'] = ['name' => 'ironmandead', 'type' => 'tinyint unsigned', 'default' => '0'];
     $tables['accounts']['ironmandays'] = ['name' => 'ironmandays', 'type' => 'int unsigned', 'default' => '0'];
+    // The inn's bard and lovers (Maintenance task 168, issue #281; lib/inn_bard.php, lib/inn_lovers.php): the songs a player has heard
+    // from Seth today and whether they have seen their lover today, the same columns upgrades/0030-inn-bard-and-lovers.php adds,
+    // which a fresh install records as applied. Both are columns the game had before 1.1.2, which the modules' installs migrated into
+    // preferences.
+    $tables['accounts']['seenbard'] = ['name' => 'seenbard', 'type' => 'int unsigned', 'default' => '0'];
+    $tables['accounts']['seenlover'] = ['name' => 'seenlover', 'type' => 'tinyint unsigned', 'default' => '0'];
     // The mail limit (Maintenance task 4, J3; lib/abuse_limits.php) counts one sender's recent mail by this index, the
     // same one upgrades/0005-abuse-limits.php adds, which a fresh install records as applied.
     $tables['mail']['key-originator'] = ['name' => 'originator', 'type' => 'key', 'columns' => 'originator,sent'];

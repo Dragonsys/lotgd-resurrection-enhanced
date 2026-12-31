@@ -451,6 +451,9 @@ Kept as written. Dates are when the work was done.
 - [MAINT167-20261230.md](MAINT167-20261230.md): maintenance task 167, the suicidal search's surprise odds: a check that
   could never run left a suicidal search at the plain 50/50 chance of the foe striking first; it now gets thrillseeking's
   two in three, as 1.1.2 meant (issue #279, 2026-12-30).
+- [MAINT168-20261230.md](MAINT168-20261230.md): maintenance task 168, Seth's songs and the lovers become part of the inn:
+  the `sethsong` and `lovers` modules are gone, their pages are `inn.php?op=bard`, `op=flirt` and `op=chat`, their settings
+  and daily flags are the game's own, and upgrade step 0030 carries an existing game over (issue #281, 2026-12-30).
 
 ### Kept from the original project
 

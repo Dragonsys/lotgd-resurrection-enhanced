@@ -42,7 +42,7 @@ class RecommendedModuleTests(unittest.TestCase):
         source = BUNDLED.read_text()
         bundled = php_list(source, 'resurrection_bundled_modules')
         recommended = php_list(source, 'resurrection_recommended_modules')
-        self.assertEqual(26, len(bundled))
+        self.assertEqual(24, len(bundled))
         self.assertEqual([name for name in bundled if name in listed or name in ADDED_AND_RECOMMENDED], recommended)
         self.assertEqual(['contracts', 'game_fivesix', 'villages'], [name for name in bundled if name not in listed])
         # Bundled and installed, but left off until a host switches it on: the Villages module changes how the game plays

@@ -46,7 +46,7 @@ final class BuffState
     private const TEXTS = ['name','startmsg','roundmsg','wearoff','effectmsg','effectnodmgmsg','effectfailmsg','auramsg','schema','newdaymessage'];
     /** 1.1.2's activation metadata; the battle engine decides activation from the effects and ignores it. */
     private const ACTIVATE = '/\A(?:roundstart|offense|defense)(?:,(?:roundstart|offense|defense))*\z/';
-    /** modules/lovers.php lovers_getbuff(): the wear-off message is translated with the partner's name. */
+    /** lib/inn_lovers.php resurrection_lovers_buff(): the wear-off message is translated with the partner's name. */
     private const LOVER_WEAROFF = '`!You miss %s`!.`0';
 
     /**

@@ -1304,18 +1304,17 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
     def test_lovers_alternative_choices_daily_authority_http(self):
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
-        prefs=self.query('SELECT * FROM module_userprefs WHERE userid=?',[player])
         settings=self.query('SELECT * FROM settings WHERE setting IN (?,?,?)',['bard','barmaid','innname'])
         modules=self.query('SELECT modulename,active FROM modules')
         self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
-        call=self._security_client(); url='runmodule.php?module=lovers&op=flirt'
+        call=self._security_client(); url='inn.php?op=flirt'
         def pref(value):
-            self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['lovers','seenlover',player,str(value)])
+            self.query('UPDATE accounts SET seenlover=? WHERE acctid=?',[int(value),player])
         def setup(sex=0,charm=1,married=0,turns=10):
             self.query('UPDATE accounts SET sex=?,charm=?,marriedto=?,turns=?,alive=1,hitpoints=100,maxhitpoints=100,specialinc=?,bufflist=?,race=?,specialty=? WHERE acctid=?',[sex,charm,married,turns,'','a:0:{}','Human','DA',player]); pref(0)
         def state():
             return [self.query('SELECT gold,gems,turns,charm,marriedto,hitpoints,bufflist FROM accounts WHERE acctid=?',[player])[0],
-                self.query('SELECT value FROM module_userprefs WHERE modulename=? AND setting=? AND userid=?',['lovers','seenlover',player]),
+                self.query('SELECT seenlover FROM accounts WHERE acctid=?',[player]),
                 self.query('SELECT newsid FROM news WHERE accountid=? ORDER BY newsid',[player]),
                 self.query('SELECT id FROM debuglog WHERE actor=? ORDER BY id',[player])]
         def adversarial(path,data=None):
@@ -1327,7 +1326,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             # Lovers entry nor its valid POST receives fixture navigation authorization.
             self._security_allow(player,'inn.php')
             status,body=call('inn.php'); self.assertEqual(200,status)
-            self.assertIn('runmodule.php?module=lovers',html.unescape(body))
+            self.assertIn('inn.php?op=flirt',html.unescape(body))
             entry=next(html.unescape(link) for link in re.findall(r'href=[\'\"]([^\'\"#]+)(?=[\'\"])',body) if html.unescape(link).startswith(url))
             before=state(); status,body=call(entry); self.assertEqual(200,status,body[:1500]); self.assertEqual(before,state())
             found=[]
@@ -1339,7 +1338,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             self.assertEqual(1 if int(self.query('SELECT marriedto FROM accounts WHERE acctid=?',[player])[0]['marriedto'])==4294967295 else 7,len(found))
             return found,body
         try:
-            with self._seeded_module_actions() as seed:
+            with self._seeded_module_actions('header-inn') as seed:
                 # Each choice is independently available on both NPC paths. Low/high
                 # random branches use charm=1 and fixed seeds, never a stage counter.
                 lows=[0,2,1,1,24,2]; highs=[1,5,14,0,19,5]
@@ -1358,7 +1357,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                                 self.assertEqual(expected_charm,int(account['charm']))
                                 self.assertEqual(8 if choice==6 and positive else (0 if choice==7 and not positive else 10),int(account['turns']))
                                 self.assertEqual(4294967295 if choice==7 and positive else 0,int(account['marriedto']))
-                                self.assertEqual([{'value':'1'}],saved[1])
+                                self.assertEqual([{'seenlover':'1'}],saved[1])
                                 self.assertEqual(choice==7 and positive,'lover' in account['bufflist'])
                                 self.assertIn(adversarial(url,data)[0],[409]); self.assertEqual(saved,state())
                                 self.assertEqual(409,adversarial(url,available[0 if choice!=1 else 1])[0]); self.assertEqual(saved,state())
@@ -1369,7 +1368,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                         available,_=forms(); self.assertNotIn('flirt',available[0])
                         status,body=call(url,available[0]); self.assertEqual(200,status,body[:1500])
                         saved=state(); self.assertEqual(10+delta,int(saved[0]['charm']))
-                        self.assertEqual(delta==1,'lover' in saved[0]['bufflist']); self.assertEqual([{'value':'1'}],saved[1])
+                        self.assertEqual(delta==1,'lover' in saved[0]['bufflist']); self.assertEqual([{'seenlover':'1'}],saved[1])
                         self.assertEqual(409,adversarial(url,available[0])[0]); self.assertEqual(saved,state())
                     # Capped positive charm and exhaustion floors preserve old formulas.
                     for charm,turns,choice,expected_charm,expected_turns in [(30,10,1,30,10),(18,1,6,19,0),(18,0,6,19,0)]:
@@ -1397,21 +1396,17 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                 self.assertEqual(400,call(url,duplicated)[0]); self.assertEqual(before,state())
                 setup(married=4294967295); available,_=forms(); before=state()
                 self.assertEqual(400,call(url,available[0]|{'flirt':'1'})[0]); self.assertEqual(before,state())
-                for key,value in [('sex',1),('marriedto',4294967295),('charm',5),('turns',9),('alive',0),('hitpoints',0),('specialinc','module:goldmine')]:
+                # The `alive` column is not a case of its own: every request sets it again from the hitpoints (lib/common.php).
+                for key,value in [('sex',1),('marriedto',4294967295),('charm',5),('turns',9),('hitpoints',0),('specialinc','module:goldmine')]:
                     setup(); available,_=forms(); self.query('UPDATE accounts SET '+key+'=? WHERE acctid=?',[value,player]); before=state()
-                    self.assertEqual(409,call(url,available[0])[0]); self.assertEqual(before,state())
-                for value in ['1','-1','garbage','2']:
+                    # A player in a forest event is held there by the game's own navigation check before the page runs.
+                    self.assertEqual(403 if key=='specialinc' else 409,call(url,available[0])[0],key); self.assertEqual(before,state(),key)
+                for value in ['1','2']:
                     setup(); available,_=forms(); pref(value); before=state()
                     self.assertEqual(409,call(url,available[0])[0]); self.assertEqual(before,state())
-                setup(); available,_=forms(); self.query('UPDATE modules SET active=0 WHERE modulename=?',['lovers']); before=state()
-                status,body=call(url,available[0]); self.assertIn('no longer active',body); self.assertEqual(before,state())
-                self.query('UPDATE modules SET active=1 WHERE modulename=?',['lovers'])
                 for married in [0,4294967295]:
                     setup(married=married); before=state()
                     self.assertEqual(400,adversarial(url+'&flirt=1')[0]); self.assertEqual(before,state())
-                # Absence of the default row is not a GET write.
-                setup(); self.query('DELETE FROM module_userprefs WHERE modulename=? AND setting=? AND userid=?',['lovers','seenlover',player]); forms()
-                self.assertEqual([],state()[1])
                 # Real final-account CHECK failures roll back news/debug and the preference.
                 for choice,charm in [(6,18),(7,1),(7,22)]:
                     setup(charm=charm); available,_=forms(); before=state()
@@ -1425,7 +1420,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                 setup(); seed(1); available,_=forms(); old=available[1]
                 self.assertEqual(200,call(url,available[0])[0]); self.assertEqual(409,adversarial(url)[0])
                 self.query('UPDATE accounts SET lasthit=? WHERE acctid=?',['2000-01-01 00:00:00',player])
-                self.assertEqual(200,self._advance_normal_day(adversarial,player)[0]); self.assertEqual([{'value':'0'}],state()[1])
+                self.assertEqual(200,self._advance_normal_day(adversarial,player)[0]); self.assertEqual([{'seenlover':'0'}],state()[1])
                 self.assertEqual(409,adversarial(url,old)[0])
                 available,_=forms(); self.assertEqual(200,call(url,available[0])[0]); persisted=state()
                 call=self._security_client(); adversarial('inn.php'); self.assertEqual(persisted,state())
@@ -1437,7 +1432,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                         self.query('UPDATE accounts SET dragonkills=0,lasthit=? WHERE acctid=?',['2000-01-01 00:00:00',player])
                         self.assertEqual(200,self._advance_normal_day(adversarial,player)[0])
                         saved=state(); self.assertEqual(after_day,int(saved[0]['charm']))
-                        self.assertEqual(married_after,int(saved[0]['marriedto'])); self.assertEqual([{'value':'0'}],saved[1])
+                        self.assertEqual(married_after,int(saved[0]['marriedto'])); self.assertEqual([{'seenlover':'0'}],saved[1])
                         available,_=forms(); self.assertEqual(200,call(url,available[0])[0])
                 # Configured names keep apostrophes, slashes, UTF-8 and color, while markup escapes.
                 for setting in ['bard','barmaid','innname']:
@@ -1446,12 +1441,10 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                     setup(sex); available,body=forms(); self.assertNotIn('<img src=x>',body); self.assertIn('&lt;img',body); self.assertIn('雪',body)
                     self.assertEqual(200,call(url,available[0])[0])
                     for act in ['', 'armor' if sex==0 else 'fat', 'sports' if sex==0 else 'gossip']:
-                        before=state(); status,body=adversarial('runmodule.php?module=lovers&op=chat&act='+act)
+                        before=state(); status,body=adversarial('inn.php?op=chat&act='+act)
                         self.assertEqual(200,status); self.assertEqual(before,state()); self.assertNotIn('<img src=x>',body)
         finally:
             self.query('UPDATE accounts SET '+','.join(k+'=?' for k in original if k!='acctid')+' WHERE acctid=?',[*[v for k,v in original.items() if k!='acctid'],player])
-            self.query('DELETE FROM module_userprefs WHERE userid=?',[player])
-            for row in prefs: self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?)',[row['modulename'],row['setting'],player,row['value']])
             for key in ['bard','barmaid','innname']: self.query('DELETE FROM settings WHERE setting=?',[key])
             for row in settings: self.query('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
             for row in modules: self.query('UPDATE modules SET active=? WHERE modulename=?',[row['active'],row['modulename']])
@@ -1610,12 +1603,13 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
     def test_sethsong_all_configured_effects_http(self):
         player=self.query('SELECT acctid FROM accounts WHERE login=?',['WebPlayer'])[0]['acctid']
         original=self.query('SELECT * FROM accounts WHERE acctid=?',[player])[0]
-        prefs=self.query('SELECT * FROM module_userprefs WHERE userid=?',[player])
-        saved=self.query('SELECT setting,value FROM module_settings WHERE modulename=?',['sethsong'])
-        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'"); call=self._security_client(); url='runmodule.php?module=sethsong'
+        names={'visits':'bardvisits','hpgain':'bardhpgain','bhploss':'bardburphploss','shploss':'bardstringhploss','mingold':'bardmingold',
+               'maxgold':'bardmaxgold','goldloss':'bardgoldloss','mingems':'bardmingems','maxgems':'bardmaxgems'}
+        saved=self.query('SELECT setting,value FROM settings WHERE setting IN ('+','.join('?' for _ in names)+')',list(names.values()))
+        self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'"); call=self._security_client(); url='inn.php?op=bard'
         def request(path,form=None): self._security_allow(player,path); return call(path,form)
-        def pref(value): self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['sethsong','been',player,str(value)])
-        def setting(key,value): self.query('INSERT INTO module_settings(modulename,setting,value) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['sethsong',key,str(value)])
+        def pref(value): self.query('UPDATE accounts SET seenbard=? WHERE acctid=?',[int(value),player])
+        def setting(key,value): self.query('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[names.get(key,key),str(value)])
         def state(): return self.query('SELECT gold,gems,turns,hitpoints,charm FROM accounts WHERE acctid=?',[player])[0]
         def listen():
             before=state(); status,body=request(url); self.assertEqual(200,status); self.assertEqual(before,state())
@@ -1625,7 +1619,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             self.assertEqual(409,request(url,form)[0]); self.assertEqual(after,state())
             return after
         try:
-            with self._seeded_module_actions() as seed:
+            with self._seeded_module_actions('header-inn') as seed:
                 config={'visits':1,'mingold':13,'maxgold':13,'mingems':2,'maxgems':2,'hpgain':20,'bhploss':10,'shploss':20,'goldloss':7}
                 for key,value in config.items(): setting(key,value)
                 seeds=[44,39,71,22,15,4,47,1,23,5,10,17,2,3,8,0,28,9,6]
@@ -1645,7 +1639,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                     if outcome==16: expected['hitpoints']=30
                     if outcome==18: expected['charm']=4
                     actual=listen(); self.assertEqual(expected,{k:int(v) for k,v in actual.items()},'song '+str(outcome))
-                    self.assertEqual('1',self.query('SELECT value FROM module_userprefs WHERE modulename=? AND setting=? AND userid=?',['sethsong','been',player])[0]['value'])
+                    self.assertEqual('1',self.query('SELECT seenbard FROM accounts WHERE acctid=?',[player])[0]['seenbard'])
                     status,body=request(url); self.assertEqual(200,status); self.assertNotIn('name="action_token"',body); self.assertEqual(actual,state())
                 # Female charm, HP floor, insufficient gold, zero gem reward and overfull HP.
                 for rng,patch,configPatch,field,expected in [(0,{'sex':1},{},'charm',6),(1,{'hitpoints':1},{},'hitpoints',1),
@@ -1662,19 +1656,17 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                 listen(); listen()
                 before=state(); self.assertNotIn('name="action_token"',request(url)[1]); self.assertEqual(before,state())
                 for key,bad in [('visits','-1'),('hpgain','101'),('mingold','14'),('goldloss','-1')]:
-                    pref(0); _,body=request(url); form=self._security_fields(body); old=self.query('SELECT value FROM module_settings WHERE modulename=? AND setting=?',['sethsong',key])[0]['value']
+                    pref(0); _,body=request(url); form=self._security_fields(body); old=self.query('SELECT value FROM settings WHERE setting=?',[names[key]])[0]['value']
                     setting(key,bad); before=state(); self.assertEqual(409,request(url,form)[0]); self.assertEqual(before,state()); setting(key,old)
-                pref('garbage'); self.assertEqual(409,request(url)[0]); pref(2)
+                pref(2)
                 self.query('UPDATE accounts SET lasthit=?,race=?,specialty=? WHERE acctid=?',['2000-01-01 00:00:00','Human','DA',player])
                 self.assertEqual(200,self._advance_normal_day(request,player)[0])
-                self.assertEqual('0',self.query('SELECT value FROM module_userprefs WHERE modulename=? AND setting=? AND userid=?',['sethsong','been',player])[0]['value'])
+                self.assertEqual('0',self.query('SELECT seenbard FROM accounts WHERE acctid=?',[player])[0]['seenbard'])
                 listen()
         finally:
             self.query('UPDATE accounts SET '+','.join(k+'=?' for k in original if k!='acctid')+' WHERE acctid=?',[*[v for k,v in original.items() if k!='acctid'],player])
-            self.query('DELETE FROM module_userprefs WHERE userid=?',[player])
-            for row in prefs: self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?)',[row['modulename'],row['setting'],player,row['value']])
-            self.query('DELETE FROM module_settings WHERE modulename=?',['sethsong'])
-            for row in saved: setting(row['setting'],row['value'])
+            self.query('DELETE FROM settings WHERE setting IN ('+','.join('?' for _ in names)+')',list(names.values()))
+            for row in saved: self.query('INSERT INTO settings(setting,value) VALUES (?,?)',[row['setting'],row['value']])
             self.query('UPDATE modules SET active=0')
 
     def test_shared_typed_settings_http(self):
@@ -3244,7 +3236,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                 {k:v for k,v in after['mount'].items() if k not in ['used','fields_calculated']})
             # Other shipped shapes, as their writers store them.
             shapes=[
-                # modules/lovers.php lovers_getbuff(): a translated wearoff tuple.
+                # lib/inn_lovers.php resurrection_lovers_buff() (once modules/lovers.php): a translated wearoff tuple.
                 ('lover',{'name':"`!Lover's Protection",'rounds':60,'wearoff':['`!You miss %s`!.`0','`%Violet`0'],'defmod':1.2,'roundmsg':'Your lover inspires you to keep safe!','schema':'module-lovers'}),
                 # modules/drinks/security.php from the install rows: text rounds and modifiers, ".9" included.
                 ('buzz',{'name':'`#Buzz','rounds':'10','roundmsg':"You've got a nice buzz going.",'wearoff':'Your buzz fades.','atkmod':'1.25','schema':'module-drinks'}),
@@ -5213,10 +5205,10 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 f['prepare'](3,['ff','hp','ff'],race='Human',specialty='DA',lastnewday='',lasthit='2000-01-01 00:00:00',
                     resurrections=2,level=6,seenmaster=1,playerfights=0,transferredtoday=2,amountouttoday=100,seendragon=1,
                     fedmount=1,boughtroomtoday=1,soulpoints=1,gravefights=0,hauntedby='A ghost',goldinbank=1000,
-                    hashorse=0,restorepage='village.php',charm=10,marriedto=0,**patch)
+                    hashorse=0,restorepage='village.php',charm=10,marriedto=0,seenbard=2,seenlover=1,**patch)
                 self.query('DELETE FROM module_userprefs WHERE userid=?',[player])
-                for module,key in [('dag','bounties'),('drinks','harddrinks'),('lovers','seenlover'),('outhouse','usedouthouse'),
-                    ('outhouse','stage'),('sethsong','been'),('crazyaudrey','played'),('crazyaudrey','paidvisit'),('game_fivesix','playstoday')]: pref(module,key,2)
+                for module,key in [('dag','bounties'),('drinks','harddrinks'),('outhouse','usedouthouse'),
+                    ('outhouse','stage'),('crazyaudrey','played'),('crazyaudrey','paidvisit'),('game_fivesix','playstoday')]: pref(module,key,2)
                 pref('drinks','drunkeness',70)
                 for module in ['specialtydarkarts','specialtymysticpower','specialtythiefskills']:
                     pref(module,'skill',9);pref(module,'uses',0)
@@ -5243,7 +5235,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
     def test_normal_newday_get_core_living_dead_and_hook_inventory(self):
         with self._normal_day_fixture() as f, self._seeded_module_actions('pre-newday') as seed:
             hooks=self.query("SELECT h.modulename,h.location FROM module_hooks h JOIN modules m USING(modulename) WHERE m.active=1 AND h.location IN ('newday','newday-intercept') ORDER BY h.modulename")
-            expected=['contracts','crazyaudrey','dag','drinks','game_fivesix','lovers','outhouse','raceelf','racehuman','racetroll','sethsong','specialtydarkarts','specialtymysticpower','specialtythiefskills']
+            expected=['contracts','crazyaudrey','dag','drinks','game_fivesix','outhouse','raceelf','racehuman','racetroll','specialtydarkarts','specialtymysticpower','specialtythiefskills']
             self.assertEqual(expected,[r['modulename'] for r in hooks]);self.assertEqual({'newday'},{r['location'] for r in hooks})
             for alive in [1,0]:
                 f['prepare']();self.query('UPDATE accounts SET alive=?,hitpoints=? WHERE acctid=?',[alive,8 if alive else 0,f['player']]);seed(1)
@@ -5258,7 +5250,9 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 self.assertEqual(before[2],news);self.assertNotIn('Ramius',body)
                 values={(r['modulename'],r['setting']):r['value'] for r in prefs}
                 for module in ['specialtydarkarts','specialtymysticpower','specialtythiefskills']: self.assertEqual('5' if module=='specialtydarkarts' else '3',values[(module,'uses')])
-                for module,key in [('dag','bounties'),('drinks','harddrinks'),('drinks','drunkeness'),('lovers','seenlover'),('outhouse','usedouthouse'),('outhouse','stage'),('sethsong','been'),('crazyaudrey','played'),('crazyaudrey','paidvisit'),('game_fivesix','playstoday')]: self.assertEqual('0',values[(module,key)])
+                for module,key in [('dag','bounties'),('drinks','harddrinks'),('drinks','drunkeness'),('outhouse','usedouthouse'),('outhouse','stage'),('crazyaudrey','played'),('crazyaudrey','paidvisit'),('game_fivesix','playstoday')]: self.assertEqual('0',values[(module,key)])
+                # The day's visits to the barmaid, the bard and his songs, now columns of the account (task 168), are reset too.
+                self.assertEqual(('0','0'),(after['seenbard'],after['seenlover']))
                 settled=f['state'](); self.assertEqual(409,f['request'](data=form)[0]);self.assertEqual(settled,f['state']())
                 self.assertNotIn('name="newday"',f['request']()[1]);self.assertEqual(settled,f['state']())
                 # Changing presentation/legacy day fields cannot undo the durable guard.
@@ -5569,7 +5563,9 @@ echo json_encode(['day'=>gmdate('Y-m-d',$now),'headroom'=>intdiv(86400-$now%8640
                 added=news[len(before[2]):];self.assertEqual(1,len(added));self.assertIn('Ramius',added[0]['arguments'])
                 values={(p['modulename'],p['setting']):p['value'] for p in prefs}
                 for module in ['specialtydarkarts','specialtymysticpower','specialtythiefskills']:self.assertEqual('5' if module=='specialtydarkarts' else '3',values[(module,'uses')])
-                for module,key in [('dag','bounties'),('drinks','harddrinks'),('drinks','drunkeness'),('lovers','seenlover'),('outhouse','usedouthouse'),('outhouse','stage'),('sethsong','been'),('crazyaudrey','played'),('crazyaudrey','paidvisit'),('game_fivesix','playstoday')]:self.assertEqual('0',values[(module,key)])
+                for module,key in [('dag','bounties'),('drinks','harddrinks'),('drinks','drunkeness'),('outhouse','usedouthouse'),('outhouse','stage'),('crazyaudrey','played'),('crazyaudrey','paidvisit'),('game_fivesix','playstoday')]:self.assertEqual('0',values[(module,key)])
+                # The day's visits to the barmaid, the bard and his songs, now columns of the account (task 168), are reset too.
+                self.assertEqual(('0','0'),(after['seenbard'],after['seenlover']))
                 settled=f['state']();self.assertEqual(409,f['request'](data=ritual)[0]);self.assertEqual(settled,f['state']())
                 self.assertEqual(409,f['request']()[0]);self.assertEqual(settled,f['state']())
                 status,body=f['request']('newday.php?continue=1');self.assertEqual(200,status);self.assertNotIn('Begin New Day',body);self.assertEqual(settled,f['state']())
@@ -14524,7 +14520,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         drink (the gold gone meanwhile), Cedrik's potions (a gem count of 0 typed), Dag's bounty (an amount typed as a word)
         and the outhouse (the gold gone meanwhile). Every page is reached by its own links and forms; the fixtures set
         only state."""
-        modules=['crazyaudrey','lovers','sethsong','drinks','cedrikspotions','dag','outhouse']
+        modules=['crazyaudrey','drinks','cedrikspotions','dag','outhouse']
         registry=self.query('SELECT modulename,active FROM modules')
         audrey=self.query("SELECT value FROM module_settings WHERE modulename='crazyaudrey' AND setting='villagepercent'")
         inn="The Boar's Head Inn"
@@ -14551,20 +14547,21 @@ function resurrectionoddsobserver_dohook($hook,$args) {
                 self.query('UPDATE accounts SET gold=5000 WHERE acctid=?',[player])
                 # The lovers: the inn's flirt link, after the day's visit was used.
                 _,body,_=f['follow'](village,'inn.php')
-                pref('lovers','seenlover',1)
-                flirt=[link for link in f['links'](body) if link.startswith('runmodule.php?module=lovers&op=flirt')][0]
+                self.query('UPDATE accounts SET seenlover=1 WHERE acctid=?',[player])
+                flirt=[link for link in f['links'](body) if link.startswith('inn.php?op=flirt')][0]
                 status,location,body=f['request'](flirt)
                 body=refused(status,body,409,inn,'Lovers is unavailable.','inn.php',inn)
-                pref('lovers','seenlover',0)
+                self.query('UPDATE accounts SET seenlover=0 WHERE acctid=?',[player])
                 # Seth's song: the bard's form, the database refusing the song's count (a fixture).
-                _,bard,_=f['follow'](body,'runmodule.php?module=sethsong')
-                fields=self._security_fields(bard,'runmodule.php?module=sethsong')
-                pref('sethsong','been',0)
-                self.query(f"ALTER TABLE module_userprefs ADD CONSTRAINT fixture_refused_song CHECK (userid <> {int(player)} OR modulename <> 'sethsong' OR setting <> 'been' OR value = '0')")
+                _,bard,_=f['follow'](body,'inn.php?op=bard')
+                fields=self._security_fields(bard,'inn.php?op=bard')
+                self.query('UPDATE accounts SET seenbard=0 WHERE acctid=?',[player])
+                login=self.query('SELECT login FROM accounts WHERE acctid=?',[player])[0]['login']
+                self.query('ALTER TABLE accounts ADD CONSTRAINT fixture_refused_song CHECK (login <> '+"'"+login.replace("'","''")+"'"+' OR seenbard = 0)')
                 try:
-                    status,body=f['post']('runmodule.php?module=sethsong',fields)
-                    body=refused(status,body,500,inn,'The song was not completed.','runmodule.php?module=sethsong',inn)
-                finally: self.query('ALTER TABLE module_userprefs DROP CONSTRAINT fixture_refused_song')
+                    status,body=f['post']('inn.php?op=bard',fields)
+                    body=refused(status,body,500,inn,'The song was not completed.','inn.php?op=bard',inn)
+                finally: self.query('ALTER TABLE accounts DROP CONSTRAINT fixture_refused_song')
                 self.assertIn('Listen to',html.unescape(body))
                 # A drink: the bartender's drink form, after the gold went elsewhere.
                 _,bar,_=f['follow'](f['follow'](body,'inn.php')[1],'inn.php?op=bartender')
@@ -15035,7 +15032,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
             allow(url); status,body=request(url); post=fields(body)
             status,_=request(url,post)
             self.assertEqual(400,status); self.assertEqual(after,snapshot())
-            url='runmodule.php?module=sethsong'
+            url='inn.php?op=bard'
             allow(url); before=snapshot(); status,body=request(url)
             self.assertEqual(200,status); self.assertEqual(before,snapshot()); post=fields(body)
             status,_=request(url,{})
@@ -15043,7 +15040,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
             status,_=request(url,post)
             self.assertEqual(200,status)
             after=snapshot()
-            self.assertEqual('1',self.query('SELECT value FROM module_userprefs WHERE modulename=? AND setting=? AND userid=?',['sethsong','been',player])[0]['value'])
+            self.assertEqual('1',self.query('SELECT seenbard FROM accounts WHERE acctid=?',[player])[0]['seenbard'])
             allow(url); status,_=request(url,post)
             self.assertEqual(409,status); self.assertEqual(after,snapshot())
             for visit in ['pay','free']:
@@ -15557,7 +15554,8 @@ function resurrectionoddsobserver_dohook($hook,$args) {
             status, _, body = request(issued_link(body, 'inn.php'))
             self.assertEqual(200, status)
             for module in ['dag', 'lovers', 'sethsong']:
-                status, _, body = request(issued_link(body, 'runmodule.php?module=' + module))
+                # The lovers' and the bard's pages are the inn's own since maintenance task 168 (issue #281).
+                status, _, body = request(issued_link(body, {'lovers': 'inn.php?op=flirt', 'sethsong': 'inn.php?op=bard'}.get(module, 'runmodule.php?module=' + module)))
                 self.assertEqual(200, status)
                 self.assertIn('WebPlayer', body)
                 if module == 'dag':

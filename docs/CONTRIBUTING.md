@@ -19,7 +19,7 @@ A few minutes of looking saves us both a round trip.
 - **Check the known issues.** Each release's notes end with a "Known issues" section; the latest is in
   [RELEASE-NOTES-1.9.0.md](RELEASE-NOTES-1.9.0.md). Also read the deliberate
   [changes from 1.1.2](CHANGES-FROM-1.1.2.md): something that looks like a bug may be on purpose.
-- **Find out where the problem lives.** The game bundles 26 modules (the villages, the contracts, the dragon, the
+- **Find out where the problem lives.** The game bundles 24 modules (the villages, the contracts, the dragon, the
   drinks, the race modules and the rest, listed in [MODULE-POLICY.md](MODULE-POLICY.md)). A problem in one of those
   belongs here. Every other module, such as one you installed from the Modules page's compatible list, is kept in the
   module repository, [Dragonsys/lotgd-modules](https://github.com/Dragonsys/lotgd-modules): report a problem in one of

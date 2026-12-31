@@ -1,8 +1,8 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
-function lovers_violet(?int $choice = null){
+function resurrection_lovers_violet(?int $choice = null){
 	global $session;
-	$seenlover = 0; // Entry and locked daily authority are checked by lovers_run().
+	$seenlover = 0; // Entry and the daily authority are checked by the flirt page (lib/inn/inn_flirt.php).
 	$partner = get_partner();
 
 	if ($seenlover==0){
@@ -27,7 +27,7 @@ function lovers_violet(?int $choice = null){
 				output("`^You LOSE a charm point!");
 			}else{
 				output("You and %s`0 take some time to yourselves, and you leave the inn, positively glowing!",$partner);
-				apply_buff('lover',lovers_getbuff());
+				apply_buff('lover',resurrection_lovers_buff());
 				$session['user']['charm']++;
 				output("`n`n`^You gain a charm point!");
 			}
@@ -36,13 +36,13 @@ function lovers_violet(?int $choice = null){
 			output("You stare dreamily across the room at %s`0, who leans across a table to serve a patron a drink.",$partner);
 			output("In doing so, she shows perhaps a bit more skin than is necessary, but you don't feel the need to object.");
 			addnav("Flirt");
-			lovers_form("Wink", 1);
-			lovers_form("Kiss her hand", 2);
-			lovers_form("Peck her on the lips", 3);
-			lovers_form("Sit her on your lap", 4);
-			lovers_form("Grab her backside", 5);
-			lovers_form("Carry her upstairs", 6);
-			lovers_form("Marry her", 7);
+			resurrection_lovers_form("Wink", 1);
+			resurrection_lovers_form("Kiss her hand", 2);
+			resurrection_lovers_form("Peck her on the lips", 3);
+			resurrection_lovers_form("Sit her on your lap", 4);
+			resurrection_lovers_form("Grab her backside", 5);
+			resurrection_lovers_form("Carry her upstairs", 6);
+			resurrection_lovers_form("Marry her", 7);
 		}else{
 			$c = $session['user']['charm'];
 			$seenlover = 1;
@@ -128,7 +128,7 @@ function lovers_violet(?int $choice = null){
 						output("The next days are a blur; you and %s`0 are married in the abbey down the street, in a gorgeous ceremony with many frilly girly things.",$partner);
 						addnews("`&%s`& and %s`& are joined today in joyous matrimony!!!",$session['user']['name'],$partner);
 						$session['user']['marriedto']=INT_MAX;
-						apply_buff('lover',lovers_getbuff());
+						apply_buff('lover',resurrection_lovers_buff());
 					}else{
 						output("It is a look of sadness.");
 						output("\"`%No`0,\" she says, \"`%I'm not yet ready to settle down`0.\"`n`n");
@@ -146,6 +146,6 @@ function lovers_violet(?int $choice = null){
 	}else{
 		output("You think you had better not push your luck with %s`0 today.",$partner);
 	}
-	if ($seenlover === 1) set_module_pref("seenlover", 1, "lovers");
+	if ($seenlover === 1) $session['user']['seenlover'] = 1;
 }
 ?>

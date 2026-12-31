@@ -30,8 +30,8 @@ FEMALE = ['portraits/race/dwarf-female.webp', 'portraits/race/elf-female.webp', 
 # `travel` and `road` (the villages module's pages) and `bestiarium`, `greatkegs`, `gadrielsweapons` and `bertoldsbestiary`
 # (places a race module retitles in its own village): 27 in all. Maintenance task 149 (issue #241) adds `motd` and `petition`
 # (the Message of the Day and Petition for Help pages): 29 in all. Maintenance task 163 (issue #261) adds three inn scenes:
-# `violet` and `seth` (the barmaid and the bard, by the player's sex and the lovers module's op) and `sethsong` (the song
-# module's page): 32 in all, with the 20 older scenes the 52 of assets/custom/scenes/.
+# `violet` and `seth` (the barmaid and the bard, by the player's sex and the inn's op) and `sethsong` (the bard's song,
+# the inn's page since task 168): 32 in all, with the 20 older scenes the 52 of assets/custom/scenes/.
 NEW_SCENES = ['bartender', 'bertoldsbestiary', 'bestiarium', 'cedrikspotions', 'clanhall', 'contracts', 'crazyaudrey', 'dag',
               'darkhorse', 'gadrielsweapons', 'glorfindal', 'glukmoore', 'greatkegs', 'hof', 'innroom', 'mail', 'mausoleum',
               'motd', 'news', 'outhouse', 'petition', 'qexelcrag', 'ritual', 'road', 'romar', 'seance', 'seth', 'sethsong', 'travel', 'veteransclub', 'violet',
@@ -119,7 +119,7 @@ class CustomArtTests(unittest.TestCase):
         # back to, which have.
         art = (ROOT / 'src' / 'Ui' / 'Art.php').read_text()
         named = set()
-        for constant in ('PAGE_SCENES', 'MODULE_SCENES', 'MODULE_VARIANTS', 'MODULE_PARTNER_SCENES', 'RACE_PLACE_SCENES', 'STATE_SCENES', 'OP_SCENES'):
+        for constant in ('PAGE_SCENES', 'MODULE_SCENES', 'MODULE_VARIANTS', 'INN_PARTNER_SCENES', 'RACE_PLACE_SCENES', 'STATE_SCENES', 'OP_SCENES'):
             body = re.search(r'public const array ' + constant + r' = \[(.*?)\n?    \];' if constant == 'OP_SCENES'
                              else r'public const array ' + constant + r' = \[(.*?)\];', art, re.S).group(1)
             if constant == 'STATE_SCENES':

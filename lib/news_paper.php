@@ -51,7 +51,7 @@ const RESURRECTION_PAPER_LINES = [
 	'truant' => '`3%s`3 was hunted down by their master, `^%s`3, for being truant.',
 	// lib/training_outcomes.php: the warrior, the master, a taunt.
 	'master-lost' => "`%%s`5 has challenged their master, %s and lost!`n%s",
-	// modules/lovers/lovers_seth.php and lovers_violet.php: the two lovers.
+	// lib/inn/inn_lovers_seth.php and inn_lovers_violet.php: the two lovers.
 	'stairs' => "`@%s`@ and %s`@ were seen heading up the stairs in the inn together.`0",
 	'wedding' => "`&%s`& and %s`& are joined today in joyous matrimony!!!",
 ];

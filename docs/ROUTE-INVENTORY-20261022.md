@@ -40,9 +40,9 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 |---|---|
 | CLOSED | 121 |
 | DISABLED | 2 |
-| READ-ONLY | 83 |
+| READ-ONLY | 84 |
 | OPEN | 0 |
-| Total | 206 |
+| Total | 207 |
 
 ## Top-level pages
 
@@ -133,7 +133,10 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 | `inn.php` | player | commentary, events | CLOSED | `INN-ECONOMY-AUTHORITY-20261015.md`; commentary through the shared helper; `test_inn_room_and_dragon_flee_authority_http`. |
 | `inn.php?op=bartender` | player | gold, gems, specialty | CLOSED | `INN-ECONOMY-AUTHORITY-20261015.md`; `test_inn_bartender_bribe_and_specialty_authority_http`. |
 | `inn.php?op=room\|fleedragon` | player | gold, logout, Dragon flee | CLOSED | `INN-ECONOMY-AUTHORITY-20261015.md`; `test_inn_room_and_dragon_flee_authority_http`. |
-| `inn.php?op=converse\|strolldown` | player | commentary | CLOSED | Commentary through the shared helper; Seth's song hooks here (`runmodule.php?module=sethsong` row). |
+| `inn.php?op=converse\|strolldown` | player | commentary | CLOSED | Commentary through the shared helper. |
+| `inn.php?op=bard` | player | song effects, daily count | CLOSED | Maintenance task 168 (issue #281): Seth's song, once the module `sethsong` (`runmodule.php?module=sethsong&op=strolldown\|fleedragon`), now the inn's own page; the form is a POST with CSRF and a one-use action token (`inn-bard`); `test_sethsong_all_configured_effects_http`. |
+| `inn.php?op=flirt` | player | charm, turns, daily flag | CLOSED | Maintenance task 168 (issue #281): the flirt with the barmaid or the bard and the day's visit, once the module `lovers` (`runmodule.php?module=lovers&op=flirt`); POST with CSRF and a one-use action token (`inn-lovers`); `test_lovers_alternative_choices_daily_authority_http`. |
+| `inn.php?op=chat` | player | no | READ-ONLY | Maintenance task 168 (issue #281): the chat and the gossip, once `runmodule.php?module=lovers&op=chat`; no form, no write. |
 | `list.php` | anyone | no | READ-ONLY | This task: `op` and `page` checked, paging bound; `test_list_hall_of_fame_and_news_bound_requests_http`. |
 | `list.php?op=search\|clan` | anyone / player | no | READ-ONLY | This task: the search is bound (1.1.2 pasted it with `addslashes()`), split by character so the pattern stays UTF-8, at most 255 bytes; the clan list bound. |
 | `lodge.php` | player | commentary | CLOSED | Core spends no points: the `lodge` hook has no bundled consumer. Commentary through the shared helper, for members only. |
@@ -247,13 +250,11 @@ the player's current one (`specialinc`). All 24 bundled modules are certified in
 | `runmodule.php?module=game_stones` | player (Dark Horse) | wagers | CLOSED | Same. |
 | `forest.php?module=glowingstream&op=search\|drink` | player (Forest event) | hit points, turns, death | CLOSED | `CRS` (Fairy and Glowing Stream row), `BMC`; `ModuleCertificationTest` (PHPUnit). |
 | `forest.php?module=goldmine&op=search\|mine\|no` | player (Forest event) | gold, gems, death, mount | CLOSED | `CRS` (Goldmine closure), `BMC`; `test_goldmine_deterministic_http_authority`. |
-| `runmodule.php?module=lovers&op=flirt\|chat` | player | charm, daily flag | CLOSED | `CRS` (Lovers rows), `BMC`; `test_lovers_alternative_choices_daily_authority_http`. |
 | `runmodule.php?module=outhouse&op=pay\|free\|washpay\|washfree\|nowash` | player | gold, outcomes | CLOSED | `CRS` (outhouse row), `BMC`; `test_outhouse_configured_outcomes_http`. |
 | `runmodule.php?module=racedwarf&op=ale` | player | no | READ-ONLY | The dwarven ale room: navigation and the `ale` hook (drink forms are the drinks module's). |
 | `runmodule.php?module=raceelf` | player | no | READ-ONLY | Empty run function; race choice is `newday.php` (`test_race_onboarding_http_authority`). |
 | `runmodule.php?module=racehuman` | player | no | READ-ONLY | Same. |
 | `runmodule.php?module=racetroll` | player | no | READ-ONLY | Same. |
-| `runmodule.php?module=sethsong&op=strolldown\|fleedragon` | player (inn) | song effects | CLOSED | `CRS` (Seth's song row), `BMC`; `test_sethsong_all_configured_effects_http`. |
 | `runmodule.php?module=specialtydarkarts` | player | no | READ-ONLY | Empty run function; choice and combat use are `newday.php` and the combat routes (`SPECIALTY-AUTHORITY.md`). |
 | `runmodule.php?module=specialtymysticpower` | player | no | READ-ONLY | Same. |
 | `runmodule.php?module=specialtythiefskills` | player | no | READ-ONLY | Same. |
@@ -662,3 +663,12 @@ there, so the tables name each by its page key (`user.php` is `staff/user.php` o
 and `installer.php`) are gone: none of them was a page a request could use.
 
 Counts: CLOSED 121, DISABLED 2, READ-ONLY 83, OPEN 0, total 206.
+
+## The bard and the lovers are the inn's, 2026-12-30
+
+Maintenance task 168 (`MAINT168-20261230.md`, issue #281). The modules `sethsong` and `lovers` are gone. Their pages are the
+inn's: `inn.php?op=bard` (CLOSED, Seth's song), `inn.php?op=flirt` (CLOSED, the flirt and the day's visit) and
+`inn.php?op=chat` (READ-ONLY, the chat and the gossip). The two module rows, `runmodule.php?module=sethsong` and
+`runmodule.php?module=lovers`, are removed. Both closed pages keep their CSRF token and one-use action token.
+
+Counts: CLOSED 121, DISABLED 2, READ-ONLY 84, OPEN 0, total 207.

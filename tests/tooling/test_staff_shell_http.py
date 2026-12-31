@@ -122,6 +122,10 @@ FOLDED = {('superuser.php', 'Return to the Grotto'): 'home', ('village.php', 'Re
 # Links of modules bundled after the record was taken (b2780d0): the Grotto lists a settings page for each module that has one, so
 # the record cannot hold these, and the comparison leaves them out. Every other link is still compared as before.
 ADDED_AFTER_THE_RECORD = {'configuration.php?op=modulesettings&module=contracts', 'configuration.php?op=modulesettings&module=villages'}
+# Links of modules the game no longer has (maintenance task 168, issue #281: Seth's songs and the lovers are part of the inn, and their
+# settings are on Game Settings): the record holds their settings pages and the user editor's pages for their preferences, and the
+# comparison leaves them out.
+REMOVED_AFTER_THE_RECORD = re.compile(r'[?&]module=(?:sethsong|lovers)\Z')
 # Links whose number and labels follow the database's rows (other tests' rows too): the gamelog's pages and categories,
 # the creature levels' counts, the module categories' counts, the petition list's pages, Dag's bounty lists.
 DATA = re.compile(r'\A(?:gamelog\.php\?(?:cat|start)=|creatures\.php\?level=|modules\.php(?:\?cat=|\Z)|viewpetition\.php\?page=|'
@@ -830,7 +834,8 @@ class StaffShellHttpTests(game_clock.ClockPinned):
                 own = [n for n in page_links(body, self.ids) if n['address'] not in ADDED_AFTER_THE_RECORD]
                 # Links moved into the page's filter (below) are compared as its chips, not as This page's.
                 mine = [[n[0], n[1].lower(), RENAMED.get((n[0], n[2]), n[2])] for n in page['navs']
-                        if (n[0], n[2]) not in FOLDED and not FILTERED.match(n[0]) and not DK_FILTERED.match(n[2]) and address != 'superuser.php']
+                        if (n[0], n[2]) not in FOLDED and not FILTERED.match(n[0]) and not DK_FILTERED.match(n[2]) and address != 'superuser.php'
+                        and not REMOVED_AFTER_THE_RECORD.search(n[0])]
                 # The menu's keys on this page (maintenance task 100): a link of the page never has one of them.
                 menu = {entry[4].lower() for entry in staff_nav(body, self.ids) if entry[4]}
                 same = [[n['address'], n['label']] for n in own] == [[n[0], n[2]] for n in mine]
@@ -849,7 +854,7 @@ class StaffShellHttpTests(game_clock.ClockPinned):
                             elif 'modules.php' not in entries:
                                 self.assertEqual('g', entries[link])
                             continue
-                        if DATA.match(link):
+                        if DATA.match(link) or REMOVED_AFTER_THE_RECORD.search(link):
                             continue
                         if FILTERED.match(link):
                             chips = [(unfolded(href), html.unescape(name)) for href, name in CHIP.findall(body)]

@@ -49,6 +49,16 @@ final class GameSettingsDefaultsTest extends TestCase
         'signup_hourly' => ['5', ['lib/account_mail.php' => "'signup-requester' => ['requester', ['signup'], false, 3600, 5],"]],
         'mailsizelimit' => ['1024', ['lib/player_mail.php' => "\$defaults = ['mailsizelimit'=>'1024','inboxlimit'=>'50','onlyunreadmails'=>'1',"]],
         'onlyunreadmails' => ['1', ['lib/player_mail.php' => "\$defaults = ['mailsizelimit'=>'1024','inboxlimit'=>'50','onlyunreadmails'=>'1',"]],
+        // Maintenance task 168 (issue #281): the bard's songs, read together as RESURRECTION_BARD_SETTINGS (lib/inn_bard.php).
+        'bardburphploss' => ['10', ['lib/inn_bard.php' => "'bardburphploss' => 10"]],
+        'bardstringhploss' => ['20', ['lib/inn_bard.php' => "'bardstringhploss' => 20"]],
+        'bardhpgain' => ['20', ['lib/inn_bard.php' => "'bardhpgain' => 20"]],
+        'bardmaxgems' => ['1', ['lib/inn_bard.php' => "'bardmaxgems' => 1"]],
+        'bardmingems' => ['1', ['lib/inn_bard.php' => "'bardmingems' => 1"]],
+        'bardmingold' => ['10', ['lib/inn_bard.php' => "'bardmingold' => 10"]],
+        'bardmaxgold' => ['50', ['lib/inn_bard.php' => "'bardmaxgold' => 50"]],
+        'bardgoldloss' => ['5', ['lib/inn_bard.php' => "'bardgoldloss' => 5"]],
+        'bardvisits' => ['1', ['lib/inn_bard.php' => "'bardvisits' => 1"]],
         'superuseryommessage' => ['Asking an admin for gems, gold, weapons, armor, or anything else which you have not earned will not be honored.  If you are experiencing problems with the game, please use the Petition for Help link instead of contacting an admin directly.',
             ['lib/player_mail.php' => "'superuseryommessage'=>'Asking an admin for gems, gold, weapons, armor, or anything else which you have not earned will not be honored.  If you are experiencing problems with the game, please use the Petition for Help link instead of contacting an admin directly.'];"]],
     ];

@@ -10,12 +10,12 @@ asks of a module, with the helper to use.
 Words in `code font` are functions, hooks, classes, constants, settings or files exactly as the code names them
 (`tests/tooling/test_module_author_guide.py` checks that each one exists). `mymodule` stands for your module's name.
 
-**The 26 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
+**The 24 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
 `resurrection_bundled_modules()` (`resurrection_module_bundled()`), or it is on the compatible module list
 (`resurrection_compatible_modules()`) and every one of its PHP files is exactly as listed for a tested version
 (`resurrection_module_compatible()`, maintenance task 26 of this modified version). Any other installed module may only
 be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9)
-or added to the compatible list. The game bundles these 26 modules (`docs/MODULE-POLICY.md`).
+or added to the compatible list. The game bundles these 24 modules (`docs/MODULE-POLICY.md`).
 
 A module converted and tested in Dragonsys/lotgd-modules is added to that repository's compatible list
 (`compatible-modules.json`) when it is marked tested, and the game copies the list into `lib/compatible-modules.json`
@@ -1186,8 +1186,7 @@ would need a reason of its own. Their ways out show the order at work:
   also offers what puts it right, before the Main Room: the old man for an active wager, and for a record that
   cannot be read the tavern's `op=record`, which clears it (task 110, issue #95). The tavern's exit clears such a
   record itself and refuses only an active one. `resurrection_refuse_page()` takes a list of ways for that.
-- Cedrik's potions and Seth's song: their own page (the potions, the bard). The lovers: the inn, because their page's
-  GET checks the same state and would refuse again. A drink: the bartender, or the bar a race module's `drinks-text`
+- Cedrik's potions: their own page. A drink: the bartender, or the bar a race module's `drinks-text`
   hook names. Each goes through `resurrection_inn_refuse()`, whose title is the inn's name.
 - Dag's bounty office: Dag's table. Crazy Audrey: the village. The outhouse: the forest.
 - For the dead, each of those passes `null`: the Shades.

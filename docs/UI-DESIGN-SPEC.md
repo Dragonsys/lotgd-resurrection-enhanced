@@ -1443,11 +1443,10 @@ The rules:
   the others are the village's nav labels, translated with the `scenes` schema as "The Forest" is. Color codes are
   left out.
 - **Module pages** (`runmodule.php`) take the scene of the place the module's page happens in, by a static map of the
-  bundled modules (`Art::MODULES`). Cedrik's potions, Dag Durnick's bounties, the drinks, Violet and Seth (`lovers`)
-  and Seth's song are at the inn, Crazy Audrey's visit is in the village square, and the outhouses are in the forest.
+  bundled modules (`Art::MODULES`). Cedrik's potions, Dag Durnick's bounties and the drinks are at the inn, Crazy Audrey's visit is in the village square, and the outhouses are in the forest.
   Since task 110 eight of these modules, since task 115 the contract board, since task 118 the Villages module's
-  pages and the dwarf village's Great Kegs of Ale, and since task 163 Seth's song and the lovers' pages have a scene of
-  their own when its file is there ("More particular scenes" below). The module is the one `runmodule.php` ran, recorded before its run function, so a hook that loads
+  pages and the dwarf village's Great Kegs of Ale, and since task 163 Seth's song and the visits with Violet and Seth (the inn's own pages since task 168, issue #281, so
+  chosen by the inn's `op` below, not by a module) have a scene of their own when its file is there ("More particular scenes" below). The module is the one `runmodule.php` ran, recorded before its run function, so a hook that loads
   another module does not change it. The drink editor (`act=editor`) is an editor page and shows none,
   also for a player with the module's own edit preference, who never passes `check_su_access()`. Every other module
   page shows the fallback, named by its title.
@@ -1489,9 +1488,9 @@ painted look that follows the modules' banners; the first 49 were generated agai
 | `cedrikspotions`, `dag` | those modules' pages | `inn` |
 | `contracts` | the `contracts` module's page, every op (task 115, issue #39) | the fallback |
 | `outhouse` | the `outhouse` module's pages | `forest` |
-| `sethsong` | the `sethsong` module's page, Listen to Seth the Bard (task 163, issue #261) | `inn` |
-| `violet` | the `lovers` module's pages with Violet: a man's flirt, a woman's chat and gossip (`Art::MODULE_PARTNER_SCENES`) | `inn` |
-| `seth` | the `lovers` module's pages with Seth: a woman's flirt, a man's chat (`Art::MODULE_PARTNER_SCENES`) | `inn` |
+| `sethsong` | the inn's page Listen to Seth the Bard, `inn.php?op=bard` (task 163, issue #261; the `sethsong` module's page until task 168) | `inn` |
+| `violet` | the inn's visits with Violet, `inn.php?op=flirt` and `op=chat`: a man's flirt, a woman's chat and gossip (`Art::INN_PARTNER_SCENES`) | `inn` |
+| `seth` | the inn's visits with Seth: a woman's flirt, a man's chat (`Art::INN_PARTNER_SCENES`) | `inn` |
 | `travel` | the `villages` module's pages: the roads and a road's confirmation (task 118, issue #173; its help page was removed in task 123, issue #185) | the fallback |
 | `road` | the `villages` module's pages on the road: the ambush, its fight, the run, a roadside event, the way on (`Art::MODULE_VARIANTS`) | `travel` |
 | `greatkegs` | the `racedwarf` module's page (`op=ale`), and the `drinks` module's pages in the dwarf village | the fallback, `inn` |
@@ -1502,12 +1501,12 @@ A race village is the village that `racehuman`, `racedwarf`, `raceelf` or `racet
 setting (the scene is the module's, so a renamed village keeps it), and only while the Villages module is active. In the
 capital the village scene stays.
 
-The lovers module's scene follows who the player is talking to, and that is decided by the player's sex and the page's
-`op`, never by the names the barmaid and the bard have as settings. A man flirts with Violet (`op=flirt`, also the page with
-no `op`, as the module reads it) and chats with Seth (`op=chat`); a woman flirts with Seth and chats and gossips with
-Violet, whatever the `act`. `resurrection_scene_html()` passes the player's sex to `Art::scene()`, and
-`Art::MODULE_PARTNER_SCENES` (module => sex => op => scene) holds the answer; any other `op` is a refused request and keeps
-the inn's scene, and so does a missing file.
+The inn's visits with Violet and Seth take the scene of who the player is talking to, and that is decided by the player's
+sex and the page's `op`, never by the names the barmaid and the bard have as settings. A man flirts with Violet
+(`inn.php?op=flirt`) and chats with Seth (`op=chat`); a woman flirts with Seth and chats and gossips with Violet, whatever
+the `act`. `resurrection_scene_html()` passes the player's sex to `Art::scene()`, and `Art::INN_PARTNER_SCENES` (sex => op
+=> scene) holds the answer; any other `op` keeps the scene it has in `Art::OP_SCENES` (the song is `op=bard`), and so does
+a missing file. Until maintenance task 168 these were the `lovers` module's pages, chosen by `Art::MODULE_PARTNER_SCENES`.
 
 The rules: `src/Ui/Art.php` keeps the maps (`PAGE_SCENES`, `OP_SCENES`, `MODULE_SCENES`, `MODULE_VARIANTS`,
 `MODULE_PARTNER_SCENES`, `STATE_SCENES`, `RACE_PLACE_SCENES`). The page says which state it shows (`resurrection_scene_variant()`: `rock.php`,

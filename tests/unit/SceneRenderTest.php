@@ -96,15 +96,11 @@ final class SceneRenderTest extends TestCase
             $bank = $this->visit($tree, $work, $player, $session, 'bank.php');
             $this->assertScene($bank, 'bank', 'Ye Olde Bank');
 
-            // The inn renamed: the new name, on the inn and on a module's page at the inn (Seth's song, made active for
-            // the test and put back as it was).
+            // The inn renamed: the new name, on the inn and on its own page for Seth's song (the inn's since task 168).
             $this->php($tree, 'savesetting("innname", "`#The Prancing Pony`0");');
             $inn = $this->visit($tree, $work, $player, $session, 'inn.php');
             $this->assertScene($inn, 'inn', 'The Prancing Pony');
-            $active = $this->php($tree, '$r = db_query("SELECT active FROM modules WHERE modulename=?", true, ["sethsong"]); echo count($r) === 1 ? $r[0]["active"] : "missing";');
-            self::assertContains($active, ['0', '1'], 'The bundled song module is installed.');
-            $this->php($tree, 'db_query("UPDATE modules SET active=1 WHERE modulename=?", true, ["sethsong"]);');
-            $song = $this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=sethsong');
+            $song = $this->visit($tree, $work, $player, $session, 'inn.php', 'op=bard');
             self::assertStringContainsString('Listen to ', $song);
             $this->assertScene($song, 'inn', 'The Prancing Pony');
 
@@ -127,22 +123,20 @@ final class SceneRenderTest extends TestCase
             $scenes->put('cedrikspotions');
             $shop = $this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=cedrikspotions');
             $this->assertScene($shop, 'cedrikspotions', "Cedrik's Potions");
-            // The module whose scene has no file yet, beside it, keeps the inn's.
-            $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=sethsong'), 'inn', 'The Prancing Pony');
+            // The bard's page, while its scene has no file yet, keeps the inn's (above).
 
             // Maintenance task 163 (issue #261): Seth's song has its own scene once its file is there.
             $scenes->put('sethsong');
-            $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=sethsong'), 'sethsong', "The Bard's Song");
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'inn.php', 'op=bard'), 'sethsong', "The Bard's Song");
 
-            // The lovers module's pages show the barmaid or the bard by the player's sex and the page's op, whatever the two are
+            // The inn's visits show the barmaid or the bard by the player's sex and the page's op, whatever the two are
             // called: first the inn's scene while there are no files, then each person's own.
-            $activate('lovers');
-            $flirt = 'module=lovers&op=flirt';
-            $chat = 'module=lovers&op=chat';
+            $flirt = 'op=flirt';
+            $chat = 'op=chat';
             foreach ([0, 1] as $sex) {
                 $this->php($tree, 'db_query("UPDATE accounts SET sex=? WHERE acctid=?", true, [' . $sex . ', ' . $player . ']);');
-                $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', $flirt), 'inn', 'The Prancing Pony');
-                $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', $chat), 'inn', 'The Prancing Pony');
+                $this->assertScene($this->visit($tree, $work, $player, $session, 'inn.php', $flirt), 'inn', 'The Prancing Pony');
+                $this->assertScene($this->visit($tree, $work, $player, $session, 'inn.php', $chat), 'inn', 'The Prancing Pony');
             }
             $scenes->put('violet');
             $scenes->put('seth');
@@ -155,10 +149,10 @@ final class SceneRenderTest extends TestCase
             ];
             foreach ($lovers as [$sex, $query, $scene, $alt]) {
                 $this->php($tree, 'db_query("UPDATE accounts SET sex=? WHERE acctid=?", true, [' . $sex . ', ' . $player . ']);');
-                $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', $query), $scene, $alt);
+                $this->assertScene($this->visit($tree, $work, $player, $session, 'inn.php', $query), $scene, $alt);
             }
             // The song and the inn keep their own, for a woman as for a man.
-            $this->assertScene($this->visit($tree, $work, $player, $session, 'runmodule.php', 'module=sethsong'), 'sethsong', "The Bard's Song");
+            $this->assertScene($this->visit($tree, $work, $player, $session, 'inn.php', 'op=bard'), 'sethsong', "The Bard's Song");
             $this->assertScene($this->visit($tree, $work, $player, $session, 'inn.php'), 'inn', 'The Prancing Pony');
             $this->php($tree, 'db_query("UPDATE accounts SET sex=0 WHERE acctid=?", true, [' . $player . ']);');
 
@@ -346,9 +340,6 @@ final class SceneRenderTest extends TestCase
             }
             if ($contracts === '0' || $contracts === '1') {
                 $cleanup[] = $this->php($tree, 'db_query("UPDATE modules SET active=? WHERE modulename=?", true, [' . (int)$contracts . ', "contracts"]); echo "contracts restored";', false);
-            }
-            if ($active === '0' || $active === '1') {
-                $cleanup[] = $this->php($tree, 'db_query("UPDATE modules SET active=? WHERE modulename=?", true, [' . (int)$active . ', "sethsong"]); echo "module restored";', false);
             }
             if ($player > 0) {
                 $cleanup[] = $this->php($tree, 'db_query("DELETE FROM module_userprefs WHERE userid=?", true, [' . $player . ']); foreach (["accounts_output", "accounts"] as $t) db_query("DELETE FROM " . db_identifier($t) . " WHERE acctid=?", true, [' . $player . ']); echo "removed";', false);
