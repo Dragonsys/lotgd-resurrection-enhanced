@@ -5,8 +5,8 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 /*
  * Phase 6 task 20 (R7): the game's one class loader. The game ships without vendor/, so before this nothing loaded a
  * class under src/ but a hand-written require, and one missing require was a fatal error on a live page (R6: leaving
- * the Dark Horse Tavern after a game, Class "Resurrection\Game\StonesState" not found). Every entry point requires this
- * file as its second statement, right after it defines RESURRECTION_ENTRY (tests/unit/AutoloadTest.php).
+ * a tavern after a game, class not found). Every entry point requires this file as its second statement, right after it
+ * defines RESURRECTION_ENTRY (tests/unit/AutoloadTest.php).
  *
  * PSR-4: Resurrection\Name\Space\Class is src/Name/Space/Class.php. Only that namespace, only names whose every part
  * is a capitalised PHP identifier (so never this file or src/Compatibility/array_cursor.php), and only files that

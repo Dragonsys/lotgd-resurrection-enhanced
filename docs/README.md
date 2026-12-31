@@ -458,6 +458,9 @@ Kept as written. Dates are when the work was done.
   module's `_getmoduleinfo()` (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs`, `art`) replace the lists of
   bundled modules in `lib/event_security.php`, `src/Ui/Art.php`, `lib/typed_editor.php`, `lib/newday_daily.php` and
   `lib/game_reset.php` (issue #281, part 2, 2026-12-30).
+- [MAINT170-20261231.md](MAINT170-20261231.md): maintenance task 170, the Dark Horse Tavern, its three games and Cedrik's
+  Potions leave the core: their code is in `modules/<name>/`, and a module declares the buffs it checks exactly
+  (`exact_buffs`) and answers its own event chance (`_eventchance`) (issue #281, part 3, 2026-12-31).
 
 ### Kept from the original project
 

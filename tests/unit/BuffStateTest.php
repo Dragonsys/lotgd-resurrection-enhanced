@@ -4,7 +4,6 @@ namespace Resurrection\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Resurrection\Game\BuffState;
-use Resurrection\Game\TransmutationState;
 use Resurrection\Security\ScalarState;
 
 /** The buff schema against every buff shape the 1.1.2 installer and the shipped code write (docs/SERIALIZED-SCHEMAS-PART2-20261018.md). */
@@ -99,12 +98,24 @@ final class BuffStateTest extends TestCase
         $siphon = ['name' => '`%Siphon Life', 'rounds' => 4, 'wearoff' => "Your weapon's aura fades.", 'lifetap' => 1,
             'effectmsg' => 'You are healed for {damage} health.', 'effectnodmgmsg' => 'You feel a tingle as your weapon tries to heal your already healthy body.',
             'effectfailmsg' => 'Your weapon wails as you deal no damage to your opponent.', 'schema' => 'module-specialtymysticpower', 'used' => 1];
-        $potion = TransmutationState::create(3, .75, .75, 1);
-        $stored = array_replace($potion, ['rounds' => '3', 'atkmod' => '0.75']);
-        self::assertSame(['mp3' => $siphon, 'transmute' => $potion], BuffState::collection(['mp3' => $siphon, 'transmute' => $stored], []));
-        foreach ([['mp3' => ['lifetap' => 2] + $siphon], ['mp3' => ['rounds' => '4'] + $siphon], ['transmute' => ['name' => 'x'] + $potion]] as $bad) {
+        self::assertSame(['mp3' => $siphon], BuffState::collection(['mp3' => $siphon], []));
+        foreach ([['mp3' => ['lifetap' => 2] + $siphon], ['mp3' => ['rounds' => '4'] + $siphon]] as $bad) {
             $this->reject($bad);
         }
+    }
+
+    /**
+     * A buff a module writes is read by the schema's vocabulary like any other (the Transmutation Sickness potion, as the
+     * potion module stores it). Its exact shape is that module's own check (tests/unit/ModuleExactBuffTest.php).
+     */
+    public function testAModuleBuffIsReadByTheVocabulary(): void
+    {
+        $potion = ['name' => '`6Transmutation Sickness', 'rounds' => 3, 'wearoff' => 'You stop puking your guts up.  Literally.',
+            'atkmod' => .75, 'defmod' => .75, 'roundmsg' => 'Bits of skin and bone reshape themselves like wax.', 'survivenewday' => 1,
+            'newdaymessage' => '`6Due to the effects of the Transmutation Potion, you still feel `2ill`6.', 'schema' => 'module-cedrikspotions'];
+        $stored = array_replace($potion, ['rounds' => '3', 'atkmod' => '0.75']);
+        self::assertSame(['transmute' => $potion], BuffState::collection(['transmute' => $stored], []));
+        $this->reject(['transmute' => ['forged' => 1] + $potion]);
     }
 
     public function testSuspendedSpecialtyBuffsPassAndNormalize(): void

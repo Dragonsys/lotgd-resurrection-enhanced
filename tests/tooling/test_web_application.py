@@ -12767,7 +12767,9 @@ function MODULE_run() {
             self.assertEqual(int(before['gold'])-5+payout,int(snapshot()['gold']))
             self.assertEqual(str(100 if sixes==5 else 105-payout),self.query('SELECT value FROM module_settings WHERE modulename=? AND setting=?',['game_fivesix','jackpot'])[0]['value'])
             saved=snapshot(); status,_=request(url,post); self.assertEqual(409,status); self.assertEqual(saved,snapshot())
-            body=page(url); status,_=request(url,fields(body,action='roll')); self.assertEqual(400,status); self.assertEqual(saved,snapshot())
+            # The day's plays used up: the old man's answer on the game's page (1.1.2's words, issue #281), nothing changed.
+            body=page(url); status,body=request(url,fields(body,action='roll')); self.assertEqual(200,status); self.assertEqual(saved,snapshot())
+            self.assertIn("I think you've had enough for today",re.sub(r'<[^>]+>','',html.unescape(body)))
             # Every game rejects GET value operations even with issued navigation.
             for suffix in ['game_dice&bet=10','game_dice&what=keep','game_fivesix&what=roll','game_stones&action=draw']:
                 attack='runmodule.php?module='+suffix; allow(attack)
@@ -14681,7 +14683,8 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         """Phase 6 task 28, no dead ends, part 2: the Dark Horse Tavern and its games answered a refusal as a bare status
         and text with no link. Each now answers in the game's frame with one way out, status kept, nothing changed: the
         bartender's search with a name too long (to the Main Room), a dice or stones bet over the gold, typed, and a
-        five-six roll after the gold went elsewhere (each to its game)."""
+        five-six roll with a field the form does not have (each to its game). A five-six roll after the gold went elsewhere
+        is answered in the old man's words on the game's page, as 1.1.2 did, with nothing changed (issue #281)."""
         with self._dark_horse_fixture('DarkHorseRefusals') as f:
             player=f['player']
             def refused(status,body,expected,title,message,way,landing):
@@ -14699,11 +14702,14 @@ function resurrectionoddsobserver_dohook($hook,$args) {
             self.assertIn(('action','bet'),f['buttons'](body))
             _,oldman,_=f['follow'](body,'forest.php?op=oldman')
             _,page,_=f['follow'](oldman,'runmodule.php?module=game_fivesix'); url='runmodule.php?module=game_fivesix'
-            fields=self._security_fields(page,url)|{'action':'roll'}
             self.query('UPDATE accounts SET gold=0 WHERE acctid=?',[player])
-            status,body=f['post'](url,fields)
-            body=refused(status,body,400,'A Game of Dice','Invalid or unavailable roll.',url,'A Game of Dice')
+            stored=f['account']('gold','specialmisc','specialinc')
+            status,body=f['post'](url,self._security_fields(page,url)|{'action':'roll'})
+            self.assertEqual(200,status); self.assertEqual(stored,f['account']('gold','specialmisc','specialinc'))
+            self.assertIn('nothing but moths and dust',re.sub(r'<[^>]+>','',html.unescape(body)))
             self.query('UPDATE accounts SET gold=1000 WHERE acctid=?',[player])
+            status,body=f['post'](url,self._security_fields(body,url)|{'action':'roll','bet':'5'})
+            body=refused(status,body,400,'A Game of Dice','Invalid or unavailable roll.',url,'A Game of Dice')
             self.assertIn(('action','roll'),f['buttons'](body))
             _,oldman,_=f['follow'](body,'forest.php?op=oldman')
             _,stones,_=f['follow'](oldman,'runmodule.php?module=game_stones'); url='runmodule.php?module=game_stones'

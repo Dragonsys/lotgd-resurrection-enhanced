@@ -59,8 +59,8 @@ final class Art
 
     /**
      * The art of the modules is theirs (maintenance task 169, issue #281; ModuleArt): a module's own pages
-     * (runmodule.php) take the scene of the place the module declares (`place`: the inn for Cedrik's potions, the village
-     * for Crazy Audrey) and every other module's page shows the fallback; a module whose editor page (`editor`) shows no
+     * (runmodule.php) take the scene of the place the module declares (`place`: the inn for a potion shop, the village
+     * for a visitor to the village) and every other module's page shows the fallback; a module whose editor page (`editor`) shows no
      * scene says which request marks it (the drink editor calls check_su_access() only for a player without the module's
      * own `canedit` preference, so it is not always a superuser page by that test); a third-party module can name its own
      * scene through the `scene` hook as before. The forest specials need no declaration: they run inside forest.php.
@@ -97,9 +97,9 @@ final class Art
 
     /**
      * A module's own scene on runmodule.php is the `scene` of its declaration (ModuleArt), in place of its `place`'s (or
-     * the fallback): the Dark Horse Tavern's and its games', Crazy Audrey's, Cedrik's, Dag's, the Outhouse's, the
-     * contract board's (maintenance task 115, issue #39) and the villages module's Travel pages and the dwarf village's
-     * Great Kegs of Ale (maintenance task 118, issue #173).
+     * the fallback): the tavern module's and its games', the potion shop's, the bounty board's, the contract board's
+     * (maintenance task 115, issue #39) and the villages module's Travel pages and the dwarf village's Great Kegs of Ale
+     * (maintenance task 118, issue #173).
      *
      * The one scene a module's pages choose by state is its `variant` (maintenance task 118, issue #173), in place of
      * its `scene`: the villages module's pages on the road (an ambush, the fight, the run, a roadside event and the rest of
@@ -131,8 +131,8 @@ final class Art
     public const array STATE_SCENES = ['veteransclub' => 'rock', 'clanhall' => 'clan'];
 
     /**
-     * The scenes an encounter chooses wherever it runs (maintenance task 110, issue #95, the follow-up for the Dark Horse
-     * Tavern) are a module's `event` declaration: the tavern is a forest special that runs inside forest.php, on the
+     * The scenes an encounter chooses wherever it runs (maintenance task 110, issue #95, the follow-up for a tavern
+     * module) are a module's `event` declaration: such an encounter is a forest special that runs inside forest.php, on the
      * villages module's road on that module's page and, for a mount that finds it, on its own page, so it names its
      * scene (resurrection_scene_variant()) and every page of it shows that scene in place of the page's own. Not a scene
      * of the page's place, so not in STATE_SCENES; and shown only while its file exists, as the others.

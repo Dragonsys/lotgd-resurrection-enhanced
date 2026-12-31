@@ -19,6 +19,7 @@ final class ModuleDeclaration
     public const string SETTING_RULES = 'setting_rules';
     public const string NEWDAY_INTEGERS = 'newday_integers';
     public const string KEEP_PREFS = 'keep_prefs';
+    public const string EXACT_BUFFS = 'exact_buffs';
 
     /** Most choices a secured event may name, and most entries any one list of a declaration may hold. */
     public const int MAX_OPS = 8;
@@ -159,6 +160,25 @@ final class ModuleDeclaration
             if (count($names) >= self::MAX_ENTRIES) { break; }
         }
         return array_values($names);
+    }
+
+    /**
+     * The ids of the buffs whose exact shape a module checks itself (lib/module_declarations.php,
+     * resurrection_exact_buff()), `exact_buffs`: the buff list's own check accepts every buff the vocabulary allows, and
+     * for a buff named here it also asks the module's `<module>_exactbuff($id, $buff)` for the buff as the module
+     * writes it. The declaration only adds a check, and a module that declares an id and does not answer leaves the
+     * buff refused.
+     *
+     * @return list<string>
+     */
+    public static function exactBuffs(mixed $declared): array
+    {
+        $ids = [];
+        foreach (is_array($declared) ? $declared : [] as $id) {
+            if (is_string($id) && preg_match('/\A[A-Za-z0-9_]{1,64}\z/', $id) === 1) { $ids[$id] = $id; }
+            if (count($ids) >= self::MAX_ENTRIES) { break; }
+        }
+        return array_values($ids);
     }
 
     /** Whether a value is the name of a setting or preference. */

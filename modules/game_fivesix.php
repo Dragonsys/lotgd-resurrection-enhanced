@@ -68,8 +68,14 @@ function game_fivesix_dohook($hookname, $args){
 
 function game_fivesix_run(){
     global $session;
-    require_once 'lib/darkhorse_game.php';
+    // Without the Dark Horse Tavern's files there is no tavern for the game to be played in.
+    if (!is_file(__DIR__ . '/darkhorse/game.php')) resurrection_refuse_page(404, 'Game unavailable. Nothing was changed.', 'A Game of Dice', 'Game unavailable. Nothing was changed.', null);
+    require_once __DIR__ . '/darkhorse/game.php';
+    require_once __DIR__ . '/game_fivesix/FiveSixGame.php';
     $state=resurrection_darkhorse_game('game_fivesix');
+    // The old man's answer when the player has played their fill today or cannot pay (1.1.2's two lines): the game's
+    // page with nothing changed, as 1.1.2 showed it, not a refusal (issue #281, found on the test game).
+    $declined='';
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         resurrection_consume_action('game_fivesix',hash('sha256',(string)$session['user']['specialmisc']));
         try {
@@ -89,13 +95,14 @@ function game_fivesix_run(){
                     $settings[$key]=$value;
                 }
                 $visits=filter_var(get_module_pref('playstoday'),FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>2147483646]]);
-                if ($visits===false || ($settings['dailyuses']!==0 && $visits >= $settings['dailyuses']) ||
-                    (int)$session['user']['gold']<$settings['cost']) throw new DomainException('Cannot play.');
+                if ($visits===false) throw new DomainException('Cannot play.');
+                if ($settings['dailyuses']!==0 && $visits >= $settings['dailyuses']) throw new LengthException('enough');
+                if ((int)$session['user']['gold']<$settings['cost']) throw new LengthException('gold');
                 $dice=[];
-                for ($i=0;$i<5;$i++) $dice[]=\Resurrection\Game\DiceGame::roll('e_rand');
-                $result=\Resurrection\Game\FiveSixGame::result($dice,$settings['jackpot'],$settings['cost'],$settings['maxjackpot']);
+                for ($i=0;$i<5;$i++) $dice[]=\Modules\GameFiveSix\FiveSixGame::roll('e_rand');
+                $result=\Modules\GameFiveSix\FiveSixGame::result($dice,$settings['jackpot'],$settings['cost'],$settings['maxjackpot']);
                 $owner=(int)$session['user']['acctid'];
-                $state=\Resurrection\Game\DarkHorseState::start($state,$owner,'game_fivesix',$settings['cost'],json_encode($dice,JSON_THROW_ON_ERROR));
+                $state=\Modules\DarkHorse\DarkHorseState::start($state,$owner,'game_fivesix',$settings['cost'],json_encode($dice,JSON_THROW_ON_ERROR));
                 $session['user']['gold']-=$settings['cost'];
                 set_module_pref('playstoday',$visits+1);
                 set_module_setting('jackpot',$result['jackpot']);
@@ -108,10 +115,11 @@ function game_fivesix_run(){
                 debuglog('spent '.$settings['cost'].' gold and won '.$result['payout'].' gold at sixes');
                 $state['active']=false; $state['settled']=true; $state['stage']='complete';
                 $state['result']=$result['payout']>0 ? 'win' : 'loss';
-                $session['user']['specialmisc']=\Resurrection\Game\DarkHorseState::write($state,$owner);
+                $session['user']['specialmisc']=\Modules\DarkHorse\DarkHorseState::write($state,$owner);
                 return $state;
             });
-        } catch (DomainException|InvalidArgumentException $error) { resurrection_darkhorse_game_refuse(400, 'Invalid or unavailable roll. Nothing was changed.', 'game_fivesix', 'A Game of Dice'); }
+        } catch (LengthException $error) { $declined=$error->getMessage(); }
+        catch (DomainException|InvalidArgumentException $error) { resurrection_darkhorse_game_refuse(400, 'Invalid or unavailable roll. Nothing was changed.', 'game_fivesix', 'A Game of Dice'); }
         catch (RuntimeException $error) { resurrection_darkhorse_game_refuse(503, 'Game temporarily unavailable. Nothing was changed.', 'game_fivesix', 'A Game of Dice'); }
     } elseif (array_intersect(array_keys($_GET),['action','bet','try','result','jackpot'])!==[] || (isset($_GET['what']) && $_GET['what']!=='play')) {
         resurrection_darkhorse_game_refuse(403, 'Use the game form. Nothing was changed.', 'game_fivesix', 'A Game of Dice');
@@ -119,8 +127,14 @@ function game_fivesix_run(){
     page_header('A Game of Dice');
     output('Roll five dice. Five sixes wins the jackpot; four wins ten percent, three wins five percent.`n');
     output('Cost: %s gold. Current jackpot: %s gold.`n',get_module_setting('cost'),get_module_setting('jackpot'));
-    if (($state['game'] ?? '')==='game_fivesix') {
-        $dice=\Resurrection\Game\FiveSixGame::decode($state['data']);
+    if ($declined==='enough') {
+        output("`n`@The old man looks up at you and shakes his head slowly.`n");
+        output("`%\"I think you've had enough for today.  Why don't you come back tomorrow?\"`0`n");
+    } elseif ($declined==='gold') {
+        output("`n`3The old man watches as nothing but moths and dust emerge from your coin purse.`n");
+        output("He shakes his head at you then turns back to his ale as though you weren't there.`0`n");
+    } elseif (($state['game'] ?? '')==='game_fivesix') {
+        $dice=\Modules\GameFiveSix\FiveSixGame::decode($state['data']);
         output('Your dice: %s. Result: %s.`n',implode(' ',$dice),$state['result']);
     }
     $url='runmodule.php?module=game_fivesix'; addnav('',$url);

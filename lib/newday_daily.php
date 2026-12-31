@@ -5,7 +5,6 @@ require_once __DIR__ . '/datetime.php';
 require_once __DIR__ . '/../src/Game/NewDayState.php';
 require_once __DIR__ . '/../src/Game/BuffState.php';
 require_once __DIR__ . '/../src/Game/CompanionState.php';
-require_once __DIR__ . '/../src/Game/TransmutationState.php';
 require_once __DIR__ . '/../src/Game/Expression.php';
 require_once __DIR__ . '/module_declarations.php';
 use Resurrection\Game\ModuleDeclaration;

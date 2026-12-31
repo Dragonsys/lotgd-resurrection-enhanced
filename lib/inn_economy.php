@@ -133,7 +133,7 @@ function resurrection_inn_button(string $label, string $name = '', string $value
  * @param list<string> $extra
  */
 function resurrection_inn_fields(array $extra = []): void {
-    // handle_event()'s internal dispatch marker is not a player form field (as in the Dark Horse bartender).
+    // handle_event()'s internal dispatch marker is not a player form field (as in a module's own event dispatch).
     unset($_POST['i_am_a_hack']);
     if (array_diff(array_keys($_POST), ['csrf_token', 'action_token', ...$extra]) !== []) {
         throw new InvalidArgumentException('Unexpected field.');

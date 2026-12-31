@@ -4,7 +4,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * The user editor's repair path (`user.php?op=repair`, SU_EDIT_USERS) for an account locked out by stored state that
  * fails its schema.
  *
- * Six stored values can stop a player: the preferences, the buff list (with its potion entry), the companions and
+ * Six stored values can stop a player: the preferences, the buff list (with the buffs a module checks exactly), the companions and
  * the Dragon Point history are checked on every page, the return page with the navigation, and a stored fight by the
  * route that continues it. Each is judged by the schema the game already applies; this file adds no rule of its own.
  * Only a value that fails is shown, and each has one fixed repair, written in one locked transaction with a debug log
@@ -19,7 +19,7 @@ require_once __DIR__ . '/../src/Security/PvpState.php';
 require_once __DIR__ . '/../src/Game/BuffState.php';
 require_once __DIR__ . '/../src/Game/CompanionState.php';
 require_once __DIR__ . '/../src/Game/DragonPointState.php';
-require_once __DIR__ . '/../src/Game/TransmutationState.php';
+require_once __DIR__ . '/module_declarations.php';
 require_once __DIR__ . '/../src/Game/ForestCombatState.php';
 require_once __DIR__ . '/../src/Game/DragonCombatState.php';
 
@@ -76,12 +76,12 @@ function resurrection_repair_failures(array $row): array {
 }
 
 /**
- * The session-load check of the buff list (lib/forcednavigation.php): the potion entry, then the list.
+ * The session-load check of the buff list (lib/forcednavigation.php): the buffs a module checks exactly, then the list.
  * @param array<string,mixed> $row
  */
 function resurrection_repair_buffs(array $row): void {
     $stored = in_array($row['bufflist'], [null, ''], true) ? [] : ScalarState::read($row['bufflist']);
-    if (is_array($stored) && array_key_exists('transmute', $stored)) \Resurrection\Game\TransmutationState::read($stored['transmute']);
+    if (is_array($stored)) resurrection_exact_buffs($stored);
     BuffState::read($row['bufflist'], $row);
 }
 

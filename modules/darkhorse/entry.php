@@ -1,6 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
-require_once __DIR__.'/player_mutation.php';
+require_once __DIR__.'/../../lib/player_mutation.php';
+require_once __DIR__.'/DarkHorseState.php';
 
 /**
  * Where the tavern's way back may lead (maintenance task 107, issue #71): the forest (`forest.php`), the reserved
@@ -11,8 +12,19 @@ require_once __DIR__.'/player_mutation.php';
 function resurrection_darkhorse_return_valid(mixed $value): bool {
     if (!is_string($value)) return false;
     if (in_array($value, ['forest.php', 'travel.php'], true)) return true;
-    require_once __DIR__ . '/event_security.php';
+    require_once __DIR__ . '/../../lib/event_security.php';
     return str_starts_with($value, 'runmodule.php?') && resurrection_event_base_link_valid('travel', $value . '&');
+}
+
+/**
+ * The address the tavern runs on, from the one the event was resumed with: that address while its way back is one
+ * resurrection_darkhorse_return_valid() accepts, else the forest's. A player inside the tavern who opens another page
+ * that resumes events, such as the village, resumes the tavern there (lib/events.php), and the tavern's links, its games
+ * and its way back would then be built from an address the games refuse ("Game unavailable."); 1.1.2 accepted any. The
+ * tavern is found in the forest, so the forest is the way back (#281, found on the test game).
+ */
+function resurrection_darkhorse_base_link(string $link): string {
+    return resurrection_darkhorse_return_valid(substr($link, 0, -1)) ? $link : 'forest.php?';
 }
 
 /** The tavern's page `op=<op>` on the way back: the forest's address takes `?`, the road's, which has a query, `&`. */
@@ -47,8 +59,7 @@ function resurrection_darkhorse_refuse(int $status, string $message, array $befo
  */
 function resurrection_darkhorse_record(): ?array {
     global $session;
-    require_once __DIR__.'/../src/Game/DarkHorseState.php';
-    try { return \Resurrection\Game\DarkHorseState::read((string)($session['user']['specialmisc'] ?? ''), (int)($session['user']['acctid'] ?? 0)); }
+    try { return \Modules\DarkHorse\DarkHorseState::read((string)($session['user']['specialmisc'] ?? ''), (int)($session['user']['acctid'] ?? 0)); }
     catch (DomainException) { return null; }
 }
 

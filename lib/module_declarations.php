@@ -83,7 +83,7 @@ function resurrection_module_declarations(string $key, bool $installed = false):
 
 /**
  * The list of a module's `_getmoduleinfo()` keys that the modules table stores in `infokeys`, "|name|version|...|". The
- * keys the game reads as declarations (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs` and `art`) are
+ * keys the game reads as declarations (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs`, `exact_buffs` and `art`) are
  * left out: the game asks the module itself for them and never searches the table for them, so a game that is upgraded
  * and one that is installed fresh hold the same row, and a module that adds a declaration needs no upgrade step.
  *
@@ -92,7 +92,58 @@ function resurrection_module_declarations(string $key, bool $installed = false):
 function resurrection_module_infokeys(array $info): string {
     $declarations = [
         Resurrection\Game\ModuleDeclaration::SECURED_EVENT, Resurrection\Game\ModuleDeclaration::SETTING_RULES,
-        Resurrection\Game\ModuleDeclaration::NEWDAY_INTEGERS, Resurrection\Game\ModuleDeclaration::KEEP_PREFS, Resurrection\Ui\ModuleArt::KEY,
+        Resurrection\Game\ModuleDeclaration::NEWDAY_INTEGERS, Resurrection\Game\ModuleDeclaration::KEEP_PREFS, Resurrection\Game\ModuleDeclaration::EXACT_BUFFS,
+        Resurrection\Ui\ModuleArt::KEY,
     ];
     return '|' . implode('|', array_keys(array_diff_key($info, array_flip($declarations)))) . '|';
+}
+
+/**
+ * The installed module, on or off, that checks the exact shape of the buff $id (its `exact_buffs`), or null: the first
+ * in module-name order. The answer is kept for the request and dropped when a module is installed, switched or removed
+ * (resurrection_invalidate_module_runtime()). Without a database the answer is null and nothing is kept.
+ */
+function resurrection_exact_buff_owner(string $id): ?string {
+    if (!isset($GLOBALS['resurrection_exact_buff_owners'])) {
+        $owners = [];
+        try {
+            foreach (resurrection_module_declarations(Resurrection\Game\ModuleDeclaration::EXACT_BUFFS, true) as $module => $declared) {
+                foreach (Resurrection\Game\ModuleDeclaration::exactBuffs($declared) as $buff) { $owners[$buff] ??= (string)$module; }
+            }
+        } catch (RuntimeException) { return null; }
+        $GLOBALS['resurrection_exact_buff_owners'] = $owners;
+    }
+    return $GLOBALS['resurrection_exact_buff_owners'][$id] ?? null;
+}
+
+/**
+ * The buff $id as the module that owns its exact shape writes it (`exact_buffs`; maintenance task 170, issue #281: the
+ * core kept the exact schema of one potion's buff until then), or null when no module owns the id. The module's
+ * `<module>_exactbuff($id, $buff)` is given whatever is stored under the id, and returns the checked buff, in the order
+ * it stores it, or throws DomainException. A module that owns the id and does not answer refuses the buff.
+ *
+ * @return array<string, mixed>|null
+ */
+function resurrection_exact_buff(string $id, mixed $buff): ?array {
+    $module = resurrection_exact_buff_owner($id);
+    if ($module === null) return null;
+    $function = $module . '_exactbuff';
+    $checked = function_exists($function) ? $function($id, $buff) : null;
+    if (!is_array($checked)) throw new DomainException('Invalid buff.');
+    return $checked;
+}
+
+/**
+ * A buff list with each buff a module owns replaced by that module's own reading of it (the runtime flags in the order
+ * it stores them), and DomainException for one it refuses. Every other buff is left as it is: BuffState checks those.
+ *
+ * @param array<array-key, mixed> $buffs
+ * @return array<array-key, mixed>
+ */
+function resurrection_exact_buffs(array $buffs): array {
+    foreach ($buffs as $id => $buff) {
+        $checked = is_string($id) ? resurrection_exact_buff($id, $buff) : null;
+        if ($checked !== null) $buffs[$id] = $checked;
+    }
+    return $buffs;
 }

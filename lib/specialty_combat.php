@@ -4,8 +4,8 @@ require_once __DIR__ . '/specialty_onboarding.php';
 require_once __DIR__ . '/battle_view.php';
 require_once __DIR__ . '/../src/Game/ForestCombatState.php';
 require_once __DIR__ . '/../src/Game/DragonCombatState.php';
-require_once __DIR__ . '/../src/Game/TransmutationState.php';
 require_once __DIR__ . '/../src/Game/BuffState.php';
+require_once __DIR__ . '/module_declarations.php';
 require_once __DIR__ . '/../src/Game/CompanionState.php';
 
 /**
@@ -43,10 +43,8 @@ function resurrection_combat_context(array $specialty): string {
     global $session;
     restore_buff_fields();
     // Match lib/common.php hydration, including runtime-flag order, before signing.
-    // A battle appends flags in execution order; the potion schema canonicalizes them.
-    if (array_key_exists('transmute', $session['bufflist'])) {
-        $session['bufflist']['transmute'] = \Resurrection\Game\TransmutationState::read($session['bufflist']['transmute']);
-    }
+    // A battle appends flags in execution order; the schema of a buff a module owns canonicalizes them.
+    $session['bufflist'] = resurrection_exact_buffs($session['bufflist']);
     $session['user']['bufflist'] = \Resurrection\Game\BuffState::encode($session['bufflist'], $session['user']);
     $state = [];
     foreach (['acctid','specialty','badguy','companions','bufflist','hitpoints','maxhitpoints','attack','defense','level','alive','lasthit','specialinc','location'] as $key) $state[$key]=(string)$session['user'][$key];

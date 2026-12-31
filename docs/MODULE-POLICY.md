@@ -23,6 +23,10 @@ uninstalls the two modules. They cannot be switched off, and the game's own test
 - A fresh install activates the 21 of 1.1.2's 23 recommended modules that are still modules, and `contracts`, 22 of the 24. `game_fivesix` and `villages`, the two bundled modules that are not on that list, are installed and inactive (`villages` changes how the whole game plays, so a host switches it on on purpose); `--modules=none` installs all 24 inactive (Resurrection's `PHASE4-TASK1B-FRESH-INSTALL-20261029.md`, removed in task 39).
 - Bundled and compatible modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, or it is on the compatible module list and its files are exactly a listed version's (`resurrection_module_admitted()`, below); any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced (Resurrection's `MODULE-MANAGER-AUTHORITY-20261017.md`, removed in task 39).
 - Module code is trusted PHP: it runs with the game's full rights over the database and the server. The certification covers these 24 only.
+- The code that existed only for the Dark Horse Tavern, its three games and Cedrik's Potions is in those modules' own
+  files, `modules/<name>/` (maintenance task 170, issue #281, `MAINT170-20261231.md`): the core runs with any of them
+  uninstalled, installed but off, or on. A module answers its own event chance with `<module>_eventchance()` and declares
+  the buffs it checks exactly with `exact_buffs`.
 - The game's own code names no module (maintenance task 169, issue #281). What the game once kept as a list of bundled
   modules, a module now declares in its own `_getmoduleinfo()`: the forest event that must be secured, the rules between
   its settings, the stored numbers the new day checks, the preferences a reset keeps, and the scenes of its pages. The

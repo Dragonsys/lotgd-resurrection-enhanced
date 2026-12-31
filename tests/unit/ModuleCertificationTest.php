@@ -2,7 +2,10 @@
 declare(strict_types=1);
 namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
+use Modules\CedriksPotions\TransmutationState;
 use Resurrection\Security\Csrf;
+
+require_once __DIR__ . '/../../modules/cedrikspotions/TransmutationState.php';
 
 /** Runs after FreshInstallTest against its disposable schema. */
 final class ModuleCertificationTest extends TestCase
@@ -194,42 +197,49 @@ final class ModuleCertificationTest extends TestCase
         require_once 'lib/battle-buffs.php';
         $GLOBALS['badguy']=['istarget'=>true,'dead'=>false,'creaturename'=>'Fixture','creatureweapon'=>'Padded stick'];
         $GLOBALS['count']=0;
-        $buff=\Resurrection\Game\TransmutationState::create(2,.5,.75,1);
-        apply_buff('transmute',$buff);
-        for ($round=2;$round>0;$round--) {
-            self::assertSame(.5,activate_buffs('offense')['atkmod']);
-            self::assertSame(.75,activate_buffs('defense')['defmod']);
-            // Calculating both sides of one combat round consumes just one round.
-            expire_buffs();
-            if ($round>1) {
-                self::assertSame(1,$GLOBALS['session']['bufflist']['transmute']['rounds']);
-                $GLOBALS['session']['bufflist']['transmute']=\Resurrection\Game\TransmutationState::read($GLOBALS['session']['bufflist']['transmute']);
-            } else self::assertArrayNotHasKey('transmute',$GLOBALS['session']['bufflist']);
-        }
-        self::assertSame(1,activate_buffs('offense')['atkmod']);
-        self::assertSame(1,activate_buffs('defense')['defmod']);
+        // With the potion module on, the game asks it for the exact shape of the buff it wrote (exact_buffs).
+        self::assertTrue(activate_module('cedrikspotions'));
+        try {
+            $buff=TransmutationState::create(2,.5,.75,1);
+            apply_buff('transmute',$buff);
+            for ($round=2;$round>0;$round--) {
+                self::assertSame(.5,activate_buffs('offense')['atkmod']);
+                self::assertSame(.75,activate_buffs('defense')['defmod']);
+                // Calculating both sides of one combat round consumes just one round.
+                expire_buffs();
+                if ($round>1) {
+                    self::assertSame(1,$GLOBALS['session']['bufflist']['transmute']['rounds']);
+                    $GLOBALS['session']['bufflist']['transmute']=TransmutationState::read($GLOBALS['session']['bufflist']['transmute']);
+                } else self::assertArrayNotHasKey('transmute',$GLOBALS['session']['bufflist']);
+            }
+            self::assertSame(1,activate_buffs('offense')['atkmod']);
+            self::assertSame(1,activate_buffs('defense')['defmod']);
+        } finally { deactivate_module('cedrikspotions'); }
     }
 
     public function testCombatContextSurvivesTransmutationHydrationAndBindsChanges(): void
     {
         require_once 'lib/specialty_combat.php';
-        apply_buff('transmute',\Resurrection\Game\TransmutationState::create(20,.5,.75,1));
-        // Combat appends this after fields_calculated; lib/common.php restores it first.
-        $GLOBALS['session']['bufflist']['transmute']['used']=0;
-        $specialty=['module'=>'','skill'=>0,'uses'=>0];
-        $before=resurrection_combat_context($specialty);
-        restore_buff_fields();
-        $stored=serialize($GLOBALS['session']['bufflist']);
-        $GLOBALS['session']['bufflist']=\Resurrection\Security\ScalarState::read($stored);
-        $GLOBALS['session']['bufflist']['transmute']=\Resurrection\Game\TransmutationState::read($GLOBALS['session']['bufflist']['transmute']);
-        calculate_buff_fields();
-        self::assertSame($before,resurrection_combat_context($specialty));
-        foreach (['rounds'=>19,'atkmod'=>.75,'defmod'=>.5,'survivenewday'=>0] as $field=>$value) {
+        self::assertTrue(activate_module('cedrikspotions'));
+        try {
+            apply_buff('transmute',TransmutationState::create(20,.5,.75,1));
+            // Combat appends this after fields_calculated; lib/common.php restores it first.
+            $GLOBALS['session']['bufflist']['transmute']['used']=0;
+            $specialty=['module'=>'','skill'=>0,'uses'=>0];
+            $before=resurrection_combat_context($specialty);
+            restore_buff_fields();
+            $stored=serialize($GLOBALS['session']['bufflist']);
             $GLOBALS['session']['bufflist']=\Resurrection\Security\ScalarState::read($stored);
-            $GLOBALS['session']['bufflist']['transmute'][$field]=$value;
+            $GLOBALS['session']['bufflist']['transmute']=TransmutationState::read($GLOBALS['session']['bufflist']['transmute']);
             calculate_buff_fields();
-            self::assertNotSame($before,resurrection_combat_context($specialty));
-        }
+            self::assertSame($before,resurrection_combat_context($specialty));
+            foreach (['rounds'=>19,'atkmod'=>.75,'defmod'=>.5,'survivenewday'=>0] as $field=>$value) {
+                $GLOBALS['session']['bufflist']=\Resurrection\Security\ScalarState::read($stored);
+                $GLOBALS['session']['bufflist']['transmute'][$field]=$value;
+                calculate_buff_fields();
+                self::assertNotSame($before,resurrection_combat_context($specialty));
+            }
+        } finally { deactivate_module('cedrikspotions'); }
     }
 
     public function testGoldmineDeathWithoutMountHasDefinedOutcome(): void

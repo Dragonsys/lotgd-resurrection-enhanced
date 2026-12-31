@@ -1,6 +1,6 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
-require_once __DIR__ . '/../src/Game/StonesState.php';
+require_once __DIR__ . '/game_stones/StonesState.php';
 // addnews ready
 // mail ready
 // translator ready
@@ -40,8 +40,10 @@ function game_stones_dohook($hookname, $args){
 
 function game_stones_run(){
     global $session;
-    require_once 'lib/darkhorse_game.php';
-    require_once 'src/Game/StonesGame.php';
+    // Without the Dark Horse Tavern's files there is no tavern for the game to be played in.
+    if (!is_file(__DIR__ . '/darkhorse/game.php')) resurrection_refuse_page(404, 'Game unavailable. Nothing was changed.', 'A Game of Stones', 'Game unavailable. Nothing was changed.', null);
+    require_once __DIR__ . '/darkhorse/game.php';
+    require_once __DIR__ . '/game_stones/StonesGame.php';
     // Return locations are application-owned. Never reflect a submitted URL.
     $return = $_SESSION['darkhorse_return'] ?? '';
     if (!resurrection_darkhorse_return_valid($return) || ($session['user']['specialinc'] ?? '') !== 'module:darkhorse') {
@@ -53,9 +55,9 @@ function game_stones_run(){
     $encoded = (string)$session['user']['specialmisc'];
     $context = hash('sha256', $encoded);
     try {
-        $wager = \Resurrection\Game\DarkHorseState::read($encoded, (int)$session['user']['acctid']);
+        $wager = \Modules\DarkHorse\DarkHorseState::read($encoded, (int)$session['user']['acctid']);
         if (($wager['active'] ?? false) && $wager['game'] !== 'game_stones') throw new DomainException('Wrong game.');
-        $stones = ($wager['active'] ?? false) ? \Resurrection\Game\StonesState::decode($wager['data']) : [];
+        $stones = ($wager['active'] ?? false) ? \Modules\GameStones\StonesState::decode($wager['data']) : [];
     } catch (DomainException $error) {
         // Not the game's own page, whose GET reads the same state and would refuse it again: the Main Room.
         resurrection_darkhorse_refuse_wager(409, 'Invalid Stones state. Nothing was changed.');
@@ -70,14 +72,14 @@ function game_stones_run(){
             $bet = \Resurrection\Http\Input::integer($_POST, 'bet', 0, 1);
             $result = resurrection_player_mutation(function () use ($stones, $wager, $action, $side, $bet) {
                 global $session;
-                $result = \Resurrection\Game\StonesGame::act($stones, (int)$session['user']['gold'], $action, $side, $bet, 'e_rand');
+                $result = \Modules\GameStones\StonesGame::act($stones, (int)$session['user']['gold'], $action, $side, $bet, 'e_rand');
                 // The bet draws the first pair, as 1.1.2's did (Phase 6 task 28): its page is the first round's result
                 // and the next round's Continue, not a round with no stones drawn.
-                if ($action === 'bet') $result = \Resurrection\Game\StonesGame::act($result['state'], $result['gold'], 'draw', '', 0, 'e_rand');
+                if ($action === 'bet') $result = \Modules\GameStones\StonesGame::act($result['state'], $result['gold'], 'draw', '', 0, 'e_rand');
                 $owner = (int)$session['user']['acctid'];
-                $data = \Resurrection\Game\StonesState::encode($result['state']);
+                $data = \Modules\GameStones\StonesState::encode($result['state']);
                 if ($action === 'choose') {
-                    $wager = \Resurrection\Game\DarkHorseState::start($wager, $owner, 'game_stones', 0, $data);
+                    $wager = \Modules\DarkHorse\DarkHorseState::start($wager, $owner, 'game_stones', 0, $data);
                 } else {
                     $wager['data'] = $data;
                     if ($action === 'bet') { $wager['wager']=$bet; $wager['stage']='play'; }
@@ -86,7 +88,7 @@ function game_stones_run(){
                         $wager['result']=$result['change'] > 0 ? 'win' : ($result['change'] < 0 ? 'loss' : 'tie');
                     }
                 }
-                $session['user']['specialmisc'] = \Resurrection\Game\DarkHorseState::write($wager, $owner);
+                $session['user']['specialmisc'] = \Modules\DarkHorse\DarkHorseState::write($wager, $owner);
                 $session['user']['gold'] = $result['gold'];
                 return $result;
             });

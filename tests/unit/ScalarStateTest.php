@@ -3,7 +3,9 @@ declare(strict_types=1);
 namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
 use Resurrection\Security\ScalarState;
-use Resurrection\Game\StonesState;
+use Modules\GameStones\StonesState;
+
+require_once __DIR__ . '/../../modules/game_stones/StonesState.php';
 
 final class StateObjectProbe
 {

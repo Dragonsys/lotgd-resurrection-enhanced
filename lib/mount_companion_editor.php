@@ -4,7 +4,6 @@ require_once __DIR__ . '/content_editor.php';
 require_once __DIR__ . '/stables_authority.php';
 require_once __DIR__ . '/buffs.php';
 require_once __DIR__ . '/../src/Game/Expression.php';
-require_once __DIR__ . '/../src/Game/TransmutationState.php';
 require_once __DIR__ . '/../src/Game/BuffState.php';
 require_once __DIR__ . '/../src/Game/NewDayState.php';
 require_once __DIR__ . '/../src/Game/SkeletonCompanionState.php';

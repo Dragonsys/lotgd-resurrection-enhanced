@@ -2,6 +2,7 @@
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/../src/Security/ScalarState.php';
 require_once __DIR__ . '/../src/Game/BuffState.php';
+require_once __DIR__ . '/module_declarations.php';
 require_once __DIR__ . '/../src/Game/CompanionState.php';
 require_once __DIR__ . '/../src/Game/DragonPointState.php';
 require_once __DIR__ . '/../src/Security/NavigationState.php';
@@ -25,13 +26,12 @@ function do_forced_nav($anonymous,$overrideforced){
                 resurrection_rotate_session();
             }
             $_SESSION['auth_privileges'] = (int)$session['user']['superuser'];
-            // Preserve the existing potion validator's controlled 400 response.
+            // Preserve the controlled 400 response of a module's exact buff check (its `exact_buffs` declaration).
             // Validate it before the shared map check can classify a null entry.
             $storedbuffs = in_array($session['user']['bufflist'], [null, ''], true) ? [] : \Resurrection\Security\ScalarState::read($session['user']['bufflist']);
-            if (is_array($storedbuffs) && array_key_exists('transmute',$storedbuffs)) {
-                require_once __DIR__ . '/../src/Game/TransmutationState.php';
-                try { \Resurrection\Game\TransmutationState::read($storedbuffs['transmute']); }
-                catch (DomainException $error) { http_response_code(400); exit('Invalid stored potion state.'); }
+            if (is_array($storedbuffs)) {
+                try { resurrection_exact_buffs($storedbuffs); }
+                catch (DomainException $error) { http_response_code(400); exit('Invalid stored buff state. No game action was completed.'); }
             }
             try {
                 $session['bufflist']=\Resurrection\Game\BuffState::read($session['user']['bufflist'], $session['user']);

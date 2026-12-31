@@ -1291,6 +1291,7 @@ function resurrection_invalidate_module_runtime($module) {
     $GLOBALS['injected_modules'] = [0 => [], 1 => []];
     $GLOBALS['modulehook_queries'] = [];
     $GLOBALS['module_preload'] = [];
+    unset($GLOBALS['resurrection_exact_buff_owners']);
     foreach (['hook-', 'event-', 'eventlist-', 'moduleprepare', 'inject-'] as $prefix) {
         foreach (array_keys($GLOBALS['datacache'] ?? []) as $key) {
             if (str_starts_with($key, $prefix)) invalidatedatacache($key);
@@ -1521,17 +1522,17 @@ function module_condition($condition) {
     return (bool)\Resurrection\Game\Expression::evaluate($condition, $session['user'] ?? []);
 }
 
-/** Fixed named event condition; persisted strings cannot select PHP functions. */
+/**
+ * The chance of a module's event. A module that answers `<module>_eventchance($stored)` is asked first, with the chance
+ * it stored, and gives the chance for this player or null for a chance it leaves to the game (maintenance task 170, issue
+ * #281: the Dark Horse Tavern's stored name was one the core knew). Every other chance is read in the fixed vocabulary of
+ * Expression; a persisted string never selects a PHP function (the module's name does, and its file is loaded by now).
+ */
 function resurrection_event_chance($module, $expression) {
     require_once 'src/Game/Expression.php';
-    if ($module === 'darkhorse') {
-        $legacy = 'require_once("modules/darkhorse.php");return(darkhorse_tavernmount()?0:100);';
-        $normalized = preg_replace('/\\s+/', '', $expression);
-        if ($expression === 'bundled:darkhorse-without-tavern-mount' || $normalized === $legacy) {
-            return darkhorse_tavernmount() ? 0 : 100;
-        }
-    }
-    return \Resurrection\Game\Expression::evaluate($expression);
+    $function = $module . '_eventchance';
+    $chance = function_exists($function) ? $function((string)$expression) : null;
+    return $chance ?? \Resurrection\Game\Expression::evaluate($expression);
 }
 
 function get_module_install_status(){

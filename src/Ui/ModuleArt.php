@@ -16,7 +16,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * - `scene`: the module's own scene on its pages, shown when its file exists (assets/scenes/<scene>.svg, or the owner's
  *   own art in assets/custom/scenes/), in place of `place`;
  * - `variant`: the one scene its pages choose by state (the road of the Villages module), in place of `scene`;
- * - `event`: the scene its encounter chooses wherever it runs (the Dark Horse Tavern);
+ * - `event`: the scene its encounter chooses wherever it runs (a tavern the player finds in the forest or on the road);
  * - `editor`: [request key, value] that marks the module's own editor page, which shows no scene;
  * - `village`: the scene of the race village the module's `villagename` setting names, shown on the village page while
  *   the player is in that village;

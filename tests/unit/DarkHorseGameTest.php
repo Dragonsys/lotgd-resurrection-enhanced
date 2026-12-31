@@ -2,7 +2,15 @@
 declare(strict_types=1);
 namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
-use Resurrection\Game\{DarkHorseState,DiceGame,FiveSixGame,StonesState};
+use Modules\DarkHorse\DarkHorseState;
+use Modules\GameDice\DiceGame;
+use Modules\GameFiveSix\FiveSixGame;
+use Modules\GameStones\StonesState;
+
+foreach (['darkhorse/DarkHorseState', 'game_dice/DiceGame', 'game_fivesix/FiveSixGame', 'game_stones/StonesState'] as $moduleClass) {
+    require_once __DIR__ . '/../../modules/' . $moduleClass . '.php';
+}
+
 final class DarkHorseGameTest extends TestCase
 {
     public function testAccountGameAndAbandonmentAuthority(): void

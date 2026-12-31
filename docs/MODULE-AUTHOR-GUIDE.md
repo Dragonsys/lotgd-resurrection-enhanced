@@ -359,8 +359,8 @@ finds them. Every key is optional, and these rules hold for all of them:
   wrong is dropped. The one exception is the guard of `secured_event`, which a mistake can never remove (below).
 - A declaration can add a guard or keep something the game would throw away. It cannot loosen a rule the game keeps, and
   it cannot name another module's data: every name is the module's own, and the game puts the module's name in front.
-- A module that is not installed contributes nothing. The three keys that only guard or keep (`secured_event`,
-  `setting_rules` and `keep_prefs`) are read for an installed module whether it is on or off, so a module that is switched
+- A module that is not installed contributes nothing. The four keys that only guard or keep (`secured_event`,
+  `setting_rules`, `keep_prefs` and `exact_buffs`) are read for an installed module whether it is on or off, so a module that is switched
   off loses no protection. `art` and `newday_integers` are read only for a module that is on, with its requirements met.
 - Nothing is stored: the game asks the module on the page that needs it. A module that adds a key to a game that already
   has it installed needs no upgrade step.
@@ -376,6 +376,7 @@ function mymodule_getmoduleinfo() {
         "secured_event"=>array("ops"=>array("give", "dont")),
         "setting_rules"=>array("pairs"=>array(array("lowest", "highest"))),
         "keep_prefs"=>array("canedit"),
+        "exact_buffs"=>array("mybuff"),
         "settings"=>array(
             "lowest"=>"The smallest amount,range,1,100,1|10",
             "highest"=>"The largest amount,range,1,100,1|50",
@@ -439,6 +440,15 @@ function mymodule_getmoduleinfo() {
   Ironman character's fall (`lib/game_reset.php`, `lib/ironman.php`) delete every module preference but these: a staff
   permission or a player's own choice rather than the character's state. A module can also add to the list at run time
   through `keepprefs` in the arguments of the game reset's hook.
+- **`exact_buffs`: a buff only your module writes.** A list of buff ids (letters, digits and underscores, up to 64
+  characters; up to 50). The buff list the game reads back from a player (`src/Game/BuffState.php`) accepts any buff
+  made of the game's vocabulary; a buff your module writes can have a stricter shape that only you know. Declare its id,
+  and define `mymodule_exactbuff($id, $buff)`: it returns the buff as your module stores it (the keys in your order, the
+  numbers as numbers), or throws `DomainException` for a buff that is not exactly yours. The game asks it wherever it
+  reads a stored buff (`resurrection_exact_buff()` for one, `resurrection_exact_buffs()` for the list, which the page load
+  runs first and answers with a 400 when a buff is refused). It is read for an installed module whether it is on or off,
+  so the buff stays checked while the module is switched off; a module that is not installed owns nothing, and its old
+  buffs are read by the vocabulary like any other. Cedrik's Potions declares `transmute` this way.
 - **`art`: the scenes and names of the module's pages.** The scene each page shows (`src/Ui/Art.php`) comes from the
   active modules' declarations, loaded by `\Resurrection\Ui\ModuleArt`. Every scene name is lower-case words joined by
   hyphens and names a picture of the art folders, never a path. The keys: `place` (the game's scene the module's pages sit
@@ -763,6 +773,13 @@ for each player, a town's own text; and the original Cities module before it) ca
   redirect: `redirect()` allows its own target whatever a module has blocked (maintenance task 152, issue #244). The get-ready page (`getready.php`)
   runs the same hooks, so what you block there is not offered by it either, and hiding the forest takes its link from
   the village too. The `village` hook adds the village's links (a Travel link, say) after those.
+- **A chance that depends on the player.** A module's event hook normally stores an expression the game evaluates (the
+  game's own small vocabulary, never PHP). When a chance has to look at the player or the game, define
+  `mymodule_eventchance($stored)`: where it exists, the game calls it first with the text the module stored, and a number
+  it returns is the chance (0 to 100). Return `null` for anything it does not answer, and the game reads the stored text as
+  usual. The module's file is already loaded when the chance is read, and the game never builds a function name from a
+  stored string. The Dark Horse Tavern answers 0 while the player is riding a mount that can enter the tavern, and 100
+  otherwise.
 - **The `travel` event type.** `module_events("travel", $chance, $baseLink)` draws a travel event by the same rules as
   the forest's: the chance is a percentage, and a module's event gives its own with
   `module_addeventhook('travel', 'return 20;')`. The bundled secured events that also happen on the road (`findgem`,
@@ -1354,6 +1371,12 @@ module needs no `require` for `\Resurrection\Http\Input` or any other of them. A
 answers it with a 5xx writes one line to PHP's error log first, `\Resurrection\Http\FailureLog::record($error)`: it
 names the page, the class and the file and line, never the message, which can carry SQL or a submitted value
 (`tests/unit/FailureLogTest.php` checks every shipped module).
+
+A module with more code than one file keeps it in its own folder, `modules/mymodule/`, and requires it by path from
+`modules/mymodule.php` (`require_once __DIR__ . '/mymodule/Thing.php';`). Give a class there a namespace of its own,
+`Modules\MyModule`, never `Resurrection\`: the `Resurrection\` namespace is the game's and loads from `src/`. Every file
+in the folder starts with the entry guard (section 1). The Dark Horse Tavern, its three games and Cedrik's Potions work
+this way, which is why the game's own folders hold none of their code (maintenance task 170, issue #281).
 
 ## 6. Secrets on a page
 
