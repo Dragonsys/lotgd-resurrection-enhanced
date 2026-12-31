@@ -1265,6 +1265,31 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 168: Seth's songs and the lovers are part of the inn (this modified version)
+
+- **Old behavior:** Seth the Bard's Songs (`sethsong`) and Violet and Seth Lovers (`lovers`) were two of the bundled
+  modules, 26 with `contracts` and `villages`. Their pages were `runmodule.php?module=sethsong` and
+  `runmodule.php?module=lovers&op=flirt|chat`, their nine song settings were module settings, their two daily flags
+  (the songs heard today, the visit with the partner) were module preferences, and a host could switch either module off
+  on the Modules page, which left the inn without a bard to listen to and without anyone to flirt with, although the inn's
+  own text and the partner a player picks (`lib/partner.php`) always name Seth and Violet.
+- **New behavior:** the two are the inn's own and are no longer modules. The pages are `inn.php?op=bard` (Listen to the
+  bard), `inn.php?op=flirt` (flirt, marry, or visit a partner) and `inn.php?op=chat` (the chats and the gossip). The nine song
+  settings are game settings in the inn's group of the Game Settings page, under "The bard's songs" (`bardvisits`,
+  `bardhpgain`, `bardburphploss`, `bardstringhploss`, `bardmingold`, `bardmaxgold`, `bardgoldloss`, `bardmingems` and
+  `bardmaxgems`, with the module's defaults), and the day's flags are the account columns `seenbard` and `seenlover`, reset
+  at each new day as the module preferences were. The marriage's tax on a married player's charm at the new day is
+  done by the new day itself. Every text, every number and every outcome is the module's, and the translations keep their
+  `module-sethsong` and `module-lovers` namespaces. The two banners, `sethsong` and `violet` and `seth`, are chosen by
+  the inn's `op` (`Art::INN_PARTNER_SCENES` replaces `Art::MODULE_PARTNER_SCENES`). The bundled set is 24 modules.
+  The links stay under "Things to do" on the inn's page. Because they are not modules, the Villages module's list of
+  modules to hide in a village no longer reaches them, and a game cannot switch them off.
+- **Upgrade:** step `0030-inn-bard-and-lovers` adds the columns and the nine settings (a value the host chose in the
+  module is carried over), copies each account's two preferences into the columns, and uninstalls both modules, with their
+  settings, preferences and hooks. A fresh install holds the same rows.
+- **Why:** issue #281 (2026-12-30): if the core depends on a module, it is not a module. The inn is the core's, so
+  Seth and Violet are too (`docs/MAINT168-20261230.md`).
+
 ### Maintenance task 167: the suicidal search's surprise odds (this modified version)
 
 - **Old behavior:** at the start of a fight with one foe, `lib/battle.php` decides who strikes first. Slumming, thrillseeking

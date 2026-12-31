@@ -73,7 +73,7 @@ assets/
 - **The scene** goes by page. `home.php`, `village.php` and `getready.php` show the village and `forest.php` the
   forest, and since Phase 5 task 12 each place's own page shows its place: `inn.php` the inn, `bank.php` the bank,
   `pvp.php` the fields, and so on. A bundled module's page shows the scene of the place it happens in, Cedrik's potions at
-  the inn for example. Seth's song has a scene of its own, and so do the lovers' pages, which show the barmaid or the bard by
+  the inn for example. Seth's song has a scene of its own, and so do the inn's visits with Violet and Seth, which show the barmaid or the bard by
   who the player is talking to. A few pages have a banner of their own (the news, the Hall of Fame, the mail, the
   warrior list, the Message of the Day and the petition pages, listed below), and every other player page gets the
   fallback. A module's pop-up window and the superuser, editor and operator pages get none. A module can name its own
@@ -115,8 +115,9 @@ weapon shop and the human village's stables, shown while the player is in that v
 (`docs/MAINT118-20261219.md`, section 9). Since maintenance task 149 (issue #241) there are two more, `motd` and
 `petition`, for the Message of the Day page and for Petition for Help with its F.A.Q. (`docs/MAINT149-20261223.md`).
 Since maintenance task 163 (issue #261) there are three more, all at the inn: `violet`, the barmaid behind the bar, `seth`,
-the bard at his table, and `sethsong`, the bard singing by the fireplace. `sethsong` is the page of Listen to Seth the
-Bard. The lovers module's pages show `violet` or `seth` by the player's sex and what they do: a man flirts with Violet
+the bard at his table, and `sethsong`, the bard singing by the fireplace. `sethsong` is the inn's page of Listen to Seth the
+Bard (`inn.php?op=bard`; the page of a module of that name until maintenance task 168, `docs/MAINT168-20261230.md`). The
+inn's visits (`inn.php?op=flirt` and `inn.php?op=chat`, the `lovers` module's pages until then) show `violet` or `seth` by the player's sex and what they do: a man flirts with Violet
 and chats with Seth, and a woman flirts with Seth and gossips with Violet (`docs/MAINT163-20261229.md`). The barmaid and
 the bard keep their scenes whatever the two are named in the game's settings. Dragonsys generated all of them.
 

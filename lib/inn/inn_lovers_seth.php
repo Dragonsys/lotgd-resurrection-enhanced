@@ -1,8 +1,8 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
-function lovers_seth(?int $choice = null){
+function resurrection_lovers_seth(?int $choice = null){
 	global $session;
-	$seenlover = 0; // Entry and locked daily authority are checked by lovers_run().
+	$seenlover = 0; // Entry and the daily authority are checked by the flirt page (lib/inn/inn_flirt.php).
 	$partner = get_partner();
 
 	if ($seenlover==0){
@@ -30,7 +30,7 @@ function lovers_seth(?int $choice = null){
 				output("`n`n`^You LOSE a charm point!");
 			}else{
 				output("You and %s`0 take some time to yourselves, and you leave the inn, positively glowing!",$partner);
-				apply_buff('lover',lovers_getbuff());
+				apply_buff('lover',resurrection_lovers_buff());
 				$session['user']['charm']++;
 				output("`n`n`^You gain a charm point!");
 			}
@@ -39,13 +39,13 @@ function lovers_seth(?int $choice = null){
 			if ($choice === null){
 				//haven't flirted yet
 				addnav("Flirt");
-				lovers_form("Wink", 1);
-				lovers_form("Flutter Eyelashes", 2);
-				lovers_form("Drop Hanky", 3);
-				lovers_form("Ask him to buy you a drink", 4);
-				lovers_form("Kiss him soundly", 5);
-				lovers_form("Completely seduce him", 6);
-				lovers_form("Marry him", 7);
+				resurrection_lovers_form("Wink", 1);
+				resurrection_lovers_form("Flutter Eyelashes", 2);
+				resurrection_lovers_form("Drop Hanky", 3);
+				resurrection_lovers_form("Ask him to buy you a drink", 4);
+				resurrection_lovers_form("Kiss him soundly", 5);
+				resurrection_lovers_form("Completely seduce him", 6);
+				resurrection_lovers_form("Marry him", 7);
 			}else{
 				//flirting now
 				$c = $session['user']['charm'];
@@ -120,7 +120,7 @@ function lovers_seth(?int $choice = null){
 						output("The next weeks are a blur as you plan the most wonderous wedding, paid for entirely by %s`0, and head on off to the deep forest for your honeymoon.",$partner);
 						addnews("`&%s`& and %s`& are joined today in joyous matrimony!!!",$session['user']['name'],$partner);
 						$session['user']['marriedto']=INT_MAX;
-						apply_buff('lover',lovers_getbuff());
+						apply_buff('lover',resurrection_lovers_buff());
 					}else{
 						output("%s`0 says, \"`^I'm sorry, apparently I've given you the wrong impression, I think we should just be friends.`0\"", $partner);
 						output("Depressed, you have no more desire to fight in the forest today.");
@@ -140,6 +140,6 @@ function lovers_seth(?int $choice = null){
 		//have seen lover
 		output("You think you had better not push your luck with %s`0 today.",$partner);
 	}
-	if ($seenlover === 1) set_module_pref("seenlover", 1, "lovers");
+	if ($seenlover === 1) $session['user']['seenlover'] = 1;
 }
 ?>

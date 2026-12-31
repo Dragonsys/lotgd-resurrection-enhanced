@@ -1,10 +1,10 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
-function lovers_chat_violet(){
+function resurrection_chat_violet(){
 	global $session;
 	if (httpget('act')==""){
-		addnav("Gossip","runmodule.php?module=lovers&op=chat&act=gossip");
-		addnav(array("Ask if your %s makes you look fat", $session['user']['armor']),"runmodule.php?module=lovers&op=chat&act=fat");
+		addnav("Gossip","inn.php?op=chat&act=gossip");
+		addnav(array("Ask if your %s makes you look fat", $session['user']['armor']),"inn.php?op=chat&act=fat");
 		output("You go over to %s`0 and help her with the drinks she is carrying.", getsetting("barmaid", "`%Violet"));
 		output("Once they are passed out, she takes a cloth and wipes the sweat off of her brow, thanking you much.");
 		output("Of course you didn't mind, as she is one of your oldest and truest friends!");

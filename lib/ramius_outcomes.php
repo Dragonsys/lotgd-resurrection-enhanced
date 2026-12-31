@@ -178,6 +178,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
     // Global maintenance is exclusively owned by cron.php and its advisory lock.
     // A legacy setting must never reopen maintenance from a player HTTP request.
 
+	// The inn's part of the day: Seth's songs, a lover's visit and marriage (maintenance task 168, issue #281).
+	require_once __DIR__ . '/inn_lovers.php';
+	resurrection_inn_new_day();
+
 	$args = modulehook("newday",
 			array("resurrection"=>$resurrection, "turnstoday"=>$turnstoday));
 	$turnstoday = $args['turnstoday'];

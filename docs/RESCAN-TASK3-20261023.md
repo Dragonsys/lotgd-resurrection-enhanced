@@ -426,6 +426,8 @@ are not listed.
 | `lib/gamelog_view.php` | `$where` | 1 | server | Maintenance task 17: the fixed `WHERE` of `resurrection_game_log_where()` without the category, for the category counts; its values are bound. |
 | `lib/gamelog_view.php` | `implode(' AND ', $terms)` | 1 | server | Maintenance task 17: fixed terms (`g.category = ?`, `g.date >= ?`, `g.date < ?`, `g.message LIKE ? ESCAPE '!'`), placeholders only; every value is checked by `resurrection_game_log_filters()` and bound. |
 | `lib/graveyard_combat.php` | `e_rand()` | 1 | server | Integer from the game's random number generator. |
+| `lib/inn_bard.php` | `$marks` | 1 | server | The fixed run of `?` marks, one for each of the bard's nine settings (maintenance task 168, issue #281); the names are bound. |
+| `lib/inn_bard.php` | `e_rand()` | 1 | server | Integer from the game's random number generator (it was `modules/sethsong.php`'s). |
 | `lib/installer/bundled_modules.php` | `db_prefix($table)` | 1 | server | One of the fixed module table names in `RESURRECTION_INSTALL_MODULE_TABLES`; the module's name is bound. |
 | `lib/installer/fresh_install.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | `db_identifier()` of a fixed table name. |
 | `lib/installer/fresh_install.php` | `db_identifier(db_prefix('creatures'))` | 1 | server | `db_identifier()` of a fixed table name (the seed's last statement, checked before it runs again). |
@@ -551,14 +553,8 @@ are not listed.
 | `modules/drinks/misc_functions.php` | `implode(',',array_fill(0,count($values),'?'))` | 1 | server | Placeholders; the values are bound. |
 | `modules/drinks/misc_functions.php` | `implode(',',array_map('db_identifier',array_keys($values)))` | 1 | server | `db_identifier()` of the drink form's declared columns (`DrinkInput::parse()`). |
 | `modules/goldmine.php` | `$suffix` | 4 | server | Empty or the fixed ` FOR UPDATE`. |
-| `modules/lovers.php` | `$row1['acctid']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
-| `modules/lovers.php` | `$row1['seenlover']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
-| `modules/lovers.php` | `$suffix` | 2 | server | Empty or the fixed ` FOR UPDATE`. |
 | `modules/outhouse.php` | `$row1['acctid']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
 | `modules/outhouse.php` | `$row1['usedouthouse']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
-| `modules/sethsong.php` | `$row1['acctid']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
-| `modules/sethsong.php` | `$row1['seenbard']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
-| `modules/sethsong.php` | `e_rand()` | 1 | server | Integer from the game's random number generator. |
 | `modules/specialtydarkarts.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
 | `modules/specialtymysticpower.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
 | `modules/specialtythiefskills.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
@@ -621,6 +617,11 @@ are not listed.
 | `upgrades/0028-module-download.php` | `db_identifier(db_prefix('settings'))` | 2 | server | Maintenance task 161: `db_identifier()` of a fixed table name (the step's SELECT and INSERT of the `module_download` row; the name and value are bound). |
 | `upgrades/0029-staff-folder.php` | `$accounts` | 2 | server | `db_identifier(db_prefix('accounts'))`, a fixed table name (Maintenance task 164: the step reads the saved return pages and empties those that name a moved staff page; the account IDs are bound). |
 | `upgrades/0029-staff-folder.php` | `db_identifier(db_prefix('accounts_output'))` | 1 | server | `db_identifier()` of a fixed table name (Maintenance task 164: the step empties the kept last page of every account; no value is put in). |
+| `upgrades/0030-inn-bard-and-lovers.php` | `$accounts` | 5 | server | `db_identifier(db_prefix('accounts'))`, a fixed table name (maintenance task 168: the step looks for its two columns, adds the missing ones and carries the days' flags over; every value is bound or fixed). |
+| `upgrades/0030-inn-bard-and-lovers.php` | `$moduleSettings` | 1 | server | `db_identifier(db_prefix('module_settings'))`, a fixed table name (maintenance task 168: the step reads the song module's settings; the module's name is bound). |
+| `upgrades/0030-inn-bard-and-lovers.php` | `$prefs` | 2 | server | `db_identifier(db_prefix('module_userprefs'))`, a fixed table name (maintenance task 168: the step carries the two daily flags over; the module and setting names are literals in the statements). |
+| `upgrades/0030-inn-bard-and-lovers.php` | `$settings` | 2 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (maintenance task 168: the step looks for each of the bard's nine rows and adds a missing one; the names and values are bound). |
+| `upgrades/0030-inn-bard-and-lovers.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of one of the six fixed module table names the step loops over (maintenance task 168: it removes the two modules' rows; the module's name is bound). |
 <!-- /sql-sweep-table -->
 
 ## Reviewed list change, 2026-12-24 (Maintenance task 151)
@@ -1012,3 +1013,12 @@ Maintenance task 161 (downloading enhanced modules, issue #21) adds upgrade step
 `SqlSweepTest` failed in the local full run for the step's two queries. Both use `db_identifier()` of the fixed table name
 `settings`, with the setting's name and value bound, as steps 0026 and 0027 do. No request value reaches the SQL text.
 The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-30 (Maintenance task 168)
+
+Maintenance task 168 (the bard and the lovers become part of the inn, issue #281) moves `modules/sethsong.php` and
+`modules/lovers.php` into `lib/inn_bard.php`, `lib/inn_lovers.php` and `lib/inn/`, adds upgrade step
+`upgrades/0030-inn-bard-and-lovers.php`, and `SqlSweepTest` failed in the local full run. The rows of the two deleted
+modules are gone from the list. The bard's library puts a fixed run of `?` marks and the game's own random number in its
+SQL text, as the module did, and the step puts `db_identifier()` of fixed table names, with every value bound. No request
+value reaches the SQL text. The test and its matching are unchanged.

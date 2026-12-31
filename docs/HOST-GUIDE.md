@@ -1481,7 +1481,7 @@ move the game or change the server.
   only by you) and rotated. An access log holds the one-use links from account mail while they work (section 11).
 - [ ] **Staff.** Each staff flag granted on purpose, to someone who uses it (section 16); the login banner, the
   Message of the day and the sender address set; someone reads petitions.
-- [ ] **What runs.** Only the 26 bundled modules, and any module from the compatible module list that you chose to
+- [ ] **What runs.** Only the 24 bundled modules, and any module from the compatible module list that you chose to
   install or, with the download of enhanced modules on, to download (`docs/MODULE-POLICY.md`, "Compatible modules"; for Cities, first read "Before you turn Cities on", section
   9); Content Security Policy at Enforce (`csp_mode`, section 6); the 1.1.2 data cache off.
 - [ ] **The license.** The credits stay on every page, the source code address (`sourceurl`) points at the source

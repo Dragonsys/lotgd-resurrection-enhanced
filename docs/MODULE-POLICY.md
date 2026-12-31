@@ -4,18 +4,25 @@ Which modules ship with Legend of the Green Dragon: Enhanced, and what admitting
 
 ## What ships
 
-The bundled set is 26 modules: the 24 bundled with LoGD 1.1.2 (`cedrikspotions`, `crazyaudrey`, `dag`, `darkhorse`,
+The bundled set is 24 modules: 22 of the 24 bundled with LoGD 1.1.2 (`cedrikspotions`, `crazyaudrey`, `dag`, `darkhorse`,
 `drinks`, `fairy`, `findgem`, `findgold`, `foilwench`, `game_dice`, `game_fivesix`, `game_stones`, `glowingstream`,
-`goldmine`, `lovers`, `outhouse`, `racedwarf`, `raceelf`, `racehuman`, `racetroll`, `sethsong`, `specialtydarkarts`,
+`goldmine`, `outhouse`, `racedwarf`, `raceelf`, `racehuman`, `racetroll`, `specialtydarkarts`,
 `specialtymysticpower` and `specialtythiefskills`) and two this modified version adds: `contracts`, the daily contracts
 (maintenance task 115, issue #39, `MAINT115-20261218.md`), and `villages`, the Villages module, which turns the one
 village into several (maintenance task 118, issue #173, `MAINT118-20261219.md`). The list is
 `resurrection_bundled_modules()` (`lib/installer/bundled_modules.php`).
 
-- All 24 from 1.1.2 were certified: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (Resurrection's `BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS, Phase 3; removed in maintenance task 39, it is in this repository's history). `contracts` and `villages` go through the same certification test (`tests/unit/ModuleCertificationTest.php`, all 26 active together).
-- A fresh install activates the 23 that 1.1.2's installer recommended and `contracts`, 24 of the 26. `game_fivesix` and `villages`, the two bundled modules that are not on that list, are installed and inactive (`villages` changes how the whole game plays, so a host switches it on on purpose); `--modules=none` installs all 26 inactive (Resurrection's `PHASE4-TASK1B-FRESH-INSTALL-20261029.md`, removed in task 39).
+The other two of 1.1.2's set, `sethsong` (Seth the Bard's Songs) and `lovers` (Violet and Seth Lovers), are not modules
+any more. The inn has always sent its players to Seth and Violet, and a game's own code that depends on a module makes it
+no module, so since maintenance task 168 (issue #281, `MAINT168-20261230.md`) their code is the inn's own
+(`lib/inn_bard.php`, `lib/inn_lovers.php` and `lib/inn/`), their settings are game settings, and the day's visit and the
+day's songs are columns of the account. Upgrade step `0030-inn-bard-and-lovers` carries an existing game's values over and
+uninstalls the two modules. They cannot be switched off, and the game's own tests cover them.
+
+- All 24 from 1.1.2 were certified: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (Resurrection's `BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS, Phase 3; removed in maintenance task 39, it is in this repository's history). `contracts` and `villages` go through the same certification test (`tests/unit/ModuleCertificationTest.php`, all 24 modules that are left active together).
+- A fresh install activates the 21 of 1.1.2's 23 recommended modules that are still modules, and `contracts`, 22 of the 24. `game_fivesix` and `villages`, the two bundled modules that are not on that list, are installed and inactive (`villages` changes how the whole game plays, so a host switches it on on purpose); `--modules=none` installs all 24 inactive (Resurrection's `PHASE4-TASK1B-FRESH-INSTALL-20261029.md`, removed in task 39).
 - Bundled and compatible modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, or it is on the compatible module list and its files are exactly a listed version's (`resurrection_module_admitted()`, below); any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced (Resurrection's `MODULE-MANAGER-AUTHORITY-20261017.md`, removed in task 39).
-- Module code is trusted PHP: it runs with the game's full rights over the database and the server. The certification covers these 26 only.
+- Module code is trusted PHP: it runs with the game's full rights over the database and the server. The certification covers these 24 only.
 
 ## Other modules
 
@@ -132,4 +139,4 @@ Archived `icecaravan` requires `icetown >= 1.3`, but archived `icetown` reports 
 
 ### Modern engineering phase
 
-The same 24 bundled entrypoints remain. Phase 3 certified all 24: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (`BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS). Every module manager operation is a POST with CSRF and a one-use intent, only bundled modules install, and dependencies and activation are enforced (`MODULE-MANAGER-AUTHORITY-20261017.md`). A fresh install activates the 23 recommended modules by default (`PHASE4-TASK1B-FRESH-INSTALL-20261029.md`). Module code is still trusted PHP: the certification covers these 24 only, and any other module needs its own admission review under this policy. The archived module set remains outside the project; none is imported.
+The same 24 bundled entrypoints remain (since maintenance task 168 two of them, `sethsong` and `lovers`, are the inn's own code, not modules). Phase 3 certified all 24: install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (`BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS). Every module manager operation is a POST with CSRF and a one-use intent, only bundled modules install, and dependencies and activation are enforced (`MODULE-MANAGER-AUTHORITY-20261017.md`). A fresh install activates the 23 recommended modules by default (`PHASE4-TASK1B-FRESH-INSTALL-20261029.md`). Module code is still trusted PHP: the certification covers these 24 only, and any other module needs its own admission review under this policy. The archived module set remains outside the project; none is imported.

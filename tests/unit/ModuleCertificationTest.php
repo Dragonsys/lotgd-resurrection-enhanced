@@ -319,7 +319,7 @@ final class ModuleCertificationTest extends TestCase
             self::assertSame($beforeEvents, db_query('SELECT event_type,event_chance FROM module_event_hooks WHERE modulename=? ORDER BY event_type', true, [$module]));
             self::assertTrue(activate_module($module), $module);
         }
-        self::assertSame('26', db_query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']);
+        self::assertSame('24', db_query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']);
         self::assertSame('3', db_query('SELECT COUNT(*) AS n FROM drinks')[0]['n']);
         self::assertSame('1', db_query('SELECT COUNT(*) AS n FROM bounty')[0]['n']);
         self::assertSame([], db_query('SELECT modulename,location,`function`,COUNT(*) AS n FROM module_hooks GROUP BY modulename,location,`function` HAVING COUNT(*)>1'));
@@ -468,11 +468,11 @@ final class ModuleCertificationTest extends TestCase
             $GLOBALS['session']['user']['gold'] = 1000;
             $GLOBALS['session']['user']['gems'] = 10;
             $GLOBALS['session']['user']['hashorse'] = 0;
-            foreach (['dag'=>['bounties'], 'drinks'=>['harddrinks','drunkeness'], 'lovers'=>['seenlover'], 'sethsong'=>['been'], 'outhouse'=>['usedouthouse'], 'crazyaudrey'=>['played'], 'game_fivesix'=>['playstoday']] as $module=>$preferences) {
+            foreach (['dag'=>['bounties'], 'drinks'=>['harddrinks','drunkeness'], 'outhouse'=>['usedouthouse'], 'crazyaudrey'=>['played'], 'game_fivesix'=>['playstoday']] as $module=>$preferences) {
                 foreach ($preferences as $preference) set_module_pref($preference, 1, $module);
             }
             modulehook('newday', ['turnstoday'=>'', 'resurrection'=>false]);
-            foreach (['dag'=>['bounties'], 'drinks'=>['harddrinks','drunkeness'], 'lovers'=>['seenlover'], 'sethsong'=>['been'], 'outhouse'=>['usedouthouse'], 'crazyaudrey'=>['played'], 'game_fivesix'=>['playstoday']] as $module=>$preferences) {
+            foreach (['dag'=>['bounties'], 'drinks'=>['harddrinks','drunkeness'], 'outhouse'=>['usedouthouse'], 'crazyaudrey'=>['played'], 'game_fivesix'=>['playstoday']] as $module=>$preferences) {
                 foreach ($preferences as $preference) self::assertSame(0, get_module_pref($preference, $module));
             }
             modulehook('inn', []);
@@ -480,7 +480,7 @@ final class ModuleCertificationTest extends TestCase
             modulehook('forest', []);
             self::assertStringContainsString('Dag Durnick', $GLOBALS['output']);
             $navs = json_encode($GLOBALS['navbysection']);
-            foreach (['dag','lovers','sethsong','outhouse'] as $module) self::assertStringContainsString('module=' . $module, $navs);
+            foreach (['dag','outhouse'] as $module) self::assertStringContainsString('module=' . $module, $navs);
             $_GET = ['op'=>'bartender', 'act'=>''];
             modulehook('header-inn', []);
             self::assertStringContainsString('module=cedrikspotions', json_encode($GLOBALS['navbysection']));

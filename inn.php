@@ -97,6 +97,16 @@ switch ($op) {
 	case "room":
 		require("lib/inn/inn_room.php");
 		break;
+	// Seth's songs, and the visits and chats with Violet and Seth: the inn's own since maintenance task 168 (issue #281).
+	case "bard":
+		require("lib/inn/inn_bard.php");
+		break;
+	case "flirt":
+		require("lib/inn/inn_flirt.php");
+		break;
+	case "chat":
+		require("lib/inn/inn_chat.php");
+		break;
 }
 
 if (!$skipinndesc) rawoutput("</span>");

@@ -62,7 +62,7 @@ final class Art
      * `scene` hook. The forest specials need no entry: they run inside forest.php.
      */
     public const array MODULES = [
-        'cedrikspotions' => 'inn', 'dag' => 'inn', 'drinks' => 'inn', 'lovers' => 'inn', 'sethsong' => 'inn',
+        'cedrikspotions' => 'inn', 'dag' => 'inn', 'drinks' => 'inn',
         'crazyaudrey' => 'village', 'outhouse' => 'forest',
     ];
 
@@ -96,7 +96,9 @@ final class Art
             'enter' => 'mausoleum', 'restore' => 'mausoleum', 'haunt' => 'mausoleum', 'haunt2' => 'mausoleum', 'haunt3' => 'mausoleum',
             'question' => 'ritual', 'resurrection' => 'ritual',
         ],
-        'inn.php' => ['room' => 'innroom', 'bartender' => 'bartender'],
+        // Maintenance task 168 (issue #281): Seth's song, the page where the bard plays and sings by the fireplace (maintenance
+        // task 163, issue #261, gave it its scene).
+        'inn.php' => ['room' => 'innroom', 'bartender' => 'bartender', 'bard' => 'sethsong'],
         'gypsy.php' => ['talk' => 'seance'],
     ];
 
@@ -106,8 +108,6 @@ final class Art
         'crazyaudrey' => 'crazyaudrey', 'cedrikspotions' => 'cedrikspotions', 'dag' => 'dag', 'outhouse' => 'outhouse',
         // Maintenance task 115 (issue #39): the contract board's, every op of its page.
         'contracts' => 'contracts',
-        // Maintenance task 163 (issue #261): Seth's song, the page where the bard plays and sings by the fireplace.
-        'sethsong' => 'sethsong',
         // Maintenance task 118 (issue #173): the villages module's Travel pages, and the dwarf village's Great Kegs of Ale.
         'villages' => 'travel', 'racedwarf' => 'greatkegs',
     ];
@@ -121,20 +121,17 @@ final class Art
     public const array MODULE_VARIANTS = ['villages' => 'road'];
 
     /**
-     * MODULE_PARTNER_SCENES: the scenes a bundled module's pages choose by who the player is talking to (maintenance task 163,
-     * issue #261), in place of MODULE_SCENES' for that module: module => [sex => [op => scene]], the sex 'male' or 'female'
-     * (isFemale()) and the op the request's `op`, '' for a request with none. The lovers module's visits go to the barmaid or
-     * the bard by the player's sex, not by any name: a man flirts with the barmaid and chats with the bard, a woman flirts with
-     * the bard and gossips with the barmaid, and both names are settings that staff may change. Every act of a chat is the same
-     * person's, so only the op counts. The lovers module's page with no op is its flirt page, as the module reads it; any other
-     * op is a refused request and keeps the inn's scene. Used only on that module's own page; the file is checked as the
-     * others' (detail()).
+     * INN_PARTNER_SCENES: the scenes the inn's visits choose by who the player is talking to (maintenance task 163, issue
+     * #261; part of the inn since maintenance task 168, issue #281, once the lovers module's pages): sex => [op => scene], the
+     * sex 'male' or 'female' (isFemale()) and the op the request's `op` (inn.php?op=flirt and inn.php?op=chat). The visits go to
+     * the barmaid or the bard by the player's sex, not by any name: a man flirts with the barmaid and chats with the bard, a
+     * woman flirts with the bard and gossips with the barmaid, and both names are settings that staff may change. Every act
+     * of a chat is the same person's, so only the op counts. Any other op of the inn keeps its own scene (OP_SCENES). The
+     * file is checked as the others' (detail()).
      */
-    public const array MODULE_PARTNER_SCENES = [
-        'lovers' => [
-            'male' => ['' => 'violet', 'flirt' => 'violet', 'chat' => 'seth'],
-            'female' => ['' => 'seth', 'flirt' => 'seth', 'chat' => 'violet'],
-        ],
+    public const array INN_PARTNER_SCENES = [
+        'male' => ['flirt' => 'violet', 'chat' => 'seth'],
+        'female' => ['flirt' => 'seth', 'chat' => 'violet'],
     ];
 
     /**
@@ -309,9 +306,9 @@ final class Art
      *
      * @param array<string, string>|callable(string): string $names
      * @param (callable(array{script: string, scene: string, alt: string}): mixed)|null $hook
-     * @param array<array-key, mixed> $request the request's values (the query string), for MODULE_EDITORS, OP_SCENES and MODULE_PARTNER_SCENES
+     * @param array<array-key, mixed> $request the request's values (the query string), for MODULE_EDITORS, OP_SCENES and INN_PARTNER_SCENES
      * @param string $variant the scene the page chose by the player's state (STATE_SCENES), or ''
-     * @param bool $female whether the player is a woman (isFemale()), for the module pages that show who she is talking to (MODULE_PARTNER_SCENES)
+     * @param bool $female whether the player is a woman (isFemale()), for the inn's visits, which show who she is talking to (INN_PARTNER_SCENES)
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
     public static function scene(string $script, string $kind, array|callable $names, ?callable $hook = null, string $module = '', array $request = [], string $variant = '', bool $female = false): ?array
@@ -377,8 +374,8 @@ final class Art
      * place a race village's module retitled ($variant, when RACE_PLACE_SCENES names it for this page), and on
      * runmodule.php the module's own scene (MODULE_SCENES, or the one its pages chose by state, MODULE_VARIANTS).
      * Otherwise it is the state the page chose ($variant, when it belongs to this page's place: STATE_SCENES), the
-     * script's op (OP_SCENES, by the request's `op`), or the whole page's (PAGE_SCENES). On a module's page the person the
-     * player is talking to comes before the module's own scene (MODULE_PARTNER_SCENES, by $female and the request's `op`).
+     * script's op (OP_SCENES, by the request's `op`), or the whole page's (PAGE_SCENES). On the inn's visits the person the
+     * player is talking to comes first (INN_PARTNER_SCENES, by $female and the request's `op`).
      * scene() shows it only when its file exists. If not, it uses the module's own scene when that file exists (for a module page that an event or a
      * state gave a scene of its own), and place()'s after that.
      *
@@ -391,15 +388,13 @@ final class Art
         if ($variant !== '' && in_array($variant, array_column(self::RACE_PLACE_SCENES, self::placeKey($script, $module)), true)) { return $variant; }
         if ($script === self::RUNMODULE) {
             if ($variant !== '' && (self::MODULE_VARIANTS[$module] ?? null) === $variant) { return $variant; }
-            $byOp = self::MODULE_PARTNER_SCENES[$module][$female ? 'female' : 'male'] ?? null;
-            if ($byOp !== null) {
-                $op = $request['op'] ?? '';
-                if (is_string($op) && isset($byOp[$op])) { return $byOp[$op]; }
-            }
             return self::MODULE_SCENES[$module] ?? null;
         }
         if ($variant !== '' && (self::STATE_SCENES[$variant] ?? null) === self::place($script)) { return $variant; }
         $op = $request['op'] ?? null;
+        if ($script === 'inn.php' && is_string($op) && isset(self::INN_PARTNER_SCENES[$female ? 'female' : 'male'][$op])) {
+            return self::INN_PARTNER_SCENES[$female ? 'female' : 'male'][$op];
+        }
         if (is_string($op) && isset(self::OP_SCENES[$script][$op])) { return self::OP_SCENES[$script][$op]; }
         return self::PAGE_SCENES[$script] ?? null;
     }

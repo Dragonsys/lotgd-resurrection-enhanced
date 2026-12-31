@@ -25,7 +25,7 @@ final class NewsPaperTest extends TestCase
             'stream' => 'modules/glowingstream.php', 'mine' => 'modules/goldmine.php', 'pvp-won-fields' => 'pvp.php', 'pvp-won-inn' => 'pvp.php',
             'raised' => 'lib/ramius_outcomes.php', 'master-her-1' => 'lib/training_outcomes.php', 'master-his-1' => 'lib/training_outcomes.php',
             'master-her' => 'lib/training_outcomes.php', 'master-his' => 'lib/training_outcomes.php', 'truant' => 'lib/training_combat.php',
-            'master-lost' => 'lib/training_outcomes.php', 'stairs' => 'modules/lovers/lovers_seth.php', 'wedding' => 'modules/lovers/lovers_violet.php',
+            'master-lost' => 'lib/training_outcomes.php', 'stairs' => 'lib/inn/inn_lovers_seth.php', 'wedding' => 'lib/inn/inn_lovers_violet.php',
         ];
         self::assertSame(array_keys($sources), array_keys(RESURRECTION_PAPER_LINES));
         foreach (RESURRECTION_PAPER_LINES as $kind => $text) {
