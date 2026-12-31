@@ -1265,6 +1265,32 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 169: the core names no module; each module declares its part (this modified version)
+
+- **Old behavior:** nine places in the game's own code held a list of bundled modules by name. `lib/event_security.php`
+  listed the seven secured forest events and, for each, the choices it offers, and called the gold mine's authority
+  directly. `src/Ui/Art.php` listed the modules' scenes, variants, editor pages, encounter scene, race villages, retitled
+  race places and the English names of the scenes. `lib/typed_editor.php` listed the settings of four modules that must stay
+  in order and held Cedrik's Potions' two other rules. `lib/newday_daily.php` named the three specialties' skill and uses,
+  the drinks' drunkenness and the Human's bonus as numbers to check. `lib/game_reset.php` named the two drink preferences
+  a reset keeps. So the core depended on modules, which are meant to be removable.
+- **New behavior:** a module declares each of these in the array its `_getmoduleinfo()` returns: `secured_event`,
+  `setting_rules`, `newday_integers`, `keep_prefs` and `art`. The game reads them and checks them first (types, allowed
+  characters, limits, a rule that names a setting the module lacks is dropped), so a third-party module cannot weaken a core
+  guard. A secured event whose declaration is present but wrong is still secured, with no choices. A module that is not
+  installed adds nothing; one that is installed but off still keeps its event secured, its settings rules and its
+  preferences through a reset, and adds art and number checks only while it is on. The bundled modules declare exactly what
+  the lists held, so a player sees and plays the same game. The documents for module authors have a new section, "What a
+  module declares to the game".
+- **Differences a host can notice:** a developer's or a player's pending event of a module that is no longer installed was
+  refused with a 403 and is now dropped like any other event that cannot run; the refusal of a choice made on a state
+  that cannot be read says "Invalid event state." where it said "Invalid mine state."; the new day no longer refuses a player over a bad stored
+  number of a module that is off (it ran its check for every module that was installed); and the Glowing Stream module no
+  longer writes a stray line to the debug log each time its file is loaded (a leftover `debug()` call at the top of the
+  file). No upgrade step is needed, because nothing installed changes: the declarations are read from the module files.
+- **Why:** issue #281 (2026-12-30), part 2 of the owner's rule that the core must not depend on any module
+  (`docs/MAINT169-20261230.md`).
+
 ### Maintenance task 168: Seth's songs and the lovers are part of the inn (this modified version)
 
 - **Old behavior:** Seth the Bard's Songs (`sethsong`) and Violet and Seth Lovers (`lovers`) were two of the bundled

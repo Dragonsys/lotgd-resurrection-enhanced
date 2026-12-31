@@ -508,6 +508,12 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `inn.php?op=bard`, `op=flirt` and `op=chat`, their nine settings are game settings, and their daily flags are the
   account columns `seenbard` and `seenlover`. The bundled set is 24 modules. Upgrade step `0030-inn-bard-and-lovers`
   carries an existing game's values over and uninstalls the two modules. Gameplay and texts do not change.
+- [x] Maintenance task 169: the core names no module (2026-12-30, `docs/MAINT169-20261230.md`, issue #281, part 2). The
+  secured forest events, the settings rules, the numbers the new day checks, the preferences a reset keeps and the
+  scenes of each module's pages were lists of bundled modules in the game's own code. Each module now declares its part in
+  its `_getmoduleinfo()` (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs` and `art`), and the core reads
+  the declarations after checking them, so a third-party module can add a guard but never weaken one. The bundled modules
+  declare what the lists held; the game plays the same. No upgrade step.
 
 ## Next
 

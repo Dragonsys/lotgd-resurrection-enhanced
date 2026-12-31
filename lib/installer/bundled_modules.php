@@ -1,5 +1,6 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
+require_once __DIR__ . "/../module_declarations.php";
 /** Fixed shipped registry. Archive-only modules are never discovered or imported.
  * @return list<string>
  */
@@ -55,7 +56,7 @@ function resurrection_install_bundled_module(string $module): void {
         $mostrecentmodule = $module;
         db_query('INSERT INTO ' . db_prefix('modules') . ' (modulename,formalname,moduleauthor,active,filename,installdate,installedby,category,infokeys,version,download,description,filemoddate) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', true,
             [$module, $info['name'], $info['author'], 0, $module . '.php', date('Y-m-d H:i:s'), 'Installer',
-             $info['category'], '|' . implode('|', array_keys($info)) . '|', $info['version'], $info['download'] ?? '', $info['description'] ?? '', date('Y-m-d H:i:s', filemtime('modules/' . $module . '.php'))]);
+             $info['category'], resurrection_module_infokeys($info), $info['version'], $info['download'] ?? '', $info['description'] ?? '', date('Y-m-d H:i:s', filemtime('modules/' . $module . '.php'))]);
         foreach ($info['settings'] ?? [] as $key => $descriptor) {
             if (!is_string($key)) { continue; }
             $parts = explode('|', is_array($descriptor) ? $descriptor[0] : $descriptor, 2);

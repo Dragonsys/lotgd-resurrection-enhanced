@@ -14,6 +14,7 @@ function contracts_getmoduleinfo(){
 		"version"=>"1.2",
 		"category"=>"Village",
 		"download"=>"core_module",
+		"art"=>array("scene"=>"contracts", "names"=>array("contracts"=>"The Contract Board")),
 		"settings"=>array(
 			"Daily Contracts,title",
 			"goalcount"=>"How many contracts each player is given each new day (fewer when fewer kinds are on),range,1,5,1|3",

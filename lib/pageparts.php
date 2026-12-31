@@ -1103,7 +1103,7 @@ function resurrection_scene_variant($set = null){
 
 /**
  * The scene of the race village the player is in (maintenance task 110, issue #95), or '': only while the villages module is active,
- * and only in the village a bundled race module names with its `villagename` setting (Art::RACE_VILLAGES). The capital
+ * and only in the village a race module names with its `villagename` setting (the module's `village` declaration, ModuleArt). The capital
  * and every other place keep the village scene.
  */
 function resurrection_race_village_scene(){
@@ -1119,7 +1119,7 @@ function resurrection_race_village_name($module){
 }
 
 /**
- * The scene of a page a race module retitles inside its own village (maintenance task 118, issue #173; Art::RACE_PLACE_SCENES), or '':
+ * The scene of a page a race module retitles inside its own village (maintenance task 118, issue #173; a race module's `places` declaration, ModuleArt), or '':
  * the dwarf village's Bestiarium and Great Kegs of Ale, the elf village's weapon shop and the human village's stables. Only while the
  * villages module is active and the player is in that village, as resurrection_race_village_scene(); the page is the script and
  * the running module.
@@ -1163,6 +1163,9 @@ function resurrection_scene_html(){
 	require_once __DIR__ . '/../src/Ui/Art.php';
 	$kind = resurrection_page_kind();
 	if ($kind !== \Resurrection\Ui\Art::PLAYER) return "";
+	// The art the active modules declare for themselves (maintenance task 169, issue #281): what Art knows of a module.
+	require_once __DIR__ . '/module_declarations.php';
+	\Resurrection\Ui\ModuleArt::load(resurrection_module_declarations(\Resurrection\Ui\ModuleArt::KEY));
 	$title = (string)($resurrection_page_title ?? '');
 	$names = function ($scene) use ($title) {
 		$name = \Resurrection\Ui\Art::name((string)$scene,

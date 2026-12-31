@@ -16,6 +16,11 @@ function racehuman_race(){
 			"name"=>"Race - Human",
 			"author"=>"Eric Stevens<br>Rewritten by Eric Baugh",
 			"version"=>"1.2",
+			"newday_integers"=>array("settings"=>array("bonus"=>array(0, 4294967295))),
+			"art"=>array(
+				"village"=>"romar", "places"=>array("stables.php"=>"bertoldsbestiary"),
+				"names"=>array("romar"=>"Romar", "bertoldsbestiary"=>"Bertold's Bestiary"),
+			),
 		),
 		"title"=>"Human Race Settings",
 		"village"=>array("label"=>"Name for the human village", "default"=>"Romar"),

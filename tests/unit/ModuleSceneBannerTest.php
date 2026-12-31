@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
 use Resurrection\Ui\Art;
+use Resurrection\Ui\ModuleArt;
 
 /**
  * A module's own scene banner (maintenance task 111, issue #162; docs/MAINT111-20261217.md).
@@ -43,10 +44,13 @@ final class ModuleSceneBannerTest extends TestCase
         mkdir($this->otherFolder);
         $this->files = new SceneFiles(['cedrikspotions']);
         $this->files->setAside();
+        // The bundled modules' own scenes (Cedrik's, and the drink editor that shows none) are what they declare (maintenance task 169, issue #281).
+        BundledModuleArt::load();
     }
 
     protected function tearDown(): void
     {
+        ModuleArt::clear();
         $this->files->restore();
         foreach ($this->made as $path) {
             if (is_link($path) || is_file($path)) { unlink($path); } elseif (is_dir($path)) { $this->removeTree($path); }

@@ -19,6 +19,12 @@ function cedrikspotions_getmoduleinfo(){
 		"author"=>"Eric Stevens<br>Modifications by: Chris Vorndran",
 		"category"=>"Inn",
 		"download"=>"core_module",
+		"setting_rules"=>array(
+			"pairs"=>array(array("minrand","maxrand")),
+			"minimums"=>array("charmgain"=>0, "vitalgain"=>0, "tempgain"=>0),
+			"within"=>array(array("setting"=>"randcost", "low"=>"minrand", "high"=>"maxrand", "when"=>array("random"=>"1"))),
+		),
+		"art"=>array("place"=>"inn", "scene"=>"cedrikspotions", "names"=>array("cedrikspotions"=>"Cedrik's Potions")),
 		"settings"=>array(
 			"Cedrik's Potion Shop - Potion Availability,title",
 			"ischarm"=>"Is Charm potion available,bool|1",

@@ -1,6 +1,8 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__.'/player_mutation.php';
+require_once __DIR__.'/module_declarations.php';
+use Resurrection\Game\ModuleDeclaration;
 require_once __DIR__.'/../src/Http/SettingDescriptor.php';
 
 /**
@@ -37,14 +39,25 @@ function resurrection_editor_context(array $schema, array $values): string {
 }
 
 /**
- * The pairs of settings whose first must not be above its second: [lowest, highest].
+ * The settings of a module, read from its own declaration (maintenance task 169, issue #281): the `setting_rules` key
+ * of its `_getmoduleinfo()`, which names the pairs whose first must not be above its second, the settings that may not
+ * go below a number, and the settings kept between two others. It is read from any installed module, on or off, as the
+ * module's settings form is: every rule only refuses a save.
+ *
+ * @return mixed the module's raw declaration, null when it has none or the namespace is not an installed module
+ */
+function resurrection_module_setting_rules(string $namespace): mixed {
+    return $namespace==='core' ? null : resurrection_module_declaration($namespace,ModuleDeclaration::SETTING_RULES,true);
+}
+
+/**
+ * The pairs of settings whose first must not be above its second: [lowest, highest]. The core's are listed here; a
+ * module's are the pairs of its `setting_rules` declaration.
  * @return list<array{0:string,1:string}> */
 function resurrection_settings_pairs(string $namespace): array {
-    return match($namespace) {
-        'cedrikspotions'=>[['minrand','maxrand']], 'findgold'=>[['mingold','maxgold']],
-        'dag'=>[['bountymin','bountymax']], 'villages'=>[['safechance','dangerchance']],
-        'core'=>[['bardmingold','bardmaxgold'],['bardmingems','bardmaxgems'],['mininterest','maxinterest'],['multibasemin','multibasemax'],['multislummin','multislummax'],['multithrillmin','multithrillmax'],['multisuimin','multisuimax']], default=>[]
-    };
+    return $namespace==='core'
+        ? [['bardmingold','bardmaxgold'],['bardmingems','bardmaxgems'],['mininterest','maxinterest'],['multibasemin','multibasemax'],['multislummin','multislummax'],['multithrillmin','multithrillmax'],['multisuimin','multisuimax']]
+        : ModuleDeclaration::settingPairs(resurrection_module_setting_rules($namespace));
 }
 
 /**
@@ -67,9 +80,21 @@ function resurrection_settings_rules(string $namespace,array $schema,array $valu
         }
         catch (InvalidArgumentException $error) { throw new InvalidArgumentException('Invalid declared field: '.$key, $error->getCode(), $error); }
     }
-    foreach (resurrection_settings_pairs($namespace) as [$low,$high]) {
+    $rules=$namespace==='core' ? ['pairs'=>resurrection_settings_pairs('core'),'minimums'=>[],'within'=>[]]
+        : ModuleDeclaration::settingRules(resurrection_module_setting_rules($namespace),$schema);
+    $value=static fn (string $key): string => (string)($values[$key] ?? $schema[$key]['default']);
+    foreach ($rules['pairs'] as [$low,$high]) {
         if (!$checks($low,$high)) continue;
-        if ((float)($values[$low] ?? $schema[$low]['default'])>(float)($values[$high] ?? $schema[$high]['default'])) throw new DomainException('Reversed range.');
+        if ((float)$value($low)>(float)$value($high)) throw new DomainException('Reversed range.');
+    }
+    foreach ($rules['minimums'] as $key=>$minimum) {
+        if ($checks($key) && (int)$value($key)<$minimum) throw new DomainException('Below its lowest value.');
+    }
+    foreach ($rules['within'] as $rule) {
+        if (!$checks($rule['setting'],$rule['low'],$rule['high'],...($rule['when']===null ? [] : [$rule['when'][0]]))) continue;
+        if ($rule['when']!==null && $value($rule['when'][0])!==$rule['when'][1]) continue;
+        $number=(int)$value($rule['setting']);
+        if ($number<(int)$value($rule['low']) || $number>(int)$value($rule['high'])) throw new DomainException('Outside its range.');
     }
     if ($namespace==='core') {
         $days=(int)($values['daysperday'] ?? $schema['daysperday']['default']);
@@ -77,13 +102,6 @@ function resurrection_settings_rules(string $namespace,array $schema,array $valu
         // The footer's source link accepts only an http or https URL (lib/source_link.php).
         require_once 'lib/source_link.php';
         if ($checks('sourceurl') && resurrection_valid_source_url((string)($values['sourceurl'] ?? $schema['sourceurl']['default']))===null) throw new InvalidArgumentException('Invalid source URL.');
-    }
-    if ($namespace==='cedrikspotions') {
-        foreach (['charmgain','vitalgain','tempgain'] as $key) if ((int)($values[$key] ?? $schema[$key]['default'])<0) throw new DomainException('Negative effect.');
-        if (($values['random'] ?? $schema['random']['default'])==='1') {
-            $cost=(int)($values['randcost'] ?? $schema['randcost']['default']);
-            if ($cost<(int)($values['minrand'] ?? $schema['minrand']['default']) || $cost>(int)($values['maxrand'] ?? $schema['maxrand']['default'])) throw new DomainException('Invalid current random price.');
-        }
     }
 }
 

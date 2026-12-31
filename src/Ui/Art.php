@@ -4,6 +4,7 @@ namespace Resurrection\Ui;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/AssetUrl.php';
 require_once __DIR__ . '/UploadedImage.php';
+require_once __DIR__ . '/ModuleArt.php';
 
 /**
  * The game's art in assets/ (CC BY-SA 4.0, assets/LICENSE): which scene banner a page shows and which portrait a race
@@ -53,25 +54,17 @@ final class Art
     ];
     public const string FALLBACK = 'fallback';
 
-    /** The script every module page runs under; its scene comes from MODULES by the module that ran. */
+    /** The script every module page runs under; its scene comes from the `place` the module that ran declares (ModuleArt). */
     public const string RUNMODULE = 'runmodule.php';
 
     /**
-     * Bundled module => scene, for the module's own pages (runmodule.php): the modules whose pages happen in a place
-     * with a scene. Every other module's page shows the fallback; a third-party module names its own scene through the
-     * `scene` hook. The forest specials need no entry: they run inside forest.php.
+     * The art of the modules is theirs (maintenance task 169, issue #281; ModuleArt): a module's own pages
+     * (runmodule.php) take the scene of the place the module declares (`place`: the inn for Cedrik's potions, the village
+     * for Crazy Audrey) and every other module's page shows the fallback; a module whose editor page (`editor`) shows no
+     * scene says which request marks it (the drink editor calls check_su_access() only for a player without the module's
+     * own `canedit` preference, so it is not always a superuser page by that test); a third-party module can name its own
+     * scene through the `scene` hook as before. The forest specials need no declaration: they run inside forest.php.
      */
-    public const array MODULES = [
-        'cedrikspotions' => 'inn', 'dag' => 'inn', 'drinks' => 'inn',
-        'crazyaudrey' => 'village', 'outhouse' => 'forest',
-    ];
-
-    /**
-     * Module pages that are editors, with the request value that marks them: no scene. The drink editor calls
-     * check_su_access() only for a player without the module's own `canedit` preference, so it is not always a
-     * superuser page by that test.
-     */
-    public const array MODULE_EDITORS = ['drinks' => ['act', 'editor']];
 
     /**
      * The more particular scenes (maintenance task 110, issue #95). Each is shown only while its file exists
@@ -102,23 +95,17 @@ final class Art
         'gypsy.php' => ['talk' => 'seance'],
     ];
 
-    /** Bundled module => its own scene on runmodule.php, in place of the one MODULES gives it (or the fallback). */
-    public const array MODULE_SCENES = [
-        'darkhorse' => 'darkhorse', 'game_dice' => 'darkhorse', 'game_fivesix' => 'darkhorse', 'game_stones' => 'darkhorse',
-        'crazyaudrey' => 'crazyaudrey', 'cedrikspotions' => 'cedrikspotions', 'dag' => 'dag', 'outhouse' => 'outhouse',
-        // Maintenance task 115 (issue #39): the contract board's, every op of its page.
-        'contracts' => 'contracts',
-        // Maintenance task 118 (issue #173): the villages module's Travel pages, and the dwarf village's Great Kegs of Ale.
-        'villages' => 'travel', 'racedwarf' => 'greatkegs',
-    ];
-
     /**
-     * MODULE_VARIANTS: the one scene a bundled module's pages choose by state (maintenance task 118, issue #173), in
-     * place of MODULE_SCENES' for that module: the villages module's pages on the road (an ambush, the fight, the run,
-     * a roadside event and the rest of the way) name 'road' (resurrection_scene_variant()), its list of roads and its
-     * confirmation keep 'travel'. Used only on that module's own page; its file is checked as the others (detail()).
+     * A module's own scene on runmodule.php is the `scene` of its declaration (ModuleArt), in place of its `place`'s (or
+     * the fallback): the Dark Horse Tavern's and its games', Crazy Audrey's, Cedrik's, Dag's, the Outhouse's, the
+     * contract board's (maintenance task 115, issue #39) and the villages module's Travel pages and the dwarf village's
+     * Great Kegs of Ale (maintenance task 118, issue #173).
+     *
+     * The one scene a module's pages choose by state is its `variant` (maintenance task 118, issue #173), in place of
+     * its `scene`: the villages module's pages on the road (an ambush, the fight, the run, a roadside event and the rest of
+     * the way) name 'road' (resurrection_scene_variant()), its list of roads and its confirmation keep 'travel'. Used
+     * only on that module's own page; its file is checked as the others (detail()).
      */
-    public const array MODULE_VARIANTS = ['villages' => 'road'];
 
     /**
      * INN_PARTNER_SCENES: the scenes the inn's visits choose by who the player is talking to (maintenance task 163, issue
@@ -138,56 +125,34 @@ final class Art
      * STATE_SCENES: the scenes a page chooses by the player's state, each with the scene it replaces: the page says
      * which one it shows (scene()'s $variant: resurrection_scene_variant() in lib/pageparts.php), and the scene is
      * used only on the page whose place it replaces. The Veteran's Club replaces the rock (rock.php), a clan's own hall
-     * the Clan Halls (clan.php), a race's village the village (village.php: raceVillage()).
+     * the Clan Halls (clan.php). A race's village, which replaces the village (village.php: raceVillage()), is a module's
+     * `village` declaration (ModuleArt), and the scene it replaces is the village's.
      */
-    public const array STATE_SCENES = [
-        'veteransclub' => 'rock', 'clanhall' => 'clan',
-        'romar' => 'village', 'qexelcrag' => 'village', 'glorfindal' => 'village', 'glukmoore' => 'village',
-    ];
+    public const array STATE_SCENES = ['veteransclub' => 'rock', 'clanhall' => 'clan'];
 
     /**
-     * EVENT_SCENES: the scenes an encounter chooses wherever it runs (maintenance task 110, issue #95, the follow-up for
-     * the Dark Horse Tavern): the tavern is a forest special that runs inside forest.php, on the villages module's road on that
-     * module's page and, for a mount that finds it, on its own page, so it names its scene (resurrection_scene_variant())
-     * and every page of it shows that scene in place of the page's own. Not a scene of the page's place, so not in
-     * STATE_SCENES; and shown only while its file exists, as the others.
+     * The scenes an encounter chooses wherever it runs (maintenance task 110, issue #95, the follow-up for the Dark Horse
+     * Tavern) are a module's `event` declaration: the tavern is a forest special that runs inside forest.php, on the
+     * villages module's road on that module's page and, for a mount that finds it, on its own page, so it names its
+     * scene (resurrection_scene_variant()) and every page of it shows that scene in place of the page's own. Not a scene
+     * of the page's place, so not in STATE_SCENES; and shown only while its file exists, as the others.
+     *
+     * The race modules' villages (`village`) are scenes of their own: the village the module's `villagename` setting
+     * names, which is where the villages module puts that race. The names are settings, so a renamed village keeps its
+     * scene: the scene is the module's, and its default name the scene's name. The places a race module retitles inside
+     * its own village (maintenance task 118, issue #173) are its `places`: page => scene, the page being the script, and
+     * on runmodule.php the script and the module (runmodule.php:drinks). Shown only while the player is in that module's
+     * village (racePlace()) and its file exists, and otherwise the page shows the scene it shows without it. A scene
+     * whose alt text is a module's setting is its `namesettings` (the tavern's name).
      */
-    public const array EVENT_SCENES = ['darkhorse'];
-
-    /**
-     * The race modules whose village is a scene of its own, and that scene: the village the module's `villagename`
-     * setting names, which is where the villages module puts that race. The names are settings, so a renamed village keeps its
-     * scene: the scene is the module's, and its default name the scene's name.
-     */
-    public const array RACE_VILLAGES = ['racehuman' => 'romar', 'racedwarf' => 'qexelcrag', 'raceelf' => 'glorfindal', 'racetroll' => 'glukmoore'];
 
     /** The module setting that names a race's village. */
     public const string VILLAGE_SETTING = 'villagename';
 
     /**
-     * RACE_PLACE_SCENES: the places a race module retitles inside its own village (maintenance task 118, issue #173), and
-     * their scenes: race module => [page => scene], the page being the script, and on runmodule.php the script and the
-     * module (runmodule.php:drinks). The dwarf village's Bestiarium (mercenarycamp.php) and its Great Kegs of Ale (the
-     * drinks module's pages: racedwarf's own page is MODULE_SCENES'), the elf village's Gadriel's Weapons and the human
-     * village's Bertold's Bestiary. Shown only while the player is in that module's village (racePlace()) and its file
-     * exists, and otherwise the page shows the scene it shows without it.
-     */
-    public const array RACE_PLACE_SCENES = [
-        'racedwarf' => ['mercenarycamp.php' => 'bestiarium', 'runmodule.php:drinks' => 'greatkegs'],
-        'raceelf' => ['weapons.php' => 'gadrielsweapons'],
-        'racehuman' => ['stables.php' => 'bertoldsbestiary'],
-    ];
-
-    /** The scenes whose alt text is a module's setting (scene => [module, setting]): the race villages' names, the tavern's. */
-    public const array MODULE_NAME_SETTINGS = [
-        'romar' => ['racehuman', 'villagename'], 'qexelcrag' => ['racedwarf', 'villagename'],
-        'glorfindal' => ['raceelf', 'villagename'], 'glukmoore' => ['racetroll', 'villagename'],
-        'darkhorse' => ['darkhorse', 'tavernname'],
-    ];
-
-    /**
-     * The scenes whose place has an English name, translated (schema "scenes") when shown: the alt text. The village
-     * and the inn are named by settings (NAME_SETTINGS); the fallback by the page's own title.
+     * The scenes of the game's own places that have an English name, translated (schema "scenes") when shown: the alt
+     * text. The village and the inn are named by settings (NAME_SETTINGS); the fallback by the page's own title. A
+     * module's scenes are named in its declaration (`names`), and never replace one of these.
      */
     public const array NAMES = [
         'forest' => 'The Forest', 'bank' => 'Ye Olde Bank', 'weapons' => "MightyE's Weaponry", 'armor' => 'Pegasus Armor',
@@ -195,22 +160,14 @@ final class Art
         'train' => "Bluspring's Warrior Training", 'stables' => "Merick's Stables", 'mercenarycamp' => 'Mercenary Camp',
         'gypsy' => 'Ze Gypsy Tent', 'lodge' => "JCP's Hunter Lodge", 'clan' => 'Clan Halls', 'graveyard' => 'The Graveyard',
         'shades' => 'Land of the Shades', 'dragon' => "The Green Dragon's Lair", 'fields' => 'The Fields',
-        // Maintenance task 110 (issue #95): the more particular scenes. The race villages' and the tavern's names are
-        // the module's settings (MODULE_NAME_SETTINGS); these are their defaults.
+        // Maintenance task 110 (issue #95): the more particular scenes.
         'mausoleum' => 'The Mausoleum', 'veteransclub' => "The Veteran's Club", 'innroom' => 'A Room at the Inn',
         'bartender' => 'The Bartender', 'ritual' => 'The Ritual of Resurrection', 'seance' => 'The Seance',
         'clanhall' => 'The Clan Hall', 'news' => 'The Daily News', 'hof' => 'The Hall of Fame', 'mail' => 'Ye Olde Poste Office',
-        'motd' => 'The Message of the Day', 'petition' => 'The Petition Desk',
-        'warriors' => 'Warriors of the Realm', 'darkhorse' => 'The Dark Horse Tavern', 'crazyaudrey' => "Crazy Audrey's Garden",
-        'cedrikspotions' => "Cedrik's Potions", 'dag' => "Dag's Bounty Board", 'outhouse' => 'The Outhouse',
-        'contracts' => 'The Contract Board',
+        'motd' => 'The Message of the Day', 'petition' => 'The Petition Desk', 'warriors' => 'Warriors of the Realm',
         // Maintenance task 163 (issue #261): the inn's barmaid and bard, and the bard's song. Their names are settings
         // that staff may change, so the alt text names the part they play, as the bartender's does.
         'violet' => 'The Barmaid', 'seth' => 'The Bard', 'sethsong' => "The Bard's Song",
-        // Maintenance task 118 (issue #173): the villages module's pages, and the race villages' own places.
-        'travel' => 'Travel', 'road' => 'The Road', 'bestiarium' => 'A Bestiarium', 'greatkegs' => 'Great Kegs of Ale',
-        'gadrielsweapons' => "Gadriel's Weapons", 'bertoldsbestiary' => "Bertold's Bestiary",
-        'romar' => 'Romar', 'qexelcrag' => 'Qexelcrag', 'glorfindal' => 'Glorfindal', 'glukmoore' => 'Glukmoore',
     ];
 
     /** The scenes a game setting names: scene => setting. */
@@ -292,8 +249,8 @@ final class Art
     /**
      * The scene a page shows, or null for none. $names gives each scene's alt text, the place's name, and the
      * fallback's (the page's own title): an array (scene => text, 'fallback' required), or a function of the scene,
-     * as name() is. On runmodule.php the scene is the running module's (MODULES), and none on a module's editor page
-     * (MODULE_EDITORS, by $request). The `scene` module hook gets ['script' => ..., 'scene' => ..., 'alt' => ...]
+     * as name() is. On runmodule.php the scene is the running module's (its declared `place`), and none on a module's editor page
+     * (its declared `editor`, by $request). The `scene` module hook gets ['script' => ..., 'scene' => ..., 'alt' => ...]
      * and may name another scene in assets/scenes/ (with its own alt text, or the page's name for that scene), or ''
      * for none; a scene that does not exist is ignored. It may also set `file` to a banner of its own in
      * assets/<module>/ (maintenance task 111, issue #162): moduleScene() checks it against `module`, the name of the
@@ -306,7 +263,7 @@ final class Art
      *
      * @param array<string, string>|callable(string): string $names
      * @param (callable(array{script: string, scene: string, alt: string}): mixed)|null $hook
-     * @param array<array-key, mixed> $request the request's values (the query string), for MODULE_EDITORS, OP_SCENES and INN_PARTNER_SCENES
+     * @param array<array-key, mixed> $request the request's values (the query string), for a module's `editor`, OP_SCENES and INN_PARTNER_SCENES
      * @param string $variant the scene the page chose by the player's state (STATE_SCENES), or ''
      * @param bool $female whether the player is a woman (isFemale()), for the inn's visits, which show who she is talking to (INN_PARTNER_SCENES)
      * @return array{src: string, alt: string, width: int, height: int}|null
@@ -315,16 +272,14 @@ final class Art
     {
         if ($kind !== self::PLAYER) { return null; }
         $script = basename($script);
-        if ($script === self::RUNMODULE && isset(self::MODULE_EDITORS[$module])) {
-            [$key, $value] = self::MODULE_EDITORS[$module];
-            if (($request[$key] ?? null) === $value) { return null; }
-        }
+        $editor = $script === self::RUNMODULE ? ModuleArt::editor($module) : null;
+        if ($editor !== null && ($request[$editor[0]] ?? null) === $editor[1]) { return null; }
         $scene = self::place($script, $module);
         $detail = self::detail($script, $module, $request, $variant, $female);
         if ($detail !== null && self::file('scenes', $detail) !== null) { $scene = $detail; }
-        elseif ($script === self::RUNMODULE && isset(self::MODULE_SCENES[$module]) && self::file('scenes', self::MODULE_SCENES[$module]) !== null) {
+        elseif ($script === self::RUNMODULE && ModuleArt::scene($module) !== null && self::file('scenes', ModuleArt::scene($module)) !== null) {
             // A state or an event chose a scene whose file is missing: the module's own, before the fallback (maintenance task 118).
-            $scene = self::MODULE_SCENES[$module];
+            $scene = (string)ModuleArt::scene($module);
         }
         $name = is_array($names)
             ? static fn (string $scene): string => (string)($names[$scene] ?? $names[self::FALLBACK] ?? '')
@@ -359,20 +314,20 @@ final class Art
 
     /**
      * The scene a player page's place has before the `scene` hook: the script's (PLACES), on runmodule.php the
-     * module's (MODULES), otherwise the fallback.
+     * module's (ModuleArt::place(), the `place` it declares), otherwise the fallback.
      */
     public static function place(string $script, string $module = ''): string
     {
         $script = basename($script);
-        if ($script === self::RUNMODULE) { return self::MODULES[$module] ?? self::FALLBACK; }
+        if ($script === self::RUNMODULE) { return ModuleArt::place($module) ?? self::FALLBACK; }
         return self::PLACES[$script] ?? self::FALLBACK;
     }
 
     /**
      * The more particular scene of a player page (maintenance task 110), whether or not its file exists, or null. The
-     * first that applies wins: the scene an encounter chose ($variant, when it is one of EVENT_SCENES; on any page), the
-     * place a race village's module retitled ($variant, when RACE_PLACE_SCENES names it for this page), and on
-     * runmodule.php the module's own scene (MODULE_SCENES, or the one its pages chose by state, MODULE_VARIANTS).
+     * first that applies wins: the scene an encounter chose ($variant, when a module declares it as its `event`; on any page), the
+     * place a race village's module retitled ($variant, when a race module's `places` name it for this page), and on
+     * runmodule.php the module's own scene (its `scene`, or the one its pages chose by state, its `variant`).
      * Otherwise it is the state the page chose ($variant, when it belongs to this page's place: STATE_SCENES), the
      * script's op (OP_SCENES, by the request's `op`), or the whole page's (PAGE_SCENES). On the inn's visits the person the
      * player is talking to comes first (INN_PARTNER_SCENES, by $female and the request's `op`).
@@ -384,13 +339,13 @@ final class Art
     public static function detail(string $script, string $module = '', array $request = [], string $variant = '', bool $female = false): ?string
     {
         $script = basename($script);
-        if ($variant !== '' && in_array($variant, self::EVENT_SCENES, true)) { return $variant; }
-        if ($variant !== '' && in_array($variant, array_column(self::RACE_PLACE_SCENES, self::placeKey($script, $module)), true)) { return $variant; }
+        if ($variant !== '' && ModuleArt::isEvent($variant)) { return $variant; }
+        if ($variant !== '' && ModuleArt::hasPlace(self::placeKey($script, $module), $variant)) { return $variant; }
         if ($script === self::RUNMODULE) {
-            if ($variant !== '' && (self::MODULE_VARIANTS[$module] ?? null) === $variant) { return $variant; }
-            return self::MODULE_SCENES[$module] ?? null;
+            if ($variant !== '' && ModuleArt::variant($module) === $variant) { return $variant; }
+            return ModuleArt::scene($module);
         }
-        if ($variant !== '' && (self::STATE_SCENES[$variant] ?? null) === self::place($script)) { return $variant; }
+        if ($variant !== '' && (self::STATE_SCENES[$variant] ?? (ModuleArt::isVillage($variant) ? 'village' : null)) === self::place($script)) { return $variant; }
         $op = $request['op'] ?? null;
         if ($script === 'inn.php' && is_string($op) && isset(self::INN_PARTNER_SCENES[$female ? 'female' : 'male'][$op])) {
             return self::INN_PARTNER_SCENES[$female ? 'female' : 'male'][$op];
@@ -400,7 +355,7 @@ final class Art
     }
 
     /**
-     * The scene of the race village a player is in, or '': the race module (RACE_VILLAGES) whose village name,
+     * The scene of the race village a player is in, or '': the race module (ModuleArt::villages(), its `village`) whose village name,
      * as $villageOf gives it (a function of the module: its `villagename` setting while the module is active, else null),
      * is the player's location. The capital, any other place and a module with no village give ''.
      *
@@ -409,7 +364,7 @@ final class Art
     public static function raceVillage(string $location, callable $villageOf): string
     {
         if ($location === '') { return ''; }
-        foreach (self::RACE_VILLAGES as $module => $scene) {
+        foreach (ModuleArt::villages() as $module => $scene) {
             $village = $villageOf($module);
             if (is_string($village) && $village !== '' && $village === $location) { return $scene; }
         }
@@ -417,7 +372,7 @@ final class Art
     }
 
     /**
-     * The key of a page in RACE_PLACE_SCENES: its script, and on runmodule.php the module that ran too.
+     * The key of a page in a module's `places`: its script, and on runmodule.php the module that ran too.
      */
     private static function placeKey(string $script, string $module): string
     {
@@ -426,7 +381,7 @@ final class Art
     }
 
     /**
-     * The scene of a page that a race module retitles in its own village (RACE_PLACE_SCENES), or '': the page is one of
+     * The scene of a page that a race module retitles in its own village (its `places`), or '': the page is one of
      * that module's places, and the player's location is the village its `villagename` setting names, as $villageOf
      * gives it (as raceVillage(): the setting while the module is active, else null). Any other page or place gives ''.
      *
@@ -436,7 +391,7 @@ final class Art
     {
         if ($location === '') { return ''; }
         $key = self::placeKey($script, $module);
-        foreach (self::RACE_PLACE_SCENES as $race => $places) {
+        foreach (ModuleArt::places() as $race => $places) {
             $village = $villageOf($race);
             if (is_string($village) && $village !== '' && $village === $location) { return $places[$key] ?? ''; }
         }
@@ -448,7 +403,7 @@ final class Art
      * English name through $translate (as translate_inline() with the "scenes" schema), or for the fallback and any
      * other scene, the page's own title.
      *
-     * A race village's and the tavern's name (MODULE_NAME_SETTINGS) is its module's setting, read through $moduleSetting
+     * A race village's and the tavern's name (ModuleArt::nameSetting()) is its module's setting, read through $moduleSetting
      * (as get_module_setting()), the scene's own name when that gives nothing.
      *
      * @param callable(string): mixed $setting
@@ -458,12 +413,14 @@ final class Art
     public static function name(string $scene, callable $setting, callable $translate, string $title, ?callable $moduleSetting = null): string
     {
         if (isset(self::NAME_SETTINGS[$scene])) { return (string)$setting(self::NAME_SETTINGS[$scene]); }
-        if ($moduleSetting !== null && isset(self::MODULE_NAME_SETTINGS[$scene])) {
-            [$module, $key] = self::MODULE_NAME_SETTINGS[$scene];
+        $named = $moduleSetting === null ? null : ModuleArt::nameSetting($scene);
+        if ($named !== null) {
+            [$module, $key] = $named;
             $given = $moduleSetting($module, $key);
             if (is_string($given) && trim($given) !== '') { return $given; }
         }
-        if (isset(self::NAMES[$scene])) { return (string)$translate(self::NAMES[$scene]); }
+        $english = self::NAMES[$scene] ?? ModuleArt::name($scene);
+        if ($english !== null) { return (string)$translate($english); }
         return $title;
     }
 

@@ -60,8 +60,8 @@ them in `mymodule_dohook($hookname, $args)`, which returns `$args`. `modulehook(
   `['script' => ..., 'scene' => ..., 'alt' => ...]`: the page's script (such as `runmodule.php`), the scene it will
   show and that scene's alt text. Set `scene` to another scene in `assets/scenes/` (by its file name without the
   extension, such as `forest`), with your own `alt` if you like, or to `''` for no scene. A scene that does not exist is ignored. The
-  hook is asked only on player pages. A module's own page shows the fallback scene unless its module is listed in
-  `Art::MODULES` or this hook names one. Since maintenance task 110 (issue #95) the scene you are given is the one
+  hook is asked only on player pages. A module's own page shows the fallback scene unless the module declares a scene of its own in its `art` key (see
+  "What a module declares to the game") or this hook names one. Since maintenance task 110 (issue #95) the scene you are given is the one
   that will be shown: a page's more particular scene (the mausoleum, the inn's room, a race village, and so on) when
   its file is in `assets/custom/scenes/`, otherwise the page's usual one; you may name any scene that has a file.
 - **Your own banner: `file`.** (Maintenance task 111, issue #162.) A module with a place of its own can show a banner
@@ -345,6 +345,114 @@ until staff choose another.
   the request then redirects to `village.php`. A sign-up that must confirm its address does not sign in: neither
   hook fires for it until the player signs in. A player held by a sign-in limit stays signed out: the account stands,
   neither hook fires, and the page tells the player to sign in by hand.
+
+### What a module declares to the game
+
+The game's own code names no module (maintenance task 169, issue #281: if the core depends on a module, it is not a
+module). Where the game has to treat a module in a particular way, the module says so in the array its
+`mymodule_getmoduleinfo()` returns, under one of the keys below, and the game reads it from there. The keys are checked
+by `\Resurrection\Game\ModuleDeclaration` and `\Resurrection\Ui\ModuleArt`, and `resurrection_module_declarations()`
+finds them. Every key is optional, and these rules hold for all of them:
+
+- A key that is not what it should be (the wrong type, a name with a character outside the allowed ones, more entries
+  than the limit, a rule that names a setting the module does not declare) is cleaned, never trusted: the part that is
+  wrong is dropped. The one exception is the guard of `secured_event`, which a mistake can never remove (below).
+- A declaration can add a guard or keep something the game would throw away. It cannot loosen a rule the game keeps, and
+  it cannot name another module's data: every name is the module's own, and the game puts the module's name in front.
+- A module that is not installed contributes nothing. The three keys that only guard or keep (`secured_event`,
+  `setting_rules` and `keep_prefs`) are read for an installed module whether it is on or off, so a module that is switched
+  off loses no protection. `art` and `newday_integers` are read only for a module that is on, with its requirements met.
+- Nothing is stored: the game asks the module on the page that needs it. A module that adds a key to a game that already
+  has it installed needs no upgrade step.
+
+```php
+function mymodule_getmoduleinfo() {
+    return array(
+        "name"=>"My Module",
+        "version"=>"1.0",
+        "author"=>"Me",
+        "category"=>"Forest Specials",
+        "download"=>"core_module",
+        "secured_event"=>array("ops"=>array("give", "dont")),
+        "setting_rules"=>array("pairs"=>array(array("lowest", "highest"))),
+        "keep_prefs"=>array("canedit"),
+        "settings"=>array(
+            "lowest"=>"The smallest amount,range,1,100,1|10",
+            "highest"=>"The largest amount,range,1,100,1|50",
+        ),
+        "prefs"=>array("canedit"=>"Can edit,bool|0"),
+    );
+}
+```
+
+The longer shapes, as the bundled modules write them:
+
+```php
+function mymodule_getmoduleinfo() {
+    return array(
+        "name"=>"My Module",
+        "version"=>"1.0",
+        "author"=>"Me",
+        "category"=>"Inn",
+        "download"=>"core_module",
+        "setting_rules"=>array(
+            "pairs"=>array(array("lowest", "highest")),
+            "minimums"=>array("gain"=>0),
+            "within"=>array(array("setting"=>"cost", "low"=>"lowest", "high"=>"highest", "when"=>array("random"=>"1"))),
+        ),
+        "newday_integers"=>array(
+            "prefs"=>array("skill"=>array(0, 999999999)),
+            "settings"=>array("bonus"=>array(0, 4294967295)),
+        ),
+        "art"=>array(
+            "place"=>"inn",
+            "scene"=>"mymodule",
+            "names"=>array("mymodule"=>"My Module's Room"),
+        ),
+    );
+}
+```
+
+- **`secured_event`: a forest event that spends something.** A module's event that changes the player's state (gold,
+  gems, hit points, a fight) is secured: each choice it offers is a POST with the form's token and a one-use action token,
+  and a request without them is refused (`lib/event_security.php`, the part of the guide on action tokens in section 5).
+  The value is an array with `ops` and `state`. `ops` are|false)`. `ops` are the choices the event offers besides its
+  entrance, each a lower-case word of up to 20 letters (up to eight; `search` is the entrance's own and is ignored). The
+  entrance, the page that asks "Continue this encounter?", is always allowed. `state` set to `true` (only the boolean)
+  binds each choice to the state the event had when its page was drawn, which the module gives in
+  `mymodule_eventstate($lock)`: it returns an array, and with `$lock` true it reads the rows under lock. An event whose
+  module declares `state` and has no such function is refused, not left open. A declaration that is present but is not an
+  array still secures the event, with no choices of its own: a mistake in it must never leave the event unguarded. An
+  event that declares nothing needs no more than 1.1.2 asked.
+- **`setting_rules`: how a module's settings must agree.** Settings are checked when the module's settings form is
+  saved (`lib/typed_editor.php`). `pairs` is a list of two names of the module's own settings, the lowest and then the highest, the first never above
+  the second. `minimums` maps a setting to the whole number it must never be below. `within` is a list of rules with
+  `setting`, `low` and `high` (the setting is kept between the two others) and an optional `when`, a setting and a text
+  value, which makes the rule hold only while that setting has that value (the second example below). A rule that names a setting the
+  module does not declare is dropped. The game's own settings (`core`) cannot be given rules here.
+- **`newday_integers`: a stored number the new day reads.** It has `prefs` and `settings`, each mapping the name of one of
+  the module's own preferences or settings to its lowest and highest value. The new day (`lib/newday_daily.php`) refuses to run for a player
+  whose stored value of one of these is not a whole number between its bounds, which is what keeps a damaged value from
+  reaching the day's arithmetic. The bounds are whole numbers from -2147483648 to 4294967295, the first not above the
+  second; bounds that are not are replaced by 0 and 4294967295, so the value is still checked.
+- **`keep_prefs`: preferences a reset keeps.** A list of names of the module's own preferences. A game reset and an
+  Ironman character's fall (`lib/game_reset.php`, `lib/ironman.php`) delete every module preference but these: a staff
+  permission or a player's own choice rather than the character's state. A module can also add to the list at run time
+  through `keepprefs` in the arguments of the game reset's hook.
+- **`art`: the scenes and names of the module's pages.** The scene each page shows (`src/Ui/Art.php`) comes from the
+  active modules' declarations, loaded by `\Resurrection\Ui\ModuleArt`. Every scene name is lower-case words joined by
+  hyphens and names a picture of the art folders, never a path. The keys: `place` (the game's scene the module's pages sit
+  in: `village`, `inn`, `forest` and the other places `Art::PLACES` lists), `scene` (its own scene on its pages),
+  `variant` (the scene its pages choose by state with `resurrection_scene_variant()`), `event` (the scene an encounter of
+  the module chooses wherever it runs), `village` (a race module's village: the name is the module's own `villagename`
+  setting), `editor` (a request key and the value that marks the module's editor page, which shows no scene),
+  `places` (a page such as `stables.php`, or `runmodule.php:drinks` for another module's page, mapped to the scene the
+  module gives it inside its own village), `names` (a scene mapped to its English name, up to 100 characters with no
+  control character, translated by the game) and `namesettings` (a scene mapped to a setting of the module that holds its
+  name).
+  The game's own scenes always win: a module cannot rename a scene the game names, give one a setting or claim one as a
+  village. A scene without a picture shows what the page showed before it, so a module can declare a scene before its
+  art exists.
 
 ### A race module
 
@@ -658,7 +766,8 @@ for each player, a town's own text; and the original Cities module before it) ca
 - **The `travel` event type.** `module_events("travel", $chance, $baseLink)` draws a travel event by the same rules as
   the forest's: the chance is a percentage, and a module's event gives its own with
   `module_addeventhook('travel', 'return 20;')`. The bundled secured events that also happen on the road (`findgem`,
-  `findgold` and `glowingstream`; the function `resurrection_secured_event()` lists every secured event) ask the player
+  `findgold` and `glowingstream`; a module's `secured_event` declaration makes its event one, and
+  `resurrection_secured_event()` says whether an event is) ask the player
   to continue with an action token before they run, and only under a base link the game knows. That is the forest's
   and, for the `travel` type, the Villages module's own,
   `runmodule.php?module=villages&city=<urlencoded city>&d=<empty, 0 or 1>&continue=1&`. Any other (another module's
@@ -680,7 +789,7 @@ for each player, a town's own text; and the original Cities module before it) ca
   links the page drew (forced navigation), but they carry no action token. If your fight spends something, put it
   behind a POST form with an action token as the forest's do (`lib/forest_combat.php`).
 - **Not given.** `validatesettings` does not fire, so a rule between two of your settings (a danger chance not below a
-  safe chance) must be checked where you read them, or be listed in `resurrection_settings_pairs()` as the Villages
+  safe chance) must be checked where you read them, or be declared in the `pairs` of its `setting_rules` key (see "What a module declares to the game"), as the Villages
   module's two chances are. The bundled modules were certified with a Cities module active (issue #71,
   `docs/MAINT107-20261216.md`) and with the Villages module (issue #173, `docs/MAINT118-20261219.md`): the Dark Horse
   Tavern's way back accepts the forest, the travel page and the road's own page in the shape the module builds it

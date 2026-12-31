@@ -417,7 +417,7 @@ are not listed.
 | `lib/game_list.php` | `db_identifier(db_prefix('settings'))` | 1 | server | Maintenance task 137: `db_identifier()` of a fixed table name (the Game List's settings and the few the listing reads, read without the settings cache; the names are bound). |
 | `lib/game_list.php` | `implode(',', array_fill(0, count($names), '?'))` | 1 | server | Maintenance task 137: placeholders, one per name of the fixed list of settings the listing reads; the names are bound. |
 | `lib/game_reset.php` | `$in` | 20 | server | Maintenance task 117: one `?` for each staff account ID (`resurrection_game_reset_marks()`), placeholders only; the staff IDs are bound. |
-| `lib/game_reset.php` | `$rule` | 2 | server | Maintenance task 117: fixed `NOT (modulename=? AND setting=?)` terms joined by `AND`, one for each module preference a reset keeps (the constant list and the names modules give the `game-reset` hook, each checked as `module:setting` of letters, digits and underscores); the names are bound. |
+| `lib/game_reset.php` | `$rule` | 2 | server | Maintenance task 117: fixed `NOT (modulename=? AND setting=?)` terms joined by `AND`, one for each module preference a reset keeps (the `keep_prefs` declarations of the installed modules and the names modules give the `game-reset` hook, each checked as `module:setting` of letters, digits and underscores); the names are bound. |
 | `lib/game_reset.php` | `$where` | 1 | server | Maintenance task 117: empty, or ` WHERE acctid IN (` placeholders `)` for the staff accounts of a new game; the IDs are bound. |
 | `lib/game_reset.php` | `db_identifier(db_prefix($table))` | 1 | server | Maintenance task 117: `db_identifier()` of a table name from the constant list of the bundled modules' own tables (`RESURRECTION_RESET_MODULE_TABLES`), emptied when it exists. |
 | `lib/game_reset.php` | `db_identifier(db_prefix('accounts'))` | 1 | server | Maintenance task 117: `SHOW COLUMNS` cannot bind a name; the quoted, fixed accounts table name. |
@@ -436,7 +436,7 @@ are not listed.
 | `lib/installer/installer_sqlstatements.php` | `$creaturefields111` | 1 | server | Fixed column list defined at the top of the same file. |
 | `lib/installer/installer_sqlstatements.php` | `getsetting("villagename", LOCATION_FIELDS)` | 2 | server | Read only by the CLI installer on an empty database, where it is the installer's default village name. |
 | `lib/ironman.php` | `$order` | 4 | server | Maintenance task 151: `ASC` or `DESC`, made from the checked `op` and `subop` that `hof.php` passes (anything else is `DESC`); the list of ended Ironman runs. |
-| `lib/ironman.php` | `implode(' AND ', ['1=1', ...$notkept])` | 1 | server | Maintenance task 151: the rule that keeps the module preferences the game reset keeps (the same text `lib/game_reset.php` builds), made of fixed `NOT (modulename=? AND setting=?)` pieces; every name is bound. |
+| `lib/ironman.php` | `$rule` | 1 | server | Maintenance task 151, since task 169 from `resurrection_reset_keep_rule()`: the rule that keeps the module preferences the game reset keeps (the same text `lib/game_reset.php` uses), made of fixed `NOT (modulename=? AND setting=?)` pieces; every name is bound. |
 | `lib/ironman.php` | `implode(',', $assign)` | 1 | server | Maintenance task 151: the new character's `SET` list, `column=expression` pieces from `resurrection_game_reset_values()`, column names through `db_identifier()` and every value bound, as the game reset builds it. |
 | `lib/lookup_user.php` | `$direction` | 1 | server | `ASC` or `DESC`, matched by the ordering pattern and put in capitals (maintenance task 15: the account ID breaks ties in the same direction). |
 | `lib/lookup_user.php` | `$predicate` | 3 | server | Fixed predicate with placeholders, or none for an empty search; the search text is bound. Maintenance task 15: the exact-match check, the count of matches and the page. |
@@ -452,6 +452,7 @@ are not listed.
 | `lib/mail/case_read.php` | `$where` | 1 | server | One of two fixed clauses from a literal array (the previous or the next message, Phase 5 task 11's read view); the account and the message ID are bound. |
 | `lib/mail_security.php` | `$operation === 'unread' ? 'UPDATE ' . db_prefix('mail') . ' SET seen=0' : 'DELETE FROM ' . db_prefix('mail')` | 1 | server | One of two fixed statements chosen by the checked operation. |
 | `lib/mail_security.php` | `implode(',', array_fill(0, count($ids), '?'))` | 1 | server | Placeholders; the checked message IDs are bound. |
+| `lib/module_declarations.php` | `$installed ? '' : ' WHERE active=1'` | 1 | server | Maintenance task 169: empty or the fixed ` WHERE active=1`, chosen by the caller's own flag; no value goes in the text. |
 | `lib/module_manager.php` | `db_identifier(db_prefix($table))` | 1 | server | Maintenance task 17: `db_identifier()` of a table named in the fixed `RESURRECTION_MODULE_UNINSTALL_STEPS` list (`bounty`, `drinks`), counted for Uninstall's question after `information_schema` (bound) says it exists. |
 | `lib/modules.php` | `$Pmodule_hooks` | 9 | server | `db_prefix('module_hooks')`. |
 | `lib/modules.php` | `$Pmodule_settings` | 1 | server | `db_prefix('module_settings')`. |
@@ -632,6 +633,8 @@ and `SqlSweepTest` failed in the local PHPUnit run for the values they put in SQ
 (the rule that keeps some module preferences, and the `SET` list of columns). In the step they are fixed table names and
 column types, and a column name from the step's own list of three. Every request value, and every value in the rows, is
 bound. The test and its matching are unchanged.
+
+Maintenance task 169 (issue #281) adds `lib/module_declarations.php`, whose one interpolated piece is the fixed ` WHERE active=1` of the query that lists the modules, and moves the reset's keep rule in `lib/ironman.php` into the `resurrection_reset_keep_rule()` call, so its `$rule` is now the same value `lib/game_reset.php` builds. Nothing a request supplies goes in SQL text.
 
 ## Acceptance, 2026-10-23
 

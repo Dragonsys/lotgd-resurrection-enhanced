@@ -19,6 +19,8 @@ function villages_getmoduleinfo(){
 		"version"=>"1.7.0",
 		"category"=>"Village",
 		"download"=>"core_module",
+		"setting_rules"=>array("pairs"=>array(array("safechance","dangerchance"))),
+		"art"=>array("scene"=>"travel", "variant"=>"road", "names"=>array("travel"=>"Travel", "road"=>"The Road")),
 		"settings"=>array(
 			"Journeys,title",
 			"allowance"=>"Free journeys each player gets every day,range,0,20,1|3",

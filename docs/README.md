@@ -454,6 +454,10 @@ Kept as written. Dates are when the work was done.
 - [MAINT168-20261230.md](MAINT168-20261230.md): maintenance task 168, Seth's songs and the lovers become part of the inn:
   the `sethsong` and `lovers` modules are gone, their pages are `inn.php?op=bard`, `op=flirt` and `op=chat`, their settings
   and daily flags are the game's own, and upgrade step 0030 carries an existing game over (issue #281, 2026-12-30).
+- [MAINT169-20261230.md](MAINT169-20261230.md): maintenance task 169, the core names no module: five declarations in a
+  module's `_getmoduleinfo()` (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs`, `art`) replace the lists of
+  bundled modules in `lib/event_security.php`, `src/Ui/Art.php`, `lib/typed_editor.php`, `lib/newday_daily.php` and
+  `lib/game_reset.php` (issue #281, part 2, 2026-12-30).
 
 ### Kept from the original project
 

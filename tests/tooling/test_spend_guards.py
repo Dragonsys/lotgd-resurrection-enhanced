@@ -169,14 +169,15 @@ class SpendGuardTests(unittest.TestCase):
 
     def test_every_event_is_secured_and_dispatched_through_its_tokens(self):
         security = (ROOT / 'lib/event_security.php').read_text(encoding='utf-8')
-        secured = re.search(r"function resurrection_secured_event\(.*?\[(.*?)\]", security, re.S).group(1)
         modules = (ROOT / 'lib/modules.php').read_text(encoding='utf-8')
+        # Maintenance task 169 (issue #281): the core lists no event. Each module declares its own in `secured_event`.
+        self.assertNotRegex(security, r"'(crazyaudrey|fairy|findgem|findgold|foilwench|glowingstream|goldmine)'")
         self.assertIn('if (resurrection_secured_event($module)) {', modules)
         self.assertIn('resurrection_run_event($module,', modules)
         self.assertIn("resurrection_consume_action('forest-event-'.$op,$intent)", security)
         for name in EVENTS:
             with self.subTest(file=name):
-                self.assertIn("'" + Path(name).stem + "'", secured)
+                self.assertRegex((ROOT / name).read_text(encoding='utf-8'), r'"secured_event"\s*=>\s*array\(')
 
     def test_every_entry_says_why(self):
         for name, (_, _, spent) in GUARDED.items():

@@ -347,18 +347,8 @@ function resurrection_ironman_start_over(int $id, bool $ironman, ?int $now = nul
 		// The modules are told while the old character is still there to read. keepprefs: the module preferences that stay.
 		$arguments = modulehook('ironman-fallen', ['acctid' => $id, 'login' => (string)$row['login'], 'name' => (string)$row['name'],
 			'level' => (int)$row['level'], 'dragonkills' => (int)$row['dragonkills'], 'days' => (int)$row['age'], 'how' => $how, 'keepprefs' => []]);
-		$keepprefs = RESURRECTION_RESET_KEEP_PREFS;
-		foreach (is_array($arguments) && is_array($arguments['keepprefs'] ?? null) ? $arguments['keepprefs'] : [] as $pref) {
-			if (is_string($pref) && preg_match('/\A[A-Za-z0-9_]{1,50}:[A-Za-z0-9_]{1,50}\z/', $pref) === 1) $keepprefs[] = $pref;
-		}
-		$notkept = [];
-		$kept = [];
-		foreach (array_unique($keepprefs) as $pref) {
-			[$module, $setting] = explode(':', $pref, 2);
-			$notkept[] = 'NOT (modulename=? AND setting=?)';
-			array_push($kept, $module, $setting);
-		}
-		db_query('DELETE FROM ' . db_prefix('module_userprefs') . ' WHERE userid=? AND (' . implode(' AND ', ['1=1', ...$notkept]) . ')', true, [$id, ...$kept]);
+		[$rule, $kept] = resurrection_reset_keep_rule(resurrection_reset_keep_prefs($arguments));
+		db_query('DELETE FROM ' . db_prefix('module_userprefs') . ' WHERE userid=? AND (' . $rule . ')', true, [$id, ...$kept]);
 		db_query('DELETE FROM ' . db_prefix('dragon_chronicle') . ' WHERE acctid=?', true, [$id]);
 		db_query('UPDATE ' . db_prefix('accounts_output') . " SET output='' WHERE acctid=?", true, [$id]);
 		// Whoever married the old character is no longer married to it.

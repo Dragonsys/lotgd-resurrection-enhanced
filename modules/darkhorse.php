@@ -11,6 +11,7 @@ function darkhorse_getmoduleinfo(){
 		"author"=>"Eric Stevens",
 		"category"=>"Forest Specials",
 		"download"=>"core_module",
+		"art"=>array("scene"=>"darkhorse", "event"=>"darkhorse", "names"=>array("darkhorse"=>"The Dark Horse Tavern"), "namesettings"=>array("darkhorse"=>"tavernname")),
 		"settings"=>array(
 			"Dark Horse Tavern Settings,title",
 			"tavernname"=>"Name of the tavern|Dark Horse Tavern",

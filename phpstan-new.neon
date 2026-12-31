@@ -86,6 +86,7 @@ parameters:
         - lib/account_list.php
         - lib/game_reset.php
         - lib/game_reset_lock.php
+        - lib/module_declarations.php
         - lib/game_reset_page.php
         - lib/game_list.php
         - lib/maintenance_switch.php
