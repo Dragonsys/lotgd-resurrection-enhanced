@@ -14,7 +14,7 @@ final class DarkHorseReturnTest extends TestCase
     protected function setUp(): void
     {
         require_once 'lib/event_security.php';
-        require_once 'lib/darkhorse_entry.php';
+        require_once 'modules/darkhorse/entry.php';
     }
 
     public function testTheForestAndTheTravelPageAreValid(): void
@@ -48,6 +48,17 @@ final class DarkHorseReturnTest extends TestCase
             "runmodule.php?module=villages&city=Elysombra&d=1&continue=1\n",
         ] as $return) {
             self::assertFalse(resurrection_darkhorse_return_valid($return), var_export($return, true));
+        }
+    }
+
+    public function testTheTavernResumedOnAnotherPageRunsOnTheForestsAddress(): void
+    {
+        self::assertSame('forest.php?', resurrection_darkhorse_base_link('forest.php?'));
+        self::assertSame('travel.php?', resurrection_darkhorse_base_link('travel.php?'));
+        $road = 'runmodule.php?module=villages&city=Elysombra&d=1&continue=1&';
+        self::assertSame($road, resurrection_darkhorse_base_link($road));
+        foreach (['village.php?', 'inn.php?', 'gardens.php?', '', 'runmodule.php?module=villages&city=Elysombra&d=2&continue=1&'] as $link) {
+            self::assertSame('forest.php?', resurrection_darkhorse_base_link($link), $link);
         }
     }
 

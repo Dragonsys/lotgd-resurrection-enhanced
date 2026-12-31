@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Resurrection\Game;
+namespace Modules\CedriksPotions;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 
 /** Exact business schema within the existing bounded scalar buff container. */

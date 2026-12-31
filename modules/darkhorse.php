@@ -25,9 +25,21 @@ function darkhorse_getmoduleinfo(){
 }
 
 function darkhorse_tavernmount() {
-    require_once 'lib/darkhorse_entry.php';
+    require_once __DIR__ . '/darkhorse/entry.php';
     try { resurrection_darkhorse_mount_context(); return true; }
     catch (DomainException $error) { return false; }
+}
+
+/**
+ * The tavern's chance as an event, which the game asks the module for with the chance the module stored: the tavern is
+ * never drawn for a player whose mount finds it by itself, who is offered it on the forest page instead. The stored
+ * name (and the line 1.1.2's version of this module stored, which meant the same) is answered here; any other stored
+ * chance is left to the game's own reading of it (null).
+ */
+function darkhorse_eventchance($stored) {
+    $legacy = 'require_once("modules/darkhorse.php");return(darkhorse_tavernmount()?0:100);';
+    if ($stored !== 'bundled:darkhorse-without-tavern-mount' && preg_replace('/\\s+/', '', $stored) !== $legacy) return null;
+    return darkhorse_tavernmount() ? 0 : 100;
 }
 
 function darkhorse_install(){
@@ -92,7 +104,7 @@ function darkhorse_bartender($from){
 	global $session;
     // Internal event-dispatch marker is not a player form field.
     unset($_POST['i_am_a_hack']);
-	require_once 'lib/darkhorse_game.php';
+	require_once __DIR__ . '/darkhorse/game.php';
 	try { $what = \Resurrection\Http\Input::choice($_GET, 'what', ['', 'colors', 'enemies'], ''); }
     catch (InvalidArgumentException $error) { resurrection_darkhorse_refuse(400, 'Invalid request. Nothing was changed.'); }
 	if ($what==""){
@@ -239,6 +251,9 @@ function darkhorse_runevent($type, $link, $showname=true){
 		require_once 'lib/event_security.php';
 		if (!resurrection_event_base_link_valid($type, $link)) resurrection_event_refuse(403, 'Event unavailable.', $link);
 	}
+	require_once __DIR__ . '/darkhorse/entry.php';
+	// Resumed from any other page (the village's, say), the tavern runs on the forest's address, the only other way back.
+	$link = resurrection_darkhorse_base_link($link);
 	$from = $link;
 	$gameret = substr($link, 0, -1);
 	$session['user']['specialinc']="module:darkhorse";
@@ -247,7 +262,7 @@ function darkhorse_runevent($type, $link, $showname=true){
 	$outside = resurrection_scene_variant();	// what the page showed outside the tavern: the forest's, or the villages module's road (task 118)
 	if ($outside === 'darkhorse') $outside = '';
 	resurrection_scene_variant('darkhorse');
-	require_once 'lib/darkhorse_entry.php';
+	require_once __DIR__ . '/darkhorse/entry.php';
 	if (resurrection_darkhorse_return_valid($gameret)) $_SESSION['darkhorse_return'] = $gameret;
 
 	require_once("lib/sanitize.php");
@@ -272,7 +287,7 @@ function darkhorse_runevent($type, $link, $showname=true){
 		output("A sign over the door says `7\"%s.\"`0", $iname);
 		addnav("Enter the tavern",$from."op=tavern");
 		addnav("Leave this place",$from."op=leaveleave");
-		require_once "lib/darkhorse_entry.php";
+		require_once __DIR__ . '/darkhorse/entry.php';
 		rawoutput(resurrection_darkhorse_leave_form($from."op=leaveleave","Leave this place"));
 		break;
 	case "tavern":
@@ -291,7 +306,7 @@ function darkhorse_runevent($type, $link, $showname=true){
 			addnav("Examine the tables",$from."op=tables");
 		}
 		addnav("Exit the tavern",$from."op=leave");
-		require_once "lib/darkhorse_entry.php";
+		require_once __DIR__ . '/darkhorse/entry.php';
 		rawoutput(resurrection_darkhorse_leave_form($from."op=leave","Exit the tavern"));
 		break;
 	case "tables":
@@ -305,7 +320,7 @@ function darkhorse_runevent($type, $link, $showname=true){
 		darkhorse_bartender($from);
 		break;
 	case "oldman":
-        require_once 'lib/darkhorse_game.php';
+        require_once __DIR__ . '/darkhorse/game.php';
         // A record that cannot be read is not a wager the old man can resume or abandon: it is cleared (op=record).
         $wager = resurrection_darkhorse_record();
         if ($wager === null) resurrection_darkhorse_refuse_wager(409, 'Invalid or inactive wager. Nothing was changed.');
@@ -315,8 +330,8 @@ function darkhorse_runevent($type, $link, $showname=true){
                 $game = \Resurrection\Http\Input::string($_POST, 'game');
                 resurrection_player_mutation(function () use ($wager, $game) {
                     global $session;
-                    $state = \Resurrection\Game\DarkHorseState::abandon($wager, (int)$session['user']['acctid'], $game);
-                    $session['user']['specialmisc'] = \Resurrection\Game\DarkHorseState::write($state, (int)$session['user']['acctid']);
+                    $state = \Modules\DarkHorse\DarkHorseState::abandon($wager, (int)$session['user']['acctid'], $game);
+                    $session['user']['specialmisc'] = \Modules\DarkHorse\DarkHorseState::write($state, (int)$session['user']['acctid']);
                 });
                 $wager['active'] = false;
             }
@@ -356,7 +371,7 @@ function darkhorse_runevent($type, $link, $showname=true){
 	case "record":
 		// The record of a game that cannot be read (maintenance task 110, issue #95): the old man cannot resume or abandon
 		// it, so the player clears it here. The refusals of the old man, the games and the exit offer all point to this page.
-		require_once "lib/darkhorse_entry.php";
+		require_once __DIR__ . '/darkhorse/entry.php';
 		addnav("Return to the Main Room",$from."op=tavern");
 		if (resurrection_darkhorse_record() !== null) {
 			output("The old man waves a hand.  \"`7Nothing wrong with the tally of your game, shay.  Talk to me about it.`0\"");
@@ -371,7 +386,7 @@ function darkhorse_runevent($type, $link, $showname=true){
 		}
 		break;
 	case "leave":
-        require_once "lib/darkhorse_entry.php";
+        require_once __DIR__ . '/darkhorse/entry.php';
         if (!resurrection_darkhorse_leave($from."op=leave")) break;
 		output("You duck out of the tavern, and wander into the thick foliage around you.");
 		output("That strange mist revisits you, making your mind buzz.");
@@ -383,7 +398,7 @@ function darkhorse_runevent($type, $link, $showname=true){
 		resurrection_scene_variant($outside);	// out of the tavern: the page is the forest again, or the road
 		break;
 	case "leaveleave":
-        require_once "lib/darkhorse_entry.php";
+        require_once __DIR__ . '/darkhorse/entry.php';
         if (!resurrection_darkhorse_leave($from."op=leaveleave")) break;
 		output("You decide that the tavern holds no appeal for you today.");
 		$session['user']['specialinc']="";
@@ -395,7 +410,7 @@ function darkhorse_runevent($type, $link, $showname=true){
 
 function darkhorse_run(){
     global $session;
-    require_once 'lib/darkhorse_entry.php';
+    require_once __DIR__ . '/darkhorse/entry.php';
     if (($_GET['op'] ?? '')!=='enter') resurrection_darkhorse_refuse(400, 'Invalid tavern action. Nothing was changed.');
     page_header(get_module_setting('tavernname'));
     if (resurrection_darkhorse_enter()) {

@@ -109,6 +109,14 @@ final class ModuleDeclarationTest extends TestCase
         foreach ([null, 'canedit', 5, false] as $declared) { self::assertSame([], ModuleDeclaration::keepPrefs($declared), var_export($declared, true)); }
     }
 
+    /** A module names the buffs it checks exactly by id only; anything that is not a short plain id is dropped. */
+    public function testExactBuffsAreIdsOnly(): void
+    {
+        self::assertSame(['transmute', 'a_1'], ModuleDeclaration::exactBuffs(['transmute', 'a_1', 'transmute', 'bad id', '', str_repeat('a', 65), 7, null, ['x']]));
+        foreach ([null, 'transmute', 5, false] as $declared) { self::assertSame([], ModuleDeclaration::exactBuffs($declared), var_export($declared, true)); }
+        self::assertCount(ModuleDeclaration::MAX_ENTRIES, ModuleDeclaration::exactBuffs(array_map(static fn (int $n): string => 'buff' . $n, range(1, 80))));
+    }
+
     public function testASceneDeclarationIsCleaned(): void
     {
         $clean = ModuleArt::clean([

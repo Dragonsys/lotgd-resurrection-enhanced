@@ -424,10 +424,11 @@ resurrection_discard_left_module_fight();
 require_once 'src/Game/BuffState.php';
 $storedbuffs = $session['user']['bufflist'] ?? null;
 $session['bufflist'] = in_array($storedbuffs, [null, ''], true) ? [] : \Resurrection\Security\ScalarState::read($storedbuffs);
-if (is_array($session['bufflist']) && array_key_exists('transmute',$session['bufflist'])) {
-    require_once 'src/Game/TransmutationState.php';
-    try { \Resurrection\Game\TransmutationState::read($session['bufflist']['transmute']); }
-    catch (DomainException $error) { http_response_code(400); exit('Invalid stored potion state.'); }
+// A buff a module checks exactly (its `exact_buffs` declaration) keeps the controlled 400 response of its own check.
+require_once 'lib/module_declarations.php';
+if (is_array($session['bufflist'])) {
+    try { resurrection_exact_buffs($session['bufflist']); }
+    catch (DomainException $error) { http_response_code(400); exit('Invalid stored buff state. No game action was completed.'); }
 }
 try { $session['bufflist'] = \Resurrection\Game\BuffState::read($storedbuffs, $session['user']); }
 catch (DomainException $error) { http_response_code(409); exit('Invalid stored buff state. No game action was completed.'); }

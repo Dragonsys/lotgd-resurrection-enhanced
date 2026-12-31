@@ -23,8 +23,14 @@ parameters:
         - lib/battle_view.php
         - lib/mail_view.php
         - lib/typed_editor.php
-        - lib/darkhorse_game.php
-        - lib/darkhorse_entry.php
+        - modules/darkhorse/entry.php
+        - modules/darkhorse/game.php
+        - modules/darkhorse/DarkHorseState.php
+        - modules/game_dice/DiceGame.php
+        - modules/game_stones/StonesState.php
+        - modules/game_stones/StonesGame.php
+        - modules/game_fivesix/FiveSixGame.php
+        - modules/cedrikspotions/TransmutationState.php
         - lib/event_security.php
         - modules/dag/security.php
         - modules/drinks/security.php

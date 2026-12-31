@@ -1,9 +1,16 @@
 <?php
 declare(strict_types=1);
-namespace Resurrection\Game;
+namespace Modules\GameFiveSix;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 final class FiveSixGame
 {
+    /** @param callable(int,int):int $random */
+    public static function roll(callable $random): int
+    {
+        $r=$random(1,6);
+        if ($r<1 || $r>6) throw new \DomainException('Invalid die.');
+        return $r;
+    }
     /** @return list<int> */
     public static function decode(string $json): array
     {

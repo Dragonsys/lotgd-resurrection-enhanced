@@ -19,6 +19,7 @@ function cedrikspotions_getmoduleinfo(){
 		"author"=>"Eric Stevens<br>Modifications by: Chris Vorndran",
 		"category"=>"Inn",
 		"download"=>"core_module",
+		"exact_buffs"=>array("transmute"),
 		"setting_rules"=>array(
 			"pairs"=>array(array("minrand","maxrand")),
 			"minimums"=>array("charmgain"=>0, "vitalgain"=>0, "tempgain"=>0),
@@ -59,6 +60,12 @@ function cedrikspotions_getmoduleinfo(){
 		),
 	);
 	return $info;
+}
+
+/** The Transmutation Sickness buff as this module writes it (the game asks for it as the module's `exact_buffs` says). */
+function cedrikspotions_exactbuff($id, $buff){
+    require_once __DIR__ . '/cedrikspotions/TransmutationState.php';
+    return \Modules\CedriksPotions\TransmutationState::read($buff);
 }
 
 function cedrikspotions_install(){
@@ -372,14 +379,14 @@ function cedrikspotions_run(){
 						output("`^(Your race has been reset and you will be able to chose a new one tomorrow.)");
 						strip_buff('racialbenefit');
 						$potiontype = "transmutation";
-                        require_once 'src/Game/TransmutationState.php';
+                        require_once __DIR__ . '/cedrikspotions/TransmutationState.php';
                         $rounds=(int)get_module_setting('transmuteturns');
                         if (isset($session['bufflist']['transmute'])) {
-                            $buff=\Resurrection\Game\TransmutationState::read($session['bufflist']['transmute']);
+                            $buff=\Modules\CedriksPotions\TransmutationState::read($session['bufflist']['transmute']);
                             $buff['rounds'] += $rounds;
-                            $buff=\Resurrection\Game\TransmutationState::read($buff);
+                            $buff=\Modules\CedriksPotions\TransmutationState::read($buff);
                         } else {
-                            $buff=\Resurrection\Game\TransmutationState::create($rounds,(float)get_module_setting('atkmod'),(float)get_module_setting('defmod'),(int)get_module_setting('survive'));
+                            $buff=\Modules\CedriksPotions\TransmutationState::create($rounds,(float)get_module_setting('atkmod'),(float)get_module_setting('defmod'),(int)get_module_setting('survive'));
                         }
                         apply_buff('transmute',$buff);
 						break;

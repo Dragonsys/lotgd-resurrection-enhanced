@@ -1,9 +1,13 @@
 <?php
 declare(strict_types=1);
-namespace Resurrection\Game;
+namespace Modules\DarkHorse;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 
-/** Small persisted wager envelope. All writers run under the account transaction. */
+/**
+ * Small persisted wager envelope. All writers run under the account transaction. The wager's own data is checked by
+ * the game it belongs to: the class of the game's module, loaded from that module's folder. A wager of a game whose
+ * module is not in the game's folder cannot be read, so it fails closed like any other record that cannot be read.
+ */
 final class DarkHorseState
 {
     /** @return array<string,mixed> */
@@ -47,13 +51,15 @@ final class DarkHorseState
             throw new \DomainException('Inconsistent wager state.');
         }
         if ($state['game'] === 'game_stones') {
-            $stones = StonesState::decode($state['data']);
+            self::load('game_stones', 'StonesState');
+            $stones = \Modules\GameStones\StonesState::decode($state['data']);
             if ($live && ($stones === [] || !isset($stones['side']) || ($stones['bet'] ?? 0) !== $state['wager'])) {
                 throw new \DomainException('Inconsistent Stones wager.');
             }
         }
         if ($state['game'] === 'game_dice') {
-            $dice=DiceGame::decode($state['data']);
+            self::load('game_dice', 'DiceGame');
+            $dice=\Modules\GameDice\DiceGame::decode($state['data']);
             if (($live && $dice['opponent']!==0) || ($state['stage']==='complete' && $dice['opponent']===0)) throw new \DomainException('Inconsistent dice result.');
             if ($state['stage']==='complete') {
                 $comparison=$dice['roll']<=>$dice['opponent'];
@@ -61,7 +67,18 @@ final class DarkHorseState
                 if ($result!==$state['result']) throw new \DomainException('Inconsistent dice result.');
             }
         }
-        if ($state['game'] === 'game_fivesix') FiveSixGame::decode($state['data']);
+        if ($state['game'] === 'game_fivesix') {
+            self::load('game_fivesix', 'FiveSixGame');
+            \Modules\GameFiveSix\FiveSixGame::decode($state['data']);
+        }
+    }
+
+    /** Loads a class of a game module from the module's folder next to this one; without it the wager cannot be read. */
+    private static function load(string $module, string $class): void
+    {
+        $file = __DIR__ . '/../' . $module . '/' . $class . '.php';
+        if (!is_file($file)) throw new \DomainException('Invalid wager state.');
+        require_once $file;
     }
 
     /** @param array<string,mixed> $prior

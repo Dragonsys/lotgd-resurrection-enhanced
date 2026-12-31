@@ -63,7 +63,7 @@ final class AutoloadTest extends TestCase
             $head = str_replace('__DIR__', var_export(dirname($path), true), implode("\n", array_slice($lines, 0, $cut + 1)));
             $loader = dirname($path) . (str_contains($file, '/') ? '/../src/autoload.php' : '/src/autoload.php');
             $probe = $head . "\n" . 'require ' . var_export($loader, true) . ";\n"
-                . 'echo json_encode([array_map(static fn ($f) => is_string($f) ? $f : "closure", spl_autoload_functions()), class_exists(\'Resurrection\Game\StonesState\'), class_exists(\'Resurrection\Game\DiceGame\'), class_exists(\'Resurrection\Game\FiveSixGame\'), class_exists(\'Resurrection\Nope\'), function_exists(\'db_query\')]);';
+                . 'echo json_encode([array_map(static fn ($f) => is_string($f) ? $f : "closure", spl_autoload_functions()), class_exists(\'Resurrection\Game\IronmanState\'), class_exists(\'Resurrection\Game\NewDayState\'), class_exists(\'Resurrection\Game\ModuleDeclaration\'), class_exists(\'Resurrection\Nope\'), class_exists(\'Modules\DarkHorse\DarkHorseState\'), function_exists(\'db_query\')]);';
             $temp = tempnam(sys_get_temp_dir(), 'rz-autoload-');
             file_put_contents($temp, $probe);
             exec(escapeshellarg($php) . ' -n -d display_errors=stderr ' . escapeshellarg($temp) . ' 2>&1', $output, $status);
@@ -71,9 +71,10 @@ final class AutoloadTest extends TestCase
             $results[$file] = [$status, implode("\n", $output)];
             $output = [];
         }
-        // Registered exactly once (a second require of the file adds nothing), the Dark Horse wager classes load
-        // through it, a name outside src/ is left alone, and nothing else came with it.
-        $expected = [0, json_encode([['resurrection_autoload'], true, true, true, false, false])];
+        // Registered exactly once (a second require of the file adds nothing), the game's own classes load through it, a
+        // name outside src/ is left alone (a module's class is the module's to require, from its own folder), and nothing
+        // else came with it.
+        $expected = [0, json_encode([['resurrection_autoload'], true, true, true, false, false, false])];
         self::assertSame(array_fill_keys(array_keys($results), $expected), $results);
     }
 
@@ -96,7 +97,7 @@ final class AutoloadTest extends TestCase
         }
         self::assertSame([], $wrong, 'Every named Resurrection\\ type: the loader\'s file, the file that declares it, where it is named');
         self::assertGreaterThan(40, count($named));
-        self::assertArrayHasKey('Resurrection\\Game\\StonesState', $named);
+        self::assertArrayHasKey('Resurrection\\Game\\IronmanState', $named);
         // And the other way round: every type src/ declares is where the loader looks for it.
         $misplaced = [];
         foreach ($declared as $name => $file) {
@@ -111,10 +112,10 @@ final class AutoloadTest extends TestCase
     public function testTheLoaderTakesOnlyTheGamesNamespaceAndRealFiles(): void
     {
         $root = dirname(__DIR__, 2);
-        self::assertSame($root . '/src/Game/StonesState.php', \resurrection_autoload_file('Resurrection\\Game\\StonesState'));
+        self::assertSame($root . '/src/Game/IronmanState.php', \resurrection_autoload_file('Resurrection\\Game\\IronmanState'));
         self::assertSame($root . '/src/Version.php', \resurrection_autoload_file('Resurrection\\Version'));
-        foreach (['Resurrection\\Game\\NoSuchClass', 'Resurrection\\Tests\\AutoloadTest', 'Other\\Game\\StonesState', 'Resurrection\\..\\..\\common',
-                  'Resurrection\\Game/StonesState', 'Resurrection\\', 'Resurrection\\Game\\', 'ResurrectionX\\Version', 'Resurrection\\autoload'] as $name) {
+        foreach (['Resurrection\\Game\\NoSuchClass', 'Resurrection\\Tests\\AutoloadTest', 'Other\\Game\\IronmanState', 'Modules\\DarkHorse\\DarkHorseState', 'Resurrection\\..\\..\\common',
+                  'Resurrection\\Game/IronmanState', 'Resurrection\\', 'Resurrection\\Game\\', 'ResurrectionX\\Version', 'Resurrection\\autoload'] as $name) {
             self::assertNull(\resurrection_autoload_file($name), $name);
         }
         self::assertContains('resurrection_autoload', spl_autoload_functions());

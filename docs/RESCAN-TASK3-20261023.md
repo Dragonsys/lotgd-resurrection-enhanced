@@ -401,7 +401,6 @@ are not listed.
 | `lib/content_editor.php` | `implode(',', array_fill(0, count($values), '?'))` | 1 | server | Placeholders; the values are bound. |
 | `lib/content_editor.php` | `implode(',', array_keys($values))` | 1 | server | The creature form's declared columns (`RESURRECTION_CREATURE_TEXT` and fixed names), never request keys. |
 | `lib/content_editor.php` | `implode(',', array_map(static fn (string $key) => "$key=?", array_keys($values)))` | 1 | server | The creature form's declared columns with placeholders; the values are bound. |
-| `lib/darkhorse_entry.php` | `$lock?' FOR UPDATE':''` | 2 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/db_optimize.php` | `db_identifier($table)` | 1 | server | `db_identifier()` of a table name from `SHOW TABLES`; a name it refuses is reported, not run. |
 | `lib/dbwrapper_pdo.php` | `db_identifier($tablename)` | 1 | server | `db_identifier()` of a caller's table name (letters, digits and `_` only, or an exception). |
 | `lib/dragon_points.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
@@ -548,6 +547,7 @@ are not listed.
 | `modules/dag/misc_functions.php` | `$t` | 2 | server | Fixed conditions and lists of `(int)` account IDs read from the database. |
 | `modules/dag/misc_functions.php` | `implode(',', array_fill(0, count($ids), '?'))` | 1 | server | Maintenance task 155: one `?` placeholder per account ID the PvP list asks Dag about (`dag_pvplistcolumns()`); the IDs, kept as integers above zero, are bound. |
 | `modules/dag/misc_functions.php` | `join(",",$ids)` | 3 | server | `(int)` account IDs read from the database (0 when none). |
+| `modules/darkhorse/entry.php` | `$lock?' FOR UPDATE':''` | 2 | server | Fixed lock clause chosen by a boolean argument (it was `lib/darkhorse_entry.php`, moved into the module in maintenance task 170). |
 | `modules/drinks/dohook.php` | `$hard` | 1 | server | Empty or the fixed `AND harddrink=0`. |
 | `modules/drinks/install.php` | `$row['Field']` | 4 | server | A column name from `SHOW COLUMNS`, used only after matching one of the fixed names. |
 | `modules/drinks/misc_functions.php` | `implode(',',$sets)` | 1 | server | `db_identifier()` of the drink form's declared columns with placeholders; the values are bound. |

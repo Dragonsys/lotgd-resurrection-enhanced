@@ -132,6 +132,23 @@ final class ModuleDeclarationsLoaderTest extends TestCase
         resurrection_settings_rules('cedrikspotions', $schema, ['minrand' => '9', 'maxrand' => '3', 'random' => '0'] + $good);
     }
 
+    /** The potion shop is the one module that checks a buff exactly, the buff the core's own schema used to check by its id. */
+    public function testTheExactBuffsAreThoseTheCoreCheckedBefore(): void
+    {
+        self::assertSame(['cedrikspotions' => ['transmute']], array_map([ModuleDeclaration::class, 'exactBuffs'], self::all(ModuleDeclaration::EXACT_BUFFS)));
+        self::assertSame('cedrikspotions', resurrection_exact_buff_owner('transmute'));
+        self::assertNull(resurrection_exact_buff_owner('mount'));
+        // Kept while the module is off, so the buff stays checked; gone with the module's row.
+        db_query('UPDATE modules SET active=0 WHERE modulename=?', true, ['cedrikspotions']);
+        resurrection_invalidate_module_runtime('cedrikspotions');
+        self::assertSame('cedrikspotions', resurrection_exact_buff_owner('transmute'));
+        db_query('DELETE FROM modules WHERE modulename=?', true, ['cedrikspotions']);
+        resurrection_invalidate_module_runtime('cedrikspotions');
+        self::assertNull(resurrection_exact_buff_owner('transmute'));
+        self::assertNull(resurrection_exact_buff('transmute', ['name' => 'anything']));
+        resurrection_invalidate_module_runtime('cedrikspotions');
+    }
+
     public function testTheNewDayIntegersAreThoseTheCoreCheckedBefore(): void
     {
         $expected = ['drinks' => ['prefs' => ['drunkeness' => [0, 999999999]], 'settings' => []],
@@ -196,11 +213,11 @@ final class ModuleDeclarationsLoaderTest extends TestCase
     /** The row of `modules` keeps the keys it always kept: a declaration is read from the module, so an upgraded game and a fresh one agree. */
     public function testTheStoredListOfKeysLeavesTheDeclarationsOut(): void
     {
-        $info = ['name' => 'X', 'version' => '1', 'secured_event' => [], 'setting_rules' => [], 'newday_integers' => [], 'keep_prefs' => [], 'art' => [], 'settings' => [], 'prefs' => []];
+        $info = ['name' => 'X', 'version' => '1', 'secured_event' => [], 'setting_rules' => [], 'newday_integers' => [], 'keep_prefs' => [], 'exact_buffs' => [], 'art' => [], 'settings' => [], 'prefs' => []];
         self::assertSame('|name|version|settings|prefs|', resurrection_module_infokeys($info));
         self::assertSame('||', resurrection_module_infokeys(['art' => []]));
         foreach ($this->found as $row) {
-            foreach (['secured_event', 'setting_rules', 'newday_integers', 'keep_prefs', 'art'] as $key) {
+            foreach (['secured_event', 'setting_rules', 'newday_integers', 'keep_prefs', 'exact_buffs', 'art'] as $key) {
                 self::assertStringNotContainsString('|' . $key . '|', (string)$row['infokeys'], $row['modulename']);
             }
         }

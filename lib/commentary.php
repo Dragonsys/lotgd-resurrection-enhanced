@@ -444,8 +444,8 @@ function viewcommentary($section,$message="Interject your own commentary?",$limi
 		}
 		if ($message=="X") {
 			// Maintenance task 16: the comment's section by its name (commentarylocs(): the game's own sections, and each
-			// active module's through its moderate hook, such as the Dark Horse tavern's name), or its key where nothing
-			// names it (a module that is off); 1.1.2 printed every key ("(darkhorse)"). A clan hall is named by its clan
+			// active module's through its moderate hook, such as a tavern module's name), or its key where nothing
+			// names it (a module that is off); 1.1.2 printed every key. A clan hall is named by its clan
 			// since maintenance task 20 (resurrection_comment_section_name()). The key itself, kept beside the line, groups
 			// the comments below (1.1.2 read it back out of the line).
 			$sectionnames = commentarylocs();

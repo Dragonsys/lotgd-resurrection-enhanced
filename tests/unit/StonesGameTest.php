@@ -2,9 +2,11 @@
 declare(strict_types=1);
 namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
-use Resurrection\Game\StonesGame;
+use Modules\GameStones\StonesGame;
 use Resurrection\Security\ActionToken;
 use Resurrection\Security\Csrf;
+
+require_once __DIR__ . '/../../modules/game_stones/StonesGame.php';
 
 final class StonesGameTest extends TestCase
 {

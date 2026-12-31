@@ -9,7 +9,6 @@ use Resurrection\Security\ScalarState;
 require_once __DIR__ . '/../Security/ScalarState.php';
 require_once __DIR__ . '/Expression.php';
 require_once __DIR__ . '/SpecialtyBuffState.php';
-require_once __DIR__ . '/TransmutationState.php';
 
 /**
  * Business schema for a player's buff list (`accounts.bufflist`), each buff in it, and a mount's buff
@@ -18,7 +17,8 @@ require_once __DIR__ . '/TransmutationState.php';
  * metadata (the installer mounts, Crazy Audrey) and the lovers' translated wear-off message, and returns each
  * value in the type combat uses: whole numbers as int, other numbers as float, yes/no flags as bool or int.
  * Expressions stay text; calculate_buff_fields() evaluates them through Expression's shipped vocabulary.
- * The bundled specialty buffs and the transmutation potion keep their exact producer schemas.
+ * The bundled specialty buffs keep their exact producer schemas, and so does any buff a module owns exactly (the module's
+ * `exact_buffs` declaration, resurrection_exact_buff()).
  *
  * Refused: a key outside the vocabulary (calculate_buff_fields() would evaluate any text field holding an
  * expression), a missing or out-of-range duration, a non-finite or out-of-range number, an expression outside the
@@ -86,7 +86,7 @@ final class BuffState
     public static function buff(string $id, mixed $buff, array $player): array
     {
         if (!is_array($buff)) throw new \DomainException('Invalid buff.');
-        // Producer-exact schemas: the bundled specialties and the transmutation potion.
+        // Producer-exact schemas: the bundled specialties, and the buffs a module declares as its own.
         if (SpecialtyBuffState::covers($id, $buff)) {
             // suspend_buffs() and unsuspend_buffs() (PvP, training) write `suspended` as 1 or 0, as 1.1.2's did; the
             // producer schema's type is bool. Normalized once here, before the exact check.
@@ -94,7 +94,8 @@ final class BuffState
             SpecialtyBuffState::validate($id, $buff);
             return $buff;
         }
-        if ($id === 'transmute') return TransmutationState::read($buff);
+        // The game's module loader is not there in every context that reads a buff (a unit test of the schema alone).
+        if (function_exists('resurrection_exact_buff') && ($exact = resurrection_exact_buff($id, $buff)) !== null) return $exact;
         foreach (array_keys($buff) as $key) {
             if (!is_string($key) || !(in_array($key, self::NUMBERS, true) || in_array($key, self::FLAGS, true) ||
                 in_array($key, self::TEXTS, true) || $key === 'rounds' || $key === 'activate')) throw new \DomainException('Invalid buff fields.');

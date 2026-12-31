@@ -132,7 +132,7 @@ if ($op==""){
 	// Maintenance task 16: the button is named as its column is (1.1.2: "Unmoderate").
 	$unmod = translate_inline("Restore");
 	// Maintenance task 16: each comment's section by the name the overview gives it (commentarylocs(): the game's own
-	// sections, and each active module's through its moderate hook, such as the Dark Horse tavern's name); a section with
+	// sections, and each active module's through its moderate hook, such as a tavern module's name); a section with
 	// no name there (a module that is off) keeps its key, as 1.1.2 showed every one. A clan hall is named by its clan
 	// since maintenance task 20 (resurrection_comment_section_name()).
 	$sectionnames = commentarylocs();

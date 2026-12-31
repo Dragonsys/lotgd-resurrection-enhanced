@@ -202,6 +202,33 @@ class DarkHorseForestHttpTests(base.EventTriggersHttpTests):
                 self.assertIn('quiet and nearly empty', text(tavern))
                 self.tavern_exit(browser, tavern)
 
+    def test_five_sixes_answers_in_the_old_mans_words_when_the_player_cannot_play(self):
+        """Issue #281, found on the test game: a player who has played their fill today, or who cannot pay for a roll, is
+        answered on the game's page in 1.1.2's words, with nothing changed. The game had refused both with "Invalid or
+        unavailable roll."."""
+        acctid = self.accounts[PLAYER]
+        def plays(value):
+            self.query("INSERT INTO module_userprefs (modulename,setting,userid,value) VALUES ('game_fivesix','playstoday',?,?) "
+                       "ON DUPLICATE KEY UPDATE value=VALUES(value)", [acctid, str(value)])
+        self.addCleanup(self.query, "DELETE FROM module_userprefs WHERE modulename='game_fivesix' AND setting='playstoday' AND userid=?", [acctid])
+        for played, gold, words in ((10, 1000, "I think you've had enough for today"), (0, 4, 'nothing but moths and dust')):
+            with self.subTest(played=played, gold=gold):
+                plays(played)
+                browser, forest, body = self.arrive(gold=gold)
+                tavern = self.go_to(browser, body, 'forest.php?op=tavern')
+                old_man = self.go_to(browser, tavern, 'forest.php?op=oldman')
+                page = self.view(browser, self.game_link(old_man, 'game_fivesix'))
+                before = self.state()
+                page = self.post(browser, page, 'runmodule.php?module=game_fivesix', action='roll')
+                self.assertIn(words, text(page))
+                self.assertNotIn('Invalid or unavailable roll', text(page))
+                self.assertEqual((gold, before), (self.gold(), self.state()))
+                self.assertEqual(str(played), self.query("SELECT value FROM module_userprefs WHERE modulename='game_fivesix' "
+                                                         "AND setting='playstoday' AND userid=?", [acctid])[0]['value'])
+                # The game goes on from its page: Other Games and the Main Room are offered.
+                self.link(page, 'forest.php?op=oldman')
+                self.link(page, 'forest.php?op=tavern')
+
     def test_a_wager_that_was_interrupted_is_resumed_or_abandoned_and_the_tavern_left(self):
         """A dice wager is placed and the player goes back to the main room and tries the exit: refused, with the old man beside
         the main room as the way (the main room alone led round in a circle, as its exit stays refused until the wager is

@@ -1265,6 +1265,29 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 170: the tavern, its games and the potion shop leave the core (this modified version)
+
+- **Old behavior:** the game's own folders held code that existed only for five bundled modules. `lib/darkhorse_entry.php`
+  and `lib/darkhorse_game.php` and the state classes `DarkHorseState`, `DiceGame`, `StonesState`, `StonesGame` and
+  `FiveSixGame` in `src/Game/` were the Dark Horse Tavern's and its games'; `TransmutationState` in `src/Game/` was Cedrik's
+  Potions' buff. The core also knew the tavern's stored chance by name and called the tavern's function for it, and the
+  buff list's schema named the potion buff `transmute` and checked it by an exact shape in five core files.
+- **New behavior:** all of it is in the modules' own files (`modules/darkhorse/`, `modules/game_dice/`,
+  `modules/game_stones/`, `modules/game_fivesix/`, `modules/cedrikspotions/`), so the game runs with any of the five
+  uninstalled, installed but off, or on. A module answers `<module>_eventchance($stored)` for a chance of its own, and
+  declares the buff ids whose exact shape it checks in a new key, `exact_buffs`, answering `<module>_exactbuff()`. A
+  game's page answers a framed 404 where the tavern's files are missing. What a player sees and plays is the same: the
+  same texts, odds, links, action tokens and refusals.
+- **Differences a host can notice:** a stored buff a module refuses is answered `400 Invalid stored buff state. No game
+  action was completed.` (it said `Invalid stored potion state.`); with the potion shop uninstalled, a player's old
+  Transmutation Sickness is read by the buff vocabulary like any other buff, not by its exact shape. The tavern resumed on
+  another page, such as the village, now runs on the forest's address: its games had refused with `Game unavailable.`
+  there, where 1.1.2 let them run on any page. Five Sixes again answers a player who has played their fill for the day,
+  or cannot pay, in the old man's words from 1.1.2 on the game's page, where it had refused both with `Invalid or
+  unavailable roll.`. No upgrade step is needed, because nothing installed changes.
+- **Why:** issue #281 (2026-12-31), part 3 of the owner's rule that the core must not depend on any module
+  (`docs/MAINT170-20261231.md`).
+
 ### Maintenance task 169: the core names no module; each module declares its part (this modified version)
 
 - **Old behavior:** nine places in the game's own code held a list of bundled modules by name. `lib/event_security.php`

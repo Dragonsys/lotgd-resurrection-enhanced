@@ -514,6 +514,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   its `_getmoduleinfo()` (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs` and `art`), and the core reads
   the declarations after checking them, so a third-party module can add a guard but never weaken one. The bundled modules
   declare what the lists held; the game plays the same. No upgrade step.
+- [x] Maintenance task 170: the tavern, its games and the potion shop leave the core (2026-12-31,
+  `docs/MAINT170-20261231.md`, issue #281, part 3). The Dark Horse Tavern's two `lib` files and state class, the three
+  games' classes and Cedrik's Potions' buff class moved into `modules/<name>/`. A module answers its own event chance
+  (`_eventchance`) and declares the buffs it checks exactly (`exact_buffs`), so the core runs with any of the five
+  uninstalled, off or on. The game plays the same. No upgrade step.
 
 ## Next
 
