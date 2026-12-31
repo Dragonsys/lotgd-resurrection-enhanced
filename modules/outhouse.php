@@ -36,6 +36,7 @@ function outhouse_getmoduleinfo(){
 		"version"=>"2.0",
 		"category"=>"Forest",
 		"download"=>"core_module",
+		"art"=>array("place"=>"forest", "scene"=>"outhouse", "names"=>array("outhouse"=>"The Outhouse")),
 		"prefs"=>array(
 			"Gnomish Outhouse User Preferences,title",
 			"stage"=>"Current visit stage,viewonly|0",

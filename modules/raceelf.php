@@ -16,6 +16,10 @@ function raceelf_race(){
 			"name"=>"Race - Elf",
 			"author"=>"Eric Stevens<br>Rewritten by Eric Baugh",
 			"version"=>"1.2",
+			"art"=>array(
+				"village"=>"glorfindal", "places"=>array("weapons.php"=>"gadrielsweapons"),
+				"names"=>array("glorfindal"=>"Glorfindal", "gadrielsweapons"=>"Gadriel's Weapons"),
+			),
 		),
 		"title"=>"Elven Race Settings",
 		"village"=>array("label"=>"Name for the elven village", "default"=>"Glorfindal"),

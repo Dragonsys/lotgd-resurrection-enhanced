@@ -1,9 +1,38 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/player_mutation.php';
+require_once __DIR__ . '/module_declarations.php';
+use Resurrection\Game\ModuleDeclaration;
+
+/**
+ * The secured forest event a module declares (maintenance task 169, issue #281; before it this file listed the seven
+ * bundled events by name): the module's `secured_event` key in `_getmoduleinfo()`, checked by ModuleDeclaration, with
+ * the choices the event offers and whether it binds each action to a state of its own. It is read from any installed
+ * module, on or off: a declaration can only add this guard, so an event that is switched off while a player holds it
+ * is still refused rather than dropped. A module that is not installed, or declares nothing, has no secured event.
+ *
+ * @return array{ops: list<string>, state: bool}|null
+ */
+function resurrection_event_declaration(string $module): ?array {
+    return ModuleDeclaration::securedEvent(resurrection_module_declaration($module,ModuleDeclaration::SECURED_EVENT,true));
+}
 
 function resurrection_secured_event(string $module): bool {
-    return in_array($module,['crazyaudrey','fairy','findgem','findgold','foilwench','glowingstream','goldmine'],true);
+    return resurrection_event_declaration($module)!==null;
+}
+
+/**
+ * The state a secured event binds each of its actions to, when its module declares `state` (the gold mine's: the mine,
+ * the mount and the race): the module's `<module>_eventstate($lock)`. A module that declares it and does not answer it
+ * leaves the event refused, never open.
+ *
+ * @return array<string, mixed>
+ */
+function resurrection_event_state(string $module,bool $lock=false): array {
+    $function=$module.'_eventstate';
+    $state=function_exists($function) ? $function($lock) : null;
+    if (!is_array($state)) throw new DomainException('Event state unavailable.');
+    return $state;
 }
 
 /**
@@ -65,24 +94,21 @@ function resurrection_event_base_link_valid(string $type, string $baseLink): boo
  */
 function resurrection_run_event(string $module,string $type,string $baseLink,callable $run): void {
     global $session;
-    $operations=[
-        'crazyaudrey'=>['','search','play','run'], 'fairy'=>['','search','give','dont'],
-        'findgem'=>['','search'], 'findgold'=>['','search'], 'foilwench'=>['','search','give','dont'],
-        'glowingstream'=>['','search','drink','nodrink'], 'goldmine'=>['','search','mine','no'],
-    ];
+    $declared=resurrection_event_declaration($module);
     $context=$_SESSION['event_action'] ?? null;
-    if (empty($session['loggedin']) || !is_module_active($module) || !is_array($context) ||
+    if (empty($session['loggedin']) || $declared===null || !is_module_active($module) || !is_array($context) ||
         ($context['module'] ?? '')!==$module || ($context['type'] ?? '')!==$type ||
         !resurrection_event_base_link_valid($type,$baseLink)) {
         resurrection_event_refuse(403, 'Event unavailable.', $baseLink);
     }
-    try { $op=\Resurrection\Http\Input::choice($_GET,'op',$operations[$module],''); }
+    $operations=ModuleDeclaration::eventOperations($declared);
+    try { $op=\Resurrection\Http\Input::choice($_GET,'op',$operations,''); }
     catch (InvalidArgumentException $error) { resurrection_event_refuse(400, 'Invalid event action.', $baseLink); }
     // Selection can arrive from forest search; the selected event begins at its own entrance.
     if ($op==='search') $op='';
     $url=$baseLink.'op='.rawurlencode($op);
     try { $intent=resurrection_event_intent($module,$context,$op); }
-    catch (DomainException $error) { resurrection_event_refuse(409, 'Invalid mine state.', $baseLink); }
+    catch (DomainException $error) { resurrection_event_refuse(409, 'Invalid event state.', $baseLink); }
     $search=resurrection_event_from_search() && $op==='' && ($_SERVER['REQUEST_METHOD'] ?? '')==='POST';
     if (!$search && (($_SERVER['REQUEST_METHOD'] ?? '')!=='POST' || resurrection_event_trigger())) {
         $session['user']['specialinc']='module:'.$module;
@@ -93,11 +119,11 @@ function resurrection_run_event(string $module,string $type,string $baseLink,cal
     }
     if (!$search) resurrection_consume_action('forest-event-'.$op,$intent);
     try {
-        resurrection_player_mutation(function () use ($run,$op,$module,$intent,$context) {
+        resurrection_player_mutation(function () use ($run,$op,$module,$intent,$context,$declared) {
             global $session;
-            if ($module==='goldmine') {
-                $locked=goldmine_authority(true);
-                if ($intent!==$context['generation'].':'.$op.':'.hash('sha256',json_encode($locked,JSON_THROW_ON_ERROR))) throw new DomainException('Mine state changed.');
+            if ($declared['state']) {
+                $locked=resurrection_event_state($module,true);
+                if ($intent!==$context['generation'].':'.$op.':'.hash('sha256',json_encode($locked,JSON_THROW_ON_ERROR))) throw new DomainException('Event state changed.');
             }
             $session['user']['specialinc']='';
             httpset('op',$op);
@@ -106,19 +132,19 @@ function resurrection_run_event(string $module,string $type,string $baseLink,cal
     } catch (DomainException $error) { resurrection_event_refuse(409, 'Event state changed.', $baseLink); }
     catch (Throwable $error) { \Resurrection\Http\FailureLog::record($error); resurrection_event_refuse(500, 'Event could not be completed. Nothing was changed.', $baseLink); }
     if ($session['user']['specialinc']==='') unset($_SESSION['event_action']);
-    else resurrection_event_choices($module,$baseLink,$operations[$module]);
+    else resurrection_event_choices($module,$baseLink,$operations);
 }
 
 /**
  * What a secured event's action must match (its action token's context): the event's generation and the action, and
- * for the gold mine the mine's state. Each action has its own token scope, forest-event-<op> (maintenance task 45), so
- * every choice on the page holds a token at once.
+ * for an event that declares a state (the gold mine) that state. Each action has its own token scope,
+ * forest-event-<op> (maintenance task 45), so every choice on the page holds a token at once.
  *
  * @param array<string, mixed> $context
  */
 function resurrection_event_intent(string $module, array $context, string $op): string {
     $intent=$context['generation'].':'.$op;
-    if ($module==='goldmine') $intent.=':'.hash('sha256',json_encode(goldmine_authority(),JSON_THROW_ON_ERROR));
+    if (resurrection_event_declaration($module)['state'] ?? false) $intent.=':'.hash('sha256',json_encode(resurrection_event_state($module),JSON_THROW_ON_ERROR));
     return $intent;
 }
 

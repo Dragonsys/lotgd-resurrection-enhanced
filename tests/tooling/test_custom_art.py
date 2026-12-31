@@ -38,6 +38,32 @@ NEW_SCENES = ['bartender', 'bertoldsbestiary', 'bestiarium', 'cedrikspotions', '
               'warriors']
 
 
+def module_art(source):
+    """The text of the `art` declaration of a module's _getmoduleinfo(), up to its closing bracket, or an empty string."""
+    start = source.find('"art"=>array(')
+    if start < 0:
+        return ''
+    depth = 0
+    for end in range(start + len('"art"=>array'), len(source)):
+        depth += {'(': 1, ')': -1}.get(source[end], 0)
+        if depth == 0:
+            return source[start:end + 1]
+    return ''
+
+
+def module_art(source):
+    """The text of the `art` declaration of a module's _getmoduleinfo(), up to its closing bracket, or an empty string."""
+    start = source.find('"art"=>array(')
+    if start < 0:
+        return ''
+    depth = 0
+    for end in range(start + len('"art"=>array'), len(source)):
+        depth += {'(': 1, ')': -1}.get(source[end], 0)
+        if depth == 0:
+            return source[start:end + 1]
+    return ''
+
+
 def sums():
     """assets/custom/SHA256SUMS as {path under assets/custom/: checksum}."""
     found = {}
@@ -119,7 +145,16 @@ class CustomArtTests(unittest.TestCase):
         # back to, which have.
         art = (ROOT / 'src' / 'Ui' / 'Art.php').read_text()
         named = set()
-        for constant in ('PAGE_SCENES', 'MODULE_SCENES', 'MODULE_VARIANTS', 'INN_PARTNER_SCENES', 'RACE_PLACE_SCENES', 'STATE_SCENES', 'OP_SCENES'):
+        # Maintenance task 169 (issue #281): the scenes of the bundled modules are no longer in Art.php. Each module names
+        # its own in the `art` key of its _getmoduleinfo(): its scene, its state, its encounter, its race village and its places.
+        for module in sorted((ROOT / 'modules').glob('*.php')):
+            declared = module_art(module.read_text())
+            for key in ('scene', 'variant', 'event', 'village'):
+                named.update(re.findall(r'"' + key + r'"=>"([a-z]+)"', declared))
+            places = re.search(r'"places"=>array\((.*?)\)', declared, re.S)
+            if places:
+                named.update(re.findall(r'=>"([a-z]+)"', places.group(1)))
+        for constant in ('PAGE_SCENES', 'INN_PARTNER_SCENES', 'STATE_SCENES', 'OP_SCENES'):
             body = re.search(r'public const array ' + constant + r' = \[(.*?)\n?    \];' if constant == 'OP_SCENES'
                              else r'public const array ' + constant + r' = \[(.*?)\];', art, re.S).group(1)
             if constant == 'STATE_SCENES':

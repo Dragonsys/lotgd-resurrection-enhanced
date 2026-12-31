@@ -28,6 +28,9 @@ function drinks_getmoduleinfo(){
 		"author"=>"John J. Collins<br>Heavily modified by JT Traub",
 		"category"=>"Inn",
 		"download"=>"core_module",
+		"keep_prefs"=>array("canedit", "noslur"),
+		"newday_integers"=>array("prefs"=>array("drunkeness"=>array(0, 999999999))),
+		"art"=>array("place"=>"inn", "editor"=>array("act", "editor")),
 		"settings"=>array(
 			"Drink Module Settings,title",
 			"hardlimit"=>"How many hard drinks can a user buy in a day?,int|3",

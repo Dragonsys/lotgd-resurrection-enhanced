@@ -3,6 +3,8 @@ declare(strict_types=1);
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/constants.php';
 require_once __DIR__ . '/game_reset_lock.php';
+require_once __DIR__ . '/module_declarations.php';
+use Resurrection\Game\ModuleDeclaration;
 
 /*
  * The game reset (Maintenance task 117, issue #99, docs/MAINT117-20261218.md): a top administrator starts the game over
@@ -46,10 +48,41 @@ const RESURRECTION_RESET_CLAN_COLUMNS = ['clanid', 'clanrank', 'clanjoindate'];
 
 /**
  * The module preferences a reset keeps, "module:setting": what is a player's own choice or a staff permission rather
- * than the character's state: the Drink Editor's access and the choice not to slur speech when drunk. A module adds
- * its own through the hook's keepprefs.
+ * than the character's state, such as the Drink Editor's access and the choice not to slur speech when drunk. Each
+ * installed module says which of its own it keeps in its `keep_prefs` declaration (maintenance task 169, issue #281; the
+ * core's own list of two names is gone). It is read from every installed module, on or off, because it only keeps what
+ * the reset would delete. A module may also add its own through the hook's keepprefs ($arguments is the hook's answer).
+ *
+ * @return list<string>
  */
-const RESURRECTION_RESET_KEEP_PREFS = ['drinks:canedit', 'drinks:noslur'];
+function resurrection_reset_keep_prefs(mixed $arguments): array {
+    $keep = [];
+    foreach (resurrection_module_declarations(ModuleDeclaration::KEEP_PREFS, true) as $module => $declared) {
+        foreach (ModuleDeclaration::keepPrefs($declared) as $name) $keep[] = $module . ':' . $name;
+    }
+    foreach (is_array($arguments) && is_array($arguments['keepprefs'] ?? null) ? $arguments['keepprefs'] : [] as $pref) {
+        if (is_string($pref) && preg_match('/\A[A-Za-z0-9_]{1,50}:[A-Za-z0-9_]{1,50}\z/', $pref) === 1) $keep[] = $pref;
+    }
+    return array_values(array_unique($keep));
+}
+
+/**
+ * The condition that leaves the kept preferences out of a delete on module_userprefs, and its values: every row that is
+ * none of the "module:setting" pairs.
+ *
+ * @param list<string> $keepprefs
+ * @return array{0: string, 1: list<string>}
+ */
+function resurrection_reset_keep_rule(array $keepprefs): array {
+    $notkept = [];
+    $kept = [];
+    foreach ($keepprefs as $pref) {
+        [$module, $setting] = explode(':', $pref, 2);
+        $notkept[] = 'NOT (modulename=? AND setting=?)';
+        array_push($kept, $module, $setting);
+    }
+    return [implode(' AND ', ['1=1', ...$notkept]), $kept];
+}
 
 /** A bundled module's own table of per-player rows (Dag's bounties), emptied by both kinds when it exists. */
 const RESURRECTION_RESET_MODULE_TABLES = ['bounty'];
@@ -218,10 +251,7 @@ function resurrection_game_reset_work(string $kind, bool $keepclans, int $by, in
     // Each module clears its own data first, while the characters are still there to read. keepprefs: the module
     // preferences the core must leave in place ("module:setting").
     $arguments = modulehook('game-reset', ['kind' => $kind, 'keepclans' => $keepclans, 'staff' => $staff, 'keepprefs' => []]);
-    $keepprefs = RESURRECTION_RESET_KEEP_PREFS;
-    foreach (is_array($arguments) && is_array($arguments['keepprefs'] ?? null) ? $arguments['keepprefs'] : [] as $pref) {
-        if (is_string($pref) && preg_match('/\A[A-Za-z0-9_]{1,50}:[A-Za-z0-9_]{1,50}\z/', $pref) === 1) $keepprefs[] = $pref;
-    }
+    $keepprefs = resurrection_reset_keep_prefs($arguments);
 
     $deleted = 0;
     $clans = 0;
@@ -276,14 +306,7 @@ function resurrection_game_reset_work(string $kind, bool $keepclans, int $by, in
     foreach (RESURRECTION_RESET_MODULE_TABLES as $table) {
         if (db_table_exists(db_prefix($table))) db_query('DELETE FROM ' . db_identifier(db_prefix($table)), true, []);
     }
-    $notkept = [];
-    $kept = [];
-    foreach (array_unique($keepprefs) as $pref) {
-        [$module, $setting] = explode(':', $pref, 2);
-        $notkept[] = 'NOT (modulename=? AND setting=?)';
-        array_push($kept, $module, $setting);
-    }
-    $rule = implode(' AND ', ['1=1', ...$notkept]);
+    [$rule, $kept] = resurrection_reset_keep_rule($keepprefs);
     if ($newgame) {
         db_query('DELETE FROM ' . db_prefix('module_userprefs') . " WHERE userid>0 AND (userid NOT IN ($in) OR ($rule))", true, [...$staff, ...$kept]);
     } else {

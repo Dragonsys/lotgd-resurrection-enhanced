@@ -245,7 +245,7 @@ final class UpgradeTest extends TestCase
     {
         $code = "define('DB_NODB', true); \$session = ['user' => ['superuser' => 0]]; \$REQUEST_URI = ''; ob_start();"
             . " foreach (['dbwrapper_pdo','constants','datacache','settings','modules','output','sanitize','translator','installer/bundled_modules'] as \$l) require_once 'lib/' . \$l . '.php';"
-            . " \$v = []; foreach (resurrection_bundled_modules() as \$m) { require_once 'modules/' . \$m . '.php'; \$i = (\$m . '_getmoduleinfo')(); \$v[\$m] = [\$i['version'], '|' . implode('|', array_keys(\$i)) . '|']; }"
+            . " \$v = []; foreach (resurrection_bundled_modules() as \$m) { require_once 'modules/' . \$m . '.php'; \$i = (\$m . '_getmoduleinfo')(); \$v[\$m] = [\$i['version'], resurrection_module_infokeys(\$i)]; }"
             . ' ob_end_clean(); echo json_encode($v);';
         $process = proc_open([PHP_BINARY, '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 2));
         $out = stream_get_contents($pipes[1]); fclose($pipes[1]);

@@ -15,6 +15,7 @@ function racetroll_race(){
 			"name"=>"Race - Troll",
 			"author"=>"Eric Stevens<br>Rewritten by Eric Baugh",
 			"version"=>"1.2",
+			"art"=>array("village"=>"glukmoore", "names"=>array("glukmoore"=>"Glukmoore")),
 		),
 		"title"=>"Trollish Race Settings",
 		"village"=>array("label"=>"Name for the troll village", "default"=>"Glukmoore"),

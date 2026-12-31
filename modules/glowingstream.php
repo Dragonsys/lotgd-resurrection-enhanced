@@ -10,10 +10,10 @@ function glowingstream_getmoduleinfo(){
 		"author"=>"Eric Stevens",
 		"category"=>"Forest Specials",
 		"download"=>"core_module",
+		"secured_event"=>array("ops"=>array("drink","nodrink")),
 	);
 	return $info;
 }
-debug("glowingstream");
 function glowingstream_install(){
 	module_addeventhook("forest", "return 100;");
 	module_addeventhook("travel", "return 100;");

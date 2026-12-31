@@ -10,6 +10,8 @@ function findgold_getmoduleinfo(){
 		"author"=>"Eric Stevens",
 		"category"=>"Forest Specials",
 		"download"=>"core_module",
+		"secured_event"=>array(),
+		"setting_rules"=>array("pairs"=>array(array("mingold","maxgold"))),
 		"settings"=>array(
 			"Find Gold Event Settings,title",
 			"mingold"=>"Minimum gold to find (multiplied by level),range,0,50,1|10",

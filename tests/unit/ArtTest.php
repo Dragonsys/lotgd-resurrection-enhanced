@@ -4,6 +4,7 @@ namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
 use Resurrection\Ui\Art;
 use Resurrection\Ui\AssetUrl;
+use Resurrection\Ui\ModuleArt;
 
 /**
  * src/Ui/Art.php, the art lookups (Phase 5 task 5, docs/PHASE5-TASK5-IMAGES-20261030.md): the scene each page shows,
@@ -41,11 +42,20 @@ final class ArtTest extends TestCase
     {
         $this->files = new SceneFiles(self::newScenes());
         $this->files->setAside();
+        // Art lists no module since maintenance task 169 (issue #281): the bundled modules' scenes are what they declare.
+        BundledModuleArt::load();
     }
 
     protected function tearDown(): void
     {
+        ModuleArt::clear();
         $this->files->restore();
+    }
+
+    /** The English name of every scene: the game's own and the ones the bundled modules name. @return array<string, string> */
+    private static function allNames(): array
+    {
+        return Art::NAMES + BundledModuleArt::names();
     }
 
     /** Every scene the new mappings can name, sorted. @return list<string> */
@@ -54,11 +64,11 @@ final class ArtTest extends TestCase
         $ops = [];
         foreach (Art::OP_SCENES as $byOp) { $ops = array_merge($ops, array_values($byOp)); }
         $places = [];
-        foreach (Art::RACE_PLACE_SCENES as $byPage) { $places = array_merge($places, array_values($byPage)); }
+        foreach (BundledModuleArt::racePlaces() as $byPage) { $places = array_merge($places, array_values($byPage)); }
         $partners = [];
         foreach (Art::INN_PARTNER_SCENES as $byOp) { $partners = array_merge($partners, array_values($byOp)); }
-        $all = array_unique(array_merge(array_values(Art::PAGE_SCENES), array_values(Art::MODULE_SCENES), array_values(Art::MODULE_VARIANTS),
-            array_keys(Art::STATE_SCENES), Art::EVENT_SCENES, $places, $ops, $partners));
+        $all = array_unique(array_merge(array_values(Art::PAGE_SCENES), array_values(BundledModuleArt::scenes()), array_values(BundledModuleArt::variants()),
+            array_keys(Art::STATE_SCENES), array_values(BundledModuleArt::villages()), BundledModuleArt::events(), $places, $ops, $partners));
         sort($all);
         return $all;
     }
@@ -210,7 +220,7 @@ final class ArtTest extends TestCase
 
     public function testEveryFileALookupCanReturnExists(): void
     {
-        foreach (array_unique(array_merge(array_values(Art::PLACES), array_values(Art::MODULES), [Art::FALLBACK])) as $scene) {
+        foreach (array_unique(array_merge(array_values(Art::PLACES), array_values(BundledModuleArt::places()), [Art::FALLBACK])) as $scene) {
             self::assertFileExists(Art::ASSETS . "/scenes/$scene.svg");
         }
         foreach (array_merge(Art::RACES, [Art::UNKNOWN]) as $race) {
@@ -355,12 +365,12 @@ final class ArtTest extends TestCase
     {
         self::assertSame(self::NEW_SCENES, self::newScenes());
         foreach (self::NEW_SCENES as $scene) {
-            self::assertNotSame('', Art::NAMES[$scene] ?? '', $scene);
+            self::assertNotSame('', self::allNames()[$scene] ?? '', $scene);
             self::assertFileDoesNotExist(Art::ASSETS . "/scenes/$scene.svg");
         }
         // Each scene a state replaces is a scene the game has, and the race villages are one per race module.
         foreach (Art::STATE_SCENES as $scene => $place) { self::assertFileExists(Art::ASSETS . "/scenes/$place.svg", $scene); }
-        self::assertSame(['glorfindal', 'glukmoore', 'qexelcrag', 'romar'], array_values(array_intersect(self::NEW_SCENES, array_values(Art::RACE_VILLAGES))));
+        self::assertSame(['glorfindal', 'glukmoore', 'qexelcrag', 'romar'], array_values(array_intersect(self::NEW_SCENES, array_values(BundledModuleArt::villages()))));
     }
 
     /** With no file for a new scene, every page keeps the scene it showed before: never a broken image. */
@@ -500,7 +510,7 @@ final class ArtTest extends TestCase
         self::assertSame('inn', self::shown(Art::scene('inn.php', Art::PLAYER, self::names(), null, 'contracts')));
         // No scene in a popup frame or on superuser, editor and operator pages.
         foreach ([Art::POPUP, Art::SUPERUSER, Art::OPERATOR] as $kind) { self::assertNull($board([], $kind), $kind); }
-        self::assertSame('The Contract Board', Art::NAMES['contracts']);
+        self::assertSame('The Contract Board', self::allNames()['contracts']);
         self::assertFileDoesNotExist(Art::ASSETS . '/scenes/contracts.svg');
     }
 
@@ -540,9 +550,9 @@ final class ArtTest extends TestCase
         foreach ([Art::POPUP, Art::SUPERUSER, Art::OPERATOR] as $kind) {
             self::assertNull(Art::scene('runmodule.php', $kind, self::names(), null, 'villages', ['op' => 'editor'], 'road'), $kind);
         }
-        self::assertSame(['villages' => 'road'], Art::MODULE_VARIANTS);
-        self::assertSame('Travel', Art::NAMES['travel']);
-        self::assertSame('The Road', Art::NAMES['road']);
+        self::assertSame(['villages' => 'road'], BundledModuleArt::variants());
+        self::assertSame('Travel', self::allNames()['travel']);
+        self::assertSame('The Road', self::allNames()['road']);
         // The module names the road on every page that is on it, and nowhere else.
         $travel = (string)file_get_contents(Art::ASSETS . '/../modules/villages/travel.php');
         self::assertStringContainsString("resurrection_scene_variant('road')", $travel);
@@ -593,12 +603,12 @@ final class ArtTest extends TestCase
         self::assertSame('', Art::racePlace('Romar', static fn (string $m): mixed => '', 'stables.php'));
         self::assertSame('', Art::racePlace('Romar', static fn (string $m): mixed => ['Romar'], 'stables.php'));
         // The table names only the bundled race modules' places, with a name each and no SVG.
-        self::assertSame(['racedwarf', 'raceelf', 'racehuman'], array_keys(Art::RACE_PLACE_SCENES));
+        self::assertSame(['racedwarf', 'raceelf', 'racehuman'], array_keys(BundledModuleArt::racePlaces()));
         self::assertSame(['bestiarium', 'greatkegs', 'gadrielsweapons', 'bertoldsbestiary'],
-            array_merge(...array_map('array_values', array_values(Art::RACE_PLACE_SCENES))));
+            array_merge(...array_map('array_values', array_values(BundledModuleArt::racePlaces()))));
         foreach (['bestiarium' => 'A Bestiarium', 'greatkegs' => 'Great Kegs of Ale', 'gadrielsweapons' => "Gadriel's Weapons",
                   'bertoldsbestiary' => "Bertold's Bestiary"] as $scene => $name) {
-            self::assertSame($name, Art::NAMES[$scene], $scene);
+            self::assertSame($name, self::allNames()[$scene], $scene);
             self::assertFileDoesNotExist(Art::ASSETS . "/scenes/$scene.svg");
         }
         // They are the pages and titles the modules give in their village, by their hooks (the module's own page is MODULE_SCENES').
@@ -608,7 +618,7 @@ final class ArtTest extends TestCase
             $code = (string)file_get_contents(Art::ASSETS . "/../modules/$module.php");
             foreach ($needles as $needle) { self::assertStringContainsString($needle, $code, "$module $needle"); }
         }
-        self::assertSame('greatkegs', Art::MODULE_SCENES['racedwarf']);
+        self::assertSame('greatkegs', BundledModuleArt::scenes()['racedwarf']);
     }
 
     public function testARaceVillagesOwnPlacesShowTheirScenesOnlyWhileTheirFilesExist(): void
@@ -795,7 +805,7 @@ final class ArtTest extends TestCase
         foreach ([Art::POPUP, Art::SUPERUSER, Art::OPERATOR] as $kind) {
             self::assertNull(Art::scene('forest.php', $kind, self::names(), null, '', [], 'darkhorse'), $kind);
         }
-        self::assertSame(['darkhorse'], Art::EVENT_SCENES);
+        self::assertSame(['darkhorse'], BundledModuleArt::events());
     }
 
     public function testARaceVillageIsFoundByTheModuleWhoseVillageNameIsTheLocation(): void
@@ -818,12 +828,12 @@ final class ArtTest extends TestCase
         self::assertSame('', Art::raceVillage('', static fn (string $m): mixed => ''));
         self::assertSame('', Art::raceVillage('Romar', static fn (string $m): mixed => ['Romar']));
         // The names are the modules' own defaults.
-        foreach (array_keys(Art::RACE_VILLAGES) as $module) {
+        foreach (array_keys(BundledModuleArt::villages()) as $module) {
             // Since maintenance task 142 the setting is made by the race helper from the spec's village label and default.
             self::assertStringContainsString('"village"=>array("label"=>"Name for the ', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"));
         }
-        foreach (Art::RACE_VILLAGES as $module => $scene) {
-            self::assertStringContainsString('"default"=>"' . Art::NAMES[$scene] . '")', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"), $module);
+        foreach (BundledModuleArt::villages() as $module => $scene) {
+            self::assertStringContainsString('"default"=>"' . self::allNames()[$scene] . '")', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"), $module);
         }
     }
 

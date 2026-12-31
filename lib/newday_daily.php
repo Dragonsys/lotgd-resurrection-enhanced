@@ -7,6 +7,8 @@ require_once __DIR__ . '/../src/Game/BuffState.php';
 require_once __DIR__ . '/../src/Game/CompanionState.php';
 require_once __DIR__ . '/../src/Game/TransmutationState.php';
 require_once __DIR__ . '/../src/Game/Expression.php';
+require_once __DIR__ . '/module_declarations.php';
+use Resurrection\Game\ModuleDeclaration;
 use Resurrection\Game\NewDayState;
 
 /**
@@ -68,12 +70,22 @@ function resurrection_newday_sources(bool $lock = false): array {
     $GLOBALS['injected_modules'] = [[], []];
     $moduleSettings = db_query('SELECT modulename,setting,value FROM '.db_prefix('module_settings').' ORDER BY modulename,setting'.$suffix);
     $prefs = db_query('SELECT modulename,setting,value FROM '.db_prefix('module_userprefs').' WHERE userid=? ORDER BY modulename,setting'.$suffix, true, [(int)$session['user']['acctid']]);
+    // The whole numbers the active modules' new days read (their `newday_integers` declarations, maintenance task 169,
+    // issue #281): the stored value must be a whole number between its bounds, as the specialties' skill and uses, the
+    // drinks' drunkenness and the Human's bonus always were.
+    $integers = [];
+    foreach (resurrection_module_declarations(ModuleDeclaration::NEWDAY_INTEGERS) as $module => $declared) {
+        foreach (ModuleDeclaration::newdayIntegers($declared) as $kind => $names) {
+            foreach ($names as $name => $bounds) $integers[$kind][$module][$name] = $bounds;
+        }
+    }
     foreach ($prefs as $pref) {
-        if ((in_array($pref['modulename'], ['specialtydarkarts','specialtymysticpower','specialtythiefskills'], true) && in_array($pref['setting'], ['skill','uses'], true)) ||
-            ($pref['modulename'] === 'drinks' && $pref['setting'] === 'drunkeness')) NewDayState::integer($pref['value'], 0, 999999999);
+        $bounds = $integers['prefs'][$pref['modulename']][$pref['setting']] ?? null;
+        if ($bounds !== null) NewDayState::integer($pref['value'], $bounds[0], $bounds[1]);
     }
     foreach ($moduleSettings as $setting) {
-        if ($setting['modulename'] === 'racehuman' && $setting['setting'] === 'bonus') NewDayState::integer($setting['value']);
+        $bounds = $integers['settings'][$setting['modulename']][$setting['setting']] ?? null;
+        if ($bounds !== null) NewDayState::integer($setting['value'], $bounds[0], $bounds[1]);
     }
     $GLOBALS['module_settings'] = []; $GLOBALS['module_prefs'] = [];
     $mountId = NewDayState::integer($session['user']['hashorse']);

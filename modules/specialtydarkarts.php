@@ -10,6 +10,7 @@ function specialtydarkarts_getmoduleinfo(){
 		"author" => "Eric Stevens",
 		"version" => "1.1",
 		"download" => "core_module",
+		"newday_integers" => array("prefs" => array("skill" => array(0, 999999999), "uses" => array(0, 999999999))),
 		"category" => "Specialties",
 		"prefs" => array(
 			"Specialty - Dark Arts User Prefs,title",

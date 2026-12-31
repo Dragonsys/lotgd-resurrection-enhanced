@@ -14,6 +14,8 @@ function dag_getmoduleinfo(){
 		"version"=>"1.5",
 		"category"=>"Inn",
 		"download"=>"core_module",
+		"setting_rules"=>array("pairs"=>array(array("bountymin","bountymax"))),
+		"art"=>array("place"=>"inn", "scene"=>"dag", "names"=>array("dag"=>"Dag's Bounty Board")),
 		"settings"=>array(
 			"Dag Durnick Bounty Settings,title",
 			"bountymin"=>"Minimum amount per level of target for bounty,int|50",

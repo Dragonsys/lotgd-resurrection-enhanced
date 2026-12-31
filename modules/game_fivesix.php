@@ -16,6 +16,7 @@ function game_fivesix_getmoduleinfo(){
 		"version"=>"1.7",
 		"category"=>"Darkhorse Game",
 		"download"=>"core_module",
+		"art"=>array("scene"=>"darkhorse"),
 		"settings"=>array(
 			"Five Sixes Dice Game,title",
 			"cost"=>"Cost to play,int|5",

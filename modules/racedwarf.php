@@ -16,6 +16,11 @@ function racedwarf_race(){
 			"name"=>"Race - Dwarf",
 			"author"=>"Eric Stevens<br>Rewritten by Eric Baugh",
 			"version"=>"1.3",
+			"art"=>array(
+				"scene"=>"greatkegs", "village"=>"qexelcrag",
+				"places"=>array("mercenarycamp.php"=>"bestiarium", "runmodule.php:drinks"=>"greatkegs"),
+				"names"=>array("qexelcrag"=>"Qexelcrag", "bestiarium"=>"A Bestiarium", "greatkegs"=>"Great Kegs of Ale"),
+			),
 			"prefs-drinks"=>array(
 				"Dwarven Race Drink Preferences,title",
 				"servedkeg"=>"Is this drink served in the dwarven inn?,bool|0",

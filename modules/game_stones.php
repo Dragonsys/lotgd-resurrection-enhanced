@@ -11,6 +11,7 @@ function game_stones_getmoduleinfo(){
 		"version"=>"1.1",
 		"category"=>"Darkhorse Game",
 		"download"=>"core_module",
+		"art"=>array("scene"=>"darkhorse"),
 	);
 	return $info;
 }

@@ -6,6 +6,7 @@ require_once __DIR__ . '/../src/Compatibility/array_cursor.php';
 // mail ready
 
 require_once("lib/arraytourl.php");
+require_once __DIR__ . "/module_declarations.php";
 
 $injected_modules = array(1=>array(),0=>array());
 
@@ -1457,7 +1458,7 @@ function install_module($module, $force=true){
     if (!module_check_requirements($info['requires'] ?? [])) { return false; }
     $columns = ['modulename','formalname','moduleauthor','active','filename','installdate','installedby','category','infokeys','version','download','description','filemoddate'];
     $values = [$module, $info['name'], $info['author'], 0, $module . '.php', date('Y-m-d H:i:s'),
-        $session['user']['name'] ?? 'Administrator', $info['category'], '|' . implode('|', array_keys($info)) . '|',
+        $session['user']['name'] ?? 'Administrator', $info['category'], resurrection_module_infokeys($info),
         $info['version'], $info['download'] ?? '', $info['description'] ?? '', date('Y-m-d H:i:s', filemtime('modules/' . $module . '.php'))];
     $updates = [];
     foreach (array_slice($columns, 1) as $column) { $updates[] = db_identifier($column) . '=VALUES(' . db_identifier($column) . ')'; }
@@ -1504,7 +1505,7 @@ function resurrection_upgrade_module($module): bool {
     if (!$installed) { return false; }
     db_query('UPDATE ' . db_prefix('modules') . ' SET moduleauthor=?, category=?, formalname=?, description=?, filemoddate=?, infokeys=?, version=?, download=? WHERE modulename=?', true,
         [$info['author'], $info['category'], $info['name'], $info['description'] ?? '', date('Y-m-d H:i:s', filemtime('modules/' . $module . '.php')),
-         '|' . implode('|', array_keys($info)) . '|', $info['version'], $info['download'] ?? '', $module]);
+         resurrection_module_infokeys($info), $info['version'], $info['download'] ?? '', $module]);
     return true;
 }
 

@@ -10,6 +10,7 @@ function goldmine_getmoduleinfo(){
 		"author"=>"Ville Valtokari",
 		"category"=>"Forest Specials",
 		"download"=>"core_module",
+		"secured_event"=>array("ops"=>array("mine","no"), "state"=>true),
 		"settings"=>array(
 			"Goldmine Event Settings,title",
 			"alwaystether"=>"Chance the player will tether their mount automatically,range,0,100,1|10",
@@ -283,6 +284,14 @@ function goldmine_runevent($type)
 			}
 		}
 	}
+}
+
+/**
+ * The state the mine's event binds each of its actions to (its `secured_event` declaration's `state`, lib/event_security.php):
+ * the mine's settings, the player's mount and its preferences, and the race's mine death chance.
+ */
+function goldmine_eventstate(bool $lock=false): array {
+    return goldmine_authority($lock);
 }
 
 /** Read the same declared preference contract used by the shared mount editor.

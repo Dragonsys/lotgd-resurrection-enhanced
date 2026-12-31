@@ -10,6 +10,7 @@ function fairy_getmoduleinfo(){
 		"author"=>"Eric Stevens",
 		"category"=>"Forest Specials",
 		"download"=>"core_module",
+		"secured_event"=>array("ops"=>array("give","dont")),
 		"settings"=>array(
 			"Fairy Forest Event Settings,title",
 			"carrydk"=>"Do max hitpoints gained carry across DKs?,bool|1",

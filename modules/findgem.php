@@ -10,6 +10,7 @@ function findgem_getmoduleinfo(){
 		"author"=>"Eric Stevens",
 		"category"=>"Forest Specials",
 		"download"=>"core_module",
+		"secured_event"=>array(),
 	);
 	return $info;
 }

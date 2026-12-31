@@ -1,4 +1,4 @@
-# Resurrection UI design spec
+(the module's `art` key `variant`) | `travel` |# Resurrection UI design spec
 
 The design contract every UI change builds to: written for Phase 5, and kept current since. One dark fantasy UI replaces
 all 1.1.2 skins (`PHASE5-TASK1-DIRECTION-20261030.md`); from Phase 5 task 15 it is the only template, and the skins and
@@ -1442,8 +1442,8 @@ The rules:
   administrator sets (a renamed inn is named anew everywhere its scene shows, the module pages at the inn included);
   the others are the village's nav labels, translated with the `scenes` schema as "The Forest" is. Color codes are
   left out.
-- **Module pages** (`runmodule.php`) take the scene of the place the module's page happens in, by a static map of the
-  bundled modules (`Art::MODULES`). Cedrik's potions, Dag Durnick's bounties and the drinks are at the inn, Crazy Audrey's visit is in the village square, and the outhouses are in the forest.
+- **Module pages** (`runmodule.php`) take the scene of the place the module's page happens in, by what the module declares
+  in the `art` key of its `_getmoduleinfo()` (`\Resurrection\Ui\ModuleArt`; maintenance task 169, issue #281, moved the lists out of `Art`). Cedrik's potions, Dag Durnick's bounties and the drinks are at the inn, Crazy Audrey's visit is in the village square, and the outhouses are in the forest.
   Since task 110 eight of these modules, since task 115 the contract board, since task 118 the Villages module's
   pages and the dwarf village's Great Kegs of Ale, and since task 163 Seth's song and the visits with Violet and Seth (the inn's own pages since task 168, issue #281, so
   chosen by the inn's `op` below, not by a module) have a scene of their own when its file is there ("More particular scenes" below). The module is the one `runmodule.php` ran, recorded before its run function, so a hook that loads
@@ -1454,7 +1454,7 @@ The rules:
   or since task 111 a banner of their own ("A module's own banner" below).
 - **Forest specials** (the fairy, the gem and gold finds, the foil wench, the glowing stream, the gold mine, Crazy
   Audrey's forest visit) run inside `forest.php` and show the forest. The Dark Horse's encounter does too, until its
-  scene has a file: it names that scene itself for every page it draws (`Art::EVENT_SCENES`, task 110).
+  scene has a file: it names that scene itself for every page it draws (the module's `art` key `event`, task 110).
 - **No scene** in a module's popup frame, or on superuser, editor and operator pages, whatever the script.
 
 ### More particular scenes (maintenance task 110)
@@ -1492,7 +1492,7 @@ painted look that follows the modules' banners; the first 49 were generated agai
 | `violet` | the inn's visits with Violet, `inn.php?op=flirt` and `op=chat`: a man's flirt, a woman's chat and gossip (`Art::INN_PARTNER_SCENES`) | `inn` |
 | `seth` | the inn's visits with Seth: a woman's flirt, a man's chat (`Art::INN_PARTNER_SCENES`) | `inn` |
 | `travel` | the `villages` module's pages: the roads and a road's confirmation (task 118, issue #173; its help page was removed in task 123, issue #185) | the fallback |
-| `road` | the `villages` module's pages on the road: the ambush, its fight, the run, a roadside event, the way on (`Art::MODULE_VARIANTS`) | `travel` |
+| `road` | the `villages` module's pages on the road: the ambush, its fight, the run, a roadside event, the way on (the module's `art` key `variant`) | `travel` |
 | `greatkegs` | the `racedwarf` module's page (`op=ale`), and the `drinks` module's pages in the dwarf village | the fallback, `inn` |
 | `bestiarium`, `gadrielsweapons`, `bertoldsbestiary` | `mercenarycamp.php`, `weapons.php`, `stables.php` in the dwarf, elf and human village | `mercenarycamp`, `weapons`, `stables` |
 | `romar`, `qexelcrag`, `glorfindal`, `glukmoore` | `village.php` in a race village (below) | `village` |
@@ -1508,12 +1508,12 @@ the `act`. `resurrection_scene_html()` passes the player's sex to `Art::scene()`
 => scene) holds the answer; any other `op` keeps the scene it has in `Art::OP_SCENES` (the song is `op=bard`), and so does
 a missing file. Until maintenance task 168 these were the `lovers` module's pages, chosen by `Art::MODULE_PARTNER_SCENES`.
 
-The rules: `src/Ui/Art.php` keeps the maps (`PAGE_SCENES`, `OP_SCENES`, `MODULE_SCENES`, `MODULE_VARIANTS`,
-`MODULE_PARTNER_SCENES`, `STATE_SCENES`, `RACE_PLACE_SCENES`). The page says which state it shows (`resurrection_scene_variant()`: `rock.php`,
+The rules: `src/Ui/Art.php` keeps the maps of the game's own pages (`PAGE_SCENES`, `OP_SCENES`, `INN_PARTNER_SCENES`, `STATE_SCENES`); each bundled
+module's scenes are in its own `art` key (task 169). The page says which state it shows (`resurrection_scene_variant()`: `rock.php`,
 `lib/clan/clan_start.php`, the `villages` module's road). The race village and a race village's own places are worked
 out from the player's location (`resurrection_race_village_scene()`, `resurrection_race_place_scene()`; task 118). A
 state's scene counts only on the page whose place it replaces, and a module's only on its own page. An encounter that
-runs inside another page names its own scene for all its pages (`EVENT_SCENES`: the Dark Horse Tavern), wherever it
+runs inside another page names its own scene for all its pages (the `event` of the Dark Horse module's `art` key), wherever it
 runs. The popup frame, superuser, editor and operator pages still show none.
 
 ### A module's own banner (maintenance task 111)

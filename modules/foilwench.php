@@ -10,6 +10,7 @@ function foilwench_getmoduleinfo(){
 		"author"=>"Eric Stevens",
 		"category"=>"Forest Specials",
 		"download"=>"core_module",
+		"secured_event"=>array("ops"=>array("give","dont")),
 	);
 	return $info;
 }
