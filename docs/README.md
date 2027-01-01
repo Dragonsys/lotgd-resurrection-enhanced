@@ -463,6 +463,11 @@ Kept as written. Dates are when the work was done.
   (`exact_buffs`) and answers its own event chance (`_eventchance`) (issue #281, part 3, 2026-12-31).
 - [MAINT171-20261231.md](MAINT171-20261231.md): maintenance task 171, Mystical Powers becomes the game's own (two account
   columns, upgrade step 0031) and Dark Arts and Thieving Skills become true modules: they declare their specialty, buffs and
+  companions (`specialty`, `exact_buffs`, `exact_companions`), and a player keeps a specialty whose module is gone until
+  the next Dragon kill (issue #281, part 4a, 2026-12-31).
+- [MAINT172-20261231.md](MAINT172-20261231.md): maintenance task 172, the New Day link for staff with Infinite Days: the
+  once-a-day guard now lets an account with the flag begin a fresh day on every click, as 1.1.2 did (issue #285,
+  2026-12-31).
   companions (`specialty`, `exact_buffs`, `exact_companions`), and a player whose specialty module is off or gone is asked to
   choose another at their next new day, or made a student of Mystical Powers when it is the only one left (issue #281,
   part 4a, 2026-12-31).

@@ -13457,6 +13457,34 @@ function resurrectionoddsobserver_dohook($hook,$args) {
                 self._security_allow(player,'forest.php'); status,body=call('forest.php')
                 self.assertEqual(200,status,body[:1000]); self.assertNotIn('Forest combat unavailable',body)
 
+    def test_staff_with_the_infinite_days_flag_can_begin_a_second_new_day_on_the_same_game_day_http(self):
+        """Task 172 (#285): 1.1.2's newday.php reset the day on every visit, so the Infinite Days flag (SU_INFINITE_DAYS, the
+        New Day link on the staff's game pages) gave a fresh day at each click. The once-per-game-day guard had no exception
+        for it, and the link only said "Your normal New Day is already complete for this game day." An account with the flag
+        gets the Begin New Day form again and again on one game day, each day restoring the turns; an account without
+        the flag is still told the day is done, and nothing changes."""
+        infinite_days=256
+        with self._refusal_fixture() as f:
+            call,player=f['call'],f['player']
+            day=self._current_game_day()
+            self.assertEqual(day,f['account']('lastnewday')['lastnewday'])
+            # Without the flag, a day already begun today is complete.
+            self.query('UPDATE accounts SET turns=1 WHERE acctid=?',[player]); before=f['account']('turns','lastnewday','age')
+            self._security_allow(player,'newday.php'); status,body=call('newday.php')
+            self.assertEqual(200,status,body[:1000]); self.assertIn('already complete for this game day',body); self.assertNotIn('Begin New Day',body)
+            self.assertEqual(before,f['account']('turns','lastnewday','age'))
+            # With the flag, the same day offers the form, and each new day restores the turns.
+            self.query('UPDATE accounts SET superuser=? WHERE acctid=?',[infinite_days,player])
+            for attempt in (1,2):
+                with self.subTest(attempt=attempt):
+                    self.query('UPDATE accounts SET turns=1 WHERE acctid=?',[player]); age=int(f['account']('age')['age'])
+                    self._security_allow(player,'newday.php'); status,body=call('newday.php')
+                    self.assertEqual(200,status,body[:1000]); self.assertIn('Begin New Day',body); self.assertNotIn('already complete',body)
+                    status,body=call('newday.php?continue=1',self._security_fields(body)|{'newday':'normal'})
+                    self.assertEqual(200,status,body[:2000])
+                    after=f['account']('turns','lastnewday','age')
+                    self.assertGreater(int(after['turns']),1); self.assertEqual(day,after['lastnewday']); self.assertEqual(age+1,int(after['age']))
+
     def _forest_without_events(self):
         # A search is a fight, not a forest event (the setting put back afterwards).
         chance=self.query("SELECT value FROM settings WHERE setting='forestchance'")

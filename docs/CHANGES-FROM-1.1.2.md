@@ -1286,6 +1286,20 @@ Jim names. No game behavior changes; no stored row changes, so no upgrade step (
 - **Why:** issue #281 (2027-01-01), part 4b of the rule that the core must not depend on any module
   (`docs/MAINT173-20270101.md`).
 
+### Maintenance task 172: the New Day link works again for staff with Infinite Days (this modified version)
+
+- **Old behavior:** a staff account with the Infinite Days flag saw the New Day link on the game's pages, but on a game day
+  it had already begun the link led to "Your normal New Day is already complete for this game day." and nothing else. In 1.1.2
+  `newday.php` reset the day on every visit, which is what the flag was for, and the once-a-day guard added since had no
+  exception for it.
+- **New behavior:** an account with the flag is always offered the Begin New Day form, so each click begins a fresh day on
+  the same game day: turns restored, the day's resets run, the character a day older. The form's action token and the
+  checks on the account's state still apply. Everyone without the flag is told the day is done, as before.
+- **Differences a host can notice:** only staff with Infinite Days can begin more than one normal new day in a game day.
+  No upgrade step is needed.
+- **Why:** issue #285 (2026-12-31), an inherited 1.1.2 behavior the once-a-day rule had taken away
+  (`docs/MAINT172-20261231.md`).
+
 ### Maintenance task 171: Mystical Powers is the game's own, and the other specialties are true modules (this modified version)
 
 - **Old behavior:** the three specialties were three bundled modules, but the game's own code knew them. A fresh game

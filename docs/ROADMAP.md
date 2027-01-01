@@ -523,6 +523,12 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   It is the default specialty and no module: its skill and uses are the account columns `mysticskill` and `mysticuses`, and
   the game answers its hooks. Dark Arts and Thieving Skills stay bundled modules, and declare their specialty, buffs and
   companions (`specialty`, `exact_buffs`, `exact_companions`), so the core names neither. A player whose specialty module
+  is off or gone keeps it until the next Dragon kill. The bundled set is 23 modules. Upgrade step
+  `0031-mystical-powers-core` carries an existing game over and uninstalls the module.
+- [x] Maintenance task 172: the New Day link for staff with Infinite Days (2026-12-31, `docs/MAINT172-20261231.md`, issue
+  #285). Since the once-a-day rule, the New Day link that the Infinite Days flag gives only said the day was already
+  complete. An account with the flag now gets the Begin New Day form on every visit, as in 1.1.2, with the action token and
+  the state checks unchanged. Everyone else is told the day is done, as before. No upgrade step.
   is off or gone is asked to choose another at their next new day, or made a student of Mystical Powers when it is the only
   one left. The bundled set is 23 modules. Upgrade step `0031-mystical-powers-core` carries an existing game over and
   uninstalls the module.

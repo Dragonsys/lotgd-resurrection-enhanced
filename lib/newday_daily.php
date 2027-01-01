@@ -148,7 +148,10 @@ function resurrection_newday_context(array $sources): string {
 }
 
 function resurrection_newday_eligible(): bool {
-    global $baseaccount;
+    global $baseaccount, $session;
+    // The Infinite Days flag (#285): 1.1.2's newday.php reset the day on every visit, so staff with the flag began a fresh day
+    // at each click of the New Day link. The once-per-game-day guard is for everyone else; the form and its token still apply.
+    if ((((int)($session['user']['superuser'] ?? 0)) & SU_INFINITE_DAYS) !== 0) return true;
     $today = gmdate('Y-m-d',gametime());
     // Durable marker is primary; lasthit bootstraps older/newly created accounts.
     if ($baseaccount['lastnewday'] !== '') return $baseaccount['lastnewday'] !== $today;
