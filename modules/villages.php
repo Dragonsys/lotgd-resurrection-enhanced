@@ -20,6 +20,8 @@ function villages_getmoduleinfo(){
 		"category"=>"Village",
 		"download"=>"core_module",
 		"setting_rules"=>array("pairs"=>array(array("safechance","dangerchance"))),
+		"fight_types"=>array("travel"),
+		"event_links"=>array("travel"),
 		"art"=>array("scene"=>"travel", "variant"=>"road", "names"=>array("travel"=>"Travel", "road"=>"The Road")),
 		"settings"=>array(
 			"Journeys,title",
@@ -62,10 +64,12 @@ function villages_install(){
 /**
  * Uninstalling moves every player in one of the module's villages to the main village and keeps the module's tables, so
  * installing it again finds the villages as they were. The module's settings and the players' preferences for it are
- * removed, as with any uninstall.
+ * removed, as with any uninstall. A road fight a player left behind is cleared too: the game clears a fight of the type
+ * `travel` only while this module is installed (its `fight_types` declaration), so with the module gone nothing would.
  */
 function villages_uninstall(){
 	global $session;
+	villages_clear_road_fights();
 	if (!db_table_exists(db_prefix('villages_list'))) return true;
 	$capital = (string)getsetting('villagename', LOCATION_FIELDS);
 	db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module IS NULL)', true, [$capital]);
@@ -74,6 +78,50 @@ function villages_uninstall(){
 		if (in_array((string)$session['user']['location'], array_map('strval', $names), true)) $session['user']['location'] = $capital;
 	}
 	return true;
+}
+
+/** A stored fight that is this module's road fight: the battle engine's state with the type `travel`. */
+function villages_is_road_fight($stored){
+	require_once(__DIR__ . '/../src/Security/ScalarState.php');
+	$state = \Resurrection\Security\ScalarState::read($stored);
+	return is_array($state) && is_array($state['options'] ?? null) && ($state['options']['type'] ?? null) === 'travel';
+}
+
+/** Clears the road fight of every account that still holds one, and of the player using the page (maintenance task 173). */
+function villages_clear_road_fights(){
+	global $session;
+	$rows = db_query('SELECT acctid,badguy FROM ' . db_prefix('accounts') . " WHERE badguy LIKE '%travel%'", true);
+	foreach (is_array($rows) ? $rows : [] as $row) {
+		if (villages_is_road_fight($row['badguy'])) {
+			db_query('UPDATE ' . db_prefix('accounts') . " SET badguy='' WHERE acctid=? AND badguy=?", true, [(int)$row['acctid'], $row['badguy']]);
+		}
+	}
+	if (isset($session['user']['badguy']) && villages_is_road_fight($session['user']['badguy'])) $session['user']['badguy'] = '';
+}
+
+/**
+ * Whether $baseLink is the address of this module's own travel page for an event of $type (the module declares `travel`
+ * in `event_links`; the game asks this only of an address under `runmodule.php?module=villages&`, and takes only `true`
+ * for a yes). It is exactly the address the module builds from the journey it stored for the player
+ * (modules/villages/travel.php), never from the request: the city urlencoded or none, the danger 0, 1 or none, then
+ * `continue=1&`. Any other shape is refused, so an address with a parameter of the visitor's own choosing in it never
+ * carries a secured event's action.
+ */
+function villages_eventlink($type, $baseLink){
+	return $type === 'travel' && is_string($baseLink)
+		&& preg_match('~\Arunmodule\.php\?module=villages&city=[A-Za-z0-9%._+-]{0,100}&d=[01]?&continue=1&\z~', $baseLink) === 1;
+}
+
+/**
+ * What the module manager tells staff before this module is uninstalled, beyond what every uninstall deletes: its own step
+ * moves the players of its villages to the main village and keeps its tables. One line per change, in plain text.
+ *
+ * @return list<string>
+ */
+function villages_uninstalllosses(){
+	$n = resurrection_module_table_count('villages_list');
+	$away = $n === null ? 0 : (int)(db_query('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module IS NULL)', true)[0]['n'] ?? 0);
+	return array('Its own uninstall step moves every player who is in one of its villages (' . resurrection_module_plural($away, 'account', 'accounts') . ' now) to the main village. It keeps the villages themselves, their texts, blocked links and roads' . ($n === null ? '' : ' (' . number_format(max(0, $n - 1)) . ' besides the main village now)') . ', and its road monsters, so installing the module again finds them.');
 }
 
 function villages_dohook($hookname, $args){

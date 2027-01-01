@@ -76,16 +76,27 @@ function resurrection_event_refuse(int $status, string $message, string $baseLin
 
 /**
  * Whether $baseLink is the address of a place that runs the events of $type: the forest, the reserved `travel.php?`
- * and, for the `travel` type, the villages module's travel page (maintenance tasks 106 and 118, issues #72 and #173),
- * `runmodule.php?module=villages&city=<the city, urlencoded or none>&d=<0, 1 or none>&continue=1&`, exactly the
- * address the villages module builds, from the journey it stored for the player and never from the request. Any other
- * shape is refused: an address with a parameter of the visitor's own choosing in it never carries a secured event's
- * action.
+ * and the page of a module that runs events of that type on a page of its own (maintenance tasks 106, 118 and 173,
+ * issues #72, #173 and #281; the villages module's travel page was named here until task 173). Such a module is on and
+ * declares the type in `event_links`, and answers `<module>_eventlink($type, $baseLink)` with true for the address it builds
+ * itself, from state it stored for the player and never from the request. The game asks only an address of the module's
+ * own runmodule page (ModuleDeclaration::ownEventLink()), so a module can vouch for its own page and for nothing else,
+ * and it takes nothing but `true` for a yes: no module, no declaration, no such function or any other answer is a refusal.
+ * Any other shape is refused: an address with a parameter of the visitor's own choosing in it never carries a secured
+ * event's action.
  */
 function resurrection_event_base_link_valid(string $type, string $baseLink): bool {
     if (in_array($baseLink,['forest.php?','travel.php?'],true)) return true;
-    return $type==='travel' &&
-        preg_match('~\Arunmodule\.php\?module=villages&city=[A-Za-z0-9%._+-]{0,100}&d=[01]?&continue=1&\z~',$baseLink)===1;
+    if (!str_starts_with($baseLink,'runmodule.php?module=')) return false;
+    try { $declared=resurrection_module_declarations(ModuleDeclaration::EVENT_LINKS); }
+    catch (RuntimeException) { return false; }
+    foreach ($declared as $module=>$types) {
+        $module=(string)$module;
+        if (!in_array($type,ModuleDeclaration::eventLinks($types),true) || !ModuleDeclaration::ownEventLink($module,$baseLink)) continue;
+        $function=$module.'_eventlink';
+        if (function_exists($function) && $function($type,$baseLink)===true) return true;
+    }
+    return false;
 }
 
 /**

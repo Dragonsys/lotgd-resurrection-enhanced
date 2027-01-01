@@ -523,8 +523,15 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   It is the default specialty and no module: its skill and uses are the account columns `mysticskill` and `mysticuses`, and
   the game answers its hooks. Dark Arts and Thieving Skills stay bundled modules, and declare their specialty, buffs and
   companions (`specialty`, `exact_buffs`, `exact_companions`), so the core names neither. A player whose specialty module
-  is off or gone keeps it until the next Dragon kill. The bundled set is 23 modules. Upgrade step
-  `0031-mystical-powers-core` carries an existing game over and uninstalls the module.
+  is off or gone is asked to choose another at their next new day, or made a student of Mystical Powers when it is the only
+  one left. The bundled set is 23 modules. Upgrade step `0031-mystical-powers-core` carries an existing game over and
+  uninstalls the module.
+- [x] Maintenance task 173: Dag's bounty table and the Villages module's road are the modules' own (2027-01-01,
+  `docs/MAINT173-20270101.md`, issue #281, part 4b). Dag declares the table a reset empties (`reset_tables`); the Villages
+  module declares the fight type it leaves behind (`fight_types`) and the page its travel events run on (`event_links`,
+  `villages_eventlink()`); each words its own uninstall step (`<module>_uninstalllosses()`). The game checks every
+  declaration, never accepts a table of its own, and asks a module only about its own page. The game plays the same, and
+  there is no upgrade step.
 
 ## Next
 

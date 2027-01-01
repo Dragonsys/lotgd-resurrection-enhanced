@@ -41,6 +41,11 @@ student of Mystical Powers when it is the only one left, and told why.
   game checks each declaration before it uses it, so a module can add a guard for itself but cannot weaken one the game
   keeps, and a module that is not installed adds nothing. The keys are described in `MODULE-AUTHOR-GUIDE.md`, "What a
   module declares to the game", and every bundled module stays bundled.
+- Dag's bounty table and the Villages module's road are the module's own too (maintenance task 173, issue #281,
+  `MAINT173-20270101.md`). Dag declares the table a game reset empties (`reset_tables`); the Villages module declares the type
+  of fight it leaves behind (`fight_types`) and the page its travel events run on (`event_links`, with
+  `villages_eventlink()`), and each says in its own file what its uninstall step does (`<module>_uninstalllosses()`). The
+  game names neither module in those places.
 
 ## Other modules
 

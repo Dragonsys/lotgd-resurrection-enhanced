@@ -1265,6 +1265,27 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 173: Dag's bounty table and the Villages module's road are the modules' own (this modified version)
+
+- **Old behavior:** the game's code named two bundled modules in places of its own. A game reset emptied the table
+  `bounty` from a list in `lib/game_reset.php`, and the Reset game page said it emptied "Dag's bounties". A stored fight
+  of the type `travel` that a player had walked away from was cleared from a list in `lib/module_fights.php`, and a secured
+  forest event could run under the Villages module's travel page because `lib/event_security.php` held that address's exact
+  shape. The Modules page's Uninstall question worded what Dag's and the Villages module's own steps do in
+  `lib/module_manager.php`.
+- **New behavior:** each module says it itself. Dag declares the table a reset empties (`reset_tables`); the Villages module
+  declares the fight type it leaves behind (`fight_types`) and the event type it runs on its own page (`event_links`, with
+  `villages_eventlink()` holding the address shape); and each defines `<module>_uninstalllosses()`, the lines of the
+  Uninstall question. The game checks every declaration. It never accepts a table of its own or a fight type it uses itself,
+  asks a module only about an address of the module's own page, and takes nothing but `true` for a yes. The Reset game
+  page names the modules that declare a table, where it named Dag. Uninstalling the Villages module clears the road fights
+  players have stored, which the game's own list used to do whether or not the module was installed. A third-party module can use the
+  same declarations. For a game with both modules, a reset, the clearing of a left fight, the travel events and the
+  Uninstall question play and read as before; the one difference is that the travel address carries a secured event only
+  while the Villages module is on. There is no upgrade step.
+- **Why:** issue #281 (2027-01-01), part 4b of the rule that the core must not depend on any module
+  (`docs/MAINT173-20270101.md`).
+
 ### Maintenance task 171: Mystical Powers is the game's own, and the other specialties are true modules (this modified version)
 
 - **Old behavior:** the three specialties were three bundled modules, but the game's own code knew them. A fresh game

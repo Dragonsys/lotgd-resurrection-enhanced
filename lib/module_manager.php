@@ -232,22 +232,51 @@ function resurrection_module_count(int $count): string {
 
 /**
  * What each bundled module's own uninstall step (MODULE_uninstall() in its file) changes, beyond what every uninstall
- * deletes. ModuleUninstallStepsTest checks that every bundled module is named here.
+ * deletes. RecordsHelpersTest checks that every bundled module is named here, or says in its own file what its step does
+ * (below).
+ *
+ * A module that says so itself does not appear: since maintenance task 173 (issue #281) a module whose uninstall step
+ * changes more than the game knows of defines `<module>_uninstalllosses()`, which returns the lines the question shows
+ * (resurrection_module_own_losses()), so the game names neither Dag's bounty table nor the villages module's step.
  */
 const RESURRECTION_MODULE_UNINSTALL_STEPS = [
     'cedrikspotions' => '', 'contracts' => '', 'crazyaudrey' => '', 'darkhorse' => '', 'fairy' => '', 'findgem' => '', 'findgold' => '',
     'foilwench' => '', 'game_dice' => '', 'game_fivesix' => '', 'game_stones' => '', 'glowingstream' => '', 'goldmine' => '',
     'outhouse' => '',
-    'dag' => 'bounties', 'drinks' => 'drinks',
-    'racedwarf' => 'race:Dwarf', 'raceelf' => 'race:Elf', 'racehuman' => 'race:Human', 'racetroll' => 'race:Troll', 'villages' => 'villages',
+    'drinks' => 'drinks',
+    'racedwarf' => 'race:Dwarf', 'raceelf' => 'race:Elf', 'racehuman' => 'race:Human', 'racetroll' => 'race:Troll',
     'specialtydarkarts' => '', 'specialtythiefskills' => '',
 ];
+
+/** "1 account", "5 accounts": a count with the word for it, for the lines a module says about what its uninstall step changes. */
+function resurrection_module_plural(int $n, string $one, string $many): string {
+    return number_format($n) . ' ' . ($n === 1 ? $one : $many);
+}
 
 /** A table's row count, or null when the table is not there (a module's own table before it is installed). */
 function resurrection_module_table_count(string $table): ?int {
     $exists = db_query('SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', true, [db_prefix($table)]);
     if ((int)($exists[0]['n'] ?? 0) === 0) return null;
     return (int)(db_query('SELECT COUNT(*) AS n FROM ' . db_identifier(db_prefix($table)), true)[0]['n'] ?? 0);
+}
+
+/**
+ * What a module says its own uninstall step changes (`<module>_uninstalllosses()`, maintenance task 173, issue #281), as
+ * lines of plain text, or [] when the module says nothing (it is not installed, its file has no such function, or the
+ * function answers anything but a list of strings). The function is the module's own, read from its file whether the
+ * module is on or off, and it runs nothing but the reads it needs for its counts. Its name is made from the module's
+ * name as the modules table holds it, in the shape of a module's name, never from the name the request gave.
+ *
+ * @return list<string>
+ */
+function resurrection_module_own_losses(string $module): array {
+    $rows = db_query('SELECT modulename FROM ' . db_prefix('modules') . ' WHERE modulename=?', true, [$module]);
+    $installed = is_array($rows) && $rows !== [] ? (string)$rows[0]['modulename'] : '';
+    if (preg_match('/\A[A-Za-z0-9_]{1,50}\z/D', $installed) !== 1 || resurrection_module_info_of($installed, true) === null) return [];
+    $function = $installed . '_uninstalllosses';
+    $lines = function_exists($function) ? $function() : [];
+    if (!is_array($lines)) return [];
+    return array_values(array_filter($lines, static fn (mixed $line): bool => is_string($line) && $line !== ''));
 }
 
 /**
@@ -263,7 +292,7 @@ function resurrection_module_uninstall_losses(string $module): array {
     $objprefs = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('module_objprefs') . ' WHERE modulename=?', [$module]);
     $hooks = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('module_hooks') . ' WHERE modulename=?', [$module])
         + $count('SELECT COUNT(*) AS n FROM ' . db_prefix('module_event_hooks') . ' WHERE modulename=?', [$module]);
-    $plural = static fn (int $n, string $one, string $many): string => number_format($n) . ' ' . ($n === 1 ? $one : $many);
+    $plural = static fn (int $n, string $one, string $many): string => resurrection_module_plural($n, $one, $many);
     $deleted = [
         'Its settings: ' . $plural($settings, 'stored value', 'stored values') . '.',
         'Every player\'s preferences for it: ' . $plural($prefs, 'value', 'values') . ' for ' . $plural($players, 'account', 'accounts') . '.',
@@ -271,28 +300,25 @@ function resurrection_module_uninstall_losses(string $module): array {
         'Its ' . $plural($hooks, 'hook', 'hooks') . ' and its entry in this list.',
     ];
     $step = RESURRECTION_MODULE_UNINSTALL_STEPS[$module] ?? '';
-    $own = [];
-    if ($step === 'bounties') {
-        $n = resurrection_module_table_count('bounty');
-        $own[] = 'Its own uninstall step deletes the bounty table: every bounty, open or closed' . ($n === null ? '' : ' (' . number_format($n) . ' now)') . '.';
-    } elseif ($step === 'drinks') {
-        $n = resurrection_module_table_count('drinks');
-        $own[] = 'Its own uninstall step deletes the drinks table: every drink in the Drink Editor' . ($n === null ? '' : ' (' . number_format($n) . ' now)') . ', and every drink\'s preferences.';
-    } elseif ($step === 'villages') {
-        $n = resurrection_module_table_count('villages_list');
-        $away = $n === null ? 0 : $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module IS NULL)');
-        $own[] = 'Its own uninstall step moves every player who is in one of its villages (' . $plural($away, 'account', 'accounts') . ' now) to the main village. It keeps the villages themselves, their texts, blocked links and roads' . ($n === null ? '' : ' (' . number_format(max(0, $n - 1)) . ' besides the main village now)') . ', and its road monsters, so installing the module again finds them.';
-    } elseif (str_starts_with($step, 'race:')) {
-        $race = substr($step, 5);
-        $n = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE race=?', [$race]);
-        $village = (string)(db_query('SELECT value FROM ' . db_prefix('module_settings') . ' WHERE modulename=? AND setting=?', true, [$module, 'villagename'])[0]['value'] ?? '');
-        $own[] = 'Its own uninstall step makes every ' . $race . ' choose a race again (' . $plural($n, 'account', 'accounts') . ' now).';
-        if ($village !== '') {
-            $own[] = 'Anyone in its village, ' . full_sanitize($village) . ', is moved to ' . full_sanitize((string)getsetting('villagename', LOCATION_FIELDS)) . '.';
-            if ($module === 'racedwarf') $own[] = 'Companions offered only in ' . full_sanitize($village) . ' are offered everywhere.';
+    // A module says what its own step changes itself (`<module>_uninstalllosses()`); the game words the steps of the two kinds
+    // of bundled module it still knows: the drinks table and the race modules' players.
+    $own = resurrection_module_own_losses($module);
+    if ($own === []) {
+        if ($step === 'drinks') {
+            $n = resurrection_module_table_count('drinks');
+            $own[] = 'Its own uninstall step deletes the drinks table: every drink in the Drink Editor' . ($n === null ? '' : ' (' . number_format($n) . ' now)') . ', and every drink\'s preferences.';
+        } elseif (str_starts_with($step, 'race:')) {
+            $race = substr($step, 5);
+            $n = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE race=?', [$race]);
+            $village = (string)(db_query('SELECT value FROM ' . db_prefix('module_settings') . ' WHERE modulename=? AND setting=?', true, [$module, 'villagename'])[0]['value'] ?? '');
+            $own[] = 'Its own uninstall step makes every ' . $race . ' choose a race again (' . $plural($n, 'account', 'accounts') . ' now).';
+            if ($village !== '') {
+                $own[] = 'Anyone in its village, ' . full_sanitize($village) . ', is moved to ' . full_sanitize((string)getsetting('villagename', LOCATION_FIELDS)) . '.';
+                if ($module === 'racedwarf') $own[] = 'Companions offered only in ' . full_sanitize($village) . ' are offered everywhere.';
+            }
+        } elseif (resurrection_module_bundled($module)) {
+            $own[] = 'Its own uninstall step changes nothing else.';
         }
-    } elseif (resurrection_module_bundled($module)) {
-        $own[] = 'Its own uninstall step changes nothing else.';
     }
     // A module that offers a specialty (its `specialty` declaration, maintenance task 171): the players who have it keep it.
     foreach (resurrection_specialty_declarations(true) as $code => $specialty) {

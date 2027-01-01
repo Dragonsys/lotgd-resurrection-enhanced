@@ -13,7 +13,7 @@ use Resurrection\Game\ModuleDeclaration;
  * - "season": a new season, keeping the players. Every account starts over as a new level 1 character (a new account's
  *   values for every column but the ones that make the account itself, RESURRECTION_RESET_KEEP_COLUMNS), and what a
  *   character owned or did goes: the Dragon kill chronicle, every module's preferences of a player (the module's game
- *   state), Dag's bounties and the Daily News. Accounts, logins, e-mail, preferences, staff flags, mail, comments and
+ *   state), the tables of their own that modules declare for a reset (`reset_tables`) and the Daily News. Accounts, logins, e-mail, preferences, staff flags, mail, comments and
  *   petitions stay. The clans stay, with their members and ranks, when $keepclans; otherwise every clan is deleted and
  *   every character is clanless.
  * - "newgame": a new game. The same, and every account without a staff flag (superuser 0) is deleted with its mail,
@@ -84,8 +84,36 @@ function resurrection_reset_keep_rule(array $keepprefs): array {
     return [implode(' AND ', ['1=1', ...$notkept]), $kept];
 }
 
-/** A bundled module's own table of per-player rows (Dag's bounties), emptied by both kinds when it exists. */
-const RESURRECTION_RESET_MODULE_TABLES = ['bounty'];
+/**
+ * Every table the game itself owns, by name without the database prefix and in lower case: the tables of a fresh install
+ * (the schema the installer makes, which the upgrade steps bring an older database to). A module's `reset_tables`
+ * declaration is never allowed to name one of these (ModuleDeclaration::resetTables()), so a reset empties nothing the
+ * game keeps.
+ *
+ * @return list<string>
+ */
+function resurrection_reset_core_tables(): array {
+    require_once __DIR__ . '/installer/fresh_install.php';
+    return array_values(array_unique(array_map('strtolower', [...array_keys(resurrection_fresh_schema()), ...RESURRECTION_INSTALL_MODULE_TABLES])));
+}
+
+/**
+ * The tables of their own that modules ask a reset to empty (`reset_tables` of a module's `_getmoduleinfo()`; maintenance
+ * task 173, issue #281: the game kept the one table, Dag's `bounty`, in a list of its own until then), by module name. It
+ * is read from every installed module, on or off: the rows belong to characters, and a reset that leaves them behind
+ * would hand a new character an old one's bounties when the module is switched on again.
+ *
+ * @return array<string, list<string>>
+ */
+function resurrection_reset_module_tables(): array {
+    $core = resurrection_reset_core_tables();
+    $found = [];
+    foreach (resurrection_module_declarations(ModuleDeclaration::RESET_TABLES, true) as $module => $declared) {
+        $tables = ModuleDeclaration::resetTables($declared, $core);
+        if ($tables !== []) $found[(string)$module] = $tables;
+    }
+    return $found;
+}
 
 /** The faillog word of a wrong password on the reset page, and its limit: that many in the window refuse the next. */
 const RESURRECTION_RESET_PASSWORD_FAILED = 'reset_password_failed';
@@ -303,8 +331,10 @@ function resurrection_game_reset_work(string $kind, bool $keepclans, int $by, in
     // What the characters did and owned.
     db_query('DELETE FROM ' . db_prefix('dragon_chronicle'), true, []);
     db_query('DELETE FROM ' . db_prefix('ironman_runs'), true, []);
-    foreach (RESURRECTION_RESET_MODULE_TABLES as $table) {
-        if (db_table_exists(db_prefix($table))) db_query('DELETE FROM ' . db_identifier(db_prefix($table)), true, []);
+    foreach (resurrection_reset_module_tables() as $tables) {
+        foreach ($tables as $table) {
+            if (db_table_exists(db_prefix($table))) db_query('DELETE FROM ' . db_identifier(db_prefix($table)), true, []);
+        }
     }
     [$rule, $kept] = resurrection_reset_keep_rule($keepprefs);
     if ($newgame) {
