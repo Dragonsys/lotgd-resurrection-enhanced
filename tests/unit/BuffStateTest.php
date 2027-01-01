@@ -122,20 +122,22 @@ final class BuffStateTest extends TestCase
     {
         // lib/battle-skills.php suspend_buffs() and unsuspend_buffs() (PvP, training) write `suspended` 1 or 0, as 1.1.2's did,
         // on a specialty buff cast before the fight (docs/SERIALIZED-SCHEMAS-PART3-20261022.md).
-        $insult = ['name' => '`^Insult', 'rounds' => 4, 'wearoff' => 'Your victim stops crying and wipes its nose.',
-            'roundmsg' => '{badguy} feels dejected and cannot attack as well.', 'badguyatkmod' => 0.5, 'schema' => 'module-specialtythiefskills',
+        // The game's own specialty's buff. The modules' are read the same way when the module is installed (ModuleSpecialtyExactTest).
+        $siphon = ['name' => '`%Siphon Life', 'rounds' => 4, 'wearoff' => "Your weapon's aura fades.", 'lifetap' => 1,
+            'effectmsg' => 'You are healed for {damage} health.', 'effectnodmgmsg' => 'You feel a tingle as your weapon tries to heal your already healthy body.',
+            'effectfailmsg' => 'Your weapon wails as you deal no damage to your opponent.', 'schema' => 'module-specialtymysticpower',
             'fields_calculated' => true, 'used' => 0];
         foreach ([1 => true, 0 => false] as $written => $normalized) {
             foreach ([$written, (bool)$written] as $value) {
-                $buff = BuffState::buff('ts1', ['suspended' => $value] + $insult, self::PLAYER);
-                self::assertSame(['suspended' => $normalized] + $insult, $buff);
-                self::assertSame($buff, BuffState::buff('ts1', $buff, self::PLAYER));
+                $buff = BuffState::buff('mp3', ['suspended' => $value] + $siphon, self::PLAYER);
+                self::assertSame(['suspended' => $normalized] + $siphon, $buff);
+                self::assertSame($buff, BuffState::buff('mp3', $buff, self::PLAYER));
             }
         }
-        $stored = serialize(['ts1' => $insult + ['suspended' => 1]]);
-        self::assertSame(['ts1' => $insult + ['suspended' => true]], BuffState::read($stored, self::PLAYER));
-        self::assertSame(serialize(['ts1' => $insult + ['suspended' => false]]), BuffState::encode(['ts1' => $insult + ['suspended' => 0]], self::PLAYER));
-        foreach (['1', '0', 2, -1, 'yes', null, 1.0, []] as $bad) $this->reject(['ts1' => ['suspended' => $bad] + $insult]);
+        $stored = serialize(['mp3' => $siphon + ['suspended' => 1]]);
+        self::assertSame(['mp3' => $siphon + ['suspended' => true]], BuffState::read($stored, self::PLAYER));
+        self::assertSame(serialize(['mp3' => $siphon + ['suspended' => false]]), BuffState::encode(['mp3' => $siphon + ['suspended' => 0]], self::PLAYER));
+        foreach (['1', '0', 2, -1, 'yes', null, 1.0, []] as $bad) $this->reject(['mp3' => ['suspended' => $bad] + $siphon]);
     }
 
     public function testEmptyStoredListIsNoBuffs(): void

@@ -73,7 +73,7 @@ final class RecordsHelpersTest extends TestCase
             // A race module's uninstall hands over to the race helper (maintenance task 142), whose uninstall changes the database.
             $changes = str_contains($m[1], 'db_query(') || str_contains($m[1], 'resurrection_race_uninstall(');
             self::assertSame($step !== '', $changes, "$module: " . trim($m[1]));
-            self::assertMatchesRegularExpression('/\A(?:|bounties|drinks|villages|race:[A-Za-z]+|specialty:[A-Z]{2})\z/', $step, $module);
+            self::assertMatchesRegularExpression('/\A(?:|bounties|drinks|villages|race:[A-Za-z]+)\z/', $step, $module);
         }
     }
 

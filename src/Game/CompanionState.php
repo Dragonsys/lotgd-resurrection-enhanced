@@ -7,15 +7,14 @@ use Resurrection\Security\ScalarState;
 
 // Every page and save reaches this schema, some without the producer schemas loaded.
 require_once __DIR__ . '/../Security/ScalarState.php';
-require_once __DIR__ . '/SkeletonCompanionState.php';
 
 /**
  * Business schema for a player's companion list (`accounts.companions`), each companion in it, and a companion's
  * abilities (`companions.abilities`). It accepts every companion shape the 1.1.2 installer and the shipped code write:
  * a mercenary camp or companion editor row as the database returns it (text numbers and flags), scaled to the player's
- * level, the bundled Dark Arts skeleton warrior, and the runtime flags combat adds (`used`, `suspended`). Each value is
- * returned in the type combat uses: whole numbers as int, other numbers as float, text flags as int.
- * The skeleton warrior keeps its exact producer schema (SkeletonCompanionState).
+ * level, and the runtime flags combat adds (`used`, `suspended`). Each value is returned in the type combat uses: whole
+ * numbers as int, other numbers as float, text flags as int. A companion a module owns exactly (the module's
+ * `exact_companions` declaration, resurrection_exact_companion()) keeps the exact producer schema the module checks it by.
  *
  * Refused: a key outside the vocabulary combat, the character stats and the camps read, a missing statistic, a
  * negative, non-finite or out-of-range number, impossible health, a wrong type, oversized text, abilities outside the
@@ -83,8 +82,9 @@ final class CompanionState
     public static function companion(string $id, mixed $companion): array
     {
         if (!is_array($companion)) throw new \DomainException('Invalid companion state.');
-        // Producer-exact schema: the bundled Dark Arts skeleton warrior.
-        if ($id === 'skeleton_warrior') { SkeletonCompanionState::validate($companion); return $companion; }
+        // Producer-exact schema: a companion a module declares as its own. The game's module loader is not there in every
+        // context that reads a companion (a unit test of the schema alone).
+        if (function_exists('resurrection_exact_companion') && ($exact = resurrection_exact_companion($id, $companion)) !== null) return $exact;
         foreach (array_keys($companion) as $key) {
             if (!is_string($key) || !(in_array($key, self::NUMBERS, true) || in_array($key, self::TEXTS, true) ||
                 in_array($key, self::FLAGS, true) || $key === 'abilities')) throw new \DomainException('Invalid companion fields.');

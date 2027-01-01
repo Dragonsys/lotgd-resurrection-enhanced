@@ -22,7 +22,8 @@ function resurrection_newday_way(): ?array {
     if (empty($session['loggedin'])) return null;
     try {
         if (function_exists('resurrection_dragon_point_state')) resurrection_dragon_point_state();
-        if ($session['user']['race'] && $session['user']['race'] !== RACE_UNKNOWN && $session['user']['specialty'] !== '' &&
+        require_once __DIR__ . '/specialty_onboarding.php';
+        if ($session['user']['race'] && $session['user']['race'] !== RACE_UNKNOWN && !resurrection_specialty_missing() &&
             function_exists('resurrection_dragon_point_state')) resurrection_newday_validate();
     } catch (Throwable) { return null; }
     return ['Return to the new day', 'newday.php' . (httpget('resurrection') === 'true' ? '?resurrection=true' : '')];
@@ -106,11 +107,18 @@ function resurrection_newday_validate(): void {
     global $session, $baseaccount, $companions;
     if (resurrection_dragon_point_state() !== 0 || !$session['user']['race'] || $session['user']['race'] === RACE_UNKNOWN ||
         $session['user']['specialty'] === '') throw new DomainException('Incomplete onboarding.');
+    require_once __DIR__ . '/specialty_onboarding.php';
+    if (resurrection_specialty_missing()) throw new DomainException('Incomplete onboarding.');
     // Maintenance task 105 (issue #74): the race is one of the four bundled races or one an active race module offers
-    // (the new day's race page sees to a player whose race module is off); the specialty is still a bundled one.
+    // (the new day's race page sees to a player whose race module is off). Maintenance task 171 (issue #281): the specialty
+    // is one a choice offers now (above: the new day's specialty page sees to a player whose specialty module is off or
+    // gone) and of the shape the game stores.
     require_once __DIR__ . '/race_onboarding.php';
+    require_once __DIR__ . '/specialty_onboarding.php';
     if (!is_string($session['user']['race']) || !resurrection_race_known($session['user']['race']) ||
-        !in_array($session['user']['specialty'], ['DA','MP','TS'], true)) throw new DomainException('Invalid bundled identity.');
+        !resurrection_specialty_known($session['user']['specialty'])) throw new DomainException('Invalid bundled identity.');
+    // The game's own specialty's skill and uses (lib/specialty_mystic.php) are checked as the modules' were: whole numbers up to 999999999.
+    foreach (['mysticskill','mysticuses'] as $key) NewDayState::integer($session['user'][$key], 0, 999999999);
     foreach (['acctid','age','resurrections','dragonkills','turns','playerfights','transferredtoday','amountouttoday',
         'soulpoints','gravefights','seenmaster','maxhitpoints','charm','marriedto'] as $key) NewDayState::integer($session['user'][$key]);
     NewDayState::integer($session['user']['level'], 1, 1000000);

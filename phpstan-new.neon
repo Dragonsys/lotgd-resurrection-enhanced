@@ -12,6 +12,10 @@ parameters:
         - lib/remembered_choices.php
         - lib/specialty_onboarding.php
         - lib/specialty_combat.php
+        - lib/specialty_mystic.php
+        - modules/specialtydarkarts/DarkArtsBuffState.php
+        - modules/specialtydarkarts/SkeletonCompanionState.php
+        - modules/specialtythiefskills/ThievingBuffState.php
         - lib/forest_combat.php
         - lib/graveyard_combat.php
         - lib/training_combat.php

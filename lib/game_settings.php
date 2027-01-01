@@ -175,7 +175,7 @@ function resurrection_game_settings_help(): array {
         'automaster' => 'Yes: a player with enough experience for the next level who has not trained is hunted down by their master on entering the village. Default: Yes.',
         'multimaster' => 'Yes: a player may beat their next master on the same game day. Default: Yes.',
         'displaymasternews' => 'Default: Yes.',
-        'specialtybonus' => 'Added at each new day by the bundled specialty modules. From 0 to 5 (the default is 1).',
+        'specialtybonus' => 'Added at each new day to the uses of the specialty a player has chosen. From 0 to 5 (the default is 1).',
         'resurrectionturns' => 'Changes the forest fights a player gets when the lord of the dead resurrects them: a number such as -6 adds or takes away that many, and a number followed by %, such as -50%, changes them by that share. Default: -6.',
         'gravefightsperday' => 'The torments a dead player can use in the graveyard, given at each new day; a resurrection does not refill them.',
         'resurrectionfavor' => 'What the overlord of death (Ramius, unless renamed) takes in favor to resurrect a dead player; a player needs that much before the offer appears. Players see the price on the graveyard page, on the favor bar and on the resurrection button. From 10 to 1000 (the default is 100).',

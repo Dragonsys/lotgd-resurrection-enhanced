@@ -4,7 +4,8 @@ The account editor's field table, read by `tests/tooling/test_account_editor_htt
 old label in 1.1.2, its label and help today, its input type and whether staff can edit it. It was first recorded in
 maintenance task 21 and changed in task 22 (six small fixes); those records were removed in maintenance task 39 and are
 in the repository's history. Task 151 added the three Ironman rows on the While dead tab, and task 156 changed the help
-of the favor row so that it names the price a realm can set.
+of the favor row so that it names the price a realm can set. Task 171 added the two Mystical Powers rows on the Stats tab, when
+the game took over the numbers 1.1.2 kept as that module's preferences.
 
 ## The account editor
 
@@ -32,6 +33,8 @@ of the favor row so that it names the price a realm can set.
 | Stats | `level` | Level | Level |  | Number | Yes |
 | Stats | `race` | Race | Race | Human, Elf, Dwarf or Troll. Empty makes the player choose one at their next new day. | Text | Yes |
 | Stats | `specialty` | Specialty | Specialty | Undecided makes the player choose one at their next new day. | Choice | Yes |
+| Stats | `mysticskill` | (new, maintenance task 171; 1.1.2's Skill points in Mystical Powers, a module preference) | Mystical Powers skill points | Up to 999999999. Each dragon kill sets them back to 0. | Number | Yes |
+| Stats | `mysticuses` | (new, maintenance task 171; 1.1.2's Uses of Mystical Powers allowed, a module preference) | Mystical Powers uses left today | Up to 999999999. Each new day sets them again from the skill points. | Number | Yes |
 | Stats | `experience` | Experience | Experience |  | Number | Yes |
 | Stats | `hitpoints` | Current Hitpoints | Hitpoints | The character's hitpoints now. | Number | Yes |
 | Stats | `maxhitpoints` | Max Hitpoints | Maximum hitpoints |  | Number | Yes |

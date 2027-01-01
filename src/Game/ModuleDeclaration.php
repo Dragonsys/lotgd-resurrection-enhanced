@@ -20,6 +20,15 @@ final class ModuleDeclaration
     public const string NEWDAY_INTEGERS = 'newday_integers';
     public const string KEEP_PREFS = 'keep_prefs';
     public const string EXACT_BUFFS = 'exact_buffs';
+    public const string EXACT_COMPANIONS = 'exact_companions';
+    public const string SPECIALTY = 'specialty';
+
+    /** The code of the one specialty the game itself provides; no module may declare it (see specialty()). */
+    public const string CORE_SPECIALTY = 'MP';
+    /** The levels a specialty's skills come in, as the combat form posts them. */
+    public const array SPECIALTY_LEVELS = [1, 2, 3, 5];
+    /** What a specialty's code looks like, in a declaration and as the account stores it (`accounts.specialty` is varchar(20)). */
+    public const string SPECIALTY_CODE = '/\A[A-Za-z]{2,10}\z/D';
 
     /** Most choices a secured event may name, and most entries any one list of a declaration may hold. */
     public const int MAX_OPS = 8;
@@ -179,6 +188,61 @@ final class ModuleDeclaration
             if (count($ids) >= self::MAX_ENTRIES) { break; }
         }
         return array_values($ids);
+    }
+
+    /**
+     * The ids of the companions whose exact shape a module checks itself (lib/module_declarations.php,
+     * resurrection_exact_companion()), `exact_companions`: the companion list's own check accepts every companion the
+     * vocabulary allows, and for a companion named here it asks the module's `<module>_exactcompanion($id, $companion)`
+     * for the companion as the module writes it. Like `exact_buffs`, it only adds a check.
+     *
+     * @return list<string>
+     */
+    public static function exactCompanions(mixed $declared): array
+    {
+        return self::exactBuffs($declared);
+    }
+
+    /**
+     * Whether a value has the shape of a specialty's code: two to ten letters. It is the shape a declaration may use
+     * and the shape of whatever an account stores, so a stored value of another shape is never one this game wrote.
+     */
+    public static function isSpecialtyCode(mixed $code): bool
+    {
+        return is_string($code) && preg_match(self::SPECIALTY_CODE, $code) === 1;
+    }
+
+    /**
+     * The specialty a module offers (maintenance task 171, issue #281), `specialty`: ['code' => the letters the account
+     * stores, 'name' => what players read, 'levels' => [level => the skill's name]], with a level from 1, 2, 3 and 5
+     * (the levels the combat form posts) and a skill for each level the module's hooks answer. The declaration is how the
+     * game lists the module on the specialty page, in the bartender's offer and in combat; what the specialty does and says
+     * stays in the module's own hooks. A declaration that is not what it should be is left out whole: a code that is not
+     * two to ten letters, the code the game keeps for its own specialty (in any case), a name or skill that is empty,
+     * longer than 40 bytes or has a control character in it, or a level the combat form does not post. Two modules that
+     * declare one code are told apart by the caller (the first in module-name order has it).
+     *
+     * @return array{code: string, name: string, levels: array<int, string>}|null
+     */
+    public static function specialty(mixed $declared): ?array
+    {
+        if (!is_array($declared) || !self::isSpecialtyCode($declared['code'] ?? null)
+            || strcasecmp((string)$declared['code'], self::CORE_SPECIALTY) === 0 || !self::label($declared['name'] ?? null)) { return null; }
+        $levels = [];
+        if (!is_array($declared['levels'] ?? null)) { return null; }
+        foreach (self::SPECIALTY_LEVELS as $level) {
+            if (!array_key_exists($level, $declared['levels'])) { continue; }
+            if (!self::label($declared['levels'][$level])) { return null; }
+            $levels[$level] = (string)$declared['levels'][$level];
+        }
+        if (count($declared['levels']) !== count($levels)) { return null; }
+        return ['code' => (string)$declared['code'], 'name' => (string)$declared['name'], 'levels' => $levels];
+    }
+
+    /** Whether a value is a short plain label: text of 1 to 40 bytes with no control character. */
+    private static function label(mixed $text): bool
+    {
+        return is_string($text) && $text !== '' && strlen($text) <= 40 && preg_match('/[\x00-\x1f\x7f]/', $text) !== 1 && preg_match('//u', $text) === 1;
     }
 
     /** Whether a value is the name of a setting or preference. */

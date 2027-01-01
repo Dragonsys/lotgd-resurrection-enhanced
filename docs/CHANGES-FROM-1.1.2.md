@@ -1265,6 +1265,37 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 171: Mystical Powers is the game's own, and the other specialties are true modules (this modified version)
+
+- **Old behavior:** the three specialties were three bundled modules, but the game's own code knew them. A fresh game
+  offered `specialtymysticpower` like the others, and a host could switch it off or uninstall it. `src/Game/SpecialtyBuffState.php`
+  held the exact shape of every specialty's buffs, `src/Game/SkeletonCompanionState.php` the Dark Arts skeleton, and
+  `CompanionState` named the skeleton warrior. The new day, the choice page, the bartender and the combat forms read the
+  list of specialty modules and their codes. Uninstalling a specialty module reset the specialty of every player who had
+  it, so they chose again at their next new day (1.1.2 did this too).
+- **New behavior:** Mystical Powers (`MP`) is part of the game (`lib/specialty_mystic.php`): the default, always offered,
+  with its skill and uses kept in the account columns `mysticskill` and `mysticuses`, and the specialty hooks answered from
+  inside `modulehook()`. Dark Arts and Thieving Skills stay bundled modules and are true ones. Each declares its specialty
+  (`specialty`: code, name, the skills by level) and the buffs and companions it writes (`exact_buffs`, and the new
+  `exact_companions`), and keeps its own buff and companion classes in `modules/`. The game lists, names and runs the
+  specialties from those declarations and names none of the two modules. A player whose specialty module is off or gone
+  is offered no skills for it in combat and is asked to choose another at their next new day, which says which specialty is
+  no longer taught; with only Mystical Powers left, the one Continue makes them a student of it. 1.1.2 asked again only
+  after an uninstall, whose step cleared the specialty; a module switched off left its players with a specialty they could
+  not use. A module's uninstall no longer clears the players' specialty, since the new day sees to it.
+- **Upgrade:** step `0031-mystical-powers-core` adds the two columns, carries each account's `skill` and `uses` of the module
+  over (a plain whole number only; anything else stays 0), and uninstalls the module with its settings, preferences and
+  hooks. A fresh install holds the same columns and no module row.
+- **Differences a host can notice:** Mystical Powers cannot be switched off, and a host that had it off gets it back. With it
+  the only specialty on offer, the new day shows the 1.1.2 page "No Specialties Installed" with its one Continue where it
+  showed one button. A Dark Arts or Thieving Skills buff whose module is not installed (or whose id the module does not
+  declare), and a skeleton warrior whose module is gone, are read by the buff vocabulary instead of an exact shape; with the
+  module installed, on or off, they are checked as before, except that a Dark Arts or Thieving Skills buff that fails its
+  check is answered by the page load with a 400, as the potion's is, where the specialty's action answered a 409. The staff account editor shows the two columns on its Stats tab, where 1.1.2 showed the two preferences under Module settings, and refuses a number over 999999999.
+- **Why:** issue #281 (2026-12-31), part 4a of the rule that the core must not depend on any module: Mystical Powers is the
+  default specialty and so the game's own, and a specialty module that is not there must not trap its players
+  (`docs/MAINT171-20261231.md`).
+
 ### Maintenance task 170: the tavern, its games and the potion shop leave the core (this modified version)
 
 - **Old behavior:** the game's own folders held code that existed only for five bundled modules. `lib/darkhorse_entry.php`

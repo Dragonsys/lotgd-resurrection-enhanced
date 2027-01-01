@@ -4,8 +4,10 @@ namespace Resurrection\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Resurrection\Game\CompanionState;
-use Resurrection\Game\SkeletonCompanionState;
+use Modules\SpecialtyDarkArts\SkeletonCompanionState;
 use Resurrection\Security\ScalarState;
+
+require_once __DIR__ . '/../../modules/specialtydarkarts/SkeletonCompanionState.php';
 
 final class SkeletonCompanionStateTest extends TestCase
 {
@@ -16,16 +18,21 @@ final class SkeletonCompanionStateTest extends TestCase
             'abilities'=>['fight'=>true],'ignorelimit'=>true];
     }
 
+    /** The shape itself. The game asks the module for it wherever the module is installed (ModuleSpecialtyExactTest). */
+    private function accept(array $state): void
+    {
+        $map = ['skeleton_warrior'=>$state];
+        self::assertSame($map, ScalarState::read(serialize($map)));
+        SkeletonCompanionState::validate($map['skeleton_warrior']);
+    }
+
     public function testCreationDamageAndRuntimeFlagsRoundTripUnchanged(): void
     {
         foreach ([$this->skeleton(), array_replace($this->skeleton(), ['hitpoints'=>1,'used'=>true,'suspended'=>false])] as $state) {
-            $map = ['skeleton_warrior'=>$state];
-            self::assertSame($map, CompanionState::collection(ScalarState::read(serialize($map))));
+            $this->accept($state);
         }
         foreach ([[13,5.5,2.5],[17,10.5,2.5],[20,10.5,5.5],[27,13.5,5.5],[60,43.5,27.5]] as [$hp,$attack,$defense]) {
-            $state = array_replace($this->skeleton(), ['hitpoints'=>$hp,'maxhitpoints'=>$hp,'attack'=>$attack,'defense'=>$defense]);
-            $map = ['skeleton_warrior'=>$state];
-            self::assertSame($map, CompanionState::collection(ScalarState::read(serialize($map))));
+            $this->accept(array_replace($this->skeleton(), ['hitpoints'=>$hp,'maxhitpoints'=>$hp,'attack'=>$attack,'defense'=>$defense]));
         }
         self::assertSame([], CompanionState::collection([]));
     }

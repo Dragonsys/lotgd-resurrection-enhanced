@@ -505,7 +505,8 @@ are not listed.
 | `lib/setup/guard.php` | `db_identifier(db_prefix('faillog'))` | 2 | server | `db_identifier()` of a fixed table name (the setup page's failed attempts in upgrade mode); the words, IP, key and times are bound. |
 | `lib/setup/token.php` | `db_identifier(db_prefix('settings'))` | 2 | server | `db_identifier()` of a fixed table name (the setup page's used tokens); the setting name and value are bound. |
 | `lib/specialty_combat.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
-| `lib/specialty_onboarding.php` | `$lock ? ' FOR UPDATE' : ''` | 2 | server | Fixed lock clause chosen by a boolean argument. |
+| `lib/specialty_onboarding.php` | `implode(',', array_fill(0, count($names), '?'))` | 1 | server | Maintenance task 171: placeholders, one per specialty module the new day's page asks about (the modules that declare a specialty); the module names are bound. |
+| `lib/specialty_onboarding.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/stables_authority.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/stored_state_repair.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/stored_state_repair.php` | `db_identifier($field)` | 1 | server | `$field` is one of the six repair field names (`RESURRECTION_REPAIR_FIELDS` keys), checked before any query. |
@@ -557,7 +558,6 @@ are not listed.
 | `modules/outhouse.php` | `$row1['acctid']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
 | `modules/outhouse.php` | `$row1['usedouthouse']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
 | `modules/specialtydarkarts.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
-| `modules/specialtymysticpower.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
 | `modules/specialtythiefskills.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
 | `news.php` | `date("Y-m-d H:i:s",strtotime("-".getsetting("expirecontent",180)." days"))` | 1 | server | `date()` output. |
 | `referral.php` | `$session['user']['acctid']` | 1 | server | Integer `acctid` of the signed-in account row. |
@@ -623,6 +623,11 @@ are not listed.
 | `upgrades/0030-inn-bard-and-lovers.php` | `$prefs` | 2 | server | `db_identifier(db_prefix('module_userprefs'))`, a fixed table name (maintenance task 168: the step carries the two daily flags over; the module and setting names are literals in the statements). |
 | `upgrades/0030-inn-bard-and-lovers.php` | `$settings` | 2 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (maintenance task 168: the step looks for each of the bard's nine rows and adds a missing one; the names and values are bound). |
 | `upgrades/0030-inn-bard-and-lovers.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of one of the six fixed module table names the step loops over (maintenance task 168: it removes the two modules' rows; the module's name is bound). |
+| `upgrades/0031-mystical-powers-core.php` | `$accounts` | 3 | server | `db_identifier(db_prefix('accounts'))`, a fixed table name (maintenance task 171: the step looks for its two columns, adds the missing ones and carries the module's skill and uses over; every value is a literal or bound). |
+| `upgrades/0031-mystical-powers-core.php` | `$prefs` | 1 | server | `db_identifier(db_prefix('module_userprefs'))`, a fixed table name (maintenance task 171: the step reads the module's two preferences; the module and setting names are literals in the statement). |
+| `upgrades/0031-mystical-powers-core.php` | `$setting` | 1 | server | One of the two fixed preference names `skill` and `uses` of the step's own list, a literal word, never a request value. |
+| `upgrades/0031-mystical-powers-core.php` | `db_identifier($column)` | 3 | server | A column name from the step's own list of two, `mysticskill` and `mysticuses`, passed through `db_identifier()`. |
+| `upgrades/0031-mystical-powers-core.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of one of the six fixed module table names the step loops over (maintenance task 171: it removes the module's rows; the module's name is bound). |
 <!-- /sql-sweep-table -->
 
 ## Reviewed list change, 2026-12-24 (Maintenance task 151)
@@ -1025,3 +1030,12 @@ Maintenance task 168 (the bard and the lovers become part of the inn, issue #281
 modules are gone from the list. The bard's library puts a fixed run of `?` marks and the game's own random number in its
 SQL text, as the module did, and the step puts `db_identifier()` of fixed table names, with every value bound. No request
 value reaches the SQL text. The test and its matching are unchanged.
+
+## Reviewed list change, 2026-12-31 (Maintenance task 171)
+
+Maintenance task 171 (Mystical Powers becomes the game's own, issue #281) adds upgrade step
+`upgrades/0031-mystical-powers-core.php`, and `SqlSweepTest` failed in the local run. The step puts `db_identifier()` of
+fixed table and column names in its SQL, with every value bound or a literal of the step's own, and the new day's
+specialty page puts a fixed run of `?` marks in its SQL text, one per module that declares a specialty, with the module
+names bound. No request value reaches the SQL text. The module's own row (`modules/specialtymysticpower.php`, `$specialty`)
+is gone from the list with the module. The test and its matching are unchanged.

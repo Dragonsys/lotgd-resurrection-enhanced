@@ -314,7 +314,7 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
         self.assertIn(self.choose(browser, forms, 'Felyne')[0], (302, 303, 403, 409))
         self.assertEqual(before, self.account(PLAYER))
         # The specialty is the player's next question; the new day follows it.
-        self.query("UPDATE accounts SET specialty='DA' WHERE acctid=?", [self.accounts[PLAYER]])
+        self.query("UPDATE accounts SET specialty='MP' WHERE acctid=?", [self.accounts[PLAYER]])
         status, body = self.get(browser, PLAYER, 'newday.php')
         self.assertEqual(200, status, text(body)[:800])
         self.assertIn('Begin New Day', text(body))
@@ -378,7 +378,7 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
         self.assertIn(status, (400, 409), text(refused)[:600])
         self.assertEqual(before, self.account(PLAYER))
         # A player who holds the race is asked again, as for a race whose module is off, and chooses one the game knows.
-        self.prepare(PLAYER, race='Legacy', specialty='DA')
+        self.prepare(PLAYER, race='Legacy', specialty='MP')
         browser = self.player(PLAYER)
         body, forms = self.race_page(browser, PLAYER)
         self.assertEqual(self.offered(), set(forms))
@@ -397,7 +397,7 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
         Before the task the new day answered 409 "New Day is unavailable" for that player, for good."""
         for how in ('off', 'gone'):
             with self.subTest(how=how):
-                self.prepare(PLAYER, race='Orc', specialty='DA')
+                self.prepare(PLAYER, race='Orc', specialty='MP')
                 if how == 'off':
                     self.set_modules(raceorc=0)
                 else:
@@ -418,7 +418,7 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
 
     def test_a_player_of_a_race_nothing_offers_is_not_stuck_when_no_race_module_is_active(self):
         """With every race module off, a player of a module race gets 1.1.2's one Continue (Human) and goes on."""
-        self.prepare(PLAYER, race='Gnome', specialty='DA')
+        self.prepare(PLAYER, race='Gnome', specialty='MP')
         self.set_modules(**{m: 0 for m in MODULES}, **{m: 0 for m in BUNDLED.values()})
         browser = self.player(PLAYER)
         status, body = self.get(browser, PLAYER, 'newday.php')
@@ -446,7 +446,7 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
         self.assertEqual('Testville', self.account(PLAYER)['location'])
         # The village is no place any more (the Villages module off): village.php is the village, with its navs.
         self.setting('racetestvillage', 'isplace', 0)
-        self.query("UPDATE accounts SET specialty='DA', lasthit=NOW() WHERE acctid=?", [self.accounts[PLAYER]])
+        self.query("UPDATE accounts SET specialty='MP', lasthit=NOW() WHERE acctid=?", [self.accounts[PLAYER]])
         browser = self.player(PLAYER)
         status, body = self.get(browser, PLAYER, 'village.php')
         self.assertEqual(200, status, text(body)[:800])
@@ -464,7 +464,7 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
                               + re.findall(r'<img[^>]*alt="(?:Gnome|Orc)"[^>]*src="(assets/[^"]+)"', body)))
 
         def village(race):
-            self.prepare(PLAYER, race=race, specialty='DA', lasthit=self.now())
+            self.prepare(PLAYER, race=race, specialty='MP', lasthit=self.now())
             browser = self.player(PLAYER)
             status, body = self.get(browser, PLAYER, 'village.php')
             self.assertEqual(200, status, text(body)[:800])
@@ -488,8 +488,8 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
         """The race's name is the translation of its name in the "race" schema (a raw key, or nothing, shows nowhere)."""
         self.query("INSERT INTO translations (language, uri, intext, outtext, author, version) VALUES ('es','race','Gnome','Gnomo de las Cumbres','test','1')")
         id_ = self.accounts[PLAYER]
-        self.prepare(PLAYER, race='Gnome', specialty='DA', lasthit=self.now(), laston=self.now(), loggedin=1, prefs='a:1:{s:8:"language";s:2:"es";}')
-        self.prepare(OTHER, race='Felyne', specialty='DA', lasthit=self.now())
+        self.prepare(PLAYER, race='Gnome', specialty='MP', lasthit=self.now(), laston=self.now(), loggedin=1, prefs='a:1:{s:8:"language";s:2:"es";}')
+        self.prepare(OTHER, race='Felyne', specialty='MP', lasthit=self.now())
         browser = self.player(PLAYER)
         for url in ('village.php', 'bio.php?char=%d' % id_, 'list.php', 'hof.php?op=tough&subop=most', 'hof.php?op=charm&subop=most'):
             with self.subTest(url=url):
@@ -497,7 +497,7 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
                 self.assertEqual(200, status, text(body)[:800])
                 self.assertIn('Gnomo de las Cumbres', text(body))
         # In a language with no translation the race shows by its name.
-        self.prepare(PLAYER, race='Gnome', specialty='DA', lasthit=self.now(), laston=self.now(), loggedin=1)
+        self.prepare(PLAYER, race='Gnome', specialty='MP', lasthit=self.now(), laston=self.now(), loggedin=1)
         browser = self.player(PLAYER)
         for url in ('village.php', 'bio.php?char=%d' % id_, 'list.php', 'hof.php?op=tough&subop=most'):
             with self.subTest(url=url, language='en'):

@@ -17,8 +17,8 @@ require_once __DIR__ . '/SpecialtyBuffState.php';
  * metadata (the installer mounts, Crazy Audrey) and the lovers' translated wear-off message, and returns each
  * value in the type combat uses: whole numbers as int, other numbers as float, yes/no flags as bool or int.
  * Expressions stay text; calculate_buff_fields() evaluates them through Expression's shipped vocabulary.
- * The bundled specialty buffs keep their exact producer schemas, and so does any buff a module owns exactly (the module's
- * `exact_buffs` declaration, resurrection_exact_buff()).
+ * The game's own specialty's buffs keep their exact producer schemas, and so does any buff a module owns exactly (the
+ * module's `exact_buffs` declaration, resurrection_exact_buff()).
  *
  * Refused: a key outside the vocabulary (calculate_buff_fields() would evaluate any text field holding an
  * expression), a missing or out-of-range duration, a non-finite or out-of-range number, an expression outside the
@@ -86,7 +86,7 @@ final class BuffState
     public static function buff(string $id, mixed $buff, array $player): array
     {
         if (!is_array($buff)) throw new \DomainException('Invalid buff.');
-        // Producer-exact schemas: the bundled specialties, and the buffs a module declares as its own.
+        // Producer-exact schemas: the game's own specialty's buffs, and the buffs a module declares as its own.
         if (SpecialtyBuffState::covers($id, $buff)) {
             // suspend_buffs() and unsuspend_buffs() (PvP, training) write `suspended` as 1 or 0, as 1.1.2's did; the
             // producer schema's type is bool. Normalized once here, before the exact check.

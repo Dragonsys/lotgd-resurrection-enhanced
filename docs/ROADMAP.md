@@ -519,6 +519,12 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   games' classes and Cedrik's Potions' buff class moved into `modules/<name>/`. A module answers its own event chance
   (`_eventchance`) and declares the buffs it checks exactly (`exact_buffs`), so the core runs with any of the five
   uninstalled, off or on. The game plays the same. No upgrade step.
+- [x] Maintenance task 171: Mystical Powers is the game's own (2026-12-31, `docs/MAINT171-20261231.md`, issue #281, part 4a).
+  It is the default specialty and no module: its skill and uses are the account columns `mysticskill` and `mysticuses`, and
+  the game answers its hooks. Dark Arts and Thieving Skills stay bundled modules, and declare their specialty, buffs and
+  companions (`specialty`, `exact_buffs`, `exact_companions`), so the core names neither. A player whose specialty module
+  is off or gone keeps it until the next Dragon kill. The bundled set is 23 modules. Upgrade step
+  `0031-mystical-powers-core` carries an existing game over and uninstalls the module.
 
 ## Next
 

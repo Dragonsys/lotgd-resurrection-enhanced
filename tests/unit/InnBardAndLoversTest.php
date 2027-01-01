@@ -71,12 +71,12 @@ final class InnBardAndLoversTest extends TestCase
                 self::assertSame([], db_query('SELECT modulename FROM ' . db_identifier($table) . ' WHERE modulename=?', true, [$module]), "$module in $table");
             }
         }
-        // The bundled set is every file of modules/ (the 24), and the fresh install holds exactly those modules.
+        // The bundled set is every file of modules/ (the 23 since Mystical Powers became the game's own), and the fresh install holds exactly those modules.
         $files = array_map(static fn (string $file): string => basename($file, '.php'), glob("$root/modules/*.php") ?: []);
         sort($files);
         $bundled = resurrection_bundled_modules();
         sort($bundled);
-        self::assertCount(24, $bundled);
+        self::assertCount(23, $bundled);
         self::assertSame($files, $bundled);
         self::assertSame($bundled, array_column(db_query('SELECT modulename FROM modules ORDER BY modulename'), 'modulename'));
     }

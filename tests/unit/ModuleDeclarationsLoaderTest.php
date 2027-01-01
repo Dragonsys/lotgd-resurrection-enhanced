@@ -132,10 +132,19 @@ final class ModuleDeclarationsLoaderTest extends TestCase
         resurrection_settings_rules('cedrikspotions', $schema, ['minrand' => '9', 'maxrand' => '3', 'random' => '0'] + $good);
     }
 
-    /** The potion shop is the one module that checks a buff exactly, the buff the core's own schema used to check by its id. */
+    /**
+     * The potion shop checks its buff exactly, as the core's own schema used to by its id; since maintenance task 171 so do the two
+     * specialty modules, for the buffs the core used to name for them.
+     */
     public function testTheExactBuffsAreThoseTheCoreCheckedBefore(): void
     {
-        self::assertSame(['cedrikspotions' => ['transmute']], array_map([ModuleDeclaration::class, 'exactBuffs'], self::all(ModuleDeclaration::EXACT_BUFFS)));
+        self::assertSame(['cedrikspotions' => ['transmute'], 'specialtydarkarts' => ['da1', 'da2', 'da3', 'da5', 'da0'],
+            'specialtythiefskills' => ['ts1', 'ts2', 'ts3', 'ts5', 'ts0']],
+            array_map([ModuleDeclaration::class, 'exactBuffs'], self::all(ModuleDeclaration::EXACT_BUFFS)));
+        self::assertSame('specialtydarkarts', resurrection_exact_buff_owner('da3'));
+        self::assertSame('specialtythiefskills', resurrection_exact_buff_owner('ts0'));
+        // The game's own specialty has no module: its buffs are the core's (SpecialtyBuffState).
+        self::assertNull(resurrection_exact_buff_owner('mp1'));
         self::assertSame('cedrikspotions', resurrection_exact_buff_owner('transmute'));
         self::assertNull(resurrection_exact_buff_owner('mount'));
         // Kept while the module is off, so the buff stays checked; gone with the module's row.
@@ -149,11 +158,57 @@ final class ModuleDeclarationsLoaderTest extends TestCase
         resurrection_invalidate_module_runtime('cedrikspotions');
     }
 
+    /** The skeleton warrior is the one companion a module checks exactly: the Dark Arts module, which writes it. */
+    public function testTheSkeletonWarriorIsTheDarkArtsModulesOwnCompanion(): void
+    {
+        self::assertSame(['specialtydarkarts' => ['skeleton_warrior']], array_map([ModuleDeclaration::class, 'exactCompanions'], self::all(ModuleDeclaration::EXACT_COMPANIONS)));
+        self::assertSame('specialtydarkarts', resurrection_exact_companion_owner('skeleton_warrior'));
+        self::assertNull(resurrection_exact_companion_owner('Mortimer'));
+        self::assertNull(resurrection_exact_companion('Mortimer', ['name' => 'anything']));
+        // Kept while the module is off, so the companion stays checked.
+        db_query('UPDATE modules SET active=0 WHERE modulename=?', true, ['specialtydarkarts']);
+        resurrection_invalidate_module_runtime('specialtydarkarts');
+        self::assertSame('specialtydarkarts', resurrection_exact_companion_owner('skeleton_warrior'));
+        // Gone with the module's row: no module owns the id, and nothing of the game names it.
+        db_query('DELETE FROM modules WHERE modulename=?', true, ['specialtydarkarts']);
+        resurrection_invalidate_module_runtime('specialtydarkarts');
+        self::assertNull(resurrection_exact_companion_owner('skeleton_warrior'));
+        self::assertNull(resurrection_exact_companion('skeleton_warrior', ['name' => 'anything']));
+        resurrection_invalidate_module_runtime('specialtydarkarts');
+    }
+
+    /** The two modules declare their specialty: the code, the name and the skills the core listed by name before. */
+    public function testTheSpecialtiesAreThoseTheModulesDeclare(): void
+    {
+        db_query('UPDATE modules SET active=1 WHERE modulename IN (?,?)', true, ['specialtydarkarts', 'specialtythiefskills']);
+        $all = resurrection_specialty_declarations(true);
+        self::assertSame(['DA', 'TS'], array_keys($all));
+        self::assertSame(['module' => 'specialtydarkarts', 'name' => 'Dark Arts', 'levels' => [1 => 'Skeleton Crew', 2 => 'Voodoo', 3 => 'Curse Spirit', 5 => 'Wither Soul']], $all['DA']);
+        self::assertSame(['module' => 'specialtythiefskills', 'name' => 'Thieving Skills', 'levels' => [1 => 'Insult', 2 => 'Poison Attack', 3 => 'Hidden Attack', 5 => 'Backstab']], $all['TS']);
+        // The game's own is no module's declaration.
+        self::assertArrayNotHasKey('MP', $all);
+        self::assertSame(['DA', 'TS'], array_keys(resurrection_specialty_declarations()));
+    }
+
+    /** A module that is off offers no specialty to choose and shows no skills, and one that is not installed has none at all. */
+    public function testASpecialtyOfAModuleThatIsOffOrNotInstalledIsNotOffered(): void
+    {
+        db_query('UPDATE modules SET active=1 WHERE modulename IN (?,?)', true, ['specialtydarkarts', 'specialtythiefskills']);
+        self::assertSame(['DA', 'TS'], array_keys(resurrection_specialty_declarations()));
+        db_query('UPDATE modules SET active=0 WHERE modulename=?', true, ['specialtydarkarts']);
+        self::assertSame(['TS'], array_keys(resurrection_specialty_declarations()));
+        self::assertSame(['DA', 'TS'], array_keys(resurrection_specialty_declarations(true)));
+        db_query('DELETE FROM modules WHERE modulename=?', true, ['specialtythiefskills']);
+        self::assertSame([], resurrection_specialty_declarations());
+        self::assertSame(['DA'], array_keys(resurrection_specialty_declarations(true)));
+    }
+
     public function testTheNewDayIntegersAreThoseTheCoreCheckedBefore(): void
     {
         $expected = ['drinks' => ['prefs' => ['drunkeness' => [0, 999999999]], 'settings' => []],
             'racehuman' => ['prefs' => [], 'settings' => ['bonus' => [0, 4294967295]]]];
-        foreach (['specialtydarkarts', 'specialtymysticpower', 'specialtythiefskills'] as $module) { $expected[$module] = ['prefs' => ['skill' => [0, 999999999], 'uses' => [0, 999999999]], 'settings' => []]; }
+        // The game's own specialty keeps its two numbers in the account (lib/newday_daily.php checks them there), so only the two modules declare.
+        foreach (['specialtydarkarts', 'specialtythiefskills'] as $module) { $expected[$module] = ['prefs' => ['skill' => [0, 999999999], 'uses' => [0, 999999999]], 'settings' => []]; }
         ksort($expected);
         $found = array_map([ModuleDeclaration::class, 'newdayIntegers'], self::all(ModuleDeclaration::NEWDAY_INTEGERS));
         self::assertSame($expected, $found);
@@ -213,11 +268,12 @@ final class ModuleDeclarationsLoaderTest extends TestCase
     /** The row of `modules` keeps the keys it always kept: a declaration is read from the module, so an upgraded game and a fresh one agree. */
     public function testTheStoredListOfKeysLeavesTheDeclarationsOut(): void
     {
-        $info = ['name' => 'X', 'version' => '1', 'secured_event' => [], 'setting_rules' => [], 'newday_integers' => [], 'keep_prefs' => [], 'exact_buffs' => [], 'art' => [], 'settings' => [], 'prefs' => []];
+        $info = ['name' => 'X', 'version' => '1', 'secured_event' => [], 'setting_rules' => [], 'newday_integers' => [], 'keep_prefs' => [], 'exact_buffs' => [],
+            'exact_companions' => [], 'specialty' => [], 'art' => [], 'settings' => [], 'prefs' => []];
         self::assertSame('|name|version|settings|prefs|', resurrection_module_infokeys($info));
         self::assertSame('||', resurrection_module_infokeys(['art' => []]));
         foreach ($this->found as $row) {
-            foreach (['secured_event', 'setting_rules', 'newday_integers', 'keep_prefs', 'exact_buffs', 'art'] as $key) {
+            foreach (['secured_event', 'setting_rules', 'newday_integers', 'keep_prefs', 'exact_buffs', 'exact_companions', 'specialty', 'art'] as $key) {
                 self::assertStringNotContainsString('|' . $key . '|', (string)$row['infokeys'], $row['modulename']);
             }
         }

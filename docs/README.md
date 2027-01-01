@@ -461,6 +461,10 @@ Kept as written. Dates are when the work was done.
 - [MAINT170-20261231.md](MAINT170-20261231.md): maintenance task 170, the Dark Horse Tavern, its three games and Cedrik's
   Potions leave the core: their code is in `modules/<name>/`, and a module declares the buffs it checks exactly
   (`exact_buffs`) and answers its own event chance (`_eventchance`) (issue #281, part 3, 2026-12-31).
+- [MAINT171-20261231.md](MAINT171-20261231.md): maintenance task 171, Mystical Powers becomes the game's own (two account
+  columns, upgrade step 0031) and Dark Arts and Thieving Skills become true modules: they declare their specialty, buffs and
+  companions (`specialty`, `exact_buffs`, `exact_companions`), and a player keeps a specialty whose module is gone until
+  the next Dragon kill (issue #281, part 4a, 2026-12-31).
 
 ### Kept from the original project
 

@@ -77,6 +77,8 @@ YES_NO = ('locked', 'banoverride', 'pk', 'seendragon', 'seenmaster', 'fedmount',
 # Maintenance task 151 (issue #41): the fields added after cc15216 for Ironman mode, so staff can see and lift a hold.
 IRONMAN = {'ironman', 'ironmandead', 'ironmandays'}
 IRONMAN_YES_NO = ('ironman', 'ironmandead')
+# Maintenance task 171 (issue #281): the Mystical Powers numbers, the account's own once the game took the specialty over.
+MYSTIC = {'mysticskill', 'mysticuses'}
 STORED = ('allowednavs', 'dragonpoints', 'bufflist', 'prefs', 'donationconfig', 'companions', 'badguy')
 
 
@@ -326,7 +328,7 @@ class AccountEditorHttpTests(game_clock.ClockPinned):
         acctid = self.target(locked=0, pk=1, seendragon=1)
         browser, page = self.edit_page(acctid)
         names, fields = self.save_fields(page, acctid)
-        self.assertEqual((POSTED_AT_CC15216 - {'beta'}) | IRONMAN, names)
+        self.assertEqual((POSTED_AT_CC15216 - {'beta'}) | IRONMAN | MYSTIC, names)
         posted = dict(fields)
         for name in YES_NO + IRONMAN_YES_NO:
             choices = re.findall(r"<input type='radio' name='" + name + r"' value='([01])'( checked)?>", page)
@@ -356,6 +358,25 @@ class AccountEditorHttpTests(game_clock.ClockPinned):
         self.assertEqual(200, status)
         row = self.row(acctid)
         self.assertEqual(('1', '1', '5', '0', '0'), (row['ironman'], row['ironmandead'], row['ironmandays'], row['alive'], row['hitpoints']))
+
+    def test_the_mystical_powers_fields_save_and_refuse_more_than_the_new_day_takes(self):
+        """Maintenance task 171 (issue #281): the skill points and uses of Mystical Powers are on the page with what the
+        account holds and save as the editor changes them; a number over 999999999, which the new day would refuse, is
+        refused and changes nothing."""
+        acctid = self.target(mysticskill=7, mysticuses=2)
+        browser, page = self.edit_page(acctid)
+        names, fields = self.save_fields(page, acctid)
+        self.assertTrue(MYSTIC <= names)
+        self.assertEqual(('7', '2'), tuple(dict(fields)[name] for name in ('mysticskill', 'mysticuses')))
+        before = self.row(acctid)
+        status = self.save(browser, page, acctid, {'mysticskill': '1000000000'})[1]
+        self.assertEqual(400, status)
+        self.assertEqual(before, self.row(acctid))
+        browser, page = self.edit_page(acctid)
+        path, status, page = self.save(browser, page, acctid, {'mysticskill': '999999999', 'mysticuses': '5'})
+        self.assertEqual(200, status)
+        row = self.row(acctid)
+        self.assertEqual(('999999999', '5'), (row['mysticskill'], row['mysticuses']))
 
     # TESTS 2: saving ------------------------------------------------------------------------------------------------
 

@@ -28,7 +28,7 @@ from test_anonymous_sessions_http import Forms  # noqa: E402
 
 BUNDLED = ('cedrikspotions', 'crazyaudrey', 'dag', 'darkhorse', 'drinks', 'fairy', 'findgem', 'findgold', 'foilwench', 'game_dice',
            'game_fivesix', 'game_stones', 'glowingstream', 'goldmine', 'outhouse', 'racedwarf', 'raceelf', 'racehuman',
-           'racetroll', 'specialtydarkarts', 'specialtymysticpower', 'specialtythiefskills')
+           'racetroll', 'specialtydarkarts', 'specialtythiefskills')
 ALL = BUNDLED + ('villages',)
 # Each bundled race: its module, its village, the title the village page gets, the commentary section it names, what it
 # unblocks of what the villages module blocks in a home city (its stables, its mercenary camp) and the line of its own village text.
