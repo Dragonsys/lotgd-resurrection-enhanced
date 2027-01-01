@@ -250,7 +250,8 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
 
     def prepare(self, login, **columns):
         """A character in the village with a race, a specialty and nothing due, or as the columns say."""
-        values = {'race': 'Human', 'specialty': 'DA', 'dragonkills': 0, 'dragonpoints': 'a:0:{}', 'age': 1, 'level': 1, 'alive': 1, 'hitpoints': 10,
+        # The game's own specialty, always on offer (maintenance task 171: the specialty modules are off here).
+        values = {'race': 'Human', 'specialty': self.character_specialty, 'dragonkills': 0, 'dragonpoints': 'a:0:{}', 'age': 1, 'level': 1, 'alive': 1, 'hitpoints': 10,
                   'maxhitpoints': 10, 'location': self.village, 'specialinc': '', 'specialmisc': '', 'lastnewday': '', 'lasthit': self.now(),
                   'turns': 10, 'bufflist': 'a:0:{}', 'badguy': '', 'prefs': 'a:0:{}', 'sex': 0, 'locked': 0, 'loggedin': 0, 'gold': 0, 'experience': 0,
                   'attack': 1, 'defense': 1, 'goldinbank': 0, 'weapon': 'Fists', 'armor': 'T-Shirt'}
@@ -882,6 +883,8 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
 
     FIGHT_PAGE = 'runmodule.php?module=villages&op=travel'
     SPECIALTY_MODULE = 'specialtydarkarts'
+    # The specialty prepare() gives a character: the game's own, always on offer (maintenance task 171); specialty() makes it Dark Arts.
+    character_specialty = 'MP'
 
     def restore_setting(self, setting, value):
         if value is None:
@@ -901,7 +904,8 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.query('DELETE FROM module_userprefs WHERE modulename=? AND userid=?', [self.SPECIALTY_MODULE, self.accounts[PLAYER]])
 
     def specialty(self, skill=3, uses=3):
-        """The Dark Arts, on, with this many skill points and uses left for the player; put back after the test."""
+        """The Dark Arts, on, as the player's specialty with this many skill points and uses left; put back after the test.
+        The characters' own specialty is the game's, always on offer (maintenance task 171), so this one gives them Dark Arts."""
         rows = self.query('SELECT active FROM modules WHERE modulename=?', [self.SPECIALTY_MODULE])
         self.assertEqual(1, len(rows), 'the specialty module is not installed')
         self.addCleanup(self.restore_specialty, rows[0]['active'], None)
@@ -909,6 +913,7 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.query('DELETE FROM module_userprefs WHERE modulename=? AND userid=?', [self.SPECIALTY_MODULE, self.accounts[PLAYER]])
         for setting, value in (('skill', skill), ('uses', uses)):
             self.query('INSERT INTO module_userprefs (modulename,setting,userid,value) VALUES (?,?,?,?)', [self.SPECIALTY_MODULE, setting, self.accounts[PLAYER], str(value)])
+        self.character_specialty = 'DA'
 
     def uses_left(self):
         rows = self.query("SELECT value FROM module_userprefs WHERE modulename=? AND setting='uses' AND userid=?", [self.SPECIALTY_MODULE, self.accounts[PLAYER]])

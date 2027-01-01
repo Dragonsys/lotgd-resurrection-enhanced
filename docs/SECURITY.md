@@ -24,7 +24,7 @@ repository's security policy (https://github.com/jimlunsford/legend-of-the-green
 ## Scope
 
 In scope: the code on `dev`, on `main` and in the latest release (today `1.9.0`). That is the game's pages, its
-libraries, the 24 bundled modules and the compatible module check; the install and upgrade commands and `setup.php`;
+libraries, the 23 bundled modules and the compatible module check; the install and upgrade commands and `setup.php`;
 web maintenance (`webcron.php`); account mail; the pictures staff upload; the Game List's listing
 (`game_listing.php`) and the requests the game sends to the list; and the release package. Fixes come in the next release.
 
@@ -36,9 +36,9 @@ Out of scope:
 - **A host's own server**: its TLS, proxy, file permissions, database user, backups and monitoring. Each host
   completes these on their own server: the host checklist in the
   [host guide, section 14](HOST-GUIDE.md#14-the-host-checklist).
-- **Modules that are not bundled.** Only the 24 bundled modules, and the modules on the compatible module list whose
+- **Modules that are not bundled.** Only the 23 bundled modules, and the modules on the compatible module list whose
   files match a tested version, install ([docs/MODULE-POLICY.md](MODULE-POLICY.md)); the compatible ones are tested in
-  Dragonsys/lotgd-modules, not certified as the 24 are.
+  Dragonsys/lotgd-modules, not certified as the 23 are.
 - **What is already recorded as open**: the independent security review, which has not been done (below), and the
   "Left over" column of the security status record.
 

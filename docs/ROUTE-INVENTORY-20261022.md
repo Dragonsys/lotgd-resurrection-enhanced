@@ -40,9 +40,9 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 |---|---|
 | CLOSED | 121 |
 | DISABLED | 2 |
-| READ-ONLY | 84 |
+| READ-ONLY | 83 |
 | OPEN | 0 |
-| Total | 207 |
+| Total | 206 |
 
 ## Top-level pages
 
@@ -256,7 +256,6 @@ the player's current one (`specialinc`). All 24 bundled modules are certified in
 | `runmodule.php?module=racehuman` | player | no | READ-ONLY | Same. |
 | `runmodule.php?module=racetroll` | player | no | READ-ONLY | Same. |
 | `runmodule.php?module=specialtydarkarts` | player | no | READ-ONLY | Empty run function; choice and combat use are `newday.php` and the combat routes (`SPECIALTY-AUTHORITY.md`). |
-| `runmodule.php?module=specialtymysticpower` | player | no | READ-ONLY | Same. |
 | `runmodule.php?module=specialtythiefskills` | player | no | READ-ONLY | Same. |
 | `runmodule.php?module=fairy` | player | no | READ-ONLY | Empty run function; the module is a Forest event. |
 | `runmodule.php?module=findgem` | player | no | READ-ONLY | Same. |

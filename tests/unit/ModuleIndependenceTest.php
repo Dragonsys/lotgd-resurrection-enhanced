@@ -5,6 +5,7 @@ use PHPUnit\Framework\TestCase;
 use Resurrection\Game\BuffState;
 
 require_once __DIR__ . '/../../lib/dbwrapper_pdo.php';
+require_once __DIR__ . '/../../modules/specialtydarkarts/DarkArtsBuffState.php';
 
 /**
  * The game's core does not depend on the Dark Horse Tavern, its three games or Cedrik's potion shop (maintenance task
@@ -18,6 +19,11 @@ final class ModuleIndependenceTest extends TestCase
 {
     /** The modules, their folders and the words only they use. The two lists of bundled modules (packaging) are the one place that names them. */
     private const string WORDS = '/darkhorse|dark_horse|fivesix|five_six|game_dice|game_stones|cedrikspotions|transmutation|DiceGame|StonesGame|StonesState|DarkHorseState|FiveSixGame/i';
+    /**
+     * The two specialty modules (maintenance task 171, issue #281): their names, classes, codes and the ids of their buffs and
+     * companion. The game's own specialty, Mystical Powers, is no module and is not on this list.
+     */
+    private const string SPECIALTY_WORDS = '/specialtydarkarts|specialtythiefskills|DarkArts|ThievingBuff|ThiefSkills|SkeletonCompanion|skeleton_warrior|Dark Arts|Thieving Skills|\A([\'"])(?:DA|TS|da[0-9]|ts[0-9])\1\z/';
     private const array LISTS_OF_BUNDLED_MODULES = ['lib/installer/bundled_modules.php', 'lib/module_manager.php'];
 
     /** @var list<array<string, mixed>> */
@@ -66,6 +72,34 @@ final class ModuleIndependenceTest extends TestCase
         foreach (['darkhorse/entry.php', 'darkhorse/game.php', 'darkhorse/DarkHorseState.php', 'game_dice/DiceGame.php', 'game_stones/StonesState.php',
                   'game_stones/StonesGame.php', 'game_fivesix/FiveSixGame.php', 'cedrikspotions/TransmutationState.php'] as $own) {
             self::assertFileExists($root . '/modules/' . $own, $own);
+        }
+    }
+
+    /** Dark Arts and Thieving Skills are true modules: nothing of the game's names them, their codes, their buffs or their companion. */
+    public function testNoCoreFileNamesTheDarkArtsOrTheThievingSkillsModules(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $named = [];
+        foreach ($this->coreFiles($root) as $file) {
+            foreach (\PhpToken::tokenize((string)file_get_contents($root . '/' . $file)) as $token) {
+                if ($token->is([T_COMMENT, T_DOC_COMMENT, T_INLINE_HTML])) continue;
+                if (preg_match(self::SPECIALTY_WORDS, $token->text) === 1) { $named[$file][] = $token->text; }
+            }
+        }
+        self::assertSame([], $named, 'A name, code, buff id or companion of Dark Arts or Thieving Skills in the core\'s code (comments aside)');
+        foreach (['src/Game/SkeletonCompanionState.php'] as $moved) self::assertFileDoesNotExist($root . '/' . $moved, $moved);
+        foreach (['specialtydarkarts/DarkArtsBuffState.php', 'specialtydarkarts/SkeletonCompanionState.php', 'specialtythiefskills/ThievingBuffState.php'] as $own) {
+            self::assertFileExists($root . '/modules/' . $own, $own);
+        }
+        // The game's own specialty has no module any more: nothing of it is left in modules/ or on the bundled lists.
+        self::assertFileDoesNotExist($root . '/modules/specialtymysticpower.php');
+        require_once $root . '/lib/installer/bundled_modules.php';
+        self::assertNotContains('specialtymysticpower', resurrection_bundled_modules());
+        // The two modules need nothing of the core that is theirs only through a name: their files load from their own folder.
+        foreach (['specialtydarkarts', 'specialtythiefskills'] as $module) {
+            foreach (array_merge([$root . '/modules/' . $module . '.php'], glob($root . '/modules/' . $module . '/*.php') ?: []) as $file) {
+                self::assertDoesNotMatchRegularExpression('#src/Game/(?:SkeletonCompanionState|SpecialtyBuffState)#', (string)file_get_contents($file), basename($file));
+            }
         }
     }
 
@@ -154,6 +188,97 @@ final class ModuleIndependenceTest extends TestCase
         $context = resurrection_combat_context(['module' => '', 'skill' => 0, 'uses' => 0]);
         self::assertSame(64, strlen($context));
         self::assertSame(['transmute'], array_keys($GLOBALS['session']['bufflist']));
+    }
+
+    private const array TWO = ['specialtydarkarts', 'specialtythiefskills'];
+
+    /**
+     * The specialty paths with the two specialty modules taken away: what is offered, what a stored specialty needs at the new
+     * day, the names and colours the pages ask for, the combat skills, and the buffs and companion the modules left behind. A
+     * player whose specialty module is off or gone cannot use the specialty, so the new day's specialty page asks them to
+     * choose again (my decision of 2026-12-31).
+     */
+    private function assertTheSpecialtyPathsRunWithoutTheModules(): void
+    {
+        require_once 'lib/specialty_onboarding.php';
+        require_once 'lib/specialty_combat.php';
+        require_once 'lib/dragon_points.php';
+        // Only the game's own specialty is offered, by the 1.1.2 page for a game with no specialty module.
+        $choices = resurrection_specialty_choices();
+        self::assertSame(['MP' => ''], $choices);
+        self::assertTrue(resurrection_specialty_only_core($choices));
+        self::assertSame(['MP' => ['skill' => 0, 'uses' => 0]], resurrection_specialty_preferences($choices));
+        self::assertSame('Mystical Powers', resurrection_specialty_label('MP'));
+        // The names and colours every page asks for are the game's own for its own specialty and nothing for the others.
+        self::assertSame(['MP'], array_keys(modulehook('specialtynames', [])));
+        self::assertArrayHasKey('MP', modulehook('specialtycolor', []));
+        self::assertArrayNotHasKey('DA', modulehook('specialtycolor', []));
+        // A stored specialty is accepted whether or not its module is there, and a value no choice could have stored is not.
+        foreach (['MP', 'DA', 'TS', 'Wizardry'] as $code) self::assertTrue(resurrection_specialty_known($code), $code);
+        foreach (['', 'D4', "DA\n", 'A', str_repeat('A', 11), null, 5, ['DA']] as $code) self::assertFalse(resurrection_specialty_known($code), var_export($code, true));
+        // The new day goes on for a player who has the game's own specialty; one who has the specialty of a module that is
+        // gone has none the game can use, so the daily reset waits for the specialty page, as it waits for a first choice.
+        $row = db_query('SELECT * FROM accounts WHERE login=?', true, ['FixtureAdmin'])[0];
+        $row['lastnewday'] = '';
+        $user = $row;
+        $user['dragonpoints'] = [];
+        $user['race'] = 'Human';
+        $user['loggedin'] = true;
+        $GLOBALS['baseaccount'] = $row;
+        $GLOBALS['companions'] = [];
+        $GLOBALS['session']['user'] = ['specialty' => 'MP'] + $user;
+        self::assertFalse(resurrection_specialty_missing());
+        resurrection_newday_validate();
+        self::assertSame('MP', $GLOBALS['session']['user']['specialty']);
+        foreach (['DA', 'TS', 'D4', ''] as $code) {
+            $GLOBALS['session']['user'] = ['specialty' => $code] + $user;
+            self::assertTrue(resurrection_specialty_missing(), $code);
+            try { resurrection_newday_validate(); self::fail("The specialty $code, which no choice offers, was accepted."); }
+            catch (\DomainException $refusal) { self::assertSame('Incomplete onboarding.', $refusal->getMessage(), $code); }
+            self::assertSame($code, $GLOBALS['session']['user']['specialty'], 'the check changes nothing');
+        }
+        // The skills of the game's own specialty are checked as the modules' were: whole numbers up to 999999999.
+        foreach (['mysticskill', 'mysticuses'] as $column) {
+            foreach ([-1, 1000000000, 'lots'] as $bad) {
+                $GLOBALS['session']['user'] = [$column => $bad, 'specialty' => 'MP'] + $user;
+                try { resurrection_newday_validate(); self::fail("$column $bad accepted"); }
+                catch (\DomainException) { self::assertTrue(true); }
+            }
+        }
+        // Combat offers no skills for a specialty whose module is not there: resurrection_combat_specialty() finds the player's
+        // specialty among these choices (locked, as the skill forms read them) and refuses, as for any specialty it cannot serve.
+        self::assertSame(['MP' => ''], resurrection_specialty_choices(true));
+        // The buffs and the companion the modules left behind, as the modules wrote them, stop nothing.
+        $buff = (new \ReflectionClassConstant(\Modules\SpecialtyDarkArts\DarkArtsBuffState::class, 'SHAPES'))->getValue()['da3'];
+        self::assertSame(['da3' => $buff], BuffState::collection(['da3' => $buff], []));
+        $skeleton = ['name' => '`4Skeleton Warrior', 'hitpoints' => 43.0, 'maxhitpoints' => 43.0, 'attack' => 26.5, 'defense' => 14.5,
+            'dyingtext' => '`$Your skeleton warrior crumbles to dust.`n', 'abilities' => ['fight' => true], 'ignorelimit' => true];
+        self::assertSame(['skeleton_warrior'], array_keys(\Resurrection\Game\CompanionState::collection(['skeleton_warrior' => $skeleton])));
+    }
+
+    public function testTheSpecialtyPathsRunWithTheTwoSpecialtyModulesOff(): void
+    {
+        $this->connect();
+        activate_module('specialtydarkarts');
+        activate_module('specialtythiefskills');
+        self::assertSame(['DA', 'MP', 'TS'], array_keys(resurrection_specialty_choices()), 'On, they are offered, in the order of their codes');
+        db_query('UPDATE modules SET active=0 WHERE modulename IN (?,?)', true, self::TWO);
+        foreach (self::TWO as $module) resurrection_invalidate_module_runtime($module);
+        $this->assertTheSpecialtyPathsRunWithoutTheModules();
+        // Off, the module still names its specialty for the pages that show it.
+        self::assertSame('Dark Arts', resurrection_specialty_label('DA'));
+        self::assertSame('specialtydarkarts', resurrection_exact_buff_owner('da3'));
+    }
+
+    public function testTheSpecialtyPathsRunWithTheTwoSpecialtyModulesUninstalled(): void
+    {
+        $this->connect();
+        foreach (self::TWO as $module) { db_query('DELETE FROM modules WHERE modulename=?', true, [$module]); resurrection_invalidate_module_runtime($module); }
+        $this->assertTheSpecialtyPathsRunWithoutTheModules();
+        self::assertSame('DA', resurrection_specialty_label('DA'));
+        self::assertNull(resurrection_exact_buff_owner('da3'));
+        self::assertNull(resurrection_exact_buff_owner('ts3'));
+        self::assertNull(resurrection_exact_companion_owner('skeleton_warrior'));
     }
 
     public function testTheModuleHooksAndTheCommentSectionsRunWithTheFiveModulesOff(): void

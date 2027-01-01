@@ -7,6 +7,7 @@ require_once __DIR__ . '/../src/Compatibility/array_cursor.php';
 
 require_once("lib/arraytourl.php");
 require_once __DIR__ . "/module_declarations.php";
+require_once __DIR__ . "/specialty_mystic.php";
 
 $injected_modules = array(1=>array(),0=>array());
 
@@ -536,6 +537,12 @@ function modulehook($hookname, $args=false, $allowinactive=false, $only=false){
 			//revert nav section after we're done here.
 			$navsection = $oldnavsection;
 		}
+	}
+
+	// The specialty the game itself provides (maintenance task 171, issue #281) answers the hooks the specialty modules
+	// answer, after them, so a module that asks for the names or the colours of the specialties finds it among them.
+	if ($only === false && in_array($hookname, RESURRECTION_MYSTIC_HOOKS, true)) {
+		$args = resurrection_mystic_hook($hookname, $args);
 	}
 
 	$mostrecentmodule=$mod;
@@ -1291,7 +1298,7 @@ function resurrection_invalidate_module_runtime($module) {
     $GLOBALS['injected_modules'] = [0 => [], 1 => []];
     $GLOBALS['modulehook_queries'] = [];
     $GLOBALS['module_preload'] = [];
-    unset($GLOBALS['resurrection_exact_buff_owners']);
+    unset($GLOBALS['resurrection_exact_buff_owners'], $GLOBALS['resurrection_exact_companion_owners']);
     foreach (['hook-', 'event-', 'eventlist-', 'moduleprepare', 'inject-'] as $prefix) {
         foreach (array_keys($GLOBALS['datacache'] ?? []) as $key) {
             if (str_starts_with($key, $prefix)) invalidatedatacache($key);

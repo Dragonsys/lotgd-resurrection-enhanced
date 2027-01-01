@@ -10,12 +10,12 @@ asks of a module, with the helper to use.
 Words in `code font` are functions, hooks, classes, constants, settings or files exactly as the code names them
 (`tests/tooling/test_module_author_guide.py` checks that each one exists). `mymodule` stands for your module's name.
 
-**The 24 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
+**The 23 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
 `resurrection_bundled_modules()` (`resurrection_module_bundled()`), or it is on the compatible module list
 (`resurrection_compatible_modules()`) and every one of its PHP files is exactly as listed for a tested version
 (`resurrection_module_compatible()`, maintenance task 26 of this modified version). Any other installed module may only
 be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9)
-or added to the compatible list. The game bundles these 24 modules (`docs/MODULE-POLICY.md`).
+or added to the compatible list. The game bundles these 23 modules (`docs/MODULE-POLICY.md`).
 
 A module converted and tested in Dragonsys/lotgd-modules is added to that repository's compatible list
 (`compatible-modules.json`) when it is marked tested, and the game copies the list into `lib/compatible-modules.json`
@@ -359,9 +359,10 @@ finds them. Every key is optional, and these rules hold for all of them:
   wrong is dropped. The one exception is the guard of `secured_event`, which a mistake can never remove (below).
 - A declaration can add a guard or keep something the game would throw away. It cannot loosen a rule the game keeps, and
   it cannot name another module's data: every name is the module's own, and the game puts the module's name in front.
-- A module that is not installed contributes nothing. The four keys that only guard or keep (`secured_event`,
-  `setting_rules`, `keep_prefs` and `exact_buffs`) are read for an installed module whether it is on or off, so a module that is switched
-  off loses no protection. `art` and `newday_integers` are read only for a module that is on, with its requirements met.
+- A module that is not installed contributes nothing. The five keys that only guard or keep (`secured_event`,
+  `setting_rules`, `keep_prefs`, `exact_buffs` and `exact_companions`) are read for an installed module whether it is on or off, so a module that is switched
+  off loses no protection. `art`, `newday_integers` and `specialty` are read only for a module that is on, with its requirements met
+  (`specialty` is also read for an installed module that is off, only to put a name to a specialty a player still has).
 - Nothing is stored: the game asks the module on the page that needs it. A module that adds a key to a game that already
   has it installed needs no upgrade step.
 
@@ -377,6 +378,7 @@ function mymodule_getmoduleinfo() {
         "setting_rules"=>array("pairs"=>array(array("lowest", "highest"))),
         "keep_prefs"=>array("canedit"),
         "exact_buffs"=>array("mybuff"),
+        "exact_companions"=>array("mycompanion"),
         "settings"=>array(
             "lowest"=>"The smallest amount,range,1,100,1|10",
             "highest"=>"The largest amount,range,1,100,1|50",
@@ -448,7 +450,22 @@ function mymodule_getmoduleinfo() {
   reads a stored buff (`resurrection_exact_buff()` for one, `resurrection_exact_buffs()` for the list, which the page load
   runs first and answers with a 400 when a buff is refused). It is read for an installed module whether it is on or off,
   so the buff stays checked while the module is switched off; a module that is not installed owns nothing, and its old
-  buffs are read by the vocabulary like any other. Cedrik's Potions declares `transmute` this way.
+  buffs are read by the vocabulary like any other. Cedrik's Potions declares `transmute` this way, and the two specialty
+  modules the ids of their skills' buffs (`da1` to `da5` and `da0`, `ts1` to `ts5` and `ts0`). An id you do not declare is
+  read by the vocabulary, never refused for being exact.
+- **`exact_companions`: a companion only your module writes.** The same for the list of companions a player has
+  (`src/Game/CompanionState.php`): a list of companion ids (the key the companion has in the list), up to 50, and
+  `mymodule_exactcompanion($id, $companion)`, which returns the companion as your module stores it or throws
+  `DomainException`. The game asks it through `resurrection_exact_companion()` wherever it reads the list, for an installed
+  module whether it is on or off, and reads the companion by the vocabulary when no installed module owns the id. The Dark
+  Arts module declares its `skeleton_warrior` this way.
+- **`specialty`: the specialty your module offers.** An array with the `code` (two to ten letters, which the account
+  stores in its `specialty`; `MP` is the game's own and is refused for a module), the `name` (up to 40 characters, text to
+  translate) and `levels`, the names of the skills your module offers, keyed by the level that gives each, which is 1, 2, 3 or 5
+  (up to four). The game lists the specialties by this: the page where a character chooses one, the bartender's offer of a
+  new one, the combat skill forms and the module manager's count of the players who have it. Two modules that declare the
+  same code do not both count: the first by module name has it. A declaration that is not valid is dropped, so the module
+  offers no specialty, with no other harm. See "A specialty module" below.
 - **`art`: the scenes and names of the module's pages.** The scene each page shows (`src/Ui/Art.php`) comes from the
   active modules' declarations, loaded by `\Resurrection\Ui\ModuleArt`. Every scene name is lower-case words joined by
   hyphens and names a picture of the art folders, never a path. The keys: `place` (the game's scene the module's pages sit
@@ -463,6 +480,28 @@ function mymodule_getmoduleinfo() {
   The game's own scenes always win: a module cannot rename a scene the game names, give one a setting or claim one as a
   village. A scene without a picture shows what the page showed before it, so a module can declare a scene before its
   art exists.
+
+### A specialty module
+
+The game's own specialty, Mystical Powers, is part of the game (maintenance task 171, issue #281; `lib/specialty_mystic.php`):
+it is the default, it is always offered, and it keeps the player's skill points and uses in two account columns, so it is no
+module and cannot be switched off. Every other specialty is a module, as `modules/specialtydarkarts.php` and
+`modules/specialtythiefskills.php` are. A specialty module does these things:
+
+- **Declare it** with `specialty`, and the buffs and companions it writes with `exact_buffs` and `exact_companions` (above).
+- **Answer the specialty hooks.** `choose-specialty` prints the player's offer, with `resurrection_specialty_form('XX')`, and
+  `set-specialty` the story once it is chosen. `specialtynames` and `specialtycolor` add the module's code to the arrays the
+  pages ask for. `incrementspecialty` adds a skill point (and every third a use) for a player who has the specialty,
+  `newday` gives the day's uses, `fightnav-specialties` lists the skills a fight offers (the forest, the Dragon and the road
+  list them through `resurrection_combat_forms()`), and `apply-specialties` applies the skill the request names, checking the level
+  against 1, 2, 3 and 5. A `dragonkill` hook clears the module's own preferences. The skill points and the uses are the
+  module's preferences `skill` and `uses`; a module that has them declares them in `newday_integers` so the new day checks them.
+- **Leave the player their specialty.** A module that is switched off or uninstalled keeps no one from the game: combat
+  offers the players who have its specialty no skills, and their next new day asks them to choose another, saying which one
+  is no longer taught (`resurrection_specialty_missing()`). So a specialty module's `_uninstall()` must not clear the players'
+  specialty, or the new day could not tell them which one went away, and it has nothing of the player's to take away.
+- **Use the game's own for the rest.** The page, the form (`resurrection_specialty_form()`), the buff text in the module's
+  own translation schema (`module-<module>`) and the shape of what it writes are the module's; the game names none of them.
 
 ### A race module
 

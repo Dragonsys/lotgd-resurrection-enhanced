@@ -77,18 +77,18 @@ The game reads the file `LOGD_DBCONNECT` names when that environment variable is
 
 ### Step 2: the install and its modules
 
-The command runs the supported installation service, creates the historical core schema and chronological fresh seed content, installs the fixed 26 shipped modules and their support data, activates the recommended modules, creates a modern administrator, and records completion only after all of that succeeds. In the same final transaction it records every upgrade step in `upgrades/` as applied in the `upgrade_steps` table, because a fresh schema already has them (see "Upgrading"). Since task 2 the install no longer writes 1.1.2's `installer_version` setting: the shown version is not an install marker. Output contains counts and state, never credentials.
+The command runs the supported installation service, creates the historical core schema and chronological fresh seed content, installs the fixed 23 shipped modules and their support data, activates the recommended modules, creates a modern administrator, and records completion only after all of that succeeds. In the same final transaction it records every upgrade step in `upgrades/` as applied in the `upgrade_steps` table, because a fresh schema already has them (see "Upgrading"). Since task 2 the install no longer writes 1.1.2's `installer_version` setting: the shown version is not an install marker. Output contains counts and state, never credentials.
 
 `--modules` chooses what the install activates:
 
 - `--modules=recommended` (the default): the bundled modules 1.1.2 recommends, plus the daily
-  contracts (`contracts`, maintenance task 115). That is 22 of the 24: `cedrikspotions`, `contracts`, `crazyaudrey`, `dag`,
+  contracts (`contracts`, maintenance task 115). That is 21 of the 23: `cedrikspotions`, `contracts`, `crazyaudrey`, `dag`,
   `darkhorse`, `drinks`, `fairy`, `findgem`, `findgold`, `foilwench`, `game_dice`, `game_stones`, `glowingstream`,
   `goldmine`, `outhouse`, `racedwarf`, `raceelf`, `racehuman`, `racetroll`, `specialtydarkarts`,
-  `specialtymysticpower`, `specialtythiefskills`. The two bundled modules that are not on that list, `game_fivesix` and
+  `specialtythiefskills`. The two bundled modules that are not on that list, `game_fivesix` and
   `villages`, are installed and inactive. The Villages module (maintenance task 118) brings several villages, so a host
   switches it on on purpose. A new game is playable right away.
-- `--modules=none`: all 24 installed and inactive, for an operator who chooses modules one by one on the Modules
+- `--modules=none`: all 23 installed and inactive, for an operator who chooses modules one by one on the Modules
   page.
 
 The install runs as a plan of parts, in order (maintenance task 74, issue #101, in `lib/installer/fresh_install.php`). First come the settings table and a marker that says an install is under way, then each table, the seed, the settings and each bundled module (installed inactive), and last the completion. The marker counts each part as it commits, and a part that ran without being counted is safe to run again. Until the last part, the database keeps the first administrator's login, email and password hash (never the password) and the modules to activate. The command runs every part in one go, while `setup.php` runs as many as fit in one request and continues on the next. An install that stopped partway, whether the command's or the page's, is finished with:

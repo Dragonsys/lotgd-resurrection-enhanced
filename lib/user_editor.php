@@ -250,6 +250,10 @@ function resurrection_user_editor_layout(int $editor, string $mounts, string $sp
         'level' => $l('Level') . ',int',
         'race' => $l('Race', 'Human, Elf, Dwarf or Troll. Empty makes the player choose one at their next new day.'),
         'specialty' => $l('Specialty', 'Undecided makes the player choose one at their next new day.') . ',enumpretrans,' . $specialties,
+        // Maintenance task 171 (issue #281): the Mystical Powers numbers, which 1.1.2 kept as its module's preferences and
+        // the editor showed with them, are the account's own now, so they are edited here.
+        'mysticskill' => $l('Mystical Powers skill points', 'Up to 999999999. Each dragon kill sets them back to 0.') . ',int',
+        'mysticuses' => $l('Mystical Powers uses left today', 'Up to 999999999. Each new day sets them again from the skill points.') . ',int',
         'experience' => $l('Experience') . ',int',
         'hitpoints' => $l('Hitpoints', 'The character\'s hitpoints now.') . ',int',
         'maxhitpoints' => $l('Maximum hitpoints') . ',int',
@@ -439,6 +443,8 @@ function resurrection_user_editor_save(int $userid, array $userinfo): void {
             if (!array_key_exists($key, $_POST)) continue;
             $values[$key] = $field['type'] === 'bitfield' ? resurrection_user_editor_bits($_POST[$key])
                 : resurrection_user_editor_value($field, $columns[$key] ?? null, $_POST[$key]);
+            // The new day takes these up to 999999999 (lib/newday_daily.php), so no more is stored.
+            if (in_array($key, ['mysticskill', 'mysticuses'], true) && $values[$key] > 999999999) throw new InvalidArgumentException('Number out of range.');
         }
         if (resurrection_admin_account($userid, 'acctid') === null) throw new OutOfBoundsException('Account not found.');
     } catch (Throwable $error) { resurrection_admin_failure($error, 'the user editor'); }

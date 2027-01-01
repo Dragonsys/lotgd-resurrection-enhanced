@@ -83,7 +83,8 @@ function resurrection_module_declarations(string $key, bool $installed = false):
 
 /**
  * The list of a module's `_getmoduleinfo()` keys that the modules table stores in `infokeys`, "|name|version|...|". The
- * keys the game reads as declarations (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs`, `exact_buffs` and `art`) are
+ * keys the game reads as declarations (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs`, `exact_buffs`, `exact_companions`,
+ * `specialty` and `art`) are
  * left out: the game asks the module itself for them and never searches the table for them, so a game that is upgraded
  * and one that is installed fresh hold the same row, and a module that adds a declaration needs no upgrade step.
  *
@@ -93,6 +94,7 @@ function resurrection_module_infokeys(array $info): string {
     $declarations = [
         Resurrection\Game\ModuleDeclaration::SECURED_EVENT, Resurrection\Game\ModuleDeclaration::SETTING_RULES,
         Resurrection\Game\ModuleDeclaration::NEWDAY_INTEGERS, Resurrection\Game\ModuleDeclaration::KEEP_PREFS, Resurrection\Game\ModuleDeclaration::EXACT_BUFFS,
+        Resurrection\Game\ModuleDeclaration::EXACT_COMPANIONS, Resurrection\Game\ModuleDeclaration::SPECIALTY,
         Resurrection\Ui\ModuleArt::KEY,
     ];
     return '|' . implode('|', array_keys(array_diff_key($info, array_flip($declarations)))) . '|';
@@ -146,4 +148,56 @@ function resurrection_exact_buffs(array $buffs): array {
         if ($checked !== null) $buffs[$id] = $checked;
     }
     return $buffs;
+}
+
+/**
+ * The installed module, on or off, that checks the exact shape of the companion $id (its `exact_companions`), or null:
+ * the first in module-name order. Kept for the request and dropped with the buff owners (resurrection_invalidate_module_runtime()).
+ */
+function resurrection_exact_companion_owner(string $id): ?string {
+    if (!isset($GLOBALS['resurrection_exact_companion_owners'])) {
+        $owners = [];
+        try {
+            foreach (resurrection_module_declarations(Resurrection\Game\ModuleDeclaration::EXACT_COMPANIONS, true) as $module => $declared) {
+                foreach (Resurrection\Game\ModuleDeclaration::exactCompanions($declared) as $companion) { $owners[$companion] ??= (string)$module; }
+            }
+        } catch (RuntimeException) { return null; }
+        $GLOBALS['resurrection_exact_companion_owners'] = $owners;
+    }
+    return $GLOBALS['resurrection_exact_companion_owners'][$id] ?? null;
+}
+
+/**
+ * The companion $id as the module that owns its exact shape writes it (`exact_companions`; maintenance task 171, issue
+ * #281: the core kept the exact schema of the Dark Arts skeleton warrior until then), or null when no module owns the id.
+ * The module's `<module>_exactcompanion($id, $companion)` is given whatever is stored under the id, and returns the
+ * checked companion or throws DomainException. A module that owns the id and does not answer refuses the companion.
+ *
+ * @return array<string, mixed>|null
+ */
+function resurrection_exact_companion(string $id, mixed $companion): ?array {
+    $module = resurrection_exact_companion_owner($id);
+    if ($module === null) return null;
+    $function = $module . '_exactcompanion';
+    $checked = function_exists($function) ? $function($id, $companion) : null;
+    if (!is_array($checked)) throw new DomainException('Invalid companion.');
+    return $checked;
+}
+
+/**
+ * The specialties the modules offer (their `specialty` declarations, maintenance task 171, issue #281), by code: the
+ * module, the name and the skills of each. The active modules, or every installed one with $installed. A declaration that
+ * does not pass Resurrection\Game\ModuleDeclaration::specialty() is left out; of two modules that declare one code the
+ * first in module-name order has it. The game's own specialty is not here (lib/specialty_mystic.php).
+ *
+ * @return array<string, array{module: string, name: string, levels: array<int, string>}>
+ */
+function resurrection_specialty_declarations(bool $installed = false): array {
+    $found = [];
+    foreach (resurrection_module_declarations(Resurrection\Game\ModuleDeclaration::SPECIALTY, $installed) as $module => $declared) {
+        $specialty = Resurrection\Game\ModuleDeclaration::specialty($declared);
+        if ($specialty === null || isset($found[$specialty['code']])) continue;
+        $found[$specialty['code']] = ['module' => (string)$module, 'name' => $specialty['name'], 'levels' => $specialty['levels']];
+    }
+    return $found;
 }

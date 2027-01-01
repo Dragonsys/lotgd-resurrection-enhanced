@@ -437,7 +437,7 @@ function mountform($mount, $context){
 	output("round(<maxhitpoints>/10)`n");
 	output("round(<level>/max(<gems>,1))`n");
 	output("`@Fields you might be interested in for this: `n");
-	output_notl("`3name, sex `7(0=male 1=female)`3, specialty `7(DA=darkarts MP=mystical TS=thief)`3,`n");
+	output_notl("`3name, sex `7(0=male 1=female)`3, specialty `7(its code, two or more letters)`3,`n");
 	output_notl("experience, gold, weapon `7(name)`3, armor `7(name)`3, level,`n");
 	output_notl("defense, attack, alive, goldinbank,`n");
 	output_notl("spirits `7(-2 to +2 or -6 for resurrection)`3, hitpoints, maxhitpoints, gems,`n");
@@ -445,7 +445,7 @@ function mountform($mount, $context){
 	output_notl("age `7(days since last DK)`3, charm, playerfights, dragonkills, resurrections `7(times died since last DK)`3,`n");
 	output_notl("soulpoints, gravefights, deathpower `7(%s favor)`3,`n", getsetting("deathoverlord", '`$Ramius'));
 	output_notl("race, dragonage, bestdragonage`n`n");
-	output("You can also use module preferences by using <modulename|preference> (for instance '<specialtymystic|uses>' or '<drinks|drunkeness>'`n`n");
+	output("You can also use module preferences by using <modulename|preference> (for instance '<drinks|drunkeness>'`n`n");
 	output("`@Finally, starting a field with 'debug:' will enable debug output for that field to help you locate errors in your implementation.");
 	output("While testing new buffs, you should be sure to debug fields before you release them on the world, as the PHP script will otherwise throw errors to the user if you have any, and this can break the site at various spots (as in places that redirects should happen).");
 	rawoutput("</div>");

@@ -6,7 +6,6 @@ require_once __DIR__ . '/buffs.php';
 require_once __DIR__ . '/../src/Game/Expression.php';
 require_once __DIR__ . '/../src/Game/BuffState.php';
 require_once __DIR__ . '/../src/Game/NewDayState.php';
-require_once __DIR__ . '/../src/Game/SkeletonCompanionState.php';
 require_once __DIR__ . '/../src/Game/CompanionState.php';
 
 /*

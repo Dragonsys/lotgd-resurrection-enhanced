@@ -11,6 +11,12 @@ function specialtydarkarts_getmoduleinfo(){
 		"version" => "1.1",
 		"download" => "core_module",
 		"newday_integers" => array("prefs" => array("skill" => array(0, 999999999), "uses" => array(0, 999999999))),
+		// What the game lists this specialty by (the specialty page, the bartender, combat), and the buffs and the companion
+		// it checks exactly (maintenance task 171). The levels are the skills this module's hooks answer.
+		"specialty" => array("code" => "DA", "name" => "Dark Arts",
+			"levels" => array(1 => "Skeleton Crew", 2 => "Voodoo", 3 => "Curse Spirit", 5 => "Wither Soul")),
+		"exact_buffs" => array("da1", "da2", "da3", "da5", "da0"),
+		"exact_companions" => array("skeleton_warrior"),
 		"category" => "Specialties",
 		"prefs" => array(
 			"Specialty - Dark Arts User Prefs,title",
@@ -19,6 +25,19 @@ function specialtydarkarts_getmoduleinfo(){
 		),
 	);
 	return $info;
+}
+
+/** A Dark Arts buff as this module writes it (the game asks for it as the module's `exact_buffs` says). */
+function specialtydarkarts_exactbuff($id, $buff){
+	require_once __DIR__ . '/specialtydarkarts/DarkArtsBuffState.php';
+	return \Modules\SpecialtyDarkArts\DarkArtsBuffState::read((string)$id, $buff);
+}
+
+/** The skeleton warrior as this module writes it (the game asks for it as the module's `exact_companions` says). */
+function specialtydarkarts_exactcompanion($id, $companion){
+	require_once __DIR__ . '/specialtydarkarts/SkeletonCompanionState.php';
+	\Modules\SpecialtyDarkArts\SkeletonCompanionState::validate($companion);
+	return $companion;
 }
 
 function specialtydarkarts_install(){
@@ -61,10 +80,9 @@ function specialtydarkarts_install(){
 }
 
 function specialtydarkarts_uninstall(){
-	// Reset the specialty of anyone who had this specialty so they get to
-	// rechoose at new day
-	$sql = "UPDATE " . db_prefix("accounts") . " SET specialty='' WHERE specialty='DA'";
-	db_query($sql);
+	// 1.1.2 reset the specialty of everyone who had it here, so they chose again at their next new day. The game now asks
+	// them itself, for a module switched off as well as one uninstalled (maintenance task 171, my decision of 2026-12-31),
+	// and the specialty stays until they choose, so the new day can tell them which one is no longer taught.
 	return true;
 }
 

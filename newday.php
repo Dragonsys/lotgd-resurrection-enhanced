@@ -38,12 +38,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['setrace']) || isset(
     resurrection_race_onboarding();
 }
 
-if (array_key_exists('resurrection', $_GET) && !$raceMissing && $session['user']['specialty'] !== '') {
+// No specialty the game can use: none chosen yet, or the specialty of a module that is off or gone (maintenance task 171).
+$specialtyMissing = !$raceMissing && resurrection_specialty_missing();
+if (array_key_exists('resurrection', $_GET) && !$raceMissing && !$specialtyMissing) {
     resurrection_ramius('resurrection');
 }
 
 // Normal daily reset owns its method boundary after protected prerequisites.
-if (httpget('resurrection') !== 'true' && !$raceMissing && $session['user']['specialty'] !== '') {
+if (httpget('resurrection') !== 'true' && !$raceMissing && !$specialtyMissing) {
     require_once 'lib/newday_daily.php';
     resurrection_newday_daily();
 }

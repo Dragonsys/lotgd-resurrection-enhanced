@@ -11,6 +11,11 @@ function specialtythiefskills_getmoduleinfo(){
 		"version" => "1.0",
 		"download" => "core_module",
 		"newday_integers" => array("prefs" => array("skill" => array(0, 999999999), "uses" => array(0, 999999999))),
+		// What the game lists this specialty by (the specialty page, the bartender, combat), and the buffs it checks exactly
+		// (maintenance task 171). The levels are the skills this module's hooks answer.
+		"specialty" => array("code" => "TS", "name" => "Thieving Skills",
+			"levels" => array(1 => "Insult", 2 => "Poison Attack", 3 => "Hidden Attack", 5 => "Backstab")),
+		"exact_buffs" => array("ts1", "ts2", "ts3", "ts5", "ts0"),
 		"category" => "Specialties",
 		"prefs" => array(
 			"Specialty - Thieving Skills User Prefs,title",
@@ -19,6 +24,12 @@ function specialtythiefskills_getmoduleinfo(){
 		),
 	);
 	return $info;
+}
+
+/** A Thieving Skills buff as this module writes it (the game asks for it as the module's `exact_buffs` says). */
+function specialtythiefskills_exactbuff($id, $buff){
+	require_once __DIR__ . '/specialtythiefskills/ThievingBuffState.php';
+	return \Modules\SpecialtyThiefSkills\ThievingBuffState::read((string)$id, $buff);
 }
 
 function specialtythiefskills_install(){
@@ -61,10 +72,9 @@ function specialtythiefskills_install(){
 }
 
 function specialtythiefskills_uninstall(){
-	// Reset the specialty of anyone who had this specialty so they get to
-	// rechoose at new day
-	$sql = "UPDATE " . db_prefix("accounts") . " SET specialty='' WHERE specialty='TS'";
-	db_query($sql);
+	// 1.1.2 reset the specialty of everyone who had it here, so they chose again at their next new day. The game now asks
+	// them itself, for a module switched off as well as one uninstalled (maintenance task 171, my decision of 2026-12-31),
+	// and the specialty stays until they choose, so the new day can tell them which one is no longer taught.
 	return true;
 }
 

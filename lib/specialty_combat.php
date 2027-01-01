@@ -24,17 +24,22 @@ function resurrection_combat_specialty(bool $lock = false, string $type = 'fores
     else \Resurrection\Game\ForestCombatState::read($session['user']['badguy'], $type === 'travel' ? 'travel' : 'forest');
     $choices = resurrection_specialty_choices($lock);
     $selected = $session['user']['specialty'];
+    // A player whose specialty module is off or gone is offered no skills for it, since it is not among the choices, and
+    // chooses another at their next new day (my decision of 2026-12-31).
     if (!isset($choices[$selected])) throw new DomainException('Specialty unavailable.');
     $module = $choices[$selected];
     // A registered, unconditional bundled handler is part of combat authority.
-    // Otherwise modulehook can silently skip it while battle still advances.
-    $hooks = db_query('SELECT `function`,whenactive FROM ' . db_prefix('module_hooks') .
-        ' WHERE modulename=? AND location=?' . ($lock ? ' FOR UPDATE' : ''), true, [$module,'apply-specialties']);
-    if (count($hooks) !== 1 || $hooks[0]['function'] !== $module . '_dohook' ||
-        $hooks[0]['whenactive'] !== '' || !is_callable($module . '_dohook')) {
-        throw new DomainException('Specialty handler unavailable.');
+    // Otherwise modulehook can silently skip it while battle still advances. The game's own specialty has none to find:
+    // modulehook() answers it (lib/specialty_mystic.php).
+    if ($module !== RESURRECTION_SPECIALTY_CORE) {
+        $hooks = db_query('SELECT `function`,whenactive FROM ' . db_prefix('module_hooks') .
+            ' WHERE modulename=? AND location=?' . ($lock ? ' FOR UPDATE' : ''), true, [$module,'apply-specialties']);
+        if (count($hooks) !== 1 || $hooks[0]['function'] !== $module . '_dohook' ||
+            $hooks[0]['whenactive'] !== '' || !is_callable($module . '_dohook')) {
+            throw new DomainException('Specialty handler unavailable.');
+        }
     }
-    $prefs = resurrection_specialty_preferences([$selected=>$module],$lock)[$module];
+    $prefs = resurrection_specialty_preferences([$selected=>$module],$lock)[$selected];
     return ['module'=>$module,'skill'=>$prefs['skill'],'uses'=>$prefs['uses']];
 }
 
@@ -64,11 +69,9 @@ function resurrection_combat_forms(string $type = 'forest', ?string $action = nu
     global $session;
     try { $specialty = resurrection_combat_specialty(false, $type); }
     catch (DomainException) { return; }
-    $labels = [
-        'DA'=>[1=>'Skeleton Crew',2=>'Voodoo',3=>'Curse Spirit',5=>'Wither Soul'],
-        'MP'=>[1=>'Regeneration',2=>'Earth Fist',3=>'Siphon Life',5=>'Lightning Aura'],
-        'TS'=>[1=>'Insult',2=>'Poison Attack',3=>'Hidden Attack',5=>'Backstab'],
-    ];
+    // The skills' names: the game's own specialty's, or what the module that offers the player's specialty declares.
+    $labels = [resurrection_mystic_code() => resurrection_mystic_levels()];
+    foreach (resurrection_specialty_declarations() as $code => $declared) $labels[$code] = $declared['levels'];
     // Bind the committed-form state, after battle has serialized buffs/companions.
     if ($bind !== null) $context = $bind($specialty);
     else $context = $type === 'dragon' ? resurrection_dragon_context($specialty) : resurrection_combat_context($specialty);
@@ -79,7 +82,7 @@ function resurrection_combat_forms(string $type = 'forest', ?string $action = nu
     tlschema('battle');
     resurrection_battle_note('special', (int)$specialty['uses'] === 1 ? translate_inline('1 use left') : sprintf_translate('%s uses left', $specialty['uses']));
     tlschema();
-    foreach ($labels[$session['user']['specialty']] as $level=>$label) {
+    foreach ($labels[$session['user']['specialty']] ?? [] as $level=>$label) {
         if ($specialty['skill'] < $level || $specialty['uses'] < $level) continue;
         resurrection_battle_action('special', '<form method="POST" action="'.htmlspecialchars($url,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'">'.resurrection_action_fields($scope,$context).
             '<input type="hidden" name="level" value="'.$level.'"><button class="'.resurrection_button_class().'">'.

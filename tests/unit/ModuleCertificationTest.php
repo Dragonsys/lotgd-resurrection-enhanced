@@ -329,7 +329,7 @@ final class ModuleCertificationTest extends TestCase
             self::assertSame($beforeEvents, db_query('SELECT event_type,event_chance FROM module_event_hooks WHERE modulename=? ORDER BY event_type', true, [$module]));
             self::assertTrue(activate_module($module), $module);
         }
-        self::assertSame('24', db_query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']);
+        self::assertSame('23', db_query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']);
         self::assertSame('3', db_query('SELECT COUNT(*) AS n FROM drinks')[0]['n']);
         self::assertSame('1', db_query('SELECT COUNT(*) AS n FROM bounty')[0]['n']);
         self::assertSame([], db_query('SELECT modulename,location,`function`,COUNT(*) AS n FROM module_hooks GROUP BY modulename,location,`function` HAVING COUNT(*)>1'));
@@ -341,11 +341,17 @@ final class ModuleCertificationTest extends TestCase
         foreach (resurrection_bundled_modules() as $module) self::assertTrue(activate_module($module));
         try {
             self::assertSame(['Dwarf'=>'Dwarf','Elf'=>'Elf','Human'=>'Human','Troll'=>'Troll'], modulehook('racenames', []));
-            self::assertSame(['DA'=>'specialtydarkarts','MP'=>'specialtymysticpower','TS'=>'specialtythiefskills'], modulehook('specialtymodules', []));
+            // Mystical Powers is the game's own since maintenance task 171, so it is no module's answer here: the two modules
+            // are, and the game answers the names and the colours for the three, in the order of their codes.
+            self::assertSame(['DA'=>'specialtydarkarts','TS'=>'specialtythiefskills'], modulehook('specialtymodules', []));
+            self::assertSame(['DA', 'MP', 'TS'], array_keys(modulehook('specialtynames', [])));
+            self::assertSame(['', 'DA', 'MP', 'TS'], array_keys(modulehook('specialtycolor', [''=>'`7'])));
             $GLOBALS['session']['user']['specialty'] = '';
             modulehook('choose-specialty', []);
-            foreach (['DA','MP','TS'] as $spec) self::assertStringContainsString('name="setspecialty" value="' . $spec . '"', $GLOBALS['output']);
-            foreach (['DA'=>'specialtydarkarts','MP'=>'specialtymysticpower','TS'=>'specialtythiefskills'] as $spec=>$module) {
+            self::assertStringContainsString('name="setspecialty" value="DA"', $GLOBALS['output']);
+            self::assertStringContainsString('name="setspecialty" value="TS"', $GLOBALS['output']);
+            self::assertStringNotContainsString('name="setspecialty" value="MP"', $GLOBALS['output']);
+            foreach (['DA'=>'specialtydarkarts','TS'=>'specialtythiefskills'] as $spec=>$module) {
                 $GLOBALS['session']['user']['specialty'] = $spec;
                 set_module_pref('skill', 2, $module);
                 set_module_pref('uses', 0, $module);
@@ -377,6 +383,32 @@ final class ModuleCertificationTest extends TestCase
                 self::assertSame(0, get_module_pref('skill', $module));
                 self::assertSame(0, get_module_pref('uses', $module));
             }
+            // The game's own specialty does the same from the account's columns (lib/specialty_mystic.php).
+            $user = &$GLOBALS['session']['user'];
+            $user['specialty'] = 'MP';
+            $user['mysticskill'] = 2;
+            $user['mysticuses'] = 0;
+            modulehook('incrementspecialty', ['color'=>'`2']);
+            self::assertSame([3, 1], [$user['mysticskill'], $user['mysticuses']]);
+            resurrection_mystic_hook('newday', []);
+            self::assertSame(2, $user['mysticuses']);
+            $GLOBALS['navbysection'] = [];
+            resurrection_mystic_hook('fightnav-specialties', ['script'=>'forest.php?']);
+            self::assertNotEmpty($GLOBALS['navbysection']);
+            foreach (['-1','0','4','999999999999999999999', '1 OR 1=1', ['1']] as $invalid) {
+                $_GET = ['skill'=>'MP', 'l'=>$invalid];
+                resurrection_mystic_hook('apply-specialties', []);
+                self::assertSame(2, $user['mysticuses']);
+            }
+            foreach (['1','2','3','5'] as $level) {
+                $user['mysticuses'] = 10;
+                $_GET = ['skill'=>'MP', 'l'=>$level];
+                resurrection_mystic_hook('apply-specialties', []);
+                self::assertSame(10 - (int)$level, $user['mysticuses']);
+                self::assertArrayHasKey('mp' . $level, $GLOBALS['session']['bufflist']);
+            }
+            $_GET = [];
+            unset($user);
         } finally {
             foreach (resurrection_bundled_modules() as $module) deactivate_module($module);
         }
@@ -434,7 +466,7 @@ final class ModuleCertificationTest extends TestCase
                 self::assertSame('village-' . $race, modulehook('validlocation', [], false, 'villages')[$old]);
                 self::assertSame('village-' . $race, modulehook('validforestloc', [], false, 'villages')[$old]);
             }
-            foreach (['specialtydarkarts'=>'DA','specialtymysticpower'=>'MP','specialtythiefskills'=>'TS'] as $module=>$spec) {
+            foreach (['specialtydarkarts'=>'DA','specialtythiefskills'=>'TS'] as $module=>$spec) {
                 $GLOBALS['output'] = '';
                 modulehook('choose-specialty', [], false, $module);
                 self::assertStringContainsString('name="setspecialty" value="' . $spec . '"', $GLOBALS['output']);

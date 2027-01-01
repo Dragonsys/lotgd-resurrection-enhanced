@@ -1,9 +1,14 @@
 <?php
 declare(strict_types=1);
-namespace Resurrection\Game;
+namespace Modules\SpecialtyDarkArts;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 
-/** Business state of the one companion created by bundled Dark Arts (src/Game/CompanionState.php uses it for that key). */
+/**
+ * The exact shape of the one companion Dark Arts creates, the skeleton warrior (the module's `exact_companions`, answered by
+ * `specialtydarkarts_exactcompanion()`). The game's companion check asks the module for it wherever the module is installed,
+ * on or off, and reads a companion of that name as any other when it is not (maintenance task 171, issue #281; the game's
+ * core kept this shape until then).
+ */
 final class SkeletonCompanionState
 {
     /** The exact producer schema; the companion list and every other companion are CompanionState's. */

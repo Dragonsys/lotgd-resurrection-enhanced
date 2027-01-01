@@ -85,12 +85,8 @@ final class CompanionStateTest extends TestCase
         // Module-supplied messages and fields combat reads are kept as given.
         $messages = array_replace($companion, ['healmsg' => 'Patched up.', 'magicmsg' => 'Zap {damage}.', 'schema' => 'module-x', 'expireafterfight' => 1]);
         self::assertSame($messages, CompanionState::companion('Pal', $messages));
-        // The Dark Arts skeleton keeps its exact producer schema, unchanged, beside a mercenary.
-        $list = ['skeleton_warrior' => $this->skeleton(), 'Pal' => $companion];
-        self::assertSame($list, CompanionState::collection($list));
-        self::assertSame($list, CompanionState::read(CompanionState::encode($list)));
-        $flags = array_replace($this->skeleton(), ['hitpoints' => 1, 'used' => true, 'suspended' => true]);
-        self::assertSame(['skeleton_warrior' => $flags], CompanionState::collection(['skeleton_warrior' => $flags]));
+        // The Dark Arts skeleton keeps its exact producer schema beside a mercenary, as the module that writes it checks it
+        // (the module's `exact_companions`; tests/unit/ModuleSpecialtyExactTest.php).
     }
 
     public function testEmptyStoredListIsNoCompanions(): void
@@ -140,9 +136,7 @@ final class CompanionStateTest extends TestCase
         $this->reject(['' => $good]);
         $this->reject([str_repeat('x', 256) => $good]);
         $this->reject(array_fill_keys(array_map(static fn (int $i) => "c$i", range(1, 101)), $good));
-        // The skeleton's exact rules still apply under its key.
-        $this->reject(['skeleton_warrior' => $good]);
-        $this->reject(['skeleton_warrior' => array_replace($this->skeleton(), ['used' => 1])]);
+        // The skeleton's exact rules, under its key, are the module's (tests/unit/ModuleSpecialtyExactTest.php).
         foreach (['broken', 'a:0:{}junk', 'O:8:"stdClass":0:{}', serialize('x'), serialize(5), serialize(['Mortimer' => 'x']), false, 0, []] as $stored) {
             try { CompanionState::read($stored); self::fail('Accepted stored ' . json_encode($stored)); }
             catch (\DomainException) { self::assertTrue(true); }

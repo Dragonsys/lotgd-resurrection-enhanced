@@ -263,7 +263,8 @@ class DwellingsCoreHttpTests(game_clock.ClockPinned):
         begins the new day as any kept page does, and the new day's Continue goes to the return page the logout stored, the
         dwelling."""
         browser = self.sleep(OWNER)
-        self.query("UPDATE accounts SET race='Human', specialty='DA', lasthit='2026-12-01 00:00:00', lastnewday='2026-12-01' WHERE acctid=?", [self.accounts[OWNER]])
+        # The game's own specialty, always on offer (maintenance task 171: the specialty modules are off here).
+        self.query("UPDATE accounts SET race='Human', specialty='MP', lasthit='2026-12-01 00:00:00', lastnewday='2026-12-01' WHERE acctid=?", [self.accounts[OWNER]])
         browser, path, status, page = self.sign_in_again(OWNER)
         self.assertEqual(('newday.php', 200), (path.split('?')[0], status))
         self.assertIn('A new day awaits you', text(page))

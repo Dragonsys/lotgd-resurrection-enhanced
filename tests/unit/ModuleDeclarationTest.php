@@ -117,6 +117,41 @@ final class ModuleDeclarationTest extends TestCase
         self::assertCount(ModuleDeclaration::MAX_ENTRIES, ModuleDeclaration::exactBuffs(array_map(static fn (int $n): string => 'buff' . $n, range(1, 80))));
     }
 
+    public function testExactCompanionsAreIdsOnlyLikeExactBuffs(): void
+    {
+        self::assertSame(['skeleton_warrior', 'a_1'], ModuleDeclaration::exactCompanions(['skeleton_warrior', 'a_1', 'skeleton_warrior', 'bad id', '', str_repeat('a', 65), 7, null, ['x']]));
+        foreach ([null, 'skeleton_warrior', 5, false] as $declared) { self::assertSame([], ModuleDeclaration::exactCompanions($declared), var_export($declared, true)); }
+    }
+
+    /** A specialty is a code of two to ten letters, a name and the names of the skills at levels 1, 2, 3 and 5 (maintenance task 171). */
+    public function testASpecialtyIsACodeANameAndItsSkills(): void
+    {
+        $good = ['code' => 'DA', 'name' => 'Dark Arts', 'levels' => [1 => 'Skeleton Crew', 2 => 'Voodoo', 3 => 'Curse Spirit', 5 => 'Wither Soul']];
+        self::assertSame($good, ModuleDeclaration::specialty($good));
+        // A module may offer fewer skills, and a longer code.
+        self::assertSame(['code' => 'Wizardry', 'name' => 'Wizardry', 'levels' => [1 => 'Spark', 5 => 'Storm']],
+            ModuleDeclaration::specialty(['code' => 'Wizardry', 'name' => 'Wizardry', 'levels' => [5 => 'Storm', 1 => 'Spark']]));
+        self::assertSame(['code' => 'XX', 'name' => 'None', 'levels' => []], ModuleDeclaration::specialty(['code' => 'XX', 'name' => 'None', 'levels' => []]));
+        $bad = [null, 'DA', [], ['code' => 'DA'], ['code' => 'D', 'name' => 'x', 'levels' => []], ['code' => 'ABCDEFGHIJK', 'name' => 'x', 'levels' => []],
+            ['code' => 'D4', 'name' => 'x', 'levels' => []], ['code' => "DA\n", 'name' => 'x', 'levels' => []], ['code' => 7, 'name' => 'x', 'levels' => []],
+            ['code' => 'DA', 'name' => '', 'levels' => []], ['code' => 'DA', 'name' => str_repeat('x', 41), 'levels' => []], ['code' => 'DA', 'name' => "a\tb", 'levels' => []],
+            ['code' => 'DA', 'name' => "\xff", 'levels' => []], ['code' => 'DA', 'name' => 'x', 'levels' => 'none'], ['code' => 'DA', 'name' => 'x'],
+            ['code' => 'DA', 'name' => 'x', 'levels' => [4 => 'Nope']], ['code' => 'DA', 'name' => 'x', 'levels' => [1 => '']],
+            ['code' => 'DA', 'name' => 'x', 'levels' => [1 => ['Spark']]], ['code' => 'DA', 'name' => 'x', 'levels' => [1 => 'Spark', 'extra' => 'Nope']]];
+        foreach ($bad as $declared) { self::assertNull(ModuleDeclaration::specialty($declared), json_encode($declared, JSON_PARTIAL_OUTPUT_ON_ERROR)); }
+    }
+
+    /** Mystical Powers is the game's own: no module can declare its code, in any case. */
+    public function testNoModuleCanDeclareTheGamesOwnSpecialty(): void
+    {
+        foreach (['MP', 'mp', 'Mp'] as $code) {
+            self::assertNull(ModuleDeclaration::specialty(['code' => $code, 'name' => 'Mystical Powers', 'levels' => []]), $code);
+        }
+        self::assertSame('MP', ModuleDeclaration::CORE_SPECIALTY);
+        foreach (['MP', 'DA', 'Wizardry', 'ab'] as $code) { self::assertTrue(ModuleDeclaration::isSpecialtyCode($code), $code); }
+        foreach (['', 'A', 'D4', 'ABCDEFGHIJK', "DA\n", ' DA', null, 5, []] as $code) { self::assertFalse(ModuleDeclaration::isSpecialtyCode($code), var_export($code, true)); }
+    }
+
     public function testASceneDeclarationIsCleaned(): void
     {
         $clean = ModuleArt::clean([

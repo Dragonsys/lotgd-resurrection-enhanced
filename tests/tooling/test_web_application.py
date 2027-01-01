@@ -893,13 +893,23 @@ function resurrectionrandomfixture_dohook($hook,$args) { mt_srand((int)getsettin
         modules=self.query('SELECT modulename,active FROM modules')
         self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         call=self._security_client(); url='newday.php?continue=1'
-        specialties={'DA':'specialtydarkarts','MP':'specialtymysticpower','TS':'specialtythiefskills'}
+        # Mystical Powers is the game's own since maintenance task 171: no module, and its skill and uses are two account columns.
+        specialties={'DA':'specialtydarkarts','MP':None,'TS':'specialtythiefskills'}
+        modulespecs=[module for module in specialties.values() if module]
         def setup():
-            self.query('DELETE FROM module_userprefs WHERE userid=? AND modulename IN (?,?,?)',[player,*specialties.values()])
-            self.query('UPDATE accounts SET race=?,specialty=?,location=?,specialinc=?,dragonkills=0,dragonpoints=?,alive=1,hitpoints=100,bufflist=? WHERE acctid=?',
+            self.query('DELETE FROM module_userprefs WHERE userid=? AND modulename IN (?,?)',[player,*modulespecs])
+            self.query('UPDATE accounts SET mysticskill=0,mysticuses=0,race=?,specialty=?,location=?,specialinc=?,dragonkills=0,dragonpoints=?,alive=1,hitpoints=100,bufflist=? WHERE acctid=?',
                 ['Human','','Unselected location','','a:0:{}','a:0:{}',player])
         def state():
-            return self.query('SELECT race,location,specialty,gold,gems,turns,age,attack,defense,dragonkills FROM accounts WHERE acctid=?',[player])[0] | {'internal': self.query('SELECT modulename,setting,value FROM module_userprefs WHERE userid=? AND modulename IN (?,?,?) ORDER BY modulename,setting',[player,*specialties.values()])}
+            return self.query('SELECT race,location,specialty,gold,gems,turns,age,attack,defense,dragonkills,mysticskill,mysticuses FROM accounts WHERE acctid=?',[player])[0] | {'internal': self.query('SELECT modulename,setting,value FROM module_userprefs WHERE userid=? AND modulename IN (?,?) ORDER BY modulename,setting',[player,*modulespecs])}
+        def earned(module,key,value=None):
+            # The skill and the uses of a specialty: a module's two preferences, or the game's own two columns.
+            if module is None:
+                column={'skill':'mysticskill','uses':'mysticuses'}[key]
+                if value is not None: self.query('UPDATE accounts SET '+column+'=? WHERE acctid=?',[value,player])
+                return self.query('SELECT '+column+' AS value FROM accounts WHERE acctid=?',[player])[0]['value']
+            if value is not None: self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[module,key,player,value])
+            return self._spec_pref(player,module,key)
         def adversarial(path,data=None): self._security_allow(player,path); return call(path,data)
         def form():
             self._security_allow(player,'newday.php'); before=state()
@@ -923,7 +933,7 @@ function resurrectionrandomfixture_dohook($hook,$args) { mt_srand((int)getsettin
                     forms,_=form()
                     self.assertEqual(200,call(url,forms[spec])[0]); after=state()
                     self.assertEqual(spec,after['specialty']); self.assertEqual(before['location'],after['location'])
-                    self.assertEqual([{'setting':'skill','value':'0'},{'setting':'uses','value':'0'}], self.query('SELECT setting,value FROM module_userprefs WHERE userid=? AND modulename=? ORDER BY setting',[player,module]))
+                    self.assertEqual(['0','0'],[str(earned(module,'skill')),str(earned(module,'uses'))])
                     self.assertEqual({k:v for k,v in before.items() if k not in ['specialty','internal']},{k:v for k,v in after.items() if k not in ['specialty','internal']})
                     self.assertEqual(409,adversarial(url,forms[spec])[0]); self.assertEqual(after,state())
                     alternative=next(v for k,v in forms.items() if k!=spec)
@@ -935,16 +945,30 @@ function resurrectionrandomfixture_dohook($hook,$args) { mt_srand((int)getsettin
                     self.assertEqual(200,self._advance_normal_day(adversarial,player)[0])
                     bonus=int(self.query('SELECT value FROM settings WHERE setting=?',['specialtybonus'])[0]['value']) if self.query('SELECT value FROM settings WHERE setting=?',['specialtybonus']) else 1
                     self.assertEqual(spec,state()['specialty'])
-                    self.assertEqual(str(bonus),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[player,module,'uses'])[0]['value'])
+                    self.assertEqual(str(bonus),str(earned(module,'uses')))
                     # Legitimately cleared specialty retains earned state, never client input.
                     setup()
-                    for key,value in [('skill','9'),('uses','2')]:
-                        self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?)',[module,key,player,value])
+                    for key,value in [('skill','9'),('uses','2')]: earned(module,key,value)
                     forms,_=form(); self.assertEqual(200,call(url,forms[spec])[0])
-                    self.assertEqual([{'setting':'skill','value':'9'},{'setting':'uses','value':'2'}],self.query('SELECT setting,value FROM module_userprefs WHERE userid=? AND modulename=? ORDER BY setting',[player,module]))
+                    self.assertEqual(['9','2'],[str(earned(module,'skill')),str(earned(module,'uses'))])
                     self.query('UPDATE accounts SET lasthit=? WHERE acctid=?',['2000-01-01 00:00:00',player])
                     self.assertEqual(200,self._advance_normal_day(adversarial,player)[0])
-                    self.assertEqual(str(3+bonus),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[player,module,'uses'])[0]['value'])
+                    self.assertEqual(str(3+bonus),str(earned(module,'uses')))
+                    if module is None:
+                        # The game's own specialty has no module to switch off, lose or tamper with, and is always offered. Its two
+                        # columns are checked as the modules' preferences were: a whole number up to 999999999 or the choice is refused.
+                        for column,value in [('mysticuses',1000000000),('mysticskill',4294967295)]:
+                            setup(); forms,_=form(); self.query('UPDATE accounts SET '+column+'=? WHERE acctid=?',[value,player]); before=state()
+                            self.assertEqual(409,call(url,forms[spec])[0]); self.assertEqual(before,state())
+                        setup(); forms,_=form(); before=state()
+                        self.assertEqual(403,adversarial('newday.php?setspecialty='+spec)[0]); self.assertEqual(before,state())
+                        forms,_=form()
+                        self.query("ALTER TABLE accounts ADD CONSTRAINT fixture_specialty_failure CHECK (login <> 'WebPlayer' OR specialty='')")
+                        try: self.assertEqual(500,call(url,forms[spec])[0])
+                        finally: self.query('ALTER TABLE accounts DROP CONSTRAINT fixture_specialty_failure')
+                        self.assertEqual(before,state()); self.assertEqual(409,adversarial(url,forms[spec])[0]); self.assertEqual(before,state())
+                        forms,_=form(); self.assertEqual(200,call(url,forms[spec])[0]); self.assertEqual(spec,state()['specialty'])
+                        continue
                     setup(); forms,_=form(); self.query('UPDATE modules SET active=0 WHERE modulename=?',[module]); before=state()
                     self.assertEqual(409,call(url,forms[spec])[0]); self.assertEqual(before,state())
                     offered,_=form(); self.assertNotIn(spec,offered)
@@ -991,7 +1015,7 @@ function resurrectionrandomfixture_dohook($hook,$args) { mt_srand((int)getsettin
             # fallback, the mystical powers, by one Continue, so the page is never a dead end (Phase 6 task 28). Only that
             # value is taken, with no preferences and no hook, and the day goes on.
             setup()
-            for module in specialties.values(): self.query('UPDATE modules SET active=0 WHERE modulename=?',[module])
+            for module in modulespecs: self.query('UPDATE modules SET active=0 WHERE modulename=?',[module])
             before=state(); offered,body=form(); self.assertEqual({'MP'},set(offered)); self.assertEqual(before,state())
             self.assertIn("Since there are no suitable specialties available, we'll make you a student of the mystical powers and get on with it.",html.unescape(body))
             self.assertNotIn('No active bundled specialties',body); self.assertNotIn('administrator',body)
@@ -2120,7 +2144,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         registry=self.query('SELECT modulename,active FROM modules')
         companion_setting=self.query("SELECT value FROM settings WHERE setting='enablecompanions'")
         self.query('UPDATE modules SET active=0')
-        self.query("UPDATE modules SET active=1 WHERE modulename IN ('specialtydarkarts','specialtymysticpower','specialtythiefskills')")
+        self.query("UPDATE modules SET active=1 WHERE modulename IN ('specialtydarkarts','specialtythiefskills')")
         call=self._security_client(); url='forest.php?op=specialty'
         def request(path,data=None): self._security_allow(player,path); return call(path,data)
         def encode(value):
@@ -2136,9 +2160,11 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             self.query("UPDATE accounts SET level=10,alive=1,race='Human',specialty=?,dragonkills=0,dragonpoints='a:0:{}',badguy=?,companions='a:0:{}',bufflist='a:0:{}',hitpoints=10000,maxhitpoints=10000,attack=10,defense=1000,specialinc='' WHERE acctid=?",[spec,encode(combat if state is None else state),player])
             for module in ['specialtydarkarts','specialtymysticpower','specialtythiefskills']:
                 for key,value in [('uses',uses),('skill',skill)]:
-                    self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[module,key,player,value])
+                    # Mystical Powers' columns hold whole numbers only, so another specialty's odd value is not put in them.
+                    if module=='specialtymysticpower' and spec!='MP': value='9' if key=='uses' else '15'
+                    self._set_spec_pref(player,module,key,value)
         def state():
-            return self.query('SELECT specialty,gold,gems,experience,hitpoints,maxhitpoints,alive,turns,age,attack,defense,badguy,companions,bufflist FROM accounts WHERE acctid=?',[player])+self.query("SELECT modulename,setting,value FROM module_userprefs WHERE userid=? AND modulename IN ('specialtydarkarts','specialtymysticpower','specialtythiefskills') ORDER BY modulename,setting",[player])
+            return self.query('SELECT specialty,gold,gems,experience,hitpoints,maxhitpoints,alive,turns,age,attack,defense,badguy,companions,bufflist,mysticskill,mysticuses FROM accounts WHERE acctid=?',[player])+self.query("SELECT modulename,setting,value FROM module_userprefs WHERE userid=? AND modulename IN ('specialtydarkarts','specialtythiefskills') ORDER BY modulename,setting",[player])
         def form(level='1'):
             status,body=request(url); self.assertEqual(200,status,body[:1800]); return self._security_fields(self._first_form(body,url))|{'level':level}
         def decoded(encoded):
@@ -2160,7 +2186,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                             buff=decoded(after[0]['bufflist'])[spec.lower()+level]
                             self.assertEqual(4,buff['rounds'])
                             for key,value in effects[spec,level].items(): self.assertEqual(value,buff[key])
-                        self.assertEqual(str(9-int(level)),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[player,module,'uses'])[0]['value'])
+                        self.assertEqual(str(9-int(level)),self._spec_pref(player,module,'uses'))
                         self.assertEqual(200,request('village.php')[0]); self.assertEqual(after,state())
                         rejected(data); rejected(data)
                         # A late account-write constraint rejects after the preference write.
@@ -2171,25 +2197,27 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                         rejected(data); self.assertEqual(200,request(url,form(level))[0])
                 # Real consumption followed by the shipped New Day restoration.
                 prepare(spec); self.assertEqual(200,request(url,form('5'))[0])
-                self.assertEqual('4',self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[player,module,'uses'])[0]['value'])
+                self.assertEqual('4',self._spec_pref(player,module,'uses'))
                 self.query("UPDATE accounts SET badguy='' WHERE acctid=?",[player])
                 self.assertEqual(200,self._advance_normal_day(request,player)[0])
                 bonus=self.query("SELECT value FROM settings WHERE setting='specialtybonus'")
                 expected=5+int(bonus[0]['value'] if bonus else 1)
-                self.assertEqual(str(expected),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[player,module,'uses'])[0]['value'])
+                self.assertEqual(str(expected),self._spec_pref(player,module,'uses'))
                 self.assertEqual(spec,self.query('SELECT specialty FROM accounts WHERE acctid=?',[player])[0]['specialty'])
                 # Stored authority failures, including unchanged state on missing/invalid form.
-                for uses in ['0','-1','broken','9999999999','a:0:{}']:
+                # Mystical Powers' uses are an unsigned integer column: it holds neither text nor a negative number.
+                for uses in (['0','-1','broken','9999999999','a:0:{}'] if spec!='MP' else ['0','4294967295']):
                     prepare(spec,uses=uses)
                     rejected({'level':'1'},409 if uses not in ['0'] else 403)
                 prepare(spec,uses='4'); rejected(form('5'))
                 prepare(spec); data=form('5')
-                self.query("UPDATE module_userprefs SET value='4' WHERE userid=? AND modulename=? AND setting='uses'",[player,module]); rejected(data)
+                self._set_spec_pref(player,module,'uses','4'); rejected(data)
                 prepare(spec); data=form()
-                self.query("UPDATE module_userprefs SET value='0' WHERE userid=? AND modulename=? AND setting='skill'",[player,module]); rejected(data)
-                prepare(spec); data=form()
-                self.query('UPDATE modules SET active=0 WHERE modulename=?',[module]); rejected(data)
-                self.query('UPDATE modules SET active=1 WHERE modulename=?',[module])
+                self._set_spec_pref(player,module,'skill','0'); rejected(data)
+                if spec!='MP':
+                    prepare(spec); data=form()
+                    self.query('UPDATE modules SET active=0 WHERE modulename=?',[module]); rejected(data)
+                    self.query('UPDATE modules SET active=1 WHERE modulename=?',[module])
             prepare('DA')
             self.query("INSERT INTO settings(setting,value) VALUES ('enablecompanions','0') ON DUPLICATE KEY UPDATE value='0'")
             data=form(); self.assertEqual(200,request(url,data)[0])
@@ -2343,7 +2371,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
         settings=self.query("SELECT * FROM settings WHERE setting IN ('enablecompanions','dropmingold','forestgemchance','instantexp')")
         modules={'DA':'specialtydarkarts','MP':'specialtymysticpower','TS':'specialtythiefskills'}
         self.query('UPDATE modules SET active=0')
-        self.query("UPDATE modules SET active=1 WHERE modulename IN ('specialtydarkarts','specialtymysticpower','specialtythiefskills')")
+        self.query("UPDATE modules SET active=1 WHERE modulename IN ('specialtydarkarts','specialtythiefskills')")
         for key,value in setting_values.items():
             self.query('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[key,value])
         call=self._security_client(); url=route+'.php?op=specialty'
@@ -2365,10 +2393,9 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
             values.update(changes)
             self.query('UPDATE accounts SET '+','.join(k+'=?' for k in values)+' WHERE acctid=?',[*values.values(),player])
             for module in modules.values():
-                for key,value in [('uses','9'),('skill','15')]:
-                    self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[module,key,player,value])
+                for key,value in [('uses','9'),('skill','15')]: self._set_spec_pref(player,module,key,value)
         def snapshot():
-            return self.query('SELECT specialty,gold,gems,experience,hitpoints,maxhitpoints,alive,turns,age,attack,defense,badguy,companions,bufflist FROM accounts WHERE acctid=?',[player])+self.query("SELECT modulename,setting,value FROM module_userprefs WHERE userid=? ORDER BY modulename,setting",[player])
+            return self.query('SELECT specialty,gold,gems,experience,hitpoints,maxhitpoints,alive,turns,age,attack,defense,badguy,companions,bufflist,mysticskill,mysticuses FROM accounts WHERE acctid=?',[player])+self.query("SELECT modulename,setting,value FROM module_userprefs WHERE userid=? ORDER BY modulename,setting",[player])
         def form(level):
             status,body=request(); self.assertEqual(200,status,body[:2000])
             return self._security_fields(self._first_form(body,url))|{'level':str(level)}
@@ -2399,7 +2426,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
             before=f['snapshot'](); status,body=f['request'](data=data)
             self.assertEqual(200,status,body[:2000]); after=f['snapshot']()
             self.assertNotEqual(before[0]['badguy'],after[0]['badguy'])
-            self.assertEqual(str(9-level),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[f['player'],module,'uses'])[0]['value'])
+            self.assertEqual(str(9-level),self._spec_pref(f['player'],module,'uses'))
             buffs=f['decode'](after[0]['bufflist']); companions=f['decode'](after[0]['companions'])
             if spec=='DA' and level==1:
                 self.assertTrue(companions==[] or companions['skeleton_warrior']['maxhitpoints']==60)
@@ -2408,6 +2435,10 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
             f['rejected'](data); f['rejected'](data); f['rejected'](stale)
             self.assertEqual(200,f['request']('dragon.php?op=fight')[0]); self.assertEqual(after,f['snapshot']())
         for case in ['wrong','none','inactive','skill','uses','zero','malformed','negative','excessive','missing','malformed-combat','zero-hp','negative-hp','dead','terminal','stale','csrf','invalid-csrf','unsupported','malformed-level','handler']:
+            # Mystical Powers is the game's own: there is no module to switch off or break the handler of, and its skill and uses are
+            # unsigned integer columns, which cannot hold a malformed, negative or oversized value (the new day refuses an
+            # over-large one, which test_specialty_onboarding_http_authority covers).
+            if spec=='MP' and case in ['inactive','handler','malformed','negative','excessive']: continue
             with self.subTest(specialty=spec,level=level,case=case):
                 f['prepare'](spec); data=f['form'](level); expected=409
                 if case in ['wrong','none']:
@@ -2416,7 +2447,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                 elif case=='handler': self.query("UPDATE module_hooks SET `function`='missing_handler' WHERE modulename=? AND location='apply-specialties'",[module])
                 elif case in ['skill','uses','zero','malformed','negative','excessive']:
                     value={'skill':str(level-1),'uses':str(level-1),'zero':'0','malformed':'broken','negative':'-1','excessive':'9999999999'}[case]
-                    self.query('UPDATE module_userprefs SET value=? WHERE userid=? AND modulename=? AND setting=?',[value,f['player'],module,'skill' if case=='skill' else 'uses'])
+                    self._set_spec_pref(f['player'],module,'skill' if case=='skill' else 'uses',value)
                 elif case in ['missing','malformed-combat']:
                     self.query('UPDATE accounts SET badguy=? WHERE acctid=?',['' if case=='missing' else 'broken',f['player']])
                 elif case in ['zero-hp','negative-hp','dead','terminal','stale']:
@@ -2435,7 +2466,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
         if level>1:
             for key in ['skill','uses']:
                 f['prepare'](spec)
-                self.query('UPDATE module_userprefs SET value=? WHERE userid=? AND modulename=? AND setting=?',[str(level-1),f['player'],module,key])
+                self._set_spec_pref(f['player'],module,key,str(level-1))
                 f['rejected'](f['form'](level))
 
     def _ordinary_attack(self, request):
@@ -3069,13 +3100,13 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                 f['training_master'](attack=0)
                 racial=dict(name='Racial benefit',schema='module-race'+race.lower(),rounds=-1,allowintrain=1,allowinpvp=1,**{stat:expression})
                 f['enter'](attack=100,defense=100,specialty=spec,race=race,bufflist=f['encode']({'racialbenefit':racial}))
-                self.query("UPDATE module_userprefs SET value='17' WHERE userid=? AND modulename=? AND setting='skill'",[f['player'],f['modules'][spec]])
+                self._set_spec_pref(f['player'],f['modules'][spec],'skill','17')
                 state=f['decode'](f['training_snapshot']()[0]['badguy']); state['enemies'][0]['creaturehealth']=1
                 finish=dict(name='Finish',schema='train',rounds=2,allowintrain=1,minioncount=1,minbadguydamage=10,maxbadguydamage=10,effectmsg='',effectnodmgmsg='',effectfailmsg='')
                 self.query('UPDATE accounts SET badguy=?,bufflist=? WHERE acctid=?',[f['encode'](state),f['encode']({'racialbenefit':racial,'finish':finish}),f['player']])
                 data=f['training_form'](); code,body=f['training_action'](data); self.assertEqual(200,code,body[:2500]); after=f['training_snapshot']()[0]
                 self.assertEqual(('11','101','101'),(after['level'],after['attack'],after['defense']))
-                prefs=self.query('SELECT setting,value FROM module_userprefs WHERE userid=? AND modulename=? ORDER BY setting',[f['player'],f['modules'][spec]])
+                prefs=[{'setting':key,'value':self._spec_pref(f['player'],f['modules'][spec],key)} for key in ['skill','uses']]
                 self.assertEqual([{'setting':'skill','value':'18'},{'setting':'uses','value':'10'}],prefs)
                 buff=f['decode'](after['bufflist'])['racialbenefit']; self.assertEqual(expression,buff[stat]); self.assertEqual(-1,buff['rounds']); self.assertFalse(buff.get('suspended',False)); f['training_reject'](data)
 
@@ -3984,10 +4015,9 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
             def prepare(**values):
                 defaults=dict(badguy=combat(100000),hitpoints=5000,maxhitpoints=10000,gold=1000,gems=10,experience=1000,turns=20)
                 defaults.update(values); f['prepare']('MP',**defaults)
-                for key,value in [('uses','40'),('skill','120')]:
-                    self.query("UPDATE module_userprefs SET value=? WHERE userid=? AND modulename='specialtymysticpower' AND setting=?",[value,player,key])
+                for key,value in [('uses','40'),('skill','120')]: self._set_spec_pref(player,'specialtymysticpower',key,value)
             def uses():
-                return int(self.query("SELECT value FROM module_userprefs WHERE userid=? AND modulename='specialtymysticpower' AND setting='uses'",[player])[0]['value'])
+                return int(self._spec_pref(player,'specialtymysticpower','uses'))
             def cast(level):
                 stale=f['form'](1); data=f['form'](level); before=uses()
                 status,body=f['request'](data=data); self.assertEqual(200,status,body[:2500])
@@ -4245,7 +4275,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                         self.assertEqual(0,events[0]['hp']); self.assertEqual(targethp-394,events[0]['enemy']['creaturehealth'])
                         remaining=decode(after['bufflist']); self.assertNotIn('mp1',remaining); self.assertNotIn('mp3',remaining)
                         self.assertEqual(4,remaining['mp5']['rounds']); self.assertEqual([],decode(after['companions']))
-                        self.assertEqual('0',self.query("SELECT value FROM module_userprefs WHERE userid=? AND modulename='specialtymysticpower' AND setting='uses'",[player])[0]['value'])
+                        self.assertEqual('0',self._spec_pref(player,'specialtymysticpower','uses'))
                         self.assertEqual('1' if route=='forest' and victory else '0',after['hitpoints'])
                         self.assertEqual('1' if route=='forest' and victory else '0',after['alive'])
                         if route=='dragon' and victory:
@@ -4321,7 +4351,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                         fight(); buffs=f['decode'](f['snapshot']()[0]['bufflist'])
                         if remaining: self.assertEqual(remaining,buffs[key]['rounds'])
                         else: self.assertNotIn(key,buffs)
-                    self.assertEqual(str(9-level),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[f['player'],f['modules'][spec],'uses'])[0]['value'])
+                    self.assertEqual(str(9-level),self._spec_pref(f['player'],f['modules'][spec],'uses'))
             # Genuine persisted producers supply the starting schema for corruption tests.
             for spec,level in [('DA',3),('MP',1),('MP',2),('MP',3),('MP',5),('TS',1),('TS',2),('TS',3),('TS',5)]:
                 f['prepare'](spec); self.assertEqual(200,f['request'](data=f['form'](level))[0])
@@ -4330,7 +4360,9 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                     corrupt=dict(buffs); corrupt[key]=dict(buffs[key],**patch)
                     self.query('UPDATE accounts SET bufflist=? WHERE acctid=?',[f['encode'](corrupt),f['player']]); before=f['snapshot']()
                     for path,data in [('dragon.php?op=fight',None),('dragon.php?op=specialty',None),('dragon.php?op=specialty',{'level':str(level)})]:
-                        self.assertEqual(409,f['request'](path,data)[0]); self.assertEqual(before,f['snapshot']())
+                        # The page load refuses a module's own corrupt buff with a 400 (its exact_buffs declaration, maintenance task
+                        # 171); Mystical Powers' are the game's own and the action's 409 stands.
+                        self.assertEqual(409 if spec=='MP' else 400,f['request'](path,data)[0]); self.assertEqual(before,f['snapshot']())
                 self.query('UPDATE accounts SET bufflist=? WHERE acctid=?',[f['encode'](buffs),f['player']])
             f['prepare']('DA'); self.assertEqual(200,f['request'](data=f['form'](1))[0])
             for encoded in ['broken',f['encode']({'skeleton_warrior':{'hitpoints':1}})]:
@@ -4484,7 +4516,8 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
             after=self.query('SELECT dragonkills,level,gold,gems,charm,specialty,badguy,bufflist,companions FROM accounts WHERE acctid=?',[player])[0]
             self.assertEqual(['1','1','250','11','5','',''],[after[k] for k in ['dragonkills','level','gold','gems','charm','specialty','badguy']])
             self.assertEqual([],decode(after['bufflist'])); self.assertEqual([],decode(after['companions']))
-            for row in self.query("SELECT value FROM module_userprefs WHERE userid=? AND setting IN ('skill','uses') AND modulename IN ('specialtydarkarts','specialtymysticpower','specialtythiefskills')",[player]): self.assertEqual('0',row['value'])
+            for row in self.query("SELECT value FROM module_userprefs WHERE userid=? AND setting IN ('skill','uses') AND modulename IN ('specialtydarkarts','specialtythiefskills')",[player]): self.assertEqual('0',row['value'])
+            self.assertEqual(('0','0'),(self._spec_pref(player,'specialtymysticpower','skill'),self._spec_pref(player,'specialtymysticpower','uses')))
             before=extra()
             for path,fields in [('dragon.php?op=prologue1',continuation),('dragon.php?op=specialty',data),('dragon.php?op=fight',stale_fight),('dragon.php?op=begin',begin)]:
                 self.assertEqual(409,request(path,fields)[0]); self.assertEqual(before,extra())
@@ -4493,7 +4526,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
             data=f['form'](3); status,body=request(data=data); self.assertEqual(200,status,body[:2000])
             after=f['snapshot']()[0]
             self.assertEqual(['0','0','0','1000',''],[after[k] for k in ['alive','hitpoints','gold','experience','badguy']])
-            self.assertEqual('6',self.query("SELECT value FROM module_userprefs WHERE userid=? AND modulename='specialtymysticpower' AND setting='uses'",[player])[0]['value'])
+            self.assertEqual('6',self._spec_pref(player,'specialtymysticpower','uses'))
             self.assertEqual('battle-defeat',terminal()[-1]['hook']); before=extra(); f['rejected'](data); self.assertEqual(before,extra())
             # Historical Dragon simultaneous lethal shield victory still reaches
             # prologue at zero player HP. No Forest mushroom recovery is invented.
@@ -4518,6 +4551,9 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
             for spec,module in f['modules'].items():
                 for level in [1,2,3,5]:
                     for case in ['wrong','none','inactive','skill','uses','zero','malformed','negative','excessive','missing','malformed-combat','zero-hp','negative-hp','dead','terminal','stale','csrf','invalid-csrf','unsupported','malformed-level']:
+                        # Mystical Powers is the game's own: no module to switch off, and unsigned integer columns hold no
+                        # malformed, negative or oversized value.
+                        if spec=='MP' and case in ['inactive','malformed','negative','excessive']: continue
                         with self.subTest(specialty=spec,level=level,case=case):
                             f['prepare'](spec); data=f['form'](level); expected=409
                             if case in ['wrong','none']:
@@ -4525,7 +4561,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                             elif case=='inactive': self.query('UPDATE modules SET active=0 WHERE modulename=?',[module])
                             elif case in ['skill','uses','zero','malformed','negative','excessive']:
                                 value={'skill':str(level-1),'uses':str(level-1),'zero':'0','malformed':'broken','negative':'-1','excessive':'9999999999'}[case]
-                                self.query('UPDATE module_userprefs SET value=? WHERE userid=? AND modulename=? AND setting=?',[value,f['player'],module,'skill' if case=='skill' else 'uses'])
+                                self._set_spec_pref(f['player'],module,'skill' if case=='skill' else 'uses',value)
                             elif case in ['missing','malformed-combat']:
                                 self.query('UPDATE accounts SET badguy=? WHERE acctid=?',['' if case=='missing' else 'broken',f['player']])
                             elif case in ['zero-hp','negative-hp','dead','terminal','stale']:
@@ -4543,7 +4579,7 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                     # fail too, not merely an intent made stale by a changed preference.
                     for key in ['skill','uses']:
                         f['prepare'](spec)
-                        self.query('UPDATE module_userprefs SET value=? WHERE userid=? AND modulename=? AND setting=?',[str(level-1),f['player'],module,key])
+                        self._set_spec_pref(f['player'],module,key,str(level-1))
                         if level==1:
                             # Since Phase 6 task 26 (R13) the specialty page's GET is the stored fight (Fight and Run); it
                             # offers no ability the preference does not allow.
@@ -4556,6 +4592,8 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
     def test_specialty_module_availability_changes(self):
         with self._specialty_accounting_fixture() as f:
             for spec,module in f['modules'].items():
+                # Mystical Powers has no module row, file or hook to take away: it is the game's own.
+                if spec=='MP': continue
                 registry=self.query('SELECT * FROM modules WHERE modulename=?',[module])[0]
                 hook=self.query('SELECT * FROM module_hooks WHERE modulename=? AND location=?',[module,'apply-specialties'])[0]
                 for level in [1,2,3,5]:
@@ -4660,7 +4698,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                     self.assertEqual(targethp,event['enemy']['creaturehealth']); self.assertTrue(event['enemy']['killedplayer'])
                     self.assertEqual(['0','0','0','900',''],[after[k] for k in ['hitpoints','alive','gold','experience','badguy']])
                     for key in ['gems','turns','attack','defense']: self.assertEqual(before[key],after[key])
-                    self.assertEqual(str(9-level),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[f['player'],f['modules'][spec],'uses'])[0]['value'])
+                    self.assertEqual(str(9-level),self._spec_pref(f['player'],f['modules'][spec],'uses'))
                     buffs=f['decode'](after['bufflist']); key=spec.lower()+str(level)
                     if rounds is None: self.assertNotIn(key,buffs)
                     else: self.assertEqual(rounds,buffs[key]['rounds'])
@@ -4698,7 +4736,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                     status,body=f['request'](data=data); self.assertEqual(200,status,body[:2000]); after=f['snapshot']()[0]
                     self.assertEqual(endinghp,int(after['hitpoints']))
                     self.assertEqual(4,f['decode'](after['bufflist'])['mp5']['rounds'])
-                    self.assertEqual('4',self.query("SELECT value FROM module_userprefs WHERE userid=? AND modulename='specialtymysticpower' AND setting='uses'",[f['player']])[0]['value'])
+                    self.assertEqual('4',self._spec_pref(f['player'],'specialtymysticpower','uses'))
                     text=re.sub(r'\s+',' ',html.unescape(re.sub('<[^>]+>',' ',body)))
                     self.assertLess(text.index('hits you for 177 points'),text.index('hitting for 354 damage'))
                     events=terminal()
@@ -4737,7 +4775,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                             self.assertEqual(200,status,body[:2000]); buffs=f['decode'](f['snapshot']()[0]['bufflist'])
                             if round_number<5: self.assertEqual(5-round_number,buffs[key]['rounds'])
                             else: self.assertNotIn(key,buffs)
-                            self.assertEqual(str(9-level),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[f['player'],f['modules'][spec],'uses'])[0]['value'])
+                            self.assertEqual(str(9-level),self._spec_pref(f['player'],f['modules'][spec],'uses'))
                         self.assertEqual(200,self._ordinary_attack(f['request'])[0]); self.assertNotIn(key,f['decode'](f['snapshot']()[0]['bufflist']))
                         f['rejected'](data)
             # Wither Soul cannot cause ordinary enemy retaliation while active.
@@ -4771,7 +4809,11 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                             before=f['snapshot']()
                             for path,data in [('forest.php?op=specialty',None),('forest.php?op=specialty',old),('forest.php?op=fight',None)]:
                                 status,body=f['request'](path,data)
-                                self.assertEqual(409,status,body[:2000]); self.assertIn('Invalid stored buff state',body)
+                                # A module's own buffs are checked exactly by the page load, which answers 400 (maintenance
+                                # task 171: the module declares them with exact_buffs, as Cedrik's potion does); Mystical
+                                # Powers' are the game's own and are refused by the action, 409 as before.
+                                # (Only a stored map reaches the exact check; text, an object or a non-map is the vocabulary's 409.)
+                                self.assertEqual(400 if spec!='MP' and state.startswith('a:') else 409,status,body[:2000]); self.assertIn('Invalid stored buff state',body)
                                 self.assertEqual(before,f['snapshot']())
                     self.query('UPDATE accounts SET bufflist=? WHERE acctid=?',[f['encode'](valid),f['player']])
                     self.assertEqual(200,f['request']()[0])
@@ -4799,7 +4841,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                             if retained: self.assertEqual(1,remaining[key]['rounds'])
                             else: self.assertNotIn(key,remaining)
                             self.assertEqual('1' if outcome=='victory' else '0',after['alive'])
-                            self.assertEqual('9',self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[f['player'],f['modules'][spec],'uses'])[0]['value'])
+                            self.assertEqual('9',self._spec_pref(f['player'],f['modules'][spec],'uses'))
                             f['rejected'](data); f['rejected'](old)
 
     def test_specialty_gameplay_accounting(self):
@@ -4833,7 +4875,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                     self.assertEqual(hp,int(after['hitpoints'])); self.assertEqual(targethp,f['decode'](after['badguy'])['enemies'][0]['creaturehealth'])
                     for message in messages: self.assertIn(message,text)
                     for key in ['gold','gems','experience','attack','defense','alive']: self.assertEqual(before[key],after[key])
-                    self.assertEqual(str(9-level),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[f['player'],f['modules'][spec],'uses'])[0]['value'])
+                    self.assertEqual(str(9-level),self._spec_pref(f['player'],f['modules'][spec],'uses'))
                     if spec=='DA' and level==1:
                         companions=f['decode'](after['companions'])
                         if attack==1: self.assertEqual(43,companions['skeleton_warrior']['hitpoints'])
@@ -4865,7 +4907,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 self.assertLess(text.index('regenerate'),text.index('You hit Accounting Target'))
                 self.assertIn('regenerates for '+str(3 if round_number<5 else 1)+' health due to your healing aura.',text)
                 self.assertIn('You regenerate for 5 health.' if round_number==1 else 'You have no wounds to regenerate.',text)
-                self.assertEqual('8',self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[f['player'],'specialtymysticpower','uses'])[0]['value'])
+                self.assertEqual('8',self._spec_pref(f['player'],'specialtymysticpower','uses'))
                 self.assertEqual(1000,int(after['hitpoints']))
                 self.assertEqual(min(43,30+3*round_number),f['decode'](after['companions'])['skeleton_warrior']['hitpoints'])
                 buffs=f['decode'](after['bufflist'])
@@ -4913,7 +4955,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
             self.assertEqual([True,False],[e['istarget'] for e in enemies])
             self.assertEqual(500,int(after['hitpoints']))
             self.assertEqual(4,f['decode'](after['bufflist'])['mp2']['rounds'])
-            self.assertEqual('7',self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[f['player'],'specialtymysticpower','uses'])[0]['value'])
+            self.assertEqual('7',self._spec_pref(f['player'],'specialtymysticpower','uses'))
             text=re.sub(r'\s+',' ',html.unescape(re.sub('<[^>]+>',' ',body)))
             self.assertIn('earth pummels Accounting Target for 1 points.',text)
             self.assertIn('earth pummels Accounting Second for 22 points.',text)
@@ -5069,7 +5111,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 status,body=request(html.unescape(link.group(1)),self._security_fields(body,'dragon.php?op=prologue1')); self.assertEqual(200,status,body[:1500])
                 state=self.query('SELECT dragonkills,maxhitpoints,bufflist FROM accounts WHERE acctid=?',[player])[0]
                 self.assertEqual('1',state['dragonkills']); self.assertEqual(str(25 if carry else 10),state['maxhitpoints']); self.assertNotIn('transmute',state['bufflist'])
-                self.assertEqual(str(15 if carry else 0),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[player,'fairy','extrahps'])[0]['value'])
+                self.assertEqual(str(15 if carry else 0),self._spec_pref(player,'fairy','extrahps'))
         finally:
             self.query('UPDATE accounts SET '+','.join(k+'=?' for k in original if k!='acctid')+' WHERE acctid=?',[*[v for k,v in original.items() if k!='acctid'],player])
             self.query('DELETE FROM module_userprefs WHERE userid=?',[player])
@@ -5099,7 +5141,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 for key,value in {'carrydk':carry,'random':0,'maxcost':2,'vitalgain':3,'transcost':2,'transmuteturns':20,'survive':1,'atkmod':'.5','defmod':'.75'}.items(): setting(key,value)
                 call=self._security_client(); buy(2); buy(5)
                 self.assertEqual('165',self.query('SELECT maxhitpoints FROM accounts WHERE acctid=?',[player])[0]['maxhitpoints'])
-                self.assertEqual('15',self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[player,'cedrikspotions','extrahps'])[0]['value'])
+                self.assertEqual('15',self._spec_pref(player,'cedrikspotions','extrahps'))
                 enemy={'creaturename':'Synthetic Green Dragon','creatureweapon':'Padded stick','creaturelevel':18,'creatureattack':1,'creaturedefense':1,'creaturehealth':1,'diddamage':0,'type':'dragon'}
                 encoded=php_run('echo serialize(json_decode(stream_get_contents(STDIN),true));',stdin=json.dumps(enemy))
                 self.query('UPDATE accounts SET badguy=? WHERE acctid=?',[encoded,player])
@@ -5112,7 +5154,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 status,body=request(html.unescape(link.group(1)),self._security_fields(body,'dragon.php?op=prologue1')); self.assertEqual(200,status,body[:1500])
                 state=self.query('SELECT dragonkills,maxhitpoints,bufflist FROM accounts WHERE acctid=?',[player])[0]
                 self.assertEqual('1',state['dragonkills']); self.assertEqual(str(25 if carry else 10),state['maxhitpoints']); self.assertNotIn('transmute',state['bufflist'])
-                self.assertEqual(str(15 if carry else 0),self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[player,'cedrikspotions','extrahps'])[0]['value'])
+                self.assertEqual(str(15 if carry else 0),self._spec_pref(player,'cedrikspotions','extrahps'))
         finally:
             self.query('UPDATE accounts SET '+','.join(k+'=?' for k in original if k!='acctid')+' WHERE acctid=?',[*[v for k,v in original.items() if k!='acctid'],player])
             self.query('DELETE FROM module_userprefs WHERE userid=?',[player])
@@ -5194,6 +5236,21 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
             self.query('UPDATE modules SET active=0')
 
 
+    _SPEC_COLUMNS={'skill':'mysticskill','uses':'mysticuses'}
+
+    def _spec_pref(self,player,module,setting):
+        """What a specialty keeps, as text the way a preference is: its module's preference or, for Mystical Powers, which is
+        the game's own since maintenance task 171, the account's column."""
+        if module=='specialtymysticpower':
+            return str(self.query('SELECT '+self._SPEC_COLUMNS[setting]+' AS pref FROM accounts WHERE acctid=?',[player])[0]['pref'])
+        return self.query('SELECT value FROM module_userprefs WHERE userid=? AND modulename=? AND setting=?',[player,module,setting])[0]['value']
+
+    def _set_spec_pref(self,player,module,setting,value):
+        if module=='specialtymysticpower':
+            self.query('UPDATE accounts SET '+self._SPEC_COLUMNS[setting]+'=? WHERE acctid=?',[int(value),player])
+        else:
+            self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[module,setting,player,str(value)])
+
     @contextmanager
     def _normal_day_fixture(self):
         with self._dragon_point_fixture() as f:
@@ -5210,8 +5267,9 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 for module,key in [('dag','bounties'),('drinks','harddrinks'),('outhouse','usedouthouse'),
                     ('outhouse','stage'),('crazyaudrey','played'),('crazyaudrey','paidvisit'),('game_fivesix','playstoday')]: pref(module,key,2)
                 pref('drinks','drunkeness',70)
-                for module in ['specialtydarkarts','specialtymysticpower','specialtythiefskills']:
+                for module in ['specialtydarkarts','specialtythiefskills']:
                     pref(module,'skill',9);pref(module,'uses',0)
+                self.query('UPDATE accounts SET mysticskill=9,mysticuses=0 WHERE acctid=?',[player])
             def form():
                 status,body=f['request'](); self.assertEqual(200,status,body[:2000])
                 return self._security_fields(body)|{'newday':'normal'}
@@ -5235,7 +5293,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
     def test_normal_newday_get_core_living_dead_and_hook_inventory(self):
         with self._normal_day_fixture() as f, self._seeded_module_actions('pre-newday') as seed:
             hooks=self.query("SELECT h.modulename,h.location FROM module_hooks h JOIN modules m USING(modulename) WHERE m.active=1 AND h.location IN ('newday','newday-intercept') ORDER BY h.modulename")
-            expected=['contracts','crazyaudrey','dag','drinks','game_fivesix','outhouse','raceelf','racehuman','racetroll','specialtydarkarts','specialtymysticpower','specialtythiefskills']
+            expected=['contracts','crazyaudrey','dag','drinks','game_fivesix','outhouse','raceelf','racehuman','racetroll','specialtydarkarts','specialtythiefskills']
             self.assertEqual(expected,[r['modulename'] for r in hooks]);self.assertEqual({'newday'},{r['location'] for r in hooks})
             for alive in [1,0]:
                 f['prepare']();self.query('UPDATE accounts SET alive=?,hitpoints=? WHERE acctid=?',[alive,8 if alive else 0,f['player']]);seed(1)
@@ -5249,7 +5307,8 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 self.assertEqual('',after['hauntedby']);self.assertEqual('2000-01-01 00:00:00',after['recentcomments']);self.assertNotEqual(before[0]['lasthit'],after['lasthit']);self.assertRegex(after['lastnewday'],r'^\d{4}-\d{2}-\d{2}$')
                 self.assertEqual(before[2],news);self.assertNotIn('Ramius',body)
                 values={(r['modulename'],r['setting']):r['value'] for r in prefs}
-                for module in ['specialtydarkarts','specialtymysticpower','specialtythiefskills']: self.assertEqual('5' if module=='specialtydarkarts' else '3',values[(module,'uses')])
+                for module in ['specialtydarkarts','specialtythiefskills']: self.assertEqual('5' if module=='specialtydarkarts' else '3',values[(module,'uses')])
+                self.assertEqual('3',after['mysticuses'])
                 for module,key in [('dag','bounties'),('drinks','harddrinks'),('drinks','drunkeness'),('outhouse','usedouthouse'),('outhouse','stage'),('crazyaudrey','played'),('crazyaudrey','paidvisit'),('game_fivesix','playstoday')]: self.assertEqual('0',values[(module,key)])
                 # The day's visits to the barmaid, the bard and his songs, now columns of the account (task 168), are reset too.
                 self.assertEqual(('0','0'),(after['seenbard'],after['seenlover']))
@@ -5379,6 +5438,55 @@ db_query('UPDATE accounts SET age=age+1,lastnewday=? WHERE acctid=?',true,[$argv
                 if process.poll() is None: process.terminate();process.wait(timeout=5)
                 if thread: thread.join(timeout=20)
 
+    def test_a_specialty_whose_module_is_off_or_gone_is_chosen_again_at_the_new_day_http(self):
+        """Maintenance task 171 (my decision of 2026-12-31): a player whose specialty module is switched off or uninstalled
+        cannot use the specialty, so the next new day asks them to choose again and says why. With another specialty on
+        offer they choose from what is there; with only the game's own left they are made a student of the mystical
+        powers by the one Continue, told so, and the day completes."""
+        modules=['specialtydarkarts','specialtythiefskills']
+        registry=self.query('SELECT * FROM modules WHERE modulename IN (?,?)',modules)
+        def restore():
+            for row in registry: self.query('REPLACE INTO modules ('+','.join(row)+') VALUES ('+','.join('?' for _ in row)+')',list(row.values()))
+        with self._yard_fixture('LostSpecialty') as f:
+            try:
+                def forms(body):
+                    """The page's forms to newday.php?continue=1, each as the fields a browser sends."""
+                    found=re.findall(r'<form method="POST" action="newday\.php\?continue=1">(.*?)</form>',body,re.S)
+                    return [{name:html.unescape(value) for name,value in re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"',form)} for form in found]
+                # Dark Arts switched off, Thieving Skills on: asked again, told why, and Dark Arts is not among the choices.
+                self.query('UPDATE modules SET active=1 WHERE modulename=?',['specialtythiefskills'])
+                self.query('UPDATE modules SET active=0 WHERE modulename=?',['specialtydarkarts'])
+                self.query("UPDATE accounts SET race='Human',specialty='DA',turns=0 WHERE acctid=?",[f['player']])
+                f['roll_over']()
+                path,body,chain=f['sign_in'](); self.assertEqual('newday.php',path,' -> '.join(chain))
+                self.assertIn('<title>A little history about yourself',body)
+                self.assertIn('Dark Arts is no longer taught in this land.',html.unescape(body))
+                offered=[fields.get('setspecialty') for fields in forms(body)]
+                self.assertEqual(['MP','TS'],sorted(offered))
+                self.assertEqual('DA',f['account']('specialty')['specialty'],'nothing changes until the player chooses')
+                choice=next(fields for fields in forms(body) if fields.get('setspecialty')=='TS')
+                status,location,page=f['request']('newday.php?continue=1',choice)
+                self.assertEqual(200,status,page[:1500]); self.assertEqual('TS',f['account']('specialty')['specialty'])
+                f['request'].logout()
+                # Dark Arts uninstalled and Thieving Skills off: only the game's own is left, so the one Continue makes the
+                # player a student of it, and the page says why.
+                self.query('DELETE FROM modules WHERE modulename=?',['specialtydarkarts'])
+                self.query('UPDATE modules SET active=0 WHERE modulename=?',['specialtythiefskills'])
+                # Back in the village as the fixture starts, so the sign-in goes on to the new day.
+                self.query("UPDATE accounts SET specialty='DA',turns=0,allowednavs=?,restorepage='' WHERE acctid=?",['a:1:{s:11:"village.php";b:1;}',f['player']])
+                f['roll_over']()
+                path,body,chain=f['sign_in'](); self.assertEqual('newday.php',path,' -> '.join(chain))
+                self.assertIn('<title>No Specialties Installed',body)
+                self.assertIn('The specialty you studied is no longer taught in this land.',html.unescape(body))
+                self.assertIn("Since there are no suitable specialties available, we'll make you a student of the mystical powers and get on with it.",html.unescape(body))
+                (only,)=forms(body); self.assertEqual('MP',only['setspecialty'])
+                status,location,page=f['request']('newday.php?continue=1',only)
+                self.assertEqual(302,status,page[:1500]); self.assertEqual('MP',f['account']('specialty')['specialty'])
+                page=f['new_day'](f['get'](location)[1])
+                self.assertNotEqual('0',str(f['account']('turns')['turns']))
+            finally:
+                restore()
+
     def test_normal_newday_canonical_context_races_and_specialties(self):
         with self._normal_day_fixture() as f:
             for race,spec in [('Human','DA'),('Elf','MP'),('Troll','TS'),('Dwarf','DA')]:
@@ -5387,8 +5495,8 @@ db_query('UPDATE accounts SET age=age+1,lastnewday=? WHERE acctid=?',true,[$argv
                 if race in ['Elf','Troll']: self.assertEqual(-1,buffs['racialbenefit']['rounds']);self.assertIn('defmod' if race=='Elf' else 'atkmod',buffs['racialbenefit'])
                 elif race=='Dwarf': self.assertNotIn('racialbenefit',buffs)
                 values={(r['modulename'],r['setting']):r['value'] for r in prefs}
-                selected={'DA':'specialtydarkarts','MP':'specialtymysticpower','TS':'specialtythiefskills'}[spec]
-                self.assertEqual('5',values[(selected,'uses')])
+                selected={'DA':'specialtydarkarts','TS':'specialtythiefskills'}.get(spec)
+                self.assertEqual('5',state['mysticuses'] if selected is None else values[(selected,'uses')])
             f['prepare']();buff={'name':'Carry','schema':'test','rounds':2,'survivenewday':1,'defmod':1.1}
             self.query('UPDATE accounts SET bufflist=? WHERE acctid=?',[f['encode']({'carry':buff}),f['player']]);form=f['form']()
             self.query('UPDATE accounts SET bufflist=? WHERE acctid=?',[f['encode']({'carry':dict(reversed(list(buff.items())))}),f['player']])
@@ -5562,7 +5670,8 @@ echo json_encode(['day'=>gmdate('Y-m-d',$now),'headroom'=>intdiv(86400-$now%8640
                 self.assertEqual('village.php?c=1',self.query('SELECT restorepage FROM accounts WHERE acctid=?',[f['player']])[0]['restorepage'])
                 added=news[len(before[2]):];self.assertEqual(1,len(added));self.assertIn('Ramius',added[0]['arguments'])
                 values={(p['modulename'],p['setting']):p['value'] for p in prefs}
-                for module in ['specialtydarkarts','specialtymysticpower','specialtythiefskills']:self.assertEqual('5' if module=='specialtydarkarts' else '3',values[(module,'uses')])
+                for module in ['specialtydarkarts','specialtythiefskills']:self.assertEqual('5' if module=='specialtydarkarts' else '3',values[(module,'uses')])
+                self.assertEqual('3',after['mysticuses'])
                 for module,key in [('dag','bounties'),('drinks','harddrinks'),('drinks','drunkeness'),('outhouse','usedouthouse'),('outhouse','stage'),('crazyaudrey','played'),('crazyaudrey','paidvisit'),('game_fivesix','playstoday')]:self.assertEqual('0',values[(module,key)])
                 # The day's visits to the barmaid, the bard and his songs, now columns of the account (task 168), are reset too.
                 self.assertEqual(('0','0'),(after['seenbard'],after['seenlover']))
@@ -6284,7 +6393,7 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
         modules=q('SELECT modulename,active FROM modules')
         names=['innfee','innname','villagename','allowspecialswitch','pvp']
         settings=q('SELECT setting,value FROM settings WHERE setting IN ('+','.join('?' for _ in names)+')',names)
-        q("UPDATE modules SET active=1 WHERE modulename IN ('specialtydarkarts','specialtymysticpower','specialtythiefskills')")
+        q("UPDATE modules SET active=1 WHERE modulename IN ('specialtydarkarts','specialtythiefskills')")
         for key,value in [('innfee','5%'),('allowspecialswitch','1'),('pvp','1')]:
             q('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[key,value])
         village=q("SELECT value FROM settings WHERE setting='villagename'");village=village[0]['value'] if village else 'Degolburg'
@@ -6423,8 +6532,8 @@ echo json_encode(systemmail($to,['Trusted %s','notice'],['Hello %s','Jim'],0,$no
             status,body=request(switch+'&specialty=XX');self.assertEqual(200,status);self.assertEqual('DA',state()['specialty'])
             form=self._security_fields(body,switch)
             for bad in [{'specialty':'XX'},{'specialty':''},{},{'specialty[]':'MP'},{'specialty':'MP','skill':'99'}]: self.assertEqual(400,request(switch,{**form,**bad})[0],bad)
-            q("UPDATE modules SET active=0 WHERE modulename='specialtymysticpower'");self.assertEqual(400,request(switch,{**form,'specialty':'MP'})[0])
-            q("UPDATE modules SET active=1 WHERE modulename='specialtymysticpower'");q("UPDATE accounts SET specialty='TS' WHERE acctid=?",[player])
+            q("UPDATE modules SET active=0 WHERE modulename='specialtythiefskills'");self.assertEqual(400,request(switch,{**form,'specialty':'TS'})[0])
+            q("UPDATE modules SET active=1 WHERE modulename='specialtythiefskills'");q("UPDATE accounts SET specialty='TS' WHERE acctid=?",[player])
             self.assertEqual(409,request(switch,{**form,'specialty':'MP'})[0]);self.assertEqual('TS',state()['specialty'])
             q("UPDATE accounts SET specialty='DA' WHERE acctid=?",[player])
             form=self._security_fields(request(switch)[1],switch)
@@ -13516,7 +13625,9 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         try:
             for k,v in dict(automaster=0,multimaster=1,autofight=1,autofightfull=1,forestchance=0).items(): setting(k,v)
             self.query('UPDATE masters SET creaturehealth=300,creatureattack=1,creaturedefense=1 WHERE creaturelevel=10')
-            self.query("UPDATE accounts SET race='Human',specialty='TS',lastnewday=?,lasthit=NOW(),level=10,experience=15143,"
+            # The game's own specialty, always on offer (maintenance task 171: the shards run with the specialty modules off,
+            # and a player whose specialty module is off is asked to choose again at the new day).
+            self.query("UPDATE accounts SET race='Human',specialty='MP',lastnewday=?,lasthit=NOW(),level=10,experience=15143,"
                        "hitpoints=100,maxhitpoints=100,attack=100,defense=50,alive=1,badguy='',specialinc='',specialmisc='',seenmaster=0,"
                        "dragonkills=0,dragonpoints='a:0:{}',bufflist='a:0:{}',companions='a:0:{}',turns=10,location='Degolburg',"
                        "allowednavs='a:1:{s:11:\"village.php\";b:1;}',restorepage='' WHERE acctid=?",[self._current_game_day(),player])
@@ -13869,10 +13980,8 @@ function resurrectionoddsobserver_dohook($hook,$args) {
                 self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?,?)',list(modules.values()))
                 self.query('UPDATE creatures SET creaturehealth=400,creatureattack=1,creaturedefense=1')
                 self.query("UPDATE accounts SET specialty=?,attack=30,defense=20,hitpoints=5000,maxhitpoints=100 WHERE acctid=?",[specialty,f['player']])
-                for key,value in [('uses','2'),('skill','1')]:
-                    self.query('INSERT INTO module_userprefs(modulename,setting,userid,value) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',
-                               [modules[specialty],key,f['player'],value])
-                def uses(): return int(self.query('SELECT value FROM module_userprefs WHERE modulename=? AND setting=? AND userid=?',[modules[specialty],'uses',f['player']])[0]['value'])
+                for key,value in [('uses','2'),('skill','1')]: self._set_spec_pref(f['player'],modules[specialty],key,value)
+                def uses(): return int(self._spec_pref(f['player'],modules[specialty],'uses'))
                 def fight():
                     """The village, the forest, its search link and search: the battle screen."""
                     _,village,_=f['sign_in']()
@@ -14309,7 +14418,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         plain by design until this task). Each now answers in the game's frame with the way back to the cave or the new
         day, status and message kept, and nothing changed. One Dragon Point of two spent is refused as typed; the
         cave's Confront, the race, the specialty and the New Day itself are refused by the database (a fixture)."""
-        registry=self.query("SELECT modulename,active FROM modules WHERE modulename IN ('racehuman','specialtymysticpower')")
+        registry=self.query("SELECT modulename,active FROM modules WHERE modulename IN ('racehuman','specialtydarkarts')")
         with self._yard_fixture('DayRefusals') as f:
           try:
             self.query("UPDATE accounts SET level=15,experience=100000,seendragon=0,hitpoints=150,maxhitpoints=150 WHERE acctid=?",[f['player']])
@@ -14324,7 +14433,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
             # A new character's next day, after two Dragon kills: the points, the race, the specialty, the day (one
             # race and one specialty active).
             f['request'].logout()
-            self.query("UPDATE modules SET active=1 WHERE modulename IN ('racehuman','specialtymysticpower')")
+            self.query("UPDATE modules SET active=1 WHERE modulename IN ('racehuman','specialtydarkarts')")
             self.query("UPDATE accounts SET level=1,experience=0,seendragon=0,hitpoints=10,maxhitpoints=10,race='',specialty='',dragonkills=2,"
                        "dragonpoints='a:0:{}',turns=0,badguy='',restorepage='',allowednavs='a:1:{s:11:\"village.php\";b:1;}' WHERE acctid=?",[f['player']])
             f['roll_over']()
@@ -14761,7 +14870,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         race question was a page with nothing to press ("No active bundled races are available. Please ask an
         administrator to activate a race.") and the day never came. 1.1.2 made the player Human, then a student of the
         mystical powers, and went on; so does this, by one Continue each, and the day completes."""
-        modules=['racedwarf','raceelf','racehuman','racetroll','specialtydarkarts','specialtymysticpower','specialtythiefskills']
+        modules=['racedwarf','raceelf','racehuman','racetroll','specialtydarkarts','specialtythiefskills']
         registry=self.query('SELECT modulename,active FROM modules WHERE modulename IN ('+','.join('?' for _ in modules)+')',modules)
         with self._yard_fixture('NoRaceDay') as f:
             try:
@@ -15210,8 +15319,8 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         # (badnav.php) with the earlier session's form tokens, and every button on it answered "Invalid form
         # submission." (403). The replayed page now carries this session's tokens; the earlier page's stay refused.
         login, password = 'ReloginPlayer', 'Synthetic relogin password'
-        modules = self.query("SELECT modulename,active FROM modules WHERE modulename IN ('racehuman','specialtymysticpower')")
-        self.query("UPDATE modules SET active=1 WHERE modulename IN ('racehuman','specialtymysticpower')")
+        modules = self.query("SELECT modulename,active FROM modules WHERE modulename IN ('racehuman','specialtydarkarts')")
+        self.query("UPDATE modules SET active=1 WHERE modulename IN ('racehuman','specialtydarkarts')")
         try:
             request = self._relogin_client()
             _, _, body = request('create.php')
@@ -15474,7 +15583,9 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         self.assertEqual('village.php', headers['Location'])
         self.assertNotEqual(initial_id, session_id())
         authenticated_id = session_id()
-        self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)',['racehuman','specialtymysticpower'])
+        # Mystical Powers is the game's own and always offered; a second specialty is switched on so the page asks the player to
+        # choose (with Mystical Powers alone it is the one-button fallback page, which another test covers).
+        self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)',['racehuman','specialtydarkarts'])
         status, headers, body = request('village.php')
         # First login follows the game's existing character onboarding, including
         # active Human and Mystical Powers POST selection.

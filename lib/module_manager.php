@@ -4,6 +4,7 @@ require_once __DIR__ . '/player_mutation.php';
 require_once __DIR__ . '/installer/bundled_modules.php';
 require_once __DIR__ . '/module_compatibility.php';
 require_once __DIR__ . '/module_download.php';
+require_once __DIR__ . '/module_declarations.php';
 
 /**
  * The module manager's single-module operations; "mass" applies one of them to the boxes ticked in a list. Download and
@@ -239,7 +240,7 @@ const RESURRECTION_MODULE_UNINSTALL_STEPS = [
     'outhouse' => '',
     'dag' => 'bounties', 'drinks' => 'drinks',
     'racedwarf' => 'race:Dwarf', 'raceelf' => 'race:Elf', 'racehuman' => 'race:Human', 'racetroll' => 'race:Troll', 'villages' => 'villages',
-    'specialtydarkarts' => 'specialty:DA', 'specialtymysticpower' => 'specialty:MP', 'specialtythiefskills' => 'specialty:TS',
+    'specialtydarkarts' => '', 'specialtythiefskills' => '',
 ];
 
 /** A table's row count, or null when the table is not there (a module's own table before it is installed). */
@@ -290,12 +291,14 @@ function resurrection_module_uninstall_losses(string $module): array {
             $own[] = 'Anyone in its village, ' . full_sanitize($village) . ', is moved to ' . full_sanitize((string)getsetting('villagename', LOCATION_FIELDS)) . '.';
             if ($module === 'racedwarf') $own[] = 'Companions offered only in ' . full_sanitize($village) . ' are offered everywhere.';
         }
-    } elseif (str_starts_with($step, 'specialty:')) {
-        $n = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE specialty=?', [substr($step, 10)]);
-        $own[] = 'Its own uninstall step clears this specialty from every player who has it (' . $plural($n, 'account', 'accounts')
-            . ' now); each chooses again at their next new day.';
     } elseif (resurrection_module_bundled($module)) {
         $own[] = 'Its own uninstall step changes nothing else.';
+    }
+    // A module that offers a specialty (its `specialty` declaration, maintenance task 171): the players who have it keep it.
+    foreach (resurrection_specialty_declarations(true) as $code => $specialty) {
+        if ($specialty['module'] !== $module) continue;
+        $n = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE specialty=?', [$code]);
+        $own[] = $plural($n, 'account has', 'accounts have') . ' this specialty now. They have no skills to use while the module is gone, and each is asked to choose another at their next new day.';
     }
     return ['Uninstall this module?', $deleted, $own,
         'This cannot be undone: installing it again starts it with its default settings. To take it out of the game for a while and keep all of this, deactivate it instead.'];

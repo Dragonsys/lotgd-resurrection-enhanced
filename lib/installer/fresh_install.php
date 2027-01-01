@@ -163,6 +163,11 @@ function resurrection_fresh_schema(): array {
     // preferences.
     $tables['accounts']['seenbard'] = ['name' => 'seenbard', 'type' => 'int unsigned', 'default' => '0'];
     $tables['accounts']['seenlover'] = ['name' => 'seenlover', 'type' => 'tinyint unsigned', 'default' => '0'];
+    // The mystical powers (Maintenance task 171, issue #281; lib/specialty_mystic.php): the skill and the uses a player has in the
+    // specialty the game itself provides, the same columns upgrades/0031-mystical-powers-core.php adds, which a fresh install
+    // records as applied. They were the preferences `skill` and `uses` of the module specialtymysticpower.
+    $tables['accounts']['mysticskill'] = ['name' => 'mysticskill', 'type' => 'int unsigned', 'default' => '0'];
+    $tables['accounts']['mysticuses'] = ['name' => 'mysticuses', 'type' => 'int unsigned', 'default' => '0'];
     // The mail limit (Maintenance task 4, J3; lib/abuse_limits.php) counts one sender's recent mail by this index, the
     // same one upgrades/0005-abuse-limits.php adds, which a fresh install records as applied.
     $tables['mail']['key-originator'] = ['name' => 'originator', 'type' => 'key', 'columns' => 'originator,sent'];
