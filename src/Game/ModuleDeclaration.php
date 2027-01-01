@@ -9,8 +9,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * declaration instead. This class checks each declaration before the game uses it, and what it returns is the only
  * thing the game reads. A declaration that is not what it should be is cleaned, never trusted, and none of them can
  * loosen a rule the core keeps: each one only adds a guard (a secured event's choices, a rule between settings, a
- * check of a stored number) or keeps something the game would have thrown away (a preference through a game reset).
- * The art keys are checked by `\Resurrection\Ui\ModuleArt`, which is the only place the pictures are decided.
+ * check of a stored number), keeps something the game would have thrown away (a preference through a game reset) or
+ * clears what only the module left (a table of its own in a reset, a fight it abandoned). The one that names an address,
+ * `event_links`, can only add the module's own page (ownEventLink()). The art keys are checked by
+ * `\Resurrection\Ui\ModuleArt`, which is the only place the pictures are decided.
  */
 final class ModuleDeclaration
 {
@@ -22,6 +24,9 @@ final class ModuleDeclaration
     public const string EXACT_BUFFS = 'exact_buffs';
     public const string EXACT_COMPANIONS = 'exact_companions';
     public const string SPECIALTY = 'specialty';
+    public const string RESET_TABLES = 'reset_tables';
+    public const string FIGHT_TYPES = 'fight_types';
+    public const string EVENT_LINKS = 'event_links';
 
     /** The code of the one specialty the game itself provides; no module may declare it (see specialty()). */
     public const string CORE_SPECIALTY = 'MP';
@@ -29,6 +34,12 @@ final class ModuleDeclaration
     public const array SPECIALTY_LEVELS = [1, 2, 3, 5];
     /** What a specialty's code looks like, in a declaration and as the account stores it (`accounts.specialty` is varchar(20)). */
     public const string SPECIALTY_CODE = '/\A[A-Za-z]{2,10}\z/D';
+    /** What the type of a fight or of an event looks like: a short lower-case word. */
+    public const string TYPE_WORD = '/\A[a-z]{1,20}\z/D';
+    /** The types of fight the game stores for itself in `accounts.badguy`; no module may declare one (see fightTypes()). */
+    public const array CORE_FIGHT_TYPES = ['forest', 'dragon', 'train', 'graveyard', 'pvp'];
+    /** The longest address a module may be asked about as the base of its own event page (see ownEventLink()). */
+    public const int MAX_LINK = 200;
 
     /** Most choices a secured event may name, and most entries any one list of a declaration may hold. */
     public const int MAX_OPS = 8;
@@ -204,6 +215,77 @@ final class ModuleDeclaration
     }
 
     /**
+     * The tables of a module's own that a game reset empties (`reset_tables`; maintenance task 173, issue #281), plain
+     * names without the database prefix, such as the table of per-player rows a module keeps. $coreTables holds the
+     * names of every table the game itself owns; a declaration can never reach one of them, in any case, so a module
+     * cannot make a reset empty accounts, settings or anything else the game keeps. A name that is not a plain table name,
+     * or is repeated, or is past the limit of entries, is left out.
+     *
+     * @param list<string> $coreTables
+     * @return list<string>
+     */
+    public static function resetTables(mixed $declared, array $coreTables): array
+    {
+        $core = array_flip(array_map('strtolower', $coreTables));
+        $names = [];
+        foreach (is_array($declared) ? $declared : [] as $name) {
+            if (is_string($name) && self::name($name) && !isset($core[strtolower($name)])) { $names[$name] = $name; }
+            if (count($names) >= self::MAX_ENTRIES) { break; }
+        }
+        return array_values($names);
+    }
+
+    /**
+     * The types of fight a module stores in `accounts.badguy` with the game's battle engine and leaves behind when the
+     * player walks away (`fight_types`; lib/module_fights.php): each a short lower-case word. The game clears a stored
+     * fight of such a type when the player opens a page of the game that is not the module's own. A type the game keeps for
+     * its own fights (CORE_FIGHT_TYPES) is never accepted, so a declaration cannot make the game clear a fight that is not a
+     * module's.
+     *
+     * @return list<string>
+     */
+    public static function fightTypes(mixed $declared): array
+    {
+        $types = [];
+        foreach (is_array($declared) ? $declared : [] as $type) {
+            if (self::typeWord($type) && !in_array($type, self::CORE_FIGHT_TYPES, true)) { $types[$type] = $type; }
+            if (count($types) >= self::MAX_ENTRIES) { break; }
+        }
+        return array_values($types);
+    }
+
+    /**
+     * The types of secured event a module runs on a page of its own (`event_links`; lib/event_security.php): each a short
+     * lower-case word, such as `travel`. For an event of such a type the game asks the module's
+     * `<module>_eventlink($type, $baseLink)` whether an address is the module's page for it. Only a module that is on is
+     * asked, and ownEventLink() decides first which addresses it may be asked about.
+     *
+     * @return list<string>
+     */
+    public static function eventLinks(mixed $declared): array
+    {
+        $types = [];
+        foreach (is_array($declared) ? $declared : [] as $type) {
+            if (self::typeWord($type)) { $types[$type] = $type; }
+            if (count($types) >= self::MAX_ENTRIES) { break; }
+        }
+        return array_values($types);
+    }
+
+    /**
+     * Whether $link may be put to $module as the address of its own page for an event: the module's runmodule page,
+     * `runmodule.php?module=<module>&...&`, made only of the characters an address of that kind holds, within MAX_LINK
+     * bytes, and ending in `&` (the event's own parameters follow). Any other address is never the module's to vouch for,
+     * so a module's answer can add its own page and nothing else: not the forest, not another module's page.
+     */
+    public static function ownEventLink(string $module, string $link): bool
+    {
+        return self::name($module) && strlen($link) <= self::MAX_LINK && str_ends_with($link, '&')
+            && str_starts_with($link, 'runmodule.php?module=' . $module . '&')
+            && preg_match('/\A[A-Za-z0-9%._+=&?~-]+\z/D', $link) === 1;
+    }
+
+    /**
      * Whether a value has the shape of a specialty's code: two to ten letters. It is the shape a declaration may use
      * and the shape of whatever an account stores, so a stored value of another shape is never one this game wrote.
      */
@@ -243,6 +325,12 @@ final class ModuleDeclaration
     private static function label(mixed $text): bool
     {
         return is_string($text) && $text !== '' && strlen($text) <= 40 && preg_match('/[\x00-\x1f\x7f]/', $text) !== 1 && preg_match('//u', $text) === 1;
+    }
+
+    /** Whether a value is the type of a fight or an event: a short lower-case word. */
+    private static function typeWord(mixed $type): bool
+    {
+        return is_string($type) && preg_match(self::TYPE_WORD, $type) === 1;
     }
 
     /** Whether a value is the name of a setting or preference. */

@@ -56,7 +56,8 @@ final class RecordsHelpersTest extends TestCase
     }
 
     /**
-     * Every bundled module is on Uninstall's list of own steps, and a module is listed with a step exactly when its own
+     * Every bundled module is on Uninstall's list of own steps or words its own step itself (maintenance task 173: a module
+     * defines `<module>_uninstalllosses()`, as Dag and the villages module do), and a module has a step exactly when its own
      * uninstall function changes the database (a db_query; printing a line is not a change): the question then says what
      * that step does.
      */
@@ -66,14 +67,21 @@ final class RecordsHelpersTest extends TestCase
         sort($bundled);
         $listed = array_keys(RESURRECTION_MODULE_UNINSTALL_STEPS);
         sort($listed);
-        self::assertSame($bundled, $listed);
-        foreach (RESURRECTION_MODULE_UNINSTALL_STEPS as $module => $step) {
+        // The modules that say so in their own file are the ones the list leaves out, so each bundled module is known exactly once.
+        $own = array_values(array_filter($bundled, static fn (string $module): bool =>
+            preg_match('/function ' . $module . '_uninstalllosses\s*\(\s*\)/', (string)file_get_contents('modules/' . $module . '.php')) === 1));
+        self::assertSame(['dag', 'villages'], $own);
+        self::assertSame([], array_values(array_intersect($listed, $own)));
+        $known = array_merge($listed, $own);
+        sort($known);
+        self::assertSame($bundled, $known);
+        foreach (array_merge(RESURRECTION_MODULE_UNINSTALL_STEPS, array_fill_keys($own, 'own')) as $module => $step) {
             $source = (string)file_get_contents('modules/' . $module . '.php');
             self::assertSame(1, preg_match('/function ' . $module . '_uninstall\s*\(\s*\)\s*\{(.*?)\n\}/s', $source, $m), $module);
             // A race module's uninstall hands over to the race helper (maintenance task 142), whose uninstall changes the database.
             $changes = str_contains($m[1], 'db_query(') || str_contains($m[1], 'resurrection_race_uninstall(');
             self::assertSame($step !== '', $changes, "$module: " . trim($m[1]));
-            self::assertMatchesRegularExpression('/\A(?:|bounties|drinks|villages|race:[A-Za-z]+)\z/', $step, $module);
+            self::assertMatchesRegularExpression('/\A(?:|own|drinks|race:[A-Za-z]+)\z/', $step, $module);
         }
     }
 

@@ -152,6 +152,74 @@ final class ModuleDeclarationTest extends TestCase
         foreach (['', 'A', 'D4', 'ABCDEFGHIJK', "DA\n", ' DA', null, 5, []] as $code) { self::assertFalse(ModuleDeclaration::isSpecialtyCode($code), var_export($code, true)); }
     }
 
+    /** Maintenance task 173: `reset_tables` is plain names of tables the game does not own, in any case. */
+    public function testResetTablesArePlainNamesOfTablesTheGameDoesNotOwn(): void
+    {
+        $core = ['accounts', 'settings', 'Module_Userprefs'];
+        self::assertSame(['bounty', 'villages_list'], ModuleDeclaration::resetTables(['bounty', 'villages_list', 'bounty'], $core));
+        // A table of the game's is refused whatever its case, and the names around it still count.
+        self::assertSame(['bounty'], ModuleDeclaration::resetTables(['accounts', 'ACCOUNTS', 'Settings', 'module_userprefs', 'bounty'], $core));
+        // Anything that is not a plain table name is dropped: quoting, schema names, spaces, a line break, an empty or a long name, and not a string.
+        self::assertSame([], ModuleDeclaration::resetTables(['a b', 'x;drop', '', 'bad-name', '`bounty`', 'db.bounty', "bounty\n", str_repeat('a', 51), 5, null, ['bounty'], true], $core));
+        // A declaration that is not a list names nothing.
+        foreach ([null, false, 'bounty', 5, new \stdClass()] as $declared) {
+            self::assertSame([], ModuleDeclaration::resetTables($declared, $core), var_export($declared, true));
+        }
+        // The list is cut at the limit of entries.
+        $many = array_map(static fn (int $n): string => 'table_' . $n, range(1, ModuleDeclaration::MAX_ENTRIES + 10));
+        self::assertCount(ModuleDeclaration::MAX_ENTRIES, ModuleDeclaration::resetTables($many, []));
+    }
+
+    /** Maintenance task 173: `fight_types` are short lower-case words, and never a type the game stores for its own fights. */
+    public function testFightTypesAreWordsThatTheGameDoesNotUseForItsOwnFights(): void
+    {
+        self::assertSame(['travel', 'ambush'], ModuleDeclaration::fightTypes(['travel', 'ambush', 'travel']));
+        foreach (ModuleDeclaration::CORE_FIGHT_TYPES as $own) {
+            self::assertSame(['travel'], ModuleDeclaration::fightTypes([$own, 'travel']), $own);
+        }
+        self::assertSame(['forest', 'dragon', 'train', 'graveyard', 'pvp'], ModuleDeclaration::CORE_FIGHT_TYPES);
+        self::assertSame([], ModuleDeclaration::fightTypes(['Travel', 'two words', 'travel2', '', str_repeat('a', 21), "travel\n", 5, null, ['travel']]));
+        foreach ([null, false, 'travel', 5] as $declared) {
+            self::assertSame([], ModuleDeclaration::fightTypes($declared), var_export($declared, true));
+        }
+        self::assertCount(ModuleDeclaration::MAX_ENTRIES, ModuleDeclaration::fightTypes(array_map(static fn (int $n): string => 'type' . str_repeat('x', $n % 10) . chr(97 + intdiv($n, 10)) . chr(97 + $n % 10), range(0, 99))));
+    }
+
+    /** Maintenance task 173: `event_links` are the event types a module runs on its own page. */
+    public function testEventLinksAreEventTypes(): void
+    {
+        self::assertSame(['travel', 'village'], ModuleDeclaration::eventLinks(['travel', 'village', 'travel']));
+        self::assertSame([], ModuleDeclaration::eventLinks(['Travel', '', 'a b', "travel\n", 5, null, ['travel']]));
+        foreach ([null, false, 'travel', 5] as $declared) {
+            self::assertSame([], ModuleDeclaration::eventLinks($declared), var_export($declared, true));
+        }
+    }
+
+    /** Maintenance task 173: a module may only be asked about an address of its own runmodule page. */
+    public function testAModuleIsAskedOnlyAboutItsOwnPage(): void
+    {
+        $own = 'runmodule.php?module=villages&city=Elysombra&d=1&continue=1&';
+        self::assertTrue(ModuleDeclaration::ownEventLink('villages', $own));
+        self::assertTrue(ModuleDeclaration::ownEventLink('villages', 'runmodule.php?module=villages&'));
+        foreach ([
+            'forest.php?', 'travel.php?', 'village.php?', '', 'runmodule.php?', 'runmodule.php?module=villages',
+            'runmodule.php?module=other&city=Elysombra&d=1&continue=1&',
+            'runmodule.php?module=villagesx&city=Elysombra&',
+            'runmodule.php?module=villages&city=Elysombra',
+            'runmodule.php?module=villages&city=a b&', 'runmodule.php?module=villages&city=a"b&', 'runmodule.php?module=villages&city=<b>&',
+            "runmodule.php?module=villages&city=a\n&", 'runmodule.php?module=villages&city=a\\b&',
+            'http://example.test/runmodule.php?module=villages&city=a&', '/runmodule.php?module=villages&city=a&',
+            'runmodule.php?module=villages&' . str_repeat('a', ModuleDeclaration::MAX_LINK),
+        ] as $link) {
+            self::assertFalse(ModuleDeclaration::ownEventLink('villages', $link), $link);
+        }
+        // Another module's name in front of the page never matches, and neither does a module name that is not a name.
+        self::assertFalse(ModuleDeclaration::ownEventLink('vill', $own));
+        self::assertFalse(ModuleDeclaration::ownEventLink('villages&city=Elysombra&d=1', $own));
+        self::assertFalse(ModuleDeclaration::ownEventLink('', 'runmodule.php?module=&'));
+        self::assertFalse(ModuleDeclaration::ownEventLink('../villages', 'runmodule.php?module=../villages&'));
+    }
+
     public function testASceneDeclarationIsCleaned(): void
     {
         $clean = ModuleArt::clean([

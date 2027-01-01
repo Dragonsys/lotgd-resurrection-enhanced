@@ -3,9 +3,24 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 // translator ready
 // addnews ready
 // mail ready
+require_once __DIR__ . '/module_declarations.php';
+use Resurrection\Game\ModuleDeclaration;
 
-/** The fight types a module stores in `accounts.badguy` that the game knows to be a module's: the villages module's travel ambush. */
-const RESURRECTION_MODULE_FIGHT_TYPES = ['travel'];
+/**
+ * The fight types the installed modules declare (`fight_types` in a module's `_getmoduleinfo()`; maintenance task 173,
+ * issue #281: the game kept the one type, the villages module's `travel`, in a list of its own until then). A module
+ * that is switched off is read too, because a fight it left behind has to be cleared whether or not the module is on.
+ * ModuleDeclaration checks each declaration, and never accepts a type the game uses for its own fights.
+ *
+ * @return list<string>
+ */
+function resurrection_module_fight_types(): array {
+	$types = [];
+	foreach (resurrection_module_declarations(ModuleDeclaration::FIGHT_TYPES, true) as $declared) {
+		array_push($types, ...ModuleDeclaration::fightTypes($declared));
+	}
+	return array_values(array_unique($types));
+}
 
 /**
  * A fight a module began and left behind (maintenance task 106, issue #72).
@@ -19,8 +34,10 @@ const RESURRECTION_MODULE_FIGHT_TYPES = ['travel'];
  * The module's own pages are `runmodule.php`, which is where its fight continues. A request for any other page of the
  * game, with the player signed in and the page not one of the pop-up windows, means that the module's fight is over:
  * the stored fight is cleared, in the session and in the account, before the page reads it. Only a fight of a type
- * listed above is cleared; the game's own fights, one in the Dragon's older shape and a value no route reads (which
- * staff repair) are never touched.
+ * that a module declares is cleared; the game's own fights, one in the Dragon's older shape and a value no route reads
+ * (which staff repair) are never touched. The check is cheap for a player who has no such fight: it looks at the stored
+ * value first, and reads the modules' declarations only when the stored fight is of a type the game does not use for
+ * its own, so a fight in the forest or at the training yard never loads a module.
  */
 function resurrection_discard_left_module_fight(): void {
 	global $session, $SCRIPT_NAME;
@@ -30,7 +47,13 @@ function resurrection_discard_left_module_fight(): void {
 	if (in_array($SCRIPT_NAME, ['runmodule.php', 'badnav.php', 'motd.php', 'mail.php', 'petition.php'], true)) return;
 	$state = \Resurrection\Security\ScalarState::read($stored);
 	if (!is_array($state) || !is_array($state['enemies'] ?? null) || !is_array($state['options'] ?? null)) return;
-	if (!in_array($state['options']['type'] ?? null, RESURRECTION_MODULE_FIGHT_TYPES, true)) return;
+	$type = $state['options']['type'] ?? null;
+	if (!is_string($type) || $type === '' || in_array($type, ModuleDeclaration::CORE_FIGHT_TYPES, true)) return;
+	try {
+		if (!in_array($type, resurrection_module_fight_types(), true)) return;
+	} catch (RuntimeException) {
+		return;
+	}
 	db_query('UPDATE ' . db_prefix('accounts') . " SET badguy='' WHERE acctid=? AND badguy=?", true,
 		[(int)$session['user']['acctid'], $stored]);
 	$session['user']['badguy'] = '';

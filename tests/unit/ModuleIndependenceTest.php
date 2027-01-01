@@ -103,6 +103,44 @@ final class ModuleIndependenceTest extends TestCase
         }
     }
 
+    /**
+     * Dag's bounty table, the villages module's travel page and its road fight's type are declared by their modules (maintenance task
+     * 173, issue #281; `reset_tables`, `event_links` and `fight_types`), and the game's uninstall question names neither module: no core
+     * file names Dag, a bounty, the villages module's address or the type `travel` for a fight that a module left behind (comments
+     * aside). The game's own `travel` fight shape (`ForestCombatState`, the road's specialty forms) and the race modules' villages are
+     * part 4c's. The module manager and the bundled-module lists are read too: they held the last two.
+     */
+    public function testNoCoreFileNamesDagsBountiesTheVillagesTravelPageOrItsFightType(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $files = array_merge($this->coreFiles($root), ['lib/module_manager.php']);
+        $named = [];
+        foreach ($files as $file) {
+            foreach (\PhpToken::tokenize((string)file_get_contents($root . '/' . $file)) as $token) {
+                if ($token->is([T_COMMENT, T_DOC_COMMENT, T_INLINE_HTML])) continue;
+                if (preg_match('/\bbount(?:y|ies)\b|\bDag\b/i', $token->text) === 1
+                    || preg_match('/module=villages|\bRESURRECTION_MODULE_FIGHT_TYPES\b|\bRESURRECTION_RESET_MODULE_TABLES\b/', $token->text) === 1) {
+                    $named[$file][] = $token->text;
+                }
+            }
+        }
+        // The one word left is the staff permission's own description of what it lets a staff member edit (outside this task's ties).
+        self::assertSame(['lib/user_editor.php' => ["'Accounts and bans and titles; the ban from moderation; the bounty and drink editors'"]], $named);
+        // The two files that held the fight type and the event address no longer name the type `travel` as a string of their own.
+        foreach (['lib/module_fights.php', 'lib/event_security.php', 'lib/game_reset.php', 'lib/module_manager.php'] as $file) {
+            foreach (\PhpToken::tokenize((string)file_get_contents($root . '/' . $file)) as $token) {
+                if ($token->is([T_COMMENT, T_DOC_COMMENT, T_INLINE_HTML])) continue;
+                self::assertDoesNotMatchRegularExpression('/\A([\'"])travel\1\z/', $token->text, $file);
+            }
+        }
+        // What they name is the module's own, in its own files.
+        self::assertMatchesRegularExpression('/"reset_tables"=>array\("bounty"\)/', (string)file_get_contents($root . '/modules/dag.php'));
+        foreach (['"fight_types"=>array("travel")', '"event_links"=>array("travel")', 'function villages_eventlink(', 'function villages_uninstalllosses('] as $own) {
+            self::assertStringContainsString($own, (string)file_get_contents($root . '/modules/villages.php'));
+        }
+        self::assertStringContainsString('function dag_uninstalllosses(', (string)file_get_contents($root . '/modules/dag.php'));
+    }
+
     /** The module's own files load from its own folder and from the game's libraries, never from another module's except a game's from the tavern's. */
     public function testTheModulesFilesNeedNothingOfTheCoreThatMovedOut(): void
     {

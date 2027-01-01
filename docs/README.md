@@ -463,8 +463,13 @@ Kept as written. Dates are when the work was done.
   (`exact_buffs`) and answers its own event chance (`_eventchance`) (issue #281, part 3, 2026-12-31).
 - [MAINT171-20261231.md](MAINT171-20261231.md): maintenance task 171, Mystical Powers becomes the game's own (two account
   columns, upgrade step 0031) and Dark Arts and Thieving Skills become true modules: they declare their specialty, buffs and
-  companions (`specialty`, `exact_buffs`, `exact_companions`), and a player keeps a specialty whose module is gone until
-  the next Dragon kill (issue #281, part 4a, 2026-12-31).
+  companions (`specialty`, `exact_buffs`, `exact_companions`), and a player whose specialty module is off or gone is asked to
+  choose another at their next new day, or made a student of Mystical Powers when it is the only one left (issue #281,
+  part 4a, 2026-12-31).
+- [MAINT173-20270101.md](MAINT173-20270101.md): maintenance task 173, Dag's bounty table and the Villages module's road are
+  the modules' own: they declare the table a reset empties (`reset_tables`), the fight type they leave behind
+  (`fight_types`) and the page their events run on (`event_links`), and word their own uninstall step
+  (`<module>_uninstalllosses()`), so the core names neither module there (issue #281, part 4b, 2027-01-01).
 
 ### Kept from the original project
 

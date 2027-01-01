@@ -357,11 +357,14 @@ finds them. Every key is optional, and these rules hold for all of them:
 - A key that is not what it should be (the wrong type, a name with a character outside the allowed ones, more entries
   than the limit, a rule that names a setting the module does not declare) is cleaned, never trusted: the part that is
   wrong is dropped. The one exception is the guard of `secured_event`, which a mistake can never remove (below).
-- A declaration can add a guard or keep something the game would throw away. It cannot loosen a rule the game keeps, and
-  it cannot name another module's data: every name is the module's own, and the game puts the module's name in front.
-- A module that is not installed contributes nothing. The five keys that only guard or keep (`secured_event`,
-  `setting_rules`, `keep_prefs`, `exact_buffs` and `exact_companions`) are read for an installed module whether it is on or off, so a module that is switched
-  off loses no protection. `art`, `newday_integers` and `specialty` are read only for a module that is on, with its requirements met
+- A declaration can add a guard, keep something the game would throw away, or clear what only the module left behind. It
+  cannot loosen a rule the game keeps, and it cannot name another module's data: every name is the module's own, and the
+  game puts the module's name in front. Two keys name something that has no module name in front of it, and the game
+  checks them harder: `reset_tables` names a table, so the game refuses every table of its own, and `event_links` names an
+  address, so the game asks the module only about the runmodule page that is its own.
+- A module that is not installed contributes nothing. The seven keys that only guard, keep or clear (`secured_event`,
+  `setting_rules`, `keep_prefs`, `exact_buffs`, `exact_companions`, `reset_tables` and `fight_types`) are read for an installed module whether it is on or off, so a module that is switched
+  off loses no protection and leaves nothing behind. `art`, `newday_integers`, `event_links` and `specialty` are read only for a module that is on, with its requirements met
   (`specialty` is also read for an installed module that is off, only to put a name to a specialty a player still has).
 - Nothing is stored: the game asks the module on the page that needs it. A module that adds a key to a game that already
   has it installed needs no upgrade step.
@@ -379,6 +382,9 @@ function mymodule_getmoduleinfo() {
         "keep_prefs"=>array("canedit"),
         "exact_buffs"=>array("mybuff"),
         "exact_companions"=>array("mycompanion"),
+        "reset_tables"=>array("mymodule_rows"),
+        "fight_types"=>array("myambush"),
+        "event_links"=>array("travel"),
         "settings"=>array(
             "lowest"=>"The smallest amount,range,1,100,1|10",
             "highest"=>"The largest amount,range,1,100,1|50",
@@ -459,6 +465,40 @@ function mymodule_getmoduleinfo() {
   `DomainException`. The game asks it through `resurrection_exact_companion()` wherever it reads the list, for an installed
   module whether it is on or off, and reads the companion by the vocabulary when no installed module owns the id. The Dark
   Arts module declares its `skeleton_warrior` this way.
+- **`reset_tables`: tables of your own that a game reset empties.** A list of plain table names (letters, digits and
+  underscores, up to 50 of them, up to 50 characters each) without the database prefix. A game reset, a new season or a new
+  game, empties each of these tables that exists with a plain delete of every row, inside the reset's one transaction (`lib/game_reset.php`),
+  so use it for the rows your module keeps per player, as Dag Durnick's bounties do (`"reset_tables"=>array("bounty")`). It
+  is read for an installed module whether it is on or off, so the old rows do not wait for a new character when the module is
+  switched on again. The game never accepts the name of a table of its own (`resurrection_reset_core_tables()` lists them: the
+  settings, the accounts, the mail and the rest, in any case), so a declaration cannot make a reset empty what the game keeps,
+  and the reset page names the modules that declare a table. Data that needs more than deleting rows is what the `game-reset`
+  hook is for.
+- **`fight_types`: the kinds of fight your module leaves behind.** A list of short lower-case words (up to 20 letters), the
+  `type` your module gives the options of a fight it stores in `accounts.badguy` (see "A fight on the road" below). The game
+  clears a stored fight of such a type, in the session and in the account, when the player opens any page of the game that is
+  not `runmodule.php` or a pop-up, so a fight the player walked away from does not lock them out of the forest
+  (`resurrection_discard_left_module_fight()`). It is read for an installed module whether it is on or off. A type the game
+  keeps for its own fights (`forest`, `dragon`, `train`, `graveyard` and `pvp`) is refused. The game clears the fight only
+  while your module is installed, because nothing else declares the type, so clear the stored fights of your type in your
+  `_uninstall()` too, as the Villages module does.
+- **`event_links`: the page your module runs events on.** A list of event types (short lower-case words such as `travel`;
+  see "The `travel` event type" below) for which your module runs secured events on a page of its own. For an event of such a
+  type the game asks your `mymodule_eventlink($type, $baseLink)` whether an address is the page your module built for it, and a
+  secured event runs under that address only when the answer is `true` (any other answer, or no such function, refuses the
+  event). The game asks only about an address that starts with `runmodule.php?module=mymodule&`, ends with `&`, is no longer
+  than 200 characters and is made of letters, digits and `% . _ + = & ? ~ -`, so a module can vouch for its own page and for
+  nothing else, and never for the forest or another module's page. Build the address from what you stored for the player,
+  never from the request, and accept exactly that shape. It is read only while your module is on. The Villages module
+  declares `travel` and answers for its travel page.
+- **`mymodule_uninstalllosses()`: what your uninstall step does.** This one is a function, not a key. Before a module is
+  uninstalled, the Modules page says what is deleted, for good, with counts: what every uninstall deletes (settings,
+  preferences, hooks), then what the module's own `_uninstall()` does on top of that. If yours changes more (drops a
+  table, moves players), define `mymodule_uninstalllosses()`: it returns a list of lines in plain English, one for each
+  change, with the counts that are cheap to read. The page shows them as text, escaped. `resurrection_module_table_count()`
+  gives the rows of a table, or null when the table is not there, and `resurrection_module_plural()` words a count ("1
+  account", "5 accounts"). The game reads the function from the file of an installed module, on or off, and ignores an answer
+  that is not a list of text lines. Dag's and the Villages module's are the bundled examples.
 - **`specialty`: the specialty your module offers.** An array with the `code` (two to ten letters, which the account
   stores in its `specialty`; `MP` is the game's own and is refused for a module), the `name` (up to 40 characters, text to
   translate) and `levels`, the names of the skills your module offers, keyed by the level that gives each, which is 1, 2, 3 or 5
@@ -825,10 +865,12 @@ for each player, a town's own text; and the original Cities module before it) ca
   `findgold` and `glowingstream`; a module's `secured_event` declaration makes its event one, and
   `resurrection_secured_event()` says whether an event is) ask the player
   to continue with an action token before they run, and only under a base link the game knows. That is the forest's
-  and, for the `travel` type, the Villages module's own,
+  (`forest.php?`), the game's travel page (`travel.php?`) and the page of a module that declares the type in its
+  `event_links` (above): for the `travel` type, the Villages module's own,
   `runmodule.php?module=villages&city=<urlencoded city>&d=<empty, 0 or 1>&continue=1&`. Any other (another module's
-  travel page, say) is refused with "Event unavailable." The list is `resurrection_event_base_link_valid()`, and a page
-  is added there with a test. A staff member with the Developer flag sees a form for every travel event from
+  travel page, say) is refused with "Event unavailable." The check is `resurrection_event_base_link_valid()`; a module
+  that runs events on a page of its own adds the page with `event_links` and `mymodule_eventlink()`, with a test, and
+  changes nothing in the game's code. A staff member with the Developer flag sees a form for every travel event from
   `module_display_events()` where a page calls it (the Villages module's does not), and a post of one from anybody
   else is refused. An event of your own that is not secured needs no more than 1.1.2 asked.
 - **The new day.** The `newday` hook has `$args['resurrection']`, `''` for a new day and `'true'` for Ramius's early
@@ -837,8 +879,8 @@ for each player, a town's own text; and the original Cities module before it) ca
   `$session['user']['badguy']` as `['enemies'=>[...], 'options'=>['type'=>'<yours>', ...]]`. End it the forest's way:
   `forestvictory()` and `forestdefeat($enemies, ['travelling to %s', $city])` give the same death and victory as the
   forest's (the death summary, the news, the gold and experience loss; the player lands in the Shades), and a
-  successful run is yours to end. The game clears a stored fight of the type `travel` (the list is
-  `RESURRECTION_MODULE_FIGHT_TYPES` in `lib/module_fights.php`; a type of your own is added there with a test) when the
+  successful run is yours to end. The game clears a stored fight of the type `travel` (the Villages module declares it
+  in `fight_types`, above; a type of your own is declared the same way, with a test) when the
   player next opens a page of the game that is not `runmodule.php`, so the forest is not locked after the fight. Still
   set `badguy` to `''` when your fight ends, because `runmodule.php` pages of other modules do not clear it. The
   `fightnav()` links of a page that is not the forest's are plain links to your page. The player is limited to the
@@ -1149,7 +1191,7 @@ hook that fires (above):
   `newgame`), `keepclans`, `staff` (the IDs of the staff accounts, who stay) and `keepprefs`, a list you may append to:
   `module:setting` names of your per-player preferences that must stay (a player's own choice, a staff permission).
   The core already empties every module's per-player preferences, the module objects of clans when the clans go, and
-  Dag's bounties; use the hook to clear your own tables with plain SQL (no DDL, which would end the transaction, and
+  the tables that modules declare in `reset_tables`; use the hook to clear your own tables with plain SQL (no DDL, which would end the transaction, and
   no call that commits), and throw to refuse the reset, which rolls back everything. For a new game the accounts of
   players are deleted without `delete_character`, so a module that kept rows per account clears them here.
 - The `ironman-fallen` hook: when a player lays an Ironman character to rest and starts a new one (Preferences, or the Shades

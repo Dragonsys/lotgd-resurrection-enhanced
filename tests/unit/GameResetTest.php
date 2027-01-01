@@ -338,6 +338,48 @@ final class GameResetTest extends TestCase
         self::assertSame($before, resurrection_database_snapshot());
     }
 
+    /**
+     * Maintenance task 173 (issue #281): a reset empties the tables installed modules declare (`reset_tables`), whether the
+     * module is on or off, and never a table the game owns, whatever a module names. Dag's bounty table is the bundled case (the
+     * first test above); this one adds a module that names a table of its own beside three the game keeps across a reset.
+     */
+    public function testATableAModuleDeclaresIsEmptiedAndOneTheGameOwnsIsNotWhateverItNames(): void
+    {
+        $this->connect();
+        $before = resurrection_database_snapshot();
+        $saved = resurrection_database_save();
+        $file = dirname(__DIR__, 2) . '/modules/zzresettables.php';
+        try {
+            file_put_contents($file, "<?php\nfunction zzresettables_getmoduleinfo(){return ['name'=>'Reset tables test','author'=>'test','version'=>'1.0','category'=>'Test','download'=>'','settings'=>[],"
+                . "'reset_tables'=>['zz_reset_rows','settings','Bans','game_texts','upgrade_steps']];}\n"
+                . "function zzresettables_install(){return true;}\nfunction zzresettables_uninstall(){return true;}\n");
+            // Switched off: the rows still go.
+            db_query("INSERT INTO modules (modulename,formalname,description,moduleauthor,active,filename,installdate,installedby,filemoddate,type,extras,category,infokeys,version,download) VALUES ('zzresettables','Reset tables test','','test',0,'zzresettables.php',NOW(),'test',NOW(),0,'','Test','','1.0','')");
+            db_query('CREATE TABLE zz_reset_rows (id int NOT NULL, PRIMARY KEY (id)) ENGINE=InnoDB');
+            db_query('INSERT INTO zz_reset_rows (id) VALUES (1),(2),(3)');
+            $id = self::fixture();
+            db_query("INSERT INTO bans (ipfilter,uniqueid,banexpire,banreason,banner) VALUES ('203.0.113.10','',NULL,'another kept ban','rsetadmin') ON DUPLICATE KEY UPDATE banreason=VALUES(banreason)");
+            $settings = self::rows('settings');
+            $texts = self::rows('game_texts');
+            $steps = self::rows('upgrade_steps');
+            self::assertGreaterThan(0, $settings);
+            self::assertGreaterThan(0, $steps);
+            $result = self::reset('season', true, $id['rsetadmin']);
+            self::assertArrayNotHasKey('error', $result, (string)($result['message'] ?? ''));
+            self::assertSame(0, self::rows('zz_reset_rows'), 'the module\'s own table is emptied');
+            self::assertSame(0, self::rows('bounty'), 'and so is Dag\'s');
+            // The game's tables the module named are not its to empty.
+            self::assertSame($settings, self::rows('settings'));
+            self::assertSame($texts, self::rows('game_texts'));
+            self::assertSame($steps, self::rows('upgrade_steps'));
+            self::assertSame(2, self::rows('bans', "banreason IN ('kept ban','another kept ban')"));
+        } finally {
+            if (file_exists($file)) unlink($file);
+            resurrection_database_restore($saved);
+        }
+        self::assertSame($before, resurrection_database_snapshot());
+    }
+
     public function testAFailureRollsEverythingBackAndOpensTheGameAgain(): void
     {
         $this->connect();

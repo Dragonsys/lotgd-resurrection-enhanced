@@ -269,11 +269,11 @@ final class ModuleDeclarationsLoaderTest extends TestCase
     public function testTheStoredListOfKeysLeavesTheDeclarationsOut(): void
     {
         $info = ['name' => 'X', 'version' => '1', 'secured_event' => [], 'setting_rules' => [], 'newday_integers' => [], 'keep_prefs' => [], 'exact_buffs' => [],
-            'exact_companions' => [], 'specialty' => [], 'art' => [], 'settings' => [], 'prefs' => []];
+            'exact_companions' => [], 'specialty' => [], 'reset_tables' => [], 'fight_types' => [], 'event_links' => [], 'art' => [], 'settings' => [], 'prefs' => []];
         self::assertSame('|name|version|settings|prefs|', resurrection_module_infokeys($info));
         self::assertSame('||', resurrection_module_infokeys(['art' => []]));
         foreach ($this->found as $row) {
-            foreach (['secured_event', 'setting_rules', 'newday_integers', 'keep_prefs', 'exact_buffs', 'exact_companions', 'specialty', 'art'] as $key) {
+            foreach (['secured_event', 'setting_rules', 'newday_integers', 'keep_prefs', 'exact_buffs', 'exact_companions', 'specialty', 'reset_tables', 'fight_types', 'event_links', 'art'] as $key) {
                 self::assertStringNotContainsString('|' . $key . '|', (string)$row['infokeys'], $row['modulename']);
             }
         }

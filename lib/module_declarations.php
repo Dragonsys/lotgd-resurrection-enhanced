@@ -12,9 +12,10 @@ require_once __DIR__ . '/../src/Ui/ModuleArt.php';
  * Resurrection\Game\ModuleDeclaration and Resurrection\Ui\ModuleArt check it before the game uses it.
  *
  * A module that is not installed contributes nothing. One that is installed but off contributes only where its
- * declaration can do nothing but guard or keep, which the callers ask for with $installed (a secured event stays
- * secured, a settings form keeps its rules, a reset keeps the module's preferences); every other declaration needs the
- * module on, with its requirements met, as the module's own hooks do.
+ * declaration can do nothing but guard, keep or clear what the module itself left (which the callers ask for with
+ * $installed): a secured event stays secured, a settings form keeps its rules, a reset keeps the module's preferences and
+ * empties its tables, and a fight the module left behind is cleared. Every other declaration needs the module on, with
+ * its requirements met, as the module's own hooks do.
  */
 
 /**
@@ -84,7 +85,7 @@ function resurrection_module_declarations(string $key, bool $installed = false):
 /**
  * The list of a module's `_getmoduleinfo()` keys that the modules table stores in `infokeys`, "|name|version|...|". The
  * keys the game reads as declarations (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs`, `exact_buffs`, `exact_companions`,
- * `specialty` and `art`) are
+ * `specialty`, `reset_tables`, `fight_types`, `event_links` and `art`) are
  * left out: the game asks the module itself for them and never searches the table for them, so a game that is upgraded
  * and one that is installed fresh hold the same row, and a module that adds a declaration needs no upgrade step.
  *
@@ -95,7 +96,8 @@ function resurrection_module_infokeys(array $info): string {
         Resurrection\Game\ModuleDeclaration::SECURED_EVENT, Resurrection\Game\ModuleDeclaration::SETTING_RULES,
         Resurrection\Game\ModuleDeclaration::NEWDAY_INTEGERS, Resurrection\Game\ModuleDeclaration::KEEP_PREFS, Resurrection\Game\ModuleDeclaration::EXACT_BUFFS,
         Resurrection\Game\ModuleDeclaration::EXACT_COMPANIONS, Resurrection\Game\ModuleDeclaration::SPECIALTY,
-        Resurrection\Ui\ModuleArt::KEY,
+        Resurrection\Game\ModuleDeclaration::RESET_TABLES, Resurrection\Game\ModuleDeclaration::FIGHT_TYPES,
+        Resurrection\Game\ModuleDeclaration::EVENT_LINKS, Resurrection\Ui\ModuleArt::KEY,
     ];
     return '|' . implode('|', array_keys(array_diff_key($info, array_flip($declarations)))) . '|';
 }

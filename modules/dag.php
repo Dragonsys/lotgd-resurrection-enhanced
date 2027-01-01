@@ -15,6 +15,7 @@ function dag_getmoduleinfo(){
 		"category"=>"Inn",
 		"download"=>"core_module",
 		"setting_rules"=>array("pairs"=>array(array("bountymin","bountymax"))),
+		"reset_tables"=>array("bounty"),
 		"art"=>array("place"=>"inn", "scene"=>"dag", "names"=>array("dag"=>"Dag's Bounty Board")),
 		"settings"=>array(
 			"Dag Durnick Bounty Settings,title",
@@ -50,6 +51,17 @@ function dag_uninstall(){
 	$sql = "DROP TABLE IF EXISTS " . db_prefix("bounty");
 	db_query($sql);
 	return true;
+}
+
+/**
+ * What the module manager tells staff before this module is uninstalled, beyond what every uninstall deletes: its own
+ * step drops the bounty table. One line per change, in plain text.
+ *
+ * @return list<string>
+ */
+function dag_uninstalllosses(){
+	$n = resurrection_module_table_count('bounty');
+	return array('Its own uninstall step deletes the bounty table: every bounty, open or closed' . ($n === null ? '' : ' (' . number_format($n) . ' now)') . '.');
 }
 
 function dag_dohook($hookname, $args){

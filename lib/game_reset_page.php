@@ -115,6 +115,20 @@ function resurrection_game_reset_section(string $kind, array $goes, array $stays
 }
 
 /**
+ * What the page says about the tables of their own that modules ask a reset to empty (`reset_tables`), for the end of the
+ * line about what every module keeps: the modules' names as the module list shows them, or nothing when no module asks.
+ */
+function resurrection_game_reset_module_tables_text(): string {
+    $names = [];
+    foreach (array_keys(resurrection_reset_module_tables()) as $module) {
+        $formal = db_query('SELECT formalname FROM ' . db_prefix('modules') . ' WHERE modulename=?', true, [$module])[0]['formalname'] ?? '';
+        $name = trim(full_sanitize((string)$formal));
+        $names[] = $name !== '' ? $name : $module;
+    }
+    return $names === [] ? '' : ', and what modules keep in tables of their own (' . implode(', ', $names) . ')';
+}
+
+/**
  * The Reset game page's body: the notice (a refusal or the result), what the page does, and the two kinds.
  *
  * @param array{season: int, reset: int, deleted: int, clans: int, kind: string, keepclans: bool}|null $result
@@ -147,7 +161,7 @@ function resurrection_game_reset_render(string $notice = '', bool $refused = fal
         . $h(number_format((int)$counts['staff'])) . ' of them staff, and ' . $h(number_format($clans)) . ($clans === 1 ? ' clan' : ' clans') . '.</p>');
     $context = resurrection_game_reset_context($by);
     $always = ['Every character starts over as a new level 1 character: level, experience, hitpoints, gold, gems, bank gold, weapon, armor, mount, companions, buffs, specialty, race, charm, Dragon kills and Dragon Points, favor, turns, fights and PvP state.',
-        'The Dragon kill chronicle, what every module keeps about a player (Daily Contracts, for one; a few choices that are not game state, such as the Drink Editor\'s access, are kept), and Dag\'s bounties.',
+        'The Dragon kill chronicle, what every module keeps about a player (Daily Contracts, for one; a few choices that are not game state, such as the Drink Editor\'s access, are kept)' . resurrection_game_reset_module_tables_text() . '.',
         'The Daily News: it starts fresh with one line that the new season or game began.'];
     $staysAlways = ['Game settings, module settings and installed modules, bans, the Privacy Policy and the other game texts, and the game log.'];
     rawoutput(resurrection_game_reset_section('season',
