@@ -531,8 +531,9 @@ changes. The modules' settings are under **Module settings** in This page, close
   forest creature (Creatures), a training master (Masters), a mount (Mounts), a road monster and a village's banner (the
   Village Editor), each with the flag that opens that editor and no other. It needs three things from the server:
   - **GD with PNG and WebP support** in PHP (section 1). Where it is missing the editor leaves the form out and says so.
-  - **A folder the web server can write**: `assets/uploads/` and the folders the game makes in it (`creature`, `master`,
-    `mount`, `villages-monster` and `villages-village`). Give the PHP user write permission on `assets/uploads/` only, not
+  - **A folder the web server can write**: `assets/uploads/` and the folders the game makes in it (`creature`, `master` and
+    `mount`, and the ones a module that is on declares for its own editor: the Villages module's `villages-monster` and
+    `villages-village`). Give the PHP user write permission on `assets/uploads/` only, not
     on `assets/` itself. Where the folder is read-only the editor leaves the form out and says so.
   - **Upload limits that fit**: `upload_max_filesize` and `post_max_size` of at least 3M (the game accepts a file up to 2 MB,
     and PHP's usual default of 2M for `upload_max_filesize` is just short). A file over the server's limit is told so on the

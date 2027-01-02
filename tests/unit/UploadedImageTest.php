@@ -25,6 +25,7 @@ final class UploadedImageTest extends TestCase
     protected function tearDown(): void
     {
         UploadedImage::setRoot(null);
+        UploadedImage::setModuleKinds(null);
         UploadFixtures::remove($this->dir);
     }
 
@@ -209,8 +210,52 @@ final class UploadedImageTest extends TestCase
         self::assertFalse(UploadedImage::receive(['name' => ['a'], 'tmp_name' => ['b'], 'error' => [0]], UploadedImage::PORTRAIT)['ok'], 'several files at once');
     }
 
+    /**
+     * The folders are the game's own three and the kinds the modules that are on declare (maintenance task 175, issue #281);
+     * any other name is refused at every door, whatever its shape, and a declared one still has to be a folder name.
+     */
+    public function testOnlyTheGamesOwnKindsAndTheDeclaredOnesAreKept(): void
+    {
+        $file = $this->in('a.png', UploadFixtures::png(300, 400));
+        $made = UploadedImage::check($file, UploadedImage::PORTRAIT);
+        self::assertTrue($made['ok']);
+        UploadedImage::setModuleKinds([]);
+        foreach (['creature', 'master', 'mount'] as $own) {
+            self::assertTrue(UploadedImage::validKind($own), $own);
+            self::assertTrue(UploadedImage::put($own, 1, $made['data']), $own);
+            self::assertNotNull(UploadedImage::find($own, 1), $own);
+        }
+        foreach (['villages-monster', 'villages-village', 'other', 'creatures', 'creature-x'] as $kind) {
+            self::assertFalse(UploadedImage::validKind($kind), $kind);
+            self::assertNull(UploadedImage::path($kind, 1), $kind);
+            self::assertFalse(UploadedImage::put($kind, 1, $made['data']), $kind);
+            self::assertFalse(UploadedImage::putPending($kind, 1, 7, $made['data']), $kind);
+            self::assertFalse(UploadedImage::writable($kind), $kind);
+            self::assertFalse(UploadedImage::remove($kind, 1), $kind);
+            self::assertNull(UploadedImage::pending($kind, 1, 7), $kind);
+            self::assertNull(UploadedImage::locate('assets/uploads/' . $kind . '/1.webp'), $kind);
+            self::assertNull(UploadedImage::findPath('assets/uploads/' . $kind . '/1.webp'), $kind);
+            self::assertDirectoryDoesNotExist($this->dir . '/uploads/' . $kind, $kind);
+        }
+        // A declared kind is kept and found, and it stops being when it is no longer declared; the file stays where it is.
+        UploadedImage::setModuleKinds(['villages-monster']);
+        self::assertTrue(UploadedImage::put('villages-monster', 4, $made['data']));
+        self::assertNotNull(UploadedImage::find('villages-monster', 4));
+        self::assertNotNull(UploadedImage::findPath('assets/uploads/villages-monster/4.webp'));
+        self::assertFalse(UploadedImage::validKind('villages-village'));
+        UploadedImage::setModuleKinds([]);
+        self::assertNull(UploadedImage::find('villages-monster', 4));
+        self::assertNull(UploadedImage::findPath('assets/uploads/villages-monster/4.webp'));
+        self::assertFileExists($this->dir . '/uploads/villages-monster/4.webp');
+        // What a declaration says cannot make a name that is no folder name into one: the shape is checked first.
+        UploadedImage::setModuleKinds(['../x', 'a/b', 'A-b', 'a_b', 'a--b', '-a', 'a.', '', 'a b', "a\n", 'a-b']);
+        foreach (['../x', 'a/b', 'A-b', 'a_b', 'a--b', '-a', 'a.', '', 'a b', "a\n"] as $kind) { self::assertFalse(UploadedImage::validKind($kind), json_encode($kind)); }
+        self::assertTrue(UploadedImage::validKind('a-b'));
+    }
+
     public function testThePathNeverComesFromTheUsersFilename(): void
     {
+        UploadedImage::setModuleKinds(['villages-monster']);
         self::assertSame('assets/uploads/creature/5.webp', UploadedImage::path('creature', 5));
         self::assertSame('assets/uploads/villages-monster/12.webp', UploadedImage::path('villages-monster', '12'));
         foreach ([['creature', 0], ['creature', -1], ['creature', '5/../1'], ['creature', '05'], ['creature', 'evil.php'], ['creature', 12345678901],

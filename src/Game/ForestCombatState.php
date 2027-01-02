@@ -8,19 +8,31 @@ use Resurrection\Security\ScalarState;
 // The ordinary Forest and the Forest-specialty route read this schema, the second before battle loads the AI.
 require_once __DIR__ . '/../Security/ScalarState.php';
 require_once __DIR__ . '/CreatureAi.php';
+require_once __DIR__ . '/ModuleDeclaration.php';
 
 /**
  * Forest business state: one schema for one Forest value, read by the ordinary Forest route and the
- * Forest-specialty route (`forest.php?op=specialty`). A fight on the Villages module's road (maintenance task 118) is
- * the same schema with its own type, 'travel', which it reads as `read($encoded, 'travel')`; it has no search kind.
+ * Forest-specialty route (`forest.php?op=specialty`). A fight a module stores in this shape (the Villages module's road,
+ * maintenance task 118) is the same schema with the module's own type, which it reads as `read($encoded, 'travel')`; it
+ * has no search kind. The game names no such type: a type counts only when a module that is on declares it in its
+ * `fight_types` (maintenance task 175, issue #281; ModuleDeclaration::fightTypes() and resurrection_module_fight_types()),
+ * and the type of a fight of the game's own (ModuleDeclaration::CORE_FIGHT_TYPES) is never one. Any other type throws.
  * Other callers keep their own schemas.
  */
 final class ForestCombatState
 {
-    /** @return array<string,mixed> */
-    public static function read(mixed $encoded, string $type = 'forest'): array
+    /**
+     * The fight, checked as the Forest's schema under $type: 'forest', or a type a module that is on declares. $declared
+     * is the list of those types, for a caller that has no game around it (a test of the schema alone); left out, the
+     * game's module loader answers, and where it is not there no module declares one.
+     *
+     * @param list<mixed>|null $declared
+     * @return array<string,mixed>
+     */
+    public static function read(mixed $encoded, string $type = 'forest', ?array $declared = null): array
     {
-        if (!in_array($type, ['forest','travel'], true)) throw new \InvalidArgumentException('Unknown Forest combat type.');
+        if ($type !== 'forest' && (in_array($type, ModuleDeclaration::CORE_FIGHT_TYPES, true) ||
+            !in_array($type, ModuleDeclaration::fightTypes($declared ?? self::declaredTypes()), true))) throw new \InvalidArgumentException('Unknown Forest combat type.');
         $state = ScalarState::read($encoded);
         if (!is_array($state) || array_diff(array_keys($state), ['enemies','options']) !== [] ||
             !is_array($state['enemies'] ?? null) || !is_array($state['options'] ?? null) ||
@@ -116,6 +128,19 @@ final class ForestCombatState
         if ($targets > 1) throw new \DomainException('Invalid Forest target.');
         if ($available === 0) throw new \DomainException('No Forest target.');
         return $state;
+    }
+
+    /**
+     * The fight types the modules that are on declare. The game's module loader is not there in every context that reads a
+     * fight (a unit test of the schema alone), and without a database nothing is declared.
+     *
+     * @return list<string>
+     */
+    private static function declaredTypes(): array
+    {
+        if (!\function_exists('resurrection_module_fight_types')) return [];
+        try { return \resurrection_module_fight_types(false); }
+        catch (\RuntimeException) { return []; }
     }
 
     private static function number(mixed $value, int $min, int $max): void

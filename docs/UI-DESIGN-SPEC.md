@@ -1540,8 +1540,9 @@ there is no new CSS: the banner is the existing slot, 100% wide with its height 
 Issue #223: staff give a picture to a creature, a training master, a mount, a Villages road monster or a village. These
 pictures are the host's own. They are not under the game's art license (`assets/LICENSE`), they are never shipped with
 the game, they stay through an upgrade, and the game shows no credit for them. Each is stored as
-`assets/uploads/<kind>/<number>.webp`, the number being the thing's ID and the kind `creature`, `master`, `mount`,
-`villages-monster` or `villages-village`; the folder's own `.htaccess` serves those WebP files and nothing else.
+`assets/uploads/<kind>/<number>.webp`, the number being the thing's ID and the kind `creature`, `master` or `mount`, or one
+a module that is on declares for its own editor (`upload_kinds`; the Villages module's are `villages-monster` and
+`villages-village`); the folder's own `.htaccess` serves those WebP files and nothing else.
 
 **The panel.** The edit page's last section is headed "Picture" (a village's "Banner"; `h3.rz-form-group`). With a
 picture in use it shows it, 150 by 164 pixels for a portrait and 300 by 100 for a banner, with the line "This is the

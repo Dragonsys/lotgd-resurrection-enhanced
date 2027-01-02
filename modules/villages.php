@@ -16,12 +16,15 @@ function villages_getmoduleinfo(){
 	$info = array(
 		"name"=>"Villages",
 		"author"=>"Eric Baugh",
-		"version"=>"1.8.0",
+		"version"=>"1.9.0",
 		"category"=>"Village",
 		"download"=>"core_module",
 		"setting_rules"=>array("pairs"=>array(array("safechance","dangerchance"))),
 		"fight_types"=>array("travel"),
 		"event_links"=>array("travel"),
+		// The folders of the pictures staff upload in the Village Editor (maintenance task 175, issue #281): the game names
+		// no module's folder, so each module says which ones are its own. Their names start with the module's.
+		"upload_kinds"=>array("villages-monster", "villages-village"),
 		// The human village and its stables are this module's since maintenance task 174 (issue #281): the game provides the race,
 		// and this module brings its village, Romar, and Bertold's Bestiary (modules/villages/races.php).
 		"art"=>array(

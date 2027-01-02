@@ -30,6 +30,7 @@ final class ArtUploadTest extends TestCase
     protected function tearDown(): void
     {
         UploadedImage::setRoot(null);
+        UploadedImage::setModuleKinds(null);
         UploadFixtures::remove($this->dir);
     }
 
@@ -115,6 +116,7 @@ final class ArtUploadTest extends TestCase
 
     public function testAVillagesBannerIsOnlyTheVillagesModulesToNameAndMustBeABannerOfAValidSize(): void
     {
+        UploadedImage::setModuleKinds(['villages-village']);
         $banner = $this->upload('villages-village', 3, UploadedImage::BANNER);
         self::assertSame(['src' => $banner['src'], 'width' => 1200, 'height' => 400], Art::moduleScene($banner['path'], 'villages'));
         self::assertNull(Art::moduleScene($banner['path'], 'darkhorse'), 'another module cannot name it');

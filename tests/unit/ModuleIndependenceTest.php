@@ -107,8 +107,9 @@ final class ModuleIndependenceTest extends TestCase
      * Dag's bounty table, the villages module's travel page and its road fight's type are declared by their modules (maintenance task
      * 173, issue #281; `reset_tables`, `event_links` and `fight_types`), and the game's uninstall question names neither module: no core
      * file names Dag, a bounty, the villages module's address or the type `travel` for a fight that a module left behind (comments
-     * aside). The game's own `travel` fight shape (`ForestCombatState`, the road's specialty forms) and the race modules' villages are
-     * part 4c's. The module manager and the bundled-module lists are read too: they held the last two.
+     * aside). The game's own `travel` fight shape (`ForestCombatState`, the road's specialty forms) was part 4d's (task 175: see
+     * testNoCoreFileNamesTheVillagesUploadFoldersOrTheRoadTypeAnywhere()). The module manager and the bundled-module lists are read
+     * too: they held the last two.
      */
     public function testNoCoreFileNamesDagsBountiesTheVillagesTravelPageOrItsFightType(): void
     {
@@ -139,6 +140,34 @@ final class ModuleIndependenceTest extends TestCase
             self::assertStringContainsString($own, (string)file_get_contents($root . '/modules/villages.php'));
         }
         self::assertStringContainsString('function dag_uninstalllosses(', (string)file_get_contents($root . '/modules/dag.php'));
+    }
+
+    /**
+     * The Villages module's two upload folders and its road's fight type are the module's own declarations (maintenance task
+     * 175, issue #281; `upload_kinds` and `fight_types`): no core file names either folder, the constants the module keeps them in,
+     * or the type `travel` as a string of its own, in any of the core's code (comments aside). The one `'travel'` left is the name
+     * of a hook of 1.1.2's (`travel`), which the race helper drops from a race module that registered it, and the address
+     * `travel.php?` in the secured events' list is the game's reserved address for the travel event type, 1.1.2's own type.
+     */
+    public function testNoCoreFileNamesTheVillagesUploadFoldersOrTheRoadTypeAnywhere(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $named = [];
+        foreach (array_merge($this->coreFiles($root), ['lib/module_manager.php']) as $file) {
+            foreach (\PhpToken::tokenize((string)file_get_contents($root . '/' . $file)) as $token) {
+                if ($token->is([T_COMMENT, T_DOC_COMMENT, T_INLINE_HTML])) continue;
+                if (preg_match('/villages-(?:monster|village)|VILLAGES_UPLOAD|\A([\'"])travel\1\z/', $token->text) === 1) { $named[$file][] = $token->text; }
+            }
+        }
+        self::assertSame(['lib/race_helper.php' => ["'travel'"]], $named);
+        // The module declares what the game reads from it, and keeps the constants for its own editors.
+        $villages = (string)file_get_contents($root . '/modules/villages.php');
+        self::assertStringContainsString('"fight_types"=>array("travel")', $villages);
+        self::assertStringContainsString('"upload_kinds"=>array("villages-monster", "villages-village")', $villages);
+        self::assertStringContainsString("const VILLAGES_UPLOAD_MONSTER = 'villages-monster';", (string)file_get_contents($root . '/modules/villages/functions.php'));
+        // The game keeps its own three kinds and no more; the shape of a module's is checked before any of them is used.
+        self::assertSame(['creature', 'master', 'mount'], \Resurrection\Game\ModuleDeclaration::CORE_UPLOAD_KINDS);
+        self::assertSame(['forest', 'dragon', 'train', 'graveyard', 'pvp'], \Resurrection\Game\ModuleDeclaration::CORE_FIGHT_TYPES);
     }
 
     /**

@@ -19,6 +19,8 @@ final class ModuleVillagesUploadTest extends TestCase
     /** @var list<array<string, mixed>> the monsters as the install left them, put back after a test */
     private array $saved = [];
     private string $dir = '';
+    /** @var string the module's row as the test found it: the pictures are kept for the kinds of a module that is on only */
+    private string $active = '0';
     /** @var list<int> the villages the test added */
     private array $villages = [];
 
@@ -72,6 +74,10 @@ final class ModuleVillagesUploadTest extends TestCase
         self::assertTrue(is_module_installed('villages'), 'a fresh install installs the villages module');
         AssetUrl::reset();
         $this->saved = db_query('SELECT * FROM villages_monsters ORDER BY monsterid');
+        // The folders of the pictures are declared by the module (`upload_kinds`), and the game reads them only while it is on.
+        $this->active = (string)db_query('SELECT active FROM modules WHERE modulename=?', true, ['villages'])[0]['active'];
+        db_query('UPDATE modules SET active=1 WHERE modulename=?', true, ['villages']);
+        resurrection_invalidate_module_runtime('villages');
         self::assertTrue(UploadedImage::available());
         $this->dir = UploadFixtures::folder();
         mkdir($this->dir . '/uploads');
@@ -88,6 +94,7 @@ final class ModuleVillagesUploadTest extends TestCase
         foreach ($this->saved as $row) {
             db_query('INSERT INTO villages_monsters (' . implode(',', array_keys($row)) . ') VALUES (' . implode(',', array_fill(0, count($row), '?')) . ')', true, array_values($row));
         }
+        db_query('UPDATE modules SET active=? WHERE modulename=?', true, [$this->active, 'villages']);
         $GLOBALS['module_settings'] = [];
         $GLOBALS['settings'] = null;
         resurrection_invalidate_module_runtime('villages');

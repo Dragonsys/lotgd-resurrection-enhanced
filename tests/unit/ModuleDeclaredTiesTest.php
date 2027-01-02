@@ -2,7 +2,9 @@
 declare(strict_types=1);
 namespace Resurrection\Tests;
 use PHPUnit\Framework\TestCase;
+use Resurrection\Game\ForestCombatState;
 use Resurrection\Game\ModuleDeclaration;
+use Resurrection\Ui\UploadedImage;
 
 require_once __DIR__ . '/../../lib/dbwrapper_pdo.php';
 
@@ -37,6 +39,9 @@ final class ModuleDeclaredTiesTest extends TestCase
         foreach (['constants', 'datacache', 'settings', 'modules', 'output', 'translator', 'sanitize', 'http', 'datetime', 'pageparts', 'event_security',
                   'typed_editor', 'game_reset', 'module_manager', 'module_fights', 'game_reset_page'] as $library) { require_once 'lib/' . $library . '.php'; }
         require_once 'src/Security/ScalarState.php';
+        require_once 'src/Game/ForestCombatState.php';
+        require_once 'src/Ui/UploadedImage.php';
+        UploadedImage::setModuleKinds(null);
         $GLOBALS['DB_PREFIX'] = '';
         $GLOBALS['DB_USEDATACACHE'] = 0;
         $GLOBALS['settings'] = null;
@@ -65,6 +70,7 @@ final class ModuleDeclaredTiesTest extends TestCase
                 . implode(',', array_fill(0, count($row), '?')) . ')', true, array_values($row));
         }
         db_query("UPDATE accounts SET badguy=''");
+        UploadedImage::setModuleKinds(null);
         resurrection_invalidate_module_runtime('dag');
         resurrection_invalidate_module_runtime('villages');
     }
@@ -79,7 +85,8 @@ final class ModuleDeclaredTiesTest extends TestCase
     private static function addProbes(): void
     {
         file_put_contents('modules/' . self::PROBE . '.php', self::moduleFile(self::PROBE,
-            ",'reset_tables'=>['zz_declared_rows','accounts','Settings','module_userprefs','upgrade_steps'],'fight_types'=>['zzfight','forest','pvp'],'event_links'=>['zzevent']",
+            ",'reset_tables'=>['zz_declared_rows','accounts','Settings','module_userprefs','upgrade_steps'],'fight_types'=>['zzfight','forest','pvp'],'event_links'=>['zzevent']"
+            . ",'upload_kinds'=>['zzdeclaredties-thing','zzdeclaredties-b2','creature','mount-x','villages-monster','zzdeclaredties-','zzdeclaredties-a-b','Zzdeclaredties-x','zzdeclaredties-" . str_repeat('x', 21) . "']",
             'function ' . self::PROBE . "_eventlink(\$type, \$link){ return true; }\n"
             . 'function ' . self::PROBE . "_uninstalllosses(){ return ['A line.', 5, '', 'Another line.']; }\n"));
         file_put_contents('modules/' . self::LOOSE . '.php', self::moduleFile(self::LOOSE, ",'event_links'=>['zzevent']",
@@ -108,9 +115,10 @@ final class ModuleDeclaredTiesTest extends TestCase
         self::assertSame(['dag' => ['bounty']], resurrection_module_declarations(ModuleDeclaration::RESET_TABLES, true));
         self::assertSame(['villages' => ['travel']], resurrection_module_declarations(ModuleDeclaration::FIGHT_TYPES, true));
         self::assertSame(['villages' => ['travel']], resurrection_module_declarations(ModuleDeclaration::EVENT_LINKS, true));
+        self::assertSame(['villages' => ['villages-monster', 'villages-village']], resurrection_module_declarations(ModuleDeclaration::UPLOAD_KINDS, true));
         // The declarations are read from the module's file, never stored: the row of `modules` holds none of the keys.
         foreach ($this->found as $row) {
-            foreach (['reset_tables', 'fight_types', 'event_links'] as $key) {
+            foreach (['reset_tables', 'fight_types', 'event_links', 'upload_kinds'] as $key) {
                 self::assertStringNotContainsString('|' . $key . '|', (string)$row['infokeys'], $row['modulename']);
             }
         }
@@ -168,6 +176,114 @@ final class ModuleDeclaredTiesTest extends TestCase
         self::assertSame(['travel', 'zzfight'], resurrection_module_fight_types());
         self::remove('villages');
         self::assertSame(['zzfight'], resurrection_module_fight_types());
+    }
+
+    /** A valid fight state in the Forest's schema, of this type. */
+    private static function forestShaped(string $type): string
+    {
+        return serialize(['enemies' => [['creatureid' => '1', 'creaturelevel' => 10, 'creaturehealth' => 1000, 'creatureattack' => 10, 'creaturedefense' => 10,
+            'creaturegold' => 10, 'creatureexp' => 10, 'playerstarthp' => 100, 'diddamage' => 0, 'creaturename' => 'Opponent', 'creatureweapon' => 'Claws']],
+            'options' => ['type' => $type, 'encounter' => str_repeat('a', 32)]]);
+    }
+
+    /** Whether the game reads a fight stored under this type as the Forest's schema: a type no module that is on declares throws. */
+    private static function readsAsForestShape(string $type): bool
+    {
+        try { ForestCombatState::read(self::forestShaped($type), $type); return true; }
+        catch (\InvalidArgumentException) { return false; }
+    }
+
+    /**
+     * The game names no road type of its own (maintenance task 175, issue #281): the Forest's schema reads a fight under
+     * the type of a module that is on and declares it, and under no other; a module that is off, or gone, declares none, and
+     * the game's own types are never a module's.
+     */
+    public function testTheForestSchemaReadsTheTypesOfTheModulesThatAreOnAndNoOther(): void
+    {
+        self::assertFalse(self::readsAsForestShape('travel'), 'installed, but off (a fresh install leaves it off)');
+        self::assertTrue(self::readsAsForestShape('forest'));
+        self::setActive('villages', 1);
+        self::assertTrue(self::readsAsForestShape('travel'));
+        self::assertSame(['travel'], resurrection_module_fight_types(false));
+        self::setActive('villages', 0);
+        self::assertFalse(self::readsAsForestShape('travel'));
+        self::assertSame([], resurrection_module_fight_types(false));
+        self::assertSame(['travel'], resurrection_module_fight_types(), 'the game still clears a fight a module left behind while it is off');
+        self::setActive('villages', 1);
+        self::remove('villages');
+        self::assertFalse(self::readsAsForestShape('travel'), 'not installed');
+        // A third-party module's type works the same way; the game's own types in its declaration are left out, and none reads.
+        self::addProbes();
+        self::assertTrue(self::readsAsForestShape('zzfight'));
+        foreach (['pvp', 'dragon', 'train', 'graveyard', 'zzother', 'Zzfight'] as $type) {
+            self::assertFalse(self::readsAsForestShape($type), $type);
+        }
+        self::setActive(self::PROBE, 0);
+        self::assertFalse(self::readsAsForestShape('zzfight'));
+    }
+
+    /** The specialty of a fight under a type no module that is on declares is unavailable, and a declared type is read by the Forest's schema. */
+    public function testTheCombatSpecialtyAsksTheSameDeclarations(): void
+    {
+        require_once 'lib/specialty_combat.php';
+        $GLOBALS['session'] = ['loggedin' => true, 'user' => ['loggedin' => true, 'alive' => 1, 'hitpoints' => 10, 'specialinc' => '', 'badguy' => self::forestShaped('travel')]];
+        $GLOBALS['companions'] = [];
+        foreach (['travel', 'zzunknown'] as $type) {
+            try { resurrection_combat_specialty(false, $type); self::fail('The villages module is off, so ' . $type . ' is no fight'); }
+            catch (\DomainException $error) { self::assertSame('Specialty unavailable.', $error->getMessage(), $type); }
+        }
+        // With the module on the type is read by the Forest's schema: a fight that is not of that type fails there, with its own message.
+        self::setActive('villages', 1);
+        $GLOBALS['session']['user']['badguy'] = self::forestShaped('forest');
+        try { resurrection_combat_specialty(false, 'travel'); self::fail('A Forest fight is no road fight'); }
+        catch (\DomainException $error) { self::assertSame('Invalid Forest combat options.', $error->getMessage()); }
+    }
+
+    /**
+     * The kinds of picture the game keeps are its own three and the ones the modules that are on declare (maintenance task 175,
+     * issue #281): a module declares only kinds with its own name in front, a module that is off declares none, and a kind no
+     * module declares is refused whole, at every door of UploadedImage.
+     */
+    public function testOnlyTheKindsOfModulesThatAreOnAreKeptAndServed(): void
+    {
+        $root = sys_get_temp_dir() . '/rz-kinds-' . bin2hex(random_bytes(6));
+        mkdir($root . '/villages-monster', 0777, true);
+        UploadedImage::setRoot($root);
+        try {
+            self::assertSame([], resurrection_module_upload_kinds(), 'a fresh install leaves the villages module off');
+            foreach (['creature', 'master', 'mount'] as $own) { self::assertTrue(UploadedImage::validKind($own), $own); }
+            foreach (['villages-monster', 'villages-village', 'zzdeclaredties-thing', 'other', 'creature-x'] as $kind) { self::assertFalse(UploadedImage::validKind($kind), $kind); }
+            self::assertNull(UploadedImage::path('villages-monster', 3));
+            self::assertFalse(UploadedImage::writable('villages-monster'));
+            self::assertNull(UploadedImage::locate('assets/uploads/villages-monster/3.webp'));
+            self::setActive('villages', 1);
+            self::assertSame(['villages-monster', 'villages-village'], resurrection_module_upload_kinds());
+            self::assertTrue(UploadedImage::validKind('villages-monster'));
+            self::assertTrue(UploadedImage::validKind('villages-village'));
+            self::assertFalse(UploadedImage::validKind('villages-other'));
+            self::assertSame('assets/uploads/villages-monster/3.webp', UploadedImage::path('villages-monster', 3));
+            self::assertSame($root . '/villages-monster/3.webp', UploadedImage::locate('assets/uploads/villages-monster/3.webp'));
+            self::assertTrue(UploadedImage::writable('villages-monster'));
+            // A module declares only kinds that carry its own name, and never one of the game's own.
+            self::addProbes();
+            resurrection_invalidate_module_runtime(self::PROBE);
+            self::assertSame(['villages-monster', 'villages-village', 'zzdeclaredties-thing', 'zzdeclaredties-b2'], resurrection_module_upload_kinds());
+            foreach (['zzdeclaredties-thing', 'zzdeclaredties-b2'] as $kind) { self::assertTrue(UploadedImage::validKind($kind), $kind); }
+            foreach (['zzdeclaredties-', 'zzdeclaredties-a-b', 'Zzdeclaredties-x', 'mount-x', 'zzdeclaredties-' . str_repeat('x', 21)] as $kind) { self::assertFalse(UploadedImage::validKind($kind), $kind); }
+            // Switched off, or gone, a module's kinds are refused again.
+            self::setActive(self::PROBE, 0);
+            self::assertFalse(UploadedImage::validKind('zzdeclaredties-thing'));
+            self::setActive('villages', 0);
+            self::assertFalse(UploadedImage::validKind('villages-monster'));
+            self::setActive('villages', 1);
+            self::remove('villages');
+            self::assertFalse(UploadedImage::validKind('villages-village'));
+            self::assertSame([], resurrection_module_upload_kinds());
+        } finally {
+            UploadedImage::setRoot(null);
+            @rmdir($root . '/villages-monster');
+            @rmdir($root);
+        }
     }
 
     /** @return int the account the fights are stored on */

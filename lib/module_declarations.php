@@ -85,7 +85,7 @@ function resurrection_module_declarations(string $key, bool $installed = false):
 /**
  * The list of a module's `_getmoduleinfo()` keys that the modules table stores in `infokeys`, "|name|version|...|". The
  * keys the game reads as declarations (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs`, `exact_buffs`, `exact_companions`,
- * `specialty`, `reset_tables`, `fight_types`, `event_links`, `master_texts` and `art`) are
+ * `specialty`, `reset_tables`, `fight_types`, `event_links`, `master_texts`, `upload_kinds` and `art`) are
  * left out: the game asks the module itself for them and never searches the table for them, so a game that is upgraded
  * and one that is installed fresh hold the same row, and a module that adds a declaration needs no upgrade step.
  *
@@ -97,7 +97,8 @@ function resurrection_module_infokeys(array $info): string {
         Resurrection\Game\ModuleDeclaration::NEWDAY_INTEGERS, Resurrection\Game\ModuleDeclaration::KEEP_PREFS, Resurrection\Game\ModuleDeclaration::EXACT_BUFFS,
         Resurrection\Game\ModuleDeclaration::EXACT_COMPANIONS, Resurrection\Game\ModuleDeclaration::SPECIALTY,
         Resurrection\Game\ModuleDeclaration::RESET_TABLES, Resurrection\Game\ModuleDeclaration::FIGHT_TYPES,
-        Resurrection\Game\ModuleDeclaration::EVENT_LINKS, Resurrection\Game\ModuleDeclaration::MASTER_TEXTS, Resurrection\Ui\ModuleArt::KEY,
+        Resurrection\Game\ModuleDeclaration::EVENT_LINKS, Resurrection\Game\ModuleDeclaration::MASTER_TEXTS,
+        Resurrection\Game\ModuleDeclaration::UPLOAD_KINDS, Resurrection\Ui\ModuleArt::KEY,
     ];
     return '|' . implode('|', array_keys(array_diff_key($info, array_flip($declarations)))) . '|';
 }
@@ -217,4 +218,27 @@ function resurrection_master_texts(): array {
         foreach (Resurrection\Game\ModuleDeclaration::masterTexts($declared) as $entry) $found[] = ['module' => (string)$module] + $entry;
     }
     return $found;
+}
+
+/**
+ * The kinds of picture the modules that are on let staff upload (their `upload_kinds` declarations, maintenance task 175,
+ * issue #281: the game named the Villages module's two folders until then): the folder names under `assets/uploads/`, in
+ * module-name order. Only a kind that passes Resurrection\Game\ModuleDeclaration::uploadKinds() for the module that declares
+ * it is here, so each carries its module's own name and none is one of the game's own (creature, master, mount). The
+ * answer is kept for the request and dropped when a module is installed, switched or removed
+ * (resurrection_invalidate_module_runtime()). Without a database the answer is empty and nothing is kept.
+ *
+ * @return list<string>
+ */
+function resurrection_module_upload_kinds(): array {
+    if (!isset($GLOBALS['resurrection_upload_kinds'])) {
+        $kinds = [];
+        try {
+            foreach (resurrection_module_declarations(Resurrection\Game\ModuleDeclaration::UPLOAD_KINDS) as $module => $declared) {
+                array_push($kinds, ...Resurrection\Game\ModuleDeclaration::uploadKinds($declared, (string)$module));
+            }
+        } catch (RuntimeException) { return []; }
+        $GLOBALS['resurrection_upload_kinds'] = $kinds;
+    }
+    return $GLOBALS['resurrection_upload_kinds'];
 }
