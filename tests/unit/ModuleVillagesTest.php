@@ -72,7 +72,7 @@ final class ModuleVillagesTest extends TestCase
         $this->active['villages'] = (string)db_query('SELECT active FROM modules WHERE modulename=?', true, ['villages'])[0]['active'];
         self::assertTrue(activate_module('villages'));
         // The race modules answer the villages-register hook only while they are on (a fresh install leaves them off).
-        foreach (['racedwarf', 'raceelf', 'racehuman', 'racetroll'] as $race) {
+        foreach (['racedwarf', 'raceelf', 'racetroll'] as $race) {
             self::assertTrue(is_module_installed($race), $race);
             $this->active[$race] = (string)db_query('SELECT active FROM modules WHERE modulename=?', true, [$race])[0]['active'];
             db_query('UPDATE modules SET active=1 WHERE modulename=?', true, [$race]);
@@ -287,9 +287,9 @@ final class ModuleVillagesTest extends TestCase
         db_query("INSERT INTO modules (modulename,formalname,moduleauthor,active,filename,installdate,installedby,category,infokeys,version,download,description,filemoddate) VALUES ('cities','Cities','Test',1,'cities.php',NOW(),'Test','Village','|name|','1.0','','',NOW())");
         db_query('CREATE TABLE cityprefs (cityid int unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY, module varchar(255) NOT NULL, cityname varchar(255) NOT NULL)');
         db_query("INSERT INTO cityprefs (cityid,module,cityname) VALUES (1,'none',?),(2,'cities','Oldtown'),(3,'cities',?),(4,'cities','Bad`name'),(5,'racehuman','Romar')", true, [$capital, str_repeat('z', 40)]);
-        db_query("INSERT INTO module_settings (modulename,setting,value) VALUES ('racehuman','villagename','Romar') ON DUPLICATE KEY UPDATE value='Romar'");
+        db_query("INSERT INTO module_settings (modulename,setting,value) VALUES ('villages','villagename','Romar') ON DUPLICATE KEY UPDATE value='Romar'");
         db_query("INSERT INTO module_objprefs (modulename,objtype,setting,objid,value) VALUES ('cities','city','note',2,'kept'),('cities','city','other',1,'main'),('cities','city','race',5,'romar'),('cities','mounts','extratravel',7,'2'),('cities','mounts','extratravel',8,'many')");
-        $before = db_query("SELECT value FROM module_settings WHERE modulename='racehuman' AND setting='villagename'");
+        $before = db_query("SELECT value FROM module_settings WHERE modulename='villages' AND setting='villagename'");
         $result = villages_import_cities();
         self::assertTrue($result['wasactive']);
         self::assertSame(1, $result['villages'], 'only Oldtown becomes a village');
@@ -300,13 +300,13 @@ final class ModuleVillagesTest extends TestCase
         // A race village is stored (task 122): the helper's row for it lands on that row, and no second one is made.
         self::assertCount(1, array_filter(villages_rows(), static fn (array $row): bool => (string)$row['name'] === 'Romar'));
         self::assertSame('romar', (string)get_module_objpref('village', villages_id('Romar'), 'race', 'cities'), 'the helper\'s preferences for the race village go to the race village\'s row');
-        self::assertSame('racehuman', (string)villages_row_by_name('Romar')['module']);
+        self::assertSame('villages', (string)villages_row_by_name('Romar')['module']);
         self::assertCount(2, array_filter($result['skipped'], static fn (string $line): bool => str_starts_with($line, 'village ')), implode('; ', $result['skipped']));
         self::assertSame('kept', (string)get_module_objpref('village', (int)$oldtown['villageid'], 'note', 'cities'));
         self::assertSame('main', (string)get_module_objpref('village', villages_id($capital), 'other', 'cities'), 'the main village\'s preferences map to the module\'s main village');
         self::assertSame([['setting' => 'extratravel', 'objid' => '7', 'value' => '2']], db_query("SELECT setting,objid,value FROM module_objprefs WHERE modulename='villages' AND objtype='mounts'"), 'only a number is carried');
         self::assertSame('0', db_query("SELECT active FROM modules WHERE modulename='cities'")[0]['active'], 'the old module is switched off');
-        self::assertSame($before, db_query("SELECT value FROM module_settings WHERE modulename='racehuman' AND setting='villagename'"));
+        self::assertSame($before, db_query("SELECT value FROM module_settings WHERE modulename='villages' AND setting='villagename'"));
         // A second run writes nothing new.
         $again = villages_import_cities();
         self::assertSame(0, $again['villages']);
@@ -329,7 +329,7 @@ final class ModuleVillagesTest extends TestCase
         // Maintenance task 122 (issue #183): the four bundled race villages are rows of the village list, one for each race module.
         // Since task 141 (issue #214) the rows come from what the modules answer to the villages-register hook (the install asks
         // every installed module, on or off, with villages_ensure_races()); the rows and their order are the ones task 122 made.
-        self::assertSame(['racedwarf', 'raceelf', 'racehuman', 'racetroll'], array_column($this->freshRaces, 'module'), 'the install made a row for each installed race module');
+        self::assertSame(['racedwarf', 'raceelf', 'villages', 'racetroll'], array_column($this->freshRaces, 'module'), 'the install made a row for each installed race module');
         self::assertSame(['Qexelcrag', 'Glorfindal', 'Romar', 'Glukmoore'], array_column($this->freshRaces, 'name'));
         foreach ($this->freshRaces as $row) {
             self::assertSame(['0', '1', '', '1', '1', '0'], [$row['capital'], $row['active'], $row['author'], $row['chat'], $row['travel'], $row['sort']], $row['module']);
@@ -338,48 +338,48 @@ final class ModuleVillagesTest extends TestCase
         $this->ask();
         $made = self::raceRows();
         ksort($made);
-        self::assertSame(['racedwarf', 'raceelf', 'racehuman', 'racetroll'], array_keys($made));
-        self::assertSame(['racedwarf', 'raceelf', 'racehuman', 'racetroll'], array_column(db_query('SELECT module FROM villages_list WHERE module IS NOT NULL ORDER BY villageid'), 'module'), 'made in the same order every time');
+        self::assertSame(['racedwarf', 'raceelf', 'racetroll', 'villages'], array_keys($made));
+        self::assertSame(['racedwarf', 'raceelf', 'villages', 'racetroll'], array_column(db_query('SELECT module FROM villages_list WHERE module IS NOT NULL ORDER BY villageid'), 'module'), 'made in the same order every time');
         $before = db_query('SELECT * FROM villages_list ORDER BY villageid');
         $this->ask();
         self::assertSame($before, db_query('SELECT * FROM villages_list ORDER BY villageid'), 'it is safe to ask again');
         // What each hides: the new-village defaults, less the place its race module keeps open.
         $hidden = static fn (string $module): array => array_column(villages_blocks((int)$made[$module]['villageid']), 1);
         $defaults = ['clan.php', 'hof.php', 'inn.php', 'mercenarycamp.php', 'rock.php', 'stables.php', 'train.php'];
-        self::assertSame(array_values(array_diff($defaults, ['stables.php'])), $hidden('racehuman'), 'Bertold\'s Bestiary is open in Romar');
+        self::assertSame(array_values(array_diff($defaults, ['stables.php'])), $hidden('villages'), 'Bertold\'s Bestiary is open in Romar');
         self::assertSame(array_values(array_diff($defaults, ['mercenarycamp.php'])), $hidden('racedwarf'), 'the Bestiarium is open in Qexelcrag');
         self::assertSame($defaults, $hidden('raceelf'));
         self::assertSame($defaults, $hidden('racetroll'));
         // The race modules no longer unblock their own place themselves: the stored blocks are the one rule.
-        foreach (['racehuman', 'racedwarf'] as $module) self::assertStringNotContainsString('unblocknav', (string)file_get_contents('modules/' . $module . '.php'), $module);
+        foreach (['racedwarf', 'villages/races'] as $module) self::assertStringNotContainsString('unblocknav', (string)file_get_contents('modules/' . $module . '.php'), $module);
     }
 
     public function testARaceVillagesNameIsItsRaceModulesSettingAndItsRowFollowsARenameBecauseItIsKeyedByTheModule(): void
     {
         $this->ask();
-        $id = (int)self::raceRows()['racehuman']['villageid'];
+        $id = (int)self::raceRows()['villages']['villageid'];
         villages_put_blocks($id, [['nav', 'gypsy.php', 0]]);
         db_query('INSERT INTO villages_text (villageid,topic,body) VALUES (?,?,?)', true, [$id, 'title', 'Staff title']);
-        $this->raceNames['racehuman'] = db_query('SELECT value,(SELECT active FROM modules WHERE modulename=?) AS active FROM module_settings WHERE modulename=? AND setting=?', true, ['racehuman', 'racehuman', 'villagename'])[0];
-        $old = (string)get_module_setting('villagename', 'racehuman');
+        $this->raceNames['villages'] = db_query('SELECT value,(SELECT active FROM modules WHERE modulename=?) AS active FROM module_settings WHERE modulename=? AND setting=?', true, ['villages', 'villages', 'villagename'])[0];
+        $old = (string)get_module_setting('villagename', 'villages');
         self::assertSame('Romar', $old);
-        db_query('UPDATE module_settings SET value=? WHERE modulename=? AND setting=?', true, ['Newromar', 'racehuman', 'villagename']);
+        db_query('UPDATE module_settings SET value=? WHERE modulename=? AND setting=?', true, ['Newromar', 'villages', 'villagename']);
         $GLOBALS['module_settings'] = [];
         // The module's answer is read once a request: until the villages module asks again the name read is the one it had.
         self::assertSame('Romar', villages_name($id));
         // The settings page runs the changesetting hook, which asks again in the same request, and the row follows.
-        villages_dohook_private('changesetting', ['module' => 'racehuman', 'setting' => 'villagename', 'old' => 'Romar', 'new' => 'Newromar']);
+        villages_dohook_private('changesetting', ['module' => 'villages', 'setting' => 'villagename', 'old' => 'Romar', 'new' => 'Newromar']);
         self::assertSame('Newromar', villages_name($id));
         self::assertSame($id, villages_id('Newromar'));
         self::assertSame(0, villages_id('Romar'));
         self::assertSame('Newromar', db_query('SELECT name FROM villages_list WHERE villageid=?', true, [$id])[0]['name']);
-        self::assertSame($id, (int)self::raceRows()['racehuman']['villageid'], 'the same row, not a second one');
-        self::assertCount(1, db_query('SELECT 1 FROM villages_list WHERE module=?', true, ['racehuman']));
+        self::assertSame($id, (int)self::raceRows()['villages']['villageid'], 'the same row, not a second one');
+        self::assertCount(1, db_query('SELECT 1 FROM villages_list WHERE module=?', true, ['villages']));
         self::assertSame(['Staff title'], array_column(db_query('SELECT body FROM villages_text WHERE villageid=?', true, [$id]), 'body'), 'what staff set is kept');
         self::assertContains('gypsy.php', array_column(villages_blocks($id), 1));
         // A village a host stored under the new name makes way for the race's.
         $mine = $this->village('Romar');
-        db_query('UPDATE module_settings SET value=? WHERE modulename=?  AND setting=?', true, ['Romar', 'racehuman', 'villagename']);
+        db_query('UPDATE module_settings SET value=? WHERE modulename=?  AND setting=?', true, ['Romar', 'villages', 'villagename']);
         $this->ask();
         self::assertSame('Romar', db_query('SELECT name FROM villages_list WHERE villageid=?', true, [$id])[0]['name']);
         self::assertSame('Romar (' . $mine . ')', db_query('SELECT name FROM villages_list WHERE villageid=?', true, [$mine])[0]['name']);
@@ -401,29 +401,29 @@ final class ModuleVillagesTest extends TestCase
     public function testTheEditorOffersARaceVillageOnlyWhileItsRaceModuleIsOnAndKeepsItsRowAndSettingsWhileItIsOff(): void
     {
         $this->ask();
-        $this->raceNames['racehuman'] = db_query('SELECT value,(SELECT active FROM modules WHERE modulename=?) AS active FROM module_settings WHERE modulename=? AND setting=?', true, ['racehuman', 'racehuman', 'villagename'])[0];
-        $id = (int)self::raceRows()['racehuman']['villageid'];
+        $this->raceNames['racedwarf'] = db_query('SELECT value,(SELECT active FROM modules WHERE modulename=?) AS active FROM module_settings WHERE modulename=? AND setting=?', true, ['racedwarf', 'racedwarf', 'villagename'])[0];
+        $id = (int)self::raceRows()['racedwarf']['villageid'];
         db_query('UPDATE villages_list SET chat=0,sort=7,travel=3 WHERE villageid=?', true, [$id]);
         db_query('INSERT INTO villages_text (villageid,topic,body) VALUES (?,?,?)', true, [$id, 'title', 'Staff title']);
         villages_put_blocks($id, [['nav', 'gypsy.php', 1]]);
-        db_query('UPDATE modules SET active=1 WHERE modulename=?', true, ['racehuman']);
+        db_query('UPDATE modules SET active=1 WHERE modulename=?', true, ['racedwarf']);
         $this->ask();
         self::assertArrayHasKey($id, villages_editor_rows(), 'with its race module on it is in the editor');
         $snapshot = [db_query('SELECT * FROM villages_list WHERE villageid=?', true, [$id]), villages_texts($id), villages_blocks($id)];
-        db_query('UPDATE modules SET active=0 WHERE modulename=?', true, ['racehuman']);
+        db_query('UPDATE modules SET active=0 WHERE modulename=?', true, ['racedwarf']);
         $this->ask();
         self::assertArrayNotHasKey($id, villages_editor_rows(), 'with it off the village is gone from the editor');
         self::assertArrayHasKey($id, villages_rows(), 'but its row is kept');
         self::assertSame($snapshot, [db_query('SELECT * FROM villages_list WHERE villageid=?', true, [$id]), villages_texts($id), villages_blocks($id)], 'untouched');
         $this->ask();
         self::assertSame($snapshot, [db_query('SELECT * FROM villages_list WHERE villageid=?', true, [$id]), villages_texts($id), villages_blocks($id)], 'and the editor opening does not change it');
-        db_query('UPDATE modules SET active=1 WHERE modulename=?', true, ['racehuman']);
+        db_query('UPDATE modules SET active=1 WHERE modulename=?', true, ['racedwarf']);
         $this->ask();
         self::assertSame($snapshot, [db_query('SELECT * FROM villages_list WHERE villageid=?', true, [$id]), villages_texts($id), villages_blocks($id)], 'on again, the same settings');
         self::assertArrayHasKey($id, villages_editor_rows());
         // The villages module's own villages are always listed.
         $own = $this->village('Quietvale');
-        db_query('UPDATE modules SET active=0 WHERE modulename=?', true, ['racehuman']);
+        db_query('UPDATE modules SET active=0 WHERE modulename=?', true, ['racedwarf']);
         $this->ask();
         self::assertArrayHasKey($own, villages_editor_rows());
     }
@@ -432,7 +432,7 @@ final class ModuleVillagesTest extends TestCase
     {
         $this->ask();
         $capital = villages_capital_name();
-        $id = (int)self::raceRows()['racehuman']['villageid'];
+        $id = (int)self::raceRows()['villages']['villageid'];
         // 1 is the usual road the race modules always offered: safe to and from the main village, dangerous between two others.
         self::assertSame([0, 0, 1], [villages_danger($capital, 'Romar'), villages_danger('Romar', $capital), villages_danger('Glorfindal', 'Romar')]);
         db_query('UPDATE villages_list SET travel=3 WHERE villageid=?', true, [$id]);
@@ -444,7 +444,7 @@ final class ModuleVillagesTest extends TestCase
         self::assertSame('A module already makes a village by that name.', villages_name_error('qexelcrag'));
         $this->village('Quietvale');
         self::assertSame('Another village has that name.', villages_name_error('Quietvale'), 'unchanged for the other villages');
-        self::assertSame('racehuman', villages_row_by_name('Romar')['module']);
+        self::assertSame('villages', villages_row_by_name('Romar')['module']);
         self::assertSame('village-Human', villages_section('Romar'));
     }
 
@@ -457,7 +457,7 @@ final class ModuleVillagesTest extends TestCase
         // The race modules say what they keep open in their own registration (they used to be named in a constant of this module).
         $this->ask();
         $registered = villages_registered();
-        self::assertSame([['mercenarycamp.php'], [], ['stables.php'], []], [$registered['racedwarf']['open'], $registered['raceelf']['open'], $registered['racehuman']['open'], $registered['racetroll']['open']]);
+        self::assertSame([['mercenarycamp.php'], [], ['stables.php'], []], [$registered['racedwarf']['open'], $registered['raceelf']['open'], $registered['villages']['open'], $registered['racetroll']['open']]);
     }
 
     public function testTheModuleListsEveryHookItAnswers(): void
@@ -494,7 +494,7 @@ final class ModuleVillagesTest extends TestCase
         self::assertContains('faq-toc', $listed());
         self::assertTrue(resurrection_upgrade_module('villages'));
         self::assertSame($fresh, $listed(), 'the upgrade leaves the hooks a fresh install makes');
-        self::assertSame('1.7.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
+        self::assertSame('1.8.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
         self::assertSame(resurrection_bundled_module_versions()['villages'], villages_getmoduleinfo()['version']);
     }
 
@@ -514,7 +514,7 @@ final class ModuleVillagesTest extends TestCase
         $answer = villages_dohook_private('faq-entries', ['entries' => [['title' => 'T?', 'text' => 'A.']]]);
         self::assertCount(13, $answer['entries']);
         self::assertSame('T?', $answer['entries'][0]['title']);
-        self::assertSame('1.7.0', villages_getmoduleinfo()['version']);
+        self::assertSame('1.8.0', villages_getmoduleinfo()['version']);
         $contracts = (string)file_get_contents(dirname(__DIR__, 2) . '/modules/contracts/dohook.php');
         self::assertStringContainsString("['page'] = true", $contracts, 'Contracts has a page of its own too (task 126)');
     }

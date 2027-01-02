@@ -205,9 +205,9 @@ final class ModuleDeclarationsLoaderTest extends TestCase
 
     public function testTheNewDayIntegersAreThoseTheCoreCheckedBefore(): void
     {
-        $expected = ['drinks' => ['prefs' => ['drunkeness' => [0, 999999999]], 'settings' => []],
-            'racehuman' => ['prefs' => [], 'settings' => ['bonus' => [0, 4294967295]]]];
-        // The game's own specialty keeps its two numbers in the account (lib/newday_daily.php checks them there), so only the two modules declare.
+        $expected = ['drinks' => ['prefs' => ['drunkeness' => [0, 999999999]], 'settings' => []]];
+        // The game's own specialty keeps its two numbers in the account, and the game's own race its bonus in a game setting
+        // (lib/newday_daily.php checks them there), so only the two specialty modules declare.
         foreach (['specialtydarkarts', 'specialtythiefskills'] as $module) { $expected[$module] = ['prefs' => ['skill' => [0, 999999999], 'uses' => [0, 999999999]], 'settings' => []]; }
         ksort($expected);
         $found = array_map([ModuleDeclaration::class, 'newdayIntegers'], self::all(ModuleDeclaration::NEWDAY_INTEGERS));
@@ -269,11 +269,11 @@ final class ModuleDeclarationsLoaderTest extends TestCase
     public function testTheStoredListOfKeysLeavesTheDeclarationsOut(): void
     {
         $info = ['name' => 'X', 'version' => '1', 'secured_event' => [], 'setting_rules' => [], 'newday_integers' => [], 'keep_prefs' => [], 'exact_buffs' => [],
-            'exact_companions' => [], 'specialty' => [], 'reset_tables' => [], 'fight_types' => [], 'event_links' => [], 'art' => [], 'settings' => [], 'prefs' => []];
+            'exact_companions' => [], 'specialty' => [], 'reset_tables' => [], 'fight_types' => [], 'event_links' => [], 'master_texts' => [], 'art' => [], 'settings' => [], 'prefs' => []];
         self::assertSame('|name|version|settings|prefs|', resurrection_module_infokeys($info));
         self::assertSame('||', resurrection_module_infokeys(['art' => []]));
         foreach ($this->found as $row) {
-            foreach (['secured_event', 'setting_rules', 'newday_integers', 'keep_prefs', 'exact_buffs', 'exact_companions', 'specialty', 'reset_tables', 'fight_types', 'event_links', 'art'] as $key) {
+            foreach (['secured_event', 'setting_rules', 'newday_integers', 'keep_prefs', 'exact_buffs', 'exact_companions', 'specialty', 'reset_tables', 'fight_types', 'event_links', 'master_texts', 'art'] as $key) {
                 self::assertStringNotContainsString('|' . $key . '|', (string)$row['infokeys'], $row['modulename']);
             }
         }

@@ -36,8 +36,8 @@ function racecat_getmoduleinfo(){
 
 function racecat_install(){
 	// The felines share the city with humans, so..
-	if (!is_module_installed("racehuman")) {
-		output("The Felyne only choose to live with humans.   You must install that race module.");
+	if (!is_module_installed("villages")) {
+		output("The Felyne only choose to live with humans.   You must install the module that brings the human village.");
 		return false;
 	}
 
@@ -69,8 +69,8 @@ function racecat_dohook($hookname,$args){
 	// It could be passed as a hook arg?
 	global $session,$resline;
 
-	if (is_module_active("racehuman")) {
-		$city = get_module_setting("villagename", "racehuman");
+	if (is_module_active("villages")) {
+		$city = get_module_setting("villagename", "villages");
 	} else {
 		$city = getsetting("villagename", LOCATION_FIELDS);
 	}
@@ -170,8 +170,8 @@ function racecat_dohook($hookname,$args){
 function racecat_checkcity(){
 	global $session;
 	$race="Felyne";
-	if (is_module_active("racehuman")) {
-		$city = get_module_setting("villagename", "racehuman");
+	if (is_module_active("villages")) {
+		$city = get_module_setting("villagename", "villages");
 	} else {
 		$city = getsetting("villagename", LOCATION_FIELDS);
 	}

@@ -48,10 +48,14 @@ function villages_keep_places(array $args, array $places, bool $keepall): array 
 function villages_dohook_private($hookname, $args){
 	global $session;
 	require_once("modules/villages/functions.php");
+	require_once("modules/villages/races.php");
 	if (!is_array($args)) $args = [];
 	$loggedin = !empty($session['user']['acctid']);
 	switch($hookname){
 	case "villagetext":
+		// A player of a race that has a village has it as home first, so what the village hides from visitors is hidden from them
+		// (the race modules' villagetext answer came before this module's, so it was so before maintenance task 174 too).
+		if ($loggedin) villages_race_checkcity();
 		$location = (string)($session['user']['location'] ?? '');
 		$row = villages_row_by_name($location);
 		// A registered village whose module is off is hidden: its row says nothing about the page.
@@ -64,7 +68,7 @@ function villages_dohook_private($hookname, $args){
 					$registered = villages_registered()[$module];
 					foreach ($registered['texts'] as $topic => $value) {
 						$args[$topic] = $value;
-						$args['schemas'][$topic] = "module-" . $module;
+						$args['schemas'][$topic] = $registered['schema'] ?? "module-" . $module;
 					}
 					$args['section'] = $registered['section'];
 				} else {
@@ -84,6 +88,8 @@ function villages_dohook_private($hookname, $args){
 			}
 			villages_apply_blocks(villages_blocks($id), $location);
 		}
+		// The lines of the races that have a village here, on that village's page (maintenance task 174).
+		if ($loggedin) $args = villages_race_villagetext($args);
 		break;
 	case "village":
 		if (!$loggedin || empty($session['user']['alive'])) break;
@@ -149,6 +155,30 @@ function villages_dohook_private($hookname, $args){
 	case "newday":
 		// Ramius's resurrection runs the new day's hook too, and is not a new day: the day's count stays.
 		if (($args['resurrection'] ?? '') !== 'true' && $loggedin) set_module_pref('traveltoday', 0, 'villages');
+		// A player of a race with a village has it as home when their home is open (maintenance task 174: the race modules did).
+		villages_race_checkcity();
+		break;
+	case "creatureencounter":
+		// The dwarves checked their home on every forest fight, as they found gold.
+		villages_race_checkcity(true);
+		break;
+	case "villages-register":
+		// The race villages: each race module's and the game's own race's (maintenance task 174). A call that asks for every
+		// installed race module, on or off, is the one that makes the village list's rows (villages_ensure_races()).
+		$args = villages_race_register($args, !empty($GLOBALS['villages_ensuring']));
+		break;
+	case "race-chosen":
+		if ($loggedin) villages_race_chosen((string)($args['race'] ?? ''));
+		break;
+	case "corerace-village":
+		// The race page of the game's own race asks where its people come from.
+		if (($args['race'] ?? '') === RESURRECTION_RACE_FALLBACK) {
+			$name = trim((string)get_module_setting('villagename', 'villages'));
+			if ($name !== '') $args['name'] = $name;
+		}
+		break;
+	case "stabletext":
+		$args = villages_human_stabletext($args);
 		break;
 	case "charstats":
 		if (!$loggedin) break;

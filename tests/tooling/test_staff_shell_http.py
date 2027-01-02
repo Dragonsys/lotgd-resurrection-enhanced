@@ -124,9 +124,9 @@ FOLDED = {('superuser.php', 'Return to the Grotto'): 'home', ('village.php', 'Re
 ADDED_AFTER_THE_RECORD = {'configuration.php?op=modulesettings&module=contracts', 'configuration.php?op=modulesettings&module=villages'}
 # Links of modules the game no longer has (maintenance task 168, issue #281: Seth's songs and the lovers are part of the inn, and their
 # settings are on Game Settings; maintenance task 171: Mystical Powers is the game's own, and the account editor shows its two
-# numbers on the Stats tab): the record holds their settings pages and the user editor's pages for their preferences, and the
+# numbers on the Stats tab; maintenance task 174: Human is the game's own, and its settings are on Game Settings): the record holds their settings pages and the user editor's pages for their preferences, and the
 # comparison leaves them out.
-REMOVED_AFTER_THE_RECORD = re.compile(r'[?&]module=(?:sethsong|lovers|specialtymysticpower)\Z')
+REMOVED_AFTER_THE_RECORD = re.compile(r'[?&]module=(?:sethsong|lovers|specialtymysticpower|racehuman)\Z')
 # Links whose number and labels follow the database's rows (other tests' rows too): the gamelog's pages and categories,
 # the creature levels' counts, the module categories' counts, the petition list's pages, Dag's bounty lists.
 DATA = re.compile(r'\A(?:gamelog\.php\?(?:cat|start)=|creatures\.php\?level=|modules\.php(?:\?cat=|\Z)|viewpetition\.php\?page=|'

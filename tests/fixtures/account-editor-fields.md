@@ -31,7 +31,7 @@ the game took over the numbers 1.1.2 kept as that module's preferences.
 | Character | `pk` | Has user attacked in pvp? | Has attacked another player | A new character is safe from other players for its first days and its first experience (the PvP immunity settings), but only while this is No. | Yes or No | Yes |
 | Character | `bio` | Bio | Bio | The text on the character's bio page. | Text | Yes |
 | Stats | `level` | Level | Level |  | Number | Yes |
-| Stats | `race` | Race | Race | Human, Elf, Dwarf or Troll. Empty makes the player choose one at their next new day. | Text | Yes |
+| Stats | `race` | Race | Race | Dwarf, Elf, Human or Troll. Empty makes the player choose one at their next new day. | Text | Yes |
 | Stats | `specialty` | Specialty | Specialty | Undecided makes the player choose one at their next new day. | Choice | Yes |
 | Stats | `mysticskill` | (new, maintenance task 171; 1.1.2's Skill points in Mystical Powers, a module preference) | Mystical Powers skill points | Up to 999999999. Each dragon kill sets them back to 0. | Number | Yes |
 | Stats | `mysticuses` | (new, maintenance task 171; 1.1.2's Uses of Mystical Powers allowed, a module preference) | Mystical Powers uses left today | Up to 999999999. Each new day sets them again from the skill points. | Number | Yes |

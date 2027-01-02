@@ -27,6 +27,7 @@ final class ModuleDeclaration
     public const string RESET_TABLES = 'reset_tables';
     public const string FIGHT_TYPES = 'fight_types';
     public const string EVENT_LINKS = 'event_links';
+    public const string MASTER_TEXTS = 'master_texts';
 
     /** The code of the one specialty the game itself provides; no module may declare it (see specialty()). */
     public const string CORE_SPECIALTY = 'MP';
@@ -270,6 +271,36 @@ final class ModuleDeclaration
             if (count($types) >= self::MAX_ENTRIES) { break; }
         }
         return array_values($types);
+    }
+
+    /**
+     * What a master says to a player of a race, in place of what the masters table holds (`master_texts`; maintenance task
+     * 174, issue #281, the words the game kept for Gadriel the Elven Ranger and the Elves): a list of `master` (the
+     * master's name, as the masters table holds it), `race` (the race of the player it is said to, as the account stores
+     * it) and `win` and `lose` (the master's words when they win and when they lose, each up to 120 bytes like the table's).
+     * An entry that names no master or race, or holds neither text or a text that is not plain, is left out; the core
+     * applies what is left only to the master and the race the entry names, and only from a module that is on.
+     *
+     * @return list<array{master: string, race: string, win: ?string, lose: ?string}>
+     */
+    public static function masterTexts(mixed $declared): array
+    {
+        $found = [];
+        foreach (is_array($declared) ? $declared : [] as $entry) {
+            if (count($found) >= self::MAX_ENTRIES) { break; }
+            if (!is_array($entry) || !self::plain($entry['master'] ?? null, 50) || !self::plain($entry['race'] ?? null, 25)) { continue; }
+            $win = $entry['win'] ?? null;
+            $lose = $entry['lose'] ?? null;
+            if (($win !== null && !self::plain($win, 120)) || ($lose !== null && !self::plain($lose, 120)) || ($win === null && $lose === null)) { continue; }
+            $found[] = ['master' => (string)$entry['master'], 'race' => (string)$entry['race'], 'win' => $win === null ? null : (string)$win, 'lose' => $lose === null ? null : (string)$lose];
+        }
+        return $found;
+    }
+
+    /** Whether a value is plain text of 1 to $max bytes: valid UTF-8 with no control character. */
+    private static function plain(mixed $text, int $max): bool
+    {
+        return is_string($text) && $text !== '' && strlen($text) <= $max && preg_match('/[\x00-\x1f\x7f]/', $text) !== 1 && preg_match('//u', $text) === 1;
     }
 
     /**

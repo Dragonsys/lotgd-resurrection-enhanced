@@ -178,6 +178,9 @@ function resurrection_core_layout(): array {
 		"displaymasternews"=>"Add a news line when a player fights their master,bool",
 		"New days and the dead,subtitle",
 		"specialtybonus"=>"Extra uses of a specialty each day,range,0,5,1",
+		// Maintenance task 174 (issue #281): Human is the game's own race, and these are what its module set (lib/race_human.php).
+		"humanforestbonus"=>"How many extra forest fights for humans?,range,1,3,1",
+		"humanminedeathchance"=>"Chance for Humans to die in the mine,range,0,100,1",
 		"resurrectionturns"=>"Change to forest fights after a resurrection,amount",
 		"gravefightsperday"=>"Graveyard fights per day,".$bounded('gravefightsperday').'|10',
 		// Maintenance task 156 (issue #42): what Ramius charges for a resurrection (resurrection_resurrection_cost()).
@@ -333,6 +336,7 @@ function resurrection_core_defaults(): array {
 		'instantexp' => '0', 'maxattacks' => '4', 'allowpackofmonsters' => '1', 'multibasemin' => '2', 'multibasemax' => '3',
 		'multislummin' => '0', 'multislummax' => '1', 'multithrillmin' => '1', 'multithrillmax' => '2', 'multisuimin' => '2',
 		'multisuimax' => '4', 'automaster' => '1', 'multimaster' => '1', 'displaymasternews' => '1', 'specialtybonus' => '1',
+		'humanforestbonus' => '2', 'humanminedeathchance' => '90',
 		'resurrectionturns' => '-6', 'gravefightsperday' => '10', 'resurrectionfavor' => '100', 'ironmanmode' => '0', 'ironmanreturndays' => '1', 'forestchance' => '15', 'foreststreakstart' => '10', 'foreststreakstep' => '3', 'villagechance' => '0', 'gravechance' => '0',
 		'gardenchance' => '0', 'innchance' => '0', 'innfee' => '5%', 'allowspecialswitch' => '1', 'bardvisits' => '1', 'bardhpgain' => '20',
 		'bardburphploss' => '10', 'bardstringhploss' => '20', 'bardmingold' => '10', 'bardmaxgold' => '50', 'bardgoldloss' => '5',

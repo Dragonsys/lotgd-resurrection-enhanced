@@ -82,13 +82,13 @@ The command runs the supported installation service, creates the historical core
 `--modules` chooses what the install activates:
 
 - `--modules=recommended` (the default): the bundled modules 1.1.2 recommends, plus the daily
-  contracts (`contracts`, maintenance task 115). That is 21 of the 23: `cedrikspotions`, `contracts`, `crazyaudrey`, `dag`,
+  contracts (`contracts`, maintenance task 115). That is 20 of the 22: `cedrikspotions`, `contracts`, `crazyaudrey`, `dag`,
   `darkhorse`, `drinks`, `fairy`, `findgem`, `findgold`, `foilwench`, `game_dice`, `game_stones`, `glowingstream`,
-  `goldmine`, `outhouse`, `racedwarf`, `raceelf`, `racehuman`, `racetroll`, `specialtydarkarts`,
+  `goldmine`, `outhouse`, `racedwarf`, `raceelf`, `racetroll`, `specialtydarkarts`,
   `specialtythiefskills`. The two bundled modules that are not on that list, `game_fivesix` and
   `villages`, are installed and inactive. The Villages module (maintenance task 118) brings several villages, so a host
   switches it on on purpose. A new game is playable right away.
-- `--modules=none`: all 23 installed and inactive, for an operator who chooses modules one by one on the Modules
+- `--modules=none`: all 22 installed and inactive, for an operator who chooses modules one by one on the Modules
   page.
 
 The install runs as a plan of parts, in order (maintenance task 74, issue #101, in `lib/installer/fresh_install.php`). First come the settings table and a marker that says an install is under way, then each table, the seed, the settings and each bundled module (installed inactive), and last the completion. The marker counts each part as it commits, and a part that ran without being counted is safe to run again. Until the last part, the database keeps the first administrator's login, email and password hash (never the password) and the modules to activate. The command runs every part in one go, while `setup.php` runs as many as fit in one request and continues on the next. An install that stopped partway, whether the command's or the page's, is finished with:

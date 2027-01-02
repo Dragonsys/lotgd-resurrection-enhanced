@@ -4,15 +4,15 @@ Which modules ship with Legend of the Green Dragon: Enhanced, and what admitting
 
 ## What ships
 
-The bundled set is 23 modules: 21 of the 24 bundled with LoGD 1.1.2 (`cedrikspotions`, `crazyaudrey`, `dag`, `darkhorse`,
+The bundled set is 22 modules: 20 of the 24 bundled with LoGD 1.1.2 (`cedrikspotions`, `crazyaudrey`, `dag`, `darkhorse`,
 `drinks`, `fairy`, `findgem`, `findgold`, `foilwench`, `game_dice`, `game_fivesix`, `game_stones`, `glowingstream`,
-`goldmine`, `outhouse`, `racedwarf`, `raceelf`, `racehuman`, `racetroll`, `specialtydarkarts`
+`goldmine`, `outhouse`, `racedwarf`, `raceelf`, `racetroll`, `specialtydarkarts`
 and `specialtythiefskills`) and two this modified version adds: `contracts`, the daily contracts
 (maintenance task 115, issue #39, `MAINT115-20261218.md`), and `villages`, the Villages module, which turns the one
 village into several (maintenance task 118, issue #173, `MAINT118-20261219.md`). The list is
 `resurrection_bundled_modules()` (`lib/installer/bundled_modules.php`).
 
-The other three of 1.1.2's set are not modules any more. Two are `sethsong` (Seth the Bard's Songs) and `lovers` (Violet and Seth Lovers). The inn has always sent its players to Seth and Violet, and a game's own code that depends on a module makes it
+The other four of 1.1.2's set are not modules any more. Two are `sethsong` (Seth the Bard's Songs) and `lovers` (Violet and Seth Lovers). The inn has always sent its players to Seth and Violet, and a game's own code that depends on a module makes it
 no module, so since maintenance task 168 (issue #281, `MAINT168-20261230.md`) their code is the inn's own
 (`lib/inn_bard.php`, `lib/inn_lovers.php` and `lib/inn/`), their settings are game settings, and the day's visit and the
 day's songs are columns of the account. Upgrade step `0030-inn-bard-and-lovers` carries an existing game's values over and
@@ -27,8 +27,18 @@ companion in its `_getmoduleinfo()` (`specialty`, `exact_buffs` and `exact_compa
 a player whose specialty module is switched off or uninstalled is asked to choose another at their next new day, or made a
 student of Mystical Powers when it is the only one left, and told why.
 
-- All 24 from 1.1.2 were certified (the 21 that are still modules go through it today): install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (Resurrection's `BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS, Phase 3; removed in maintenance task 39, it is in this repository's history). `contracts` and `villages` go through the same certification test (`tests/unit/ModuleCertificationTest.php`, all 23 modules that are left active together).
-- A fresh install activates the 20 of 1.1.2's 23 recommended modules that are still modules, and `contracts`, 21 of the 23. `game_fivesix` and `villages`, the two bundled modules that are not on that list, are installed and inactive (`villages` changes how the whole game plays, so a host switches it on on purpose); `--modules=none` installs all 23 inactive (Resurrection's `PHASE4-TASK1B-FRESH-INSTALL-20261029.md`, removed in task 39).
+The fourth is `racehuman` (Human). It is the default race, so since maintenance task 174 (issue #281,
+`MAINT174-20270101.md`) it is the game's own (`lib/race_human.php`): it is always on offer, the extra forest fights it gives
+and the chance that a Human dies in the gold mine are the game settings `humanforestbonus` and `humanminedeathchance`, and the
+game answers its hooks itself. Its village, Romar, and its stables, Bertold's Bestiary, belong to the Villages module, with the
+setting "Name for the human village" (`villagename`). Upgrade step `0032-human-race-core` carries an existing game's values
+over and uninstalls the module. The other three races, `raceelf`, `racedwarf` and `racetroll`, stay modules, and true ones:
+each describes its race in `<module>_race()`, the core names none of them (Gadriel's lines for an Elf are the Elf module's
+`master_texts`), and a player whose race module is switched off or uninstalled is asked to choose another at their next new
+day, or made Human when it is the only race left, and told why. A 1.1.2 module that requires `racehuman` no longer installs.
+
+- All 24 from 1.1.2 were certified (the 20 that are still modules go through it today): install, activate, deactivate, reactivate, reinstall, settings and preferences round trips, their hooks, events and gameplay changes, and all 24 active together (Resurrection's `BUNDLED-MODULE-CERTIFICATION.md`, 24 PASS, Phase 3; removed in maintenance task 39, it is in this repository's history). `contracts` and `villages` go through the same certification test (`tests/unit/ModuleCertificationTest.php`, all 22 modules that are left active together).
+- A fresh install activates the 19 of 1.1.2's 23 recommended modules that are still modules, and `contracts`, 20 of the 22. `game_fivesix` and `villages`, the two bundled modules that are not on that list, are installed and inactive (`villages` changes how the whole game plays, so a host switches it on on purpose); `--modules=none` installs all 22 inactive (Resurrection's `PHASE4-TASK1B-FRESH-INSTALL-20261029.md`, removed in task 39).
 - Bundled and compatible modules install: the Modules page installs a module only if it is in `resurrection_bundled_modules()`, or it is on the compatible module list and its files are exactly a listed version's (`resurrection_module_admitted()`, below); any other installed module may only be deactivated. Every operation of the Modules page is a POST with CSRF and a one-use intent, and dependencies and activation are enforced (Resurrection's `MODULE-MANAGER-AUTHORITY-20261017.md`, removed in task 39).
 - Module code is trusted PHP: it runs with the game's full rights over the database and the server. The certification covers these 23 only.
 - The code that existed only for the Dark Horse Tavern, its three games and Cedrik's Potions is in those modules' own

@@ -410,8 +410,19 @@ class AccountEditorHttpTests(game_clock.ClockPinned):
         and labels were 1.1.2's ("Account info", "Character Name (Do NOT include ANY title information)")."""
         table = evidence_table()
         self.assertGreater(len(table), 60)
-        acctid = self.target()
-        browser, page = self.edit_page(acctid)
+        # The Race row's help lists the races on offer (maintenance task 174, issue #281): Human, which the game provides, and the
+        # race of each module that is on. The table's line is the four bundled ones, so they are on for this page and put back.
+        race_modules = ('raceelf', 'racedwarf', 'racetroll')
+        was = {row['modulename']: row['active'] for row in self.query(
+            'SELECT modulename,active FROM modules WHERE modulename IN (?,?,?)', list(race_modules))}
+        self.assertEqual(set(race_modules), set(was), 'the three race modules are installed')
+        self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?,?)', list(race_modules))
+        try:
+            acctid = self.target()
+            browser, page = self.edit_page(acctid)
+        finally:
+            for module, active in was.items():
+                self.query('UPDATE modules SET active=? WHERE modulename=?', [active, module])
         tabs, rows = EditorRows.read(page)
         expected_tabs = list(dict.fromkeys(row['tab'] for row in table if row['tab'] != '(gone)'))
         self.assertEqual(expected_tabs, tabs)

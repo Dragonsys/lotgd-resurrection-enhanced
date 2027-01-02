@@ -497,7 +497,8 @@ are not listed.
 | `lib/pvpsupport.php` | `$winamount` | 1 | server | `round()` of the account's level and gold. |
 | `lib/pvpsupport.php` | `$wonexp` | 1 | server | `round()` of the account's experience and a typed integer setting. |
 | `lib/pvpsupport.php` | `(int)$badguy['acctid']` | 1 | server | Integer cast. |
-| `lib/race_onboarding.php` | `$lock ? ' FOR UPDATE' : ''` | 2 | server | Fixed lock clause chosen by a boolean argument. |
+| `lib/race_human.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument (maintenance task 174: Human's mine chance is read under the lock the gold mine's secured event takes). |
+| `lib/race_onboarding.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/ramius_resurrection.php` | `$lock ? ' FOR UPDATE' : ''` | 1 | server | Fixed lock clause chosen by a boolean argument. |
 | `lib/referer_tracking.php` | `$table` | 4 | server | `db_prefix('referers')`. |
 | `lib/saveuser.php` | `implode(',', $assignments)` | 1 | server | `db_identifier()` of account columns present in the base row, with placeholders; the values are bound. |
@@ -559,6 +560,8 @@ are not listed.
 | `modules/outhouse.php` | `$row1['usedouthouse']` | 1 | server | Integer column read from the accounts table during the module's install migration. |
 | `modules/specialtydarkarts.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
 | `modules/specialtythiefskills.php` | `$specialty` | 1 | server | The module's fixed specialty code, set in the same function. |
+| `modules/villages.php` | `$mine` | 2 | server | Maintenance task 174: the fixed predicate `(module IS NULL OR module='villages')` that picks the villages the module itself keeps (the main village's own rows and the human village, whose row is the module's own now), built in the same function and bound to nothing from a request. |
+| `modules/villages/races.php` | `$all ? '' : ' WHERE m.active=1'` | 1 | server | Maintenance task 174: one of two fixed clauses chosen by a boolean argument (every installed race module, or only the active ones). |
 | `news.php` | `date("Y-m-d H:i:s",strtotime("-".getsetting("expirecontent",180)." days"))` | 1 | server | `date()` output. |
 | `referral.php` | `$session['user']['acctid']` | 1 | server | Integer `acctid` of the signed-in account row. |
 | `src/Mail/SmtpClient.php` | `$from` | 1 | not SQL | The SMTP envelope command `MAIL FROM:<...>` written to the mail server (maintenance task 6), not a query: the scan reads its upper-case `FROM` as a clause. The address has passed `resurrection_mail_address_valid()` and the client's own check (no space, control character, `<` or `>`). |
@@ -628,6 +631,11 @@ are not listed.
 | `upgrades/0031-mystical-powers-core.php` | `$setting` | 1 | server | One of the two fixed preference names `skill` and `uses` of the step's own list, a literal word, never a request value. |
 | `upgrades/0031-mystical-powers-core.php` | `db_identifier($column)` | 3 | server | A column name from the step's own list of two, `mysticskill` and `mysticuses`, passed through `db_identifier()`. |
 | `upgrades/0031-mystical-powers-core.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of one of the six fixed module table names the step loops over (maintenance task 171: it removes the module's rows; the module's name is bound). |
+| `upgrades/0032-human-race-core.php` | `$moduleSettings` | 2 | server | `db_identifier(db_prefix('module_settings'))`, a fixed table name (maintenance task 174: the step reads the race module's settings and stores the Villages module's name for the human village). |
+| `upgrades/0032-human-race-core.php` | `$settings` | 4 | server | `db_identifier(db_prefix('settings'))`, a fixed table name (maintenance task 174: the step looks for each of the two game settings, stores them and reads the main village's and the inn's names). |
+| `upgrades/0032-human-race-core.php` | `db_identifier($list)` | 2 | server | `db_identifier(db_prefix('villages_list'))`, a fixed table name (maintenance task 174: the step hands the human village's row to the Villages module, when the table exists; the module names are bound). |
+| `upgrades/0032-human-race-core.php` | `db_identifier(db_prefix($table))` | 1 | server | `db_identifier()` of one of the six fixed module table names the step loops over (maintenance task 174: it removes the race module's rows; the module's name is bound). |
+| `upgrades/0032-human-race-core.php` | `db_identifier(db_prefix('modules'))` | 1 | server | `db_identifier(db_prefix('modules'))`, a fixed table name (maintenance task 174: the step asks whether the Villages module is installed; the module's name is bound). |
 <!-- /sql-sweep-table -->
 
 ## Reviewed list change, 2026-12-24 (Maintenance task 151)

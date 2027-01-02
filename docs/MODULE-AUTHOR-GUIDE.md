@@ -10,12 +10,12 @@ asks of a module, with the helper to use.
 Words in `code font` are functions, hooks, classes, constants, settings or files exactly as the code names them
 (`tests/tooling/test_module_author_guide.py` checks that each one exists). `mymodule` stands for your module's name.
 
-**The 23 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
+**The 22 bundled modules and the compatible modules install.** The Modules page installs a module only if it is in
 `resurrection_bundled_modules()` (`resurrection_module_bundled()`), or it is on the compatible module list
 (`resurrection_compatible_modules()`) and every one of its PHP files is exactly as listed for a tested version
 (`resurrection_module_compatible()`, maintenance task 26 of this modified version). Any other installed module may only
 be deactivated. A module you write runs on a server of this game only after it is admitted into a release (section 9)
-or added to the compatible list. The game bundles these 23 modules (`docs/MODULE-POLICY.md`).
+or added to the compatible list. The game bundles these 22 modules (`docs/MODULE-POLICY.md`).
 
 A module converted and tested in Dragonsys/lotgd-modules is added to that repository's compatible list
 (`compatible-modules.json`) when it is marked tested, and the game copies the list into `lib/compatible-modules.json`
@@ -364,7 +364,7 @@ finds them. Every key is optional, and these rules hold for all of them:
   address, so the game asks the module only about the runmodule page that is its own.
 - A module that is not installed contributes nothing. The seven keys that only guard, keep or clear (`secured_event`,
   `setting_rules`, `keep_prefs`, `exact_buffs`, `exact_companions`, `reset_tables` and `fight_types`) are read for an installed module whether it is on or off, so a module that is switched
-  off loses no protection and leaves nothing behind. `art`, `newday_integers`, `event_links` and `specialty` are read only for a module that is on, with its requirements met
+  off loses no protection and leaves nothing behind. `art`, `newday_integers`, `event_links`, `master_texts` and `specialty` are read only for a module that is on, with its requirements met
   (`specialty` is also read for an installed module that is off, only to put a name to a specialty a player still has).
 - Nothing is stored: the game asks the module on the page that needs it. A module that adds a key to a game that already
   has it installed needs no upgrade step.
@@ -385,6 +385,7 @@ function mymodule_getmoduleinfo() {
         "reset_tables"=>array("mymodule_rows"),
         "fight_types"=>array("myambush"),
         "event_links"=>array("travel"),
+        "master_texts"=>array(array("master"=>"Gadriel the Elven Ranger", "race"=>"Elf", "win"=>"Well fought.", "lose"=>"A worthy foe.")),
         "settings"=>array(
             "lowest"=>"The smallest amount,range,1,100,1|10",
             "highest"=>"The largest amount,range,1,100,1|50",
@@ -491,6 +492,14 @@ function mymodule_getmoduleinfo() {
   nothing else, and never for the forest or another module's page. Build the address from what you stored for the player,
   never from the request, and accept exactly that shape. It is read only while your module is on. The Villages module
   declares `travel` and answers for its travel page.
+- **`master_texts`: what a master says to a player of a race.** (Maintenance task 174, issue #281.) A list of entries, up to 50,
+  each with a `master` (the master's name as the masters table holds it, up to 50 bytes), a `race` (the race as the player's
+  account stores it, up to 25 bytes) and a `win` and a `lose` text (the words the master speaks when they win and when
+  they lose, up to 120 bytes each; leave one out to keep the master's own). The training yard applies the first entry of
+  the first module, by module name, that names the master and the race of the player who fights, and only while your module
+  is on (`resurrection_master_texts()`); the page translates the words in its own schema, as it does the master's own.
+  Plain text only: an entry with a control character or a text that is too long is dropped. The Elf module says Gadriel
+  the Elven Ranger's lines to an Elf this way.
 - **`mymodule_uninstalllosses()`: what your uninstall step does.** This one is a function, not a key. Before a module is
   uninstalled, the Modules page says what is deleted, for good, with counts: what every uninstall deletes (settings,
   preferences, hooks), then what the module's own `_uninstall()` does on top of that. If yours changes more (drops a
@@ -547,8 +556,9 @@ module and cannot be switched off. Every other specialty is a module, as `module
 
 A race module adds a race to the choice on a new character's race page and after a Dragon Kill (maintenance task
 105, issue #74). Since maintenance task 142 (issue #221) the race is registered through the shared race helper,
-`lib/race_helper.php`: the module describes its race as data, and the helper answers the race hooks for it. The four
-bundled races are the model (`modules/racetroll.php` is the smallest, `modules/racedwarf.php` shows a race with extras
+`lib/race_helper.php`: the module describes its race as data, and the helper answers the race hooks for it. Human is not
+a module: the game provides it (`lib/race_human.php`, maintenance task 174, issue #281), so it is always on offer and
+cannot be switched off. The three bundled race modules, the Elf, the Dwarf and the Troll, are the model (`modules/racetroll.php` is the smallest, `modules/racedwarf.php` shows a race with extras
 of its own, and `tests/fixtures/race-modules/racepixie.php` is a race that is nothing but its data). The helper is
 required: the game offers, sets and keeps only the races registered through it. A module has to do these things:
 
@@ -559,7 +569,8 @@ required: the game offers, sets and keeps only the races registered through it. 
   a form forged for it is refused, the race is not one the game knows, and a player who holds it is shown the race page
   again at the next new day, as for a race whose module is off. A name is accepted when it is text of 1 to 25
   characters with no control character, is not "0" or "Horrible Gelatinous Blob" (the "no race yet" names) and is not
-  the name of a bundled race; when two modules name the same race, the first by module name keeps it. The name is the
+  Human, which the game provides itself; when two modules name the same race, the first by module name keeps it (the Elf,
+  the Dwarf and the Troll have no claim on their names any more: they are modules like yours). The name is the
   key stored in the player's `race` and the text to translate (below). Before task 142 the game asked every module for
   its `racenames` answer; the helper still gives that answer to a module that asks for it, but the game no longer asks.
 - **Describe it.** The keys the helper reads, all optional but `name`:
@@ -567,13 +578,14 @@ required: the game offers, sets and keeps only the races registered through it. 
     `prefs`); `author`, `category` and `download` default to the bundled races' values.
   - `title`: the heading of the module's settings.
   - `village`: the race's own village, a `label` (the setting's text) and a `default` name. It adds the `villagename`
-    setting, registers the village with the Villages module (below) and keeps the race's players at home.
+    setting. The Villages module registers the village for the race (below), from this spec, and keeps the race's players
+    at home.
   - `register`: the `villages_register()` description of that village besides its name and its commentary section
-    (`village-<Race>`): `texts`, `open`, `travel` and `chat`. A text argument that is exactly
-    `RESURRECTION_RACE_CITY` is the village's name.
+    (`village-<Race>`): `texts`, `open`, `travel` and `chat`, which the Villages module reads. A text argument that is
+    exactly `RESURRECTION_RACE_CITY` is the village's name.
   - `villagetext`: what the race adds to the village page: a `calendar` text, the two `newest` texts (`self` and
     `other`, about the newest player), and `extras`, a map of keys of the hook's arguments to their texts (the Dwarf's
-    Bestiarium, the Elf's weapon shop, the Human's stable name).
+    Bestiarium, the Elf's weapon shop). The Villages module answers `villagetext` with them for the race's village.
   - `choose` (the text on the race page, with the village's name as its one argument), `chosen` (the texts printed,
     one by one, when the race is chosen), `minedeath` (the mine's `label`, its default `chance` and an optional `save`
     text), `buff` (a `name` and a `stat`, `defense` or `attack`: the buff of every new day and the same gain in player
@@ -586,15 +598,18 @@ required: the game offers, sets and keeps only the races registered through it. 
 - **Hand the hooks to the helper.** The module's `_getmoduleinfo()`, `_install()`, `_uninstall()` and `_dohook()` are
   one line each: `resurrection_race_moduleinfo()`, `resurrection_race_install()`, `resurrection_race_uninstall()` and
   `resurrection_race_dohook()`. The helper registers exactly the hooks the description needs, answers them (`racenames`,
-  `chooserace`, `setrace`, `newday`, `raceminedeath`, `pvpadjust`, `adjuststats`, `creatureencounter`, `changesetting`,
-  `villagetext` and `villages-register`, each only where the description asks for it), moves the players and the
-  places when the village is renamed or the module goes, and has the village's row made at install. A module with
+  `chooserace`, `setrace`, `newday`, `raceminedeath`, `pvpadjust`, `adjuststats`, `creatureencounter` and `changesetting`,
+  each only where the description asks for it), moves the players and the places when the village is renamed, and asks
+  the Villages module to make the village's row at install. The village's own hooks (`villagetext`, `villages-register`)
+  are the Villages module's, which reads the description. A module with
   hooks of its own lists them under `hooks`, answers them in its own `_dohook()` and passes every other hook on, as
   `modules/racedwarf.php` does for its ale and its Bestiarium. The texts stay in the module, so they stay in the
   module's own translation schema, `module-<module>`.
 - **Or answer the race hooks yourself.** A race that does not fit the helper (one held back by a minimum of Dragon
   Kills or a cost, one that lives in another race's village) may answer the race hooks in its own `_dohook()`. It still
-  registers its race with `<module>_race()`, which can be nothing but the name, and it uses the pieces below.
+  registers its race with `<module>_race()`, which can be nothing but the name, and it uses the pieces below. The game fires
+  `race-chosen` (with `race`, the race just chosen) after every race is set, the game's own Human too, so a module that
+  keeps something for a newly chosen race (a home, a place to start) answers it, whichever module the race came from.
 - **Offer the race: `chooserace`.** Print the race's description and its form with
   `resurrection_race_form('Gnome')`, once, and print nothing when the player may not take the race yet (a minimum of
   Dragon Kills, a cost). Never print a link or a form of your own for it: the form carries the action token the game
@@ -619,10 +634,12 @@ required: the game offers, sets and keeps only the races registered through it. 
   translation row with that schema and the name as its text translates it, and with none the name shows as it is.
   Never store a language key or a markup in the name.
 - **A place for the race to live.** Without the Villages module the game has one village. If your race has a village of
-  its own, say so with `village` (and `register`) and the helper registers it with the Villages module; a race that
-  answers the hooks itself answers the `villages-register` hook with `villages_register()`, as the helper does. The
+  its own, say so with `village` (and `register`) and the Villages module registers it, with the texts of your module; a
+  race that answers the hooks itself answers the `villages-register` hook with `villages_register()`. The
   Villages module asks that hook only while it is active, so with it off your village is not a place, and a player
-  found there is put back in the capital by `village.php`. Do not answer
+  found there is put back in the capital by `village.php`. (Human, which the game provides, has its village, Romar, from the
+  Villages module itself, under the setting `villagename` of `villages`; the game asks for its name with the
+  `corerace-village` hook, with `race` and `name`, and the Villages module answers it.) Do not answer
   `validlocation`, `validforestloc`, `moderate`, `stablelocs`, `camplocs` or `travel` for the village yourself. With the
   Villages module on, a place it did not register is no place (since maintenance task 141, issue #214), and its own
   answers cover every registered village. After `setrace` the game itself checks the location, and a player left in a
@@ -631,10 +648,12 @@ required: the game offers, sets and keeps only the races registered through it. 
   `is_module_active('villages')` test. The registration, and the Villages module's own hooks and helpers, are in
   section 2, "A module that makes more villages".
 - **When the module goes.** A module turned off, or uninstalled without resetting its players, does not leave them
-  stuck: a player whose race is a module race that no active module registers is shown the race page again at the next
-  new day (the bundled races stay valid in that case, as in 1.1.2) and chooses a race that exists. The helper's
-  `resurrection_race_uninstall()` sets the race of the module's players to the "no race yet" placeholder and gives the
-  village's players back to the capital; a race that answers the hooks itself may do the same in its own `_uninstall()`.
+  stuck: a player whose race is a race that no active module registers (and is not Human) is shown the race page again at the
+  next new day, told "Your race, ..., is no longer in this land.", and chooses a race that exists; if Human is the only
+  race left, the page is 1.1.2's "No Races Installed" with one Continue, and they become Human. Nothing in the module's
+  uninstall changes the players' race, so the new day can name the race that is gone (maintenance task 174). The helper's
+  `resurrection_race_uninstall()` gives the village's players back to the capital; a race that answers the hooks itself may
+  do the same in its own `_uninstall()`.
 
 ```php
 <?php
@@ -731,7 +750,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 `changesetting`, `charstats`,
 `check-create`, `check-login`, `check_su_access`, `checkuserpref`, `choose-specialty`, `chooserace`,
 `clan-applymember`, `clan-delete`, `clan-enter`, `clan-setrank`, `clan-withdraw`, `clanhall`, `clanranks`,
-`collapse-nav{`, `collapse{`, `collect-events`, `commentary`, `companionsallowed`, `create-form`,
+`collapse-nav{`, `collapse{`, `collect-events`, `commentary`, `companionsallowed`, `corerace-village`, `create-form`,
 `creatureencounter`, `creatureportrait`, `dagnav`, `darkhorsegame`, `delete_character`, `dk-preserve`,
 `dkpointlabels`, `donation`, `donation_adjustments`, `donator_point_messages`, `dragonkill`, `dragonkilltext`,
 `drinks-check`, `drinks-text`, `everyfooter`, `everyfooter-loggedin`, `everyheader`, `everyheader-loggedin`,
@@ -747,7 +766,7 @@ A hook not in this list never fires, and a module that registers it is never cal
 `onlinecharlist`, `pdkpointrecalc`, `petitionform`, `petitions-descriptions`, `player-login`,
 `player-logout`, `pointsdesc`, `potion`, `pre-newday`, `pre-travel`, `process-create`, `process-createclan`, `pvpadjust`,
 `pvpcount`, `pvplistcolumns`, `pvploss`, `pvpmodifytargets`, `pvpstart`, `pvpwarning`, `pvpwin`, `raceminedeath`,
-`raceportrait`, `ramiusfavors`,
+`race-chosen`, `raceportrait`, `ramiusfavors`,
 `rock`, `runevent_{module}`, `scene`, `set-specialty`, `setrace`, `shades`, `showformextensions`, `showsettings`,
 `soberup`, `soldmount`, `specialtycolor`, `specialtynames`, `stable-mount`, `stablelocs`, `stables-desc`,
 `stables-nav`, `stables-offer`, `stabletext`, `superuser`, `template-{fieldname}`, `titleedit`, `training-defeat`,
@@ -934,6 +953,10 @@ uses any of them should ask `is_module_active('villages')` first.
     made, and the Village Editor tells staff you keep them open.
   - `travel` (optional, 1 by default): the road to the village when its row is made, 0 none (staff only), 1 the usual road,
     2 a dangerous road. `chat` (optional, 1 by default): 1 when the village's square takes new words, 0 when not.
+  - `schema` (optional): the translation namespace of the village's texts, `module-` and the name of a module, when the
+    texts are translated under another module's name. It defaults to `module-<yourmodule>`. The human village's texts, which
+    the Villages module registers on behalf of the game's own race, keep the namespace `module-racehuman` they had as a
+    module's (maintenance task 174).
   A spec that does not pass is dropped, with a line in the debug output and nothing else, and it never stops the page.
   When two modules register the same name (in any capitals) or the same section, the first by module name keeps it and
   the later module's village is left out.
@@ -961,10 +984,12 @@ uses any of them should ask `is_module_active('villages')` first.
   by a player of the race that module describes with `<module>_race()`, so a village of a module that is not a race
   module is nobody's to choose, and a village staff added only once they tick "Players may settle here" for it (the
   `settle` column of `villages_list`).
-  A race village stays for its own race: the race helper's `resurrection_race_home_is_open()` says the race's village may
+  A race village stays for its own race: the Villages module's `villages_race_home_is_open()` says the race's village may
   be set when no home is stored or the stored one is another race's village, so a character who becomes another race after
-  a dragon kill moves to the new race's village, and a home in the main village or a host village is kept. A module with
-  its own check should do the same, or call `resurrection_race_checkcity()`.
+  a dragon kill moves to the new race's village, and a home in the main village or a host village is kept
+  (`villages_race_chosen()` does it when the game fires `race-chosen`, and `villages_race_checkcity()` keeps a race's players
+  at home). It was the race helper's work until maintenance task 174; the helper no longer touches the Villages module, so
+  a race module that sets its own home uses these.
 - **What a module may count on.** The module keeps each village in the `villages_list` table (the capital is the one
   row with `capital` 1, named after the game's village setting and renamed with it), its texts in `villages_text`,
   what it hides in `villages_block` and its roads in `villages_route`. Its road monsters are in `villages_monsters`: a row
@@ -973,9 +998,11 @@ uses any of them should ask `is_module_active('villages')` first.
   Editor. The module's tables are kept when it is uninstalled.
   A village of the module is a place only while its row is active and the module is on. The four race villages (Human,
   Dwarf, Elf and Troll) are rows too, keyed by their race module in the `module` column of `villages_list` (NULL for every
-  other village). The race module's `villagename` setting is the village's name (the editor shows it and never changes
-  it), the race module registers the village (`villages-register`, above) and the Villages module makes the place and
-  draws its road, and the village is in the Village Editor only while its race module is on. A module that keeps one of
+  other village); Human, which the game provides, is keyed by the Villages module, `villages`. The race module's
+  `villagename` setting is the village's name (the editor shows it and never changes it; Human's is the Villages module's
+  own `villagename`), the Villages module registers the village for the race (`villages-register`, above; it reads the
+  race's `<module>_race()` description) and makes the place and draws its road, and the village is in the Village Editor
+  only while its race module is on. A module that keeps one of
   its own places open in its village must not `unblocknav()` it. Name it in the registration's `open` instead, so the
   village's default blocks leave it out, and staff may block it. The travel fight is stored as the type `travel` and the
   module clears it itself, and the journey itself is stored in the `trip` preference and ends at the Continue form.

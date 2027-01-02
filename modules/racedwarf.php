@@ -15,7 +15,7 @@ function racedwarf_race(){
 		"info"=>array(
 			"name"=>"Race - Dwarf",
 			"author"=>"Eric Stevens<br>Rewritten by Eric Baugh",
-			"version"=>"1.3",
+			"version"=>"1.4",
 			"art"=>array(
 				"scene"=>"greatkegs", "village"=>"qexelcrag",
 				"places"=>array("mercenarycamp.php"=>"bestiarium", "runmodule.php:drinks"=>"greatkegs"),

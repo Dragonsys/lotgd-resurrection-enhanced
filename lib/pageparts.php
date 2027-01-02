@@ -1102,14 +1102,27 @@ function resurrection_scene_variant($set = null){
 }
 
 /**
- * The scene of the race village the player is in (maintenance task 110, issue #95), or '': only while the villages module is active,
- * and only in the village a race module names with its `villagename` setting (the module's `village` declaration, ModuleArt). The capital
- * and every other place keep the village scene.
+ * Whether a location is a place the game has now (the answer of the `validlocation` hook, asked once for the request): the
+ * village, and the villages the modules that bring them make. The scene of a race's village is shown only in such a place
+ * (maintenance task 174, issue #281: the page asked whether the Villages module was on). Pass $fresh to ask again.
+ */
+function resurrection_location_is_place(string $location, bool $fresh = false): bool {
+	static $places = null;
+	if ($fresh) $places = null;
+	if ($location === '') return false;
+	$places ??= modulehook('validlocation', [(string)getsetting('villagename', LOCATION_FIELDS) => 'village']);
+	return is_array($places) && isset($places[$location]);
+}
+
+/**
+ * The scene of the race village the player is in (maintenance task 110, issue #95), or '': only in a place the game has now, and
+ * only in the village a race module, or a module that brings a race's village, names with its `villagename` setting (the module's
+ * `village` declaration, ModuleArt). The capital and every other place keep the village scene.
  */
 function resurrection_race_village_scene(){
 	global $session;
 	require_once __DIR__ . '/../src/Ui/Art.php';
-	if (!is_module_active('villages')) return '';
+	if (!resurrection_location_is_place((string)($session['user']['location'] ?? ''))) return '';
 	return \Resurrection\Ui\Art::raceVillage((string)($session['user']['location'] ?? ''), 'resurrection_race_village_name');
 }
 
@@ -1121,13 +1134,13 @@ function resurrection_race_village_name($module){
 /**
  * The scene of a page a race module retitles inside its own village (maintenance task 118, issue #173; a race module's `places` declaration, ModuleArt), or '':
  * the dwarf village's Bestiarium and Great Kegs of Ale, the elf village's weapon shop and the human village's stables. Only while the
- * villages module is active and the player is in that village, as resurrection_race_village_scene(); the page is the script and
+ * player is in that village, a place the game has now, as resurrection_race_village_scene(); the page is the script and
  * the running module.
  */
 function resurrection_race_place_scene($script, $module){
 	global $session;
 	require_once __DIR__ . '/../src/Ui/Art.php';
-	if (!is_module_active('villages')) return '';
+	if (!resurrection_location_is_place((string)($session['user']['location'] ?? ''))) return '';
 	return \Resurrection\Ui\Art::racePlace((string)($session['user']['location'] ?? ''), 'resurrection_race_village_name', (string)$script, (string)$module);
 }
 

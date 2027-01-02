@@ -197,6 +197,9 @@ $default_settings = array(
 	"gravefightsperday"=>10,
 	// Maintenance task 156 (issue #42): Ramius takes this much favor for a resurrection.
 	"resurrectionfavor"=>100,
+	// Maintenance task 174 (issue #281): Human is the game's own race (lib/race_human.php), and what its module stored.
+	"humanforestbonus"=>2,
+	"humanminedeathchance"=>90,
 	"newdaySemaphore"=>"0000-00-00 00:00:00",
 	"selfdelete"=>0,
 	"allowfeed"=>0,

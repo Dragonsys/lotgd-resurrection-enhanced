@@ -475,6 +475,11 @@ Kept as written. Dates are when the work was done.
   the modules' own: they declare the table a reset empties (`reset_tables`), the fight type they leave behind
   (`fight_types`) and the page their events run on (`event_links`), and word their own uninstall step
   (`<module>_uninstalllosses()`), so the core names neither module there (issue #281, part 4b, 2027-01-01).
+- [MAINT174-20270101.md](MAINT174-20270101.md): maintenance task 174, Human is the game's own race (`lib/race_human.php`, the
+  settings `humanforestbonus` and `humanminedeathchance`) and the Elf, the Dwarf and the Troll are true modules: the
+  Villages module holds Romar and registers the race villages, Gadriel's lines for an Elf are the Elf module's
+  `master_texts`, and a player whose race module is off or gone is asked to choose another at their next new day (issue
+  #281, part 4c, 2027-01-01).
 
 ### Kept from the original project
 

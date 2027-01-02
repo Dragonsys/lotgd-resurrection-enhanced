@@ -85,7 +85,7 @@ function resurrection_module_declarations(string $key, bool $installed = false):
 /**
  * The list of a module's `_getmoduleinfo()` keys that the modules table stores in `infokeys`, "|name|version|...|". The
  * keys the game reads as declarations (`secured_event`, `setting_rules`, `newday_integers`, `keep_prefs`, `exact_buffs`, `exact_companions`,
- * `specialty`, `reset_tables`, `fight_types`, `event_links` and `art`) are
+ * `specialty`, `reset_tables`, `fight_types`, `event_links`, `master_texts` and `art`) are
  * left out: the game asks the module itself for them and never searches the table for them, so a game that is upgraded
  * and one that is installed fresh hold the same row, and a module that adds a declaration needs no upgrade step.
  *
@@ -97,7 +97,7 @@ function resurrection_module_infokeys(array $info): string {
         Resurrection\Game\ModuleDeclaration::NEWDAY_INTEGERS, Resurrection\Game\ModuleDeclaration::KEEP_PREFS, Resurrection\Game\ModuleDeclaration::EXACT_BUFFS,
         Resurrection\Game\ModuleDeclaration::EXACT_COMPANIONS, Resurrection\Game\ModuleDeclaration::SPECIALTY,
         Resurrection\Game\ModuleDeclaration::RESET_TABLES, Resurrection\Game\ModuleDeclaration::FIGHT_TYPES,
-        Resurrection\Game\ModuleDeclaration::EVENT_LINKS, Resurrection\Ui\ModuleArt::KEY,
+        Resurrection\Game\ModuleDeclaration::EVENT_LINKS, Resurrection\Game\ModuleDeclaration::MASTER_TEXTS, Resurrection\Ui\ModuleArt::KEY,
     ];
     return '|' . implode('|', array_keys(array_diff_key($info, array_flip($declarations)))) . '|';
 }
@@ -200,6 +200,21 @@ function resurrection_specialty_declarations(bool $installed = false): array {
         $specialty = Resurrection\Game\ModuleDeclaration::specialty($declared);
         if ($specialty === null || isset($found[$specialty['code']])) continue;
         $found[$specialty['code']] = ['module' => (string)$module, 'name' => $specialty['name'], 'levels' => $specialty['levels']];
+    }
+    return $found;
+}
+
+/**
+ * The words the modules that are on give the masters to a player of a race (their `master_texts` declarations, maintenance
+ * task 174, issue #281: the game kept Gadriel the Elven Ranger's lines for the Elves until then), in module-name order. The
+ * first entry of the first module that names the master and the race is the one the training yard uses.
+ *
+ * @return list<array{module: string, master: string, race: string, win: ?string, lose: ?string}>
+ */
+function resurrection_master_texts(): array {
+    $found = [];
+    foreach (resurrection_module_declarations(Resurrection\Game\ModuleDeclaration::MASTER_TEXTS) as $module => $declared) {
+        foreach (Resurrection\Game\ModuleDeclaration::masterTexts($declared) as $entry) $found[] = ['module' => (string)$module] + $entry;
     }
     return $found;
 }

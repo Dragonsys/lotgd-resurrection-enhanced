@@ -8,6 +8,7 @@ require_once __DIR__ . '/../src/Compatibility/array_cursor.php';
 require_once("lib/arraytourl.php");
 require_once __DIR__ . "/module_declarations.php";
 require_once __DIR__ . "/specialty_mystic.php";
+require_once __DIR__ . "/race_human.php";
 
 $injected_modules = array(1=>array(),0=>array());
 
@@ -537,6 +538,12 @@ function modulehook($hookname, $args=false, $allowinactive=false, $only=false){
 			//revert nav section after we're done here.
 			$navsection = $oldnavsection;
 		}
+	}
+
+	// The race the game itself provides (maintenance task 174, issue #281) answers the hooks the race modules answer, after
+	// them, so a module that asks for the names of the races finds it among them, and before the specialty it provides.
+	if ($only === false && in_array($hookname, RESURRECTION_HUMAN_HOOKS, true)) {
+		$args = resurrection_human_hook($hookname, $args);
 	}
 
 	// The specialty the game itself provides (maintenance task 171, issue #281) answers the hooks the specialty modules

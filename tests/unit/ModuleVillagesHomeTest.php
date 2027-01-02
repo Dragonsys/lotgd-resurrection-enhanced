@@ -69,7 +69,7 @@ final class ModuleVillagesHomeTest extends TestCase
         self::assertTrue(is_module_installed('villages'), 'a fresh install installs the villages module');
         $this->active['villages'] = (string)db_query('SELECT active FROM modules WHERE modulename=?', true, ['villages'])[0]['active'];
         self::assertTrue(activate_module('villages'));
-        foreach (['racedwarf', 'raceelf', 'racehuman', 'racetroll'] as $race) {
+        foreach (['racedwarf', 'raceelf', 'racetroll'] as $race) {
             self::assertTrue(is_module_installed($race), $race);
             $this->active[$race] = (string)db_query('SELECT active FROM modules WHERE modulename=?', true, [$race])[0]['active'];
             db_query('UPDATE modules SET active=1 WHERE modulename=?', true, [$race]);
@@ -223,7 +223,8 @@ final class ModuleVillagesHomeTest extends TestCase
     {
         $capital = villages_capital_name();
         $romar = $this->row('Romar');
-        self::assertSame('racehuman', $romar['module']);
+        // Human is the game's own race: its village is the villages module's (maintenance task 174, issue #281).
+        self::assertSame('villages', $romar['module']);
         self::assertTrue(villages_may_settle($romar, 'Human', $capital), 'a human may choose the human village');
         foreach (['Dwarf', 'Elf', 'Troll', '', 'Nonsuch'] as $race) {
             self::assertFalse(villages_may_settle($romar, $race, $capital), 'a ' . ($race === '' ? 'raceless player' : $race) . ' may not');
@@ -231,12 +232,12 @@ final class ModuleVillagesHomeTest extends TestCase
         self::assertTrue(villages_may_settle($this->row('Qexelcrag'), 'Dwarf', $capital));
         self::assertFalse(villages_may_settle($romar, 'Human', 'Romar'), 'not the village that already is home');
         // Staff cannot open a race village to others: the switch is for the villages staff added only.
-        db_query('UPDATE villages_list SET settle=1 WHERE module=?', true, ['racehuman']);
+        db_query('UPDATE villages_list SET settle=1 WHERE module=?', true, ['villages']);
         self::assertFalse(villages_may_settle($this->row('Romar'), 'Dwarf', $capital), 'the settle switch does not open a race village');
         // With its race module off the village is no place and nobody may choose it.
-        db_query('UPDATE modules SET active=0 WHERE modulename=?', true, ['racehuman']);
+        db_query('UPDATE modules SET active=0 WHERE modulename=?', true, ['racedwarf']);
         $this->ask();
-        self::assertFalse(villages_may_settle($this->row('Romar'), 'Human', $capital));
+        self::assertFalse(villages_may_settle($this->row('Qexelcrag'), 'Dwarf', $capital));
     }
 
     public function testTheFirstChangeAfterEachDragonKillIsFreeAndAnyOtherCostsGoldAndGems(): void

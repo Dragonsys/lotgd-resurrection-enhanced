@@ -48,9 +48,9 @@ import test_staff_shell_http as shell  # noqa: E402
 MEGA, PLAYER = 'WorldMega', 'WorldPlayer'
 MARKER = 'w16-' + hashlib.sha256(os.urandom(16)).hexdigest()[:10]
 # The modules these tests turn on, each put back as it was: the two module editors, the Dark Horse tavern (a module that
-# names its comment section) and two race modules (which answered the editors' place hooks, stablelocs and camplocs, until
+# names its comment section) and a race module (which answered the editors' place hooks, stablelocs and camplocs, until
 # maintenance task 141 gave those to the villages module, which these tests leave off).
-MODULES = ('dag', 'drinks', 'darkhorse', 'racehuman', 'racedwarf')
+MODULES = ('dag', 'drinks', 'darkhorse', 'racedwarf')
 # Every World page and module editor, by the entry it is under: (entry, the links pressed from Staff home).
 WORLD = [('Creatures', ['staff/creatures.php']), ('Masters', ['staff/masters.php']), ('Weapons', ['staff/weaponeditor.php']), ('Armor', ['staff/armoreditor.php']),
          ('Mounts', ['staff/mounts.php']), ('Companions', ['staff/companions.php']), ('Titles', ['staff/titleedit.php']), ('Taunts', ['staff/taunt.php']),
@@ -123,7 +123,7 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
             every = single & ~(f['SU_DOESNT_GIVE_GROTTO'] | f['SU_ANYONE_CAN_SET'] | f['SU_IS_TRANSLATOR'])
             cls.hash = cls.php_eval("echo password_hash(" + json.dumps(home.PASSWORD) + ", PASSWORD_BCRYPT, ['cost' => 4]);")
             cls.modules = {row['modulename']: int(row['active']) for row in cls.query(
-                'SELECT modulename,active FROM modules WHERE modulename IN (?,?,?,?,?)', list(MODULES))}
+                'SELECT modulename,active FROM modules WHERE modulename IN (?,?,?,?)', list(MODULES))}
             # These tests run without the Villages module switched on (a fresh install leaves it off): the race villages are no place here.
             if cls.query("SELECT modulename FROM modules WHERE modulename='villages' AND active=1"):
                 raise AssertionError('the Villages module is active')
@@ -387,7 +387,7 @@ class WorldAdminHttpTests(game_clock.ClockPinned):
         forms offer only the village and Everywhere (c9c1152 offered Romar and Qexelcrag, which no player can reach); a mount
         stored at Romar and a companion stored at Qexelcrag show as available nowhere with the place named, in the form and
         in the list; viewing them stores nothing, and an unchanged save keeps the place."""
-        self.turn_on('racehuman', 'racedwarf')
+        self.turn_on('racedwarf')
         village = self.query("SELECT value FROM settings WHERE setting='villagename'")
         village = village[0]['value'] if village else 'Degolburg'
         offered = [('all', 'Everywhere'), (village, f'The Village of {village}')]

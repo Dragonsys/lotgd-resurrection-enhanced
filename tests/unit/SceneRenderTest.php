@@ -40,7 +40,6 @@ final class SceneRenderTest extends TestCase
         $active = null;
         $potions = null;
         $contracts = null;
-        $human = null;
         $clan = 0;
         $villages = null;
         $extra = [];
@@ -211,14 +210,12 @@ final class SceneRenderTest extends TestCase
             $this->assertScene($this->visit($tree, $work, $player, $session, 'clan.php', 'op=list'), 'clan', 'Clan Halls');
             $this->php($tree, 'db_query("UPDATE accounts SET clanid=0, clanrank=0 WHERE acctid=?", true, [' . $player . ']);');
 
-            // A race's village, only while the villages module is active: the human village (Romar) shows its scene, the capital
-            // and any other place the village's. The module is bundled and installed off: the test switches it on and restores it.
-            $human = $this->php($tree, '$r = db_query("SELECT active FROM modules WHERE modulename=?", true, ["racehuman"]); echo count($r) === 1 ? $r[0]["active"] : "missing";');
-            self::assertContains($human, ['0', '1'], 'The bundled human race module is installed.');
+            // A race's village, only while the villages module is active: the human village (Romar, the villages module's own
+            // since maintenance task 174) shows its scene, the capital and any other place the village's. The module is bundled
+            // and installed off: the test switches it on and restores it.
             $villages = $this->php($tree, '$r = db_query("SELECT active FROM modules WHERE modulename=?", true, ["villages"]); echo count($r) === 1 ? $r[0]["active"] : "missing";');
             self::assertContains($villages, ['0', '1'], 'The bundled villages module is installed.');
-            $this->php($tree, 'db_query("UPDATE modules SET active=1 WHERE modulename=?", true, ["villages"]);'
-                . ' db_query("UPDATE modules SET active=1 WHERE modulename=?", true, ["racehuman"]);');
+            $this->php($tree, 'db_query("UPDATE modules SET active=1 WHERE modulename=?", true, ["villages"]);');
             $this->php($tree, 'db_query("UPDATE accounts SET location=? WHERE acctid=?", true, ["Romar", ' . $player . ']);');
             $village = $this->visit($tree, $work, $player, $session, 'village.php');
             $this->assertScene($village, 'village', 'Degolburg');
@@ -226,9 +223,9 @@ final class SceneRenderTest extends TestCase
             $village = $this->visit($tree, $work, $player, $session, 'village.php');
             $this->assertScene($village, 'romar', 'Romar');
             // The village renamed: its name the alt text, and its scene the human race's still.
-            $village = $this->php($tree, '$r = db_query("SELECT value FROM module_settings WHERE modulename=? AND setting=?", true, ["racehuman", "villagename"]); echo count($r) === 1 ? $r[0]["value"] : "missing";');
-            self::assertSame('Romar', $village, 'The human village is named Romar as the module installed it.');
-            $this->php($tree, 'db_query("UPDATE module_settings SET value=? WHERE modulename=? AND setting=?", true, ["Port Romar", "racehuman", "villagename"]);');
+            $village = $this->php($tree, '$r = db_query("SELECT value FROM module_settings WHERE modulename=? AND setting=?", true, ["villages", "villagename"]); echo count($r) === 1 ? $r[0]["value"] : "missing";');
+            self::assertSame('Romar', $village, 'The human village is named Romar as the villages module installed it.');
+            $this->php($tree, 'db_query("UPDATE module_settings SET value=? WHERE modulename=? AND setting=?", true, ["Port Romar", "villages", "villagename"]);');
             $this->php($tree, 'db_query("UPDATE accounts SET location=? WHERE acctid=?", true, ["Port Romar", ' . $player . ']);');
             $this->assertScene($this->visit($tree, $work, $player, $session, 'village.php'), 'romar', 'Port Romar');
             // The capital, and with the villages module off the race village too, keep the village.
@@ -318,11 +315,10 @@ final class SceneRenderTest extends TestCase
             $cleanup = [];
             $cleanup[] = $scenes->restore();
             if ($clan > 0) { $this->php($tree, 'db_query("DELETE FROM clans WHERE clanid=?", true, [' . $clan . ']);', false); }
-            if ($human === '0' || $human === '1') {
-                $cleanup[] = $this->php($tree, 'db_query("UPDATE modules SET active=? WHERE modulename=?", true, [' . (int)$human . ', "racehuman"]);'
-                    . ' db_query("UPDATE module_settings SET value=? WHERE modulename=? AND setting=?", true, ["Romar", "racehuman", "villagename"]);'
+            if ($villages === '0' || $villages === '1') {
+                $cleanup[] = $this->php($tree, 'db_query("UPDATE module_settings SET value=? WHERE modulename=? AND setting=?", true, ["Romar", "villages", "villagename"]);'
                     // The villages module follows the setting on its next question (task 141): its stored village is named as it was.
-                    . ' db_query("UPDATE villages_list SET name=? WHERE module=?", true, ["Romar", "racehuman"]);'
+                    . ' db_query("UPDATE villages_list SET name=? WHERE module=?", true, ["Romar", "villages"]);'
                     . ' echo "human restored";', false);
             }
             if ($villages === '0' || $villages === '1') {
@@ -360,7 +356,7 @@ final class SceneRenderTest extends TestCase
             }
             $this->remove($work);
         }
-        self::assertSame(array_merge(['scene files restored'], $human === '0' || $human === '1' ? ['human restored'] : [],
+        self::assertSame(array_merge(['scene files restored'], $villages === '0' || $villages === '1' ? ['human restored'] : [],
             $villages === '0' || $villages === '1' ? ['villages restored'] : [],
             $extra !== [] ? ['race and drinks modules restored'] : [],
             $potions === '0' || $potions === '1' ? ['potions restored'] : [],

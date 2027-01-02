@@ -165,7 +165,8 @@ final class ModuleVillagesRegisterTest extends TestCase
     {
         $this->install('villagesample');
         $registered = villages_registered();
-        self::assertSame(['villagesample'], array_keys($registered));
+        // The human village is the villages module's own and always registered (maintenance task 174, issue #281).
+        self::assertSame(['villages', 'villagesample'], array_keys($registered));
         $spec = $registered['villagesample'];
         self::assertSame(['Sampleton', 'village-Sample', ['stables.php'], 1, 1], [$spec['name'], $spec['section'], $spec['open'], $spec['travel'], $spec['chat']]);
         // Its row: kept by the module, on, with the road and the chat it registered, no author.
@@ -181,14 +182,14 @@ final class ModuleVillagesRegisterTest extends TestCase
         self::assertSame(array_values(array_diff($defaults, ['stables.php'])), array_column(villages_blocks($spec['villageid']), 1));
         // A place, a forest, a square for the moderators, a road and a listing for the mount and companion editors.
         $capital = villages_capital_name();
-        self::assertSame([$capital => 'village', 'Sampleton' => 'village-Sample'], villages_places());
-        self::assertSame(['Sampleton' => 'village-Sample'], modulehook('validforestloc', []));
+        self::assertSame([$capital => 'village', 'Romar' => 'village-Human', 'Sampleton' => 'village-Sample'], villages_places());
+        self::assertSame(['Romar' => 'village-Human', 'Sampleton' => 'village-Sample'], modulehook('validforestloc', []));
         self::assertSame('Village of Sampleton', modulehook('moderate', [])['village-Sample']);
         self::assertSame('The Village of Sampleton', modulehook('stablelocs', [$capital => 'x'])['Sampleton']);
         self::assertSame('The Village of Sampleton', modulehook('camplocs', [$capital => 'x'])['Sampleton']);
         $GLOBALS['session']['user']['location'] = $capital;
         modulehook('travel', []);
-        self::assertSame(['runmodule.php?module=villages&op=travel&city=Sampleton'], array_values(array_filter($this->links(), static fn (string $link): bool => str_contains($link, 'city='))), 'a safe road from the main village');
+        self::assertSame(['runmodule.php?module=villages&op=travel&city=Romar', 'runmodule.php?module=villages&op=travel&city=Sampleton'], array_values(array_filter($this->links(), static fn (string $link): bool => str_contains($link, 'city='))), 'a safe road from the main village');
         self::assertSame([0, 1], [villages_danger($capital, 'Sampleton'), villages_danger('Sampleton', 'Elsewhere')], 'the usual road: safe to the main village, dangerous between two others');
     }
 
@@ -265,7 +266,7 @@ final class ModuleVillagesRegisterTest extends TestCase
         require_once 'modules/villages/install.php';
         villages_ensure_races();
         self::assertSame(['villagesample'], array_column(db_query('SELECT module FROM villages_list WHERE module=?', true, ['villagesample']), 'module'), 'its row is made');
-        self::assertSame(['racedwarf', 'raceelf', 'racehuman', 'racetroll', 'villagesample'], array_column(db_query('SELECT module FROM villages_list WHERE module IS NOT NULL ORDER BY villageid'), 'module'), 'with the race villages, in the order of the modules');
+        self::assertSame(['racedwarf', 'raceelf', 'villages', 'racetroll', 'villagesample'], array_column(db_query('SELECT module FROM villages_list WHERE module IS NOT NULL ORDER BY villageid'), 'module'), 'with the race villages, in the order of the modules');
         self::assertSame(1, $GLOBALS['villagesample_asked'], 'the module was asked, though it is off');
         self::assertArrayNotHasKey('villages_registered', $GLOBALS, 'the answer of the request is not set by it');
         $row = $this->row('villagesample');
@@ -325,16 +326,16 @@ final class ModuleVillagesRegisterTest extends TestCase
         self::assertArrayHasKey($id, villages_editor_rows());
         // The module goes off: the village is not a place, has no road and is not in the editor; its row and settings are kept.
         $this->switchModule('villagesample', 0);
-        self::assertSame([], villages_registered());
-        self::assertSame([villages_capital_name() => 'village'], villages_places());
-        self::assertSame([], modulehook('validforestloc', []));
+        self::assertSame(['villages'], array_keys(villages_registered()), 'only the human village is left');
+        self::assertSame([villages_capital_name() => 'village', 'Romar' => 'village-Human'], villages_places());
+        self::assertSame(['Romar' => 'village-Human'], modulehook('validforestloc', []));
         self::assertArrayNotHasKey('village-Sample', modulehook('moderate', []));
         self::assertArrayNotHasKey('Sampleton', modulehook('camplocs', [villages_capital_name() => 'x']));
         self::assertArrayNotHasKey($id, villages_editor_rows());
         self::assertArrayHasKey($id, villages_rows(), 'the row is still stored');
         $GLOBALS['session']['user']['location'] = villages_capital_name();
         modulehook('travel', []);
-        self::assertSame([], array_filter($this->links(), static fn (string $link): bool => str_contains($link, 'city=')), 'no road to it');
+        self::assertSame(['runmodule.php?module=villages&op=travel&city=Romar'], array_values(array_filter($this->links(), static fn (string $link): bool => str_contains($link, 'city='))), 'no road to it, only to the human village');
         self::assertSame($kept, [db_query('SELECT * FROM villages_list WHERE villageid=?', true, [$id]), villages_texts($id), villages_blocks($id)], 'untouched');
         // A request that finds the module off again changes nothing either.
         $this->forget();
@@ -372,7 +373,7 @@ final class ModuleVillagesRegisterTest extends TestCase
         // A setting that is not the name, or a module with no village, asks nothing.
         $asked = $GLOBALS['villagesample_asked'];
         villages_dohook_private('changesetting', ['module' => 'villagesample', 'setting' => 'travel', 'old' => '1', 'new' => '2']);
-        villages_dohook_private('changesetting', ['module' => 'racehuman', 'setting' => 'bonus', 'old' => '1', 'new' => '2']);
+        villages_dohook_private('changesetting', ['module' => 'racedwarf', 'setting' => 'bonus', 'old' => '1', 'new' => '2']);
         self::assertSame($asked, $GLOBALS['villagesample_asked']);
         // A next request that finds the name changed (no settings page) has the row follow as well.
         db_query('UPDATE module_settings SET value=? WHERE modulename=? AND setting=?', true, ['Oldsample', 'villagesample', 'villagename']);
@@ -491,10 +492,10 @@ final class ModuleVillagesRegisterTest extends TestCase
         // The module answers the old place hooks for Strayhold: asked on their own, they would name it.
         self::assertSame('village-Stray', modulehook('validlocation', [], false, 'villagesstray')['Strayhold']);
         // With the villages module on, it is no place for any caller of the hooks, and a road to it leads nowhere.
-        self::assertSame([$capital => 'village'], villages_places());
-        self::assertSame([$capital => 'village'], modulehook('validlocation', [$capital => 'village']));
-        self::assertSame([], modulehook('validforestloc', []));
-        self::assertSame(['all' => 'x'], array_diff_key(modulehook('camplocs', [$capital => 'The Village of ' . $capital, 'all' => 'x']), [$capital => 1]), 'the companions\' places keep Everywhere and leave the stray out');
+        self::assertSame([$capital => 'village', 'Romar' => 'village-Human'], villages_places());
+        self::assertSame([$capital => 'village', 'Romar' => 'village-Human'], modulehook('validlocation', [$capital => 'village']));
+        self::assertSame(['Romar' => 'village-Human'], modulehook('validforestloc', []));
+        self::assertSame(['all' => 'x', 'Romar' => 'The Village of Romar'], array_diff_key(modulehook('camplocs', [$capital => 'The Village of ' . $capital, 'all' => 'x']), [$capital => 1]), 'the companions\' places keep Everywhere and leave the stray out');
         self::assertArrayNotHasKey('Strayhold', modulehook('stablelocs', [$capital => 'The Village of ' . $capital]));
         self::assertArrayHasKey($capital, modulehook('stablelocs', [$capital => 'The Village of ' . $capital]));
         self::assertFalse(isset(villages_places()['Strayhold']), 'travel.php refuses a destination that is not in villages_places()');

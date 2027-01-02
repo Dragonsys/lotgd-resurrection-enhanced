@@ -14,7 +14,7 @@ function racetroll_race(){
 		"info"=>array(
 			"name"=>"Race - Troll",
 			"author"=>"Eric Stevens<br>Rewritten by Eric Baugh",
-			"version"=>"1.2",
+			"version"=>"1.3",
 			"art"=>array("village"=>"glukmoore", "names"=>array("glukmoore"=>"Glukmoore")),
 		),
 		"title"=>"Trollish Race Settings",

@@ -16,13 +16,18 @@ function villages_getmoduleinfo(){
 	$info = array(
 		"name"=>"Villages",
 		"author"=>"Eric Baugh",
-		"version"=>"1.7.0",
+		"version"=>"1.8.0",
 		"category"=>"Village",
 		"download"=>"core_module",
 		"setting_rules"=>array("pairs"=>array(array("safechance","dangerchance"))),
 		"fight_types"=>array("travel"),
 		"event_links"=>array("travel"),
-		"art"=>array("scene"=>"travel", "variant"=>"road", "names"=>array("travel"=>"Travel", "road"=>"The Road")),
+		// The human village and its stables are this module's since maintenance task 174 (issue #281): the game provides the race,
+		// and this module brings its village, Romar, and Bertold's Bestiary (modules/villages/races.php).
+		"art"=>array(
+			"scene"=>"travel", "variant"=>"road", "village"=>"romar", "places"=>array("stables.php"=>"bertoldsbestiary"),
+			"names"=>array("travel"=>"Travel", "road"=>"The Road", "romar"=>"Romar", "bertoldsbestiary"=>"Bertold's Bestiary"),
+		),
 		"settings"=>array(
 			"Journeys,title",
 			"allowance"=>"Free journeys each player gets every day,range,0,20,1|3",
@@ -35,7 +40,9 @@ function villages_getmoduleinfo(){
 			"dangerchance"=>"Chance in percent of an ambush on a dangerous road (never lower than the safe road's),range,0,100,1|66",
 			"Settling,title",
 			"settlegold"=>"Gold a change of home costs once the free change is used,int|1000",
-			"settlegems"=>"Gems a change of home costs once the free change is used,int|1"
+			"settlegems"=>"Gems a change of home costs once the free change is used,int|1",
+			"The human village,title",
+			"villagename"=>"Name for the human village|Romar"
 		),
 		"prefs"=>array(
 			"Villages User Preferences,title",
@@ -62,7 +69,8 @@ function villages_install(){
 }
 
 /**
- * Uninstalling moves every player in one of the module's villages to the main village and keeps the module's tables, so
+ * Uninstalling moves every player in one of the module's villages (and in the human village, Romar, which it brings for the
+ * game's own race) to the main village, and the mounts stabled in Romar to every stables, and keeps the module's tables, so
  * installing it again finds the villages as they were. The module's settings and the players' preferences for it are
  * removed, as with any uninstall. A road fight a player left behind is cleared too: the game clears a fight of the type
  * `travel` only while this module is installed (its `fight_types` declaration), so with the module gone nothing would.
@@ -72,9 +80,12 @@ function villages_uninstall(){
 	villages_clear_road_fights();
 	if (!db_table_exists(db_prefix('villages_list'))) return true;
 	$capital = (string)getsetting('villagename', LOCATION_FIELDS);
-	db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module IS NULL)', true, [$capital]);
+	// The villages staff added and the human village are this module's to give up; a race module's own village is its module's.
+	$mine = '(module IS NULL OR module=\'villages\')';
+	db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND ' . $mine . ')', true, [$capital]);
+	db_query('UPDATE ' . db_prefix('mounts') . ' SET mountlocation=? WHERE mountlocation IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module=?)', true, ['all', 'villages']);
 	if (isset($session['user']['location'])) {
-		$names = array_column(db_query('SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module IS NULL', true), 'name');
+		$names = array_column(db_query('SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND ' . $mine, true), 'name');
 		if (in_array((string)$session['user']['location'], array_map('strval', $names), true)) $session['user']['location'] = $capital;
 	}
 	return true;
@@ -114,13 +125,13 @@ function villages_eventlink($type, $baseLink){
 
 /**
  * What the module manager tells staff before this module is uninstalled, beyond what every uninstall deletes: its own step
- * moves the players of its villages to the main village and keeps its tables. One line per change, in plain text.
+ * moves the players of its villages (and of the human village) to the main village and keeps its tables. One line per change, in plain text.
  *
  * @return list<string>
  */
 function villages_uninstalllosses(){
 	$n = resurrection_module_table_count('villages_list');
-	$away = $n === null ? 0 : (int)(db_query('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND module IS NULL)', true)[0]['n'] ?? 0);
+	$away = $n === null ? 0 : (int)(db_query('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE location IN (SELECT name FROM ' . db_prefix('villages_list') . ' WHERE capital=0 AND (module IS NULL OR module=\'villages\'))', true)[0]['n'] ?? 0);
 	return array('Its own uninstall step moves every player who is in one of its villages (' . resurrection_module_plural($away, 'account', 'accounts') . ' now) to the main village. It keeps the villages themselves, their texts, blocked links and roads' . ($n === null ? '' : ' (' . number_format(max(0, $n - 1)) . ' besides the main village now)') . ', and its road monsters, so installing the module again finds them.');
 }
 

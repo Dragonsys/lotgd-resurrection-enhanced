@@ -13,12 +13,15 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  *    `author`, `category` and `download`, which default to the bundled races' values).
  *  - title: the heading of the module's settings ("Dwarven Race Settings").
  *  - village: the race's own village, `label` (the setting's text) and `default` (the village's name). It adds the
- *    `villagename` setting, registers the village with the Villages module and keeps the players of the race at home.
- *  - register: the villages_register() description of the village, besides its `name` and `section` (which are the
- *    village's name and `village-<Race>`): `texts`, `open`, `travel`, `chat`. A text argument that is exactly
- *    RESURRECTION_RACE_CITY is the village's name.
- *  - villagetext: what the race adds to the village page: `calendar` (a text), `newest` (`self` and `other`, the two
- *    texts about the newest player) and `extras` (a key of the hook's arguments => its text).
+ *    `villagename` setting and moves the players, mounts and companions of the village when it is renamed. Since
+ *    maintenance task 174 (issue #281) the module that brings villages, the Villages module, reads the village from the
+ *    spec and registers it, keeps the players of the race at home and adds the race's lines to the village page; the race
+ *    module and this helper name no village module.
+ *  - register: what the Villages module registers for the village, besides its `name` and `section` (which are the
+ *    village's name and `village-<Race>`): `texts`, `open`, `travel`, `chat` (the villages_register() description). A text
+ *    argument that is exactly RESURRECTION_RACE_CITY is the village's name.
+ *  - villagetext: what the Villages module adds to the race's village page: `calendar` (a text), `newest` (`self` and
+ *    `other`, the two texts about the newest player) and `extras` (a key of the hook's arguments => its text).
  *  - choose: the text on the race page, with the village's name as its one argument.
  *  - chosen: the texts printed, one after the other, when the race is chosen.
  *  - minedeath: `label`, `chance` (the setting's default) and an optional `save` (the text of a miner who is spared).
@@ -154,7 +157,7 @@ function resurrection_race_moduleinfo(string $module): array {
  */
 function resurrection_race_hooks(array $spec): array {
     $hooks = ['chooserace', 'setrace', 'racenames'];
-    if (isset($spec['village'])) array_push($hooks, 'villagetext', 'villages-register', 'changesetting');
+    if (isset($spec['village'])) $hooks[] = 'changesetting';
     if (isset($spec['minedeath'])) $hooks[] = 'raceminedeath';
     if (isset($spec['buff']) || isset($spec['turns'])) $hooks[] = 'newday';
     if (isset($spec['buff'])) array_push($hooks, 'pvpadjust', 'adjuststats');
@@ -163,11 +166,11 @@ function resurrection_race_hooks(array $spec): array {
 }
 
 /**
- * A race module's install. It registers the hooks and, when the villages module is installed, has the village's row made
- * right away, on or off, as before (the villages module asks every module that holds a villages-register hook, this one
- * included). If this module is installed first, the villages module's own install makes the row. Installing a module again
- * drops the place answers an older version registered for the village, because the villages module gives them now
- * (maintenance task 141).
+ * A race module's install. It registers the hooks. The module that brings villages (the Villages module) reads the spec and
+ * registers the race's village itself, and makes its row when it installs or when it next looks for the villages there are
+ * (maintenance task 174, issue #281: the helper used to register the village and ask for the row, and named that module).
+ * Installing a module again drops what an older version registered for the village, because the module that brings villages
+ * gives them now: the place answers (maintenance task 141) and the village's registration and page texts (task 174).
  */
 function resurrection_race_install(string $module): bool {
     $spec = resurrection_race_spec($module);
@@ -177,20 +180,18 @@ function resurrection_race_install(string $module): bool {
     }
     foreach (resurrection_race_hooks($spec) as $hook) module_addhook($hook);
     if (isset($spec['village'])) {
-        foreach (['validlocation', 'validforestloc', 'moderate', 'travel', 'camplocs', 'stablelocs'] as $answeredNowByVillages) {
+        foreach (['validlocation', 'validforestloc', 'moderate', 'travel', 'camplocs', 'stablelocs', 'villagetext', 'villages-register'] as $answeredNowByVillages) {
             module_drophook($answeredNowByVillages);
-        }
-        if (is_module_installed('villages')) {
-            require_once('modules/villages/install.php');
-            if (function_exists('villages_ensure_races')) villages_ensure_races();
         }
     }
     return true;
 }
 
 /**
- * A race module's uninstall: the players in its village move to the main village, the places that named the village open to
- * all, and every player of the race chooses a race again.
+ * A race module's uninstall: the players in its village move to the main village and the places that named the village open to
+ * all. The players of the race keep it in their account, and their next new day asks them to choose another and tells them
+ * this one is no longer in the land (maintenance task 174, issue #281, as I decided on 2027-01-01; the uninstall used to
+ * reset their race without a word).
  */
 function resurrection_race_uninstall(string $module): bool {
     global $session;
@@ -203,9 +204,6 @@ function resurrection_race_uninstall(string $module): bool {
         if ($session['user']['location'] == $gname) $session['user']['location'] = $vname;
         foreach ($spec['relocate'] ?? [] as $place) resurrection_race_relocate($place, $gname, 'all');
     }
-    // Force anyone who was of this race to rechoose race
-    db_query('UPDATE ' . db_prefix('accounts') . ' SET race=? WHERE race=?', true, [RACE_UNKNOWN, $spec['name']]);
-    if ($session['user']['race'] == $spec['name']) $session['user']['race'] = RACE_UNKNOWN;
     return true;
 }
 
@@ -221,34 +219,6 @@ function resurrection_race_relocate(string $place, string $from, string $to): vo
 /** The buff expression of a race's gain in `defense` or `attack`: the stat's 1+floor(level/5) more, as a multiplier. */
 function resurrection_race_buff_expression(string $stat): string {
     return "(<$stat>?(1+((1+floor(<level>/5))/<$stat>)):0)";
-}
-
-/**
- * Whether a race's village may be set as a player's home now: no home is stored, or the stored one is the village of another
- * race (a village a module registers). A home the player chose (maintenance task 147, issue #210) in the main village or in a
- * village staff added is kept. A race village stays for its own race, so a character who becomes another race after a dragon
- * kill moves to the new race's village. Until this task the race's checks set the village as home on every new day, village
- * page and forest fight, whatever the stored home was.
- */
-function resurrection_race_home_is_open(string $city): bool {
-    $home = (string)get_module_pref('homecity', 'villages');
-    if ($home === '') return true;
-    if ($home === $city) return false;
-    require_once('modules/villages/functions.php');
-    if (!function_exists('villages_rows') || !function_exists('villages_is_registered_row')) return false;
-    foreach (villages_rows() as $row) {
-        if (villages_is_registered_row($row) && (string)$row['name'] === $home) return true;
-    }
-    return false;
-}
-
-/** Gives a player of the race the race's village as home when the villages module is on and their home is open (see resurrection_race_home_is_open()). */
-function resurrection_race_checkcity(string $race, string $city): bool {
-    global $session;
-    if ($session['user']['race'] == $race && is_module_active('villages')) {
-        if (resurrection_race_home_is_open($city)) set_module_pref('homecity', $city, 'villages');
-    }
-    return true;
 }
 
 /** @param mixed $text a text of the village's registration @return mixed the text with the village's name for each argument that asks for it */
@@ -315,9 +285,6 @@ function resurrection_race_dohook(string $module, string $hookname, mixed $args)
             if ($session['user']['location'] == $args['old']) $session['user']['location'] = $args['new'];
             db_query('UPDATE ' . db_prefix('accounts') . ' SET location=? WHERE location=?', true, [$args['new'], $args['old']]);
             foreach ($spec['relocate'] ?? [] as $place) resurrection_race_relocate($place, $args['old'], $args['new']);
-            if (is_module_active('villages')) {
-                db_query('UPDATE ' . db_prefix('module_userprefs') . ' SET value=? WHERE modulename=? AND setting=? AND value=?', true, [$args['new'], 'villages', 'homecity', $args['old']]);
-            }
         }
         break;
     case 'chooserace':
@@ -335,19 +302,10 @@ function resurrection_race_dohook(string $module, string $hookname, mixed $args)
                 [$word, $fights] = resurrection_race_turns_words((int)get_module_setting('bonus', $module));
                 output($spec['turns']['setrace'], $word, $fights);
             }
-            if ($hasVillage && is_module_active('villages')) {
-                if ($session['user']['dragonkills'] == 0 && $session['user']['age'] == 0) {
-                    // new farmthing, set them to wandering around this city.
-                    set_module_setting("newest-$city", $session['user']['acctid'], 'villages');
-                }
-                if (resurrection_race_home_is_open($city)) set_module_pref('homecity', $city, 'villages');
-                if ($session['user']['age'] == 0) $session['user']['location'] = $city;
-            }
         }
         break;
     case 'newday':
         if ($session['user']['race'] == $race) {
-            if ($hasVillage) resurrection_race_checkcity($race, $city);
             if (isset($spec['buff'])) {
                 $stat = $spec['buff']['stat'];
                 apply_buff('racialbenefit', [
@@ -370,57 +328,7 @@ function resurrection_race_dohook(string $module, string $hookname, mixed $args)
         break;
     case 'creatureencounter':
         if (isset($spec['gold']) && $session['user']['race'] == $race) {
-            // get those folks who haven't manually chosen a race
-            if ($hasVillage) resurrection_race_checkcity($race, $city);
             $args['creaturegold'] = round($args['creaturegold'] * $spec['gold'], 0);
-        }
-        break;
-    case 'villages-register':
-        // Maintenance task 141: the village is registered with the villages module, which makes it a place, gives it its road,
-        // its commentary and its listings. The texts here are the editor's topics; staff's own texts win over them.
-        if ($hasVillage) {
-            require_once('modules/villages/functions.php');
-            $register = $spec['register'] ?? [];
-            if (isset($register['texts']) && is_array($register['texts'])) {
-                $register['texts'] = array_map(static fn ($text) => resurrection_race_city_in($text, $city), $register['texts']);
-            }
-            $description = array_merge(['name' => trim($city), 'section' => "village-$race"], $register);
-            if (function_exists('villages_register')) $args = villages_register($args, $module, $description);
-        }
-        break;
-    case 'villagetext':
-        if (!$hasVillage) break;
-        resurrection_race_checkcity($race, $city);
-        if ($session['user']['location'] == $city) {
-            $text = $spec['villagetext'] ?? [];
-            if (isset($text['calendar']) && is_module_active('calendar')) {
-                $args['calendar'] = $text['calendar'];
-                $args['schemas']['calendar'] = $schema;
-            }
-            if (isset($text['newest'])) {
-                $new = get_module_setting("newest-$city", 'villages');
-                if ($new != 0) {
-                    // Bound: 1.1.2 pasted the stored setting in quoted.
-                    $sql = 'SELECT name FROM ' . db_prefix('accounts') . ' WHERE acctid=?';
-                    $result = db_query_cached($sql, "newest-$city", 900, [(int)$new]);
-                    $row = db_fetch_assoc($result);
-                    // Maintenance task 107: the newest player's account may be gone, and nobody is named then (1.1.2 read the
-                    // name of a row that is not there, which stopped the village's page).
-                    $args['newestplayer'] = $row ? $row['name'] : '';
-                    $args['newestid'] = $row ? $new : '';
-                } else {
-                    // Nobody yet: the stored 0 is no name (maintenance task 107; PHP 8 takes 0 for more than "", so the page told
-                    // every visitor that "0" was wandering the village).
-                    $args['newestplayer'] = '';
-                    $args['newestid'] = '';
-                }
-                $args['newest'] = $new == $session['user']['acctid'] ? $text['newest']['self'] : $text['newest']['other'];
-                $args['schemas']['newest'] = $schema;
-            }
-            foreach ($text['extras'] ?? [] as $key => $value) {
-                $args[$key] = $value;
-                $args['schemas'][$key] = $schema;
-            }
         }
         break;
     }

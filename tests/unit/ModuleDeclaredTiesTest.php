@@ -403,7 +403,7 @@ final class ModuleDeclaredTiesTest extends TestCase
         self::assertSame(['Its own uninstall step deletes the bounty table: every bounty, open or closed (' . number_format($bounties) . ' now).'],
             resurrection_module_uninstall_losses('dag')[2]);
         $places = (int)db_query('SELECT COUNT(*) AS n FROM villages_list')[0]['n'];
-        $away = (int)db_query('SELECT COUNT(*) AS n FROM accounts WHERE location IN (SELECT name FROM villages_list WHERE capital=0 AND module IS NULL)')[0]['n'];
+        $away = (int)db_query('SELECT COUNT(*) AS n FROM accounts WHERE location IN (SELECT name FROM villages_list WHERE capital=0 AND (module IS NULL OR module = \'villages\'))')[0]['n'];
         self::assertSame(['Its own uninstall step moves every player who is in one of its villages (' . number_format($away) . ' ' . ($away === 1 ? 'account' : 'accounts')
             . ' now) to the main village. It keeps the villages themselves, their texts, blocked links and roads (' . number_format(max(0, $places - 1))
             . ' besides the main village now), and its road monsters, so installing the module again finds them.'],

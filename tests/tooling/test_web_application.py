@@ -1247,7 +1247,8 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         modules=self.query('SELECT modulename,active FROM modules')
         self.query("UPDATE modules SET active=1 WHERE modulename<>'villages'")
         call=self._security_client(); url='newday.php?continue=1'
-        races={'Human':'racehuman','Elf':'raceelf','Dwarf':'racedwarf','Troll':'racetroll'}
+        # Human is the game's own race (maintenance task 174, issue #281): it has no module to switch off.
+        races={'Human':None,'Elf':'raceelf','Dwarf':'racedwarf','Troll':'racetroll'}
         village=self.query('SELECT value FROM settings WHERE setting=?',['villagename'])[0]['value']
         def setup():
             self.query('UPDATE accounts SET race=?,specialty=?,location=?,specialinc=?,dragonkills=0,dragonpoints=?,alive=1,hitpoints=100,bufflist=? WHERE acctid=?',
@@ -1283,10 +1284,13 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
                     self.assertEqual(409,adversarial(url,alternative)[0]); self.assertEqual(after,state())
                     # A separate authenticated request reloads the committed identity/location.
                     call=self._security_client(); adversarial('inn.php'); self.assertEqual(after,state())
-                    setup(); forms,_=form(); self.query('UPDATE modules SET active=0 WHERE modulename=?',[module]); before=state()
-                    self.assertEqual(409,call(url,forms[race])[0]); self.assertEqual(before,state())
-                    offered,_=form(); self.assertNotIn(race,offered)
-                    self.query('UPDATE modules SET active=1 WHERE modulename=?',[module])
+                    if module:
+                        setup(); forms,_=form(); self.query('UPDATE modules SET active=0 WHERE modulename=?',[module]); before=state()
+                        self.assertEqual(409,call(url,forms[race])[0]); self.assertEqual(before,state())
+                        offered,_=form(); self.assertNotIn(race,offered)
+                        self.query('UPDATE modules SET active=1 WHERE modulename=?',[module])
+                    else:
+                        setup(); offered,_=form(); self.assertIn(race,offered,'the game\'s own race is always offered')
                     setup(); forms,_=form(); before=state()
                     self.assertEqual(403,adversarial('newday.php?setrace='+race)[0]); self.assertEqual(before,state())
                     # One atomic account UPDATE persists race and location. A database CHECK
@@ -1311,7 +1315,8 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             # 1.1.2's fallback, Human, by one Continue, so the page is never a dead end (Phase 6 task 28). Only that value
             # is taken, with no race hook, and the day goes on.
             setup()
-            for module in races.values(): self.query('UPDATE modules SET active=0 WHERE modulename=?',[module])
+            for module in races.values():
+                if module: self.query('UPDATE modules SET active=0 WHERE modulename=?',[module])
             before=state(); offered,body=form(); self.assertEqual({'Human'},set(offered)); self.assertEqual(before,state())
             self.assertIn("No races were installed in this game. So we'll call you a 'human' and get on with it.",html.unescape(body))
             self.assertNotIn('No active bundled races',body); self.assertNotIn('administrator',body)
@@ -1483,6 +1488,9 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
         call=self._security_client()
         def request(url,form=None): self._security_allow(player,url); return call(url,form)
         def setting(key,value,module='goldmine'):
+            if module=='racehuman':
+                # Human is the game's own race (maintenance task 174, issue #281): its chance of dying in the mine is a game setting.
+                self.query('INSERT INTO settings(setting,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['human'+key,str(value)]); return
             self.query('INSERT INTO module_settings(modulename,setting,value) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[module,key,str(value)])
         def pref(key,value):
             self.query('INSERT INTO module_objprefs(modulename,objtype,objid,setting,value) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['goldmine','mounts',mount,key,str(value)])
@@ -1572,6 +1580,7 @@ echo "locked\\n";fflush(STDOUT);$change=json_decode(fgets(STDIN),true,512,JSON_T
             self.query('DELETE FROM module_objprefs WHERE modulename=? AND objid=?',['goldmine',mount]); self.query('DELETE FROM mounts WHERE mountid=?',[mount])
             for module in ['goldmine','racehuman','raceelf','racedwarf','racetroll']: self.query('DELETE FROM module_settings WHERE modulename=?',[module])
             for row in saved: setting(row['setting'],row['value'],row['modulename'])
+            self.query("UPDATE settings SET value='90' WHERE setting='humanminedeathchance'")
             self.query('UPDATE modules SET active=0')
 
     def test_outhouse_configured_outcomes_http(self):
@@ -2752,6 +2761,9 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
     def test_training_eligibility_shipped_masters_and_dragon_scale(self):
         with self._training_fixture() as f:
             prepare=f['prepare_training']; form=f['training_form']; action=f['training_action']; snap=f['training_snapshot']
+            # Gadriel's Elf line is the Elf module's (maintenance task 174, issue #281), so it is heard only while raceelf is on. The
+            # fixture starts with every race module off; the fixture puts the registry back.
+            self.query('UPDATE modules SET active=1 WHERE modulename=?',['raceelf'])
             # Actual preserved master row, no requested identity or stat substitution.
             for level,exp,ident in [(1,100,1),(10,15143,10),(12,23840,12),(14,36071,14)]:
                 prepare(level=level,experience=exp,maxhitpoints=level*10,hitpoints=1000,attack=1,defense=1000,race='Elf')
@@ -2762,6 +2774,12 @@ function fixturefightoptions_dohook($hook,$args) { $args['fixture_injected']=1; 
                 for key in ['creatureattack','creaturedefense']: self.assertEqual(float(row[key]),float(enemy[key]))
                 self.assertEqual(int(row['creaturehealth']),enemy['trainingmaxhp'])
                 if level==12: self.assertIn('another Elf',enemy['creaturelose'])
+            # With the Elf module off the same master says the game's own line, which names no race.
+            self.query('UPDATE modules SET active=0 WHERE modulename=?',['raceelf'])
+            prepare(level=12,experience=23840,maxhitpoints=120,hitpoints=1000,attack=1,defense=1000,race='Elf')
+            code,body=action(form('challenge'),'challenge'); self.assertEqual(200,code,body[:3000])
+            enemy=f['decode'](snap()[0]['badguy'])['enemies'][0]; self.assertEqual('12',str(enemy['creatureid']))
+            self.assertNotIn('another Elf',enemy['creaturelose']); self.assertIn('elves are immortal',enemy['creaturelose'])
             prepare(experience=15142); code,body=action(form('challenge'),'challenge'); self.assertEqual(200,code,body[:2000]); after=snap()[0]
             self.assertEqual('',after['badguy']); self.assertEqual('10',after['level']); self.assertEqual('1',after['seenmaster']); self.assertEqual('15142',after['experience'])
             f['training_reject']({},'challenge',403)
@@ -5279,7 +5297,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
                 return account,self.query('SELECT modulename,setting,value FROM module_userprefs WHERE userid=? ORDER BY modulename,setting',[player]),self.query('SELECT * FROM news WHERE accountid=? ORDER BY newsid',[player])
             try:
                 for key,value in {'turns':10,'mininterest':10,'maxinterest':10,'fightsforinterest':7,'maxgoldforinterest':100000,'pvpday':4,'gravefightsperday':12,'specialtybonus':2}.items(): setting(key,value)
-                self.query("UPDATE module_settings SET value='1' WHERE modulename='racehuman' AND setting='bonus'")
+                setting('humanforestbonus',1)
                 prepare()
                 yield f|dict(prepare=prepare,form=form,state=state,setting=setting,pref=pref)
             finally:
@@ -5293,7 +5311,7 @@ function resurrectionspecialtyobserver_dohook($hook,$args) {
     def test_normal_newday_get_core_living_dead_and_hook_inventory(self):
         with self._normal_day_fixture() as f, self._seeded_module_actions('pre-newday') as seed:
             hooks=self.query("SELECT h.modulename,h.location FROM module_hooks h JOIN modules m USING(modulename) WHERE m.active=1 AND h.location IN ('newday','newday-intercept') ORDER BY h.modulename")
-            expected=['contracts','crazyaudrey','dag','drinks','game_fivesix','outhouse','raceelf','racehuman','racetroll','specialtydarkarts','specialtythiefskills']
+            expected=['contracts','crazyaudrey','dag','drinks','game_fivesix','outhouse','raceelf','racetroll','specialtydarkarts','specialtythiefskills']
             self.assertEqual(expected,[r['modulename'] for r in hooks]);self.assertEqual({'newday'},{r['location'] for r in hooks})
             for alive in [1,0]:
                 f['prepare']();self.query('UPDATE accounts SET alive=?,hitpoints=? WHERE acctid=?',[alive,8 if alive else 0,f['player']]);seed(1)
@@ -5486,6 +5504,116 @@ db_query('UPDATE accounts SET age=age+1,lastnewday=? WHERE acctid=?',true,[$argv
                 self.assertNotEqual('0',str(f['account']('turns')['turns']))
             finally:
                 restore()
+
+    def test_a_race_whose_module_is_off_or_gone_is_chosen_again_at_the_new_day_http(self):
+        """Maintenance task 174 (my decision of 2027-01-01): a player whose race module is switched off or uninstalled cannot be
+        that race, so the next new day asks them to choose again and says why. With another race on offer they choose from
+        what is there; with only the game's own Human left they are made one by the one Continue, told so, and the day
+        completes. Human itself needs no module."""
+        modules=['raceelf','racedwarf','racetroll']
+        registry=self.query('SELECT * FROM modules WHERE modulename IN (?,?,?)',modules)
+        def restore():
+            for row in registry: self.query('REPLACE INTO modules ('+','.join(row)+') VALUES ('+','.join('?' for _ in row)+')',list(row.values()))
+        with self._yard_fixture('LostRace') as f:
+            try:
+                def forms(body):
+                    """The page's forms to newday.php?continue=1, each as the fields a browser sends."""
+                    found=re.findall(r'<form method="POST" action="newday\.php\?continue=1">(.*?)</form>',body,re.S)
+                    return [{name:html.unescape(value) for name,value in re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"',form)} for form in found]
+                # The Elf module off, the Dwarf module on: asked again, told why, and Elf is not among the choices.
+                self.query('UPDATE modules SET active=1 WHERE modulename=?',['racedwarf'])
+                self.query('UPDATE modules SET active=0 WHERE modulename IN (?,?)',['raceelf','racetroll'])
+                self.query("UPDATE accounts SET race='Elf',turns=0 WHERE acctid=?",[f['player']])
+                f['roll_over']()
+                path,body,chain=f['sign_in'](); self.assertEqual('newday.php',path,' -> '.join(chain))
+                self.assertIn('<title>A little history about yourself',body)
+                self.assertIn('Your race, Elf, is no longer in this land.',html.unescape(body))
+                self.assertEqual(['Dwarf','Human'],sorted(fields.get('setrace') for fields in forms(body)))
+                self.assertEqual('Elf',f['account']('race')['race'],'nothing changes until the player chooses')
+                choice=next(fields for fields in forms(body) if fields.get('setrace')=='Dwarf')
+                status,location,page=f['request']('newday.php?continue=1',choice)
+                self.assertEqual(200,status,page[:1500]); self.assertEqual('Dwarf',f['account']('race')['race'])
+                f['request'].logout()
+                # The Dwarf module uninstalled and the others off: only Human is left, so the one Continue makes the player one,
+                # and the page says why.
+                self.query('DELETE FROM modules WHERE modulename=?',['racedwarf'])
+                self.query("UPDATE accounts SET turns=0,allowednavs=?,restorepage='' WHERE acctid=?",['a:1:{s:11:"village.php";b:1;}',f['player']])
+                f['roll_over']()
+                path,body,chain=f['sign_in'](); self.assertEqual('newday.php',path,' -> '.join(chain))
+                self.assertIn('<title>No Races Installed',body)
+                self.assertIn('Your race, Dwarf, is no longer in this land.',html.unescape(body))
+                self.assertIn("No races were installed in this game. So we'll call you a 'human' and get on with it.",html.unescape(body))
+                (only,)=forms(body); self.assertEqual('Human',only['setrace'])
+                status,location,page=f['request']('newday.php?continue=1',only)
+                self.assertEqual(302,status,page[:1500]); self.assertEqual('Human',f['account']('race')['race'])
+                page=f['new_day'](f['get'](location)[1])
+                self.assertNotEqual('0',str(f['account']('turns')['turns']))
+                f['request'].logout()
+                # Human never needs a module: with every race module gone a Human is asked nothing.
+                self.query("UPDATE accounts SET turns=0,allowednavs=?,restorepage='' WHERE acctid=?",['a:1:{s:11:"village.php";b:1;}',f['player']])
+                f['roll_over']()
+                path,body,chain=f['sign_in'](); self.assertEqual('newday.php',path,' -> '.join(chain))
+                self.assertIn('Begin New Day',body); self.assertNotIn('no longer in this land',html.unescape(body))
+            finally:
+                restore()
+
+    def test_a_race_is_asked_again_only_while_it_is_missing_when_staff_begin_several_new_days_on_one_game_day_http(self):
+        """Maintenance task 174 with task 172 (#285): staff with the Infinite Days flag can begin a new day again and again on one
+        game day. The race question is asked only while the player's race is missing: once chosen it is not asked at the next
+        new day of the same game day, and if the race is lost again in between (its module switched off) it is asked again,
+        once, each time with the reason."""
+        infinite_days=256
+        modules=['raceelf','racedwarf','racetroll']
+        registry=self.query('SELECT * FROM modules WHERE modulename IN (?,?,?)',modules)
+        def restore():
+            for row in registry: self.query('REPLACE INTO modules ('+','.join(row)+') VALUES ('+','.join('?' for _ in row)+')',list(row.values()))
+        with self._yard_fixture('InfiniteRace') as f:
+            try:
+                def forms(body):
+                    """The race choices of the page (its Begin New Day form has no setrace field)."""
+                    found=re.findall(r'<form method="POST" action="newday\.php\?continue=1">(.*?)</form>',body,re.S)
+                    fields=[{name:html.unescape(value) for name,value in re.findall(r'<input type="hidden" name="([a-z_]+)" value="([^"]*)"',form)} for form in found]
+                    return [one for one in fields if 'setrace' in one]
+                self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)',['racedwarf','raceelf'])
+                self.query('UPDATE modules SET active=0 WHERE modulename=?',['racetroll'])
+                self.query("UPDATE accounts SET race='Troll',turns=0,superuser=? WHERE acctid=?",[infinite_days,f['player']])
+                f['roll_over']()
+                path,body,chain=f['sign_in'](); self.assertEqual('newday.php',path,' -> '.join(chain))
+                self.assertIn('Your race, Troll, is no longer in this land.',html.unescape(body))
+                choice=next(fields for fields in forms(body) if fields.get('setrace')=='Elf')
+                status,location,page=f['request']('newday.php?continue=1',choice)
+                self.assertEqual(200,status,page[:1500]); self.assertEqual('Elf',f['account']('race')['race'])
+                _,body,_=f['follow'](page,'newday.php?continue=1')
+                f['new_day'](body)
+                day=f['account']('lastnewday')['lastnewday']
+                # The same game day, the flag: a second new day at once, and the race is not asked again.
+                for attempt in (1,2):
+                    with self.subTest(attempt=attempt):
+                        self.query('UPDATE accounts SET turns=1 WHERE acctid=?',[f['player']])
+                        self._security_allow(f['player'],'newday.php')
+                        _,body,_=f['get']('newday.php')
+                        self.assertIn('Begin New Day',body); self.assertNotIn('no longer in this land',html.unescape(body)); self.assertEqual([],forms(body))
+                        f['new_day'](body)
+                        self.assertEqual(('Elf',day),tuple(f['account']('race','lastnewday').values()))
+                # The race lost again between two new days of the same game day: asked again, once, with the reason.
+                self.query('UPDATE modules SET active=0 WHERE modulename=?',['raceelf'])
+                self.query('UPDATE accounts SET turns=1 WHERE acctid=?',[f['player']])
+                self._security_allow(f['player'],'newday.php')
+                _,body,_=f['get']('newday.php')
+                self.assertIn('Your race, Elf, is no longer in this land.',html.unescape(body))
+                self.assertEqual(['Dwarf','Human'],sorted(fields.get('setrace') for fields in forms(body)))
+                choice=next(fields for fields in forms(body) if fields.get('setrace')=='Human')
+                status,location,page=f['request']('newday.php?continue=1',choice)
+                self.assertEqual(200,status,page[:1500]); self.assertEqual('Human',f['account']('race')['race'])
+                _,body,_=f['follow'](page,'newday.php?continue=1')
+                f['new_day'](body)
+                self.query('UPDATE accounts SET turns=1 WHERE acctid=?',[f['player']])
+                self._security_allow(f['player'],'newday.php')
+                _,body,_=f['get']('newday.php')
+                self.assertNotIn('no longer in this land',html.unescape(body)); self.assertEqual([],forms(body)); self.assertIn('Begin New Day',body)
+            finally:
+                restore()
+                self.query('UPDATE accounts SET superuser=0 WHERE acctid=?',[f['player']])
 
     def test_normal_newday_canonical_context_races_and_specialties(self):
         with self._normal_day_fixture() as f:
@@ -10520,8 +10648,8 @@ echo json_encode(systemmail((int)$argv[1],['Trusted %s','notice'],['Hello %s','J
         remembering off, a race or specialty whose module is off and a forged note get the pages as they always were."""
         with self._specialty_accounting_fixture('dragon') as f:
             player=f['player'];request=f['request'];decode=f['decode'];encode=f['encode']
-            races={'racedwarf':'Dwarf','raceelf':'Elf','racehuman':'Human','racetroll':'Troll'}
-            self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?,?,?)',list(races))
+            races={'racedwarf':'Dwarf','raceelf':'Elf','racetroll':'Troll'}
+            self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?,?)',list(races))
             account=lambda: self.query('SELECT race,specialty,dragonkills,hashorse FROM accounts WHERE acctid=?',[player])[0]
             prefs=lambda: {k:v for k,v in decode(self.query('SELECT prefs FROM accounts WHERE acctid=?',[player])[0]['prefs']).items() if k not in ('ihavenocheer','timeformat')}
             def kill(race,specialty,stored):
@@ -14446,7 +14574,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         plain by design until this task). Each now answers in the game's frame with the way back to the cave or the new
         day, status and message kept, and nothing changed. One Dragon Point of two spent is refused as typed; the
         cave's Confront, the race, the specialty and the New Day itself are refused by the database (a fixture)."""
-        registry=self.query("SELECT modulename,active FROM modules WHERE modulename IN ('racehuman','specialtydarkarts')")
+        registry=self.query("SELECT modulename,active FROM modules WHERE modulename IN ('racedwarf','specialtydarkarts')")
         with self._yard_fixture('DayRefusals') as f:
           try:
             self.query("UPDATE accounts SET level=15,experience=100000,seendragon=0,hitpoints=150,maxhitpoints=150 WHERE acctid=?",[f['player']])
@@ -14461,7 +14589,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
             # A new character's next day, after two Dragon kills: the points, the race, the specialty, the day (one
             # race and one specialty active).
             f['request'].logout()
-            self.query("UPDATE modules SET active=1 WHERE modulename IN ('racehuman','specialtydarkarts')")
+            self.query("UPDATE modules SET active=1 WHERE modulename IN ('racedwarf','specialtydarkarts')")
             self.query("UPDATE accounts SET level=1,experience=0,seendragon=0,hitpoints=10,maxhitpoints=10,race='',specialty='',dragonkills=2,"
                        "dragonpoints='a:0:{}',turns=0,badguy='',restorepage='',allowednavs='a:1:{s:11:\"village.php\";b:1;}' WHERE acctid=?",[f['player']])
             f['roll_over']()
@@ -14898,7 +15026,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         race question was a page with nothing to press ("No active bundled races are available. Please ask an
         administrator to activate a race.") and the day never came. 1.1.2 made the player Human, then a student of the
         mystical powers, and went on; so does this, by one Continue each, and the day completes."""
-        modules=['racedwarf','raceelf','racehuman','racetroll','specialtydarkarts','specialtythiefskills']
+        modules=['racedwarf','raceelf','racetroll','specialtydarkarts','specialtythiefskills']
         registry=self.query('SELECT modulename,active FROM modules WHERE modulename IN ('+','.join('?' for _ in modules)+')',modules)
         with self._yard_fixture('NoRaceDay') as f:
             try:
@@ -15347,8 +15475,8 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         # (badnav.php) with the earlier session's form tokens, and every button on it answered "Invalid form
         # submission." (403). The replayed page now carries this session's tokens; the earlier page's stay refused.
         login, password = 'ReloginPlayer', 'Synthetic relogin password'
-        modules = self.query("SELECT modulename,active FROM modules WHERE modulename IN ('racehuman','specialtydarkarts')")
-        self.query("UPDATE modules SET active=1 WHERE modulename IN ('racehuman','specialtydarkarts')")
+        modules = self.query("SELECT modulename,active FROM modules WHERE modulename IN ('racedwarf','specialtydarkarts')")
+        self.query("UPDATE modules SET active=1 WHERE modulename IN ('racedwarf','specialtydarkarts')")
         try:
             request = self._relogin_client()
             _, _, body = request('create.php')
@@ -15613,7 +15741,7 @@ function resurrectionoddsobserver_dohook($hook,$args) {
         authenticated_id = session_id()
         # Mystical Powers is the game's own and always offered; a second specialty is switched on so the page asks the player to
         # choose (with Mystical Powers alone it is the one-button fallback page, which another test covers).
-        self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)',['racehuman','specialtydarkarts'])
+        self.query('UPDATE modules SET active=1 WHERE modulename IN (?,?)',['racedwarf','specialtydarkarts'])
         status, headers, body = request('village.php')
         # First login follows the game's existing character onboarding, including
         # active Human and Mystical Powers POST selection.

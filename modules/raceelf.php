@@ -15,7 +15,14 @@ function raceelf_race(){
 		"info"=>array(
 			"name"=>"Race - Elf",
 			"author"=>"Eric Stevens<br>Rewritten by Eric Baugh",
-			"version"=>"1.2",
+			"version"=>"1.3",
+			// Gadriel the Elven Ranger, the master of the twelfth level, says something else to an Elf than to anyone else
+			// (maintenance task 174, issue #281: the game named him and the Elves until then; now the module says it).
+			"master_texts"=>array(array(
+				"master"=>"Gadriel the Elven Ranger", "race"=>"Elf",
+				"win"=>"You call yourself an Elf?? Maybe Half-Elf! Come back when you've been better trained.",
+				"lose"=>"It is only fitting that another Elf should best me.  You make good progress.",
+			)),
 			"art"=>array(
 				"village"=>"glorfindal", "places"=>array("weapons.php"=>"gadrielsweapons"),
 				"names"=>array("glorfindal"=>"Glorfindal", "gadrielsweapons"=>"Gadriel's Weapons"),

@@ -6,7 +6,7 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
 function goldmine_getmoduleinfo(){
 	$info = array(
 		"name"=>"Gold Mine",
-		"version"=>"1.0",
+		"version"=>"1.1",
 		"author"=>"Ville Valtokari",
 		"category"=>"Forest Specials",
 		"download"=>"core_module",
@@ -324,9 +324,14 @@ function goldmine_authority(bool $lock=false): array {
         $prefs=$read($info['prefs-mounts'],$prefs);
     }
     $race=$session['user']['race'];
-    $raceModule=['Human'=>'racehuman','Elf'=>'raceelf','Dwarf'=>'racedwarf','Troll'=>'racetroll'][$race] ?? null;
+    $raceModule=['Elf'=>'raceelf','Dwarf'=>'racedwarf','Troll'=>'racetroll'][$race] ?? null;
     $raceState=[];
-    if ($raceModule!==null) {
+    if ($race===RESURRECTION_RACE_FALLBACK) {
+        // Human is the game's own race (maintenance task 174, issue #281): its chance of dying in the mine is a game setting.
+        $raceState['settings']=['minedeathchance'=>resurrection_human_minedeath_checked($lock)];
+        // The hook reads the validated, current database value, as the race modules' settings are read above.
+        $GLOBALS['settings']['humanminedeathchance']=(string)$raceState['settings']['minedeathchance'];
+    } elseif ($raceModule!==null) {
         $raceState['active']=db_query('SELECT active FROM '.db_prefix('modules').' WHERE modulename=?'.$suffix,true,[$raceModule]);
         if (isset($raceState['active'][0]) && (int)$raceState['active'][0]['active']===1) {
             $layout=get_module_info($raceModule)['settings'];

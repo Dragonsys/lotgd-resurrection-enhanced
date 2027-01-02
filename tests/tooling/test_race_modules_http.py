@@ -53,7 +53,8 @@ MODULES = ('racecat', 'raceorc', 'racegnome', 'racetestvillage', 'racepixie', 'r
 VERSIONS = {'racecat': '1.0', 'raceorc': '1.2', 'racegnome': '1.34', 'racetestvillage': '1.0', 'racepixie': '1.0', 'racelegacy': '1.0'}
 # racelegacy answers the race hooks and has no race spec (maintenance task 142): it is installed and active, and no race.
 RACES = {'Felyne': 'racecat', 'Orc': 'raceorc', 'Gnome': 'racegnome', 'Testling': 'racetestvillage', 'Pixie': 'racepixie'}
-BUNDLED = {'Human': 'racehuman', 'Elf': 'raceelf', 'Dwarf': 'racedwarf', 'Troll': 'racetroll'}
+# Human is the game's own race since maintenance task 174 (issue #281) and has no module; the other three are bundled modules.
+BUNDLED = {'Elf': 'raceelf', 'Dwarf': 'racedwarf', 'Troll': 'racetroll'}
 UNSET = '0'
 
 
@@ -135,7 +136,7 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
             cls.accounts[PLAYER] = cls.make_account(PLAYER, 0)
             cls.accounts[OTHER] = cls.make_account(OTHER, 0)
             cls.bundled_active = {row['modulename']: row['active'] for row in cls.query(
-                'SELECT modulename,active FROM modules WHERE modulename IN (?,?,?,?)', list(BUNDLED.values()))}
+                'SELECT modulename,active FROM modules WHERE modulename IN (?,?,?)', list(BUNDLED.values()))}
             cls.village = cls.query("SELECT value FROM settings WHERE setting='villagename'")[0]['value']
             cls.remove_modules()
             arguments = [cls.php, '-d', 'display_errors=0', '-d', 'log_errors=1', '-d', 'error_log=' + str(cls.error_log), '-d', 'error_reporting=-1',
@@ -292,7 +293,7 @@ class RaceModulesHttpTests(game_clock.ClockPinned):
         return status, body
 
     def offered(self):
-        return set(BUNDLED) | set(RACES)
+        return {'Human'} | set(BUNDLED) | set(RACES)
 
     # The tests.
 

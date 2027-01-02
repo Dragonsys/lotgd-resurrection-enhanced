@@ -141,6 +141,40 @@ final class ModuleIndependenceTest extends TestCase
         self::assertStringContainsString('function dag_uninstalllosses(', (string)file_get_contents($root . '/modules/dag.php'));
     }
 
+    /**
+     * Human is the game's own race and the three other races are modules (maintenance task 174, issue #281): no core file
+     * names the Elf, the Dwarf or the Troll module, the Villages module's functions, Romar, Bertold or Gadriel (comments
+     * aside). The one allowance is the translation namespace Human's text keeps, `module-racehuman`, so translations carry on.
+     * The module manager's uninstall steps and the bundled-module lists name the bundled modules until part 5 (they are left
+     * out of this scan, as in the tests before it); the module that was Human is gone from both.
+     */
+    public function testNoCoreFileNamesARaceModuleTheVillagesModulesFunctionsOrGadriel(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $named = [];
+        foreach ($this->coreFiles($root) as $file) {
+            // The upgrade steps and the installer's seed rows are the record of what a game held before; they name what they move.
+            if (str_starts_with($file, 'upgrades/') || $file === 'lib/installer/installer_sqlstatements.php') continue;
+            foreach (\PhpToken::tokenize((string)file_get_contents($root . '/' . $file)) as $token) {
+                if ($token->is([T_COMMENT, T_DOC_COMMENT, T_INLINE_HTML])) continue;
+                if (preg_match('/race(?:human|elf|dwarf|troll)|\bGadriel\b|\bRomar\b|Bertold|\bvillages_[a-z_]+\b|\bmodule=villages\b/i', $token->text) === 1
+                    && !in_array($token->text, ["'module-racehuman'", '"module-racehuman"'], true)) {
+                    $named[$file][] = $token->text;
+                }
+            }
+        }
+        self::assertSame(['lib/race_human.php' => ["'Romar'"]], $named, 'A race module, a Villages function or Gadriel named in the core\'s code (comments aside)');
+        // Human is in no list of bundled modules, and its module file is gone; the module that brings its village is the Villages module's.
+        self::assertFileDoesNotExist($root . '/modules/racehuman.php');
+        require_once $root . '/lib/installer/bundled_modules.php';
+        self::assertNotContains('racehuman', resurrection_bundled_modules());
+        self::assertArrayNotHasKey('racehuman', resurrection_bundled_module_versions());
+        self::assertFileExists($root . '/modules/villages/races.php');
+        // Gadriel's lines are the Elf module's own declaration.
+        self::assertStringContainsString('"master_texts"=>', (string)file_get_contents($root . '/modules/raceelf.php'));
+        self::assertStringContainsString('Gadriel the Elven Ranger', (string)file_get_contents($root . '/modules/raceelf.php'));
+    }
+
     /** The module's own files load from its own folder and from the game's libraries, never from another module's except a game's from the tavern's. */
     public function testTheModulesFilesNeedNothingOfTheCoreThatMovedOut(): void
     {

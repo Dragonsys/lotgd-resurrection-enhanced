@@ -1265,6 +1265,31 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 174: Human is the game's own race, and the other races are true modules (this modified version)
+
+- **Old behavior:** Human was the bundled module `racehuman`, and the game's code named all four race modules: a fixed list
+  of bundled races protected their names, Gadriel the Elven Ranger's lines for an Elf were written in
+  `lib/training_combat.php`, the race helper (`lib/race_helper.php`) made each race village and its home through the Villages
+  module, and the page of a village scene asked whether the Villages module was on. A race module that was switched off
+  left its players with their race and the race page did not ask again, and uninstalling a race module reset every player of
+  that race to no race without a word.
+- **New behavior:** Human is the game's own (`lib/race_human.php`). It is always on offer, cannot be switched off or
+  uninstalled, and the extra forest fights it gives and the chance that it dies in the gold mine are two game settings,
+  `humanforestbonus` (1 to 3, 2) and `humanminedeathchance` (0 to 100, 90). The Villages module holds Romar, Bertold's
+  Bestiary, their art and the setting "Name for the human village". The Elf, the Dwarf and the Troll are true modules: the
+  core names none of them, the Villages module reads their `<module>_race()` description to register their villages
+  (`modules/villages/races.php`), and Gadriel's lines are the Elf module's `master_texts` declaration. A player whose race
+  module is switched off or uninstalled is asked to choose another race at their next new day and told "Your race, X, is no
+  longer in this land.", or made Human with the 1.1.2 "No Races Installed" page when it is the only race left. The module
+  manager's uninstall question says this, and uninstalling a race module no longer resets its players. The game fires two
+  new hooks, `corerace-village` and `race-chosen`. The Human's new-day line now comes after the Dark Arts and Thieving Skills
+  line, a module's race name is no longer protected for the Elf, the Dwarf and the Troll (the first module by name keeps a
+  name), and the Elf's lines from Gadriel need the Elf module on. A 1.1.2 module that requires `racehuman` no longer installs.
+  Upgrade step `0032-human-race-core` carries an existing game's values over and uninstalls the module; a Human stays Human
+  and stays in Romar. The settings' labels moved to the game's own translation namespace; the texts kept theirs.
+- **Why:** issue #281 (2027-01-01), part 4c of the rule that the core must not depend on any module
+  (`docs/MAINT174-20270101.md`).
+
 ### Maintenance task 173: Dag's bounty table and the Villages module's road are the modules' own (this modified version)
 
 - **Old behavior:** the game's code named two bundled modules in places of its own. A game reset emptied the table
