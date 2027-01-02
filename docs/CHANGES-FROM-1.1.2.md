@@ -1265,6 +1265,23 @@ the home page show "Version: Resurrection 1.1.1-dev, based on LoGD 1.1.2 Dragonp
 documents at `main`, as every `-dev` version does (`Version::docRef()`). The project takes bug fixes and only the tasks
 Jim names. No game behavior changes; no stored row changes, so no upgrade step (`docs/MAINT24-20261205.md`).
 
+### Maintenance task 175: the Villages module declares its fight type's shape and its upload folders (this modified version)
+
+- **Old behavior:** the game's code read a stored fight in the forest's shape under two types, `forest` and `travel`, so the
+  Villages module's road fight was named in `src/Game/ForestCombatState.php` and in the specialty forms
+  (`lib/specialty_combat.php`); a specialty form asked for any other type was read as a forest fight. The folders of the
+  pictures staff upload (`assets/uploads/<kind>/`) were any name of lower-case words joined by hyphens, and the game named the
+  Villages module's two, `villages-monster` and `villages-village`, in its comments and guides as its own.
+- **New behavior:** the forest's fight schema reads `forest` and the type of any module that is on and declares it in
+  `fight_types` (the Villages module declares `travel`), and a type nobody declares is refused: the specialty form is then
+  unavailable. The game keeps, finds and serves pictures only in `creature`, `master` and `mount` and in the folders a module
+  that is on declares in the new `upload_kinds`, each the module's own name, a hyphen and one word of lower-case letters and
+  digits (`villages-monster`, `villages-village`). The Villages module is 1.9.0. With the Villages module on, the road, its
+  fights and its pictures work as before; with it off its two picture folders are not served until it is switched on again,
+  and the files stay. There is no upgrade step.
+- **Why:** issue #281 (2027-01-02), part 4d of the rule that the core must not depend on any module
+  (`docs/MAINT175-20270102.md`).
+
 ### Maintenance task 174: Human is the game's own race, and the other races are true modules (this modified version)
 
 - **Old behavior:** Human was the bundled module `racehuman`, and the game's code named all four race modules: a fixed list

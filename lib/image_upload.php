@@ -7,7 +7,8 @@ require_once __DIR__ . '/../src/Ui/UploadedImage.php';
 /*
  * The grotto's picture uploads (maintenance task 153, issue #223): the form an editor shows for a thing's picture, and what
  * happens when it is sent. The editors that use it are the Creature Editor, the Masters editor, the Mount Editor and the
- * Villages module's Village Editor (its road monsters and its villages' banners). The file's checks, its re-encoding and
+ * Village Editor of a module that declares the kinds it writes (`upload_kinds`, maintenance task 175, issue #281; the
+ * Villages module's road monsters and villages' banners). The file's checks, its re-encoding and
  * its place on the disk are Resurrection\Ui\UploadedImage; the way Art shows it is in src/Ui/Art.php.
  *
  * A slot names what the picture is for. Build one with resurrection_image_slot() and give it to the panel (the form, on the
@@ -26,7 +27,8 @@ const RESURRECTION_IMAGE_READ_ONLY = 'Pictures cannot be uploaded here: the web 
 
 /**
  * What a picture is for.
- * @param string $kind the folder under assets/uploads/ (creature, master, mount, villages-monster, villages-village)
+ * @param string $kind the folder under assets/uploads/: creature, master or mount, or a kind a module that is on declares
+ *        (`upload_kinds`, `<module>-<word>`); a kind nobody declares is refused (UploadedImage::validKind())
  * @param int $id the thing's number
  * @param string $shape Resurrection\Ui\UploadedImage::PORTRAIT or BANNER
  * @param array{upload: string, remove: string, back: string} $urls the address the upload form posts to, the one the remove form posts to, and the thing's edit page

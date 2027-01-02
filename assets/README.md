@@ -93,7 +93,8 @@ assets/
 - **A picture staff uploaded** comes first, since maintenance task 153 (issue #223). Staff can upload a picture for a
   forest creature, a training master, a mount, a Villages road monster and a village's banner. The game re-encodes it as
   a WebP, 600x657 for a portrait and 1200x400 for a banner, and stores it as `uploads/<kind>/<number>.webp`
-  (`src/Ui/UploadedImage.php`; the kinds are `creature`, `master`, `mount`, `villages-monster` and `villages-village`).
+  (`src/Ui/UploadedImage.php`; the kinds are `creature`, `master` and `mount`, and the ones a module that is on declares in
+  `upload_kinds`, such as the Villages module's `villages-monster` and `villages-village`).
   Where a thing has one, `Art::creature()`, `Art::master()`, `Art::mount()`, the Villages
   hook's `creatureportrait` answer and a village's page use it before everything above; without one, they use what they
   used before. The folder is the host's: the web server writes it, the game's upgrade must not replace it, nothing in it

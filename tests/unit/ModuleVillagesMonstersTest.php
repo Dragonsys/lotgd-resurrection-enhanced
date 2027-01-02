@@ -26,6 +26,7 @@ final class ModuleVillagesMonstersTest extends TestCase
         foreach (['dbwrapper_pdo','constants','datacache','settings','output','modules','translator','sanitize','http','datetime','e_rand','buffs',
                   'tempstat','holiday_texts','debuglog','addnews','arrayutil','player_mutation','accounts','admin_table'] as $library) require_once 'lib/' . $library . '.php';
         require_once 'lib/installer/bundled_modules.php';
+        require_once 'lib/module_fights.php';
         require_once 'src/Game/ForestCombatState.php';
         require_once 'src/Ui/Art.php';
         require_once 'src/Ui/AssetUrl.php';
@@ -158,8 +159,8 @@ final class ModuleVillagesMonstersTest extends TestCase
             'creaturehealth', 'creatureattack', 'creaturedefense', 'type', 'active', 'deleted'], array_column(db_query('SHOW COLUMNS FROM villages_monsters'), 'Field'));
         self::assertContains('creatureportrait', array_column(db_query("SELECT location FROM module_hooks WHERE modulename='villages'"), 'location'));
         self::assertContains('scene', array_column(db_query("SELECT location FROM module_hooks WHERE modulename='villages'"), 'location'), 'and, since task 153, the hook for a village\'s own banner');
-        self::assertSame('1.8.0', villages_getmoduleinfo()['version']);
-        self::assertSame('1.8.0', resurrection_bundled_module_versions()['villages']);
+        self::assertSame('1.9.0', villages_getmoduleinfo()['version']);
+        self::assertSame('1.9.0', resurrection_bundled_module_versions()['villages']);
     }
 
     public function testInstallingAgainStoresNothingTwiceAndKeepsWhatStaffChangedAndDeleted(): void
@@ -180,7 +181,7 @@ final class ModuleVillagesMonstersTest extends TestCase
         // The module's upgrade runs the install again, as a game does when the module's version rises.
         db_query("UPDATE modules SET version='1.5.0' WHERE modulename='villages'");
         self::assertTrue(resurrection_upgrade_module('villages'));
-        self::assertSame('1.8.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
+        self::assertSame('1.9.0', db_query("SELECT version FROM modules WHERE modulename='villages'")[0]['version']);
         self::assertSame(31, (int)db_query('SELECT COUNT(*) AS n FROM villages_monsters')[0]['n']);
         self::assertSame('Edited Rats', $this->monster('ditch-rats')['creaturename']);
         self::assertSame('1', (string)$this->monster('toll-urchin')['deleted']);
@@ -273,14 +274,23 @@ final class ModuleVillagesMonstersTest extends TestCase
         self::assertSame($row['creaturewin'], $foe['creaturewin']);
         $stored = $foe + ['playerstarthp' => 50, 'diddamage' => 0, 'creaturemaxhealth' => $foe['creaturehealth']];
         $state = ['enemies' => [$stored], 'options' => ['type' => 'travel', 'encounter' => bin2hex(random_bytes(16))]];
-        self::assertSame($state, ForestCombatState::read(serialize($state), 'travel'), 'a fight on the road with this foe is a fight the game accepts');
-        // A monster with no lines has none in the foe, as a creature with none has none.
-        db_query("UPDATE villages_monsters SET creaturelose='',creaturewin='' WHERE monsterid=?", true, [$row['monsterid']]);
-        $bare = villages_monster_foe($this->monster('gibbet-hag'));
-        self::assertArrayNotHasKey('creaturelose', $bare);
-        self::assertArrayNotHasKey('creaturewin', $bare);
-        $state = ['enemies' => [$bare + ['playerstarthp' => 50, 'diddamage' => 0]], 'options' => ['type' => 'travel']];
-        self::assertSame($state, ForestCombatState::read(serialize($state), 'travel'));
+        // The game reads the road's type because the module declares it (`fight_types`), and only while the module is on.
+        $active = (string)db_query('SELECT active FROM modules WHERE modulename=?', true, ['villages'])[0]['active'];
+        db_query('UPDATE modules SET active=1 WHERE modulename=?', true, ['villages']);
+        resurrection_invalidate_module_runtime('villages');
+        try {
+            self::assertSame($state, ForestCombatState::read(serialize($state), 'travel'), 'a fight on the road with this foe is a fight the game accepts');
+            // A monster with no lines has none in the foe, as a creature with none has none.
+            db_query("UPDATE villages_monsters SET creaturelose='',creaturewin='' WHERE monsterid=?", true, [$row['monsterid']]);
+            $bare = villages_monster_foe($this->monster('gibbet-hag'));
+            self::assertArrayNotHasKey('creaturelose', $bare);
+            self::assertArrayNotHasKey('creaturewin', $bare);
+            $state = ['enemies' => [$bare + ['playerstarthp' => 50, 'diddamage' => 0]], 'options' => ['type' => 'travel']];
+            self::assertSame($state, ForestCombatState::read(serialize($state), 'travel'));
+        } finally {
+            db_query('UPDATE modules SET active=? WHERE modulename=?', true, [$active, 'villages']);
+            resurrection_invalidate_module_runtime('villages');
+        }
         // The foe's ID is no creature's: none of the game's has this much.
         self::assertSame(0, (int)db_query('SELECT COUNT(*) AS n FROM creatures WHERE creatureid>=?', true, [VILLAGES_MONSTER_ID_BASE])[0]['n']);
     }

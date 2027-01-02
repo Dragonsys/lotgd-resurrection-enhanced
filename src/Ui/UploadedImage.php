@@ -4,10 +4,15 @@ declare(strict_types=1);
 namespace Resurrection\Ui;
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 
+use Resurrection\Game\ModuleDeclaration;
+
+require_once __DIR__ . '/../Game/ModuleDeclaration.php';
+
 /**
  * The pictures staff upload in the grotto (maintenance task 153, issue #223): a forest creature's, a training master's, a
- * mount's, a road monster's and a village's own banner. This class checks a file, re-encodes it and keeps it; it knows nothing
- * of the editors (lib/image_upload.php draws their forms and asks their questions) and nothing of the game's tables.
+ * mount's, and what a module's own editors take (a road monster's and a village's banner, the Villages module's). This class
+ * checks a file, re-encodes it and keeps it; it knows nothing of the editors (lib/image_upload.php draws their forms and
+ * asks their questions) and nothing of the game's tables.
  *
  * What is accepted. A PNG or a WebP, told by what is in the file (its first bytes, its structure and what getimagesize()
  * and GD make of it), never by its name or the type the browser sent. At most MAX_BYTES; a portrait 64 to 2048 pixels each
@@ -18,8 +23,10 @@ if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_cod
  * and no byte after the end of the picture survives, whatever the file held. The WebP is at most OUTPUT_BYTES, the size the
  * game's art lookups (Art::moduleFile()) allow, so the quality starts at FIRST_QUALITY and steps down until it fits.
  *
- * Where. assets/uploads/<kind>/<id>.webp, the kind lower-case letters, digits and hyphens (creature, master, mount,
- * villages-monster, villages-village) and the id a positive whole number: the name never comes from the uploaded file's. A
+ * Where. assets/uploads/<kind>/<id>.webp, the kind one of the game's own (creature, master and mount,
+ * ModuleDeclaration::CORE_UPLOAD_KINDS) or one a module that is on declares in its `upload_kinds`, each `<module>-<word>`
+ * (maintenance task 175, issue #281; ModuleDeclaration::uploadKinds(), validKind()), and the id a positive whole number:
+ * the name never comes from the uploaded file's. Any other kind is refused whole: nothing is written, found or served for it. A
  * picture waiting for a yes to replace the one in use is <id>.pending-<account>.webp beside it, and goes after an hour
  * (PENDING_SECONDS). A file is written to a temporary name in its own folder and renamed into place. assets/uploads/.htaccess
  * serves the folder's .webp files and nothing else. Uploads are not part of the game's code or art, are never tracked or
@@ -44,6 +51,8 @@ final class UploadedImage
     ];
 
     private static ?string $root = null;
+    /** @var list<string>|null the kinds the modules declare, when a test names them; null asks the game's module loader */
+    private static ?array $moduleKinds = null;
     /** @var array<string, array{path: string, src: string, width: int, height: int}|null> */
     private static array $found = [];
 
@@ -58,6 +67,30 @@ final class UploadedImage
     {
         self::$root = $root === null ? null : \rtrim($root, '/');
         self::$found = [];
+    }
+
+    /**
+     * Uses this list as the kinds the modules declare (the tests), or asks the game's module loader again with null.
+     *
+     * @param list<mixed>|null $kinds
+     */
+    public static function setModuleKinds(?array $kinds): void
+    {
+        self::$moduleKinds = $kinds === null ? null : \array_values(\array_filter($kinds, 'is_string'));
+        self::$found = [];
+    }
+
+    /**
+     * The kinds the modules that are on declare. The game's module loader is not there in every context that reads a picture
+     * (a unit test of the class alone), and without a database no module declares one.
+     *
+     * @return list<string>
+     */
+    private static function moduleKinds(): array
+    {
+        if (self::$moduleKinds !== null) { return self::$moduleKinds; }
+        if (!\function_exists('resurrection_module_upload_kinds')) { return []; }
+        try { return \resurrection_module_upload_kinds(); } catch (\RuntimeException) { return []; }
     }
 
     /** Forgets what was found so far in this request (after a change, and in the tests). */
@@ -83,9 +116,14 @@ final class UploadedImage
         return \is_dir(self::root()) && \is_writable(self::root());
     }
 
+    /**
+     * Whether $kind is a folder this class keeps pictures in: a kind of the game's own, or one that a module that is on
+     * declares. The shape is checked first, so a name with a slash, a dot or a capital is never one.
+     */
     public static function validKind(string $kind): bool
     {
-        return \preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $kind) === 1;
+        if (\preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $kind) !== 1) { return false; }
+        return \in_array($kind, ModuleDeclaration::CORE_UPLOAD_KINDS, true) || \in_array($kind, self::moduleKinds(), true);
     }
 
     /** The id as a whole number above 0 (an int, or its digits), or null. */
@@ -106,7 +144,7 @@ final class UploadedImage
     /** The file of a path this class gave (assets/uploads/<kind>/<id>.webp, or a pending one) in the uploads folder, or null for any other. */
     public static function locate(string $path): ?string
     {
-        if (\preg_match('#\A' . \preg_quote(self::FOLDER, '#') . '/([a-z0-9]+(?:-[a-z0-9]+)*)/([1-9][0-9]{0,9})(?:\.pending-[1-9][0-9]{0,9})?\.webp\z#', $path) !== 1) { return null; }
+        if (\preg_match('#\A' . \preg_quote(self::FOLDER, '#') . '/([a-z0-9]+(?:-[a-z0-9]+)*)/([1-9][0-9]{0,9})(?:\.pending-[1-9][0-9]{0,9})?\.webp\z#', $path, $match) !== 1 || !self::validKind($match[1])) { return null; }
         return self::root() . \substr($path, \strlen(self::FOLDER));
     }
 

@@ -28,6 +28,7 @@ final class ModuleDeclaration
     public const string FIGHT_TYPES = 'fight_types';
     public const string EVENT_LINKS = 'event_links';
     public const string MASTER_TEXTS = 'master_texts';
+    public const string UPLOAD_KINDS = 'upload_kinds';
 
     /** The code of the one specialty the game itself provides; no module may declare it (see specialty()). */
     public const string CORE_SPECIALTY = 'MP';
@@ -39,6 +40,11 @@ final class ModuleDeclaration
     public const string TYPE_WORD = '/\A[a-z]{1,20}\z/D';
     /** The types of fight the game stores for itself in `accounts.badguy`; no module may declare one (see fightTypes()). */
     public const array CORE_FIGHT_TYPES = ['forest', 'dragon', 'train', 'graveyard', 'pvp'];
+    /** The kinds of picture staff upload for the game's own things (`assets/uploads/<kind>/`); no module may declare one (see uploadKinds()). */
+    public const array CORE_UPLOAD_KINDS = ['creature', 'master', 'mount'];
+    /** What the word after a module's name in its upload kind looks like (`<module>-<word>`), and the longest whole kind. */
+    public const string UPLOAD_WORD = '/\A[a-z0-9]{1,20}\z/D';
+    public const int MAX_UPLOAD_KIND = 40;
     /** The longest address a module may be asked about as the base of its own event page (see ownEventLink()). */
     public const int MAX_LINK = 200;
 
@@ -253,6 +259,31 @@ final class ModuleDeclaration
             if (count($types) >= self::MAX_ENTRIES) { break; }
         }
         return array_values($types);
+    }
+
+    /**
+     * The kinds of picture a module lets staff upload (`upload_kinds`; maintenance task 175, issue #281: the game named
+     * the Villages module's two until then): the folders under `assets/uploads/` that its editors write to. Each is the
+     * module's own name, a hyphen and one word of lower-case letters and digits (`<module>-<word>`, 1 to 20 characters
+     * after the hyphen, 40 bytes at most in all), so a module can declare only folders that carry its own name. A module
+     * whose name is not lower-case letters and digits, the only shape a folder name allows, declares none. A kind the
+     * game keeps for its own things (CORE_UPLOAD_KINDS) is never accepted, and neither is a kind with another module's
+     * name in front. The game reads the kinds of the modules that are on (UploadedImage::validKind()); a kind nobody
+     * declares is refused whole.
+     *
+     * @return list<string>
+     */
+    public static function uploadKinds(mixed $declared, string $module): array
+    {
+        if (preg_match('/\A[a-z][a-z0-9]{0,18}\z/D', $module) !== 1) { return []; }
+        $kinds = [];
+        foreach (is_array($declared) ? $declared : [] as $kind) {
+            if (!is_string($kind) || strlen($kind) > self::MAX_UPLOAD_KIND || !str_starts_with($kind, $module . '-')) { continue; }
+            if (preg_match(self::UPLOAD_WORD, substr($kind, strlen($module) + 1)) !== 1 || in_array($kind, self::CORE_UPLOAD_KINDS, true)) { continue; }
+            $kinds[$kind] = $kind;
+            if (count($kinds) >= self::MAX_ENTRIES) { break; }
+        }
+        return array_values($kinds);
     }
 
     /**

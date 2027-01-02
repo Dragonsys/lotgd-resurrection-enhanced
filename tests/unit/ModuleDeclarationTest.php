@@ -215,6 +215,43 @@ final class ModuleDeclarationTest extends TestCase
         self::assertCount(ModuleDeclaration::MAX_ENTRIES, ModuleDeclaration::fightTypes(array_map(static fn (int $n): string => 'type' . str_repeat('x', $n % 10) . chr(97 + intdiv($n, 10)) . chr(97 + $n % 10), range(0, 99))));
     }
 
+    /**
+     * Maintenance task 175: `upload_kinds` are folder names that start with the declaring module's own name, a hyphen and one
+     * word of lower-case letters and digits, within 40 bytes; never a kind the game keeps for its own pictures, and never
+     * another module's name in front.
+     */
+    public function testUploadKindsAreTheDeclaringModulesOwnFolderNames(): void
+    {
+        self::assertSame(['villages-monster', 'villages-village'], ModuleDeclaration::uploadKinds(['villages-monster', 'villages-village', 'villages-monster'], 'villages'));
+        self::assertSame(['mod2-x9'], ModuleDeclaration::uploadKinds(['mod2-x9'], 'mod2'));
+        self::assertSame(['creature', 'master', 'mount'], ModuleDeclaration::CORE_UPLOAD_KINDS);
+        // A kind of the game's own, or of another module's name, is not the module's to declare.
+        foreach ([['creature'], ['master'], ['mount'], ['mount-x'], ['villages-monster'], ['villagesx-monster'], ['villages'], ['villages-'], ['-monster'], ['Villages-monster']] as $declared) {
+            self::assertSame([], ModuleDeclaration::uploadKinds($declared, 'racefoo'), json_encode($declared));
+        }
+        self::assertSame([], ModuleDeclaration::uploadKinds(['mount-x', 'creature-x', 'villages-x'], 'villagesx'), 'a kind that only starts like the module\'s name');
+        // The shape: one word of lower-case letters and digits, no slash, dot, capital, underscore, space, new line or second hyphen.
+        foreach (['villages-Monster', 'villages-mon ster', 'villages-mon_ster', 'villages-mon-ster', 'villages-mon.ster', 'villages-mon/ster', 'villages-../x',
+                  "villages-monster\n", 'villages--monster', 'villages-m\u{e9}', 'villages-' . str_repeat('a', 21), ' villages-monster', 'villages-monster ', '',
+                  5, null, ['villages-monster'], true] as $bad) {
+            self::assertSame([], ModuleDeclaration::uploadKinds([$bad], 'villages'), var_export($bad, true));
+        }
+        self::assertSame(['villages-' . str_repeat('a', 20)], ModuleDeclaration::uploadKinds(['villages-' . str_repeat('a', 20)], 'villages'), 'the longest word');
+        // A module whose name cannot be a folder's (a capital, an underscore, a digit first, too long) declares none.
+        foreach (['Villages', 'game_dice', '2villages', '', 'a-b', str_repeat('a', 20)] as $module) {
+            self::assertSame([], ModuleDeclaration::uploadKinds([$module . '-monster', 'villages-monster'], $module), $module);
+        }
+        self::assertSame([str_repeat('a', 19) . '-' . str_repeat('b', 20)], ModuleDeclaration::uploadKinds([str_repeat('a', 19) . '-' . str_repeat('b', 20)], str_repeat('a', 19)));
+        foreach ([null, false, 'villages-monster', 5, new \stdClass()] as $declared) {
+            self::assertSame([], ModuleDeclaration::uploadKinds($declared, 'villages'), var_export($declared, true));
+        }
+        $many = array_map(static fn (int $n): string => 'villages-k' . $n, range(1, ModuleDeclaration::MAX_ENTRIES + 10));
+        self::assertCount(ModuleDeclaration::MAX_ENTRIES, ModuleDeclaration::uploadKinds($many, 'villages'));
+        foreach (ModuleDeclaration::uploadKinds($many, 'villages') as $kind) {
+            self::assertLessThanOrEqual(ModuleDeclaration::MAX_UPLOAD_KIND, strlen($kind));
+        }
+    }
+
     /** Maintenance task 173: `event_links` are the event types a module runs on its own page. */
     public function testEventLinksAreEventTypes(): void
     {

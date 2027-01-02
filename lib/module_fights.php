@@ -9,14 +9,16 @@ use Resurrection\Game\ModuleDeclaration;
 /**
  * The fight types the installed modules declare (`fight_types` in a module's `_getmoduleinfo()`; maintenance task 173,
  * issue #281: the game kept the one type, the villages module's `travel`, in a list of its own until then). A module
- * that is switched off is read too, because a fight it left behind has to be cleared whether or not the module is on.
- * ModuleDeclaration checks each declaration, and never accepts a type the game uses for its own fights.
+ * that is switched off is read too, because a fight it left behind has to be cleared whether or not the module is on;
+ * with $installed false only the modules that are on count, which is what the game accepts as a fight to continue
+ * (ForestCombatState::read(), maintenance task 175). ModuleDeclaration checks each declaration, and never accepts a
+ * type the game uses for its own fights.
  *
  * @return list<string>
  */
-function resurrection_module_fight_types(): array {
+function resurrection_module_fight_types(bool $installed = true): array {
 	$types = [];
-	foreach (resurrection_module_declarations(ModuleDeclaration::FIGHT_TYPES, true) as $declared) {
+	foreach (resurrection_module_declarations(ModuleDeclaration::FIGHT_TYPES, $installed) as $declared) {
 		array_push($types, ...ModuleDeclaration::fightTypes($declared));
 	}
 	return array_values(array_unique($types));

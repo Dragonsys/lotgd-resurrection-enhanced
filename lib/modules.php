@@ -1305,7 +1305,7 @@ function resurrection_invalidate_module_runtime($module) {
     $GLOBALS['injected_modules'] = [0 => [], 1 => []];
     $GLOBALS['modulehook_queries'] = [];
     $GLOBALS['module_preload'] = [];
-    unset($GLOBALS['resurrection_exact_buff_owners'], $GLOBALS['resurrection_exact_companion_owners']);
+    unset($GLOBALS['resurrection_exact_buff_owners'], $GLOBALS['resurrection_exact_companion_owners'], $GLOBALS['resurrection_upload_kinds']);
     foreach (['hook-', 'event-', 'eventlist-', 'moduleprepare', 'inject-'] as $prefix) {
         foreach (array_keys($GLOBALS['datacache'] ?? []) as $key) {
             if (str_starts_with($key, $prefix)) invalidatedatacache($key);

@@ -364,7 +364,7 @@ finds them. Every key is optional, and these rules hold for all of them:
   address, so the game asks the module only about the runmodule page that is its own.
 - A module that is not installed contributes nothing. The seven keys that only guard, keep or clear (`secured_event`,
   `setting_rules`, `keep_prefs`, `exact_buffs`, `exact_companions`, `reset_tables` and `fight_types`) are read for an installed module whether it is on or off, so a module that is switched
-  off loses no protection and leaves nothing behind. `art`, `newday_integers`, `event_links`, `master_texts` and `specialty` are read only for a module that is on, with its requirements met
+  off loses no protection and leaves nothing behind. `art`, `newday_integers`, `event_links`, `master_texts`, `upload_kinds` and `specialty` are read only for a module that is on, with its requirements met
   (`specialty` is also read for an installed module that is off, only to put a name to a specialty a player still has).
 - Nothing is stored: the game asks the module on the page that needs it. A module that adds a key to a game that already
   has it installed needs no upgrade step.
@@ -385,6 +385,7 @@ function mymodule_getmoduleinfo() {
         "reset_tables"=>array("mymodule_rows"),
         "fight_types"=>array("myambush"),
         "event_links"=>array("travel"),
+        "upload_kinds"=>array("mymodule-lantern"),
         "master_texts"=>array(array("master"=>"Gadriel the Elven Ranger", "race"=>"Elf", "win"=>"Well fought.", "lose"=>"A worthy foe.")),
         "settings"=>array(
             "lowest"=>"The smallest amount,range,1,100,1|10",
@@ -482,7 +483,12 @@ function mymodule_getmoduleinfo() {
   (`resurrection_discard_left_module_fight()`). It is read for an installed module whether it is on or off. A type the game
   keeps for its own fights (`forest`, `dragon`, `train`, `graveyard` and `pvp`) is refused. The game clears the fight only
   while your module is installed, because nothing else declares the type, so clear the stored fights of your type in your
-  `_uninstall()` too, as the Villages module does.
+  `_uninstall()` too, as the Villages module does. The type is also how the game reads a fight that your module stores in the
+  forest's shape (maintenance task 175, issue #281): `\Resurrection\Game\ForestCombatState::read($session['user']['badguy'], 'myambush')`
+  checks it as the forest fight's schema with your own type and no search kind, and `resurrection_combat_specialty(false, 'myambush')`
+  asks the same. The game names no type of its own for this: the type counts only while a module that is on declares it, so with your
+  module off, or without the declaration, the read throws `InvalidArgumentException` (the specialty is then unavailable), and a type
+  the game keeps for its own fights is never yours.
 - **`event_links`: the page your module runs events on.** A list of event types (short lower-case words such as `travel`;
   see "The `travel` event type" below) for which your module runs secured events on a page of its own. For an event of such a
   type the game asks your `mymodule_eventlink($type, $baseLink)` whether an address is the page your module built for it, and a
@@ -500,6 +506,15 @@ function mymodule_getmoduleinfo() {
   is on (`resurrection_master_texts()`); the page translates the words in its own schema, as it does the master's own.
   Plain text only: an entry with a control character or a text that is too long is dropped. The Elf module says Gadriel
   the Elven Ranger's lines to an Elf this way.
+- **`upload_kinds`: the folders of the pictures staff upload for your module.** (Maintenance task 175, issue #281.) A list of
+  folder names under `assets/uploads/`, the kinds your editors pass to `resurrection_image_slot()` and
+  `UploadedImage::find()` (see "A picture staff can upload", below). Each must be your module's own name, a hyphen and one
+  word of lower-case letters and digits: `mymodule-lantern`, 40 bytes at most with the word up to 20. A module whose name is
+  not lower-case letters and digits cannot declare one, and the game refuses a kind of its own (`creature`, `master` and
+  `mount`) and a kind with another module's name in front (`ModuleDeclaration::uploadKinds()`). The game keeps, finds and
+  serves a picture only for a kind that one of its own three or a module that is on declares (`UploadedImage::validKind()`,
+  `resurrection_module_upload_kinds()`), so a kind you forget to declare, or one read while your module is off, is refused at
+  every door and nothing is written. The Villages module declares `villages-monster` and `villages-village`.
 - **`mymodule_uninstalllosses()`: what your uninstall step does.** This one is a function, not a key. Before a module is
   uninstalled, the Modules page says what is deleted, for good, with counts: what every uninstall deletes (settings,
   preferences, hooks), then what the module's own `_uninstall()` does on top of that. If yours changes more (drops a
@@ -899,7 +914,7 @@ for each player, a town's own text; and the original Cities module before it) ca
   `forestvictory()` and `forestdefeat($enemies, ['travelling to %s', $city])` give the same death and victory as the
   forest's (the death summary, the news, the gold and experience loss; the player lands in the Shades), and a
   successful run is yours to end. The game clears a stored fight of the type `travel` (the Villages module declares it
-  in `fight_types`, above; a type of your own is declared the same way, with a test) when the
+  in `fight_types`, above, and reads it with `ForestCombatState::read()`; a type of your own is declared the same way, with a test) when the
   player next opens a page of the game that is not `runmodule.php`, so the forest is not locked after the fight. Still
   set `badguy` to `''` when your fight ends, because `runmodule.php` pages of other modules do not clear it. The
   `fightnav()` links of a page that is not the forest's are plain links to your page. The player is limited to the
@@ -1028,7 +1043,8 @@ picture is checked and stored the same way.
   panel adds the one-use tokens, the box the staff member ticks for the right to use the image, and the question that
   replacing or removing asks first (`resurrection_staff_question()`). Call `resurrection_image_forget()` when the thing
   itself is deleted, so its file goes with it. The permission is your editor's own: the helper adds none.
-- **Showing it.** Name your kind after your module and a dash, such as `mymodule-lantern`, and ask for the file with
+- **Showing it.** Name your kind after your module and a dash, such as `mymodule-lantern`, declare it in `upload_kinds` (see
+  "What a module declares to the game"; an undeclared kind is refused by `UploadedImage::validKind()`), and ask for the file with
   `UploadedImage::find('mymodule-lantern', $id)`, which gives the path and its versioned address or null. The game accepts
   the file as your module's picture only under that name: a `creatureportrait` answer's `src` and a scene's `file` may be
   `assets/uploads/mymodule-lantern/<id>.webp`, and nothing under `assets/uploads/` that does not start with your module's

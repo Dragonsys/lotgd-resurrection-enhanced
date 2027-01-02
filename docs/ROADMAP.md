@@ -544,6 +544,11 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   module reads it, Gadriel's lines are the Elf module's `master_texts`, and a player whose race module is off or gone
   is asked to choose another at their next new day. The bundled set is 22 modules. Upgrade step `0032-human-race-core`
   carries an existing game over and uninstalls the module.
+- [x] Maintenance task 175: the Villages module declares its fight type's shape and its upload folders (2027-01-02,
+  `docs/MAINT175-20270102.md`, issue #281, part 4d). The forest's fight schema reads the type a module that is on declares in
+  `fight_types`, and the game no longer names `travel`; the folders of the pictures staff upload are declared in
+  `upload_kinds` (`<module>-<word>`), and the game keeps, finds and serves only its own three and the declared ones. The
+  Villages module is 1.9.0. No upgrade step.
 
 ## Next
 

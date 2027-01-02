@@ -76,27 +76,58 @@ final class ForestCombatStateTest extends TestCase
     {
         $road=$this->state();
         $road['options']['type']='travel';
-        self::assertSame($road,ForestCombatState::read(serialize($road),'travel'));
+        self::assertSame($road,ForestCombatState::read(serialize($road),'travel',['travel']));
         $road['options']['didsurprise']=1;
         $road['options']['maxattacks']=4;
-        self::assertSame($road,ForestCombatState::read(serialize($road),'travel'));
+        self::assertSame($road,ForestCombatState::read(serialize($road),'travel',['travel']));
         $road['enemies'][0]['type']='travel';
-        self::assertSame($road,ForestCombatState::read(serialize($road),'travel'));
+        self::assertSame($road,ForestCombatState::read(serialize($road),'travel',['travel']));
         $forest=$this->state();
         $forest['enemies'][0]['type']='forest';
         self::assertSame($forest,ForestCombatState::read(serialize($forest)));
         self::assertSame($forest,ForestCombatState::read(serialize($forest),'forest'));
         foreach ([[$road,'forest'],[$forest,'travel']] as [$state,$type]) {
-            try { ForestCombatState::read(serialize($state),$type); self::fail('A '.$type.' read accepted another type'); }
+            try { ForestCombatState::read(serialize($state),$type,['travel']); self::fail('A '.$type.' read accepted another type'); }
             catch (\DomainException) { self::addToAssertionCount(1); }
         }
         $road=$this->state();
         $road['options']['type']='travel';
         $road['options']['search']='slum';
-        try { ForestCombatState::read(serialize($road),'travel'); self::fail('A road fight has no search kind'); }
+        try { ForestCombatState::read(serialize($road),'travel',['travel']); self::fail('A road fight has no search kind'); }
         catch (\DomainException) { self::addToAssertionCount(1); }
         $this->expectException(\InvalidArgumentException::class);
-        ForestCombatState::read(serialize($this->state()),'dragon');
+        ForestCombatState::read(serialize($this->state()),'dragon',['travel']);
+    }
+
+    /**
+     * The game names no road type of its own (maintenance task 175, issue #281): a type other than 'forest' counts only when a
+     * module that is on declares it, the game's own types are never a module's, and a declaration that is not a short
+     * lower-case word is left out, so any other type throws before the fight is read.
+     */
+    public function testOnlyATypeAModuleDeclaresReadsAsTheForestSchema(): void
+    {
+        $road=$this->state();
+        $road['options']['type']='zzroad';
+        self::assertSame($road,ForestCombatState::read(serialize($road),'zzroad',['zzroad']));
+        self::assertSame($road,ForestCombatState::read(serialize($road),'zzroad',['other','zzroad','zzroad']));
+        foreach ([[],['travel'],['other'],[null,5,['zzroad']],['Zzroad','zz road','zzroad2','']] as $declared) {
+            try { ForestCombatState::read(serialize($road),'zzroad',$declared); self::fail('Accepted an undeclared type: '.json_encode($declared)); }
+            catch (\InvalidArgumentException) { self::addToAssertionCount(1); }
+        }
+        // A type the game keeps for its own fights is not one a declaration can add, and none reads as the Forest's.
+        foreach (\Resurrection\Game\ModuleDeclaration::CORE_FIGHT_TYPES as $own) {
+            if ($own === 'forest') continue;
+            $state=$this->state();
+            $state['options']['type']=$own;
+            try { ForestCombatState::read(serialize($state),$own,[$own,'forest','travel']); self::fail('Read the game\'s own '.$own.' fight as the Forest\'s'); }
+            catch (\InvalidArgumentException) { self::addToAssertionCount(1); }
+        }
+        // A declared type is the schema's only for a fight that says so itself.
+        $forest=$this->state();
+        foreach ([$forest,array_replace_recursive($forest,['options'=>['type'=>'zzother']])] as $state) {
+            try { ForestCombatState::read(serialize($state),'zzroad',['zzroad','zzother']); self::fail('A fight of another type was read as the declared one'); }
+            catch (\DomainException) { self::addToAssertionCount(1); }
+        }
     }
     public function testInvalidRewardsOptionsAndStructure(): void
     {

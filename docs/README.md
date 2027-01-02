@@ -480,6 +480,10 @@ Kept as written. Dates are when the work was done.
   Villages module holds Romar and registers the race villages, Gadriel's lines for an Elf are the Elf module's
   `master_texts`, and a player whose race module is off or gone is asked to choose another at their next new day (issue
   #281, part 4c, 2027-01-01).
+- [MAINT175-20270102.md](MAINT175-20270102.md): maintenance task 175, the forest's fight schema reads the type a module that
+  is on declares (`fight_types`) and the folders of the pictures staff upload are the game's three and the ones modules declare
+  (`upload_kinds`), so the core no longer names the Villages module's road type or folders; what else in the core names villages
+  and why it stays (issue #281, part 4d, 2027-01-02).
 
 ### Kept from the original project
 

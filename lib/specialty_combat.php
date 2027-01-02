@@ -6,11 +6,13 @@ require_once __DIR__ . '/../src/Game/ForestCombatState.php';
 require_once __DIR__ . '/../src/Game/DragonCombatState.php';
 require_once __DIR__ . '/../src/Game/BuffState.php';
 require_once __DIR__ . '/module_declarations.php';
+require_once __DIR__ . '/module_fights.php';
 require_once __DIR__ . '/../src/Game/CompanionState.php';
 
 /**
- * The player's specialty for a fight of this type: 'forest', 'dragon' or 'travel' (a fight on the Villages module's road,
- * the Forest's schema under its own type).
+ * The player's specialty for a fight of this type: 'forest', 'dragon' or the type of a fight a module that is on stores in
+ * the Forest's schema under its own type (its `fight_types` declaration; the Villages module's road). Any other type is a
+ * specialty unavailable.
  * @return array{module:string,skill:int,uses:int}
  */
 function resurrection_combat_specialty(bool $lock = false, string $type = 'forest'): array {
@@ -21,7 +23,10 @@ function resurrection_combat_specialty(bool $lock = false, string $type = 'fores
     \Resurrection\Game\CompanionState::collection($companions);
     // The same contract as the route that owns the value: a Forest fight is one Forest value whichever action reads it.
     if ($type === 'dragon') \Resurrection\Game\DragonCombatState::read($session['user']['badguy']);
-    else \Resurrection\Game\ForestCombatState::read($session['user']['badguy'], $type === 'travel' ? 'travel' : 'forest');
+    else {
+        try { \Resurrection\Game\ForestCombatState::read($session['user']['badguy'], $type); }
+        catch (InvalidArgumentException) { throw new DomainException('Specialty unavailable.'); }
+    }
     $choices = resurrection_specialty_choices($lock);
     $selected = $session['user']['specialty'];
     // A player whose specialty module is off or gone is offered no skills for it, since it is not among the choices, and
