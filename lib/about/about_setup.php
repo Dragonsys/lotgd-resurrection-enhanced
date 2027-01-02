@@ -34,6 +34,7 @@ $setup = array(
 	"mininterest"=>"Min Interest Rate (%),viewonly",
 	"daysperday"=>"Game days per calendar day,viewonly",
 	"specialtybonus"=>"Extra daily uses in specialty area,viewonly",
+	"humanforestbonus"=>"Extra daily forest fights for humans,viewonly",
 
 	"Bank settings,title",
 	"borrowperlevel"=>"Max amount player can borrow per level,viewonly",

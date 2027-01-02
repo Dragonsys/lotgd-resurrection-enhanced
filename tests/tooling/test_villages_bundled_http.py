@@ -1,7 +1,7 @@
 """The bundled modules with the Villages module active (maintenance task 118, issue #173; docs/MAINT118-20261219.md).
 
-Eleven of the 24 bundled modules have code that only runs while the villages module is active: the four race modules
-(racehuman, racedwarf, raceelf, racetroll) register their villages with it (`villages-register`, maintenance task 141) and
+Ten of the 22 bundled modules have code that only runs while the villages module is active: the three race modules
+(racedwarf, raceelf, racetroll; Human is the game's own since maintenance task 174) register their villages with it (`villages-register`, maintenance task 141) and
 keep their village texts in `villagetext`, which only it uses, and darkhorse, findgem, findgold and glowingstream register `travel` events that only the villages module's road
 draws. Tasks 106 and 107 ran them beside a converted copy of the Cities module; the villages module is bundled now, so these
 tests run the real bundled modules beside the real villages module, activated on the module manager and played through the
@@ -27,18 +27,19 @@ from test_account_mail_http import text  # noqa: E402
 from test_anonymous_sessions_http import Forms  # noqa: E402
 
 BUNDLED = ('cedrikspotions', 'crazyaudrey', 'dag', 'darkhorse', 'drinks', 'fairy', 'findgem', 'findgold', 'foilwench', 'game_dice',
-           'game_fivesix', 'game_stones', 'glowingstream', 'goldmine', 'outhouse', 'racedwarf', 'raceelf', 'racehuman',
+           'game_fivesix', 'game_stones', 'glowingstream', 'goldmine', 'outhouse', 'racedwarf', 'raceelf',
            'racetroll', 'specialtydarkarts', 'specialtythiefskills')
 ALL = BUNDLED + ('villages',)
 # Each bundled race: its module, its village, the title the village page gets, the commentary section it names, what it
 # unblocks of what the villages module blocks in a home city (its stables, its mercenary camp) and the line of its own village text.
 RACES = {
-    'Human': ('racehuman', 'Romar', 'Romar, City of Men', 'village-Human', ('stables.php',), 'heart of Romar'),
+    # Human's village is the villages module's own (maintenance task 174, issue #281): its row is keyed by the module `villages`.
+    'Human': ('villages', 'Romar', 'Romar, City of Men', 'village-Human', ('stables.php',), 'heart of Romar'),
     'Dwarf': ('racedwarf', 'Qexelcrag', 'The Caverns of Qexelcrag', 'village-Dwarf', ('mercenarycamp.php',), 'home of the dwarves'),
     'Elf': ('raceelf', 'Glorfindal', 'Glorfindal City', 'village-Elf', (), 'Ancestral Home of the Elves'),
     'Troll': ('racetroll', 'Glukmoore', 'The Swamps of Glukmoore', 'village-Troll', (), 'Home of the Trolls'),
 }
-RACE_MODULES = tuple(module for module, *_ in RACES.values())
+RACE_MODULES = tuple(module for module, *_ in RACES.values() if module != 'villages')
 # What the villages module blocks: in a home city, and in a city that is not the player's home or the capital.
 BLOCKED_AT_HOME = ('inn.php', 'stables.php', 'rock.php', 'hof.php', 'mercenarycamp.php')
 BLOCKED_AWAY = ('train.php', 'inn.php', 'stables.php', 'rock.php', 'hof.php', 'mercenarycamp.php')
@@ -259,7 +260,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         browser = self.player(core.PLAYER)
         status, body = self.get(browser, core.PLAYER, 'village.php')
         self.assertEqual('Qexelcrag', self.account(core.PLAYER)['location'])
-        self.only('villages', 'racehuman', 'raceelf', 'racetroll')
+        self.only('villages', 'raceelf', 'racetroll')
         status, body = self.get(browser, core.PLAYER, 'village.php')
         self.assertEqual(200, status, text(body)[:800])
         self.assertEqual(self.village, self.account(core.PLAYER)['location'])
@@ -374,7 +375,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 status, body = self.get(browser, core.PLAYER, 'village.php')
                 self.assertEqual(200, status, text(body)[:800])
                 self.assertIn(title, text(body))
-        self.only('racehuman', 'racedwarf', 'raceelf', 'racetroll')
+        self.only('racedwarf', 'raceelf', 'racetroll')
         self.choose_race(core.PLAYER, 'Dwarf')
         self.assertEqual(self.village, self.account(core.PLAYER)['location'])
         self.assertIsNone(self.pref(core.PLAYER, 'homecity'))
@@ -418,7 +419,9 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         self.only('villages')
         status, body = self.get(moderator, MODERATOR, 'staff/moderate.php')
         self.assertEqual(200, status, text(body)[:800])
-        self.assertNotIn('Village of Romar', text(body))
+        self.assertIn('Village of Romar', text(body), 'the human village is the villages module\'s own, so it stays with the race modules off')
+        for other in ('Qexelcrag', 'Glorfindal', 'Glukmoore'):
+            self.assertNotIn('Village of ' + other, text(body))
 
 
     # 5. The stables and the mercenary camp of a race village -------------------------------------------------------
@@ -515,7 +518,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 self.assertIn('Available nowhere: ' + other_place + ' is not a place in this game', text(form))
                 self.assertEqual(places | {other_place}, {v for v, _, _ in self.options(form, field)})
         # With the villages module off the same rows are places no player can reach.
-        self.only('racehuman', 'racedwarf', 'raceelf', 'racetroll')
+        self.only('racedwarf', 'raceelf', 'racetroll')
         for script, field, ident, stored in (('staff/mounts.php', 'mount[mountlocation]', mount, 'Romar'), ('staff/companions.php', 'companion[companionlocation]', pal, 'Qexelcrag')):
             browser, form = self.staff_get(script + '?op=edit&id=%d' % ident)
             self.assertIn('Available nowhere: ' + stored + ' is not a place in this game', text(form))
@@ -555,7 +558,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         self.assertNotIn('sub=deactivate', addresses)
         self.assertNotIn('sub=activate', addresses)
         # The form: no name to change, a road to it, its sort order, texts, hidden links, modules and roads.
-        romar = self.race_row('racehuman')
+        romar = self.race_row('villages')
         browser, body = self.editor('&sub=edit&id=' + romar['villageid'])
         action, fields = self.editor_form(body, 'sub=save&id=' + romar['villageid'])
         self.assertIn('Romar', text(body))
@@ -567,7 +570,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         self.assertEqual({'inn.php': '2', 'rock.php': '2', 'hof.php': '2', 'mercenarycamp.php': '2', 'train.php': '1', 'clan.php': '1', 'stables.php': '0'},
                          {k[6:-1]: v for k, v in fields.items() if k.startswith('block[') and v != '0'} | {'stables.php': fields['block[stables.php]']}, 'the default hiding, and Bertold\'s Bestiary open')
         self.assertEqual({'0', '1', '2', '3'}, set(re.findall(r'<option value="([0-9])"', body[body.index('id="vl-travel"'):body.index('id="vl-sort"')])))
-        self.assertEqual({str(self.race_row(m)['villageid']) for m in RACE_MODULES if m != 'racehuman'},
+        self.assertEqual({str(self.race_row(m)['villageid']) for m in RACE_MODULES},
                          set(re.findall(r'name="route\[\]" value="([0-9]+)"', body)) - {str(self.query('SELECT villageid FROM villages_list WHERE capital=1')[0]['villageid'])})
         # Saved with a name, an author and an active box posted too: those are not the form's, and change nothing.
         post = {k: v for k, v in fields.items() if k != 'chat'}
@@ -576,8 +579,8 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         hops = self.follow(browser, action, post)
         self.assertEqual(200, hops[-1][1], text(hops[-1][3])[:800])
         self.assertIn('The village is saved.', text(hops[-1][3]))
-        row = self.race_row('racehuman')
-        self.assertEqual((romar['villageid'], 'Romar', '', '1', '0', '3', '5', 'racehuman'),
+        row = self.race_row('villages')
+        self.assertEqual((romar['villageid'], 'Romar', '', '1', '0', '3', '5', 'villages'),
                          (row['villageid'], row['name'], row['author'], row['active'], row['chat'], row['travel'], row['sort'], row['module']))
         self.assertEqual({('title', 'Romar Staff Title')}, {(r['topic'], r['body']) for r in self.query('SELECT topic,body FROM villages_text WHERE villageid=?', [row['villageid']])})
         blocks = {(r['kind'], r['target']): r['visitors'] for r in self.query('SELECT kind,target,visitors FROM villages_block WHERE villageid=?', [row['villageid']])}
@@ -594,13 +597,13 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
             self.assertEqual(409, status, sub)
         self.assertEqual(['1'], [r['active'] for r in self.query('SELECT active FROM villages_list WHERE villageid=?', [row['villageid']])])
         # The name is the race module's setting, shown by the editor as it is now.
-        self.addCleanup(self.query, 'DELETE FROM module_settings WHERE modulename=? AND setting=?', ['racehuman', 'villagename'])
-        self.setting('racehuman', 'villagename', 'Romaria')
+        self.addCleanup(self.query, 'DELETE FROM module_settings WHERE modulename=? AND setting=?', ['villages', 'villagename'])
+        self.setting('villages', 'villagename', 'Romaria')
         browser, body = self.editor()
         self.assertIn('Romaria', text(body))
         self.assertNotIn('Hacked', text(body))
-        self.assertEqual('Romaria', self.race_row('racehuman')['name'], 'the same row, named by the setting')
-        self.assertEqual(romar['villageid'], self.race_row('racehuman')['villageid'])
+        self.assertEqual('Romaria', self.race_row('villages')['name'], 'the same row, named by the setting')
+        self.assertEqual(romar['villageid'], self.race_row('villages')['villageid'])
 
     def test_a_staff_block_of_the_stables_or_the_mercenary_camp_hides_it_and_the_default_view_of_every_race_village_is_what_it_was(self):
         """The Human module's stables (Bertold's Bestiary) and the Dwarf module's mercenary camp (the Bestiarium) are open in their
@@ -622,7 +625,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                                 'mercenarycamp.php': 'mercenarycamp.php' in unblocked, 'clan.php': home, 'train.php': home}
                     self.assertEqual(expected, {page: page in shown for page in every})
         # A block for everyone hides it from the village's own people too.
-        for module, city, race, place in (('racehuman', 'Romar', 'Human', 'stables.php'), ('racedwarf', 'Qexelcrag', 'Dwarf', 'mercenarycamp.php')):
+        for module, city, race, place in (('villages', 'Romar', 'Human', 'stables.php'), ('racedwarf', 'Qexelcrag', 'Dwarf', 'mercenarycamp.php')):
             with self.subTest(block=place):
                 row = self.race_row(module)
                 self.query("INSERT INTO villages_block (villageid,kind,target,visitors) VALUES (?,'nav',?,0)", [row['villageid'], place])
@@ -641,7 +644,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 _, body = self.at(race)
                 self.assertIn(place, self.pages(body))
         # The same through the editor's own form.
-        row = self.race_row('racehuman')
+        row = self.race_row('villages')
         browser, body = self.editor('&sub=edit&id=' + row['villageid'])
         action, fields = self.editor_form(body, 'sub=save')
         hops = self.follow(browser, action, {**fields, 'block[stables.php]': '2'})
@@ -656,7 +659,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         staff switched off takes no new words."""
         self.world()
         self.editor()
-        row = self.race_row('racehuman')
+        row = self.race_row('villages')
         _, body = self.at('Human')
         self.assertIn('Romar, City of Men', text(body))
         self.assertIn('heart of Romar', text(body))
@@ -684,7 +687,8 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         with the module on again it is back with the same settings."""
         self.world()
         browser, body = self.editor()
-        romar = self.race_row('racehuman')
+        # Human's village is the villages module's own and is there whenever the module is on, so this is the Dwarf's.
+        romar = self.race_row('racedwarf')
         other = self.race_row('raceelf')
         rid, oid = romar['villageid'], other['villageid']
         self.query('UPDATE villages_list SET chat=0,sort=7,travel=2 WHERE villageid=?', [rid])
@@ -694,10 +698,10 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         kept = lambda: [self.query('SELECT * FROM villages_list WHERE villageid=?', [rid]), self.query('SELECT * FROM villages_text WHERE villageid=?', [rid]),
                         self.query('SELECT * FROM villages_block WHERE villageid=? ORDER BY target', [rid]), self.query('SELECT * FROM villages_route ORDER BY fromid,toid')]
         before = kept()
-        self.assertIn('Romar', text(body))
-        self.only('villages', 'raceelf', 'racedwarf', 'racetroll')
+        self.assertIn('Qexelcrag', text(body))
+        self.only('villages', 'raceelf', 'racetroll')
         browser, body = self.editor()
-        self.assertNotIn('Romar', text(body))
+        self.assertNotIn('Qexelcrag', text(body))
         self.assertIn('4 villages are stored.', text(body))
         status, refused = self.get(browser, core.USERS, self.EDITOR.replace('&admin=true', '&sub=edit&id=%s&admin=true' % rid))
         self.assertEqual(404, status, text(refused)[:300])
@@ -710,7 +714,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         self.assertEqual(before, kept(), 'untouched while the race module is off, and by another village\'s save')
         self.only('villages', *RACE_MODULES)
         browser, body = self.editor()
-        self.assertIn('Romar', text(body))
+        self.assertIn('Qexelcrag', text(body))
         self.assertEqual(before, kept())
         browser, form = self.editor('&sub=edit&id=' + rid)
         action, fields = self.editor_form(form, 'sub=save')
@@ -764,7 +768,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         out of reach of a race village they do not name; and the road is offered only while the race module is on."""
         self.world()
         self.editor()
-        romar = self.race_row('racehuman')
+        romar = self.race_row('villages')
         for travel, from_capital, from_elf in (('1', False, True), ('3', False, False), ('2', True, True)):
             with self.subTest(travel=travel):
                 self.query('UPDATE villages_list SET travel=? WHERE villageid=?', [travel, romar['villageid']])
@@ -777,9 +781,14 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         _, body = self.trip_page('Elf', self.village)
         self.assertNotIn('Romar', self.go_links(body), 'no road in')
         self.query('UPDATE villages_list SET travel=1 WHERE villageid=?', [romar['villageid']])
-        self.only('villages', 'raceelf', 'racedwarf', 'racetroll')
+        # Human is the game's own race and its village is the villages module's, so it is there while the module is on; a race
+        # module's village is offered only while that module is on.
         _, body = self.trip_page('Elf', self.village)
-        self.assertNotIn('Romar', self.go_links(body), 'its race module is off')
+        self.assertIn('Qexelcrag', self.go_links(body))
+        self.only('villages', 'raceelf', 'racetroll')
+        _, body = self.trip_page('Elf', self.village)
+        self.assertNotIn('Qexelcrag', self.go_links(body), 'its race module is off')
+        self.assertIn('Romar', self.go_links(body), 'and the human village is still there')
 
     # 6. The travel events -------------------------------------------------------------------------------------------
 
@@ -952,7 +961,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
         self.editor()
         mount = self.mount('Mount Romar', 'Romar')
         pal = self.companion('Companion Qexelcrag', 'Qexelcrag')
-        for module, old, new, table, column, ident, idcolumn in (('racehuman', 'Romar', 'Romaria', 'mounts', 'mountlocation', mount, 'mountid'),
+        for module, old, new, table, column, ident, idcolumn in (('villages', 'Romar', 'Romaria', 'mounts', 'mountlocation', mount, 'mountid'),
                                                                  ('racedwarf', 'Qexelcrag', 'Deepholm', 'companions', 'companionlocation', pal, 'companionid')):
             with self.subTest(module=module):
                 self.addCleanup(self.query, 'DELETE FROM module_settings WHERE modulename=? AND setting=?', [module, 'villagename'])
@@ -1052,14 +1061,17 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
 
     def test_a_race_or_event_module_uninstalls_and_installs_again_with_villages_on(self):
         """The modules whose code depends on the villages module uninstall and install again with it on: the race modules move their players
-        out of their village (to the capital) and make them choose a race again, the Human's mounts and the Dwarf's companions
-        stored at the village go to everywhere, and the village stops being a place while the module is out; installing it
-        again makes the village a place once more; the three travel events and the tavern lose and regain their event hooks."""
+        out of their village (to the capital), who keep their race and are asked again at their next new day (maintenance task 174),
+        the Dwarf's companions stored at the village go to everywhere, and the village stops being a place while the module is
+        out; installing it again makes the village a place once more; the three travel events and the tavern lose and regain
+        their event hooks. Human has no module, so its village and the mounts stored at Romar stay."""
         browser = self.player(core.STAFF)
         self.world('darkhorse', 'findgem', 'findgold', 'glowingstream')
         mount = self.mount('Mount Romar', 'Romar')
         pal = self.companion('Companion Qexelcrag', 'Qexelcrag')
         for race, (module, city, title, section, unblocked, line) in RACES.items():
+            if module == 'villages':
+                continue
             with self.subTest(module=module):
                 self.prepare(core.PLAYER, race=race, location=city)
                 self.assertIn('Performing uninstall', self.manage(browser, 'uninstall', module))
@@ -1067,7 +1079,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 self.assertEqual('0', self.query('SELECT COUNT(*) AS n FROM module_hooks WHERE modulename=?', [module])[0]['n'])
                 row = self.account(core.PLAYER, 'race', 'location')
                 self.assertEqual(self.village, row['location'])
-                self.assertNotEqual(race, row['race'])
+                self.assertEqual(race, row['race'], 'the race is kept, and the next new day asks again')
                 self.assertIn('Performing install', self.manage(browser, 'install', module))
                 self.assertEqual(0, self.active(module))
                 self.assertIn('Performing activate', self.manage(browser, 'activate', module))
@@ -1076,7 +1088,7 @@ class VillagesBundledHttpTests(core.VillagesCoreHttpTests):
                 status, body = self.get(self.player(core.PLAYER), core.PLAYER, 'village.php')
                 self.assertEqual(200, status, text(body)[:800])
                 self.assertEqual(city, self.account(core.PLAYER)['location'])
-        self.assertEqual('all', self.query('SELECT mountlocation FROM mounts WHERE mountid=?', [mount])[0]['mountlocation'])
+        self.assertEqual('Romar', self.query('SELECT mountlocation FROM mounts WHERE mountid=?', [mount])[0]['mountlocation'])
         self.assertEqual('all', self.query('SELECT companionlocation FROM companions WHERE companionid=?', [pal])[0]['companionlocation'])
         for module in ('darkhorse', 'findgem', 'findgold', 'glowingstream'):
             with self.subTest(module=module):

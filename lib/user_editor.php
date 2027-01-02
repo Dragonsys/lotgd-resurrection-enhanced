@@ -220,6 +220,11 @@ function resurrection_user_editor_label(string $label, ?string $help = null, str
  */
 function resurrection_user_editor_layout(int $editor, string $mounts, string $specialties, string $ranks): array {
     $l = 'resurrection_user_editor_label';
+    // The races on offer now (maintenance task 174, issue #281): Human, which the game provides, and the race of each module that is on.
+    require_once __DIR__ . '/race_onboarding.php';
+    $races = array_map('strval', array_keys(resurrection_race_choices()));
+    $lastrace = (string)array_pop($races);
+    $raceshelp = ($races === [] ? $lastrace : implode(', ', $races) . ' or ' . $lastrace) . '. ' . translate_inline('Empty makes the player choose one at their next new day.');
     $overlord = ' ' . str_replace(',', '&#44;', htmlspecialchars((string)getsetting('deathoverlord', '`$Ramius'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '`0';
     return [
         $l('Account') . ',title',
@@ -248,7 +253,7 @@ function resurrection_user_editor_layout(int $editor, string $mounts, string $sp
 
         $l('Stats') . ',title',
         'level' => $l('Level') . ',int',
-        'race' => $l('Race', 'Human, Elf, Dwarf or Troll. Empty makes the player choose one at their next new day.'),
+        'race' => $l('Race', $raceshelp),
         'specialty' => $l('Specialty', 'Undecided makes the player choose one at their next new day.') . ',enumpretrans,' . $specialties,
         // Maintenance task 171 (issue #281): the Mystical Powers numbers, which 1.1.2 kept as its module's preferences and
         // the editor showed with them, are the account's own now, so they are edited here.

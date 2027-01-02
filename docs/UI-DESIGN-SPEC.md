@@ -1497,9 +1497,10 @@ painted look that follows the modules' banners; the first 49 were generated agai
 | `bestiarium`, `gadrielsweapons`, `bertoldsbestiary` | `mercenarycamp.php`, `weapons.php`, `stables.php` in the dwarf, elf and human village | `mercenarycamp`, `weapons`, `stables` |
 | `romar`, `qexelcrag`, `glorfindal`, `glukmoore` | `village.php` in a race village (below) | `village` |
 
-A race village is the village that `racehuman`, `racedwarf`, `raceelf` or `racetroll` names with its `villagename`
-setting (the scene is the module's, so a renamed village keeps it), and only while the Villages module is active. In the
-capital the village scene stays.
+A race village is the village that `racedwarf`, `raceelf` or `racetroll` names with its `villagename` setting, or the human
+village, which the Villages module names with its own `villagename` setting (the scene is the module's, so a renamed village
+keeps it), and only while the village is a place the game has, which is so while the Villages module is active (maintenance
+task 174, issue #281: Human is the game's own race and has no module). In the capital the village scene stays.
 
 The inn's visits with Violet and Seth take the scene of who the player is talking to, and that is decided by the player's
 sex and the page's `op`, never by the names the barmaid and the bard have as settings. A man flirts with Violet

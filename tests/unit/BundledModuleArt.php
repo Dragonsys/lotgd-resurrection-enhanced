@@ -26,9 +26,9 @@ final class BundledModuleArt
         'racedwarf' => ['scene' => 'greatkegs', 'village' => 'qexelcrag', 'places' => ['mercenarycamp.php' => 'bestiarium', 'runmodule.php:drinks' => 'greatkegs'],
             'names' => ['qexelcrag' => 'Qexelcrag', 'bestiarium' => 'A Bestiarium', 'greatkegs' => 'Great Kegs of Ale']],
         'raceelf' => ['village' => 'glorfindal', 'places' => ['weapons.php' => 'gadrielsweapons'], 'names' => ['glorfindal' => 'Glorfindal', 'gadrielsweapons' => "Gadriel's Weapons"]],
-        'racehuman' => ['village' => 'romar', 'places' => ['stables.php' => 'bertoldsbestiary'], 'names' => ['romar' => 'Romar', 'bertoldsbestiary' => "Bertold's Bestiary"]],
         'racetroll' => ['village' => 'glukmoore', 'names' => ['glukmoore' => 'Glukmoore']],
-        'villages' => ['scene' => 'travel', 'variant' => 'road', 'names' => ['travel' => 'Travel', 'road' => 'The Road']],
+        'villages' => ['scene' => 'travel', 'variant' => 'road', 'village' => 'romar', 'places' => ['stables.php' => 'bertoldsbestiary'],
+            'names' => ['travel' => 'Travel', 'road' => 'The Road', 'romar' => 'Romar', 'bertoldsbestiary' => "Bertold's Bestiary"]],
     ];
 
     /** Gives Art the bundled modules' art, as the page does for the modules that are on. */

@@ -244,15 +244,15 @@ final class ModuleCertificationTest extends TestCase
 
     public function testGoldmineDeathWithoutMountHasDefinedOutcome(): void
     {
-        self::assertTrue(activate_module('racehuman'));
         self::assertTrue(activate_module('goldmine'));
         $goldLoss=get_module_setting('percentgoldloss','goldmine');
         $gemLoss=get_module_setting('percentgemloss','goldmine');
-        $chance=get_module_setting('minedeathchance','racehuman');
+        // Human is the game's own race (maintenance task 174, issue #281): its chance of dying in the mine is a game setting.
+        $chance=getsetting('humanminedeathchance',90);
         try {
             set_module_setting('percentgoldloss',50,'goldmine');
             set_module_setting('percentgemloss',25,'goldmine');
-            set_module_setting('minedeathchance',90,'racehuman');
+            savesetting('humanminedeathchance','90');
             $GLOBALS['session']['user']=array_replace($GLOBALS['session']['user'],[
                 'hashorse'=>0,'race'=>'Human','alive'=>true,'hitpoints'=>100,'experience'=>100,
                 'gold'=>1000,'gems'=>20,'turns'=>10,'specialinc'=>'module:goldmine']);
@@ -274,8 +274,8 @@ final class ModuleCertificationTest extends TestCase
             mt_srand(); $_GET=[];
             set_module_setting('percentgoldloss',$goldLoss,'goldmine');
             set_module_setting('percentgemloss',$gemLoss,'goldmine');
-            set_module_setting('minedeathchance',$chance,'racehuman');
-            deactivate_module('goldmine'); deactivate_module('racehuman');
+            savesetting('humanminedeathchance',(string)$chance);
+            deactivate_module('goldmine');
         }
     }
 
@@ -329,7 +329,7 @@ final class ModuleCertificationTest extends TestCase
             self::assertSame($beforeEvents, db_query('SELECT event_type,event_chance FROM module_event_hooks WHERE modulename=? ORDER BY event_type', true, [$module]));
             self::assertTrue(activate_module($module), $module);
         }
-        self::assertSame('23', db_query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']);
+        self::assertSame('22', db_query('SELECT COUNT(*) AS n FROM modules WHERE active=1')[0]['n']);
         self::assertSame('3', db_query('SELECT COUNT(*) AS n FROM drinks')[0]['n']);
         self::assertSame('1', db_query('SELECT COUNT(*) AS n FROM bounty')[0]['n']);
         self::assertSame([], db_query('SELECT modulename,location,`function`,COUNT(*) AS n FROM module_hooks GROUP BY modulename,location,`function` HAVING COUNT(*)>1'));
@@ -340,7 +340,8 @@ final class ModuleCertificationTest extends TestCase
     {
         foreach (resurrection_bundled_modules() as $module) self::assertTrue(activate_module($module));
         try {
-            self::assertSame(['Dwarf'=>'Dwarf','Elf'=>'Elf','Human'=>'Human','Troll'=>'Troll'], modulehook('racenames', []));
+            // The game's own race (Human) answers after the modules, so it comes last (maintenance task 174, issue #281).
+            self::assertSame(['Dwarf'=>'Dwarf','Elf'=>'Elf','Troll'=>'Troll','Human'=>'Human'], modulehook('racenames', []));
             // Mystical Powers is the game's own since maintenance task 171, so it is no module's answer here: the two modules
             // are, and the game answers the names and the colours for the three, in the order of their codes.
             self::assertSame(['DA'=>'specialtydarkarts','TS'=>'specialtythiefskills'], modulehook('specialtymodules', []));
@@ -435,11 +436,17 @@ final class ModuleCertificationTest extends TestCase
             }
             $GLOBALS['session']['user']['race'] = 'Human';
             $GLOBALS['session']['user']['turns'] = 10;
-            modulehook('newday', ['turnstoday'=>''], false, 'racehuman');
+            // The game's own race answers the new day from inside modulehook() itself, after the modules.
+            modulehook('newday', ['turnstoday'=>'']);
             self::assertSame(12, $GLOBALS['session']['user']['turns']);
             $GLOBALS['session']['user']['race'] = 'Dwarf';
             self::assertSame(120.0, modulehook('creatureencounter', ['creaturegold'=>100], false, 'racedwarf')['creaturegold']);
-            foreach (['Dwarf'=>'racedwarf','Elf'=>'raceelf','Human'=>'racehuman','Troll'=>'racetroll'] as $race=>$module) {
+            $GLOBALS['session']['user']['race'] = 'Human';
+            $GLOBALS['output'] = '';
+            resurrection_human_choose();
+            self::assertStringContainsString('name="setrace" value="Human"', $GLOBALS['output']);
+            self::assertStringContainsString('</form><br>', $GLOBALS['output']);
+            foreach (['Dwarf'=>'racedwarf','Elf'=>'raceelf','Troll'=>'racetroll'] as $race=>$module) {
                 $GLOBALS['session']['user']['race'] = $race;
                 $GLOBALS['output'] = '';
                 modulehook('chooserace', [], false, $module);
@@ -455,11 +462,13 @@ final class ModuleCertificationTest extends TestCase
                 modulehook('changesetting', ['setting'=>'villagename','module'=>$module,'old'=>$old,'new'=>$new], false, $module);
                 self::assertSame($new, db_query('SELECT location FROM accounts WHERE acctid=?', true, [$GLOBALS['session']['user']['acctid']])[0]['location']);
                 modulehook('changesetting', ['setting'=>'villagename','module'=>$module,'old'=>$new,'new'=>$old], false, $module);
-                // Every bundled module is on here, the villages module too. Each race module registers its village with the villages
-                // module (task 141) and no longer makes it a place itself; the villages module does.
-                $registration = modulehook('villages-register', [], false, $module);
-                self::assertSame([$module], array_keys($registration));
+                // Every bundled module is on here, the villages module too. The villages module registers each race module's village
+                // (task 141; since task 174 from the race's description, and the game's own race's village too), and makes it a place.
+                $registration = modulehook('villages-register', [], false, 'villages');
+                self::assertEqualsCanonicalizing(['racedwarf', 'raceelf', 'racetroll', 'villages'], array_keys($registration));
+                self::assertSame(['Romar', 'village-Human'], [$registration['villages']['name'], $registration['villages']['section']]);
                 self::assertSame([$old, 'village-' . $race], [$registration[$module]['name'], $registration[$module]['section']]);
+                self::assertSame([], modulehook('villages-register', [], false, $module), 'a race module does not register its own village any more');
                 self::assertSame([], modulehook('validlocation', [], false, $module));
                 self::assertSame([], modulehook('validforestloc', [], false, $module));
                 unset($GLOBALS['villages_registered']);

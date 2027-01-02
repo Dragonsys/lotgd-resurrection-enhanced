@@ -40,9 +40,9 @@ with `check_su_access()`. Short names in the evidence column: `CRS` is `CORE-ROU
 |---|---|
 | CLOSED | 121 |
 | DISABLED | 2 |
-| READ-ONLY | 83 |
+| READ-ONLY | 82 |
 | OPEN | 0 |
-| Total | 206 |
+| Total | 205 |
 
 ## Top-level pages
 
@@ -253,7 +253,6 @@ the player's current one (`specialinc`). All 24 bundled modules are certified in
 | `runmodule.php?module=outhouse&op=pay\|free\|washpay\|washfree\|nowash` | player | gold, outcomes | CLOSED | `CRS` (outhouse row), `BMC`; `test_outhouse_configured_outcomes_http`. |
 | `runmodule.php?module=racedwarf&op=ale` | player | no | READ-ONLY | The dwarven ale room: navigation and the `ale` hook (drink forms are the drinks module's). |
 | `runmodule.php?module=raceelf` | player | no | READ-ONLY | Empty run function; race choice is `newday.php` (`test_race_onboarding_http_authority`). |
-| `runmodule.php?module=racehuman` | player | no | READ-ONLY | Same. |
 | `runmodule.php?module=racetroll` | player | no | READ-ONLY | Same. |
 | `runmodule.php?module=specialtydarkarts` | player | no | READ-ONLY | Empty run function; choice and combat use are `newday.php` and the combat routes (`SPECIALTY-AUTHORITY.md`). |
 | `runmodule.php?module=specialtythiefskills` | player | no | READ-ONLY | Same. |
@@ -671,3 +670,10 @@ inn's: `inn.php?op=bard` (CLOSED, Seth's song), `inn.php?op=flirt` (CLOSED, the 
 `runmodule.php?module=lovers`, are removed. Both closed pages keep their CSRF token and one-use action token.
 
 Counts: CLOSED 121, DISABLED 2, READ-ONLY 84, OPEN 0, total 207.
+
+## Human is the game's own race, 2027-01-01
+
+Maintenance task 174 (`MAINT174-20270101.md`, issue #281). The module `racehuman` is gone: Human needs no module, and the
+newday page's race choice is the game's own. Its row, `runmodule.php?module=racehuman`, is removed.
+
+Counts: CLOSED 121, DISABLED 2, READ-ONLY 82, OPEN 0, total 205.

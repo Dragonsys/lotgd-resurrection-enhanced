@@ -44,11 +44,11 @@ function resurrection_newday_sources(bool $lock = false): array {
     $rows = db_query('SELECT setting,value FROM '.db_prefix('settings').' ORDER BY setting'.$suffix);
     $settings = array_column($rows, 'value', 'setting');
     $defaults = ['turns'=>10,'nointerest'=>0,'mininterest'=>1,'maxinterest'=>10,'fightsforinterest'=>4,'maxgoldforinterest'=>100000,
-        'pvpday'=>3,'gravefightsperday'=>10,'specialtybonus'=>1,'gameoffsetseconds'=>0,'daysperday'=>4,
+        'pvpday'=>3,'gravefightsperday'=>10,'specialtybonus'=>1,'humanforestbonus'=>2,'gameoffsetseconds'=>0,'daysperday'=>4,
         'villagename'=>LOCATION_FIELDS,'bard'=>'`^Seth','barmaid'=>'`%Violet',
         'game_epoch'=>gmdate('Y-m-d 00:00:00 O', strtotime('-30 days'))];
     $material = array_intersect_key($settings, $defaults) + $defaults;
-    foreach (['turns','fightsforinterest','maxgoldforinterest','pvpday','gravefightsperday','specialtybonus'] as $key) {
+    foreach (['turns','fightsforinterest','maxgoldforinterest','pvpday','gravefightsperday','specialtybonus','humanforestbonus'] as $key) {
         NewDayState::integer($material[$key]);
     }
     NewDayState::integer($material['gameoffsetseconds'], -2147483648, 2147483647);
@@ -71,8 +71,8 @@ function resurrection_newday_sources(bool $lock = false): array {
     $moduleSettings = db_query('SELECT modulename,setting,value FROM '.db_prefix('module_settings').' ORDER BY modulename,setting'.$suffix);
     $prefs = db_query('SELECT modulename,setting,value FROM '.db_prefix('module_userprefs').' WHERE userid=? ORDER BY modulename,setting'.$suffix, true, [(int)$session['user']['acctid']]);
     // The whole numbers the active modules' new days read (their `newday_integers` declarations, maintenance task 169,
-    // issue #281): the stored value must be a whole number between its bounds, as the specialties' skill and uses, the
-    // drinks' drunkenness and the Human's bonus always were.
+    // issue #281): the stored value must be a whole number between its bounds, as the specialties' skill and uses and the
+    // drinks' drunkenness always were. The Human's bonus is a game setting since maintenance task 174, checked above.
     $integers = [];
     foreach (resurrection_module_declarations(ModuleDeclaration::NEWDAY_INTEGERS) as $module => $declared) {
         foreach (ModuleDeclaration::newdayIntegers($declared) as $kind => $names) {

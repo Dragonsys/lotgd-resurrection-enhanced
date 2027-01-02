@@ -1,6 +1,7 @@
 <?php
 if (!\defined('RESURRECTION_ENTRY') && \PHP_SAPI !== 'cli') { \http_response_code(404); exit; }
 require_once __DIR__ . '/forest_combat.php';
+require_once __DIR__ . '/module_declarations.php';
 require_once __DIR__ . '/experience.php';
 require_once __DIR__ . '/increment_specialty.php';
 require_once __DIR__ . '/systemmail.php';
@@ -22,11 +23,15 @@ function resurrection_training_masters(?array $player = null): array {
     $table=db_prefix('masters');
     $rows=db_query("SELECT * FROM $table WHERE creaturelevel=(SELECT MAX(creaturelevel) FROM $table WHERE creaturelevel<=?) ORDER BY creatureid",true,[(int)$player['level']]);
     $masters=[];
+    // What a module that is on says to a player of a race when they fight a master (its `master_texts` declaration).
+    $said=$rows===[] ? [] : resurrection_master_texts();
     foreach ($rows as $master) {
         foreach (['creaturename','creaturewin','creaturelose','creatureweapon'] as $key) $master[$key]=stripslashes((string)$master[$key]);
-        if ($master['creaturename']==='Gadriel the Elven Ranger' && $player['race']==='Elf') {
-            $master['creaturewin']='You call yourself an Elf?? Maybe Half-Elf! Come back when you\'ve been better trained.';
-            $master['creaturelose']='It is only fitting that another Elf should best me.  You make good progress.';
+        foreach ($said as $words) {
+            if ($master['creaturename']!==$words['master'] || $player['race']!==$words['race']) continue;
+            if ($words['win']!==null) $master['creaturewin']=$words['win'];
+            if ($words['lose']!==null) $master['creaturelose']=$words['lose'];
+            break;
         }
         \Resurrection\Game\TrainingCombatState::master($master);
         $masters[]=$master;

@@ -814,11 +814,12 @@ use it, switch it on on the Modules page.
   Village Editor, which is under Module editors in the staff navigation while the module is on, for staff who edit
   users. Each village has its own name, texts, what it hides from visitors, and the roads that lead to it. The four race
   villages (Human, Dwarf, Elf and Troll) are places too while the module is on, and they are in the Village Editor as
-  well, while their race module is on. There you edit their texts, what they hide, their chat, their road and its kind
-  (none, the usual road, safe or dangerous) and the roads from them. You never edit their names, because a name is the
-  race module's own setting, on its Modules page entry, and a race village is never switched off or deleted in the
-  editor. The Human village's stables (Bertold's Bestiary) and the Dwarf village's mercenary camp (the Bestiarium) are
-  open unless you hide them there.
+  well, while their race module is on (the Human village, which the game's own race lives in, is there whenever the module is
+  on). There you edit their texts, what they hide, their chat, their road and its kind
+  (none, the usual road, safe or dangerous) and the roads from them. You never edit their names, because a name is a
+  setting on the Modules page (the race module's, or for Human the Villages module's own, "Name for the human village"), and a
+  race village is never switched off or deleted in the editor. The Human village's stables (Bertold's Bestiary) and the
+  Dwarf village's mercenary camp (the Bestiarium) are open unless you hide them there.
 - **Villages from other modules.** Another module can add a village of its own the same way the race modules do, by
   registering the village with the Villages module (maintenance task 141, issue #214; the module author's guide
   describes it). Such a village is listed in the Village Editor while its module is on, cannot be switched off or
@@ -1363,11 +1364,14 @@ names. If every player gets it at once, the server probably sees one proxy's add
 "Behind a proxy or a CDN").
 
 **Every new character is Human and a student of the mystical powers.** Every race module, or every specialty module, is
-turned off. A player's new day then does what 1.1.2 did: it says no races (or no specialties) were installed, makes the
-player Human (or a student of the mystical powers) and goes on with one Continue, so nobody is stuck, but nobody chooses
-either. A fresh install turns on all four races and all three specialties; to give players the choice again, turn at
-least one race module and one specialty module back on in Modules (`staff/modules.php`; in the staff navigation, under Game; it
-opens on every installed module, and each row's Activate turns one on).
+turned off. Human and the mystical powers are the game's own (they are not modules), so they are always there, and a
+player's new day then does what 1.1.2 did: it says no races (or no specialties) were installed, makes the player Human (or a
+student of the mystical powers) and goes on with one Continue, so nobody is stuck, but nobody chooses either. A player whose
+race module is turned off or uninstalled is told that their race is no longer in this land and asks to choose again at their next
+new day. A fresh install turns on the three race modules (Elf, Dwarf and Troll) and both specialty modules; to give players
+the choice again, turn at least one race module and one specialty module back on in Modules (`staff/modules.php`; in the
+staff navigation, under Game; it opens on every installed module, and each row's Activate turns one on). The extra forest
+fights a Human gets and the chance they die in the gold mine are game settings (Game Settings).
 The game writes nothing to the error log for this.
 
 **Every page answers 500 right after adding `.htaccess`.** The host does not allow a directive in it. Delete it
@@ -1481,7 +1485,7 @@ move the game or change the server.
   only by you) and rotated. An access log holds the one-use links from account mail while they work (section 11).
 - [ ] **Staff.** Each staff flag granted on purpose, to someone who uses it (section 16); the login banner, the
   Message of the day and the sender address set; someone reads petitions.
-- [ ] **What runs.** Only the 23 bundled modules, and any module from the compatible module list that you chose to
+- [ ] **What runs.** Only the 22 bundled modules, and any module from the compatible module list that you chose to
   install or, with the download of enhanced modules on, to download (`docs/MODULE-POLICY.md`, "Compatible modules"; for Cities, first read "Before you turn Cities on", section
   9); Content Security Policy at Enforce (`csp_mode`, section 6); the 1.1.2 data cache off.
 - [ ] **The license.** The credits stay on every page, the source code address (`sourceurl`) points at the source

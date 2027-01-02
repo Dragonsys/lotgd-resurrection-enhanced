@@ -123,6 +123,36 @@ final class ModuleDeclarationTest extends TestCase
         foreach ([null, 'skeleton_warrior', 5, false] as $declared) { self::assertSame([], ModuleDeclaration::exactCompanions($declared), var_export($declared, true)); }
     }
 
+    /** What a module says to a master of a race: the master, the race and at least one of the two lines, all plain text (maintenance task 174). */
+    public function testMasterTextsAreAMasterARaceAndTheirLines(): void
+    {
+        $good = ['master' => 'Gadriel the Elven Ranger', 'race' => 'Elf', 'win' => 'Win line.', 'lose' => 'Lose line.'];
+        self::assertSame([$good], ModuleDeclaration::masterTexts([$good]));
+        self::assertSame([['master' => 'M', 'race' => 'Elf', 'win' => 'Only this.', 'lose' => null]], ModuleDeclaration::masterTexts([['master' => 'M', 'race' => 'Elf', 'win' => 'Only this.']]));
+        self::assertSame([['master' => 'M', 'race' => 'Elf', 'win' => null, 'lose' => 'Only that.']], ModuleDeclaration::masterTexts([['master' => 'M', 'race' => 'Elf', 'lose' => 'Only that.']]));
+        $bad = [
+            ['master' => 'M', 'race' => 'Elf'],
+            ['master' => 'M', 'race' => 'Elf', 'win' => ''],
+            ['master' => '', 'race' => 'Elf', 'win' => 'x'],
+            ['master' => 'M', 'race' => '', 'win' => 'x'],
+            ['master' => str_repeat('m', 51), 'race' => 'Elf', 'win' => 'x'],
+            ['master' => 'M', 'race' => str_repeat('r', 26), 'win' => 'x'],
+            ['master' => 'M', 'race' => 'Elf', 'win' => str_repeat('w', 121)],
+            ['master' => 'M', 'race' => 'Elf', 'win' => 'x', 'lose' => str_repeat('l', 121)],
+            ['master' => 'M', 'race' => 'Elf', 'win' => "two\nlines"],
+            ['master' => 'M', 'race' => 'Elf', 'win' => "bad \xff bytes"],
+            ['master' => 7, 'race' => 'Elf', 'win' => 'x'],
+            ['master' => 'M', 'race' => ['Elf'], 'win' => 'x'],
+            ['master' => 'M', 'race' => 'Elf', 'win' => ['x']],
+            'not a list', null, 5,
+        ];
+        self::assertSame([], ModuleDeclaration::masterTexts($bad));
+        foreach ([null, 'Gadriel', 5, false] as $declared) { self::assertSame([], ModuleDeclaration::masterTexts($declared), var_export($declared, true)); }
+        // A good entry among bad ones is kept, and only a limited number of entries are read.
+        self::assertSame([$good], ModuleDeclaration::masterTexts(array_merge($bad, [$good])));
+        self::assertLessThanOrEqual(ModuleDeclaration::MAX_ENTRIES, count(ModuleDeclaration::masterTexts(array_fill(0, 500, $good))));
+    }
+
     /** A specialty is a code of two to ten letters, a name and the names of the skills at levels 1, 2, 3 and 5 (maintenance task 171). */
     public function testASpecialtyIsACodeANameAndItsSkills(): void
     {

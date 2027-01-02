@@ -81,7 +81,7 @@ function villages_import_cities(): array {
  */
 function villages_import_villages(array &$result, int $capitalid): void {
 	if (!db_table_exists(db_prefix('cityprefs'))) return;
-	$races = array_map('strval', array_column(db_query('SELECT value FROM ' . db_prefix('module_settings') . ' WHERE setting=? AND modulename LIKE ?', true, ['villagename', 'race%']), 'value'));
+	$races = array_map('strval', array_column(db_query('SELECT value FROM ' . db_prefix('module_settings') . ' WHERE setting=? AND (modulename LIKE ? OR modulename=?)', true, ['villagename', 'race%', 'villages']), 'value'));
 	$map = [];
 	foreach (db_query('SELECT cityid,module,cityname FROM ' . db_prefix('cityprefs') . ' ORDER BY cityid', true) as $city) {
 		$oldid = (int)$city['cityid'];

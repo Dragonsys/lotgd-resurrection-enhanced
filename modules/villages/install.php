@@ -117,9 +117,11 @@ function villages_upgrade_tables(): void {
 
 /**
  * The rows of the villages the installed modules register (maintenance task 141, issue #214): one for each module, on or
- * off, that holds a `villages-register` hook in `module_hooks`. The four race modules get theirs as they always did, and a
- * third-party module that registers a village gets its row the same way. The function keeps the name it had in task 122,
- * when it made the race villages alone, because the released upgrade step 0022 calls it by that name.
+ * off, that holds a `villages-register` hook in `module_hooks`, and (maintenance task 174, issue #281) one for the game's own
+ * race, Human, and for each installed race module that has a village, on or off, which this module registers itself from the
+ * race's spec (modules/villages/races.php). A third-party module that registers a village gets its row the same way. The
+ * function keeps the name it had in task 122, when it made the race villages alone, because the released upgrade step 0022
+ * calls it by that name.
  *
  * A module is asked by calling the function its hook row names, so a module that is switched off is asked too (the hook
  * runner would skip it). The answers go through the same cleaning, ordering and row rules as villages_registered(), in
@@ -134,18 +136,22 @@ function villages_ensure_races(): void {
 	global $mostrecentmodule;
 	// A hook row of a module that is not installed any more (no `modules` row) is left over and is not asked.
 	$modules = db_query('SELECT h.modulename,h.`function` FROM ' . db_prefix('module_hooks') . ' h JOIN ' . db_prefix('modules') . " m ON m.modulename=h.modulename WHERE h.location='villages-register' ORDER BY h.modulename,h.`function`", true);
-	if ($modules === []) return;
 	$before = $mostrecentmodule ?? null;
 	$registering = $GLOBALS['villages_registering'] ?? false;
+	$ensuring = $GLOBALS['villages_ensuring'] ?? false;
 	// Whatever the sync reads of villages_registered() sees what was known, and the answer of the request is not set here.
 	$GLOBALS['villages_registering'] = true;
+	$GLOBALS['villages_ensuring'] = true;
 	try {
 		villages_with_a_session(static function () use ($modules): void {
 			global $mostrecentmodule;
+			require_once __DIR__ . '/races.php';
 			$asked = [];
 			foreach ($modules as $row) {
 				$module = (string)$row['modulename'];
 				$function = (string)$row['function'];
+				// This module's own answer is the race villages, added below for every installed race module, on or off.
+				if ($module === 'villages') continue;
 				if (preg_match('/\A[A-Za-z][A-Za-z0-9_]*\z/', $module) !== 1 || preg_match('/\A[A-Za-z_][A-Za-z0-9_]*\z/', $function) !== 1) continue;
 				if (!is_file('modules/' . $module . '.php')) continue;
 				require_once 'modules/' . $module . '.php';
@@ -159,10 +165,12 @@ function villages_ensure_races(): void {
 				}
 				if (is_array($answer)) $asked = $answer;
 			}
-			villages_sync_registered($asked);
+			$mostrecentmodule = 'villages';
+			villages_sync_registered(villages_race_register($asked, true));
 		});
 	} finally {
 		$GLOBALS['villages_registering'] = $registering;
+		$GLOBALS['villages_ensuring'] = $ensuring;
 		$mostrecentmodule = $before;
 	}
 }
@@ -213,6 +221,13 @@ function villages_install_private(){
 	module_addhook("creatureportrait");
 	// A village's own banner, uploaded in the Village Editor, on its page (maintenance task 153, issue #223).
 	module_addhook("scene");
+	// The races and their villages (maintenance task 174, issue #281): the villages the race modules bring and the game's own
+	// race's, the race page asking where Humans come from, a race just chosen, the dwarves' forest fights and Bertold's stables.
+	module_addhook("villages-register");
+	module_addhook("corerace-village");
+	module_addhook("race-chosen");
+	module_addhook("creatureencounter");
+	module_addhook("stabletext");
 	// Last, because the question is asked of the other modules' hooks, which sets the module being installed aside while it runs.
 	villages_ensure_races();
 	return true;

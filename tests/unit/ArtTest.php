@@ -257,7 +257,7 @@ final class ArtTest extends TestCase
     /** The other bundled modules: their pages, where they have any, show the fallback. */
     private const array FALLBACK_MODULES = [
         'contracts', 'darkhorse', 'game_dice', 'game_fivesix', 'game_stones', 'fairy', 'findgem', 'findgold', 'foilwench', 'glowingstream',
-        'goldmine', 'racedwarf', 'raceelf', 'racehuman', 'racetroll', 'specialtydarkarts',
+        'goldmine', 'racedwarf', 'raceelf', 'racetroll', 'specialtydarkarts',
         'specialtythiefskills', 'villages',
     ];
 
@@ -329,8 +329,8 @@ final class ArtTest extends TestCase
             self::assertSame(Art::FALLBACK, Art::place('runmodule.php', $module), $module);
             self::assertSame($fallback, Art::scene('runmodule.php', Art::PLAYER, self::names([], 'Daily News'), null, $module), $module);
         }
-        // Every bundled module is listed once here or in the mapped list: 23.
-        self::assertCount(23, array_unique(array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES)));
+        // Every bundled module is listed once here or in the mapped list: 22.
+        self::assertCount(22, array_unique(array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES)));
         $bundled = array_map(static fn (string $f): string => basename($f, '.php'), glob(Art::ASSETS . '/../modules/*.php') ?: []);
         sort($bundled);
         $listed = array_merge(array_keys(self::MODULE_SCENES), self::FALLBACK_MODULES);
@@ -578,7 +578,7 @@ final class ArtTest extends TestCase
      */
     public function testARaceVillagesOwnPlacesAreFoundByPageAndVillage(): void
     {
-        $names = ['racehuman' => 'Romar', 'racedwarf' => 'Qexelcrag', 'raceelf' => 'Glorfindal', 'racetroll' => 'Glukmoore'];
+        $names = ['villages' => 'Romar', 'racedwarf' => 'Qexelcrag', 'raceelf' => 'Glorfindal', 'racetroll' => 'Glukmoore'];
         $of = static fn (string $module): mixed => $names[$module] ?? null;
         $cases = [
             ['Qexelcrag', 'mercenarycamp.php', '', 'bestiarium'], ['Qexelcrag', '/game/mercenarycamp.php', '', 'bestiarium'],
@@ -603,7 +603,8 @@ final class ArtTest extends TestCase
         self::assertSame('', Art::racePlace('Romar', static fn (string $m): mixed => '', 'stables.php'));
         self::assertSame('', Art::racePlace('Romar', static fn (string $m): mixed => ['Romar'], 'stables.php'));
         // The table names only the bundled race modules' places, with a name each and no SVG.
-        self::assertSame(['racedwarf', 'raceelf', 'racehuman'], array_keys(BundledModuleArt::racePlaces()));
+        // Human's village and its stables are the Villages module's since maintenance task 174 (issue #281).
+        self::assertSame(['racedwarf', 'raceelf', 'villages'], array_keys(BundledModuleArt::racePlaces()));
         self::assertSame(['bestiarium', 'greatkegs', 'gadrielsweapons', 'bertoldsbestiary'],
             array_merge(...array_map('array_values', array_values(BundledModuleArt::racePlaces()))));
         foreach (['bestiarium' => 'A Bestiarium', 'greatkegs' => 'Great Kegs of Ale', 'gadrielsweapons' => "Gadriel's Weapons",
@@ -612,12 +613,14 @@ final class ArtTest extends TestCase
             self::assertFileDoesNotExist(Art::ASSETS . "/scenes/$scene.svg");
         }
         // They are the pages and titles the modules give in their village, by their hooks (the module's own page is MODULE_SCENES').
-        $modules = ['racedwarf' => ['mercenarycamptext', 'drinks-text', 'A Bestiarium', 'Great Kegs of Ale'], 'raceelf' => ['weaponstext', "Gadriel's Weapons"],
-            'racehuman' => ['stabletext', "Bertold's Bestiary"]];
+        $modules = ['racedwarf' => ['mercenarycamptext', 'drinks-text', 'A Bestiarium', 'Great Kegs of Ale'], 'raceelf' => ['weaponstext', "Gadriel's Weapons"]];
         foreach ($modules as $module => $needles) {
             $code = (string)file_get_contents(Art::ASSETS . "/../modules/$module.php");
             foreach ($needles as $needle) { self::assertStringContainsString($needle, $code, "$module $needle"); }
         }
+        // Bertold's stables are the Villages module's: its `stabletext` answer, with the name the art declares.
+        self::assertStringContainsString("Bertold's Bestiary", (string)file_get_contents(Art::ASSETS . '/../modules/villages/races.php'));
+        self::assertStringContainsString('stabletext', (string)file_get_contents(Art::ASSETS . '/../modules/villages/dohook.php'));
         self::assertSame('greatkegs', BundledModuleArt::scenes()['racedwarf']);
     }
 
@@ -810,7 +813,7 @@ final class ArtTest extends TestCase
 
     public function testARaceVillageIsFoundByTheModuleWhoseVillageNameIsTheLocation(): void
     {
-        $names = ['racehuman' => 'Romar', 'racedwarf' => 'Qexelcrag', 'raceelf' => 'Glorfindal', 'racetroll' => 'Glukmoore'];
+        $names = ['villages' => 'Romar', 'racedwarf' => 'Qexelcrag', 'raceelf' => 'Glorfindal', 'racetroll' => 'Glukmoore'];
         $of = static fn (string $module): mixed => $names[$module] ?? null;
         foreach (['Romar' => 'romar', 'Qexelcrag' => 'qexelcrag', 'Glorfindal' => 'glorfindal', 'Glukmoore' => 'glukmoore'] as $location => $scene) {
             self::assertSame($scene, Art::raceVillage($location, $of), $location);
@@ -829,11 +832,14 @@ final class ArtTest extends TestCase
         self::assertSame('', Art::raceVillage('Romar', static fn (string $m): mixed => ['Romar']));
         // The names are the modules' own defaults.
         foreach (array_keys(BundledModuleArt::villages()) as $module) {
-            // Since maintenance task 142 the setting is made by the race helper from the spec's village label and default.
-            self::assertStringContainsString('"village"=>array("label"=>"Name for the ', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"));
+            // Since maintenance task 142 the setting is made by the race helper from the spec's village label and default; the
+            // Villages module, which holds Human's village since task 174, declares its own `villagename` setting.
+            $file = (string)file_get_contents(Art::ASSETS . "/../modules/$module.php");
+            self::assertTrue(str_contains($file, '"village"=>array("label"=>"Name for the ') || str_contains($file, '"villagename"=>"Name for the '), $module);
         }
         foreach (BundledModuleArt::villages() as $module => $scene) {
-            self::assertStringContainsString('"default"=>"' . self::allNames()[$scene] . '")', (string)file_get_contents(Art::ASSETS . "/../modules/$module.php"), $module);
+            $file = (string)file_get_contents(Art::ASSETS . "/../modules/$module.php");
+            self::assertTrue(str_contains($file, '"default"=>"' . self::allNames()[$scene] . '")') || str_contains($file, '|' . self::allNames()[$scene] . '"'), $module);
         }
     }
 
@@ -841,7 +847,7 @@ final class ArtTest extends TestCase
     {
         $this->show('romar', 'qexelcrag');
         self::assertSame('Romar', Art::scene('village.php', Art::PLAYER, self::names(), null, '', [], 'romar')['alt'] ?? null);
-        $renamed = self::names([], 'T', ['racehuman' => ['villagename' => 'Port Romar'], 'racedwarf' => ['villagename' => '  ']]);
+        $renamed = self::names([], 'T', ['villages' => ['villagename' => 'Port Romar'], 'racedwarf' => ['villagename' => '  ']]);
         self::assertSame('Port Romar', Art::scene('village.php', Art::PLAYER, $renamed, null, '', [], 'romar')['alt'] ?? null);
         // An empty name falls back to the scene's own; the capital's name is never used for a race village.
         self::assertSame('Qexelcrag', Art::scene('village.php', Art::PLAYER, $renamed, null, '', [], 'qexelcrag')['alt'] ?? null);

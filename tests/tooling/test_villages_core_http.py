@@ -124,7 +124,7 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
             cls.accounts[PLAYER] = cls.make_account(PLAYER, 0)
             cls.accounts[DEVELOPER] = cls.make_account(DEVELOPER, SU_DEVELOPER)
             cls.accounts[USERS] = cls.make_account(USERS, SU_EDIT_USERS)
-            watched = list(TRAVEL_EVENTS) + ['racehuman', 'darkhorse', 'villages']
+            watched = list(TRAVEL_EVENTS) + ['darkhorse', 'villages']
             cls.bundled_active = {row['modulename']: row['active'] for row in cls.query(
                 'SELECT modulename,active FROM modules WHERE modulename IN (' + ','.join('?' * len(watched)) + ')', watched)}
             cls.village = cls.query("SELECT value FROM settings WHERE setting='villagename'")[0]['value']
@@ -176,7 +176,7 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
     def setUp(self):
         self.log_start = self.error_log.stat().st_size
         self.install_modules()
-        self.set_modules(**{m: 0 for m in MODULES}, **{m: 0 for m in TRAVEL_EVENTS}, racehuman=0, darkhorse=0, villages=0)
+        self.set_modules(**{m: 0 for m in MODULES}, **{m: 0 for m in TRAVEL_EVENTS}, darkhorse=0, villages=0)
         self.query("DELETE FROM module_settings WHERE modulename IN ('villages','racegnome','racetestvillage') AND setting NOT IN ('villagename')")
         self.query("DELETE FROM module_userprefs WHERE modulename='villages'")
         self.reset_villages()
@@ -250,8 +250,9 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
 
     def prepare(self, login, **columns):
         """A character in the village with a race, a specialty and nothing due, or as the columns say."""
-        # The game's own specialty, always on offer (maintenance task 171: the specialty modules are off here).
-        values = {'race': 'Human', 'specialty': self.character_specialty, 'dragonkills': 0, 'dragonpoints': 'a:0:{}', 'age': 1, 'level': 1, 'alive': 1, 'hitpoints': 10,
+        # The game's own specialty, always on offer (maintenance task 171: the specialty modules are off here). The character's race is
+        # one no village belongs to: a Human is the game's own race and has Romar as home from the first village page (task 174).
+        values = {'race': 'Wayfarer', 'specialty': self.character_specialty, 'dragonkills': 0, 'dragonpoints': 'a:0:{}', 'age': 1, 'level': 1, 'alive': 1, 'hitpoints': 10,
                   'maxhitpoints': 10, 'location': self.village, 'specialinc': '', 'specialmisc': '', 'lastnewday': '', 'lasthit': self.now(),
                   'turns': 10, 'bufflist': 'a:0:{}', 'badguy': '', 'prefs': 'a:0:{}', 'sex': 0, 'locked': 0, 'loggedin': 0, 'gold': 0, 'experience': 0,
                   'attack': 1, 'defense': 1, 'goldinbank': 0, 'weapon': 'Fists', 'armor': 'T-Shirt'}
@@ -661,8 +662,8 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
 
     def test_a_new_day_resets_the_days_travels(self):
         """The module's `newday` hook sets `traveltoday` to 0 when the new day rolls over."""
-        self.set_modules(villages=1, racehuman=1)
-        self.prepare(PLAYER)
+        self.set_modules(villages=1)
+        self.prepare(PLAYER, race='Human')  # a new day asks a player with no race on offer to choose one (task 174)
         browser = self.player(PLAYER)
         self.pref(PLAYER, 'traveltoday', 2)
         self.new_day(browser, PLAYER)
@@ -671,8 +672,8 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
     def test_a_resurrection_by_ramius_does_not_reset_the_days_travels(self):
         """Early resurrection runs the `newday` hook with `resurrection` set to 'true', which the module's hook reads: it is no
         new day, so the travels already made stay counted."""
-        self.set_modules(villages=1, racehuman=1)
-        self.prepare(PLAYER)
+        self.set_modules(villages=1)
+        self.prepare(PLAYER, race='Human')
         browser = self.player(PLAYER)
         self.new_day(browser, PLAYER)
         self.query("UPDATE accounts SET alive=0, hitpoints=0, deathpower=100, soulpoints=10, gravefights=3 WHERE acctid=?", [self.accounts[PLAYER]])
@@ -1236,8 +1237,9 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         browser = self.player(USERS)
         status, body = self.get(browser, USERS, self.EDITOR)
         self.assertEqual(200, status, text(body)[:600])
-        # The main village and Elysombra, which racegnome registers (task 141) and the editor lists while that module is on.
-        self.assertIn('2 villages are stored.', text(body))
+        # The main village, Romar (the villages module's own since maintenance task 174) and Elysombra, which racegnome registers
+        # (task 141) and the editor lists while that module is on.
+        self.assertIn('3 villages are stored.', text(body))
         status, body = self.get(browser, USERS, self.EDITOR.replace('&admin=true', '&sub=add&admin=true'))
         self.assertEqual(200, status, text(body)[:600])
         action, fields = self.editor_form(body, 'sub=save')
@@ -1273,7 +1275,7 @@ class VillagesCoreHttpTests(game_clock.ClockPinned):
         self.assertNotIn('Villages, the main village first', text(body))
         # The list offers Switch on and Delete for the village that is off; switching on is its own form.
         status, body = self.get(browser, USERS, self.EDITOR)
-        self.assertIn('3 villages are stored.', text(body))
+        self.assertIn('4 villages are stored.', text(body))
         on, fields = self.editor_form(body, 'sub=activate&id=%s' % vid)
         self.follow(browser, on, fields)
         self.assertEqual('1', self.query('SELECT active FROM villages_list WHERE villageid=?', [vid])[0]['active'])

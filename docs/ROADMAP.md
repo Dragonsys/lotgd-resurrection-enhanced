@@ -538,6 +538,12 @@ Resurrection's plan and its record, phase by phase up to `1.1.0`, are in Resurre
   `villages_eventlink()`); each words its own uninstall step (`<module>_uninstalllosses()`). The game checks every
   declaration, never accepts a table of its own, and asks a module only about its own page. The game plays the same, and
   there is no upgrade step.
+- [x] Maintenance task 174: Human is the game's own race, and the other races are true modules (2027-01-01,
+  `docs/MAINT174-20270101.md`, issue #281, part 4c). Human is `lib/race_human.php`, with two game settings; Romar and
+  Bertold's Bestiary are the Villages module's. The Elf, the Dwarf and the Troll declare their race and the Villages
+  module reads it, Gadriel's lines are the Elf module's `master_texts`, and a player whose race module is off or gone
+  is asked to choose another at their next new day. The bundled set is 22 modules. Upgrade step `0032-human-race-core`
+  carries an existing game over and uninstalls the module.
 
 ## Next
 

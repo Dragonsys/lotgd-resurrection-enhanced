@@ -131,7 +131,7 @@ function villages_name_form_error(string $name): string {
  * A registration, cleaned: the village as villages_register() keeps it, or the reason it was refused. Unknown keys and
  * topics are ignored, but a wrong value refuses the whole registration, so a mistake shows up and is never half applied.
  * @param array<mixed> $spec
- * @return array{name: string, section: ?string, texts: array<string, string|list<mixed>>, open: list<string>, travel: int, chat: int}|string
+ * @return array{name: string, section: ?string, texts: array<string, string|list<mixed>>, open: list<string>, travel: int, chat: int, schema?: string}|string
  */
 function villages_clean_registration(string $module, array $spec): array|string {
 	if (preg_match('/\A[A-Za-z][A-Za-z0-9_]{0,39}\z/', $module) !== 1) return 'the module name is not one a module can have';
@@ -167,7 +167,9 @@ function villages_clean_registration(string $module, array $spec): array|string 
 	$chat = $spec['chat'] ?? 1;
 	if (is_bool($chat) || (is_string($chat) && preg_match('/\A[01]\z/', $chat) === 1)) $chat = (int)$chat;
 	if (!is_int($chat) || $chat < 0 || $chat > 1) return 'its chat setting is not 0 or 1';
-	return ['name' => $name, 'section' => $section, 'texts' => $texts, 'open' => array_values(array_unique($open)), 'travel' => $travel, 'chat' => $chat];
+	$schema = $spec['schema'] ?? null;
+	if ($schema !== null && (!is_string($schema) || preg_match('/\Amodule-[A-Za-z][A-Za-z0-9_]{0,39}\z/', $schema) !== 1)) return 'its translation schema is not module- and a module name';
+	return ['name' => $name, 'section' => $section, 'texts' => $texts, 'open' => array_values(array_unique($open)), 'travel' => $travel, 'chat' => $chat] + ($schema === null ? [] : ['schema' => $schema]);
 }
 
 /**
@@ -177,7 +179,8 @@ function villages_clean_registration(string $module, array $spec): array|string 
  * village's name, under the editor's rules), `section` (the commentary section: village- and up to 40 letters, digits or
  * underscores; by default a section of its own made from the village's ID), `texts` (topic => text, for the topics of
  * VILLAGES_TEXT_TOPICS, each a string or a list of a format and its values as the `villagetext` hook takes them, translated
- * under the module's own schema), `open` (the places a new village's default blocks leave open), `travel` (0 no road, 1 the
+ * under the module's own schema, or under `schema`, a namespace of the form module-<name> that a module may give when its
+ * texts are translated under another module's name: the human village's are still under module-racehuman), `open` (the places a new village's default blocks leave open), `travel` (0 no road, 1 the
  * usual road, 2 a dangerous one) and `chat` (1 when players can talk in the square). The texts are the module's defaults,
  * which any text staff set in the Village Editor replaces. `open`, `travel` and `chat` are copied into the row once, when it
  * is made, and from then on the editor's values are used.
@@ -255,7 +258,9 @@ function villages_with_a_session(callable $call): mixed {
  * @return array<string, array{name: string, section: string, texts: array<string, string|list<mixed>>, open: list<string>, travel: int, chat: int, villageid: int}>
  */
 function villages_sync_registered(array $asked): array {
-	ksort($asked);
+	// By module name, with the human village (this module's own) where its old module, racehuman, sorted: a game that was
+	// upgraded from before maintenance task 174 and a fresh one number their villages the same.
+	uksort($asked, static fn($one, $other): int => strcmp(villages_registration_order((string)$one), villages_registration_order((string)$other)));
 	$names = [];
 	$sections = [];
 	$kept = [];
@@ -287,6 +292,11 @@ function villages_sync_registered(array $asked): array {
 		$registered[$module]['section'] = $spec['section'] ?? 'village-v' . $id;
 	}
 	return $registered;
+}
+
+/** The name a registration sorts under: the human village is the one this module makes for the game's own race. */
+function villages_registration_order(string $module): string {
+	return $module === 'villages' ? 'racehuman' : $module;
 }
 
 /**
@@ -413,7 +423,8 @@ function villages_home(?int $acctid = null): string {
  * - never the village that already is their home;
  * - the main village, always;
  * - a village a module makes, only while its module is on and only for a player of the race the module describes (a village
- *   of a module that is not a race is nobody's to choose);
+ *   of a module that is not a race is nobody's to choose; the human village, which this module registers for the race the game
+ *   provides, is the Humans');
  * - a village staff added, only while it is on and staff have allowed settling there.
  * @param array<string, mixed> $row a stored village, as villages_rows() gives it
  */
@@ -422,9 +433,9 @@ function villages_may_settle(array $row, string $race, string $home): bool {
 	if ((int)$row['capital'] === 1) return true;
 	if (villages_is_registered_row($row)) {
 		if (!villages_registered_on($row)) return false;
-		require_once __DIR__ . '/../../lib/race_helper.php';
-		$spec = resurrection_race_spec((string)$row['module']);
-		return $spec !== null && isset($spec['village']) && $race !== '' && (string)$spec['name'] === $race;
+		require_once __DIR__ . '/races.php';
+		$mine = villages_race_of_module((string)$row['module']);
+		return $mine !== null && $race !== '' && $mine === $race;
 	}
 	return (int)$row['active'] === 1 && (int)($row['settle'] ?? 0) === 1;
 }

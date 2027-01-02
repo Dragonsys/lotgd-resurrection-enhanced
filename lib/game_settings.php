@@ -176,6 +176,8 @@ function resurrection_game_settings_help(): array {
         'multimaster' => 'Yes: a player may beat their next master on the same game day. Default: Yes.',
         'displaymasternews' => 'Default: Yes.',
         'specialtybonus' => 'Added at each new day to the uses of the specialty a player has chosen. From 0 to 5 (the default is 1).',
+        'humanforestbonus' => 'From 1 to 3 (the default is 2). The extra forest fights every Human gets at each new day, and the number the race page tells a player who chooses to be one. Human is the game\'s own race; it is always on offer.',
+        'humanminedeathchance' => 'From 0 to 100 (the default is 90). The chance in percent that a Human buried in a cave-in in the gold mine dies of it; otherwise they escape with their life and lose the rest of the day\'s forest fights. Other races have a chance of their own, set on the module that brings the race.',
         'resurrectionturns' => 'Changes the forest fights a player gets when the lord of the dead resurrects them: a number such as -6 adds or takes away that many, and a number followed by %, such as -50%, changes them by that share. Default: -6.',
         'gravefightsperday' => 'The torments a dead player can use in the graveyard, given at each new day; a resurrection does not refill them.',
         'resurrectionfavor' => 'What the overlord of death (Ramius, unless renamed) takes in favor to resurrect a dead player; a player needs that much before the offer appears. Players see the price on the graveyard page, on the favor bar and on the resurrection button. From 10 to 1000 (the default is 100).',

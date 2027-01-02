@@ -9,6 +9,7 @@ parameters:
         - lib/player_mutation.php
         - lib/race_onboarding.php
         - lib/race_helper.php
+        - lib/race_human.php
         - lib/remembered_choices.php
         - lib/specialty_onboarding.php
         - lib/specialty_combat.php

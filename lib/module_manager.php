@@ -235,6 +235,9 @@ function resurrection_module_count(int $count): string {
  * deletes. RecordsHelpersTest checks that every bundled module is named here, or says in its own file what its step does
  * (below).
  *
+ * Human is the game's own race since maintenance task 174 (issue #281) and has no module. A race module's own step is worded from its
+ * race (its spec), whoever wrote the module.
+ *
  * A module that says so itself does not appear: since maintenance task 173 (issue #281) a module whose uninstall step
  * changes more than the game knows of defines `<module>_uninstalllosses()`, which returns the lines the question shows
  * (resurrection_module_own_losses()), so the game names neither Dag's bounty table nor the villages module's step.
@@ -244,7 +247,7 @@ const RESURRECTION_MODULE_UNINSTALL_STEPS = [
     'foilwench' => '', 'game_dice' => '', 'game_fivesix' => '', 'game_stones' => '', 'glowingstream' => '', 'goldmine' => '',
     'outhouse' => '',
     'drinks' => 'drinks',
-    'racedwarf' => 'race:Dwarf', 'raceelf' => 'race:Elf', 'racehuman' => 'race:Human', 'racetroll' => 'race:Troll',
+    'racedwarf' => 'race:Dwarf', 'raceelf' => 'race:Elf', 'racetroll' => 'race:Troll',
     'specialtydarkarts' => '', 'specialtythiefskills' => '',
 ];
 
@@ -280,6 +283,20 @@ function resurrection_module_own_losses(string $module): array {
 }
 
 /**
+ * The race an installed module registers (its `<module>_race()` spec, lib/race_helper.php), or null: it is not installed, has no
+ * file or function, or its spec is not valid. The module's name is taken from the modules table, never from the request.
+ *
+ * @return array<string, mixed>|null
+ */
+function resurrection_module_race_spec(string $module): ?array {
+    $rows = db_query('SELECT modulename FROM ' . db_prefix('modules') . ' WHERE modulename=?', true, [$module]);
+    $installed = is_array($rows) && $rows !== [] ? (string)$rows[0]['modulename'] : '';
+    if (preg_match('/\A[A-Za-z][A-Za-z0-9_]{0,39}\z/D', $installed) !== 1 || resurrection_module_info_of($installed, true) === null) return null;
+    require_once __DIR__ . '/race_helper.php';
+    return resurrection_race_spec($installed);
+}
+
+/**
  * Uninstall's question for one module, in plain words: [the question, what is deleted (lines), what its own step does
  * (lines), what stays].
  * @return array{0: string, 1: list<string>, 2: list<string>, 3: string}
@@ -301,20 +318,22 @@ function resurrection_module_uninstall_losses(string $module): array {
     ];
     $step = RESURRECTION_MODULE_UNINSTALL_STEPS[$module] ?? '';
     // A module says what its own step changes itself (`<module>_uninstalllosses()`); the game words the steps of the two kinds
-    // of bundled module it still knows: the drinks table and the race modules' players.
+    // of module it still knows: the drinks table and the race modules' players (from their spec).
     $own = resurrection_module_own_losses($module);
+    $race = $own === [] ? resurrection_module_race_spec($module) : null;
     if ($own === []) {
         if ($step === 'drinks') {
             $n = resurrection_module_table_count('drinks');
             $own[] = 'Its own uninstall step deletes the drinks table: every drink in the Drink Editor' . ($n === null ? '' : ' (' . number_format($n) . ' now)') . ', and every drink\'s preferences.';
-        } elseif (str_starts_with($step, 'race:')) {
-            $race = substr($step, 5);
-            $n = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE race=?', [$race]);
-            $village = (string)(db_query('SELECT value FROM ' . db_prefix('module_settings') . ' WHERE modulename=? AND setting=?', true, [$module, 'villagename'])[0]['value'] ?? '');
-            $own[] = 'Its own uninstall step makes every ' . $race . ' choose a race again (' . $plural($n, 'account', 'accounts') . ' now).';
+        } elseif ($race !== null) {
+            // A module that offers a race (its spec, maintenance task 174): the players of the race keep it in their account,
+            // and their next new day tells them it is gone and asks them to choose another.
+            $n = $count('SELECT COUNT(*) AS n FROM ' . db_prefix('accounts') . ' WHERE race=?', [(string)$race['name']]);
+            $own[] = $plural($n, 'account is', 'accounts are') . ' ' . full_sanitize((string)$race['name']) . ' now. Without the module that race is gone from the game, and each is asked to choose another at their next new day.';
+            $village = isset($race['village']) ? (string)(db_query('SELECT value FROM ' . db_prefix('module_settings') . ' WHERE modulename=? AND setting=?', true, [$module, 'villagename'])[0]['value'] ?? '') : '';
             if ($village !== '') {
                 $own[] = 'Anyone in its village, ' . full_sanitize($village) . ', is moved to ' . full_sanitize((string)getsetting('villagename', LOCATION_FIELDS)) . '.';
-                if ($module === 'racedwarf') $own[] = 'Companions offered only in ' . full_sanitize($village) . ' are offered everywhere.';
+                if (in_array('companions', (array)($race['relocate'] ?? []), true)) $own[] = 'Companions offered only in ' . full_sanitize($village) . ' are offered everywhere.';
             }
         } elseif (resurrection_module_bundled($module)) {
             $own[] = 'Its own uninstall step changes nothing else.';
